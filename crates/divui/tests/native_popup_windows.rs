@@ -2,7 +2,9 @@
 //! where it can place windows (Windows, X11): a select's list near the
 //! window's lower edge reaches past it, within the monitor's work area that
 //! the platform reports, takes the pointer there in the window's
-//! coordinates, and isn't drawn inside the window.
+//! coordinates, and isn't drawn inside the window. These tests ask the `App`
+//! itself; those in `src/app_spec.rs` ask the application that the window
+//! loop holds.
 
 #![cfg(any(
     all(feature = "windows", windows),

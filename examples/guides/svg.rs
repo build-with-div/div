@@ -1,6 +1,7 @@
 //! SVG: inline `<svg>` in `view!`, styled by the cascade and updated by state.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 #[component]
@@ -29,6 +30,7 @@ fn gauge() -> ViewNode {
     }
 }
 
+#[cfg(test)]
 fn pixel(app: &TestApp, x: usize, y: usize) -> [u8; 3] {
     let bitmap = app.document().render_to_bitmap().expect("a frame");
     let at = y * bitmap.stride() + x * 4;

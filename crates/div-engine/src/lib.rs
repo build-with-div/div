@@ -143,7 +143,9 @@ pub use interaction::{
     RangeSelectionMode, RouteStep, SelectionDirection, TextDirection, TextUnit, MOUSE_POINTER_ID,
 };
 
-pub use page_selection::{HostEditKind, PagePoint, PagePress, PageSelection, SelectionMove};
+pub use page_selection::{
+    HostEditKind, HostMove, HostMovePlan, PagePoint, PagePress, PageSelection, SelectionMove,
+};
 pub use text_caret::CaretMove;
 pub use text_entry::{TextEdit, TextEntry};
 
@@ -298,12 +300,19 @@ impl std::fmt::Display for EngineError {
         match self {
             Self::AllocationFailure => f.write_str("unable to allocate owned Engine data"),
             Self::InvalidViewport => f.write_str("viewport dimensions must be positive"),
-            Self::WrongDocument => f.write_str("node belongs to another document"),
-            Self::StaleHandle => f.write_str("node handle is stale"),
+            Self::WrongDocument => {
+                f.write_str("the node belongs to another document; make it in this one")
+            }
+            Self::StaleHandle => f.write_str(
+                "the node was removed from its document and cannot be used again; `detach` \
+                     takes a node out and keeps it",
+            ),
             Self::RootRemoval => f.write_str("the document root cannot be removed"),
             Self::Cycle => f.write_str("tree mutation would create a cycle"),
             Self::Hierarchy(message) => f.write_str(message),
-            Self::AlreadyAttached => f.write_str("child is already attached"),
+            Self::AlreadyAttached => {
+                f.write_str("the node already has a parent; detach it before inserting it again")
+            }
             Self::DetachedParent => f.write_str("parent is detached"),
             Self::InvalidSibling => f.write_str("reference node is not a child of the parent"),
             Self::PropertyType { property } => {

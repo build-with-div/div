@@ -245,7 +245,7 @@ pub struct ControlState {
     pub(crate) moving_since: Option<f64>,
     /// The start of an option's text typed in a select, and when.
     pub(crate) typed: Option<(String, std::time::Instant)>,
-    pending_user_edit: bool,
+    pub(crate) pending_user_edit: bool,
     /// The authored `value`, which `value` returns to when its form is
     /// reset. The live value shares the `value` attribute with it.
     pub(crate) default_value: Option<String>,
