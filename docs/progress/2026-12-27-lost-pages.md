@@ -50,7 +50,18 @@ record gives the cause of each group, what was repaired and what is left.
 
 ## Only Div's sign for a broken image
 
-SIGNS
+18 of the 35 pages: `border-radius-content-edge-001`, `block-max-height-004`
+and its `-ref`, `flexbox_image-in-fragmented-flexbox-001-crash`,
+`display-none-inline-img-ref`, `img-alt-as-multicol-crash`,
+`overflow-img-scroll-non-replaced` and its `-ref`, `grid-aspect-ratio-003` to
+`-006`, `replaced-element-025`, `contain-intrinsic-size-012`, `-017`, `-020`
+and `-027`, and `grid-item-image-percentage-min-height-computes-as-0`.
+
+No picture loads there in Chromium either: the comparison gives neither side a
+file for these addresses, or the address is empty or invalid by intention.
+Chromium's stored picture shows its own sign. Every pixel that differs lies in
+the 16px square of the sign, and Div's sign is its own drawing on purpose
+([broken images](2026-12-25-broken-image.md)). They stay as they are.
 
 ## Numbers
 

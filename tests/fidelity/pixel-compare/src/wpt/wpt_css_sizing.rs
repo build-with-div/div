@@ -214772,7 +214772,6 @@ fn css_sizing_aspect_ratio_replaced_element_004(
             intrinsic_ratio: Some((5.0, 1.0)),
         })),
     );
-    doc.set_style(n1, RendererStyleValue::Display(Display::Block));
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -215364,7 +215363,6 @@ fn css_sizing_aspect_ratio_replaced_element_010(
             intrinsic_ratio: Some((1.0, 1.0)),
         })),
     );
-    doc.set_style(n1, RendererStyleValue::Display(Display::Block));
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -217974,7 +217972,6 @@ fn css_sizing_aspect_ratio_replaced_element_037(
             intrinsic_ratio: Some((200.0, 100.0)),
         })),
     );
-    doc.set_style(n1, RendererStyleValue::Display(Display::Block));
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -218070,7 +218067,6 @@ fn css_sizing_aspect_ratio_replaced_element_037_ref(
             intrinsic_ratio: Some((200.0, 100.0)),
         })),
     );
-    doc.set_style(n1, RendererStyleValue::Display(Display::Block));
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -243269,7 +243265,6 @@ fn css_sizing_intrinsic_ratio_replaced_box_sizing(
             intrinsic_ratio: Some((100.0, 100.0)),
         })),
     );
-    doc.set_style(n2, RendererStyleValue::Display(Display::Block));
     doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(5.0)));
     doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(5.0)));
     doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(5.0)));
@@ -243441,7 +243436,6 @@ fn css_sizing_intrinsic_ratio_replaced_box_sizing(
             intrinsic_ratio: Some((100.0, 100.0)),
         })),
     );
-    doc.set_style(n5, RendererStyleValue::Display(Display::Block));
     doc.set_style(n5, RendererStyleValue::MarginTop(Length::px(5.0)));
     doc.set_style(n5, RendererStyleValue::MarginRight(Length::px(5.0)));
     doc.set_style(n5, RendererStyleValue::MarginBottom(Length::px(5.0)));

@@ -11527,19 +11527,6 @@ def generate_rust_fn(
                     "intrinsic_ratio: "
                     f"{'Some((' + str(intrinsic_ratio[0]) + ', ' + str(intrinsic_ratio[1]) + '))' if intrinsic_ratio else 'None'} }});"
                 )
-                if (
-                    node.tag == 'img'
-                    and mime == 'image/svg+xml'
-                    and dimensions is None
-                    and intrinsic_ratio is not None
-                    and 'display' not in node.styles
-                ):
-                    # A ratio-only SVG image uses the containing block's
-                    # stretch-fit opportunity. Represent its anonymous atomic
-                    # viewport as a block so its margins and border are
-                    # removed exactly once and its containing inline-block
-                    # exports the same synthesized baseline as Blink.
-                    lines.append(f"{ws}doc.node_mut({var}).style.display = Display::Block;")
             elif node.tag == 'embed' or (node.tag == 'object' and not node.children):
                 # An object without a usable data resource renders its fallback
                 # descendants. Only an actually empty object has the default
