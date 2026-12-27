@@ -75,9 +75,12 @@ impl Document {
             return Ok(());
         }
         let state = |open| if open { OPEN } else { CLOSED };
-        self.inner
-            .dialog_events
-            .push_popover_toggle(target, state(was_open), state(is_open), None)?;
+        self.inner.dialog_events.push_popover_toggle(
+            target,
+            state(was_open),
+            state(is_open),
+            None,
+        )?;
         if is_open {
             if let Some(other) =
                 self.with_engine(|engine| engine.open_details_in_group(target))??

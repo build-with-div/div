@@ -5,12 +5,18 @@
   Enter and Space do, the groups that `name` makes, and the `toggle` events;
 - `sources`: the file an `img` takes from `srcset`, `sizes` and `picture` at
   several display scales, and its natural size and box;
+- `densities`: the same for lists of densities, and the sizes of files of
+  several shapes at several densities;
+- `scheme_change` and `resized`: what a new answer to a media query and a new
+  window size do;
 - `lazy`: which images with `loading="lazy"` load at which distance;
 - `output`: `value`, `defaultValue` and a form reset;
 - `hidden`: the computed `display` of `<input type="hidden">`.
 
-Trusted input goes through the DevTools input domain and the page is
-emulated as focused. Windows only: the pinned Windows Chrome-for-Testing.
+Trusted input goes through the DevTools input domain, the page is emulated as
+focused and its color scheme as light. Each page names its files with a query
+of its own: Chromium can take a larger file that it still has from another
+page. Windows only: the pinned Windows Chrome-for-Testing.
 """
 
 from __future__ import annotations
@@ -19,6 +25,7 @@ import argparse
 import html
 import json
 from pathlib import Path
+import re
 import struct
 import sys
 import tempfile
@@ -37,7 +44,8 @@ body { margin: 0; font: 16px/20px sans-serif; }
 <script>
 window.log = [];
 for (const type of ['click', 'toggle', 'load', 'error', 'input', 'change', 'reset']) {
-  window.addEventListener(type, e => {
+  // `load` stops at the document.
+  document.addEventListener(type, e => {
     if (!e.target.id) return;
     log.push(type === 'toggle' ? [type, e.target.id, e.oldState, e.newState] : [type, e.target.id]);
   }, true);
@@ -134,6 +142,9 @@ SOURCES = {
     "source_one_size": [["picture", {}, [
         ["source", {"srcset": "w200.png", "width": "60"}, []],
         ["img", {"src": "w100.png", "width": "90", "height": "90"}, []]]]],
+    "svg_two": [["img", {"srcset": "v100.svg 2x"}, []]],
+    "svg_ratio": [["img", {"src": "b100.svg", "style": "display: block"}, []]],
+    "svg_ratio_two": [["img", {"srcset": "b100.svg 2x", "style": "display: block"}, []]],
     "nothing": [["picture", {}, [["img", {}, []]]]],
     "empty_srcset": [["img", {"srcset": "", "src": "w100.png"}, []]],
     "empty_both": [["img", {"srcset": "", "src": ""}, []]],
@@ -141,7 +152,52 @@ SOURCES = {
         ["source", {"srcset": "w150.png", "media": "(prefers-color-scheme: dark)"}, []],
         ["img", {"src": "w100.png"}, []]]]],
 }
-WIDTHS = [50, 100, 150, 200, 300, 400]
+# Images that depend on the window's width, and the widths it gets in turn.
+RESIZED = [
+    ["img", {"id": "size", "srcset": "w100.png?a 100w, w400.png?a 400w, w800.png?a 800w",
+             "sizes": "50vw"}, []],
+    ["img", {"id": "sizes", "srcset": "w100.png?b 100w, w200.png?b 200w, w400.png?b 400w",
+             "sizes": "(min-width: 500px) 100px, 200px"}, []],
+    ["picture", {}, [
+        ["source", {"srcset": "w150.png?c", "media": "(min-width: 500px)"}, []],
+        ["img", {"id": "media", "src": "w100.png?c"}, []]]],
+]
+RESIZED_WIDTHS = [400, 1600, 800, 400]
+WIDTHS = [50, 100, 150, 200, 300, 400, 800]
+SVG = {
+    "v100": '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"/>',
+    "b100": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"/>',
+}
+DENSITIES = [[1, 1.5], [1, 1.5, 2, 3], [1.5, 2], [2, 3], [1, 4], [0.5, 0.9], [0.5, 1.5, 2.5],
+             [1.2, 1.6], [1, 1.25, 2], [1, 1.2, 1.4, 1.6, 1.8, 2, 2.5, 3, 3.5, 4]]
+# Files as [width, height], each at every density.
+SIZES = {"files": [[100, 50], [90, 70], [101, 67], [33, 97], [640, 427]],
+         "densities": [0.7, 0.75, 1.3, 1.5, 1.7, 2, 3, 7]}
+# Boxes of lazy images: the style of the element around them, the side they
+# are moved along, their size, and ranges of places in pixels.
+AROUND = "position: absolute; left: 0; top: 0; width: 100px; height: 100px; "
+LAZY = {
+    "page_down": ["", "top", [10, 10], [[0, 3000, 50], [1840, 1860, 1]]],
+    "page_right": ["", "left", [10, 10], [[0, 3000, 50], [1415, 1435, 1]]],
+    "no_width": ["", "top", [0, 10], [[1840, 1860, 1]]],
+    "no_height": ["", "top", [10, 0], [[1840, 1860, 1]]],
+    "auto_down": [AROUND + "overflow: auto", "top", [10, 10], [[0, 2000, 50], [1340, 1360, 1]]],
+    "auto_right": [AROUND + "overflow: auto", "left", [10, 10], [[0, 2000, 50], [715, 735, 1]]],
+    "hidden_right": [AROUND + "overflow: hidden", "left", [10, 10], [[0, 2000, 50], [715, 735, 1]]],
+    "clip_down": [AROUND + "overflow: clip", "top", [10, 10], [[80, 120, 1], [0, 2000, 50]]],
+    "clip_down_only": [AROUND + "overflow-y: clip", "left", [10, 10], [[0, 2000, 50]]],
+    "clip_margin": [AROUND + "overflow: clip; overflow-clip-margin: 20px", "top", [10, 10],
+                    [[90, 140, 1]]],
+    "low_scroller": [AROUND + "top: 1000px; overflow: auto", "top", [10, 10],
+                     [[0, 2000, 50], [840, 860, 1]]],
+    "far_scroller": [AROUND + "top: 3000px; overflow: auto", "top", [10, 10], [[0, 2000, 50]]],
+    "not_around": ["width: 100px; height: 100px; overflow: hidden", "top", [10, 10],
+                   [[0, 3000, 50], [1840, 1860, 1]]],
+    "moved_up": [AROUND + "transform: translateY(-2000px)", "top", [10, 10],
+                 [[0, 2000, 50], [730, 750, 1]]],
+    "unseen": [AROUND + "visibility: hidden", "top", [10, 10], [[0, 200, 50]]],
+    "none": [AROUND + "display: none", "top", [10, 10], [[0, 200, 50]]],
+}
 
 OUTPUT_PAGE = [
     ["form", {"id": "form"}, [
@@ -186,7 +242,17 @@ def markup(rows) -> str:
     return "".join(parts)
 
 
-KEYS = {"Enter": ("Enter", 13, "\r"), " ": ("Space", 32, " ")}
+def lazy_rows(case) -> list:
+    around, side, (width, height), ranges = case
+    other = "left" if side == "top" else "top"
+    images = [["img", {"id": f"i{at}", "src": f"w100.png?{at}", "loading": "lazy", "style":
+                       f"position: absolute; {side}: {at}px; {other}: 0; "
+                       f"width: {width}px; height: {height}px"}, []]
+              for at in sorted({at for limits in ranges for at in range(*limits)})]
+    return [["div", {"style": around}, images]]
+
+
+KEYS = {"Enter": ("Enter", 13, "\r"), " ": ("Space", 32, " "), "Tab": ("Tab", 9, "")}
 
 
 def capture(chrome: Path) -> dict:
@@ -197,6 +263,14 @@ def capture(chrome: Path) -> dict:
         directory = Path(name)
         for width in WIDTHS:
             (directory / f"w{width}.png").write_bytes(png(width, width // 2))
+        for file, text in SVG.items():
+            (directory / f"{file}.svg").write_text(text, encoding="utf-8")
+        for width, height in SIZES["files"]:
+            (directory / f"p{width}x{height}.png").write_bytes(png(width, height))
+
+        def set_scheme(browser, scheme):
+            browser.client.command("Emulation.setEmulatedMedia", {
+                "features": [{"name": "prefers-color-scheme", "value": scheme}]})
 
         def open_page(browser, body):
             path = directory / "page.html"
@@ -207,14 +281,17 @@ def capture(chrome: Path) -> dict:
 
         with windows_chrome.WindowsChrome(chrome, *VIEWPORT, 1.0) as browser:
             command = browser.client.command
+            set_scheme(browser, "light")
 
             def events():
                 browser.evaluate("settle()", await_promise=True)
                 return browser.evaluate("log.splice(0)")
 
             def click(id):
+                # On the summary itself: its marker.
                 x, y = browser.evaluate(
-                    f"(r => [r.left + r.width / 2, r.top + r.height / 2])(by('{id}').getBoundingClientRect())")
+                    f"(r => ['{id}' === 'summary' ? 4 : r.left + r.width / 2, r.top + r.height / 2])"
+                    f"(by('{id}').getBoundingClientRect())")
                 for kind in ["mouseMoved", "mousePressed", "mouseReleased"]:
                     command("Input.dispatchMouseEvent", {
                         "type": kind, "x": x, "y": y, "clickCount": 1,
@@ -240,7 +317,16 @@ def capture(chrome: Path) -> dict:
                     for cancelled in [None, "keydown", "keypress", "keyup", "click"]:
                         open_page(browser, markup(SUMMARY))
                         details = "bare" if focus == "bare" else "details"
-                        browser.evaluate(f"by('{focus}').focus(); log = []")
+                        if focus == "bare":
+                            # The line it shows takes the focus, not the element.
+                            browser.evaluate("by('tab').focus()")
+                            key("keyDown", "Tab")
+                            key("keyUp", "Tab")
+                        else:
+                            browser.evaluate(f"by('{focus}').focus()")
+                        if browser.evaluate("document.activeElement.id") != focus:
+                            raise RuntimeError(f"{focus} has no focus")
+                        browser.evaluate("log = []")
                         if cancelled:
                             browser.evaluate(
                                 f"window.addEventListener('{cancelled}', e => e.preventDefault())")
@@ -296,52 +382,101 @@ def capture(chrome: Path) -> dict:
             results["hidden"] = hidden
 
             # lazy
-            rows = "".join(
-                f'<img id="i{top}" src="w100.png?{top}" loading="lazy" '
-                f'style="position: absolute; top: {top}px; left: 0; width: 10px; height: 10px">'
-                for top in range(0, 6001, 50))
-            box = ("<div style='position: absolute; left: 100px; top: 0; width: 100px; "
-                   "height: 100px; overflow: auto'>" + "".join(
-                       f'<img id="n{top}" src="w100.png?n{top}" loading="lazy" '
-                       f'style="position: absolute; top: {top}px; width: 10px; height: 10px">'
-                       for top in range(0, 6001, 50)) + "</div>")
-            extra = ('<img id="none" src="w50.png?none" loading="lazy" style="display: none">'
-                     '<img id="unsized" src="w50.png?unsized" loading="lazy">')
-            open_page(browser, rows + box + extra)
-            time.sleep(2.0)
-            loaded = "[...document.images].filter(i => i.complete).map(i => i.id)"
-            lazy = {"loaded": browser.evaluate(loaded)}
-            browser.evaluate("by('i6000').loading = 'eager'; by('none').style.display = 'inline'")
-            time.sleep(1.0)
-            lazy["changed"] = browser.evaluate("[by('i6000').complete, by('none').complete]")
+            loaded = "[...document.images].filter(i => i.complete).map(i => +i.id.slice(1))"
+            lazy = {}
+            for name_, case in LAZY.items():
+                open_page(browser, markup(lazy_rows(case)))
+                time.sleep(0.5)
+                lazy[name_] = browser.evaluate(loaded)
+            open_page(browser, markup(lazy_rows(["", "top", [10, 10], [[0, 9000, 100]]])))
+            time.sleep(0.5)
+            browser.evaluate("scrollTo(0, 5000)")
+            time.sleep(0.5)
+            lazy["scrolled"] = browser.evaluate(loaded)
+            browser.evaluate("by('i8900').loading = 'eager'")
+            time.sleep(0.5)
+            lazy["eager"] = browser.evaluate("by('i8900').complete")
+            open_page(browser, '<img id="i0" src="w50.png" loading="lazy" style="display: none">'
+                               '<img id="i1" src="w100.png" loading="lazy">')
+            time.sleep(0.5)
+            lazy["unsized"] = browser.evaluate(loaded)
+            browser.evaluate("by('i0').style.display = 'inline'")
+            time.sleep(0.5)
+            lazy["shown"] = browser.evaluate(loaded)
             results["lazy"] = lazy
 
         sources = {}
+        densities_at = {}
         for scale in SCALES:
             with windows_chrome.WindowsChrome(chrome, *VIEWPORT, scale) as browser:
-                command = browser.client.command
-                at_scale = {"ratio": browser.evaluate("devicePixelRatio")}
-                for name_, rows in SOURCES.items():
-                    open_page(browser, markup(rows))
+                set_scheme(browser, "light")
+
+                def images(rows):
+                    open_page(browser, rows)
                     browser.evaluate(
                         "Promise.all([...document.images].map(i => i.decode().catch(() => 0)))",
                         await_promise=True)
-                    at_scale[name_] = browser.evaluate("""(i => {
+                    return browser.evaluate("""[...document.images].map(i => {
                       const r = i.getBoundingClientRect();
-                      return {source: i.currentSrc.split('/').pop(), natural: [i.naturalWidth, i.naturalHeight],
-                              box: [r.width, r.height], complete: i.complete};
-                    })(document.images[0])""")
+                      return {source: i.currentSrc.split('/').pop().split('?')[0],
+                              natural: [i.naturalWidth, i.naturalHeight],
+                              box: [r.width, r.height], complete: i.complete,
+                              density: +i.currentSrc.split('=')[1]};
+                    })""")
+
+                def own(rows, name_):
+                    """The rows, with a query of this page behind each file."""
+                    return re.sub(r"(\w+\.(?:png|svg))", rf"\1?{name_}=0", markup(rows))
+
+                at_scale = {}
+                for name_, rows in SOURCES.items():
+                    at_scale[name_] = images(own(rows, name_))[0]
+                    del at_scale[name_]["density"]
+                chosen = images("".join(
+                    '<img srcset="' + ", ".join(f"w100.png?{index}={density} {density}x"
+                                                for density in densities) + '">'
+                    for index, densities in enumerate(DENSITIES)))
+                sizes = images("".join(
+                    f'<img srcset="p{width}x{height}.png?{density} {density}x" style="display: block">'
+                    for width, height in SIZES["files"] for density in SIZES["densities"]))
+                densities_at[str(scale)] = {
+                    "chosen": [image["density"] for image in chosen],
+                    "sizes": [[image["natural"], image["box"]] for image in sizes]}
                 if scale == 1.0:
-                    open_page(browser, markup(SOURCES["scheme"]))
+                    images(own(SOURCES["scheme"], "change"))
                     browser.evaluate("document.images[0].id = 'image'; log = []")
-                    command("Emulation.setEmulatedMedia", {
-                        "features": [{"name": "prefers-color-scheme", "value": "dark"}]})
-                    time.sleep(1.0)
-                    results["scheme_change"] = {
-                        "source": browser.evaluate("document.images[0].currentSrc.split('/').pop()"),
-                        "events": browser.evaluate("log.splice(0)")}
+                    changes = []
+                    for source in ["w150.png", "missing.png"]:
+                        browser.evaluate("document.querySelector('source').srcset = "
+                                         + json.dumps(f"{source}?change=0"))
+                        time.sleep(0.3)
+                        for scheme in ["dark", "light"]:
+                            browser.evaluate("log = []")
+                            set_scheme(browser, scheme)
+                            time.sleep(0.5)
+                            changes.append(browser.evaluate("""(i => ({
+                              source: i.currentSrc.split('/').pop().split('?')[0],
+                              natural: [i.naturalWidth, i.naturalHeight],
+                              complete: i.complete, events: log.splice(0)}))(document.images[0])"""))
+                    results["scheme_change"] = changes
+                    open_page(browser, markup(RESIZED))
+                    time.sleep(0.3)
+                    resized = []
+                    for width in [VIEWPORT[0], *RESIZED_WIDTHS]:
+                        browser.evaluate("log = []")
+                        browser.client.command("Emulation.setDeviceMetricsOverride", {
+                            "width": width, "height": VIEWPORT[1], "deviceScaleFactor": 1,
+                            "mobile": False})
+                        time.sleep(0.5)
+                        # The order of the events is that of the files' arrival.
+                        resized.append(browser.evaluate("""({events: log.splice(0).sort(),
+                          images: [...document.images].map(i => [
+                            i.currentSrc.split('/').pop().split('?')[0], i.naturalWidth,
+                            i.naturalHeight])})"""))
+                    results["resized"] = resized
                 sources[str(scale)] = at_scale
         results["sources"] = sources
+        results["densities"] = densities_at
     return results
 
 
@@ -363,12 +498,14 @@ def main() -> int:
         "platform": "windows",
         "viewport": VIEWPORT,
         "pages": {"summary": SUMMARY, "group": GROUP, "group_steps": GROUP_STEPS,
-                  "sources": SOURCES, "output": OUTPUT_PAGE, "output_steps": OUTPUT_STEPS},
+                  "sources": SOURCES, "densities": DENSITIES, "sizes": SIZES, "lazy": LAZY,
+                  "resized": RESIZED, "resized_widths": RESIZED_WIDTHS,
+                  "output": OUTPUT_PAGE, "output_steps": OUTPUT_STEPS},
         "results": results,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(oracle, indent=1) + "\n", encoding="utf-8", newline="\n")
-    print(json.dumps(results["details"]["clicks"]), json.dumps(results["lazy"])[:400])
+    args.output.write_text(json.dumps(oracle, separators=(",", ":")).replace("},", "},\n") + "\n",
+                           encoding="utf-8", newline="\n")
     return 0
 
 

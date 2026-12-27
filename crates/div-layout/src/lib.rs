@@ -13,6 +13,7 @@ pub mod browser_control;
 mod compressible;
 mod constraint_space;
 mod containing_blocks;
+pub use containing_blocks::containing_blocks_in;
 mod containment;
 pub mod css_sizing;
 pub mod date_control;

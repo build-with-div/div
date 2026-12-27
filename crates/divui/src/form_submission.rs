@@ -146,6 +146,9 @@ impl Document {
         match self.with_engine(|engine| engine.enter_key_action(target))?? {
             EnterKeyAction::None => Ok(()),
             EnterKeyAction::Click => self.dispatch_keyboard_click(target, modifiers),
+            EnterKeyAction::OpenDetails { summary } => {
+                self.dispatch_keyboard_click(summary, modifiers)
+            }
             EnterKeyAction::LineBreak if edits => self.enter_line_break(),
             EnterKeyAction::LineBreak => Ok(()),
             EnterKeyAction::Submit { text_field } => {

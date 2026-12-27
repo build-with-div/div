@@ -8,7 +8,7 @@
 mod recorded_fonts;
 
 use div::testing::TestApp;
-use div::{Element, Key, LogicalSize, Modifiers, StylePreset};
+use div::{ColorScheme, Element, Key, LogicalSize, Modifiers, MouseButton, StylePreset};
 use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -85,12 +85,30 @@ fn page_at(rows: &Value, scale: f64) -> (TestApp, Log) {
     let document = app.document().clone();
     document
         .set_resource_provider(|url: &str| {
-            let width = url.strip_prefix('w')?.split('.').next()?.parse().ok()?;
-            Some(png(width, width / 2))
+            let file = url.split('.').next()?;
+            Some(match (file, file.split_at(1)) {
+                ("v100", _) => {
+                    br#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"/>"#.to_vec()
+                }
+                ("b100", _) => {
+                    br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"/>"#.to_vec()
+                }
+                (_, ("p", size)) => {
+                    let (width, height) = size.split_once('x')?;
+                    png(width.parse().ok()?, height.parse().ok()?)
+                }
+                (_, ("w", width)) => {
+                    let width = width.parse().ok()?;
+                    png(width, width / 2)
+                }
+                _ => return None,
+            })
         })
         .unwrap();
     let log: Log = Rc::default();
-    for kind in ["click", "toggle", "load", "error", "input", "change", "reset"] {
+    for kind in [
+        "click", "toggle", "load", "error", "input", "change", "reset",
+    ] {
         let log = log.clone();
         document
             .on_capture(kind, move |event| {
@@ -136,7 +154,14 @@ fn a_click_in_a_summary_does_what_chromium_does() {
         let (mut app, log) = page(&oracle["pages"]["summary"]);
         log.borrow_mut().clear();
         let target = app.by_id(id);
-        app.click(&target);
+        let mut at = app.center_of(&target);
+        if id == "summary" {
+            // On the summary itself: its marker.
+            at.x = 4.0;
+        }
+        app.pointer_move(at, Modifiers::NONE);
+        app.pointer_down(at, MouseButton::Main, Modifiers::NONE);
+        app.pointer_up(at, MouseButton::Main, Modifiers::NONE);
         assert_eq!(take(&mut app, &log), chrome["events"], "{id}");
         assert_eq!(is_open(&app, "details"), chrome["open"], "{id}");
     }
@@ -158,11 +183,19 @@ fn enter_and_space_open_what_has_the_focus() {
                 .unwrap();
         }
         log.borrow_mut().clear();
-        let key = if key == "enter" { Key::Enter } else { Key::Space };
+        let key = if key == "enter" {
+            Key::Enter
+        } else {
+            Key::Space
+        };
         app.key_down(Modifiers::NONE, key);
         let events = take(&mut app, &log);
         assert_eq!(events, chrome["down"]["events"], "{case}, down");
-        assert_eq!(is_open(&app, details), chrome["down"]["open"], "{case}, down");
+        assert_eq!(
+            is_open(&app, details),
+            chrome["down"]["open"],
+            "{case}, down"
+        );
         app.key_up(Modifiers::NONE, key);
         let events = take(&mut app, &log);
         assert_eq!(events, chrome["up"]["events"], "{case}, up");
@@ -183,7 +216,11 @@ fn one_details_of_a_group_is_open() {
             .filter(|id| app.by_id(id).is_open().unwrap())
             .collect::<Vec<_>>())
     };
-    assert_eq!(take(&mut app, &log), chrome["group"][0]["events"], "at first");
+    assert_eq!(
+        take(&mut app, &log),
+        chrome["group"][0]["events"],
+        "at first"
+    );
     assert_eq!(state(&app), chrome["group"][0]["open"], "at first");
     let steps = oracle["pages"]["group_steps"].as_array().unwrap();
     for (index, step) in steps.iter().enumerate() {
@@ -205,7 +242,10 @@ fn one_details_of_a_group_is_open() {
     }
     app.document().body().append_child(&inserted).unwrap();
     assert_eq!(take(&mut app, &log), chrome["inserted"]["events"]);
-    assert_eq!(json!(inserted.is_open().unwrap()), chrome["inserted"]["open"]);
+    assert_eq!(
+        json!(inserted.is_open().unwrap()),
+        chrome["inserted"]["open"]
+    );
 }
 
 /// The `img` elements in tree order.
@@ -222,6 +262,33 @@ fn images(parent: &Element) -> Vec<Element> {
     found
 }
 
+/// What the capture reads of an image.
+fn shown(image: &Element) -> Value {
+    let rect = image.bounding_rect().unwrap();
+    json!({
+        "source": image.current_src().unwrap().split('?').next().unwrap(),
+        "natural": [image.natural_width().unwrap(), image.natural_height().unwrap()],
+        "box": rect.map_or([0.0; 2], |rect| [rect.width, rect.height]),
+        "complete": image.complete().unwrap(),
+    })
+}
+
+/// Whether two JSON values are the same, with `100` and `100.0` one number.
+fn same(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same(a, b))
+        }
+        (Value::Object(a), Value::Object(b)) => {
+            a.len() == b.len()
+                && a.iter()
+                    .all(|(key, a)| b.get(key).is_some_and(|b| same(a, b)))
+        }
+        (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
+        _ => a == b,
+    }
+}
+
 #[test]
 fn an_image_takes_the_file_that_chromium_takes() {
     let oracle = oracle();
@@ -229,26 +296,12 @@ fn an_image_takes_the_file_that_chromium_takes() {
     for (scale, cases) in oracle["results"]["sources"].as_object().unwrap() {
         for (name, rows) in oracle["pages"]["sources"].as_object().unwrap() {
             let (app, _) = page_at(rows, scale.parse().unwrap());
-            let image = images(&app.document().body()).remove(0);
-            let rect = image.bounding_rect().unwrap();
-            let div = json!({
-                "source": image.current_src().unwrap(),
-                "natural": [image.natural_width().unwrap(), image.natural_height().unwrap()],
-                "box": rect.map_or([0.0; 2], |rect| [rect.width, rect.height]),
-                "complete": image.complete().unwrap(),
-            });
-            let chrome = &cases[name];
-            let close = |axis: usize| {
-                let value = |own: &Value| own["box"][axis].as_f64().unwrap();
-                (value(&div) - value(chrome)).abs() < 0.02
-            };
-            if ["source", "natural", "complete"]
-                .iter()
-                .any(|key| div[key] != chrome[key])
-                || !close(0)
-                || !close(1)
-            {
-                wrong.push(format!("{name} at {scale}: {div}, in Chromium {chrome}"));
+            let div = shown(&images(&app.document().body())[0]);
+            if !same(&div, &cases[name]) {
+                wrong.push(format!(
+                    "{name} at {scale}: {div}, in Chromium {}",
+                    cases[name]
+                ));
             }
         }
     }
@@ -256,44 +309,178 @@ fn an_image_takes_the_file_that_chromium_takes() {
 }
 
 #[test]
-fn lazy_images_load_at_chromiums_distance() {
-    let chrome = &oracle()["results"]["lazy"];
-    let mut rows = Vec::new();
-    let image = |prefix: &str, top: i32, left: i32| {
-        json!(["img", {
-            "id": format!("{prefix}{top}"),
-            "src": format!("w100.png?{prefix}{top}"),
-            "loading": "lazy",
-            "style": format!(
-                "position: absolute; top: {top}px; left: {left}px; width: 10px; height: 10px"
-            ),
-        }, []])
+fn a_density_is_chosen_and_makes_the_size_as_in_chromium() {
+    let oracle = oracle();
+    let pages = &oracle["pages"];
+    let densities = |list: &Value| -> Vec<f64> {
+        let list = list.as_array().unwrap().iter();
+        list.map(|density| density.as_f64().unwrap()).collect()
     };
-    rows.extend((0..=6000).step_by(50).map(|top| image("i", top, 0)));
-    let nested: Vec<_> = (0..=6000)
-        .step_by(50)
-        .map(|top| image("n", top, 0))
+    let mut wrong = Vec::new();
+    for (scale, chrome) in oracle["results"]["densities"].as_object().unwrap() {
+        let mut rows = Vec::new();
+        for (index, list) in pages["densities"].as_array().unwrap().iter().enumerate() {
+            let entries: Vec<_> = densities(list)
+                .into_iter()
+                .map(|density| format!("w100.png?{index}={density} {density}x"))
+                .collect();
+            rows.push(json!(["img", {"srcset": entries.join(", ")}, []]));
+        }
+        let lists = rows.len();
+        for file in pages["sizes"]["files"].as_array().unwrap() {
+            for density in densities(&pages["sizes"]["densities"]) {
+                let srcset = format!("p{}x{}.png?{density} {density}x", file[0], file[1]);
+                rows.push(json!(["img", {"srcset": srcset, "style": "display: block"}, []]));
+            }
+        }
+        let (app, _) = page_at(&json!(rows), scale.parse().unwrap());
+        let images = images(&app.document().body());
+        for (index, image) in images[..lists].iter().enumerate() {
+            let source = image.current_src().unwrap();
+            let density: f64 = source.split('=').nth(1).unwrap().parse().unwrap();
+            if Some(density) != chrome["chosen"][index].as_f64() {
+                wrong.push(format!(
+                    "{} at {scale}: {density}",
+                    pages["densities"][index]
+                ));
+            }
+        }
+        for (index, image) in images[lists..].iter().enumerate() {
+            let div = shown(image);
+            let chrome = &chrome["sizes"][index];
+            if !same(&json!([div["natural"], div["box"]]), chrome) {
+                let source = image.current_src().unwrap();
+                wrong.push(format!("{source} at {scale}: {div}, in Chromium {chrome}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn a_new_color_scheme_chooses_again() {
+    let oracle = oracle();
+    let mut rows = oracle["pages"]["sources"]["scheme"].clone();
+    rows[0][2][0][1]["id"] = json!("source");
+    rows[0][2][1][1]["id"] = json!("image");
+    let (mut app, log) = page(&rows);
+    let (source, image) = (app.by_id("source"), app.by_id("image"));
+    let mut chrome = oracle["results"]["scheme_change"]
+        .as_array()
+        .unwrap()
+        .iter();
+    for file in ["w150.png", "missing.png"] {
+        source.set_attribute("srcset", file).unwrap();
+        take(&mut app, &log);
+        for scheme in [ColorScheme::Dark, ColorScheme::Light] {
+            app.document().set_color_scheme(scheme).unwrap();
+            let events = take(&mut app, &log);
+            let mut div = shown(&image);
+            div.as_object_mut().unwrap().remove("box");
+            div["events"] = events;
+            let chrome = chrome.next().unwrap();
+            assert!(same(&div, chrome), "{file}, {scheme:?}: {div}, {chrome}");
+        }
+    }
+}
+
+#[test]
+fn a_new_window_size_chooses_again() {
+    let oracle = oracle();
+    let (mut app, log) = page(&oracle["pages"]["resized"]);
+    take(&mut app, &log);
+    let chrome = oracle["results"]["resized"].as_array().unwrap();
+    let widths = oracle["pages"]["resized_widths"].as_array().unwrap();
+    let mut widths: Vec<_> = widths.iter().map(|width| width.as_f64().unwrap()).collect();
+    widths.insert(0, 800.0);
+    for (width, chrome) in widths.into_iter().zip(chrome) {
+        app.resize(LogicalSize::new(width, 600.0));
+        let mut events = take(&mut app, &log);
+        let events = events.as_array_mut().unwrap();
+        events.sort_by_key(Value::to_string);
+        let images: Vec<_> = images(&app.document().body())
+            .iter()
+            .map(|image| {
+                let image = shown(image);
+                json!([image["source"], image["natural"][0], image["natural"][1]])
+            })
+            .collect();
+        assert_eq!(json!(images), chrome["images"], "{width}");
+        assert_eq!(json!(events), chrome["events"], "{width}");
+    }
+}
+
+/// The page of a case of `pages.lazy`, as the capture builds it.
+fn lazy_rows(case: &Value) -> Value {
+    let side = case[1].as_str().unwrap();
+    let other = if side == "top" { "left" } else { "top" };
+    let mut places: Vec<u64> = Vec::new();
+    for range in case[3].as_array().unwrap() {
+        let [start, stop, step] = [0, 1, 2].map(|index| range[index].as_u64().unwrap());
+        places.extend((start..stop).step_by(step as usize));
+    }
+    places.sort_unstable();
+    places.dedup();
+    let images: Vec<_> = places
+        .into_iter()
+        .map(|at| {
+            let style = format!(
+                "position: absolute; {side}: {at}px; {other}: 0; width: {}px; height: {}px",
+                case[2][0], case[2][1]
+            );
+            json!(["img", {
+                "id": format!("i{at}"),
+                "src": format!("w100.png?{at}"),
+                "loading": "lazy",
+                "style": style,
+            }, []])
+        })
         .collect();
-    rows.push(json!(["div", {
-        "style": "position: absolute; left: 100px; top: 0; width: 100px; height: 100px; overflow: auto"
-    }, nested]));
-    rows.push(json!(["img", {"id": "none", "src": "w50.png", "loading": "lazy", "style": "display: none"}, []]));
-    rows.push(json!(["img", {"id": "unsized", "src": "w50.png", "loading": "lazy"}, []]));
-    let (mut app, _) = page(&json!(rows));
-    app.advance_frames(3, 16.0);
-    let loaded: Vec<_> = images(&app.document().body())
+    json!([["div", {"style": case[0]}, images]])
+}
+
+/// The numbers of the images that are there.
+fn loaded(app: &TestApp) -> Value {
+    json!(images(&app.document().body())
         .into_iter()
         .filter(|image| image.complete().unwrap())
-        .map(|image| image.get_attribute("id").unwrap().unwrap())
-        .collect();
-    assert_eq!(json!(loaded), chrome["loaded"]);
-    app.by_id("i6000").set_attribute("loading", "eager").unwrap();
-    app.by_id("none")
+        .map(|image| image.get_attribute("id").unwrap().unwrap()[1..]
+            .parse()
+            .unwrap())
+        .collect::<Vec<u64>>())
+}
+
+#[test]
+fn lazy_images_load_at_chromiums_distance() {
+    let oracle = oracle();
+    let chrome = &oracle["results"]["lazy"];
+    for (name, case) in oracle["pages"]["lazy"].as_object().unwrap() {
+        let (app, _) = page(&lazy_rows(case));
+        assert_eq!(loaded(&app), chrome[name], "{name}");
+    }
+
+    let (mut app, _) = page(&lazy_rows(&json!(["", "top", [10, 10], [[0, 9000, 100]]])));
+    app.document()
+        .document_element()
+        .scroll_to(0.0, 5000.0)
+        .unwrap();
+    app.advance_frames(3, 16.0);
+    assert_eq!(loaded(&app), chrome["scrolled"]);
+    let last = app.by_id("i8900");
+    last.set_attribute("loading", "eager").unwrap();
+    app.advance_frames(3, 16.0);
+    assert_eq!(json!(last.complete().unwrap()), chrome["eager"]);
+
+    let (mut app, _) = page(&json!([
+        ["img", {"id": "i0", "src": "w50.png", "loading": "lazy", "style": "display: none"}, []],
+        ["img", {"id": "i1", "src": "w100.png", "loading": "lazy"}, []],
+    ]));
+    assert_eq!(loaded(&app), chrome["unsized"]);
+    app.by_id("i0")
         .set_attribute("style", "display: inline")
         .unwrap();
     app.advance_frames(3, 16.0);
-    let changed = ["i6000", "none"].map(|id| app.by_id(id).complete().unwrap());
-    assert_eq!(json!(changed), chrome["changed"]);
+    assert_eq!(loaded(&app), chrome["shown"]);
 }
 
 #[test]

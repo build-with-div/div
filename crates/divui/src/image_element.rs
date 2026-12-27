@@ -13,8 +13,8 @@
 //! `picture`, give several files to choose from (`image_source_set.rs`). The
 //! choice is made with the other loads, and again when the window's size, its
 //! scale or another answer to a media query changes; the old picture stays
-//! until the new one is there. An image with `loading="lazy"` starts to load
-//! once its box is within [`LAZY_MARGIN`] of what can be seen.
+//! until the new one is there or has failed. An image with `loading="lazy"` starts to load
+//! once its box is near what can be seen ([`LAZY_MARGIN`]).
 //!
 //! ```
 //! # fn main() -> Result<(), div::Error> {
@@ -55,9 +55,10 @@ use std::rc::Rc;
 use std::task::{Context, Poll, Waker};
 
 /// How far outside the visible part of the page, and of each scroller around
-/// it, a lazy image starts to load, in CSS pixels. The HTML Standard leaves
-/// the distance to the browser.
-const LAZY_MARGIN: f32 = 1250.0;
+/// it, a lazy image starts to load, in CSS pixels: to the sides, and up and
+/// down. The HTML Standard leaves the distance to the browser; these are
+/// pinned Chromium's (`tests/fidelity/fixtures/details-and-sources-v1`).
+const LAZY_MARGIN: (f32, f32) = (625.0, 1250.0);
 
 /// The images of a document's `img` elements and the work that waits.
 #[derive(Default)]
@@ -103,8 +104,8 @@ struct State {
     has_choice: bool,
     /// The `source` whose `width` and `height` are the image's.
     dimensions: Option<NodeHandle>,
-    /// Another file loads for a new window size or scale, and the image
-    /// stays until it is there.
+    /// Another file loads for a new window size or scale. The image stays
+    /// until then, and no `error` fires when there is no file.
     is_replacing: bool,
     decodes: Vec<ImageDecode>,
 }
@@ -363,6 +364,7 @@ impl Document {
     fn choose_image_source(
         &self,
         target: NodeHandle,
+        shown: Option<&str>,
     ) -> Result<Option<(source_set::ChosenSource, Option<NodeHandle>)>, Error> {
         let auto = if self.is_lazy_image(target)? {
             self.with_engine_mut(|engine| engine.bounds(target))?
@@ -395,14 +397,14 @@ impl Document {
                 {
                     continue;
                 }
-                let chosen = source_set::choose(candidates, size(element)?, ratio);
+                let chosen = source_set::choose(candidates, size(element)?, ratio, shown);
                 return Ok(chosen.map(|chosen| (chosen, Some(element))));
             }
             let srcset = engine.attribute(target, "srcset")?.unwrap_or_default();
             let mut candidates = source_set::parse_srcset(srcset);
             let src = engine.attribute(target, "src")?.unwrap_or_default();
             source_set::add_default(&mut candidates, src);
-            let chosen = source_set::choose(candidates, size(target)?, ratio);
+            let chosen = source_set::choose(candidates, size(target)?, ratio, shown);
             Ok::<_, div_engine::EngineError>(chosen.map(|chosen| (chosen, None)))
         })??)
     }
@@ -448,18 +450,22 @@ impl Document {
     /// Returns whether there is one.
     pub(crate) fn start_near_images(&self) -> Result<bool, Error> {
         let images = &self.inner.image_elements;
-        let waiting = std::mem::take(&mut *images.lazy.borrow_mut());
-        let mut any = false;
-        for mut start in waiting {
-            if !images.is_current(start.target, start.version)
-                || !self.target_is_live(start.target)?
+        let mut waiting = Vec::new();
+        for start in std::mem::take(&mut *images.lazy.borrow_mut()) {
+            if images.is_current(start.target, start.version)
+                && self.target_is_live(start.target)?
             {
-                continue;
+                waiting.push(start);
             }
-            start.is_near = !self.is_lazy_image(start.target)?
-                || self.with_engine_mut(|engine| {
-                    engine.is_near_view(start.target, LAZY_MARGIN)
-                })?;
+        }
+        if waiting.is_empty() {
+            return Ok(false);
+        }
+        let targets: Vec<_> = waiting.iter().map(|start| start.target).collect();
+        let near = self.with_engine_mut(|engine| engine.near_view(&targets, LAZY_MARGIN))?;
+        let mut any = false;
+        for (mut start, is_near) in waiting.into_iter().zip(near) {
+            start.is_near = is_near || !self.is_lazy_image(start.target)?;
             let list = if start.is_near {
                 any = true;
                 &images.starts
@@ -624,7 +630,19 @@ impl Document {
         is_again: bool,
     ) -> Result<Option<(String, u64)>, Error> {
         let images = &self.inner.image_elements;
-        let chosen = self.choose_image_source(target)?;
+        // What is shown, or loading, stays if it can.
+        let (shown, is_complete) = {
+            let states = images.states.borrow();
+            match states.get(&target).filter(|_| is_again) {
+                Some(state) if state.complete => (
+                    state.image.is_some().then(|| state.current_source.clone()),
+                    true,
+                ),
+                Some(state) => (Some(state.next_source.clone()), false),
+                None => (None, false),
+            }
+        };
+        let chosen = self.choose_image_source(target, shown.as_deref())?;
         let dimensions = chosen.as_ref().and_then(|(_, source)| *source);
         self.take_dimensions_from(target, dimensions)?;
         let Some((chosen, _)) = chosen else {
@@ -660,17 +678,23 @@ impl Document {
         let mut states = images.states.borrow_mut();
         let state = states.entry(target).or_default();
         if is_again {
-            let (source, density) = if state.complete {
-                (&state.current_source, state.density)
-            } else {
-                (&state.next_source, state.next_density)
-            };
-            if *source == chosen.url && density == chosen.density {
+            if shown.as_deref() == Some(chosen.url.as_str()) {
+                // The same file can have another size now. No `load` follows.
+                if !is_complete {
+                    state.next_density = chosen.density;
+                } else if state.density != chosen.density {
+                    state.density = chosen.density;
+                    let image = state.image.clone();
+                    drop(states);
+                    if let Some(image) = image {
+                        self.show_loaded_image(target, &image)?;
+                    }
+                }
                 return Ok(None);
             }
             // The image stays until the new one is there.
             state.version = images.next_version();
-            state.is_replacing = state.image.is_some();
+            state.is_replacing = is_complete;
             state.complete = false;
         }
         state.next_source.clone_from(&chosen.url);
@@ -788,28 +812,21 @@ impl Document {
         if !images.is_current(target, version) || !self.target_is_live(target)? {
             return Ok(());
         }
-        let settled = {
+        let (settled, replaced) = {
             let mut states = images.states.borrow_mut();
             let state = states.entry(target).or_default();
             state.complete = true;
-            if std::mem::take(&mut state.is_replacing) && image.is_none() {
-                // The image for the old window size stays.
-                let refused = std::mem::take(&mut state.decodes);
-                drop(states);
-                for decode in refused {
-                    decode.settle(Err(DomException::ENCODING));
-                }
-                return Ok(());
-            }
+            let replaced = std::mem::take(&mut state.is_replacing);
             state.density = state.next_density;
             state.current_source.clone_from(&source);
             state.image.clone_from(&image);
             // `decode()` resolves after `load` for a file that has pixels to
             // decode, and before it for an SVG one.
-            match &image {
+            let settled = match &image {
                 Some(image) if image.mime_type() != "image/svg+xml" => Vec::new(),
                 _ => std::mem::take(&mut state.decodes),
-            }
+            };
+            (settled, replaced)
         };
         let result = image.as_ref().map(|_| ()).ok_or(DomException::ENCODING);
         for decode in settled {
@@ -823,11 +840,13 @@ impl Document {
             }
             None => self.show_missing_image(target, MissingImage::Broken)?,
         }
-        images.events.borrow_mut().push(Outcome {
-            target,
-            version,
-            loaded: image.is_some(),
-        });
+        if image.is_some() || !replaced {
+            images.events.borrow_mut().push(Outcome {
+                target,
+                version,
+                loaded: image.is_some(),
+            });
+        }
         Ok(())
     }
 
@@ -1141,7 +1160,13 @@ impl Element {
             let image = state.and_then(|state| state.image.as_ref());
             let density = state.map_or(1.0, |state| state.density);
             image.map_or((0, 0), |image| {
-                natural_size(&at_density(image.file(), density))
+                let (width, height) = natural_size(&image.file());
+                if density > 0.0 && density != 1.0 {
+                    let shrink = |size: u32| (size as f32 / density as f32) as u32;
+                    (shrink(width), shrink(height))
+                } else {
+                    (width, height)
+                }
             })
         })
     }

@@ -75,8 +75,9 @@ condition or a `type`, and the first that fits gives the files. A `width` and
 ```
 
 Div chooses again when the window's size, its scale or the color scheme
-changes, and shows the old file until the new one is there. `load` fires for
-each. `current_src()` is the chosen name, and `natural_width()` counts in CSS
+changes, and shows the old file until the new one is there. A larger file that
+is there already stays when the image gets smaller. `load` fires for each new
+file. `current_src()` is the chosen name, and `natural_width()` counts in CSS
 pixels, so a `2x` file has half its pixels.
 
 ## Loading later
@@ -109,6 +110,7 @@ decorative and not in the tree.
 | HTML | Div |
 | --- | --- |
 | WebP and AVIF | Not read |
+| An SVG file with a `viewBox` but no size of its own fills the line | Only with `display: block`, in a flex container or in a box with a fixed `width`; elsewhere give the image a `width` |
 | `sizes="auto"` gives an image without a size 300 by 150 pixels | It has no size until it loads |
 | `crossorigin`, `fetchpriority` | None |
 | Images can be dragged out of the page | Not by default |

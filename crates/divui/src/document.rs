@@ -843,8 +843,9 @@ impl Document {
         self.validate_document_root_move(child)?;
         self.with_engine(|engine| engine.validate_append_or_move_child(parent, child))??;
         self.blur_subtree_before_move(child)?;
+        let from = self.with_engine(|engine| engine.parent(child))??;
         self.with_engine_mut(|engine| engine.append_or_move_child(parent, child))?;
-        self.follow_insertion(parent, child)?;
+        self.follow_insertion(from, parent, child)?;
         self.settle_focus_eligibility()
     }
 
@@ -857,15 +858,25 @@ impl Document {
         self.validate_document_root_move(child)?;
         self.with_engine(|engine| engine.validate_insert_before(parent, child, before))??;
         self.blur_subtree_before_move(child)?;
+        let from = self.with_engine(|engine| engine.parent(child))??;
         self.with_engine_mut(|engine| engine.insert_before(parent, child, before))?;
-        self.follow_insertion(parent, child)?;
+        self.follow_insertion(from, parent, child)?;
         self.settle_focus_eligibility()
     }
 
     /// Do what an insertion means for the element itself: a `details` joins
-    /// its group, and an `img` or `source` in a `picture` chooses anew.
-    fn follow_insertion(&self, parent: NodeHandle, child: NodeHandle) -> Result<(), Error> {
+    /// its group, and an `img` or `source` that came into a `picture`, or
+    /// left one, chooses anew.
+    fn follow_insertion(
+        &self,
+        from: Option<NodeHandle>,
+        parent: NodeHandle,
+        child: NodeHandle,
+    ) -> Result<(), Error> {
         self.settle_details_groups(child)?;
+        if let Some(from) = from.filter(|from| *from != parent) {
+            self.follow_picture_child(from, child)?;
+        }
         self.follow_picture_child(parent, child)
     }
 
@@ -888,9 +899,13 @@ impl Document {
                 }
             }
         }
+        let from = self.with_engine(|engine| {
+            let parents = places.iter().map(|(node, _)| engine.parent(*node));
+            parents.collect::<Result<Vec<_>, _>>()
+        })??;
         self.with_engine_mut(|engine| engine.place_children(parent, places))?;
-        for (node, _) in places {
-            self.follow_insertion(parent, *node)?;
+        for ((node, _), from) in places.iter().zip(from) {
+            self.follow_insertion(from, parent, *node)?;
         }
         self.settle_focus_eligibility()
     }
@@ -2250,17 +2265,18 @@ impl Document {
                 && self.with_engine(Engine::focused)? == Some(target)
                 && self.with_engine(|engine| engine.can_focus(target))??
             {
-                let activate = self.with_engine(|engine| {
-                    engine.control_state(target).map(|state| {
-                        state.map_or(engine.opens_details(target), |state| match state.role {
-                            FormControlRole::Button | FormControlRole::Checkbox => true,
-                            FormControlRole::Radio => !state.checked,
-                            _ => false,
-                        })
+                let clicked = self.with_engine(|engine| {
+                    Ok::<_, div_engine::EngineError>(match engine.control_state(target)? {
+                        Some(state) => match state.role {
+                            FormControlRole::Button | FormControlRole::Checkbox => Some(target),
+                            FormControlRole::Radio if !state.checked => Some(target),
+                            _ => None,
+                        },
+                        None => engine.details_key_target(target)?,
                     })
                 })??;
-                if activate {
-                    self.dispatch_keyboard_click(target, modifiers)?;
+                if let Some(clicked) = clicked {
+                    self.dispatch_keyboard_click(clicked, modifiers)?;
                 }
             }
             return Ok(if event.default_prevented() {
@@ -2441,7 +2457,9 @@ impl Document {
             if (matches!(
                 role,
                 Some(FormControlRole::Button | FormControlRole::Checkbox | FormControlRole::Radio)
-            ) || self.with_engine(|engine| engine.opens_details(target))?)
+            ) || self
+                .with_engine(|engine| engine.details_key_target(target))??
+                .is_some())
                 && self.with_engine(Engine::focused)? == Some(target)
                 && self.with_engine(|engine| engine.can_focus(target))??
             {

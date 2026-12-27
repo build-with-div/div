@@ -36,6 +36,20 @@ impl Engine {
                 .is_ok_and(|node| self.is_first_summary_of_details(node))
     }
 
+    /// What Enter and Space click to open or close a `details` while `handle`
+    /// has the focus: its first `summary`, also from an element inside it that
+    /// does nothing with the keys itself, or the element that shows a summary
+    /// line of its own.
+    pub fn details_key_target(
+        &self,
+        handle: NodeHandle,
+    ) -> Result<Option<NodeHandle>, EngineError> {
+        if self.is_summaryless_details(handle) {
+            return Ok(Some(handle));
+        }
+        self.clicked_summary(handle)
+    }
+
     /// Open or close the `details` whose summary was clicked, on `target` or
     /// around it, and return it.
     pub(crate) fn toggle_details_from(
@@ -54,17 +68,25 @@ impl Engine {
     }
 
     /// The `details` that a click on `target` opens or closes: the click is
-    /// on its first `summary` or in it. `None` also when something nearer to
-    /// the target takes the click for itself, such as a link or a button in
-    /// the summary: a click has one activation target (DOM Standard,
-    /// "dispatch").
+    /// on its first `summary` or in it.
     pub fn details_clicked_from(
         &self,
         target: NodeHandle,
     ) -> Result<Option<NodeHandle>, EngineError> {
+        match self.clicked_summary(target)? {
+            Some(summary) => self.parent(summary),
+            None => Ok(None),
+        }
+    }
+
+    /// The first `summary` of a `details` that a click on `target` reaches.
+    /// `None` also when something nearer to the target takes the click for
+    /// itself, such as a link or a button in the summary: a click has one
+    /// activation target (DOM Standard, "dispatch").
+    fn clicked_summary(&self, target: NodeHandle) -> Result<Option<NodeHandle>, EngineError> {
         for node in self.path_to_root(target)? {
             if self.is_first_summary_of_details(self.resolve(node)?) {
-                return self.parent(node);
+                return Ok(Some(node));
             }
             if self.takes_its_clicks(node)? {
                 return Ok(None);
@@ -73,15 +95,15 @@ impl Engine {
         Ok(None)
     }
 
-    /// Whether a click on the element or in it does something of its own: a
-    /// link, a form control, or a label with a control.
+    /// Whether a click on the element or in it stays there: a link, a form
+    /// control, or a label, also one without a control.
     fn takes_its_clicks(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         Ok(self.is_link(handle)
             || matches!(
                 self.element_tag(handle)?,
                 ElementTag::Button | ElementTag::Input | ElementTag::Select | ElementTag::TextArea
             )
-            || self.labeled_control(handle)?.is_some())
+            || self.is_label(handle)?)
     }
 
     /// Whether a point, in CSS pixels, is on the summary line that a
@@ -148,7 +170,9 @@ impl Engine {
         let mut pending = vec![root];
         while let Some(node) = pending.pop() {
             if self.element_tag(node)? == ElementTag::Details
-                && self.attribute(node, "name")?.is_some_and(|name| !name.is_empty())
+                && self
+                    .attribute(node, "name")?
+                    .is_some_and(|name| !name.is_empty())
                 && self.attribute(node, "open")?.is_some()
             {
                 found.push(node);

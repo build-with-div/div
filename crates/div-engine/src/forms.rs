@@ -44,8 +44,11 @@ pub enum EnterKeyAction {
     None,
     /// A textarea inserts a line break.
     LineBreak,
-    /// A button, a summary, and an input that opens a chooser, is clicked.
+    /// A button, and an input that opens a chooser, is clicked.
     Click,
+    /// The summary that has the focus, or that is around the element that has
+    /// it, is clicked, or the `details` that shows a summary line of its own.
+    OpenDetails { summary: NodeHandle },
     /// Any other input submits its form implicitly. A text field commits its
     /// edit first.
     Submit { text_field: bool },
@@ -261,9 +264,10 @@ impl Engine {
                 },
             },
             _ if self.is_link(handle) => EnterKeyAction::Click,
-            // A summary, or the line a `details` without one shows.
-            _ if self.opens_details(handle) => EnterKeyAction::Click,
-            _ => EnterKeyAction::None,
+            _ => match self.details_key_target(handle)? {
+                Some(summary) => EnterKeyAction::OpenDetails { summary },
+                None => EnterKeyAction::None,
+            },
         })
     }
 

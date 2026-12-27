@@ -4,7 +4,9 @@
 //!
 //! The standard leaves the last step to the browser. Div takes the file with
 //! the lowest density that is at least the display's, and the one with the
-//! highest density when none is.
+//! highest density when none is. When the window has changed, a file that is
+//! shown already and dense enough stays. Both are what pinned Chromium 147 does
+//! (`tests/fidelity/fixtures/details-and-sources-v1`).
 
 use div_style::media_query::{parse_media_query_list, MediaValues};
 use div_style::{ContextualValue, LengthContext, StyleProperty, StyleValue};
@@ -102,7 +104,9 @@ fn read_descriptors(descriptors: &[&str]) -> Option<Descriptor> {
             'x' if width.is_none() && density.is_none() && height.is_none() => {
                 density = Some(float(number).filter(|density| *density >= 0.0)?);
             }
-            'h' if height.is_none() && density.is_none() => height = Some(positive_integer(number)?),
+            'h' if height.is_none() && density.is_none() => {
+                height = Some(positive_integer(number)?)
+            }
             _ => return None,
         }
     }
@@ -133,10 +137,11 @@ fn float(text: &str) -> Option<f64> {
     let valid = match number.split_once('.') {
         Some((whole, fraction)) => (whole.is_empty() || digits(whole)) && digits(fraction),
         None => digits(number),
-    } && exponent.is_none_or(|exponent| {
-        digits(exponent.strip_prefix(['-', '+']).unwrap_or(exponent))
-    });
-    text.parse().ok().filter(|value: &f64| valid && value.is_finite())
+    } && exponent
+        .is_none_or(|exponent| digits(exponent.strip_prefix(['-', '+']).unwrap_or(exponent)));
+    text.parse()
+        .ok()
+        .filter(|value: &f64| valid && value.is_finite())
 }
 
 /// "Parse a sizes attribute": the width in CSS pixels that the image will
@@ -242,11 +247,13 @@ pub(crate) fn is_supported_type(mime_type: &str) -> bool {
 /// Add the `src` of an `img` to what its `srcset` lists, which it ends as
 /// the file for a density of 1.
 pub(crate) fn add_default(candidates: &mut Vec<Candidate>, src: &str) {
-    let has_one = candidates.iter().any(|candidate| match candidate.descriptor {
-        Descriptor::Width(_) => true,
-        Descriptor::Density(density) => density == 1.0,
-        Descriptor::None => false,
-    });
+    let has_one = candidates
+        .iter()
+        .any(|candidate| match candidate.descriptor {
+            Descriptor::Width(_) => true,
+            Descriptor::Density(density) => density == 1.0,
+            Descriptor::None => false,
+        });
     if !src.is_empty() && !has_one {
         candidates.push(Candidate {
             url: src.to_owned(),
@@ -255,11 +262,13 @@ pub(crate) fn add_default(candidates: &mut Vec<Candidate>, src: &str) {
     }
 }
 
-/// The file for a display with this many device pixels to a CSS pixel.
+/// The file for a display with this many device pixels to a CSS pixel, or
+/// `shown`, the one that is there already, if that is dense enough.
 pub(crate) fn choose(
     candidates: Vec<Candidate>,
     source_size: f64,
     device_pixel_ratio: f64,
+    shown: Option<&str>,
 ) -> Option<ChosenSource> {
     let mut chosen: Option<ChosenSource> = None;
     for candidate in candidates {
@@ -269,6 +278,12 @@ pub(crate) fn choose(
             // For a size of 0, any file is infinitely dense.
             Descriptor::Width(width) => f64::from(width) / source_size,
         };
+        if density >= device_pixel_ratio && shown == Some(candidate.url.as_str()) {
+            return Some(ChosenSource {
+                url: candidate.url,
+                density,
+            });
+        }
         // The first of two files with one density stays.
         let better = chosen.as_ref().is_none_or(|chosen| {
             if chosen.density < device_pixel_ratio {
@@ -323,12 +338,27 @@ mod tests {
                 entry("d.png", Density(0.5)),
             ]
         );
-        assert_eq!(parsed("a.png,b.png 2x"), [entry("a.png,b.png", Density(2.0))]);
+        assert_eq!(
+            parsed("a.png,b.png 2x"),
+            [entry("a.png,b.png", Density(2.0))]
+        );
         assert_eq!(parsed("a.png 100w 50h"), [entry("a.png", Width(100))]);
         for wrong in [
-            "a.png 0w", "a.png +1w", "a.png 1.5w", "a.png 1x 2x", "a.png 1x 100w", "a.png 50h",
-            "a.png -1x", "a.png +1x", "a.png 1.x", "a.png 2", "a.png 2X", "a.png (1x, 2x)",
-            "a.png 100w 1x", "a.png 1x 50h", "a.png é",
+            "a.png 0w",
+            "a.png +1w",
+            "a.png 1.5w",
+            "a.png 1x 2x",
+            "a.png 1x 100w",
+            "a.png 50h",
+            "a.png -1x",
+            "a.png +1x",
+            "a.png 1.x",
+            "a.png 2",
+            "a.png 2X",
+            "a.png (1x, 2x)",
+            "a.png 100w 1x",
+            "a.png 1x 50h",
+            "a.png é",
         ] {
             assert_eq!(parsed(wrong), [], "{wrong}");
             assert_eq!(
@@ -352,7 +382,10 @@ mod tests {
             ("(max-width: 600px) 100vw, 50vw", 500.0),
             ("(min-width: 600px) 480px, 100vw", 480.0),
             ("(min-width:600px)480px, 100vw", 480.0),
-            ("(min-width: 600px) and (max-width: 1200px) calc(50vw - 10px), 9px", 490.0),
+            (
+                "(min-width: 600px) and (max-width: 1200px) calc(50vw - 10px), 9px",
+                490.0,
+            ),
             ("not (min-width: 600px) 1px, 2px", 2.0),
             // No condition, no length, or a length it cannot be.
             ("screen 1px, 2px", 2.0),
@@ -371,7 +404,7 @@ mod tests {
     fn chosen(srcset: &str, src: &str, size: f64, ratio: f64) -> Option<(String, f64)> {
         let mut candidates = parse_srcset(srcset);
         add_default(&mut candidates, src);
-        choose(candidates, size, ratio).map(|chosen| (chosen.url, chosen.density))
+        choose(candidates, size, ratio, None).map(|chosen| (chosen.url, chosen.density))
     }
 
     #[test]
@@ -387,7 +420,10 @@ mod tests {
         assert_eq!(choose("b 50w, c 300w", "a", 1.0).as_deref(), Some("c"));
         // The first of two with one density.
         assert_eq!(choose("b 2x, c 2x", "a", 2.0).as_deref(), Some("b"));
-        assert_eq!(chosen("b 400w, c 200w", "", 100.0, 1.0), Some(("c".into(), 2.0)));
+        assert_eq!(
+            chosen("b 400w, c 200w", "", 100.0, 1.0),
+            Some(("c".into(), 2.0))
+        );
         assert_eq!(
             chosen("b 400w", "", 0.0, 1.0),
             Some(("b".into(), f64::INFINITY))
@@ -395,8 +431,24 @@ mod tests {
     }
 
     #[test]
+    fn a_shown_file_stays_while_it_is_dense_enough() {
+        let choose = |size, shown| {
+            let candidates = parse_srcset("a 100w, b 400w, c 800w");
+            choose(candidates, size, 1.0, Some(shown)).map(|chosen| (chosen.url, chosen.density))
+        };
+        assert_eq!(choose(400.0, "c"), Some(("c".into(), 2.0)));
+        assert_eq!(choose(800.0, "b"), Some(("c".into(), 1.0)));
+        assert_eq!(choose(400.0, "gone"), Some(("b".into(), 1.0)));
+    }
+
+    #[test]
     fn a_source_needs_a_type_that_div_reads() {
-        for supported in ["", "image/png", "IMAGE/JPEG", " image/svg+xml ; charset=utf-8"] {
+        for supported in [
+            "",
+            "image/png",
+            "IMAGE/JPEG",
+            " image/svg+xml ; charset=utf-8",
+        ] {
             assert!(is_supported_type(supported), "{supported}");
         }
         for unknown in ["image/avif", "image/webp", "video/mp4", "png"] {
