@@ -36,6 +36,8 @@ pub mod list_marker;
 pub mod logical_geometry;
 pub mod margin_collapsing;
 pub mod multicol;
+#[cfg(test)]
+mod nested_boxes_tests;
 pub mod new_formatting_context;
 mod opacity_groups;
 pub mod out_of_flow;

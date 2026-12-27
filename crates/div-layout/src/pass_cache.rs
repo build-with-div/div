@@ -50,10 +50,30 @@ pub(crate) struct SpaceKey {
     needs_first_baseline: bool,
     needs_last_baseline: bool,
     table_cell: Option<NodeId>,
+    fragmentation: Option<FragmentationKey>,
+}
+
+/// The part of a space that only a box inside a fragmentainer has.
+#[derive(Clone, Copy, PartialEq)]
+struct FragmentationKey {
+    fragmentainer_block_size: LayoutUnit,
+    outer_fragmentainer_block_size: LayoutUnit,
+    block_offset_in_fragmentainer: LayoutUnit,
+    is_resuming: bool,
 }
 
 impl SpaceKey {
+    /// The key of a space outside fragmentation that has no shared state.
     pub(crate) fn new(space: &ConstraintSpace) -> Option<Self> {
+        Self::with_fragmentation(space).filter(|key| !key.is_fragmented())
+    }
+
+    pub(crate) fn is_fragmented(&self) -> bool {
+        self.fragmentation.is_some()
+    }
+
+    /// The key of a space that has no shared state.
+    pub(crate) fn with_fragmentation(space: &ConstraintSpace) -> Option<Self> {
         // Every field of `ConstraintSpace` is either part of the key or
         // excluded here; destructuring keeps a new field from being missed.
         let ConstraintSpace {
@@ -84,16 +104,13 @@ impl SpaceKey {
             first_line_context,
             table_cell,
         } = space;
-        if subgrid.is_some()
-            || line_clamp_context.is_some()
-            || first_line_context.is_some()
-            || *fragmentainer_block_size != LayoutUnit::zero()
-            || *outer_fragmentainer_block_size != LayoutUnit::zero()
-            || *block_offset_in_fragmentainer != LayoutUnit::zero()
-            || *is_resuming
-        {
+        if subgrid.is_some() || line_clamp_context.is_some() || first_line_context.is_some() {
             return None;
         }
+        let is_fragmented = *fragmentainer_block_size != LayoutUnit::zero()
+            || *outer_fragmentainer_block_size != LayoutUnit::zero()
+            || *block_offset_in_fragmentainer != LayoutUnit::zero()
+            || *is_resuming;
         Some(Self {
             element_scrollbars: *element_scrollbars,
             element_used_border: *element_used_border,
@@ -114,6 +131,12 @@ impl SpaceKey {
             needs_first_baseline: *needs_first_baseline,
             needs_last_baseline: *needs_last_baseline,
             table_cell: *table_cell,
+            fragmentation: is_fragmented.then_some(FragmentationKey {
+                fragmentainer_block_size: *fragmentainer_block_size,
+                outer_fragmentainer_block_size: *outer_fragmentainer_block_size,
+                block_offset_in_fragmentainer: *block_offset_in_fragmentainer,
+                is_resuming: *is_resuming,
+            }),
         })
     }
 }

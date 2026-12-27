@@ -22,9 +22,14 @@
 //! (scroll markers, anchors) while something changed.
 //!
 //! What is never kept: spaces with state shared between boxes (line clamping,
-//! first lines), fragmentation, and boxes seen through a context that gives
-//! them or their parent another style. The finished tree gets its scroll
-//! extents, sticky positions and transforms anew in every layout.
+//! first lines), and boxes seen through a context that gives them or their
+//! parent another style. The finished tree gets its scroll extents, sticky
+//! positions and transforms anew in every layout.
+//!
+//! A result inside a fragmentainer is used again only within the pass that
+//! made it. Without that, columns inside columns doubled the work with each
+//! level: a container lays its content out once to find the column height and
+//! once more at that height.
 //!
 //! The results are also used within one pass, where an algorithm measures a
 //! box and lays it out later. [`crate::block_layout`] keeps its own for that.
@@ -226,6 +231,60 @@ struct Active {
 
 thread_local! {
     static ACTIVE: RefCell<Option<Active>> = const { RefCell::new(None) };
+    /// Layouts and intrinsic sizes worked out on this thread.
+    #[cfg(any(test, feature = "check-retained-layout"))]
+    pub(crate) static COMPUTED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    /// The document whose layout keeps nothing, and the count at which it
+    /// starts to.
+    #[cfg(any(test, feature = "check-retained-layout"))]
+    static KEEP_FROM: std::cell::Cell<Option<(u64, u64)>> = const { std::cell::Cell::new(None) };
+}
+
+/// Counts a layout or an intrinsic size that is worked out now, not returned
+/// from a kept result.
+#[inline]
+fn count_computed(_doc: &dyn LayoutDocument) {
+    #[cfg(any(test, feature = "check-retained-layout"))]
+    {
+        let count = COMPUTED.get() + 1;
+        COMPUTED.set(count);
+        // Layouts of other documents, for the text of a control, go on inside.
+        let document = _doc.source_document();
+        if KEEP_FROM
+            .get()
+            .is_some_and(|(identity, from)| identity == document.identity() && count >= from)
+            && ACTIVE.with_borrow(Option::is_none)
+        {
+            KEEP_FROM.set(None);
+            // `keeping_nothing_until` drops the results.
+            std::mem::forget(enter(document));
+        }
+    }
+}
+
+/// Runs `layout` of `doc`, which works out about `limit` results with nothing
+/// kept. From there on it keeps its own, so its work is no longer multiplied
+/// by each box that lays its content out more than once.
+#[cfg(any(test, feature = "check-retained-layout"))]
+pub(crate) fn keeping_nothing_until<T>(
+    doc: &Document,
+    limit: u64,
+    layout: impl FnOnce() -> T,
+) -> T {
+    struct Limit;
+    impl Drop for Limit {
+        fn drop(&mut self) {
+            KEEP_FROM.set(None);
+            drop(ACTIVE.take());
+        }
+    }
+    assert!(
+        ACTIVE.with_borrow(Option::is_none),
+        "a layout is keeping results"
+    );
+    let _limit = Limit;
+    KEEP_FROM.set(Some((doc.identity(), COMPUTED.get() + limit)));
+    layout()
 }
 
 /// Keeps results while the outermost layout of a document runs.
@@ -289,6 +348,7 @@ pub(crate) fn layout(
 ) -> Fragment {
     // The root's fragment is finished in place, after its layout.
     if node == doc.root() || !keeps(doc, node) {
+        count_computed(doc);
         return compute(space);
     }
     // Where a box is in its formatting context matters only beside floats.
@@ -300,13 +360,17 @@ pub(crate) fn layout(
     } else {
         space
     };
-    let Some(key) = SpaceKey::new(space) else {
+    let Some(key) = SpaceKey::with_fragmentation(space) else {
+        count_computed(doc);
         return compute(space);
     };
+    let is_fragmented = key.is_fragmented();
     let found = with_results(|results| {
         let pass = results.pass;
         let found = results.boxes.get_mut(node.index())?.as_mut()?;
-        let kept = found.layouts.iter_mut().find(|kept| kept.space == key)?;
+        let mut layouts = found.layouts.iter_mut();
+        let kept =
+            layouts.find(|kept| kept.space == key && (!is_fragmented || kept.used == pass))?;
         kept.used = pass;
         results.stats.reused += 1;
         Some(kept.fragment.clone())
@@ -314,12 +378,16 @@ pub(crate) fn layout(
     if let Some(fragment) = found.flatten() {
         return fragment;
     }
+    count_computed(doc);
     let mut fragment = compute(space);
     // Done here once, these leave the kept children as they are whenever
-    // the finished tree goes through them.
-    let document = doc.source_document();
-    crate::scroll_area::populate(document, &mut fragment);
-    crate::transform::finalize_transforms(document, &mut fragment, None, true);
+    // the finished tree goes through them. The container of the columns still
+    // cuts a fragmented box up, and no later pass sees it.
+    if !is_fragmented {
+        let document = doc.source_document();
+        crate::scroll_area::populate(document, &mut fragment);
+        crate::transform::finalize_transforms(document, &mut fragment, None, true);
+    }
     with_results(|results| {
         results.stats.laid_out += 1;
         let pass = results.pass;
@@ -330,7 +398,8 @@ pub(crate) fn layout(
             // Spaces that neither this pass nor the last one here gave the
             // box are of sizes gone by.
             let last = kept.passes[1];
-            kept.layouts.retain(|kept| kept.used >= last);
+            kept.layouts
+                .retain(|kept| kept.used >= last && !kept.space.is_fragmented());
         }
         kept.layouts.push(KeptLayout {
             space: key,
@@ -355,6 +424,7 @@ fn intrinsic(
     compute: impl FnOnce() -> IntrinsicValue,
 ) -> IntrinsicValue {
     if !keeps(doc, node) {
+        count_computed(doc);
         return compute();
     }
     let found = with_results(|results| {
@@ -365,6 +435,7 @@ fn intrinsic(
     if let Some(value) = found.flatten() {
         return value;
     }
+    count_computed(doc);
     let value = compute();
     with_results(|results| {
         let kept = results.of(node);

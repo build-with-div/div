@@ -31,13 +31,43 @@ const DISPLAYS: [Display; 17] = [
     Display::None,
 ];
 
+/// Parts of a table wherever they stand, beside the boxes that hold them.
+const STRAY_PARTS: [Display; 16] = [
+    Display::TableCell,
+    Display::TableCell,
+    Display::TableCell,
+    Display::TableCell,
+    Display::TableCaption,
+    Display::TableRow,
+    Display::TableRowGroup,
+    Display::Table,
+    Display::Block,
+    Display::Block,
+    Display::Block,
+    Display::Block,
+    Display::InlineBlock,
+    Display::Flex,
+    Display::Grid,
+    Display::ListItem,
+];
+
 struct Page {
+    /// Take displays from [`STRAY_PARTS`] and give many boxes columns.
+    nested: bool,
     doc: Document,
     choices: Choices,
     width: i32,
 }
 
 impl Page {
+    fn display(&mut self) -> Display {
+        if self.nested {
+            self.choices.of(&STRAY_PARTS)
+        } else {
+            self.choices.of(&DISPLAYS)
+        }
+    }
+
     fn length(&mut self) -> Length {
         match self.choices.below(9) {
             0 | 1 => Length::auto(),
@@ -124,7 +154,7 @@ impl Page {
             }
             return;
         }
-        let display = self.choices.of(&DISPLAYS);
+        let display = self.display();
         let tag = if self.choices.one_in(12) {
             ElementTag::Fieldset
         } else {
@@ -133,6 +163,14 @@ impl Page {
         let node = self.add(parent, tag, display);
         for _ in 0..self.choices.below(4) {
             self.change_style(node);
+        }
+        if self.nested && self.choices.one_in(3) {
+            let count = 1 + self.choices.below(3) as u32;
+            let fill = self.choices.of(&[ColumnFill::Balance, ColumnFill::Auto]);
+            self.doc.update_resolved_style(node, |style| {
+                style.column_count = Some(count);
+                style.column_fill = fill;
+            });
         }
         for _ in 0..1 + self.choices.below(4) {
             self.add_box(node, depth - 1);
@@ -143,7 +181,7 @@ impl Page {
     fn change_style(&mut self, node: NodeId) {
         let pick = self.choices.below(53);
         let (length, edge) = (self.length(), self.edge());
-        let display = self.choices.of(&DISPLAYS);
+        let display = self.display();
         let position = self.choices.of(&[
             Position::Static,
             Position::Relative,
@@ -470,7 +508,7 @@ fn change_and_lay_out(mut page: Page, steps: usize, name: &str) -> (u64, u64) {
 
 /// Lays out the pages of some seeds, each after twelve changes. To look for
 /// more, give other seeds in `DIV_LAYOUT_PAGES`, such as `100..400`.
-fn check_pages(seeds: std::ops::Range<u64>) {
+fn check_pages(seeds: std::ops::Range<u64>, nested: bool) {
     let given = std::env::var("DIV_LAYOUT_PAGES").ok().map(|pages| {
         let (first, last) = pages.split_once("..").expect("first..last");
         first.parse().unwrap()..last.parse().unwrap()
@@ -478,13 +516,14 @@ fn check_pages(seeds: std::ops::Range<u64>) {
     let (mut laid_out, mut reused) = (0, 0);
     for seed in given.unwrap_or(seeds) {
         let mut page = Page {
+            nested,
             doc: Document::new_with_font_collection(div_text::FontCollection::deterministic_test()),
             choices: Choices(seed),
             width: 420,
         };
         let root = page.doc.root();
         for _ in 0..4 {
-            page.add_box(root, 3);
+            page.add_box(root, if nested { 4 } else { 3 });
         }
         let result = change_and_lay_out(page, 12, &format!("page {seed}"));
         laid_out += result.0;
@@ -497,12 +536,18 @@ fn check_pages(seeds: std::ops::Range<u64>) {
 
 #[test]
 fn changed_pages_lay_out_like_new_ones() {
-    check_pages(0..22);
+    check_pages(0..22, false);
 }
 
 #[test]
 fn more_changed_pages_lay_out_like_new_ones() {
-    check_pages(22..44);
+    check_pages(22..44, false);
+}
+
+/// Columns in columns, and table parts in each other without a table.
+#[test]
+fn changed_nested_boxes_lay_out_like_new_ones() {
+    check_pages(0..5, true);
 }
 
 /// Direct text children of a table are laid out in a document made for them
@@ -511,6 +556,7 @@ fn more_changed_pages_lay_out_like_new_ones() {
 #[test]
 fn anonymous_tables_do_not_share_their_text() {
     let mut page = Page {
+        nested: false,
         doc: Document::new_with_font_collection(div_text::FontCollection::deterministic_test()),
         choices: Choices(0),
         width: 420,
@@ -559,6 +605,7 @@ fn paint_counts_only_where_a_fragment_keeps_it() {
     ];
     for (name, tag, setup, kept) in cases {
         let mut page = Page {
+            nested: false,
             doc: Document::new_with_font_collection(div_text::FontCollection::deterministic_test()),
             choices: Choices(0),
             width: 420,
@@ -599,6 +646,7 @@ fn changed_text_documents_lay_out_like_new_ones() {
     for seed in 0..12 {
         let (doc, _) = mixed_text_corpus::document(seed);
         let page = Page {
+            nested: false,
             doc,
             choices: Choices(seed),
             width: 420,
@@ -612,6 +660,7 @@ fn changed_text_documents_lay_out_like_new_ones() {
 /// the titles and of the fields.
 fn cards() -> (Page, Vec<NodeId>, Vec<NodeId>) {
     let mut page = Page {
+        nested: false,
         doc: Document::new_with_font_collection(div_text::FontCollection::deterministic_test()),
         choices: Choices(0),
         width: 900,
