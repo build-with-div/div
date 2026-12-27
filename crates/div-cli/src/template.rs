@@ -27,6 +27,36 @@ macro_rules! template_file {
     };
 }
 
+/// The command that records the snapshots of a project's UI tests, for POSIX
+/// shells and for PowerShell and cmd, which do not know `NAME=value command`.
+/// In both the variable is gone when the command ends.
+macro_rules! record_snapshots {
+    (posix) => {
+        "DIV_UPDATE_SNAPSHOTS=1 cargo test"
+    };
+    (windows) => {
+        r#"cmd /c "set DIV_UPDATE_SNAPSHOTS=1&& cargo test""#
+    };
+}
+
+/// The step `new` prints for templates whose UI tests compare snapshots.
+const SNAPSHOT_STEPS: &str = if cfg!(windows) {
+    WINDOWS_SNAPSHOT_STEPS
+} else {
+    POSIX_SNAPSHOT_STEPS
+};
+const POSIX_SNAPSHOT_STEPS: &str = concat!(
+    "Record the UI test's first snapshots, look at them and commit them:\n  ",
+    record_snapshots!(posix)
+);
+/// Git Bash would read the `/c` of the first command as a path.
+const WINDOWS_SNAPSHOT_STEPS: &str = concat!(
+    "Record the UI test's first snapshots, look at them and commit them:\n  ",
+    record_snapshots!(windows),
+    "\nIn Git Bash:\n  ",
+    record_snapshots!(posix)
+);
+
 pub const TEMPLATES: &[Template] = &[
     Template {
         name: "minimal",
@@ -42,8 +72,7 @@ pub const TEMPLATES: &[Template] = &[
     Template {
         name: "shadcn",
         description: "shadcn/ui components, light and dark, and UI tests",
-        next_steps: "Record the UI test's first snapshots, look at them and commit them:\n  \
-                     DIV_UPDATE_SNAPSHOTS=1 cargo test",
+        next_steps: SNAPSHOT_STEPS,
         files: &[
             template_file!("shadcn", "Cargo.toml", "Cargo.toml.tmpl"),
             template_file!("shadcn", "build.rs", "build.rs.tmpl"),
@@ -58,8 +87,7 @@ pub const TEMPLATES: &[Template] = &[
     Template {
         name: "default",
         description: "A menu bar, file dialog, HTTP request and headless UI tests",
-        next_steps: "Record the UI test's first snapshots, look at them and commit them:\n  \
-                     DIV_UPDATE_SNAPSHOTS=1 cargo test",
+        next_steps: SNAPSHOT_STEPS,
         files: &[
             template_file!("default", "Cargo.toml", "Cargo.toml.tmpl"),
             template_file!("default", ".gitignore", "gitignore.tmpl"),
@@ -140,7 +168,9 @@ impl FrameworkSource<'_> {
                 format!("git = \"{FRAMEWORK_GIT}\", branch = \"{FRAMEWORK_GIT_BRANCH}\"")
             }
             FrameworkSource::Path(workspace) => {
-                format!("path = '{}'", toml_path(&workspace.join(relative)))
+                let path = workspace.join(relative);
+                let path = manifest_path(&path.to_string_lossy(), cfg!(windows));
+                format!("path = {}", toml_string(&path))
             }
         }
     }
@@ -214,11 +244,35 @@ pub fn workspace_patches() -> Result<Vec<(&'static str, &'static str)>, String> 
     Ok(patches)
 }
 
-/// A path as a TOML literal string body: forward slashes, without Windows'
-/// verbatim prefix.
-pub fn toml_path(path: &Path) -> String {
-    let text = path.to_string_lossy().replace('\\', "/");
-    text.strip_prefix("//?/").map(str::to_owned).unwrap_or(text)
+/// A path as manifests write it. On Windows that is with forward slashes and
+/// without the verbatim prefix; elsewhere a backslash is part of a name.
+fn manifest_path(path: &str, windows: bool) -> String {
+    if !windows {
+        return path.to_owned();
+    }
+    let path = path.replace('\\', "/");
+    if let Some(share) = path.strip_prefix("//?/UNC/") {
+        return format!("//{share}");
+    }
+    path.strip_prefix("//?/").map(str::to_owned).unwrap_or(path)
+}
+
+/// `text` as a TOML basic string with its quotes. A literal string needs no
+/// escapes but cannot hold an apostrophe, and a folder's name can.
+fn toml_string(text: &str) -> String {
+    let mut string = String::with_capacity(text.len() + 2);
+    string.push('"');
+    for character in text.chars() {
+        match character {
+            '"' | '\\' => string.extend(['\\', character]),
+            _ if character.is_control() => {
+                string.push_str(&format!("\\u{:04X}", u32::from(character)));
+            }
+            _ => string.push(character),
+        }
+    }
+    string.push('"');
+    string
 }
 
 #[cfg(test)]
@@ -273,7 +327,7 @@ mod tests {
                 assert!(git.contains(&format!(
                     "{name} = {{ git = \"{FRAMEWORK_GIT}\", rev = \"0123abc\" }}\n"
                 )));
-                assert!(local.contains(&format!("{name} = {{ path = '/src/div/{path}' }}\n")));
+                assert!(local.contains(&format!("{name} = {{ path = \"/src/div/{path}\" }}\n")));
             }
         }
         assert_eq!(git.matches(" = { ").count(), patches.len());
@@ -287,7 +341,6 @@ mod tests {
                 "divui = {{ git = \"{FRAMEWORK_GIT}\", branch = \"main\", features = [\"desktop\"] }}"
             )
         );
-        assert_eq!(toml_path(Path::new(r"\\?\E:\div")), "E:/div");
     }
 
     /// Every crate of the framework comes from one commit: Cargo would treat
@@ -311,5 +364,121 @@ mod tests {
     fn embedded_lockfile_is_the_workspace_lockfile() {
         assert!(WORKSPACE_LOCKFILE.contains("\nname = \"divui\"\n"));
         assert!(WORKSPACE_LOCKFILE.contains("\nname = \"skia-bindings\"\n"));
+    }
+    /// Cargo shares a crate between an app and its build scripts while both ask
+    /// for the same features, and leaves debug information out of it otherwise.
+    /// `testing` changes the features of one, so `cargo test` after `div dev`
+    /// got other build scripts and compiled Skia a second time.
+    #[test]
+    fn the_app_and_its_tests_use_one_build_of_skia() {
+        for template in TEMPLATES {
+            let mut files = template.files.iter();
+            let manifest = files.find(|file| file.path == "Cargo.toml").unwrap();
+            let text = manifest.text.replace("\r\n", "\n");
+            assert!(
+                text.contains("\n[profile.dev.build-override]\ndebug = false\n"),
+                "{}",
+                template.name
+            );
+        }
+    }
+
+    #[test]
+    fn manifests_get_paths_cargo_can_read() {
+        for (path, windows, other) in [
+            (r"\\?\E:\div", "E:/div", r"\\?\E:\div"),
+            (r"E:\a b\div", "E:/a b/div", r"E:\a b\div"),
+            // A checkout on a network share, or in WSL.
+            (
+                r"\\?\UNC\wsl.localhost\Ubuntu\div",
+                "//wsl.localhost/Ubuntu/div",
+                r"\\?\UNC\wsl.localhost\Ubuntu\div",
+            ),
+            ("/src/div", "/src/div", "/src/div"),
+        ] {
+            assert_eq!(manifest_path(path, true), windows);
+            assert_eq!(manifest_path(path, false), other);
+        }
+        assert_eq!(toml_string("C:/O'Brien/é"), "\"C:/O'Brien/é\"");
+        assert_eq!(toml_string("a\"b\\c\nd\u{7f}"), r#""a\"b\\c\u000Ad\u007F""#);
+    }
+
+    /// The command that records snapshots, with one that prints the variable
+    /// in place of `cargo test`, run in the shells it is printed for.
+    #[test]
+    fn the_snapshot_command_works_in_the_shells_of_this_system() {
+        let printed = |shell: &mut std::process::Command| {
+            let output = shell.output().unwrap();
+            assert!(output.status.success(), "{shell:?}: {output:?}");
+            String::from_utf8_lossy(&output.stdout).trim().to_owned()
+        };
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            let line = record_snapshots!(windows).replace("cargo test", "set DIV_UPDATE_SNAPSHOTS");
+            let mut cmd = std::process::Command::new("cmd");
+            cmd.raw_arg(format!("/d /s /c \"{line}\""));
+            assert_eq!(printed(&mut cmd), "DIV_UPDATE_SNAPSHOTS=1");
+            let mut powershell = std::process::Command::new("powershell");
+            powershell.args(["-NoProfile", "-NonInteractive", "-Command", &line]);
+            assert_eq!(printed(&mut powershell), "DIV_UPDATE_SNAPSHOTS=1");
+        }
+        #[cfg(unix)]
+        {
+            let line =
+                record_snapshots!(posix).replace("cargo test", "printenv DIV_UPDATE_SNAPSHOTS");
+            let mut sh = std::process::Command::new("sh");
+            sh.args(["-c", &line]);
+            assert_eq!(printed(&mut sh), "1");
+        }
+    }
+
+    #[test]
+    fn every_system_is_told_a_command_its_shells_know() {
+        let (posix, windows) = (record_snapshots!(posix), record_snapshots!(windows));
+        assert_eq!(
+            WINDOWS_SNAPSHOT_STEPS.lines().nth(1).unwrap().trim(),
+            windows
+        );
+        assert!(WINDOWS_SNAPSHOT_STEPS.ends_with(&format!("In Git Bash:\n  {posix}")));
+        assert!(POSIX_SNAPSHOT_STEPS.ends_with(&format!(":\n  {posix}")));
+        assert!(!POSIX_SNAPSHOT_STEPS.contains("cmd"));
+        for name in ["default", "shadcn"] {
+            let printed = find(name).unwrap().next_steps;
+            assert_eq!(printed.contains(windows), cfg!(windows), "{name}");
+            assert!(printed.contains(posix), "{name}");
+        }
+        // The tests of a new project name both.
+        let tests = TEMPLATES
+            .iter()
+            .flat_map(|template| template.files)
+            .filter(|file| file.path == "tests/ui.rs")
+            .map(|file| file.text);
+        let texts: Vec<_> = tests.collect();
+        assert_eq!(texts.len(), 2);
+        for text in texts {
+            assert!(text.contains(posix) && text.contains(windows));
+        }
+    }
+
+    /// The getting-started guide makes `my-app` and names the folder of its
+    /// first `div build`, which `release.rs` calls after the package.
+    #[test]
+    fn the_guide_names_the_folder_of_a_new_project() {
+        let guide = include_str!("../../../site/src/content/docs/docs/getting-started.md");
+        assert!(guide.replace("\r\n", "\n").contains("\ndiv new my-app\n"));
+        for template in TEMPLATES {
+            let mut files = template.files.iter();
+            let manifest = files.find(|file| file.path == "Cargo.toml").unwrap();
+            let package = manifest
+                .text
+                .lines()
+                .find(|line| line.starts_with("name = "));
+            let values = [("crate_name", "my_app"), ("name", "my-app")];
+            let package = render(package.unwrap(), &values).unwrap();
+            let package = package.trim_start_matches("name = ").trim_matches('"');
+            let folder = format!("`dist/{package}-<version>-<os>-<arch>/`");
+            assert!(guide.contains(&folder), "{}: {folder}", template.name);
+        }
     }
 }

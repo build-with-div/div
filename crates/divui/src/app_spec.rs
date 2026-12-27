@@ -340,12 +340,57 @@ mod desktop {
             (view, Some(shared))
         }
 
+        /// The command that opens window `id` with a new document showing
+        /// `view`.
+        fn build(
+            &self,
+            id: u64,
+            key: WindowKey,
+            spec: &WindowSpec,
+            view: window::ViewFn,
+        ) -> Result<WindowCommand, String> {
+            #[cfg(feature = "menu")]
+            let (view, menu) = self.with_menu(id, view);
+            let app = self
+                .defaults
+                .build(&key, spec, view)
+                .map_err(|error| error.to_string())?;
+            #[cfg(feature = "menu")]
+            let app = WindowApp { key, app, menu };
+            #[cfg(not(feature = "menu"))]
+            let app = WindowApp { key, app };
+            self.open(id, Some(spec), app)
+        }
+
+        /// `command`, unless window `id` could not be opened. `run` returns
+        /// what is wrong with a first window. Later that would end the app,
+        /// so it is reported, the window counts as closed, and the others
+        /// stay.
+        fn opened(
+            &self,
+            id: u64,
+            command: Result<WindowCommand, String>,
+        ) -> Result<Option<WindowCommand>, String> {
+            match command {
+                Ok(command) => Ok(Some(command)),
+                Err(error) if !self.running => Err(error),
+                Err(error) => {
+                    window::forget(id);
+                    let message = format!("a window could not be opened: {error}");
+                    let error = crate::ReportedError::new(message);
+                    crate::panics::report(window::first_document().as_ref(), &error);
+                    Ok(None)
+                }
+            }
+        }
+
         fn open(
             &self,
             id: u64,
             spec: Option<&WindowSpec>,
             app: WindowApp,
         ) -> Result<WindowCommand, String> {
+            window::set_document(id, app.app.document());
             let accent = self.accent;
             let options = app.app.options().clone();
             app.app
@@ -439,17 +484,11 @@ mod desktop {
                         let Some(key) = window::key_of(id) else {
                             continue;
                         };
-                        #[cfg(feature = "menu")]
-                        let (view, menu) = self.with_menu(id, view);
-                        let app = self
-                            .defaults
-                            .build(&key, &spec, view)
-                            .map_err(|error| error.to_string())?;
-                        #[cfg(feature = "menu")]
-                        let app = WindowApp { key, app, menu };
-                        #[cfg(not(feature = "menu"))]
-                        let app = WindowApp { key, app };
-                        self.open(id, Some(&spec), app)?
+                        let command = self.build(id, key, &spec, view);
+                        match self.opened(id, command)? {
+                            Some(command) => command,
+                            None => continue,
+                        }
                     }
                     Request::Adopt { id, app } => {
                         let Some(key) = window::key_of(id) else {
@@ -461,7 +500,11 @@ mod desktop {
                             #[cfg(feature = "menu")]
                             menu: None,
                         };
-                        self.open(id, None, app)?
+                        let command = self.open(id, None, app);
+                        match self.opened(id, command)? {
+                            Some(command) => command,
+                            None => continue,
+                        }
                     }
                     Request::Close(id) => WindowCommand::Close(WindowId(id)),
                     Request::Focus(id) => WindowCommand::Focus(WindowId(id)),
@@ -685,6 +728,10 @@ mod desktop {
             self.app.is_animating()
         }
 
+        fn popup_frames(&mut self) -> Result<Option<Vec<div_platform::PopupFrame>>, String> {
+            self.with(|app| app.popup_frames())
+        }
+
         fn needs_redraw(&self) -> bool {
             self.app.needs_redraw()
         }
@@ -705,7 +752,29 @@ mod desktop {
     #[cfg(test)]
     mod tests {
         use super::*;
+        use crate::Element;
+        use div_platform::{Modifiers, PointerButton, PointerPhase, PopupFrame};
         use std::cell::RefCell;
+        #[cfg(not(feature = "menu"))]
+        use std::rc::Rc;
+
+        fn controller() -> Controller {
+            Controller {
+                defaults: Defaults {
+                    title: "test".to_owned(),
+                    id: None,
+                    icon: None,
+                    backend: Default::default(),
+                    engine_options: None,
+                    style_preset: crate::StylePreset::NONE,
+                    #[cfg(feature = "menu")]
+                    menu: None,
+                },
+                exit_on_last_window_closed: true,
+                accent: None,
+                running: false,
+            }
+        }
 
         /// The commands for one window whose icon is an SVG image, which
         /// cannot be one.
@@ -727,23 +796,47 @@ mod desktop {
         }
 
         #[test]
+        fn a_window_that_cannot_be_built_fails_the_start_but_does_not_end_a_running_app() {
+            thread_local! {
+                static ERRORS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+            }
+            window::reset();
+            let mut controller = controller();
+            window::open(WindowSpec::new("bad").size(0.0, 200.0), || "x");
+            assert!(controller.take_commands().is_err());
+            window::reset();
+
+            window::open(WindowSpec::new("main"), || {
+                crate::current_document().on_error(|error| {
+                    ERRORS.with_borrow_mut(|errors| errors.push(error.message.clone()));
+                });
+                "main"
+            });
+            // The commands own the windows' documents.
+            let first = controller.take_commands().unwrap();
+            assert_eq!(first.len(), 1);
+            let broken = [(0.0, 200.0), (200.0, f64::NAN), (-1.0, 200.0)].map(|(width, height)| {
+                window::open(
+                    WindowSpec::new(WindowKey::unique()).size(width, height),
+                    || "x",
+                )
+            });
+            let good = window::open(WindowSpec::new("tool").size(200.0, 200.0), || "tool");
+            let second = controller.take_commands().unwrap();
+            assert!(matches!(&second[..], [WindowCommand::Open { .. }]));
+            assert!(good.is_open());
+            assert!(broken.iter().all(|window| !window.is_open()));
+            ERRORS.with_borrow(|errors| {
+                assert_eq!(errors.len(), broken.len(), "{errors:?}");
+                assert!(errors[0].starts_with("a window could not be opened: "));
+            });
+            window::reset();
+        }
+
+        #[test]
         fn a_bad_icon_fails_the_start_but_does_not_end_a_running_app() {
             window::reset();
-            let mut controller = Controller {
-                defaults: Defaults {
-                    title: "test".to_owned(),
-                    id: None,
-                    icon: None,
-                    backend: Default::default(),
-                    engine_options: None,
-                    style_preset: crate::StylePreset::NONE,
-                    #[cfg(feature = "menu")]
-                    menu: None,
-                },
-                exit_on_last_window_closed: true,
-                accent: None,
-                running: false,
-            };
+            let mut controller = controller();
             let error = open_with_svg_icon(&mut controller).err().unwrap();
             assert!(error.contains("not image/svg+xml"), "{error}");
             window::reset();
@@ -758,6 +851,206 @@ mod desktop {
                 assert!(reported[0].contains("not image/svg+xml"), "{reported:?}");
             });
             window::reset();
+        }
+
+        /// The application of the one window that opens, as the window loop
+        /// gets and keeps it.
+        fn opened(controller: &mut Controller) -> Box<dyn PlatformApplication> {
+            let mut commands = controller.take_commands().unwrap();
+            let Some(WindowCommand::Open { application, .. }) = commands.pop() else {
+                panic!("a window opens");
+            };
+            assert!(commands.is_empty());
+            application
+        }
+
+        /// A control 120px wide and 20px tall at (10, 170) of the page.
+        fn control(document: &crate::Document, tag: &str, kind: Option<&str>) -> Element {
+            document.body().set_attribute("style", "margin: 0").unwrap();
+            let control = Element::create(document, tag).unwrap();
+            if let Some(kind) = kind {
+                control.set_attribute("type", kind).unwrap();
+            }
+            let style = "position: absolute; left: 10px; top: 170px; width: 120px; \
+                         height: 20px; box-sizing: border-box; margin: 0";
+            control.set_attribute("style", style).unwrap();
+            if tag == "select" {
+                for name in ["A", "B", "C"] {
+                    let option = Element::create(document, "option").unwrap();
+                    option.set_text(name).unwrap();
+                    control.append_child(&option).unwrap();
+                }
+            }
+            document.body().append_child(&control).unwrap();
+            control
+        }
+
+        /// What the window loop does when a window opens where popups can be
+        /// windows of their own (Windows, X11).
+        fn start(application: &mut dyn PlatformApplication) {
+            application
+                .event(PlatformEvent::ScreenArea {
+                    x: -100.0,
+                    y: -50.0,
+                    width: 1000.0,
+                    height: 800.0,
+                })
+                .unwrap();
+            assert_eq!(frame(application, 0.0).map(|popups| popups.len()), None);
+        }
+
+        /// What the window loop does for a frame: draw the window, then ask
+        /// for the popups.
+        fn frame(application: &mut dyn PlatformApplication, time: f64) -> Option<Vec<PopupFrame>> {
+            application.render(time).unwrap();
+            application.popup_frames().unwrap()
+        }
+
+        fn press(application: &mut dyn PlatformApplication, button: PointerButton, x: f32, y: f32) {
+            for phase in [PointerPhase::Down, PointerPhase::Up] {
+                application
+                    .event(PlatformEvent::Pointer {
+                        pointer_id: 0,
+                        phase,
+                        x,
+                        y,
+                        button,
+                        modifiers: Modifiers::default(),
+                    })
+                    .unwrap();
+            }
+            application.dispatch_pending_events().unwrap();
+        }
+
+        /// Open the select's list and choose its last option.
+        fn choose_the_last_option(application: &mut dyn PlatformApplication, select: &Element) {
+            start(application);
+            press(application, PointerButton::Left, 50.0, 180.0);
+            assert!(select.is_picker_open().unwrap());
+            assert!(application.needs_redraw());
+            let popups = frame(application, 16.0).expect("the window loop gets the open list");
+            let [list] = &popups[..] else {
+                panic!("one list opens, not {}", popups.len());
+            };
+            assert_eq!((list.x, list.y), (10.0, 190.0), "below the select");
+            // Nothing changes, so the window loop rests.
+            assert!(!application.needs_redraw());
+            assert!(frame(application, 24.0).is_none());
+            let height = list.frame.viewport.logical_height() as f32;
+            press(
+                application,
+                PointerButton::Left,
+                40.0,
+                190.0 + height * 5.0 / 6.0,
+            );
+            assert!(!select.is_picker_open().unwrap());
+            assert_eq!(select.control_value().unwrap().as_deref(), Some("C"));
+            let popups = frame(application, 32.0).map(|popups| popups.len());
+            assert_eq!(popups, Some(0), "the list's window closes");
+        }
+
+        #[test]
+        fn the_window_loop_gets_the_list_of_a_select_in_a_declared_window() {
+            window::reset();
+            let made: Rc<RefCell<Option<Element>>> = Rc::default();
+            let keep = made.clone();
+            window::open(WindowSpec::new("main").size(300.0, 200.0), move || {
+                *keep.borrow_mut() = Some(control(&crate::current_document(), "select", None));
+                ""
+            });
+            let mut application = opened(&mut controller());
+            let select = made.borrow().clone().unwrap();
+            choose_the_last_option(application.as_mut(), &select);
+            window::reset();
+        }
+
+        fn single_window(tag: &str, kind: Option<&str>) -> (Box<dyn PlatformApplication>, Element) {
+            window::reset();
+            let app = App::builder()
+                .size(crate::LogicalSize::new(300.0, 200.0))
+                .style_preset(crate::StylePreset::BROWSER)
+                .build()
+                .unwrap();
+            let control = control(app.document(), tag, kind);
+            window::adopt(app);
+            (opened(&mut controller()), control)
+        }
+
+        #[test]
+        fn the_window_loop_gets_the_list_of_a_select_in_a_single_window() {
+            let (mut application, select) = single_window("select", None);
+            choose_the_last_option(application.as_mut(), &select);
+            window::reset();
+        }
+
+        #[test]
+        fn the_window_loop_gets_the_pickers() {
+            for kind in ["date", "time", "color"] {
+                let (mut application, input) = single_window("input", Some(kind));
+                let application = application.as_mut();
+                start(application);
+                // At the picker's icon; a colour field opens anywhere.
+                press(application, PointerButton::Left, 118.0, 180.0);
+                assert!(input.is_picker_open().unwrap(), "{kind}");
+                let popups = frame(application, 16.0).map(|popups| popups.len());
+                assert_eq!(popups, Some(1), "{kind}");
+                window::reset();
+            }
+        }
+
+        #[cfg(feature = "menu")]
+        #[test]
+        fn the_window_loop_gets_an_elements_context_menu() {
+            use crate::menu::{Menu, MenuItem};
+            let (mut application, field) = single_window("input", None);
+            field
+                .set_context_menu(|| Menu::new().item(MenuItem::new("Paste")))
+                .unwrap();
+            let application = application.as_mut();
+            start(application);
+            press(application, PointerButton::Right, 50.0, 180.0);
+            let popups = frame(application, 16.0).expect("the window loop gets the menu");
+            let [menu] = &popups[..] else {
+                panic!("one menu opens, not {}", popups.len());
+            };
+            assert_eq!((menu.x, menu.y), (50.0, 180.0), "at the pointer");
+            window::reset();
+        }
+
+        /// The names of the methods in the block of `source` that starts with
+        /// the line `head`, which has `indent` before it.
+        fn methods<'a>(source: &'a str, indent: &str, head: &str) -> Vec<&'a str> {
+            let start = format!("{indent}{head}");
+            let method = format!("{indent}    fn ");
+            let end = format!("{indent}}}");
+            source
+                .lines()
+                .skip_while(|line| *line != start)
+                .take_while(|line| *line != end)
+                .filter_map(|line| line.strip_prefix(&method)?.split('(').next())
+                .collect()
+        }
+
+        /// Most methods of the trait have a default, so the compiler accepts
+        /// a wrapper without them, and what the app says there is lost.
+        #[test]
+        fn the_window_loops_application_passes_on_every_method() {
+            let asked = methods(
+                include_str!("../../div-platform/src/lib.rs"),
+                "",
+                "pub trait PlatformApplication: 'static {",
+            );
+            let passed_on = methods(
+                include_str!("app_spec.rs"),
+                "    ",
+                "impl PlatformApplication for WindowApp {",
+            );
+            assert!(asked.contains(&"event") && asked.contains(&"accessibility_action"));
+            let missing: Vec<_> = asked
+                .into_iter()
+                .filter(|name| !passed_on.contains(name))
+                .collect();
+            assert!(missing.is_empty(), "WindowApp doesn't pass on {missing:?}");
         }
     }
 }

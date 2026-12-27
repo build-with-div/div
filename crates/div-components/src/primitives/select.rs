@@ -290,13 +290,15 @@ impl SelectState {
         set_attribute(&span, "data-slot", "select-value");
         *self.select.value_span.borrow_mut() = Some(span.downgrade());
         set(&span, &[("pointer-events", "none")]);
-        let state = self.clone();
+        // The state keeps this closure, so the closure must not keep the state.
+        let select = Rc::downgrade(&self.select);
         let weak = span.downgrade();
         let placeholder = placeholder.to_owned();
         let refresh: Rc<dyn Fn()> = Rc::new(move || {
-            let Some(span) = weak.upgrade() else {
+            let (Some(select), Some(span)) = (select.upgrade(), weak.upgrade()) else {
                 return;
             };
+            let state = SelectState { select };
             let text = state
                 .value()
                 .and_then(|value| state.option_text(&value))
@@ -669,7 +671,7 @@ impl SelectState {
                 return;
             }
             let state = self.clone();
-            popup.show(move |_| state.set_open(false));
+            popup.show(move || state.set_open(false));
             let options = self.enabled_options();
             let value = self.value();
             let chosen = options

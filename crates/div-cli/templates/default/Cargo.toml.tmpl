@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 
+# The app is a workspace of its own, also inside another Cargo project. Cargo
+# reads the profiles and patches below only in a workspace's root.
+[workspace]
+
 # Div's crates here and in `[patch.crates-io]` below have to come from the same
 # commit. To move to a newer Div, change all of them together.
 [dependencies]
@@ -26,6 +30,11 @@ name = "{{name}}"
 # depends on runs optimized.
 [profile.dev.package."*"]
 opt-level = 2
+
+# `div dev` and `cargo test` turn on different features, and without this line
+# Cargo would compile Skia once for each of them.
+[profile.dev.build-override]
+debug = false
 
 # On Linux, rust-skia compiles Skia at this package's opt-level, which is
 # part of the rendering configuration. Keep it equal in every profile so dev

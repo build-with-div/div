@@ -33,11 +33,31 @@ pub fn percent_decoded(text: &str) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
+/// Whether an address names a file on another computer, as `//host/a.png`
+/// does. Windows connects to that computer when such a file is read, which a
+/// text must not be able to ask for.
+fn is_on_a_server(url: &str) -> bool {
+    let url = url.split(['?', '#']).next().unwrap_or_default();
+    let (host, path) = match url.get(..5) {
+        Some(scheme) if scheme.eq_ignore_ascii_case("file:") => match url[5..].strip_prefix("//") {
+            Some(rest) => rest.split_at(rest.find('/').unwrap_or(rest.len())),
+            None => ("", &url[5..]),
+        },
+        _ => ("", url),
+    };
+    let path = percent_decoded(path);
+    let mut start = path.chars();
+    // Windows also takes `\??\UNC\host` for `\\host`.
+    !(host.is_empty() || percent_decoded(host).eq_ignore_ascii_case("localhost"))
+        || matches!(start.next(), Some('/' | '\\'))
+            && matches!(start.next(), Some('/' | '\\' | '?'))
+}
+
 /// The file an address without a scheme names, from the text's folder.
 fn beside(path: Option<&Path>, url: &str) -> Option<PathBuf> {
     let url = url.split(['?', '#']).next().unwrap_or_default();
     // Two letters or more before the colon: a scheme, and not a drive.
-    if url.is_empty() || url.find(':').is_some_and(|at| at > 1) {
+    if url.is_empty() || url.find(':').is_some_and(|at| at > 1) || is_on_a_server(url) {
         return None;
     }
     let file = PathBuf::from(percent_decoded(url));
@@ -54,6 +74,10 @@ pub fn show_pictures(state: &State) -> Result<(), Error> {
         let path = path.get_untracked();
         if path.is_none() && url == "div.png" {
             return Some(BADGE.to_vec());
+        }
+        if is_on_a_server(url) {
+            // An empty file: without an answer Div would read the address.
+            return Some(Vec::new());
         }
         std::fs::read(beside(path.as_deref(), url)?).ok()
     })
@@ -250,5 +274,46 @@ mod tests {
         );
         assert_eq!(beside(Some(text), "https://div.build/a.png"), None);
         assert_eq!(beside(None, "a.png"), None);
+    }
+
+    #[test]
+    fn an_address_on_another_computer_names_no_file() {
+        let text = Path::new("notes/today.md");
+        for url in [
+            "//some.host/share/x.png",
+            r"\\some.host\share\x.png",
+            r"/\some.host/share/x.png",
+            "%2F%2fsome.host/share/x.png",
+            "%5C%5Csome.host%5Cshare%5Cx.png",
+            r"\\?\UNC\some.host\share\x.png",
+            "%5C%3F%3F%5CUNC%5Csome.host%5Cshare%5Cx.png",
+        ] {
+            assert!(is_on_a_server(url), "{url}");
+            assert_eq!(beside(Some(text), url), None, "{url}");
+        }
+        for url in [
+            "file://some.host/share/x.png",
+            "FILE://some.host/share/x.png",
+            "file:////some.host/share/x.png",
+            "file://localhost//some.host/share/x.png",
+            "file:///%5C%5Csome.host/share/x.png",
+            r"file:\\some.host\share\x.png",
+            "file:%2F%2Fsome.host/share/x.png",
+            "file:%5C%3F%3F%5CUNC%5Csome.host%5Cshare%5Cx.png",
+        ] {
+            assert!(is_on_a_server(url), "{url}");
+        }
+        for url in [
+            "img/a.png",
+            "/img/a.png",
+            "img//a.png",
+            "C:/img/a.png",
+            "file:///C:/img/a.png",
+            "file://localhost/C:/img/a.png",
+            "https://div.build/a.png",
+            "",
+        ] {
+            assert!(!is_on_a_server(url), "{url}");
+        }
     }
 }

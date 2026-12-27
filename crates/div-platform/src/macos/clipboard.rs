@@ -22,14 +22,18 @@ impl MacClipboard {
             .ok_or_else(|| "the clipboard holds no text".into())
     }
 
-    pub(crate) fn store(&self, text: &str) {
+    pub(crate) fn store(&self, text: &str) -> Result<(), String> {
         // SAFETY: as in `load`.
         let kind = unsafe { NSPasteboardTypeString };
         // Taking the pasteboard over also empties it.
         self.0.clearContents();
-        // Fails only if another app took the pasteboard over in between,
-        // and then that app's contents are the newer ones.
-        let _ = self.0.setString_forType(&NSString::from_str(text), kind);
+        if self.0.setString_forType(&NSString::from_str(text), kind) {
+            Ok(())
+        } else {
+            // AppKit's one reason: another app took the pasteboard over in
+            // between.
+            Err("the clipboard went to another app".into())
+        }
     }
 }
 
@@ -43,7 +47,7 @@ mod tests {
         let clipboard = MacClipboard(NSPasteboard::pasteboardWithUniqueName());
         assert!(clipboard.load().is_err());
         for text in ["Div ✓ 日本語 \u{1F600}", "", "two\nlines"] {
-            clipboard.store(text);
+            clipboard.store(text).unwrap();
             assert_eq!(clipboard.load().as_deref(), Ok(text));
         }
     }

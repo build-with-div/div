@@ -11,12 +11,10 @@
 //! - Div has no user-agent rule for the `hidden` attribute, so an inactive
 //!   panel also gets an inline `display: none`.
 //! - Radix unmounts an inactive panel's children and mounts them again when
-//!   it becomes active. Here the panel's element children are detached and
-//!   attached again, so they keep their state; text directly inside the
-//!   panel stays (hidden with it), because text nodes cannot be moved
-//!   through the public API.
+//!   it becomes active. Here all its child nodes move to an element outside
+//!   the document and back, so they keep their state and their order, and a
+//!   `Show`, `For` or `DynChild` among them goes on changing meanwhile.
 
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use div::prelude::{create_effect, current_document, mount_view, Element, Signal, ViewNode};
@@ -269,10 +267,12 @@ impl TabsState {
         let state = self.clone();
         let weak = panel.downgrade();
         let tab = value.to_owned();
-        let detached: RefCell<Vec<Element>> = RefCell::new(Vec::new());
+        // Holds the children while the panel is hidden, text included: the
+        // content of a `Show` or `For` ends at an empty text node.
+        let store = create("div").downgrade();
         create_effect(move || {
             let selected = state.is_selected(&tab);
-            let Some(panel) = weak.upgrade() else {
+            let (Some(panel), Some(store)) = (weak.upgrade(), store.upgrade()) else {
                 return;
             };
             set_attribute(&panel, "data-state", state_name(selected));
@@ -281,26 +281,13 @@ impl TabsState {
                 panel
                     .remove_property(StyleProperty::Display)
                     .expect("show the panel");
-                for child in detached.borrow_mut().drain(..) {
-                    panel
-                        .append_child(&child)
-                        .expect("attach the panel's children");
-                }
+                move_children(&store, &panel);
             } else {
                 set_attribute(&panel, "hidden", "");
                 panel
                     .set_property(StyleProperty::Display, Display::None.into())
                     .expect("hide the panel");
-                let mut children = Vec::new();
-                let mut child = panel.first_child().expect("the document answers");
-                while let Some(current) = child {
-                    child = current.next_sibling().expect("the document answers");
-                    children.push(current);
-                }
-                for current in children {
-                    current.detach().expect("detach the panel's children");
-                    detached.borrow_mut().push(current);
-                }
+                move_children(&panel, &store);
             }
         });
         panel
@@ -309,6 +296,14 @@ impl TabsState {
 
 fn create(tag: &str) -> Element {
     Element::create(&current_document(), tag).expect("create an element")
+}
+
+/// Move every child node of `from` behind the children of `to`. One at a time:
+/// a child with the focus gets `blur`, whose listeners may remove others.
+fn move_children(from: &Element, to: &Element) {
+    while let Some(node) = from.first_child_node().expect("the document answers") {
+        to.append_node(node).expect("move the panel's children");
+    }
 }
 
 fn bool_name(value: bool) -> &'static str {

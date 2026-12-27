@@ -125,6 +125,13 @@ jobs:
         run: |
           xvfb-run --auto-servernum tools/platform/x11_window_manager.sh \
             cargo test --locked --package divui --features linux --test x11_focus
+      # On Windows the hosted job's desktop tests run it (ci.yml).
+      - name: Open a select, a date field and a menu in windows of their own
+        env:
+          DIV_X11_INPUT: "1"
+        run: |
+          xvfb-run --auto-servernum tools/platform/x11_window_manager.sh \
+            cargo test --locked --package divui --features "linux menu" --test popup_windows
       - name: Smoke-test X11 with Mesa OpenGL
         run: xvfb-run --auto-servernum env DIV_BACKEND=opengl DIV_SMOKE_EXIT=1 target/debug/hello
       - name: Run several windows and wake the loop from tasks on X11

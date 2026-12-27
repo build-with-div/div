@@ -27,8 +27,20 @@ use skia_safe::{Color4f, Picture, PictureRecorder, Rect as SkRect};
 use crate::damage::{register_picture, ChunkScope};
 
 use super::bounds::has_markers;
+use super::limits::{MAX_EFFECT_NESTING, MAX_NESTING};
 use super::style::{color4f, fill_rule, shape_rendering, svg_length, Props, Viewport};
 use super::{Canvas, Element, Painter, Space};
+
+/// The bounds of a recording whose content may be anywhere in user space. A
+/// picture whose bounds lie outside the clip is not drawn at all, so they hold
+/// every coordinate that means something in single precision, and their size
+/// still fits 32 bits.
+const ANYWHERE: SkRect = SkRect {
+    left: -1e9,
+    top: -1e9,
+    right: 1e9,
+    bottom: 1e9,
+};
 
 impl<'a> Painter<'a> {
     /// Where a `use` puts what it shows, from its geometry properties.
@@ -59,17 +71,19 @@ impl<'a> Painter<'a> {
         element: &Element<'a>,
         space: Space,
     ) -> Option<Arc<PaintServer>> {
-        let node = self.source.by_id(href.strip_prefix('#')?)?;
-        if self.active.borrow().contains(&node) {
+        let node = self.by_id(href.strip_prefix('#')?)?;
+        if !self.may_nest(node) {
             return None;
         }
         let context = self.source.context(element.node, space.viewport);
         Some(Arc::new(match self.source.name(node) {
             "linearGradient" | "radialGradient" => {
-                PaintServer::Gradient(self.gradient(node, &mut vec![node]).resolve(&context))
+                PaintServer::Gradient(self.gradient(node).resolve(&context))
             }
             "pattern" if self.source.conditions_hold(node) => {
-                let attributes = self.pattern(node, &mut vec![node]);
+                self.limits.spend_layer();
+                let _reference = self.limits.follow(1)?;
+                let attributes = self.pattern(node);
                 self.active.borrow_mut().push(node);
                 let pattern = attributes.resolve(&context, |content: &NodeId| {
                     self.record(None, *content, space.viewport)
@@ -82,39 +96,57 @@ impl<'a> Painter<'a> {
     }
 
     /// A gradient's attributes, with those it takes from the gradient its
-    /// `href` names. `chain` holds the elements already followed.
-    fn gradient(&self, node: NodeId, chain: &mut Vec<NodeId>) -> GradientAttributes {
-        let mut attributes = self.own_gradient(node);
-        if let Some(target) = self.template(node, chain, |name| {
+    /// `href` names.
+    fn gradient(&self, node: NodeId) -> GradientAttributes {
+        let (node, templates) = self.templates(node, |name| {
             matches!(name, "linearGradient" | "radialGradient")
-        }) {
-            attributes.inherit(&self.gradient(target, chain));
+        });
+        let mut attributes = self.own_gradient(node);
+        for node in templates {
+            let referenced = attributes;
+            attributes = self.own_gradient(node);
+            attributes.inherit(&referenced);
         }
         attributes
     }
 
-    fn pattern(&self, node: NodeId, chain: &mut Vec<NodeId>) -> PatternAttributes<NodeId> {
+    fn pattern(&self, node: NodeId) -> PatternAttributes<NodeId> {
+        let (node, templates) = self.templates(node, |name| name == "pattern");
         let mut attributes = self.own_pattern(node);
-        if let Some(target) = self.template(node, chain, |name| name == "pattern") {
-            attributes.inherit(&self.pattern(target, chain));
+        for node in templates {
+            let referenced = attributes;
+            attributes = self.own_pattern(node);
+            attributes.inherit(&referenced);
         }
         attributes
     }
 
-    /// The element a paint server's `href` names, unless it is of another
-    /// kind or was followed already.
-    fn template(
+    /// The paint servers `node` takes attributes from, each named by the
+    /// `href` of the one before: the last one, then those before it up to
+    /// `node` itself. They end at an element of another kind and at one that
+    /// was followed already.
+    fn templates(
         &self,
         node: NodeId,
-        chain: &mut Vec<NodeId>,
         kind: impl Fn(&str) -> bool,
-    ) -> Option<NodeId> {
-        let target = self.source.by_id(self.source.href(node)?)?;
-        if chain.contains(&target) || !kind(self.source.name(target)) {
-            return None;
+    ) -> (NodeId, impl Iterator<Item = NodeId>) {
+        let mut last = node;
+        let mut before = Vec::new();
+        while before.len() < MAX_NESTING {
+            let target = self
+                .source
+                .href(last)
+                .and_then(|id| self.by_id(id))
+                .filter(|target| {
+                    *target != last && !before.contains(target) && kind(self.source.name(*target))
+                });
+            if target.is_none() || self.limits.follow(1).is_none() {
+                break;
+            }
+            before.push(last);
+            last = target.unwrap_or(last);
         }
-        chain.push(target);
-        Some(target)
+        (last, before.into_iter().rev())
     }
 
     fn own_gradient(&self, node: NodeId) -> GradientAttributes {
@@ -140,6 +172,7 @@ impl<'a> Painter<'a> {
                 )
             })
             .collect();
+        self.limits.spend(stops.len());
         GradientAttributes {
             units: self
                 .source
@@ -201,7 +234,7 @@ impl<'a> Painter<'a> {
     /// recording then knows the picture's draws.
     fn record(&self, outer: Option<&Canvas>, node: NodeId, viewport: Viewport) -> Picture {
         let mut recorder = PictureRecorder::new();
-        let canvas: &Canvas = recorder.begin_recording(SkRect::new(-1e5, -1e5, 1e5, 1e5), false);
+        let canvas: &Canvas = recorder.begin_recording(ANYWHERE, false);
         let chunks = outer.and_then(|outer| {
             ChunkScope::nested(outer.raw_tracking_target(), canvas.raw_tracking_target())
         });
@@ -239,10 +272,12 @@ impl<'a> Painter<'a> {
         reference: &SvgReference,
         space: Space,
     ) -> Option<Mask<Picture>> {
-        let node = self.source.reference(reference, "mask")?;
-        if self.active.borrow().contains(&node) || !self.source.conditions_hold(node) {
+        let node = self.referenced(reference, "mask")?;
+        if !self.may_nest(node) || !self.source.conditions_hold(node) {
             return None;
         }
+        self.limits.spend_layer();
+        let _reference = self.limits.follow(1)?;
         let length = |name| self.source.length(node, name);
         let units = |name| self.source.attribute(node, name).and_then(Units::parse);
         let attributes = MaskAttributes {
@@ -274,10 +309,14 @@ impl<'a> Painter<'a> {
         viewport: Viewport,
         chain: &mut Vec<NodeId>,
     ) -> Option<ClipPath> {
-        let node = self.source.reference(reference, "clipPath")?;
-        if chain.contains(&node) {
+        let node = self.referenced(reference, "clipPath")?;
+        if chain.len() >= MAX_EFFECT_NESTING || chain.contains(&node) {
             return None;
         }
+        if !chain.is_empty() {
+            self.limits.spend_layer();
+        }
+        let _reference = self.limits.follow(1)?;
         chain.push(node);
         let clip = self.resource(node);
         let children = self
@@ -326,6 +365,8 @@ impl<'a> Painter<'a> {
         viewport: Viewport,
         chain: &mut Vec<NodeId>,
     ) -> Option<ClipChild> {
+        let _visit = self.limits.visit()?;
+        self.limits.spend(1);
         let transform = self.local_transform(child.node, viewport);
         let (content, transform) = match self.source.name(child.node) {
             "use" => self.with_instance(child, |target| {
@@ -348,7 +389,7 @@ impl<'a> Painter<'a> {
         if !self.source.is_shape(element.node) || *element.props.visibility != Visibility::Visible {
             return None;
         }
-        let shape = self.source.shape(element.node, viewport);
+        let shape = self.geometry(element.node, viewport);
         Some(ClipContent::Shape {
             path: if shape.empty {
                 skia_safe::Path::new()
@@ -364,7 +405,7 @@ impl<'a> Painter<'a> {
     /// The `marker` element a shape has at a kind of vertex, unless it is
     /// being painted already.
     pub(super) fn marker(&self, element: &Element<'a>, kind: MarkerKind) -> Option<Element<'a>> {
-        let node = self.source.reference(
+        let node = self.referenced(
             match kind {
                 MarkerKind::Start => element.props.marker_start,
                 MarkerKind::Mid => element.props.marker_mid,
@@ -372,7 +413,7 @@ impl<'a> Painter<'a> {
             },
             "marker",
         )?;
-        (!self.active.borrow().contains(&node)).then(|| self.resource(node))
+        self.may_nest(node).then(|| self.resource(node))
     }
 
     pub(super) fn marker_attributes(&self, node: NodeId) -> MarkerAttributes {
@@ -475,6 +516,9 @@ impl<'a> Painter<'a> {
         ctm: &Matrix,
         space: Space,
     ) {
+        let Some(_reference) = self.limits.follow_from_vertex() else {
+            return;
+        };
         let attributes = self.marker_attributes(marker.node);
         let Some(placement) = attributes.place(
             position,

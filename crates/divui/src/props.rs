@@ -53,8 +53,9 @@
 //! let _ = view! { <Badge label="new" count=Some(3) /> };
 //! ```
 //!
-//! A prop the component does not have is an error: no method named `size`
-//! on the builder (E0599).
+//! A prop the component does not have is an error: "the component `<Badge>`
+//! has no prop `size`" (E0080), and no method named `size` on the builder
+//! (E0599), where the compiler adds a prop with a similar name.
 //!
 //! ```compile_fail,E0599
 //! use div::prelude::*;
@@ -83,6 +84,32 @@
 
 /// A required prop that has not been given yet.
 pub struct Unset;
+
+/// Whether `name` is one of a component's `props`.
+pub const fn has(props: &[&str], name: &str) -> bool {
+    let mut index = 0;
+    while index < props.len() {
+        if same(props[index].as_bytes(), name.as_bytes()) {
+            return true;
+        }
+        index += 1;
+    }
+    false
+}
+
+const fn same(left: &[u8], right: &[u8]) -> bool {
+    if left.len() != right.len() {
+        return false;
+    }
+    let mut index = 0;
+    while index < left.len() {
+        if left[index] != right[index] {
+            return false;
+        }
+        index += 1;
+    }
+    true
+}
 
 /// A required prop that has been given.
 pub struct Set<T>(pub T);

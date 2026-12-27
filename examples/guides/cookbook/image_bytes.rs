@@ -1,10 +1,12 @@
 //! Show an image you hold as bytes, from a file or a download.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 use div::Image;
 
-/// A 1 by 1 PNG; read your own with `Image::from_file`.
+/// A 1 by 1 PNG for the test; read your own with `Image::from_file`.
+#[cfg(test)]
 fn png() -> Vec<u8> {
     TestApp::new(LogicalSize::new(1.0, 1.0)).render_png()
 }

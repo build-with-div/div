@@ -149,7 +149,7 @@ fn open_system_dialog(request: FileChooserRequest) {
     if known && !wanted.is_empty() {
         dialog = dialog.filter("Accepted files", &wanted);
     }
-    dialog = dialog.filter("All files", &["*"]);
+    dialog = dialog.filter("All files", &[]);
     let several = request.multiple();
     crate::task::spawn_local(async move {
         let chosen = if several {

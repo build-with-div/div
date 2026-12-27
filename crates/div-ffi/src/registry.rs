@@ -1,6 +1,6 @@
 use crate::types::{DivUiEventCallback, DivUiStatus, DivUiUtf8};
 use div_engine::{
-    AccessibilityNode, AccessibilityNodeId, AnimationEvent, Engine, EngineError,
+    AccessibilityNode, AccessibilityNodeId, AnimationEventQueue, Engine, EngineError,
     FontCollectionError, FontFaceHandle, NodeHandle,
 };
 use div_style::{ImageResourceId, StyleProperty, StyleValue};
@@ -54,7 +54,7 @@ pub(crate) struct DocumentState {
     pub listeners: RefCell<Vec<ListenerRecord>>,
     pub next_listener: Cell<u64>,
     pub element_handles: RefCell<HashMap<NodeHandle, Vec<usize>>>,
-    pub animation_events: RefCell<Vec<AnimationEvent>>,
+    pub animation_events: RefCell<AnimationEventQueue>,
 }
 
 #[derive(Clone)]
