@@ -105,7 +105,6 @@ impl AnimationListItem for ViewTimelineInset {
 pub enum TimelineScope {
     #[default]
     None,
-    All,
     Names(Vec<String>),
 }
 
@@ -114,7 +113,6 @@ impl TimelineScope {
     pub fn contains(&self, name: &str) -> bool {
         match self {
             Self::None => false,
-            Self::All => true,
             Self::Names(names) => names.iter().any(|other| other == name),
         }
     }
@@ -169,7 +167,7 @@ mod tokens {
 /// A name of author's making: an identifier that starts with two dashes.
 fn dashed(part: &Part) -> Option<String> {
     let name = part.is_ident().then(|| part.decoded())?;
-    (name.starts_with("--") && name.len() > 2).then_some(name)
+    name.starts_with("--").then_some(name)
 }
 
 fn axis(part: &Part) -> Option<TimelineAxis> {
@@ -265,7 +263,6 @@ fn timeline(part: &Part) -> Option<AnimationTimelineValue> {
     }
 }
 
-/// The names Chrome 147 accepts; `scroll` is a name for Rust code only.
 fn range_name(part: &Part) -> Option<TimelineNamedRange> {
     keyword(
         part.text,
@@ -276,6 +273,7 @@ fn range_name(part: &Part) -> Option<TimelineNamedRange> {
             ("entry-crossing", TimelineNamedRange::EntryCrossing),
             ("exit", TimelineNamedRange::Exit),
             ("exit-crossing", TimelineNamedRange::ExitCrossing),
+            ("scroll", TimelineNamedRange::Scroll),
         ],
     )
 }
@@ -321,7 +319,6 @@ fn scope(input: &str) -> Option<TimelineScope> {
     let parts = crate::shorthand::parts(input);
     match parts.as_slice() {
         [part] if part.is("none") => return Some(TimelineScope::None),
-        [part] if part.is("all") => return Some(TimelineScope::All),
         _ => {}
     }
     comma_list(&parts)?
@@ -496,7 +493,7 @@ mod tests {
         );
         for wrong in [
             "a",
-            "--",
+            "-a",
             "scroll(root, x)",
             "scroll(x y)",
             "scroll(root self)",
@@ -566,7 +563,10 @@ mod tests {
             pair(AnimationRangeEdge(None), edge(Exit, 100.0))
         );
         assert_eq!(range("entry exit cover"), None);
-        assert_eq!(range("scroll"), None);
+        assert_eq!(
+            range("scroll 10%"),
+            pair(edge(Scroll, 10.0), edge(Scroll, 100.0))
+        );
         assert_eq!(range("25% entry 5% 5%"), None);
     }
 
@@ -583,7 +583,9 @@ mod tests {
             Some(R::TimelineScope(scope)) => Some(scope),
             _ => None,
         };
-        assert_eq!(scoped("all"), Some(TimelineScope::All));
+        assert_eq!(scoped("none"), Some(TimelineScope::None));
+        // Chromium 147 has no `all` (`visual-effects-v1`, `syntax`).
+        assert_eq!(scoped("all"), None);
         assert_eq!(
             scoped("--a, --b"),
             Some(TimelineScope::Names(vec!["--a".into(), "--b".into()]))

@@ -13,12 +13,22 @@ use div_style::{
 use crate::css_animations::CssEffect;
 use crate::{AnimationId, Engine, EngineError, NodeHandle};
 
-/// An element that left the top layer and may still be drawn in it.
+/// A popover or modal dialog that closed and may still be drawn.
 pub(crate) struct LeavingElement {
     element: NodeHandle,
-    /// The effect that times its `overlay` transition, once the style change
-    /// event has seen that it has one.
-    clock: Option<AnimationId>,
+    stage: Stage,
+}
+
+/// Where a [`LeavingElement`] is drawn.
+#[derive(Clone, Copy)]
+enum Stage {
+    /// In the top layer: no style change event has looked at it yet.
+    Closed,
+    /// In the top layer until the effect that times its `overlay` transition
+    /// is over.
+    Overlay(AnimationId),
+    /// In its place on the page, until its `display` transition is over.
+    Page,
 }
 
 /// The delay and the duration in milliseconds that `style` gives a change of
@@ -75,74 +85,95 @@ impl Engine {
             .retain(|leaving| leaving.element != element);
         self.top_layer_exits.push(LeavingElement {
             element,
-            clock: None,
+            stage: Stage::Closed,
         });
     }
 
     /// The elements that are drawn in the top layer after they left it.
     pub(crate) fn leaving_top_layer(&self) -> impl Iterator<Item = NodeHandle> + '_ {
-        self.top_layer_exits.iter().map(|leaving| leaving.element)
+        self.top_layer_exits
+            .iter()
+            .filter(|leaving| !matches!(leaving.stage, Stage::Page))
+            .map(|leaving| leaving.element)
+    }
+
+    /// Whether `handle` is in a popover or modal dialog that closed and is
+    /// still drawn. The pointer goes through it (`visual-effects-v1`,
+    /// `popovers`).
+    pub(crate) fn leaves_top_layer(&self, handle: NodeHandle) -> bool {
+        self.top_layer_exits
+            .iter()
+            .any(|leaving| self.subtree_contains(leaving.element, handle))
     }
 
     /// Start the `overlay` transitions of the elements that left the top
-    /// layer, and let go of those whose transition is over.
+    /// layer, and let go of those whose transitions are over.
     pub(crate) fn settle_top_layer_exits(&mut self) -> Result<(), EngineError> {
-        if self.top_layer_exits.is_empty() {
-            return Ok(());
-        }
-        let mut kept = Vec::new();
-        let mut released = false;
-        for mut leaving in std::mem::take(&mut self.top_layer_exits) {
-            let stays = match self.resolve(leaving.element) {
-                Ok(node) if self.node_is_connected(node) => {
-                    !self.top_layer().contains(&leaving.element)
-                        && !self.is_popover_showing(leaving.element)?
-                        && self.css_ancestors_rendered(node)
-                        && self.document.node(node).computed_style().display != Display::None
+        let mut moved = false;
+        for leaving in std::mem::take(&mut self.top_layer_exits) {
+            let stage = self.next_exit_stage(&leaving)?;
+            if let Stage::Overlay(clock) = leaving.stage {
+                if !matches!(stage, Some(Stage::Overlay(_))) {
+                    self.animations.remove(&clock);
                 }
-                _ => false,
-            };
-            let clock = match leaving.clock {
-                _ if !stays => None,
-                Some(clock) => self
-                    .animations
-                    .get(&clock)
-                    .is_some_and(|effect| !effect.ended)
-                    .then_some(clock),
-                None => {
-                    let node = self.resolve(leaving.element)?;
-                    let timing = overlay_transition(self.document.node(node).computed_style());
-                    timing
-                        .map(|(delay_ms, duration_ms)| {
-                            self.insert_css_effect(
-                                leaving.element,
-                                PropertyKeyframes::clock(),
-                                AnimationOptions {
-                                    delay_ms,
-                                    duration_ms,
-                                    fill: FillMode::Backwards,
-                                    ..AnimationOptions::default()
-                                },
-                                CssEffect::silent_transition(),
-                            )
-                        })
-                        .transpose()?
-                }
-            };
-            if clock.is_some() {
-                leaving.clock = clock;
-                kept.push(leaving);
-                continue;
             }
-            if let Some(clock) = leaving.clock {
-                self.animations.remove(&clock);
+            moved |= !matches!(leaving.stage, Stage::Page)
+                && !matches!(stage, Some(Stage::Overlay(_)));
+            if let Some(stage) = stage {
+                self.top_layer_exits.push(LeavingElement {
+                    element: leaving.element,
+                    stage,
+                });
             }
-            released = true;
         }
-        self.top_layer_exits = kept;
-        if released {
+        if moved {
             self.note_top_layer_boxes_change();
         }
         Ok(())
+    }
+
+    /// Where `leaving` is drawn from now on. `None` when it is not drawn, or
+    /// when it is open again.
+    fn next_exit_stage(&mut self, leaving: &LeavingElement) -> Result<Option<Stage>, EngineError> {
+        let element = leaving.element;
+        let Ok(node) = self.resolve(element) else {
+            return Ok(None);
+        };
+        let open = self.top_layer().contains(&element) || self.is_popover_showing(element)?;
+        if open || !self.node_is_connected(node) || !self.css_ancestors_rendered(node) {
+            return Ok(None);
+        }
+        let style = self.document.node(node).computed_style();
+        if style.display == Display::None {
+            return Ok(None);
+        }
+        let clock = match leaving.stage {
+            Stage::Closed => match overlay_transition(style) {
+                Some((delay_ms, duration_ms)) => Some(self.insert_css_effect(
+                    element,
+                    PropertyKeyframes::clock(),
+                    AnimationOptions {
+                        delay_ms,
+                        duration_ms,
+                        fill: FillMode::Backwards,
+                        ..AnimationOptions::default()
+                    },
+                    CssEffect::silent_transition(),
+                )?),
+                None => None,
+            },
+            Stage::Overlay(clock) => Some(clock).filter(|clock| {
+                let effect = self.animations.get(clock);
+                effect.is_some_and(|effect| !effect.ended)
+            }),
+            Stage::Page => None,
+        };
+        if let Some(clock) = clock {
+            return Ok(Some(Stage::Overlay(clock)));
+        }
+        let after = self.css_after_change(node)?;
+        Ok(after
+            .is_some_and(|after| after.display == Display::None)
+            .then_some(Stage::Page))
     }
 }

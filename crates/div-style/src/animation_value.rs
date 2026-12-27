@@ -463,6 +463,14 @@ impl CompositedStyleValue {
                     "z-index" | "order" | "reading-order" | "math-depth" => (value + 0.5).floor(),
                     "orphans" | "widows" => value.round().clamp(1.0, i16::MAX as f64),
                     "column-count" => value.round().clamp(1.0, u16::MAX as f64),
+                    // Lines are whole pixels, cut off (`visual-effects-v1`,
+                    // `motion`).
+                    name if name.starts_with("border-")
+                        || name.starts_with("outline-")
+                        || name == "column-rule-width" =>
+                    {
+                        value.trunc()
+                    }
                     _ => value.round(),
                 };
                 StyleValue::Integer(value as i32)

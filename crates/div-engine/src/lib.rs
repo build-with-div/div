@@ -4410,7 +4410,11 @@ impl Engine {
                     }
                 }
                 if let Some(rect) = style.clip_rect().filter(|_| owns_box) {
+                    // Every pixel the rectangle touches takes the pointer
+                    // (`visual-effects-v1`, `clips.fraction`).
                     let [left, top, right, bottom] = rect.used(box_width, box_height);
+                    let (left, top) = (left.floor(), top.floor());
+                    let (right, bottom) = (right.ceil(), bottom.ceil());
                     let clipped_world =
                         box_world.then(WorldTransform::translate(left as f64, top as f64));
                     if let Some(inverse) = clipped_world.inverse() {

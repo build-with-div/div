@@ -185,9 +185,12 @@ fn an_animation_changes_between_time_and_scrolling() {
     assert!(page.document.is_animating().unwrap());
     page.frame(500.0);
     assert_eq!(page.width(), 75.0);
+    // Without a timeline it stands still.
     element.set_class("none").unwrap();
     page.frame(500.0);
-    assert!(page.style().width.is_auto());
+    page.frame(600.0);
+    assert_eq!(page.width(), 75.0);
+    assert!(!page.document.is_animating().unwrap());
     // A pause holds the place.
     element.set_class("").unwrap();
     assert_eq!(widths(&page, &[50.0]), [25.0]);

@@ -19,8 +19,6 @@ use crate::{AnimationTimeline, AnimationTimelineSource, Engine, NodeHandle};
 /// What an `animation-timeline` item asks for.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum CssTimeline {
-    /// `none`.
-    Inactive,
     Scroll(TimelineScroller, TimelineAxis),
     View(TimelineAxis, ViewTimelineInset),
     /// A name, by its place in [`TimelineNames`].
@@ -76,10 +74,11 @@ impl Engine {
         index: usize,
     ) -> RetainedAnimationTimeline {
         let timeline = match style.animation_timeline.at(index) {
-            AnimationTimelineValue::Auto => {
+            // An animation without a timeline is held at a time, which is a
+            // paused one on the document timeline (`settle_css_animations`).
+            AnimationTimelineValue::Auto | AnimationTimelineValue::None => {
                 return RetainedAnimationTimeline::Legacy(AnimationTimeline::Document)
             }
-            AnimationTimelineValue::None => CssTimeline::Inactive,
             AnimationTimelineValue::Scroll { scroller, axis } => {
                 CssTimeline::Scroll(scroller, axis)
             }
@@ -115,7 +114,6 @@ impl Engine {
         };
         let node = self.resolve(target).ok()?;
         let source = match timeline {
-            CssTimeline::Inactive => return None,
             CssTimeline::Scroll(scroller, axis) => AnimationTimelineSource::Scroll {
                 source: match scroller {
                     TimelineScroller::Own => target,

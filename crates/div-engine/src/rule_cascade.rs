@@ -325,9 +325,15 @@ pub(crate) fn longhand_properties() -> &'static [StyleProperty] {
             .map(|property| (property, CanonicalStyleFields::for_property(property)))
             .collect();
         all.iter()
+            // The part of `display` that says `-webkit-box` is no property
+            // of its own.
+            .filter(|(property, _)| *property != StyleProperty::WebkitBoxDisplay)
             .filter(|(_, fields)| {
-                !all.iter().any(|(_, other)| {
-                    !other.is_empty() && *other != *fields && fields.union(*other) == *fields
+                !all.iter().any(|(property, other)| {
+                    *property != StyleProperty::WebkitBoxDisplay
+                        && !other.is_empty()
+                        && *other != *fields
+                        && fields.union(*other) == *fields
                 })
             })
             .map(|(property, _)| *property)

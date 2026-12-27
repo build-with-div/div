@@ -6,12 +6,13 @@ transforms, filters, shapes, positions and grid tracks.
 
 - `syntax`: declarations, and whether `CSS.supports` takes each;
 - `timelines`: a sheet, elements as `[id, parent]`, and scroll offsets of
-  `#s`; the computed width of `#t` is read at each;
+  `#s`, some with a class for `#t` at each; the computed width of `#t` is read
+  at each;
 - `starting`: a sheet, elements and steps; a step sets a class or reads the
   opacity and width of `#t` with every effect paused at a time in
   milliseconds after it began;
 - `clips`: a sheet for one element `#t`; for each pixel of a 100 by 100 area,
-  whether `document.elementFromPoint` finds `#t` at its middle, as the runs
+  whether `document.elementFromPoint` finds `#t` at its corner, as the runs
   of `[x, y, width]`; and the picture of that area, as `[count, color]`
   runs of its pixels in reading order;
 - `motion`: a property and two values; its computed value at a quarter, half
@@ -20,8 +21,8 @@ transforms, filters, shapes, positions and grid tracks.
 - `tracks`: a sheet and elements; the boxes of the children of the grid `#t`
   at the same three times, as `[x, y, width, height]`;
 - `popovers`: a sheet for the popover `#t` and the later element `#c` on top
-  of it; a step shows or hides the popover, or reads the opacity of `#t` and
-  the element at its middle, as in `starting`.
+  of it; a step shows or hides the popover, or reads, as in `starting`, the
+  opacity and `overlay` of `#t`, and the element and the color at its middle.
 
 The capture needs no input. Run it in a network namespace whose only
 interface is loopback, which CDP needs: `unshare --user --map-root-user
@@ -60,7 +61,8 @@ TIMELINES = """
   %s
   const out = [];
   const s = document.getElementById('s'), t = document.getElementById('t');
-  for (const offset of @CASE@.offsets) {
+  for (const [index, offset] of @CASE@.offsets.entries()) {
+    if (@CASE@.classes) t.className = @CASE@.classes[index];
     s.scrollTop = offset;
     await frames();
     out.push([s.scrollTop, getComputedStyle(t).width]);
@@ -100,7 +102,7 @@ CLIPS = """
   const runs = [];
   for (let y = 0; y < 100; y++) {
     for (let x = 0; x < 100; x++) {
-      const element = document.elementFromPoint(x + 0.5, y + 0.5);
+      const element = document.elementFromPoint(x, y);
       if (!element || element.id !== 't') continue;
       const last = runs[runs.length - 1];
       if (last && last[1] === y && last[0] + last[2] === x) last[2]++;
@@ -115,14 +117,17 @@ CLIPS = """
 MOTION = """
 (() => @CASE@.map(([property, from, to]) => {
   const t = document.getElementById('t');
+  const sheet = document.createElement('style');
+  sheet.textContent = `@keyframes k { from { ${property}: ${from} } to { ${property}: ${to} } }`;
+  document.head.append(sheet);
   t.style.transition = 'none';
-  const effect = t.animate([{[property]: from}, {[property]: to}], {duration: 1000, fill: 'both'});
-  effect.pause();
+  t.style.animation = 'k 1s linear both paused';
   const values = [250, 500, 750].map((time) => {
-    effect.currentTime = time;
+    t.getAnimations()[0].currentTime = time;
     return getComputedStyle(t).getPropertyValue(property);
   });
-  effect.cancel();
+  t.style.animation = 'none';
+  sheet.remove();
   t.style.setProperty(property, from);
   getComputedStyle(t).getPropertyValue(property);
   t.style.transition = 'all 1s linear';
@@ -150,38 +155,63 @@ TRACKS = """
 """
 
 POPOVERS = """
-(() => {
-  const t = document.getElementById('t');
-  t.popover = 'manual';
-  getComputedStyle(t).opacity;
-  const out = [];
-  for (const step of @CASE@.steps) {
-    if (step[0] === 'show') { t.showPopover(); continue; }
-    if (step[0] === 'hide') { t.hidePopover(); continue; }
+(async () => {
+  %s
+  const t = document.getElementById('t'), step = @STEP@;
+  if (!t.popover) {
+    t.popover = 'manual';
     getComputedStyle(t).opacity;
-    for (const effect of document.getAnimations()) {
-      effect.pause();
-      const end = effect.effect.getComputedTiming().endTime;
-      if (step[1] >= end) effect.finish(); else effect.currentTime = step[1];
-    }
-    const top = document.elementFromPoint(50, 50);
-    out.push([getComputedStyle(t).opacity, top ? top.id : null]);
   }
-  return out;
+  if (step[0] === 'show') return t.showPopover();
+  if (step[0] === 'hide') return t.hidePopover();
+  getComputedStyle(t).opacity;
+  for (const effect of document.getAnimations()) {
+    effect.pause();
+    const end = effect.effect.getComputedTiming().endTime;
+    if (step[1] >= end) effect.finish(); else effect.currentTime = step[1];
+  }
+  // The picture shows a paused opacity once the pause has taken effect.
+  await Promise.all(document.getAnimations().map((effect) => effect.ready));
+  await frames();
+  const top = document.elementFromPoint(50, 50), style = getComputedStyle(t);
+  return [style.opacity, style.overlay, top ? top.id : null];
 })()
-"""
+""" % FRAMES
 
 
-def picture(browser) -> list:
-    """The pixels of the area that `clips` looks at."""
+def color_at(browser, x: int, y: int) -> str:
+    return bytes(screenshot(browser).getpixel((x, y))).hex()
+
+
+def popover(browser, steps: list) -> list:
+    """What the steps of a popover case read, each with the color painted at
+    the middle of the popover."""
+    out = []
+    for step in steps:
+        script = POPOVERS.replace("@STEP@", json.dumps(step))
+        values = browser.evaluate(script, await_promise=True)
+        if step[0] == "read":
+            # A compositor may have drawn a first frame of its own by the time
+            # an effect is paused at its start, so that picture is not kept.
+            color = color_at(browser, 50, 50) if step[1] else None
+            out.append([*values, color])
+    return out
+
+
+def screenshot(browser) -> Image.Image:
+    """The first 100 by 100 pixels of the page."""
     shot = browser.client.command("Page.captureScreenshot", {
         "format": "png", "fromSurface": True,
         "clip": {"x": 0, "y": 0, "width": 100, "height": 100, "scale": 1},
     })
-    image = Image.open(io.BytesIO(base64.b64decode(shot["data"]))).convert("RGB")
+    return Image.open(io.BytesIO(base64.b64decode(shot["data"]))).convert("RGB")
+
+
+def picture(browser) -> list:
+    """The pixels of the area that `clips` looks at."""
+    data = screenshot(browser).tobytes()
     runs: list = []
-    for red, green, blue in image.getdata():
-        color = f"{red:02x}{green:02x}{blue:02x}"
+    for color in (data[start:start + 3].hex() for start in range(0, len(data), 3)):
         if runs and runs[-1][1] == color:
             runs[-1][0] += 1
         else:
@@ -207,7 +237,7 @@ def capture(chrome: Path, directory: Path, cases: dict) -> dict:
         cover = [["t", None], ["c", None]]
         for group, script in (
             ("timelines", TIMELINES), ("starting", STARTING), ("clips", CLIPS),
-            ("tracks", TRACKS), ("popovers", POPOVERS),
+            ("tracks", TRACKS), ("popovers", None),
         ):
             out[group] = {}
             for name, test in cases[group].items():
@@ -219,6 +249,9 @@ def capture(chrome: Path, directory: Path, cases: dict) -> dict:
                     encoding="utf-8",
                 )
                 browser.load(page)
+                if group == "popovers":
+                    out[group][name] = popover(browser, test["steps"])
+                    continue
                 out[group][name] = browser.evaluate(
                     script.replace("@CASE@", json.dumps(test)), await_promise=True
                 )

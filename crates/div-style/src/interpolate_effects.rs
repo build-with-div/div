@@ -1,22 +1,34 @@
 //! Interpolation of `translate`, `rotate`, `scale`, filters, positions and
 //! sizes of backgrounds, masks and replaced content, the shapes of
-//! `clip-path`, `clip`, `perspective` and grid tracks. Each function returns
+//! `clip-path`, `clip`, `perspective`, grid tracks, and the step of
+//! `display` that keeps an element drawn. Each function returns
 //! `None` for values that do not interpolate and change in one step.
 
 use div_geometry::Length;
 
 use crate::clip_path::rest_of;
 use crate::interpolate_css::{
-    blend_color as color, blend_length as length, blend_number as number,
+    blend_color as color, blend_length, blend_number as number,
 };
 use crate::{
-    BackgroundPosition, BackgroundSize, ClipRect, ClipShape, Color, FilterOperation,
+    BackgroundPosition, BackgroundSize, ClipRect, ClipShape, Color, Display, FilterOperation,
     GridTrackBreadth, GridTrackComponent, GridTrackList, GridTrackSize, LengthValue,
     ObjectPosition, RadialGradientSize, RendererStyleValue as R, Rotate, Scale, StyleProperty as P,
     StyleValue, SvgReference, Translate,
 };
 
-/// `translate`: `none` is a move by nothing (CSS Transforms 2, section 8).
+fn length(from: Length, to: Length, progress: f64) -> Option<Length> {
+    let blended = blend_length(from, to, progress)?;
+    // A sum without pixels is the percentage it holds.
+    let whole = blended.is_calculated() && blended.tree().is_none() && blended.calc_offset() == 0.0;
+    Some(if whole {
+        Length::percent(blended.value())
+    } else {
+        blended
+    })
+}
+
+/// `translate`: `none` is a move by nothing (CSS Transforms 2).
 fn translate(
     from: &Option<Translate>,
     to: &Option<Translate>,
@@ -66,7 +78,7 @@ fn quaternion(axis: [f64; 3], degrees: f32) -> [f64; 4] {
 
 /// `rotate`: `none` is a turn of nothing about the other value's axis. Turns
 /// about one axis interpolate their angles, others go the shortest way on
-/// the sphere of quaternions (CSS Transforms 2, sections 8 and 11).
+/// the sphere of quaternions (CSS Transforms 2).
 fn rotate(from: &Option<Rotate>, to: &Option<Rotate>, progress: f64) -> Option<Option<Rotate>> {
     let still = |axis| Rotate { axis, degrees: 0.0 };
     let (from, to) = match (from, to) {
@@ -226,7 +238,7 @@ fn center(
 /// The most items a repeated list may grow to.
 const LONGEST_LIST: usize = 1024;
 
-/// A "repeatable list" (Web Animations 1, section 5.2.2): both lists repeat
+/// A "repeatable list" (Web Animations 1): both lists repeat
 /// until they are equally long.
 fn repeated<T>(
     from: &[T],
@@ -259,16 +271,14 @@ fn not_negative(value: Length) -> Length {
     }
 }
 
+/// Two sizes in lengths; a side is `auto` in both or in neither. The keywords
+/// step, even one that stays the same (`visual-effects-v1`, `motion`).
 fn size(from: &BackgroundSize, to: &BackgroundSize, progress: f64) -> Option<BackgroundSize> {
     use BackgroundSize as S;
     let sides = |size: &S| match size {
-        S::Auto => Some((Length::auto(), Length::auto())),
         S::Explicit(width, height) => Some((*width, *height)),
-        S::Cover | S::Contain => None,
+        S::Auto | S::Cover | S::Contain => None,
     };
-    if from == to {
-        return Some(from.clone());
-    }
     let side = |from: Length, to: Length| match (from.is_auto(), to.is_auto()) {
         (true, true) => Some(from),
         (false, false) => length(from, to, progress).map(not_negative),
@@ -387,7 +397,8 @@ fn clip(from: &ClipRect, to: &ClipRect, progress: f64) -> Option<ClipRect> {
 }
 
 /// Track lists of the same form interpolate track by track; a track whose
-/// sizes do not steps on its own (CSS Grid 2, section 7.2.5).
+/// sizes do not steps on its own (CSS Grid 2). The names of
+/// the lines step, and they may stand between other tracks in each list.
 fn tracks(
     from: &[GridTrackComponent],
     to: &[GridTrackComponent],
@@ -407,29 +418,33 @@ fn tracks(
         }
         _ => (from == to).then_some(*from),
     };
-    if from.len() != to.len() {
+    let sized = |from: &S, to: &S| match (from, to) {
+        (S::Breadth(from), S::Breadth(to)) => breadth(from, to).map(S::Breadth),
+        (
+            S::MinMax { min, max },
+            S::MinMax {
+                min: to_min,
+                max: to_max,
+            },
+        ) => breadth(min, to_min)
+            .zip(breadth(max, to_max))
+            .map(|(min, max)| S::MinMax { min, max }),
+        _ => None,
+    };
+    let is_track = |component: &&C| !matches!(component, C::LineNames(_));
+    if from.iter().filter(is_track).count() != to.iter().filter(is_track).count() {
         return None;
     }
-    from.iter()
-        .zip(to)
-        .map(|(from, to)| {
-            Some(match (from, to) {
-                (C::Track(from), C::Track(to)) => C::Track(match (from, to) {
-                    (S::Breadth(a), S::Breadth(b)) => breadth(a, b).map(S::Breadth),
-                    (
-                        S::MinMax { min, max },
-                        S::MinMax {
-                            min: to_min,
-                            max: to_max,
-                        },
-                    ) => breadth(min, to_min)
-                        .zip(breadth(max, to_max))
-                        .map(|(min, max)| S::MinMax { min, max }),
-                    _ => None,
-                }
-                .unwrap_or(if step { *to } else { *from })),
-                (C::LineNames(from), C::LineNames(to)) => {
-                    C::LineNames(if step { to } else { from }.clone())
+    let mut pairs = from.iter().filter(is_track).zip(to.iter().filter(is_track));
+    if step { to } else { from }
+        .iter()
+        .map(|component| {
+            if let C::LineNames(names) = component {
+                return Some(C::LineNames(names.clone()));
+            }
+            Some(match pairs.next()? {
+                (C::Track(from), C::Track(to)) => {
+                    C::Track(sized(from, to).unwrap_or(if step { *to } else { *from }))
                 }
                 (
                     C::Repeat {
@@ -459,17 +474,28 @@ fn track_list(from: &GridTrackList, to: &GridTrackList, progress: f64) -> Option
     }
 }
 
-fn perspective(from: &LengthValue, to: &LengthValue, progress: f64) -> Option<LengthValue> {
-    match (from, to) {
-        (LengthValue::Computed(from), LengthValue::Computed(to))
-            if from.is_fixed() && to.is_fixed() =>
-        {
-            Some(LengthValue::Computed(not_negative(length(
-                *from, *to, progress,
-            )?)))
-        }
+/// `display` with `none` at one end: the element is there until the end of the
+/// interpolation (CSS Display 4; `visual-effects-v1`, `popovers` and `motion`).
+fn display(from: Display, to: Display, progress: f64) -> Option<Display> {
+    let shown = match (from, to) {
+        (Display::None, Display::None) => return None,
+        (Display::None, shown) | (shown, Display::None) => shown,
+        _ => return None,
+    };
+    Some(if progress >= 1.0 { to } else { shown })
+}
+
+/// `perspective`: two distances; `none` steps.
+fn perspective(from: &StyleValue, to: &StyleValue, progress: f64) -> Option<StyleValue> {
+    let distance = |value: &StyleValue| match value {
+        StyleValue::Length(LengthValue::Computed(value))
+        | StyleValue::Renderer(R::Perspective(value)) => Some(*value).filter(Length::is_fixed),
         _ => None,
-    }
+    };
+    let blended = length(distance(from)?, distance(to)?, progress)?;
+    Some(StyleValue::Length(LengthValue::Computed(not_negative(
+        blended,
+    ))))
 }
 
 /// The interpolated value of a property of this module; `None` for another
@@ -480,9 +506,11 @@ pub(crate) fn interpolate(
     to: &StyleValue,
     progress: f64,
 ) -> Option<StyleValue> {
-    if let (P::Perspective, StyleValue::Length(from), StyleValue::Length(to)) = (property, from, to)
-    {
-        return perspective(from, to, progress).map(StyleValue::Length);
+    if let (P::Display, StyleValue::Display(from), StyleValue::Display(to)) = (property, from, to) {
+        return display(*from, *to, progress).map(StyleValue::Display);
+    }
+    if property == P::Perspective {
+        return perspective(from, to, progress);
     }
     let (StyleValue::Renderer(from), StyleValue::Renderer(to)) = (from, to) else {
         return None;
@@ -514,6 +542,10 @@ pub(crate) fn interpolate(
         )?),
         (R::BackgroundSizes(from), R::BackgroundSizes(to)) => R::BackgroundSizes(sizes(from, to)?),
         (R::MaskSizes(from), R::MaskSizes(to)) => R::MaskSizes(sizes(from, to)?),
+        (R::PerspectiveOrigin(from), R::PerspectiveOrigin(to)) => R::PerspectiveOrigin((
+            length(from.0, to.0, progress)?,
+            length(from.1, to.1, progress)?,
+        )),
         (R::ObjectPosition(from), R::ObjectPosition(to)) => R::ObjectPosition(ObjectPosition {
             x: position(from.x, to.x, progress)?,
             y: position(from.y, to.y, progress)?,

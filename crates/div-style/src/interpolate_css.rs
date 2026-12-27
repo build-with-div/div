@@ -196,6 +196,9 @@ pub fn interpolate_compound(
 /// a transition without `transition-behavior: allow-discrete`.
 #[doc(hidden)]
 pub fn interpolable(property: P, from: &StyleValue, to: &StyleValue) -> bool {
+    if property == P::Display {
+        return false;
+    }
     if interpolate_compound(property, from, to, 0.25).is_some() {
         return true;
     }

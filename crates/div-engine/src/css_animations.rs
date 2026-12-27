@@ -13,7 +13,8 @@ use crate::{AnimationEventKind, AnimationId, AnimationTimeline, Engine, EngineEr
 use div_dom::NodeId;
 use div_style::{
     interpolable, is_animation_control, transition_properties, value_from_computed,
-    AnimationDuration, AnimationOptions, AnimationPhase, AuthoredStyleDeclarations,
+    AnimationDuration, AnimationOptions, AnimationPhase, AnimationTimelineValue,
+    AuthoredStyleDeclarations,
     CanonicalStyleFields, ComputedStyle, CssKeyframe, Display, Easing, FillMode, Keyframes,
     PlayState, PropertyKeyframes, StyleProperty, StyleValue, TransitionBehavior, TransitionTarget,
 };
@@ -952,7 +953,10 @@ impl Engine {
                 iterations: style.animation_iteration_count.at(index),
                 direction: style.animation_direction.at(index),
                 fill: style.animation_fill_mode.at(index),
-                play_state: style.animation_play_state.at(index),
+                play_state: match style.animation_timeline.at(index) {
+                    AnimationTimelineValue::None => PlayState::Paused,
+                    _ => style.animation_play_state.at(index),
+                },
                 composite: style.animation_composition.at(index),
                 ..AnimationOptions::default()
             };
@@ -1109,7 +1113,12 @@ impl Engine {
             let composite = declares(StyleProperty::AnimationComposition)
                 .then(|| computed.animation_composition.at(0));
             for contribution in declarations.contributions() {
-                for property in covered_longhands(contribution.property()) {
+                // A flow-relative name sets the side it means for this element.
+                let declared = contribution.property();
+                let declared = declared
+                    .physical(style.writing_mode, style.direction)
+                    .unwrap_or(declared);
+                for property in covered_longhands(declared) {
                     let value = value_from_computed(&computed, property);
                     let keyframes = properties.entry(property as u16).or_default();
                     for offset in offsets {
