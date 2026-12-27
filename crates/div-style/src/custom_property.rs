@@ -342,9 +342,9 @@ impl UnparsedValue {
     }
 
     /// Replace every `var()` with `resolve(name)`, or its fallback when that
-    /// is `None`. `None` when a reference has neither, or the text gets
-    /// longer than [`MAX_SUBSTITUTED_BYTES`]: the value is then invalid at
-    /// computed-value time.
+    /// is `None`. `None`, for invalid at computed-value time, when a
+    /// reference has neither or the text would be longer than
+    /// [`MAX_SUBSTITUTED_BYTES`].
     #[doc(hidden)]
     pub fn substitute(
         &self,

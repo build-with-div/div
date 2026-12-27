@@ -83,7 +83,10 @@ fn a_selector_that_fails_looks_at_each_ancestor_once() {
     let levels = "span ~ span > ".repeat(15);
     assert!(matches(&format!("{levels} span")));
     assert!(!matches(&format!(".missing ~ {levels} span")));
-    assert!(!matches(&format!(".missing {} span", "span ~ span ".repeat(15))));
+    assert!(!matches(&format!(
+        ".missing {} span",
+        "span ~ span ".repeat(15)
+    )));
     let chain = "* + ".repeat(20);
     assert!(matches(&format!("{chain} *")));
     assert!(!matches(&format!("* + {chain} *")));
