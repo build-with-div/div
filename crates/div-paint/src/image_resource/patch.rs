@@ -593,8 +593,8 @@ impl<'a> PatchGeometry<'a> {
                                 * sampling_source.height(),
                     )
                 });
-        // Blink draws a single background tile with DrawImage and its default
-        // kClampToSourceRect, so sampling stays inside the visible subset.
+        // A single background tile is drawn as an image, not as a pattern, so
+        // sampling stays inside the visible subset.
         let strict_source_domain =
             strict_source_domain.or(single_tile_subset.then_some(sampling_source));
         let min_x = strict_source_domain
@@ -1002,11 +1002,10 @@ impl<'a> PatchGeometry<'a> {
     fn pixel(&self, texels: &Texels, x: &Sample, y: &Sample) -> [u8; 4] {
         let rules = self.rules;
         let geometric_coverage = if self.single_tile_subset {
-            // Blink keeps the sampled single-tile image opaque and lets
-            // DrawImage's analytic destination edge apply coverage after the
-            // shader. The caller replays this policy with the clip returned
-            // for the patch; baking coverage here changes integer
-            // interpolation order at the leading and trailing pixels.
+            // A single tile's samples stay opaque; its edge coverage applies
+            // after the shader, by the clip that the caller gets with the
+            // patch. Coverage here would change the order of the integer
+            // interpolation at the first and the last pixels.
             255
         } else if self.skia_rect_edges {
             // Keep the full sample wherever Skia's rect fill touches.
