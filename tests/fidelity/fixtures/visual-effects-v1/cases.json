@@ -391,6 +391,22 @@
   [
    "transition",
    "overlay 1s allow-discrete"
+  ],
+  [
+   "animation-range",
+   "contain 5px"
+  ],
+  [
+   "animation-timeline",
+   "inherit"
+  ],
+  [
+   "clip",
+   "rect(0px 0px)"
+  ],
+  [
+   "clip",
+   "rect(calc(1px + 2px),0,0,0)"
   ]
  ],
  "timelines": {
@@ -1599,6 +1615,868 @@
   },
   "path-xywh-round": {
    "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;clip-path:xywh(0 0 100% 100% round 20px)}"
+  }
+ },
+ "motion": [
+  [
+   "translate",
+   "none",
+   "100px 50%"
+  ],
+  [
+   "translate",
+   "10px",
+   "30px 20px 8px"
+  ],
+  [
+   "translate",
+   "10%",
+   "50px"
+  ],
+  [
+   "translate",
+   "none",
+   "none"
+  ],
+  [
+   "translate",
+   "-50% -50%",
+   "-50% calc(-50% + 10px)"
+  ],
+  [
+   "rotate",
+   "none",
+   "90deg"
+  ],
+  [
+   "rotate",
+   "10deg",
+   "400deg"
+  ],
+  [
+   "rotate",
+   "x 0deg",
+   "x 90deg"
+  ],
+  [
+   "rotate",
+   "none",
+   "y 90deg"
+  ],
+  [
+   "rotate",
+   "x 90deg",
+   "y 90deg"
+  ],
+  [
+   "rotate",
+   "z 90deg",
+   "45deg"
+  ],
+  [
+   "rotate",
+   "90deg",
+   "none"
+  ],
+  [
+   "scale",
+   "none",
+   "1.5"
+  ],
+  [
+   "scale",
+   "1",
+   "2 3"
+  ],
+  [
+   "scale",
+   "1 2 3",
+   "0"
+  ],
+  [
+   "scale",
+   "110%",
+   "90%"
+  ],
+  [
+   "filter",
+   "none",
+   "blur(10px)"
+  ],
+  [
+   "filter",
+   "blur(0px)",
+   "blur(4px) brightness(2)"
+  ],
+  [
+   "filter",
+   "brightness(.5)",
+   "brightness(150%)"
+  ],
+  [
+   "filter",
+   "blur(2px) brightness(1)",
+   "brightness(2)"
+  ],
+  [
+   "filter",
+   "none",
+   "drop-shadow(4px 4px 2px rgb(255, 0, 0))"
+  ],
+  [
+   "filter",
+   "drop-shadow(0px 0px 0px rgb(0, 0, 255))",
+   "drop-shadow(4px 8px 2px rgb(255, 0, 0))"
+  ],
+  [
+   "filter",
+   "hue-rotate(10deg)",
+   "hue-rotate(90deg)"
+  ],
+  [
+   "filter",
+   "grayscale(1)",
+   "none"
+  ],
+  [
+   "filter",
+   "saturate(2) contrast(.5)",
+   "none"
+  ],
+  [
+   "filter",
+   "opacity(50%)",
+   "opacity(1)"
+  ],
+  [
+   "filter",
+   "sepia(0)",
+   "sepia(1)"
+  ],
+  [
+   "filter",
+   "invert(1)",
+   "invert(0)"
+  ],
+  [
+   "backdrop-filter",
+   "none",
+   "blur(8px)"
+  ],
+  [
+   "backdrop-filter",
+   "blur(4px) saturate(1)",
+   "blur(8px) saturate(1.8)"
+  ],
+  [
+   "background-position",
+   "0 0",
+   "100% 50px"
+  ],
+  [
+   "background-position",
+   "left",
+   "right"
+  ],
+  [
+   "background-position",
+   "right 10px top 5px",
+   "0px 0px"
+  ],
+  [
+   "background-position",
+   "0 0, 10px 10px",
+   "20px 20px"
+  ],
+  [
+   "background-position",
+   "0 0, 10px 10px",
+   "10px 20px, 20px 30px, 30px 40px"
+  ],
+  [
+   "background-position",
+   "200% 0",
+   "-200% 0"
+  ],
+  [
+   "background-size",
+   "10px",
+   "30px 50%"
+  ],
+  [
+   "background-size",
+   "auto",
+   "10px"
+  ],
+  [
+   "background-size",
+   "cover",
+   "contain"
+  ],
+  [
+   "background-size",
+   "10px auto",
+   "30px auto"
+  ],
+  [
+   "background-size",
+   "10px, 20px",
+   "30px"
+  ],
+  [
+   "background-size",
+   "cover, 10px",
+   "cover, 30px"
+  ],
+  [
+   "background-size",
+   "100% 0%",
+   "100% 100%"
+  ],
+  [
+   "clip-path",
+   "inset(0px)",
+   "inset(10px 20%)"
+  ],
+  [
+   "clip-path",
+   "inset(0px round 10px)",
+   "inset(10px round 0px 20px)"
+  ],
+  [
+   "clip-path",
+   "inset(0 100% 0 0)",
+   "inset(0 0 0 0)"
+  ],
+  [
+   "clip-path",
+   "circle(0px)",
+   "circle(50% at 10px 10px)"
+  ],
+  [
+   "clip-path",
+   "circle(0%)",
+   "circle(100%)"
+  ],
+  [
+   "clip-path",
+   "circle(closest-side)",
+   "circle(20px)"
+  ],
+  [
+   "clip-path",
+   "circle(closest-side at 0 0)",
+   "circle(closest-side at 20px 20px)"
+  ],
+  [
+   "clip-path",
+   "ellipse(10px 20px)",
+   "ellipse(20px 10px at 0 0)"
+  ],
+  [
+   "clip-path",
+   "polygon(0 0, 10px 0, 0 10px)",
+   "polygon(0 0, 20px 10%, 0 30px)"
+  ],
+  [
+   "clip-path",
+   "polygon(0 0, 10px 0, 0 10px)",
+   "polygon(0 0, 20px 0, 0 30px, 5px 5px)"
+  ],
+  [
+   "clip-path",
+   "polygon(0 0, 10px 0, 0 10px)",
+   "polygon(evenodd, 0 0, 20px 0, 0 30px)"
+  ],
+  [
+   "clip-path",
+   "none",
+   "inset(0px)"
+  ],
+  [
+   "clip-path",
+   "rect(0px 10px 10px 0px)",
+   "inset(5px)"
+  ],
+  [
+   "clip-path",
+   "xywh(0px 0px 10px 10px)",
+   "xywh(10px 10px 50% 20px)"
+  ],
+  [
+   "clip-path",
+   "circle(10px)",
+   "inset(10px)"
+  ],
+  [
+   "clip",
+   "rect(0px, 10px, 10px, 0px)",
+   "rect(5px, 20px, 20px, 0px)"
+  ],
+  [
+   "clip",
+   "auto",
+   "rect(5px, 20px, 20px, 0px)"
+  ],
+  [
+   "clip",
+   "rect(auto, 10px, 10px, 0px)",
+   "rect(auto, 20px, 20px, 0px)"
+  ],
+  [
+   "clip",
+   "rect(auto, 10px, 10px, 0px)",
+   "rect(0px, 20px, 20px, 0px)"
+  ],
+  [
+   "object-position",
+   "0 0",
+   "100% 100%"
+  ],
+  [
+   "object-position",
+   "left 10px top 10px",
+   "right 10px bottom 10px"
+  ],
+  [
+   "perspective",
+   "100px",
+   "300px"
+  ],
+  [
+   "perspective",
+   "none",
+   "100px"
+  ],
+  [
+   "mask-position",
+   "0 0",
+   "100% 20px"
+  ],
+  [
+   "mask-size",
+   "10px 10px",
+   "30px 30px"
+  ],
+  [
+   "mask-size",
+   "0% 100%",
+   "100% 100%"
+  ],
+  [
+   "margin-inline-start",
+   "0px",
+   "20px"
+  ],
+  [
+   "inset-inline-start",
+   "0px",
+   "20px"
+  ],
+  [
+   "padding-block-end",
+   "0px",
+   "20px"
+  ],
+  [
+   "outline-offset",
+   "0px",
+   "5px"
+  ],
+  [
+   "letter-spacing",
+   "0px",
+   "5px"
+  ],
+  [
+   "text-underline-offset",
+   "1px",
+   "5px"
+  ],
+  [
+   "column-gap",
+   "0px",
+   "10px"
+  ]
+ ],
+ "tracks": {
+  "accordion": {
+   "css": "#t{display:grid;width:300px;}#t>*{overflow:hidden;min-height:0;min-width:0}#a{height:80px}@keyframes k{from{grid-template-rows:0fr}to{grid-template-rows:1fr}}#t{animation:k 1s linear both paused}",
+   "nodes": [
+    [
+     "t",
+     null
+    ],
+    [
+     "r",
+     "t"
+    ],
+    [
+     "a",
+     "r"
+    ],
+    [
+     "q",
+     "t"
+    ]
+   ]
+  },
+  "lengths": {
+   "css": "#t{display:grid;width:300px;}#t>*{overflow:hidden;min-height:0;min-width:0}#a{height:80px}@keyframes k{from{grid-template-columns:50px 100px}to{grid-template-columns:100px 200px}}#t{animation:k 1s linear both paused}",
+   "nodes": [
+    [
+     "t",
+     null
+    ],
+    [
+     "r",
+     "t"
+    ],
+    [
+     "a",
+     "r"
+    ],
+    [
+     "q",
+     "t"
+    ]
+   ]
+  },
+  "sidebar": {
+   "css": "#t{display:grid;width:300px;}#t>*{overflow:hidden;min-height:0;min-width:0}#a{height:80px}@keyframes k{from{grid-template-columns:40px 1fr}to{grid-template-columns:120px 1fr}}#t{animation:k 1s linear both paused}",
+   "nodes": [
+    [
+     "t",
+     null
+    ],
+    [
+     "r",
+     "t"
+    ],
+    [
+     "a",
+     "r"
+    ],
+    [
+     "q",
+     "t"
+    ]
+   ]
+  },
+  "fractions": {
+   "css": "#t{display:grid;width:300px;}#t>*{overflow:hidden;min-height:0;min-width:0}#a{height:80px}@keyframes k{from{grid-template-columns:1fr 1fr}to{grid-template-columns:3fr 1fr}}#t{animation:k 1s linear both paused}",
+   "nodes": [
+    [
+     "t",
+     null
+    ],
+    [
+     "r",
+     "t"
+    ],
+    [
+     "a",
+     "r"
+    ],
+    [
+     "q",
+     "t"
+    ]
+   ]
+  },
+  "minmax": {
+   "css": "#t{display:grid;width:300px;}#t>*{overflow:hidden;min-height:0;min-width:0}#a{height:80px}@keyframes k{from{grid-template-columns:minmax(0,10px) minmax(20px,40px)}to{grid-template-columns:minmax(0,30px) minmax(60px,80px)}}#t{animation:k 1s linear both paused}",
+   "nodes": [
+    [
+     "t",
+     null
+    ],
+    [
+     "r",
+     "t"
+    ],
+    [
+     "a",
+     "r"
+    ],
+    [
+     "q",
+     "t"
+    ]
+   ]
+  },
+  "one-steps": {
+   "css": "#t{display:grid;width:300px;}#t>*{overflow:hidden;min-height:0;min-width:0}#a{height:80px}@keyframes k{from{grid-template-columns:auto 100px}to{grid-template-columns:50px 200px}}#t{animation:k 1s linear both paused}",
+   "nodes": [
+    [
+     "t",
+     null
+    ],
+    [
+     "r",
+     "t"
+    ],
+    [
+     "a",
+     "r"
+    ],
+    [
+     "q",
+     "t"
+    ]
+   ]
+  },
+  "percent": {
+   "css": "#t{display:grid;width:300px;}#t>*{overflow:hidden;min-height:0;min-width:0}#a{height:80px}@keyframes k{from{grid-template-columns:10% 50px}to{grid-template-columns:50% 10%}}#t{animation:k 1s linear both paused}",
+   "nodes": [
+    [
+     "t",
+     null
+    ],
+    [
+     "r",
+     "t"
+    ],
+    [
+     "a",
+     "r"
+    ],
+    [
+     "q",
+     "t"
+    ]
+   ]
+  },
+  "repeat": {
+   "css": "#t{display:grid;width:300px;}#t>*{overflow:hidden;min-height:0;min-width:0}#a{height:80px}@keyframes k{from{grid-template-columns:repeat(2, 20px)}to{grid-template-columns:repeat(2, 60px)}}#t{animation:k 1s linear both paused}",
+   "nodes": [
+    [
+     "t",
+     null
+    ],
+    [
+     "r",
+     "t"
+    ],
+    [
+     "a",
+     "r"
+    ],
+    [
+     "q",
+     "t"
+    ]
+   ]
+  },
+  "repeat-and-list": {
+   "css": "#t{display:grid;width:300px;}#t>*{overflow:hidden;min-height:0;min-width:0}#a{height:80px}@keyframes k{from{grid-template-columns:repeat(2, 20px)}to{grid-template-columns:60px 60px}}#t{animation:k 1s linear both paused}",
+   "nodes": [
+    [
+     "t",
+     null
+    ],
+    [
+     "r",
+     "t"
+    ],
+    [
+     "a",
+     "r"
+    ],
+    [
+     "q",
+     "t"
+    ]
+   ]
+  },
+  "counts-differ": {
+   "css": "#t{display:grid;width:300px;}#t>*{overflow:hidden;min-height:0;min-width:0}#a{height:80px}@keyframes k{from{grid-template-columns:20px}to{grid-template-columns:60px 60px}}#t{animation:k 1s linear both paused}",
+   "nodes": [
+    [
+     "t",
+     null
+    ],
+    [
+     "r",
+     "t"
+    ],
+    [
+     "a",
+     "r"
+    ],
+    [
+     "q",
+     "t"
+    ]
+   ]
+  },
+  "names": {
+   "css": "#t{display:grid;width:300px;}#t>*{overflow:hidden;min-height:0;min-width:0}#a{height:80px}@keyframes k{from{grid-template-columns:[a] 20px [b] 20px}to{grid-template-columns:[c] 60px 60px}}#t{animation:k 1s linear both paused}",
+   "nodes": [
+    [
+     "t",
+     null
+    ],
+    [
+     "r",
+     "t"
+    ],
+    [
+     "a",
+     "r"
+    ],
+    [
+     "q",
+     "t"
+    ]
+   ]
+  },
+  "none": {
+   "css": "#t{display:grid;width:300px;}#t>*{overflow:hidden;min-height:0;min-width:0}#a{height:80px}@keyframes k{from{grid-template-columns:none}to{grid-template-columns:60px 60px}}#t{animation:k 1s linear both paused}",
+   "nodes": [
+    [
+     "t",
+     null
+    ],
+    [
+     "r",
+     "t"
+    ],
+    [
+     "a",
+     "r"
+    ],
+    [
+     "q",
+     "t"
+    ]
+   ]
+  }
+ },
+ "popovers": {
+  "fade": {
+   "css": "body{margin:0}#t{margin:0;padding:0;border:none;inset:0 auto auto 0;width:100px;height:100px;background:#0f0;opacity:0;transition:opacity 100ms linear,display 100ms allow-discrete,overlay 100ms allow-discrete}#c{position:absolute;left:0;top:0;width:200px;height:200px;z-index:1000;background:red}#t:popover-open{opacity:1;@starting-style{opacity:0}}",
+   "steps": [
+    [
+     "show"
+    ],
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     50
+    ],
+    [
+     "read",
+     100
+    ],
+    [
+     "hide"
+    ],
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     50
+    ],
+    [
+     "read",
+     100
+    ]
+   ]
+  },
+  "no-overlay": {
+   "css": "body{margin:0}#t{margin:0;padding:0;border:none;inset:0 auto auto 0;width:100px;height:100px;background:#0f0;opacity:0;transition:opacity 100ms linear,display 100ms allow-discrete}#c{position:absolute;left:0;top:0;width:200px;height:200px;z-index:1000;background:red}#t:popover-open{opacity:1;@starting-style{opacity:0}}",
+   "steps": [
+    [
+     "show"
+    ],
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     50
+    ],
+    [
+     "read",
+     100
+    ],
+    [
+     "hide"
+    ],
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     50
+    ],
+    [
+     "read",
+     100
+    ]
+   ]
+  },
+  "all": {
+   "css": "body{margin:0}#t{margin:0;padding:0;border:none;inset:0 auto auto 0;width:100px;height:100px;background:#0f0;opacity:0;transition:all 100ms linear allow-discrete}#c{position:absolute;left:0;top:0;width:200px;height:200px;z-index:1000;background:red}#t:popover-open{opacity:1;@starting-style{opacity:0}}",
+   "steps": [
+    [
+     "show"
+    ],
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     50
+    ],
+    [
+     "read",
+     100
+    ],
+    [
+     "hide"
+    ],
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     50
+    ],
+    [
+     "read",
+     100
+    ]
+   ]
+  },
+  "overlay-short": {
+   "css": "body{margin:0}#t{margin:0;padding:0;border:none;inset:0 auto auto 0;width:100px;height:100px;background:#0f0;opacity:0;transition:opacity 100ms linear,display 100ms allow-discrete,overlay 60ms allow-discrete}#c{position:absolute;left:0;top:0;width:200px;height:200px;z-index:1000;background:red}#t:popover-open{opacity:1;@starting-style{opacity:0}}",
+   "steps": [
+    [
+     "show"
+    ],
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     50
+    ],
+    [
+     "read",
+     100
+    ],
+    [
+     "hide"
+    ],
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     50
+    ],
+    [
+     "read",
+     100
+    ]
+   ]
+  },
+  "overlay-not-allowed": {
+   "css": "body{margin:0}#t{margin:0;padding:0;border:none;inset:0 auto auto 0;width:100px;height:100px;background:#0f0;opacity:0;transition:opacity 100ms linear,display 100ms allow-discrete,overlay 100ms}#c{position:absolute;left:0;top:0;width:200px;height:200px;z-index:1000;background:red}#t:popover-open{opacity:1;@starting-style{opacity:0}}",
+   "steps": [
+    [
+     "show"
+    ],
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     50
+    ],
+    [
+     "read",
+     100
+    ],
+    [
+     "hide"
+    ],
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     50
+    ],
+    [
+     "read",
+     100
+    ]
+   ]
+  },
+  "reopened": {
+   "css": "body{margin:0}#t{margin:0;padding:0;border:none;inset:0 auto auto 0;width:100px;height:100px;background:#0f0;opacity:0;transition:opacity 100ms linear,display 100ms allow-discrete,overlay 100ms allow-discrete}#c{position:absolute;left:0;top:0;width:200px;height:200px;z-index:1000;background:red}#t:popover-open{opacity:1;@starting-style{opacity:0}}",
+   "steps": [
+    [
+     "show"
+    ],
+    [
+     "read",
+     100
+    ],
+    [
+     "hide"
+    ],
+    [
+     "read",
+     50
+    ],
+    [
+     "show"
+    ],
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     100
+    ]
+   ]
+  },
+  "no-transition": {
+   "css": "body{margin:0}#t{margin:0;padding:0;border:none;inset:0 auto auto 0;width:100px;height:100px;background:#0f0;opacity:0;}#c{position:absolute;left:0;top:0;width:200px;height:200px;z-index:1000;background:red}#t:popover-open{opacity:1;@starting-style{opacity:0}}",
+   "steps": [
+    [
+     "show"
+    ],
+    [
+     "read",
+     0
+    ],
+    [
+     "hide"
+    ],
+    [
+     "read",
+     0
+    ]
+   ]
   }
  }
 }

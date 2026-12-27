@@ -224,7 +224,7 @@ fn rounded<'p, 'a>(arguments: &'p [Part<'a>]) -> Option<(&'p [Part<'a>], [(Lengt
 }
 
 /// `100%` less the sum of `lengths`.
-fn rest_of(lengths: &[Length]) -> Option<Length> {
+pub(crate) fn rest_of(lengths: &[Length]) -> Option<Length> {
     let (mut percent, mut pixels) = (100.0, 0.0);
     for length in lengths {
         if length.is_fixed() {

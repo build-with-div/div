@@ -45,6 +45,7 @@ mod hue_path;
 mod image_url;
 mod inline_style;
 mod interpolate_css;
+mod interpolate_effects;
 mod layout_systems;
 mod literals_box;
 mod literals_components;
