@@ -1,11 +1,12 @@
 //! Boxes that belong together: a translucent box and the positioned boxes in
-//! it, the children of a table that share a cell, and the lines of a text in a
-//! flex container.
+//! it, the children of a table that share a cell, the lines of a text in a
+//! flex container, and the spaces at the end of a line.
 //!
 //! The rules are those of CSS Color 4 (`opacity`), CSS Positioned Layout 3
 //! (section 2.1), CSS 2.2 (section 17.2.1) and CSS Flexbox 1 (section 4). That
 //! `opacity` makes no containing block is recorded from Chromium 147 in
-//! `tests/fidelity/fixtures/oof-layout-v1`.
+//! `tests/fidelity/fixtures/oof-layout-v1`, and that nothing scrolls to the
+//! spaces that hang at a line's end in `padded-line-scroll-v1`.
 
 use div::prelude::*;
 
@@ -87,6 +88,17 @@ fn a_translucent_box_does_not_place_the_positioned_boxes_in_it() {
 
 #[test]
 fn a_translucent_box_draws_the_positioned_boxes_in_it() {
+    // The same black box in a group whose other box is in the flow.
+    let plain = document();
+    let group = child(&plain, &plain.body(), "div", "opacity:0.5");
+    let style = "width:40px;height:40px;background:rgb(0,0,0)";
+    child(&plain, &group, "div", style);
+    let style = "position:relative;top:-40px;left:20px;width:60px;height:40px;\
+        background:rgb(255,255,255)";
+    child(&plain, &group, "div", style);
+    let half_black = pixel(&plain, 10, 10);
+    assert!((120..=135).contains(&half_black[0]), "{half_black:?}");
+
     for wrapper in WRAPPERS {
         let document = document();
         let style = "position:relative;width:300px;height:200px";
@@ -109,10 +121,7 @@ fn a_translucent_box_draws_the_positioned_boxes_in_it() {
         child(&document, &holder, "div", style);
 
         let half = pixel(&document, 10, 10);
-        assert!(
-            half.iter().all(|&value| (127..=128).contains(&value)),
-            "{wrapper}: {half:?}"
-        );
+        assert_eq!(half, half_black, "{wrapper}: the box in the flow");
         assert_eq!(
             pixel(&document, 30, 10),
             [255; 3],
@@ -273,4 +282,48 @@ fn a_flex_container_is_as_wide_as_the_longest_line_of_its_text() {
         assert_eq!(width(&texts("auto")), 130.0, "{display}");
         assert_eq!(width(&texts("min-content")), 50.0, "{display}");
     }
+}
+
+#[test]
+fn a_box_does_not_scroll_to_the_spaces_that_hang_at_the_end_of_a_line() {
+    let scroll = |style: &str, text: &str, in_span: bool| {
+        let document = document();
+        let style = format!(
+            "width:100px;height:100px;overflow:auto;scrollbar-width:none;white-space:pre-wrap;{style}"
+        );
+        let holder = child(&document, &document.body(), "div", &style);
+        let parent = if in_span {
+            child(&document, &holder, "span", "")
+        } else {
+            holder.clone()
+        };
+        parent.append_text_node(text).unwrap();
+        [holder.scroll_width(), holder.scroll_height()].map(|size| size.unwrap().round())
+    };
+    for style in [
+        "",
+        "direction:rtl",
+        "writing-mode:vertical-rl",
+        "writing-mode:vertical-lr;direction:rtl",
+        "writing-mode:sideways-lr",
+    ] {
+        for in_span in [false, true] {
+            // After the last word, before a wrap and before a line break.
+            for text in [
+                "abcdefgh        ",
+                "abcdefgh        ij",
+                "abcdefgh        \nij",
+            ] {
+                let found = scroll(style, text, in_span);
+                assert_eq!(found, [100.0, 100.0], "{style} {text:?} {in_span}");
+            }
+        }
+    }
+    // A word that is too long still counts, without the spaces after it.
+    assert_eq!(scroll("", "abcdefghijkl    ", false), [120.0, 100.0]);
+    // Those of `pre` don't hang.
+    assert_eq!(
+        scroll("white-space:pre", "abcdefgh    ", false),
+        [120.0, 100.0]
+    );
 }

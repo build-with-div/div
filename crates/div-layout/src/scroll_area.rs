@@ -437,7 +437,6 @@ fn in_flow_bounds(
     let mut line: Option<PhysicalRect> = None;
     for item in &child.children {
         let at = unmoved(item, scrollable_child_offset(item));
-        let at = PhysicalOffset::new(offset.left + at.left, offset.top + at.top);
         let is_atomic = item.kind == FragmentKind::Box
             && !item.node_id.is_none()
             && !item.is_inline_box_fragment;
@@ -449,13 +448,13 @@ fn in_flow_bounds(
         let bounds = if writing_mode.is_horizontal() {
             PhysicalRect::from_xywh(
                 at.left - margin.left,
-                offset.top,
+                LayoutUnit::zero(),
                 item.size.width + margin.inline_sum(),
                 child.size.height,
             )
         } else {
             PhysicalRect::from_xywh(
-                offset.left,
+                LayoutUnit::zero(),
                 at.top - margin.top,
                 child.size.width,
                 item.size.height + margin.block_sum(),
@@ -463,7 +462,100 @@ fn in_flow_bounds(
         };
         line = Some(line.map_or(bounds, |line| union(line, bounds)));
     }
-    line.unwrap_or(PhysicalRect::new(offset, child.size))
+    let line = line.map_or(
+        PhysicalRect::new(PhysicalOffset::zero(), child.size),
+        |line| without_hanging_spaces(child, line),
+    );
+    PhysicalRect::from_xywh(
+        offset.left + line.x(),
+        offset.top + line.y(),
+        line.width(),
+        line.height(),
+    )
+}
+
+/// The last text of a line in the order of the document, and where it starts
+/// in the line.
+fn last_text(line: &Fragment) -> Option<(&Fragment, PhysicalOffset)> {
+    let mut last: Option<(&Fragment, PhysicalOffset)> = None;
+    for child in &line.children {
+        let found = if child.kind == FragmentKind::Text {
+            Some((child, child.offset))
+        } else if child.is_inline_box_fragment {
+            last_text(child).map(|(text, at)| {
+                let at =
+                    PhysicalOffset::new(child.offset.left + at.left, child.offset.top + at.top);
+                (text, at)
+            })
+        } else {
+            None
+        };
+        if let Some(found) = found {
+            if last.is_none_or(|last| found.0.text_start >= last.0.text_start) {
+                last = Some(found);
+            }
+        }
+    }
+    last
+}
+
+/// `bounds`, which hold what is on `line`, without the preserved spaces that
+/// hang past the line's end (CSS Text 3, section 4.1.3). Nothing scrolls to
+/// them (`tests/fidelity/fixtures/padded-line-scroll-v1`, box
+/// `pre-wrap-spaces`).
+fn without_hanging_spaces(line: &Fragment, bounds: PhysicalRect) -> PhysicalRect {
+    let Some((text, at)) = last_text(line) else {
+        return bounds;
+    };
+    let (Some(style), Some(content), Some(shape)) = (
+        &text.inherited_style,
+        &text.text_content,
+        &text.shape_result,
+    ) else {
+        return bounds;
+    };
+    if style.white_space != div_style::WhiteSpace::PreWrap {
+        return bounds;
+    }
+    let spaces = content.len() - content.trim_end_matches([' ', '\t']).len();
+    let characters = shape.num_characters;
+    if spaces == 0 || spaces > characters {
+        return bounds;
+    }
+    let hanging = LayoutUnit::from_f32(shape.width_for_range(characters - spaces, characters));
+    let is_rtl = style.direction == div_style::Direction::Rtl;
+    let (left, top, right, bottom) = (bounds.x(), bounds.y(), bounds.right(), bounds.bottom());
+    // Other things on the line can reach further than its text.
+    let at_far_end = |end: LayoutUnit, text_end: LayoutUnit, line_end: LayoutUnit| {
+        if end > text_end {
+            end
+        } else {
+            end.min_of((text_end - hanging).max_of(line_end))
+        }
+    };
+    let at_near_end = |end: LayoutUnit, text_end: LayoutUnit| {
+        if end < text_end {
+            end
+        } else {
+            end.max_of((text_end + hanging).min_of(LayoutUnit::zero()))
+        }
+    };
+    let (left, top, right, bottom) = match (style.writing_mode, is_rtl) {
+        (div_style::WritingMode::HorizontalTb, false) => {
+            let right = at_far_end(right, at.left + text.size.width, line.size.width);
+            (left, top, right, bottom)
+        }
+        (div_style::WritingMode::HorizontalTb, true) => {
+            (at_near_end(left, at.left), top, right, bottom)
+        }
+        // The text of `sideways-lr` runs upwards.
+        (mode, _) if (mode == div_style::WritingMode::SidewaysLr) == is_rtl => {
+            let bottom = at_far_end(bottom, at.top + text.size.height, line.size.height);
+            (left, top, right, bottom)
+        }
+        _ => (left, at_near_end(top, at.top), right, bottom),
+    };
+    PhysicalRect::from_xywh(left, top, right - left, bottom - top)
 }
 
 /// `eye` is the perspective the child is in, in its own coordinates.
@@ -488,6 +580,9 @@ fn propagated(
                 overflow.offset.top = overflow.offset.top + offset.top;
                 rect = union(rect, overflow);
             }
+        }
+        if child.node_id.is_none() && child.kind == FragmentKind::Box {
+            rect = without_hanging_spaces(child, rect);
         }
         return rect;
     };

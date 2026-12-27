@@ -197,7 +197,7 @@ export const areas = [
       mask: 'Pictures, gradients and boxes; luminance masks are missing',
       'mask-clip': 'All boxes; no-clip is missing',
       'color-scheme': 'With the browser look; without it, text stays black on the dark page until you set a color',
-      opacity: 'Fades; but an absolutely positioned box inside a see-through block is placed from that block',
+      opacity: 'Fades; but a fixed box in a see-through box is drawn at full strength, and so is an absolutely positioned one in see-through inline text',
       'clip-path': 'Shapes are always measured from the border box; rect(), xywh() and shape() are missing',
       'transform-box': 'On HTML boxes; SVG shapes always use the view box',
       'will-change': 'For transforms and filters; opacity and other names do not make a stacking context',

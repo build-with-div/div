@@ -108,7 +108,10 @@ pub(crate) trait LayoutDocument {
         self.source_document().body_overflow_is_propagated()
     }
     fn fieldset_rendered_legend(&self, node: NodeId) -> Option<NodeId> {
-        if self.layout_box_role(node) == LayoutBoxRole::FieldsetContent {
+        // An anonymous box is no fieldset, and no node of the document.
+        if self.layout_box_role(node) == LayoutBoxRole::FieldsetContent
+            || self.node(node).tag != ElementTag::Fieldset
+        {
             None
         } else {
             self.source_document().fieldset_rendered_legend(node)

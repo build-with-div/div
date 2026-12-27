@@ -1,6 +1,6 @@
 # Layout: opacity groups, preserved line breaks, table cells and long texts
 
-Owner: engine layout (`div-layout`). Seven faults found by reading the code.
+Owner: engine layout (`div-layout`). Faults found by reading the code.
 
 - **A translucent box placed the absolutely positioned boxes in it.** `opacity`
   below 1 makes a stacking context, not a containing block, so an overlay with
@@ -13,27 +13,32 @@ Owner: engine layout (`div-layout`). Seven faults found by reading the code.
   box**, up to the next newline. Only that word overflows now.
 - **A `pre-wrap` line wrapped one word early** when only the space after the
   word didn't fit. Preserved spaces at the end of a line hang (CSS Text 3,
-  section 4.1.3); those of `break-spaces` still count.
-- **Line breaking took time quadratic in the length of a text.** A line now
-  looks for soft wraps in a piece of the text that grows only while everything
-  in it fits (`break_window.rs`), and character offsets come from one map.
+  section 4.1.3); those of `break-spaces` still count. A box that scrolls
+  doesn't scroll to them (`padded-line-scroll-v1`).
+- **A soft or automatic hyphen in a text with preserved newlines divided a
+  word without a hyphen.** Text before a newline wraps the same way as other
+  text now.
+- **Line breaking took time quadratic in the length of a text.** Its search for
+  soft wraps in steps is in `2026-12-26-shaping-speed.md`; text before a
+  preserved newline uses it too, and character offsets come from one map.
 - **Children of a table that are no table parts got a cell each**, side by
   side. A run of them shares one anonymous cell (CSS 2.2, section 17.2.1), in
   the table, beside rows, and beside the cells of a row
   (`anonymous_cells.rs`).
 - **A shrink-to-fit flex container was as wide as all lines of its text
-  together** when a `<br>` divides it. It is as wide as the longest line, and
-  its min-content width is the widest piece without a wrap.
+  together** when a `<br>` divides it. The flex text runs (`flex/text_run.rs`)
+  repaired that; a test for a container of several lines is added here.
 - **Scroll extents compared every line of a block with every other.** The
   question whether there are blocks among the lines is asked once for a box,
   and only for one that scrolls.
 
-Evidence: the recordings `oof-layout-v1`, whose four listed gaps close, and
-`editor-v1` (box `pre-wrap`), and the named specification sections. The tests
+Evidence: the recordings `oof-layout-v1`, whose four listed gaps close,
+`editor-v1` (box `pre-wrap`: all caret positions, and all but 11 of the ranges)
+and `padded-line-scroll-v1`, and the named specification sections. The tests
 of the two quadratic paths count the work, not the time.
 
 Verify: `cargo test -p div-layout` and
-`cargo test -p divui --test layout_groups_and_runs --test oof_layout_oracle --test editor_oracle`.
+`cargo test -p divui --test layout_groups_and_runs --test oof_layout_oracle --test editor_oracle --test padded_line_scroll`.
 
 Named gaps:
 
