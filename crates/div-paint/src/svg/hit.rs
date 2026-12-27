@@ -144,6 +144,9 @@ impl<'a> Place<'a> {
 /// coordinates of the `svg`'s border box, `fragment`. `None` for an element
 /// that is not rendered where it is.
 pub fn svg_element_rect(doc: &Document, fragment: &Fragment, node: NodeId) -> Option<Rect> {
+    if (Source { doc }).shows_only_children(node) {
+        return None;
+    }
     let place = Place::of(doc, fragment, node)?;
     let bounds = place.painter.fill_box(&place.element, place.viewport);
     // A container with nothing in it is an empty box at its origin
@@ -253,6 +256,9 @@ impl<'a> Painter<'a> {
         viewport: Viewport,
         point: Point,
     ) -> bool {
+        if self.source.shows_only_children(element.node) {
+            return false;
+        }
         let reference = &self.source.style(element.node).clip_path;
         let Some(clip) = self.clip_path(reference, viewport, &mut Vec::new()) else {
             return false;

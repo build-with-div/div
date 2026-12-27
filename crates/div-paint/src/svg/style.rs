@@ -217,8 +217,24 @@ impl<'a> Source<'a> {
 
     /// Whether an element is rendered where it is: it has a box, and its
     /// conditional attributes hold.
+    ///
+    /// `display: contents` shows the children of some elements in place of the
+    /// element, and nothing of any other (CSS Display 3, appendix B).
     pub fn rendered(self, node: NodeId) -> bool {
-        self.style(node).display != Display::None && self.conditions_hold(node)
+        let displayed = match self.style(node).display {
+            Display::None => false,
+            Display::Contents => {
+                matches!(self.name(node), "g" | "svg" | "use" | "tspan")
+            }
+            _ => true,
+        };
+        displayed && self.conditions_hold(node)
+    }
+
+    /// Whether only the children of a rendered element show: its transform,
+    /// its place and its effects count for nothing.
+    pub fn shows_only_children(self, node: NodeId) -> bool {
+        self.style(node).display == Display::Contents
     }
 
     /// The conditional processing attributes (SVG 2, section 5.9).

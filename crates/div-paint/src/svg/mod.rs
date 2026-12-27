@@ -264,6 +264,7 @@ impl<'a> Painter<'a> {
 
     fn kind(&self, node: NodeId) -> Kind {
         match self.source.name(node) {
+            "svg" if self.source.shows_only_children(node) => Kind::Group,
             "g" | "a" | "switch" => Kind::Group,
             "use" => Kind::Use,
             "text" => Kind::Text,
@@ -355,6 +356,9 @@ impl<'a> Painter<'a> {
 
     /// The transform from an element's user space to its parent's.
     fn local_transform(&self, node: NodeId, viewport: Viewport) -> Matrix {
+        if self.source.shows_only_children(node) {
+            return Matrix::IDENTITY;
+        }
         let transform = self.source.transform(node, viewport);
         if self.source.name(node) != "use" {
             return transform;
@@ -378,7 +382,7 @@ impl<'a> Painter<'a> {
         match self.kind(node) {
             Kind::Nothing => {}
             Kind::Group => {
-                let ctm = ctm.then_apply(&self.source.transform(node, space.viewport));
+                let ctm = ctm.then_apply(&self.local_transform(node, space.viewport));
                 self.with_effects(canvas, element, &ctm, space, |canvas| {
                     self.children(canvas, element, &ctm, space)
                 });
@@ -554,6 +558,9 @@ impl<'a> Painter<'a> {
         paint: impl FnOnce(&Canvas),
     ) {
         let node = element.node;
+        if self.source.shows_only_children(node) {
+            return paint(canvas);
+        }
         let style = self.source.style(node);
         let to_canvas = skia_safe::Matrix::concat(&space.base, &to_sk_matrix(ctm));
         self.place_scale.set(embedded::axis_scales(&to_canvas));
