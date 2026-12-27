@@ -66,10 +66,8 @@ impl Settings {
 
     fn get(&self, name: &str) -> String {
         let default = DEFAULTS.iter().find(|(key, _)| *key == name);
-        self.values.with(|values| match values.get(name) {
-            Some(value) => value.clone(),
-            None => default.map_or("", |(_, value)| *value).to_owned(),
-        })
+        let saved = self.values.with(|values| values.get(name).cloned());
+        saved.unwrap_or_else(|| default.map_or("", |(_, value)| *value).to_owned())
     }
 
     /// Change settings and write the file. Settings this version does not
@@ -104,9 +102,8 @@ fn follow_look(settings: Settings) {
         .match_media("(prefers-color-scheme: dark)")
         .expect("a valid media query");
     let system = create_signal(query.matches().expect("the document is there"));
-    query
-        .on_change(move |event| system.set(event.matches()))
-        .expect("the document is there");
+    let listening = query.on_change(move |event| system.set(event.matches()));
+    listening.expect("the document is there");
     let page = document.document_element();
     create_effect(move || {
         let theme = settings.get("theme");
@@ -145,9 +142,10 @@ fn saved(settings: Settings, name: &'static str) -> impl FnOnce(&Element) {
 
 fn profile(settings: Settings) -> ViewNode {
     let form = FormState::new(move |data| settings.set(data.iter()));
-    // `Input` has no `max_length`.
-    let short = validate(|name, _| {
-        (name.chars().count() > 40).then(|| "Use at most 40 characters.".to_owned())
+    // `Input` has no `max_length`, and `required` takes spaces, as in HTML.
+    let short = validate(|name, _| match name.trim().chars().count() {
+        0 => Some("Write a name.".to_owned()),
+        count => (count > 40).then(|| "Use at most 40 characters.".to_owned()),
     });
     view! {
         <Form state={form}>
@@ -227,7 +225,11 @@ fn network(settings: Settings) -> ViewNode {
         on_checked_change: Some(Rc::new(move |checked| on.set(checked))),
         ..Default::default()
     });
-    // A disabled field is checked too, so this looks at the switch itself.
+    // A disabled field is checked too, so these look at the switch itself.
+    let host = validate(|host, data| {
+        let wrong = data.get("proxy").is_some() && host.trim().is_empty();
+        wrong.then(|| "Write an address.".to_owned())
+    });
     let port = validate(|port, data| {
         let valid = port.trim().parse::<u16>().is_ok_and(|port| port > 0);
         (data.get("proxy").is_some() && !valid).then(|| "Use a number from 1 to 65535.".to_owned())
@@ -238,7 +240,7 @@ fn network(settings: Settings) -> ViewNode {
                 <Switch state={proxy} />
                 <FieldLabel>"Use a proxy"</FieldLabel>
             </Field>
-            <Field name="host" disabled={move || !on.get()}>
+            <Field name="host" disabled={move || !on.get()} validate={host}>
                 <FieldLabel>"Address"</FieldLabel>
                 <Input input_type={"text"} required={true} ref={saved(settings, "host")} />
                 <FieldError />
@@ -256,9 +258,7 @@ fn network(settings: Settings) -> ViewNode {
 fn app(settings: Settings) -> ViewNode {
     let document = current_document();
     register_fonts(&document).expect("the bundled fonts are valid");
-    document
-        .adopt_stylesheet(&sheet::SHEET)
-        .expect("the style sheet is valid");
+    document.adopt_stylesheet(&sheet::SHEET).expect("valid CSS");
     follow_look(settings);
     let tabs = TabsState::new(TabsOptions {
         default_value: Some("profile".to_owned()),

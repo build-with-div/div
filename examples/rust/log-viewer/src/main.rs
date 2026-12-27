@@ -162,8 +162,10 @@ impl Log {
         let top = port.scroll_top().expect("the log scrolls");
         if top != self.top.get_untracked() {
             self.top.set(top);
-            let last = (self.shown.with_untracked(Vec::len) as f64 - 1.0) * ROW;
-            self.follow.set(top + self.height.get_untracked() > last);
+            let end = self.shown.with_untracked(Vec::len) as f64 * ROW;
+            let bottom = top + self.height.get_untracked();
+            // At the end, the two can be part of a pixel apart.
+            self.follow.set(bottom >= end - 1.0);
         }
     }
 
@@ -252,9 +254,7 @@ fn controls(log: Log) -> ViewNode {
 fn app(log: Log) -> ViewNode {
     let document = current_document();
     register_fonts(&document).expect("the bundled fonts are valid");
-    document
-        .adopt_stylesheet(&sheet::SHEET)
-        .expect("the style sheet is valid");
+    document.adopt_stylesheet(&sheet::SHEET).expect("valid CSS");
     let sizes = ResizeObserver::new(&document, move |entries, _| {
         log.height.set(entries[0].content_box_size.block_size);
         log.keep_up();

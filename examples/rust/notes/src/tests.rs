@@ -38,10 +38,16 @@ impl Folder {
     }
 
     fn open(&self) -> TestApp {
+        self.open_notes().0
+    }
+
+    /// The app, and its state for what no control does.
+    fn open_notes(&self) -> (TestApp, Notes) {
         let notes = Notes::load(self.0.clone()).unwrap();
-        TestApp::new(LogicalSize::new(820.0, 560.0))
+        let app = TestApp::new(LogicalSize::new(820.0, 560.0))
             .style_preset(PRESET)
-            .mount(move || app(notes))
+            .mount(move || app(notes));
+        (app, notes)
     }
 }
 
@@ -205,6 +211,39 @@ fn a_note_that_cannot_be_written_is_kept_and_tried_again() {
     control(&mut app, 's');
     assert_eq!(status(&app), "Saved");
     assert_eq!(folder.texts(), ["Important"]);
+}
+
+#[test]
+fn the_window_closes_over_a_change_it_could_not_save_only_when_told_twice() {
+    let folder = Folder::new();
+    let (mut app, notes) = folder.open_notes();
+    let close = closing(notes);
+    assert_eq!(close(), Close::Allow, "there is nothing to save");
+    app.click(&app.by_role("button", "New note"));
+    app.type_text("One");
+    std::fs::remove_dir(&folder.0).unwrap();
+    assert_eq!(close(), Close::Prevent);
+    app.advance_frames(1, 16.0);
+    assert!(status(&app).starts_with("Not saved: "), "{}", status(&app));
+    // Nobody was warned about what is typed after the warning.
+    app.type_text(" more");
+    assert_eq!(close(), Close::Prevent);
+    assert_eq!(close(), Close::Allow);
+
+    std::fs::create_dir(&folder.0).unwrap();
+    assert_eq!(close(), Close::Allow);
+    assert_eq!(folder.texts(), ["One more"]);
+}
+
+#[test]
+fn a_new_note_after_the_largest_number_has_a_file_of_its_own() {
+    let folder = Folder::new();
+    std::fs::write(folder.0.join(format!("{}.txt", u64::MAX)), "Last").unwrap();
+    let mut app = folder.open();
+    control(&mut app, 'n');
+    app.type_text("After it");
+    control(&mut app, 's');
+    assert_eq!(folder.texts(), ["After it", "Last"]);
 }
 
 #[test]

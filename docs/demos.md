@@ -88,8 +88,9 @@ itself when you stop typing, and asks before it deletes. Ctrl+N makes a note,
 Ctrl+F goes to the search field. Add a folder to keep the notes there:
 `-- my-notes`.
 
-- Known limits: always light. Changes that another program makes to the files
-  show up after a restart.
+- Known limits: always light. Made for some hundred notes: with 1,000 it takes
+  seconds to open. Changes that another program makes to the files show up
+  after a restart.
 
 ### Settings (`settings`)
 
@@ -106,10 +107,10 @@ the newest line in sight. It makes a log up, or reads the file whose path you
 add: `-- my.log`.
 
 - Known limits: always light. Long lines do not wrap, and text can be selected
-  only in the rows in sight.
+  only in the rows in sight. It shows at most about 1.6 million lines.
 
-These three are under 300 lines of Rust each, and the website's guides go
-through them.
+These three are under 300 lines of Rust each, without their tests, and the
+website's guides go through them.
 
 ## More demos
 

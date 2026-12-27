@@ -55,7 +55,11 @@ Rows in the flow of one box that moves were tried in place of absolute ones. The
 
 ## Limits of the apps
 
-Notes and the log viewer are always light. Notes reads all files at the start and writes on the UI thread. The log viewer keeps the whole log in memory, shows a file's last line once a line break follows, and selects text only in the rows that are there.
+Notes and the log viewer are always light.
+
+- **Notes** reads all files at the start and writes on the UI thread. Every note in the list has elements. In one headless release run on Windows, 300, 1,000 and 3,000 notes took 2.7, 8 and 30 seconds to open, and a key in the editor 30, 140 and 490 ms: one changed title costs more, the longer the list is. A changed file gets `\n` as its line break.
+- **The log viewer** keeps the whole log in memory, shows a file's last line once a line break follows, selects text only in the rows that are there and reads only UTF-8. With 1,600,000 rows it still follows the end. Rows past 33,554,428 pixels (1,677,721 rows) fall on one place, because a length in CSS goes no further, so follow mode no longer shows the newest line there.
+- **Settings** writes its file anew with each change: comments and the order of the lines are lost.
 
 ## Sources
 

@@ -30,8 +30,8 @@ folder: `-- my-notes`.
   only the last change saves.
 - **Nothing gets lost.** A note goes to a second file first, which then takes
   the place of the old one. A note that cannot be written stays in `unsaved`.
-  `on_close_requested` saves once more, and keeps the window open the first
-  time that fails.
+  `on_close_requested` saves once more. If that fails, the window stays open
+  and says why; it closes at the next click if nothing was typed since.
 - **The question before deleting** is an `AlertDialog`. Its trigger, its
   buttons and the focus work without code of the app's. The shortcuts are the
   app's own, on the document, and they still arrive while the question is
@@ -56,6 +56,12 @@ No window opens. Each test has a folder of its own.
 
 ## What it leaves out
 
-The app reads every note when it starts and writes on the UI thread, which is
-fine for some thousand small files. It does not notice when another program
-changes a file while it runs.
+- Every note in the list has elements, so the app is for some hundred notes,
+  not for thousands. In one headless run of a release build, 300 notes took
+  2.7 seconds to open and 1,000 took 8, and with 1,000 each key in the editor
+  took 0.14 seconds. The [log viewer](/docs/guides/app-log-viewer/) shows how
+  to build only the rows in sight.
+- It reads every note when it starts and writes on the UI thread.
+- It does not notice when another program changes a file while it runs.
+- A text area has only `\n` as its line break, as in HTML. A file with
+  Windows line breaks gets `\n` when its note is changed.

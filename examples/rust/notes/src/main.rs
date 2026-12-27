@@ -74,8 +74,8 @@ impl Notes {
     }
 
     fn path(&self, note: Note) -> PathBuf {
-        let folder = self.folder.get_untracked();
-        folder.join(format!("{}.txt", note.id))
+        let name = format!("{}.txt", note.id);
+        self.folder.with_untracked(|folder| folder.join(name))
     }
 
     /// The notes that have every word of the search.
@@ -94,9 +94,10 @@ impl Notes {
 
     fn add(&self) {
         let now = SystemTime::now().duration_since(UNIX_EPOCH);
-        let next = self.all.get().first().map_or(0, |newest| newest.id + 1);
+        let now = now.unwrap_or_default().as_millis() as u64;
+        let newest = self.all.with(|all| all.first().map_or(0, |note| note.id));
         let note = Note {
-            id: next.max(now.unwrap_or_default().as_millis() as u64),
+            id: now.max(newest.wrapping_add(1)),
             text: create_signal(String::new()),
         };
         self.query.set(String::new());
@@ -105,9 +106,8 @@ impl Notes {
     }
 
     fn edit(self, text: String) {
-        let Some(note) = self.current.get_untracked() else {
-            return;
-        };
+        let current = self.current.get_untracked();
+        let Some(note) = current else { return };
         note.text.set(text);
         self.unsaved.update(|unsaved| {
             unsaved.retain(|other| other.id != note.id);
@@ -143,15 +143,12 @@ impl Notes {
     }
 
     fn delete(&self) {
-        let Some(note) = self.current.get_untracked() else {
-            return;
-        };
-        let path = self.path(note);
+        let current = self.current.get_untracked();
+        let Some(note) = current else { return };
         // A note that was never typed in has no file.
-        if path.exists() {
-            if let Err(error) = std::fs::remove_file(path) {
-                return self.status.set(format!("Not deleted: {error}"));
-            }
+        let refused = |error: &std::io::Error| error.kind() != std::io::ErrorKind::NotFound;
+        if let Some(error) = std::fs::remove_file(self.path(note)).err().filter(refused) {
+            return self.status.set(format!("Not deleted: {error}"));
         }
         let others = |notes: &mut Vec<Note>| notes.retain(|other| other.id != note.id);
         self.unsaved.update(others);
@@ -214,9 +211,7 @@ fn row(notes: Notes, note: Note) -> ViewNode {
 fn app(notes: Notes) -> ViewNode {
     let document = current_document();
     register_fonts(&document).expect("the bundled fonts are valid");
-    document
-        .adopt_stylesheet(&sheet::SHEET)
-        .expect("the style sheet is valid");
+    document.adopt_stylesheet(&sheet::SHEET).expect("valid CSS");
     let (search, editor) = (create_node_ref(), create_node_ref());
     let focus = |field: NodeRef| {
         let _ = field.get().map(|field| field.focus());
@@ -273,27 +268,32 @@ fn app(notes: Notes) -> ViewNode {
     }
 }
 
+/// Save before the window closes. If the disk refuses, the first click on the
+/// close button shows why, and a second one with no change in between closes.
+fn closing(notes: Notes) -> impl Fn() -> Close {
+    let warned = Cell::new(Vec::new());
+    move || {
+        notes.save();
+        let text = |note: &Note| note.text.get_untracked();
+        let lost: Vec<_> = notes.unsaved.with(|notes| notes.iter().map(text).collect());
+        match lost.is_empty() || warned.replace(lost.clone()) == lost {
+            true => Close::Allow,
+            false => Close::Prevent,
+        }
+    }
+}
+
 fn main() -> Result<(), Error> {
     let folder = match std::env::args_os().nth(1) {
         Some(folder) => PathBuf::from(folder),
         None => div::paths::of(APP_ID)?.data.join("notes"),
     };
     let notes = Notes::load(folder)?;
-    // If the disk refuses the last change, the first click on the close
-    // button shows why and the second one closes.
-    let warned = Cell::new(false);
-    let close = move || {
-        notes.save();
-        if notes.unsaved.with(Vec::is_empty) || warned.replace(true) {
-            Close::Allow
-        } else {
-            Close::Prevent
-        }
-    };
     let window = WindowSpec::new("main").size(820.0, 560.0);
+    let window = window.on_close_requested(closing(notes));
     App::new(APP_ID)
         .name("Notes")
         .style_preset(PRESET)
-        .window(window.on_close_requested(close), move || app(notes))
+        .window(window, move || app(notes))
         .run()
 }

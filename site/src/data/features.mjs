@@ -892,7 +892,7 @@ export const areas = [
           ['Canvas board', 'A drawing board'],
           ['Motion', 'Animations that can be interrupted'],
           ['Sign up', 'One form with messages, lists and a switch'],
-          ['Notes', 'Text files with search, saved while you type'],
+          ['Notes', 'Text files with search, saved by themselves'],
           ['Settings', 'Tabs, checked forms, theme and accent color'],
           ['Log viewer', '100,000 lines with a filter and a follow mode'],
         ],

@@ -117,6 +117,12 @@ fn follow_mode_stays_at_the_end_until_the_user_leaves_it() {
     assert!(last(&app).starts_with("100003"));
     assert!(follows(&app));
 
+    // A little is enough to leave it: less than a row.
+    wheel(&mut app, -8.0);
+    assert!(!follows(&app));
+    wheel(&mut app, 8.0);
+    assert!(follows(&app));
+
     // Away from the end, new lines move nothing.
     wheel(&mut app, -400.0);
     assert!(!follows(&app));

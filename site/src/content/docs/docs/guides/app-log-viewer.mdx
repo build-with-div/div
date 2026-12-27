@@ -56,6 +56,10 @@ a test starts it after mounting.
   sideways.
 - Rows out of sight have no elements. Selecting text ends at the rows that are
   there, and a screen reader hears only those, with their numbers.
+- About 1.6 million rows are the most it can show. A length in CSS ends at
+  33,554,428 pixels, as in Chrome, and the rows after that have no place of
+  their own. Longer logs need a filter, or a list that isn't one tall box.
+- A file is read as UTF-8. Other encodings show up as wrong letters.
 - The last line of a file shows up once a line break follows it.
 - The whole log stays in memory, and the filter looks at every line again after
   each key.

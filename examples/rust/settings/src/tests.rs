@@ -93,6 +93,9 @@ fn the_profile_is_checked_saved_and_undone() {
 
     fill(&mut app, "Name", &"a".repeat(41));
     assert!(app.find_text("Use at most 40 characters.").is_some());
+    // Spaces are not a name, though `required` takes them.
+    fill(&mut app, "Name", "   ");
+    assert!(app.find_text("Write a name.").is_some());
     fill(&mut app, "Name", "Ada Lovelace");
     fill(&mut app, "Email", "ada");
     click(&mut app, "button", "Save");
@@ -201,6 +204,10 @@ fn the_proxy_is_checked_only_while_it_is_on() {
 
     click(&mut app, "switch", "Use a proxy");
     assert!(!address.is_effectively_disabled().unwrap());
+    fill(&mut app, "Address", " ");
+    click(&mut app, "button", "Save");
+    assert!(app.find_text("Write an address.").is_some());
+    assert!(!folder.text().contains("host"));
     fill(&mut app, "Address", "proxy.example.org");
     for port in ["70000", "0", "web"] {
         fill(&mut app, "Port", port);
