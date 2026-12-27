@@ -25,9 +25,9 @@ use glutin::prelude::{GlSurface, NotCurrentGlContext, PossiblyCurrentGlContext};
 use glutin::surface::{Surface as GlutinSurface, SwapInterval, WindowSurface};
 #[cfg(not(target_os = "macos"))]
 use glutin_winit::GlWindow;
+use raw_window_handle::HasWindowHandle;
 #[cfg(target_os = "linux")]
 use raw_window_handle::RawDisplayHandle;
-use raw_window_handle::HasWindowHandle;
 #[cfg(not(target_os = "macos"))]
 use raw_window_handle::{HasDisplayHandle, RawWindowHandle};
 #[cfg(not(target_os = "macos"))]

@@ -13,20 +13,19 @@ pub(crate) fn unknown_tag(tag: &str) -> String {
 }
 
 /// For [`Error::PlatformUnavailable`](crate::Error::PlatformUnavailable).
-pub(crate) const PLATFORM_UNAVAILABLE: &str =
-    if cfg!(any(
-        target_os = "windows",
-        target_os = "linux",
-        target_os = "macos"
-    )) {
-        "this build of Div has no windows and no access to the system: turn on the feature \
+pub(crate) const PLATFORM_UNAVAILABLE: &str = if cfg!(any(
+    target_os = "windows",
+    target_os = "linux",
+    target_os = "macos"
+)) {
+    "this build of Div has no windows and no access to the system: turn on the feature \
          `desktop` of `divui` in Cargo.toml, as in `divui = { version = \"..\", features = \
          [\"desktop\"] }`; without a window, `HeadlessApp` renders to an image"
-    } else {
-        "Div opens windows and dialogs on Windows, Linux and macOS only; on this system \
+} else {
+    "Div opens windows and dialogs on Windows, Linux and macOS only; on this system \
          `HeadlessApp` renders to an image, and an app started with DIV_RENDER_PNG=picture.png \
          in its environment draws its first frame into that file"
-    };
+};
 
 /// For [`Error::ReentrantMutation`](crate::Error::ReentrantMutation).
 pub(crate) const REENTRANT_MUTATION: &str =

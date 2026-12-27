@@ -9,8 +9,8 @@
     windows_subsystem = "windows"
 )]
 
-use div::prelude::*;
 use div::StylePreset;
+use div::prelude::*;
 
 stylesheet!(styles, "src/todo.css");
 

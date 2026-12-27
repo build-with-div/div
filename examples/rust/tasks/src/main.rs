@@ -11,7 +11,7 @@
 use div::prelude::*;
 use div::task::{spawn, spawn_local, time};
 use div::window::WindowSpec;
-use div::{create_resource, Resource};
+use div::{Resource, create_resource};
 use std::time::Duration;
 
 /// Count primes below `limit`, slowly enough to show it runs off the UI thread.

@@ -3,9 +3,9 @@
 
 use crate::buffer::{Buffer, Position};
 use crate::history::{EditKind, History, Selection};
-use crate::surface::{Parts, Scene, Surface, LINE};
-use div::prelude::*;
+use crate::surface::{LINE, Parts, Scene, Surface};
 use div::MouseButton;
+use div::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 

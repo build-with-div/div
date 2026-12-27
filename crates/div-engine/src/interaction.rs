@@ -1388,9 +1388,7 @@ impl Engine {
                 TextDirection::Backward => CaretMove::LineStart,
                 TextDirection::Forward => CaretMove::LineEnd,
             };
-            if collapsed(self)
-                && self.move_caret(handle, edge, true)?.is_some()
-                && collapsed(self)
+            if collapsed(self) && self.move_caret(handle, edge, true)?.is_some() && collapsed(self)
             {
                 return Ok(TextEdit::default());
             }

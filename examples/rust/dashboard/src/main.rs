@@ -8,8 +8,8 @@
 // Components have names like types.
 #![allow(non_snake_case)]
 
-use div::prelude::*;
 use div::StylePreset;
+use div::prelude::*;
 
 stylesheet!(styles, "src/dashboard.css");
 

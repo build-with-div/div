@@ -1,11 +1,11 @@
 //! Safe, single-thread-affine document API over `div-engine`.
 
 use crate::element::{class_tokens, validate_class_token, Element};
-use crate::mac_keys::MacKey;
 use crate::events::{
     Event, EventCallback, EventPhase, InputType, KeyEventType, Listener, ListenerHandle,
     ListenerOptions, Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
 };
+use crate::mac_keys::MacKey;
 use crate::pointer::{PointerInput, PointerInputKind};
 use crate::style::{Bitmap, Error};
 use crate::{ColorScheme, MediaQueryList};
