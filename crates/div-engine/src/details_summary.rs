@@ -5,6 +5,11 @@
 //! the focus, a press anywhere on that line opens or closes it, and the
 //! line stays while the rest is hidden.
 
+//!
+//! With a `summary` of its own, a click anywhere in the first one opens or
+//! closes the element, and so does Enter or Space while it has the focus
+//! (HTML Standard, "The summary element").
+use div_dom::ElementTag;
 use div_style::selector::PseudoElement;
 
 use crate::{Engine, EngineError, NodeHandle};
@@ -20,6 +25,54 @@ impl Engine {
                 .document
                 .children(node)
                 .any(|child| self.document.node(child).tag == ElementTag::Summary)
+    }
+
+    /// Whether a click on `handle` itself opens or closes a `details`: its
+    /// first `summary`, or the element that shows a summary line of its own.
+    /// The keyboard then presses it as it does a button.
+    pub fn opens_details(&self, handle: NodeHandle) -> bool {
+        self.is_summaryless_details(handle)
+            || self
+                .resolve(handle)
+                .is_ok_and(|node| self.is_first_summary_of_details(node))
+    }
+
+    /// Open or close the `details` whose summary was clicked, on `target` or
+    /// around it, and return it. Nothing happens when something nearer to the
+    /// target takes the click for itself, such as a link or a button in the
+    /// summary: a click has one activation target (DOM Standard, "dispatch").
+    pub(crate) fn toggle_details_from(
+        &mut self,
+        target: NodeHandle,
+    ) -> Result<Option<NodeHandle>, EngineError> {
+        for node in self.path_to_root(target)? {
+            if self.is_first_summary_of_details(self.resolve(node)?) {
+                let Some(details) = self.parent(node)? else {
+                    return Ok(None);
+                };
+                if self.attribute(details, "open")?.is_none() {
+                    self.set_attribute(details, "open", "")?;
+                } else {
+                    self.remove_attribute(details, "open")?;
+                }
+                return Ok(Some(details));
+            }
+            if self.takes_its_clicks(node)? {
+                return Ok(None);
+            }
+        }
+        Ok(None)
+    }
+
+    /// Whether a click on the element or in it does something of its own: a
+    /// link, a form control, or a label with a control.
+    fn takes_its_clicks(&self, handle: NodeHandle) -> Result<bool, EngineError> {
+        Ok(self.is_link(handle)
+            || matches!(
+                self.element_tag(handle)?,
+                ElementTag::Button | ElementTag::Input | ElementTag::Select | ElementTag::TextArea
+            )
+            || self.labeled_control(handle)?.is_some())
     }
 
     /// Whether a point, in CSS pixels, is on the summary line that a
@@ -60,5 +113,3 @@ impl Engine {
         self.generated_box(node).is_some()
     }
 }
-
-use div_dom::ElementTag;

@@ -51,6 +51,7 @@ pub fn probe(bytes: &[u8]) -> Result<ImageFile, String> {
         "image/png" | "image/jpeg" | "image/gif" => {
             let image = Image::from_encoded(Data::new_copy(bytes))
                 .ok_or_else(|| format!("the {mime_type} file is damaged"))?;
+            crate::image_memory::check_size(image.width(), image.height())?;
             let size = (image.width() as f32, image.height() as f32);
             Ok(ImageFile {
                 mime_type,
@@ -134,6 +135,18 @@ mod tests {
             .contains("not an image"));
         assert!(probe(b"RIFF\0\0\0\0WEBPVP8 ").unwrap_err().contains("webp"));
         assert!(probe(&png[..20]).unwrap_err().contains("damaged"));
+    }
+
+    #[test]
+    fn a_small_file_cannot_claim_more_pixels_than_the_limit() {
+        use crate::image_decoding::tests::gif_with_two_frames;
+        let file = probe(&gif_with_two_frames(65535, 8192)).unwrap();
+        assert_eq!((file.width, file.height), (Some(65535.0), Some(8192.0)));
+        for (width, height) in [(65535, 8193), (65535, 65535)] {
+            assert!(probe(&gif_with_two_frames(width, height))
+                .unwrap_err()
+                .contains("too large"));
+        }
     }
 
     #[test]

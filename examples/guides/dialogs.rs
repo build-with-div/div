@@ -1,6 +1,7 @@
 //! Dialogs: the HTML `<dialog>` element, shown as a modal.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 fn delete_button() -> ViewNode {
