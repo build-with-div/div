@@ -3,23 +3,34 @@
 //!
 //! On Windows the icon is in the taskbar's notification area. On Linux it is
 //! a status notifier item, which KDE Plasma and most panels show; GNOME needs
-//! an extension for it. Ask [`TrayHandle::is_available`] before you hide the
-//! last window: on a desktop without a tray the user could not get back.
+//! an extension for it. On a desktop without a tray the user could not get
+//! back to an app without a window. So ask [`TrayHandle::is_available`] when
+//! the last window closes, as here.
 //!
 //! ```no_run
 //! use div::menu::{Menu, MenuItem, Role};
 //! use div::prelude::*;
-//! use div::tray::Tray;
-//! use div::window::{self, WindowSpec};
+//! use div::tray::{Tray, TrayHandle};
+//! use div::window::{self, Close, WindowSpec};
 //! use div::Image;
+//!
+//! fn notes(tray: Signal<Option<TrayHandle>>) -> WindowSpec {
+//!     WindowSpec::new("main").on_close_requested(move || {
+//!         if !tray.get().is_some_and(|tray| tray.is_available()) {
+//!             div::app::exit();
+//!         }
+//!         Close::Allow
+//!     })
+//! }
 //!
 //! fn main() -> Result<(), div::Error> {
 //!     let muted = create_signal(false);
+//!     let tray = create_signal(None);
 //!     let icon = Image::from_bytes(include_bytes!("../../../brand/icon/icon-192.png"))?;
-//!     let open = || {
-//!         window::open(WindowSpec::new("main"), || "Notes");
+//!     let open = move || {
+//!         window::open(notes(tray), || "Notes");
 //!     };
-//!     Tray::new(icon)
+//!     let shown = Tray::new(icon)
 //!         .tooltip("Notes")
 //!         .on_click(open)
 //!         .menu(move || {
@@ -34,9 +45,10 @@
 //!                 .role(Role::Quit)
 //!         })
 //!         .show()?;
+//!     tray.set(Some(shown));
 //!     App::new("dev.example.notes")
 //!         .exit_on_last_window_closed(false)
-//!         .window(WindowSpec::new("main"), || "Notes")
+//!         .window(notes(tray), || "Notes")
 //!         .run()
 //! }
 //! ```
@@ -52,12 +64,11 @@ use crate::runtime::ScopeId;
 use crate::style::Error;
 use crate::{Image, Signal};
 use div_platform::tray::{TrayCommand, TrayEvent, TrayId, TrayOptions, ICON_SIZES};
-#[cfg(any(test, feature = "testing"))]
-use div_platform::MenuEntry;
-use div_platform::WindowIcon;
+use div_platform::{MenuEntry, WindowIcon};
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
+use std::marker::PhantomData;
 use std::rc::Rc;
 
 type Handler = Rc<dyn Fn()>;
@@ -170,7 +181,7 @@ impl Tray {
             image: self.icon,
             options,
             build_menu: self.menu,
-            resolved: Resolved::default(),
+            menus: Menus::default(),
             handlers: self.handlers,
             available: available.expect("the scope ran"),
             scopes: vec![scope],
@@ -179,9 +190,7 @@ impl Tray {
         Ok(with_registry(|registry| {
             registry.last_id += 1;
             registry.entries.insert(registry.last_id, entry);
-            TrayHandle {
-                id: registry.last_id,
-            }
+            TrayHandle::new(registry.last_id)
         }))
     }
 }
@@ -217,12 +226,24 @@ fn pictures(image: &Image) -> Result<WindowIcon, Error> {
 
 /// A shown tray icon. Its methods do nothing once it is removed. Dropping
 /// the handle leaves the icon.
+///
+/// Like a [`Signal`], it stays on the UI thread. Background work sets a
+/// signal through its task instead, and an effect changes the icon.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TrayHandle {
     id: u64,
+    /// Neither `Send` nor `Sync`: other threads have icons of their own.
+    _marker: PhantomData<*const ()>,
 }
 
 impl TrayHandle {
+    fn new(id: u64) -> Self {
+        Self {
+            id,
+            _marker: PhantomData,
+        }
+    }
+
     /// Show another picture. Fails if the image cannot be an icon.
     pub fn set_icon(&self, icon: Image) -> Result<(), Error> {
         let pictures = pictures(&icon)?;
@@ -265,8 +286,7 @@ struct Entry {
     image: Image,
     options: TrayOptions,
     build_menu: Option<Rc<dyn Fn() -> Menu>>,
-    /// What the menu's items do.
-    resolved: Resolved,
+    menus: Menus,
     handlers: Handlers,
     available: Signal<bool>,
     scopes: Vec<ScopeId>,
@@ -281,6 +301,107 @@ impl Entry {
         self.available.update(|available| *available = false);
         for scope in self.scopes {
             crate::scope::dispose_scope(scope);
+        }
+    }
+}
+
+/// How many earlier menus an icon remembers.
+const EARLIER_MENUS: usize = 64;
+
+/// What the items do of each menu that the desktop may still show.
+///
+/// Windows does not change a menu while it is open, and the app may set
+/// another one meanwhile. So a menu with other items has other numbers, and a
+/// choice from an earlier one still does what the user read there.
+#[derive(Default)]
+struct Menus {
+    now: Resolved,
+    /// The number of the first item of `now`.
+    first: u32,
+    /// The menus before, the latest last, each with its first item's number.
+    earlier: VecDeque<(u32, Resolved)>,
+}
+
+impl Menus {
+    /// Take over `menu` and number its items: as before when only states
+    /// differ. Returns the menus that are forgotten, which own the app's
+    /// closures, for the caller to drop.
+    fn replace(&mut self, mut menu: Resolved) -> Vec<Resolved> {
+        let mut forgotten = Vec::new();
+        let same = same_items(&self.now.entries, &menu.entries);
+        if !same {
+            let after = self.first as usize + self.now.items.len();
+            let old = (self.first, std::mem::take(&mut self.now));
+            self.earlier.push_back(old);
+            if self.earlier.len() > EARLIER_MENUS {
+                forgotten.extend(self.earlier.pop_front().map(|(_, menu)| menu));
+            }
+            self.first = match u32::try_from(after + menu.items.len()) {
+                Ok(_) => after as u32,
+                // The numbers start again.
+                Err(_) => {
+                    forgotten.extend(self.earlier.drain(..).map(|(_, menu)| menu));
+                    0
+                }
+            };
+        }
+        number(&mut menu.entries, self.first);
+        let old = std::mem::replace(&mut self.now, menu);
+        if same {
+            forgotten.push(old);
+        }
+        forgotten
+    }
+
+    /// What the item `id` does, if it can be chosen.
+    fn action(&self, id: u32) -> Option<Action> {
+        let earlier = self.earlier.iter().map(|(first, menu)| (*first, menu));
+        std::iter::once((self.first, &self.now))
+            .chain(earlier)
+            .find_map(|(first, menu)| menu.action(id.checked_sub(first)?))
+    }
+}
+
+/// Whether two menus differ at most in what is enabled and checked.
+fn same_items(one: &[MenuEntry], two: &[MenuEntry]) -> bool {
+    let same = |(one, two): (&MenuEntry, &MenuEntry)| match (one, two) {
+        (MenuEntry::Separator, MenuEntry::Separator) => true,
+        (
+            MenuEntry::Submenu {
+                label: one,
+                entries: in_one,
+                ..
+            },
+            MenuEntry::Submenu {
+                label: two,
+                entries: in_two,
+                ..
+            },
+        ) => one == two && same_items(in_one, in_two),
+        (
+            MenuEntry::Item {
+                label: one,
+                checked: check_one,
+                ..
+            },
+            MenuEntry::Item {
+                label: two,
+                checked: check_two,
+                ..
+            },
+        ) => one == two && check_one.is_some() == check_two.is_some(),
+        _ => false,
+    };
+    one.len() == two.len() && one.iter().zip(two).all(same)
+}
+
+/// Add `first` to each item's number.
+fn number(entries: &mut [MenuEntry], first: u32) {
+    for entry in entries {
+        match entry {
+            MenuEntry::Item { id, .. } => *id += first,
+            MenuEntry::Submenu { entries, .. } => number(entries, first),
+            MenuEntry::Separator => {}
         }
     }
 }
@@ -340,8 +461,13 @@ fn start_new(app_name: &str) {
             let scope = crate::runtime::create_scope_in(None, || {
                 crate::create_effect(move || {
                     let resolved = Resolved::for_tray(&build(), &name);
-                    let entries = resolved.entries.clone();
-                    with_entry(id, |entry| entry.resolved = resolved);
+                    let Some((entries, forgotten)) = with_entry(id, |entry| {
+                        let forgotten = entry.menus.replace(resolved);
+                        (entry.menus.now.entries.clone(), forgotten)
+                    }) else {
+                        return;
+                    };
+                    drop(forgotten);
                     change(id, TrayCommand::SetMenu(entries));
                 });
             });
@@ -384,13 +510,11 @@ pub(crate) fn dispatch(id: TrayId, event: TrayEvent) -> Option<Role> {
             "a secondary click on the tray icon",
             handlers.secondary_click,
         ),
-        TrayEvent::MenuItem(item) => {
-            match with_entry(id.0, |entry| entry.resolved.action(item))?? {
-                Action::Run(action) => run("a tray menu action", Some(action)),
-                Action::Role(role) => return Some(role),
-                Action::Nothing => {}
-            }
-        }
+        TrayEvent::MenuItem(item) => match with_entry(id.0, |entry| entry.menus.action(item))?? {
+            Action::Run(action) => run("a tray menu action", Some(action)),
+            Action::Role(role) => return Some(role),
+            Action::Nothing => {}
+        },
     }
     None
 }
@@ -557,6 +681,54 @@ mod tests {
         reset();
     }
 
+    /// Windows shows a menu as it was when it opened.
+    #[test]
+    fn a_choice_from_an_open_menu_does_what_the_user_read_there() {
+        let mail = create_signal(vec!["Ann", "Bob"]);
+        let chosen = Rc::new(RefCell::new(Vec::new()));
+        let log = chosen.clone();
+        let tray = Tray::new(image(LARGE))
+            .menu(move || {
+                mail.get().into_iter().fold(Menu::new(), |menu, name| {
+                    let log = log.clone();
+                    let choose = move || log.borrow_mut().push(name);
+                    menu.item(MenuItem::new(name).on_select(choose))
+                })
+            })
+            .show()
+            .unwrap();
+        let id = TrayId(tray.id);
+        let ids = |menu: &[MenuEntry]| {
+            let id = |entry: &MenuEntry| match entry {
+                MenuEntry::Item { id, .. } => *id,
+                other => panic!("an item, not {other:?}"),
+            };
+            menu.iter().map(id).collect::<Vec<_>>()
+        };
+        let open = ids(&shown(&take_commands("Notes")).menu);
+
+        // The menu is open, and a message arrives.
+        mail.set(vec!["Eve", "Ann", "Bob"]);
+        let commands = take_commands("Notes");
+        let [(_, TrayCommand::SetMenu(menu))] = &commands[..] else {
+            panic!("another menu: {commands:?}");
+        };
+        dispatch(id, TrayEvent::MenuItem(open[1]));
+        dispatch(id, TrayEvent::MenuItem(ids(menu)[0]));
+        assert_eq!(*chosen.borrow(), ["Bob", "Eve"]);
+
+        // It does not remember menus for ever.
+        for _ in 0..EARLIER_MENUS {
+            mail.set(vec!["Ann"]);
+            mail.set(vec!["Bob"]);
+        }
+        dispatch(id, TrayEvent::MenuItem(open[1]));
+        assert_eq!(chosen.borrow().len(), 2);
+        let earlier = with_entry(tray.id, |entry| entry.menus.earlier.len());
+        assert_eq!(earlier, Some(EARLIER_MENUS));
+        reset();
+    }
+
     #[test]
     fn clicks_call_their_handlers_which_may_change_the_tray() {
         let clicks = Rc::new(Cell::new(0));
@@ -570,7 +742,7 @@ mod tests {
             .on_middle_click(add(100))
             .on_secondary_click(|| {
                 let tray = with_registry(|registry| *registry.entries.keys().next().unwrap());
-                TrayHandle { id: tray }.remove();
+                TrayHandle::new(tray).remove();
             })
             .show()
             .unwrap();

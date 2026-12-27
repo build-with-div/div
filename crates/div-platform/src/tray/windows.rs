@@ -35,9 +35,9 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     ChangeWindowMessageFilterEx, CreateIconFromResourceEx, CreateWindowExW, DefWindowProcW,
     DestroyIcon, DestroyWindow, EndMenu, GetForegroundWindow, KillTimer, PostMessageW,
     RegisterClassExW, RegisterWindowMessageW, SetTimer, HICON, LR_DEFAULTCOLOR, MSGFLT_ALLOW,
-    SM_CXSMICON, WM_APP, WM_CONTEXTMENU, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONDBLCLK,
-    WM_LBUTTONDOWN, WM_MBUTTONUP, WM_NULL, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW,
-    WS_EX_TOOLWINDOW, WS_POPUP,
+    SM_CXSMICON, WM_APP, WM_CLOSE, WM_CONTEXTMENU, WM_DISPLAYCHANGE, WM_DPICHANGED,
+    WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_MBUTTONUP, WM_NULL, WM_SETTINGCHANGE, WM_TIMER,
+    WNDCLASSEXW, WS_EX_TOOLWINDOW, WS_POPUP,
 };
 
 /// What the icons send to the hidden window.
@@ -401,6 +401,10 @@ impl Shared {
                 self.sync_all(|item| !item.added);
                 Some(0)
             }
+            // `taskkill` and installers ask every top-level window to close,
+            // hidden ones too. Windows would destroy this one, and an app
+            // that goes on would have lost its icons for good.
+            WM_CLOSE => Some(0),
             _ => None,
         }
     }

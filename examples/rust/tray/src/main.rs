@@ -4,8 +4,8 @@
 //! click on the icon opens the window. Closing the window leaves the app
 //! running, but only where the desktop shows the icon.
 //!
-//! Set `DIV_SMOKE_EXIT=1` to show the icon, print the result and exit, as CI
-//! does.
+//! Set `DIV_SMOKE_EXIT=1` to exit as soon as the window has its view, as CI
+//! does. That does not say whether the desktop shows the icon.
 
 #[cfg(any(feature = "linux", feature = "windows"))]
 mod app {
@@ -131,7 +131,7 @@ fn main() -> Result<(), div::Error> {
         .exit_on_last_window_closed(false)
         .window(app::window(state), move || {
             if smoke {
-                println!("tray: opened the window beside the icon");
+                println!("tray: opened the window");
                 div::app::exit();
             }
             app::view(state)

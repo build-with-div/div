@@ -64,7 +64,8 @@ A test shows no icon. `TestApp::trays()` returns what the app would show, and
 
 ## Platforms
 
-On **Windows** the menu is a native Win32 menu. Windows may put a new icon in
+On **Windows** the menu is a native Win32 menu. It does not change while it is
+open: a choice does what the item said when the menu opened. Windows may put a new icon in
 the overflow area; only the user can move it out. On **Linux** the icon is a
 status notifier item and the panel draws its menu. KDE Plasma shows such items;
 GNOME needs an extension for them. Panels differ in which click opens the menu,

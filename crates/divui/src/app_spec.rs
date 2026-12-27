@@ -790,8 +790,6 @@ mod desktop {
             }
         }
 
-        /// The commands for one window whose icon is an SVG image, which
-        /// cannot be one.
         /// A tray icon keeps the app going without a window, and the loop
         /// hears of it and answers.
         #[cfg(feature = "tray")]
@@ -835,6 +833,8 @@ mod desktop {
             window::reset();
         }
 
+        /// The commands for one window whose icon is an SVG image, which
+        /// cannot be one.
         fn open_with_svg_icon(controller: &mut Controller) -> Result<Vec<WindowCommand>, String> {
             let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>"#;
             let icon = crate::Image::from_bytes(svg.as_bytes()).unwrap();

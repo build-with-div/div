@@ -350,12 +350,19 @@ fn the_panel_draws_the_menu_and_a_choice_reaches_the_app() {
     assert_eq!(*properties["children-display"], Value::from("submenu"));
     let nodes: Vec<_> = children.iter().map(child).collect();
     let expected = [
-        (1, vec![("label", Value::from("_Open"))]),
+        (
+            1,
+            vec![
+                ("label", Value::from("_Open")),
+                ("enabled", Value::from(true)),
+            ],
+        ),
         (2, vec![("type", Value::from("separator"))]),
         (
             3,
             vec![
                 ("label", Value::from("Mute")),
+                ("enabled", Value::from(true)),
                 ("toggle-type", Value::from("checkmark")),
                 ("toggle-state", Value::from(1i32)),
             ],
@@ -364,6 +371,7 @@ fn the_panel_draws_the_menu_and_a_choice_reaches_the_app() {
             4,
             vec![
                 ("label", Value::from("More")),
+                ("enabled", Value::from(true)),
                 ("children-display", Value::from("submenu")),
             ],
         ),
@@ -473,6 +481,33 @@ fn a_panel_can_come_to_the_watcher_later() {
     assert_eq!(desktop.told(), TrayEvent::Available(true));
     report(false, "StatusNotifierHostUnregistered");
     assert_eq!(desktop.told(), TrayEvent::Available(false));
+    desktop.end();
+}
+
+#[test]
+fn the_app_hears_that_the_bus_has_ended() {
+    let desktop = Desktop::new(options(Vec::new()), true);
+    assert_eq!(desktop.told(), TrayEvent::Available(true));
+    desktop.peer.clone().close().expect("the bus ends");
+    assert_eq!(desktop.told(), TrayEvent::Available(false));
+    desktop.end();
+}
+
+#[test]
+fn a_null_character_never_reaches_the_bus() {
+    let mut options = options(vec![item(0, "O\0pen")]);
+    options.title = "No\0tes".into();
+    options.tooltip = "Re\0ady".into();
+    let desktop = Desktop::new(options, true);
+    assert_eq!(desktop.told(), TrayEvent::Available(true));
+    let get = |name: &str| desktop.property(ITEM_PATH, ITEM, name);
+    for name in ["Id", "Title"] {
+        assert_eq!(String::try_from(get(name)).unwrap(), "Notes");
+    }
+    let tooltip = <(String, Vec<Pixmap>, String, String)>::try_from(get("ToolTip")).unwrap();
+    assert_eq!(tooltip.2, "Ready");
+    let (_, (_, _, children)) = desktop.layout(-1);
+    assert_eq!(child(&children[0]).1["label"], Value::from("Open"));
     desktop.end();
 }
 

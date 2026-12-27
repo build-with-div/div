@@ -3,7 +3,9 @@
 //!
 //! The menu is a tree of numbered nodes with the root 0. The panel asks for
 //! the layout and the properties of nodes, and sends an event when the user
-//! chooses one. A property that has its default value is left out.
+//! chooses one. A property that has its default value is left out, except
+//! `enabled`: a panel may keep an item it has and take over only what it is
+//! given, and then an item that was disabled would stay so.
 
 use super::{Notify, TrayEvent, TrayId};
 use crate::MenuEntry;
@@ -140,7 +142,10 @@ impl Tree {
         let same = |(one, two): (&Node, &Node)| {
             one.children == two.children
                 && match (&one.kind, &two.kind) {
-                    (Kind::Item { id: one, .. }, Kind::Item { id: two, .. }) => one == two,
+                    // A check mark cannot be taken back from a node.
+                    (Kind::Item { checked: one, .. }, Kind::Item { checked: two, .. }) => {
+                        one.is_some() == two.is_some()
+                    }
                     (one, two) => std::mem::discriminant(one) == std::mem::discriminant(two),
                 }
         };
@@ -201,9 +206,7 @@ impl Node {
             Kind::Submenu { label, enabled } => {
                 set("label", label.clone().into());
                 set("children-display", "submenu".into());
-                if !enabled {
-                    set("enabled", false.into());
-                }
+                set("enabled", (*enabled).into());
             }
             Kind::Item {
                 label,
@@ -212,9 +215,7 @@ impl Node {
                 ..
             } => {
                 set("label", label.clone().into());
-                if !enabled {
-                    set("enabled", false.into());
-                }
+                set("enabled", (*enabled).into());
                 if let Some(checked) = checked {
                     set("toggle-type", "checkmark".into());
                     set("toggle-state", i32::from(*checked).into());
@@ -226,7 +227,7 @@ impl Node {
 }
 
 /// A label with `&` before its mnemonic letter, as the interface wants it:
-/// with `_`, where `__` is an underscore.
+/// with `_`, where `__` is an underscore. The bus takes no null character.
 fn underscored(label: &str) -> String {
     let mut out = String::with_capacity(label.len());
     let mut characters = label.chars().peekable();
@@ -237,7 +238,7 @@ fn underscored(label: &str) -> String {
                 out.push('&');
             }
             '&' if characters.peek().is_some() => out.push('_'),
-            '&' => {}
+            '&' | '\0' => {}
             '_' => out.push_str("__"),
             character => out.push(character),
         }
@@ -387,6 +388,7 @@ mod tests {
         assert_eq!(underscored("Save && E&xit"), "Save & E_xit");
         assert_eq!(underscored("snake_case"), "snake__case");
         assert_eq!(underscored("odd&"), "odd");
+        assert_eq!(underscored("nu\0ll"), "null");
     }
 
     #[test]
@@ -405,6 +407,15 @@ mod tests {
         tree.replace(&[item(0, "Show"), submenu("Two"), item(2, "Quit")]);
         assert_eq!(tree.revision(), 2);
         assert_eq!(tree.choice(4), Some(2));
+
+        let mut checked = [item(5, "Show"), submenu("Two"), item(6, "Quit")];
+        let MenuEntry::Item { checked: mark, .. } = &mut checked[0] else {
+            panic!("an item");
+        };
+        *mark = Some(false);
+        let mut other = Tree::new(&[item(0, "Show"), submenu("Two"), item(2, "Quit")]);
+        other.replace(&checked);
+        assert_eq!(other.choice(1), None, "it has a check mark now");
 
         tree.replace(&[item(0, "Delete everything"), item(1, "Quit")]);
         assert_eq!(tree.revision(), 3);

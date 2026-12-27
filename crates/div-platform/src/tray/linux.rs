@@ -47,6 +47,12 @@ fn pixmaps(icon: &WindowIcon) -> Vec<Pixmap> {
         .collect()
 }
 
+/// `text` without null characters. The bus takes no string that has one, and
+/// ends the connection of an app that sends it.
+fn text(text: &str) -> String {
+    text.replace('\0', "")
+}
+
 /// The object the panel reads and clicks.
 struct Item {
     tray: TrayId,
@@ -92,12 +98,12 @@ impl Item {
 
     #[zbus(property)]
     fn id(&self) -> String {
-        self.options().title.clone()
+        text(&self.options().title)
     }
 
     #[zbus(property)]
     fn title(&self) -> String {
-        self.options().title.clone()
+        text(&self.options().title)
     }
 
     #[zbus(property)]
@@ -124,7 +130,7 @@ impl Item {
     /// An icon's name and pictures, which are empty, a title and a text.
     #[zbus(property)]
     fn tool_tip(&self) -> (String, Vec<Pixmap>, String, String) {
-        let tooltip = self.options().tooltip.clone();
+        let tooltip = text(&self.options().tooltip);
         (String::new(), Vec::new(), tooltip, String::new())
     }
 
@@ -148,7 +154,7 @@ impl Item {
 /// What an icon's thread has to do.
 enum Work {
     Command(TrayCommand),
-    /// Another watcher runs now, or none.
+    /// Another watcher runs now, or none, or the connection has ended.
     Watcher(bool),
     /// A panel has come to the watcher or left it.
     Panels,
@@ -424,16 +430,16 @@ fn forward(
     std::thread::Builder::new()
         .name("div-tray-watch".into())
         .spawn(move || {
-            for message in messages {
-                let Ok(message) = message else {
-                    return;
-                };
+            for message in messages.map_while(Result::ok) {
                 if let Some(work) = work(&message) {
                     if sender.send(work).is_err() {
                         return;
                     }
                 }
             }
+            // The bus is gone, and no panel can show the item. Nobody
+            // listens any more if the icon was removed.
+            let _ = sender.send(Work::Watcher(false));
         })
         .map(drop)
         .map_err(|error| zbus::Error::Failure(error.to_string()))

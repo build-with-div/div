@@ -340,6 +340,18 @@ fn the_icons_return_when_the_taskbar_starts_again() {
 }
 
 #[test]
+fn a_request_to_close_the_apps_windows_leaves_the_icons() {
+    let mut test = Test::new("wm-close");
+    test.trays.apply(ONE, TrayCommand::Show(options("One")));
+    test.told();
+    test.send(WM_CLOSE, 0, 0);
+    // SAFETY: the call only looks the handle up.
+    assert_ne!(unsafe { IsWindow(test.hwnd()) }, 0);
+    test.icon(1, NIN_SELECT);
+    assert_eq!(test.told(), [(41, TrayEvent::Click)]);
+}
+
+#[test]
 fn a_taskbar_that_is_not_ready_is_asked_again() {
     let mut test = Test::new("retry");
     test.notes.down.set(true);
