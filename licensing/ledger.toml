@@ -344,6 +344,66 @@ spdx = "Unicode-3.0"
 file = "licensing/notices/unicode-license-v3.txt"
 description = "The Unicode License V3, as https://www.unicode.org/license.txt read on 26 December 2026 (1995 bytes, sha256 e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96). Covers the Unicode Character Database files Div's tables are generated from; those files carry the line \"© 2024 Unicode®, Inc.\"."
 
+[[notice]]
+id = "chromium-text-field-input-type-cc"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-text-field-input-type-cc.txt"
+description = "The header of `third_party/blink/renderer/core/html/forms/text_field_input_type.cc` at 147.0.7727.50."
+
+[[notice]]
+id = "chromium-media-query-evaluator-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-media-query-evaluator-cc.txt"
+description = "The header of `third_party/blink/renderer/core/css/media_query_evaluator.cc` at 147.0.7727.50."
+
+[[notice]]
+id = "chromium-layout-unit-h"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-layout-unit-h.txt"
+description = "The header of `third_party/blink/renderer/platform/geometry/layout_unit.h` at 147.0.7727.50."
+
+[[notice]]
+id = "chromium-base-temporal-input-type-cc"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-base-temporal-input-type-cc.txt"
+description = "The header of `third_party/blink/renderer/core/html/forms/base_temporal_input_type.cc` at 147.0.7727.50."
+
+[[notice]]
+id = "chromium-style-color-h"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-style-color-h.txt"
+description = "The header of `third_party/blink/renderer/core/css/style_color.h` at 147.0.7727.50."
+
+[[notice]]
+id = "chromium-timing-calculations-h"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-timing-calculations-h.txt"
+description = "The header of `third_party/blink/renderer/core/animation/timing_calculations.h` at 147.0.7727.50."
+
+[[notice]]
+id = "skia-skbitmapprocshader-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-skbitmapprocshader-cpp.txt"
+description = "The header of `src/shaders/SkBitmapProcShader.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-skbitmapprocstate-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-skbitmapprocstate-cpp.txt"
+description = "The header of `src/core/SkBitmapProcState.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-skscalercontext-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-skscalercontext-cpp.txt"
+description = "The header of `src/core/SkScalerContext.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-skcolor-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-skcolor-cpp.txt"
+description = "The header of `src/core/SkColor.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
 [[source]]
 id = "L0001"
 upstream = "chromium"
@@ -600,9 +660,11 @@ upstream = "chromium"
 path = "third_party/blink/renderer/core/css/media_query_evaluator.cc"
 revision = "147.0.7727.50"
 spdx = "BSD-2-Clause"
-notice = ""
+notice = "chromium-media-query-evaluator-cc"
 licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
-ported_to = []
+ported_to = [
+    "crates/div-engine/src/rule_cascade.rs",
+]
 referenced_by = [
     "crates/div-style/src/media_query.rs",
 ]
@@ -804,7 +866,9 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:23; licence header check of 2026-11-23"
-ported_to = []
+ported_to = [
+    "crates/div-engine/src/interaction.rs",
+]
 referenced_by = [
     "crates/div-engine/tests/pointer_capture.rs",
 ]
@@ -846,6 +910,7 @@ licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:26; 
 ported_to = [
     "crates/div-layout/src/bfc_resolution.rs",
     "crates/div-layout/src/block.rs",
+    "crates/div-layout/src/fragment.rs",
 ]
 referenced_by = []
 
@@ -1261,6 +1326,7 @@ notice = "chromium-147"
 licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
 ported_to = [
     "crates/div-layout/src/inline/line_breaker.rs",
+    "crates/div-layout/src/intrinsic_sizing.rs",
 ]
 referenced_by = [
     "crates/div-layout/src/flex/algorithm.rs",
@@ -1300,7 +1366,9 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:57; licence header check of 2026-11-23"
-ported_to = []
+ported_to = [
+    "crates/div-layout/src/fragment.rs",
+]
 referenced_by = [
     "crates/div-layout/src/layout_result.rs",
 ]
@@ -1314,6 +1382,7 @@ spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:58; licence header check of 2026-11-23"
 ported_to = [
+    "crates/div-layout/src/fragment.rs",
     "crates/div-layout/src/inline/text_combine.rs",
 ]
 referenced_by = []
@@ -2073,6 +2142,7 @@ spdx = "BSD-3-Clause"
 notice = "chromium-harfbuzz-shaper-cc"
 licence_evidence = "tools/svg/licence-audit-147.0.7727.50.tsv:660"
 ported_to = [
+    "crates/div-text/src/shaping/harfbuzz.rs",
     "crates/div-text/src/shaping/shaper.rs",
 ]
 referenced_by = []
@@ -2141,6 +2211,7 @@ spdx = "BSD-3-Clause"
 notice = "chromium-shape-result-h"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:87; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:671"
 ported_to = [
+    "crates/div-layout/src/intrinsic_sizing.rs",
     "crates/div-text/src/shaping/shape_result.rs",
 ]
 referenced_by = []
@@ -2200,6 +2271,8 @@ notice = "chromium-147"
 licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
 ported_to = [
     "crates/div-style/src/math.rs",
+    "crates/div-style/src/property.rs",
+    "crates/div-style/src/transform_composition.rs",
 ]
 referenced_by = [
     "crates/div-geometry/src/length/calc.rs",
@@ -2225,9 +2298,11 @@ upstream = "chromium"
 path = "third_party/blink/renderer/platform/geometry/layout_unit.h"
 revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
-notice = ""
+notice = "chromium-layout-unit-h"
 licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
-ported_to = []
+ported_to = [
+    "crates/div-layout/src/intrinsic_sizing.rs",
+]
 referenced_by = [
     "crates/div-engine/src/resize_observation.rs",
     "crates/div-engine/src/scroll_button.rs",
@@ -2333,6 +2408,7 @@ notice = "chromium-color-h"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:91; licence header check of 2026-11-23"
 ported_to = [
     "crates/div-style/src/color.rs",
+    "crates/div-style/src/color_function_tests.rs",
 ]
 referenced_by = [
     "crates/div-style/src/color_function.rs",
@@ -2653,7 +2729,9 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:107; licence header check of 2026-11-23"
-ported_to = []
+ported_to = [
+    "crates/div-style/src/animation_value.rs",
+]
 referenced_by = [
     "crates/div-style/src/color_function.rs",
     "tools/qualification/reproducers/oklch_chromium_emulation.py",
@@ -2792,9 +2870,11 @@ upstream = "chromium"
 path = "third_party/blink/renderer/core/css/css_color_mix_value.cc"
 revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
-notice = ""
+notice = "chromium-147"
 licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
-ported_to = []
+ported_to = [
+    "crates/div-style/src/color_function.rs",
+]
 referenced_by = [
     "tools/qualification/reproducers/oklch_chromium_emulation.py",
 ]
@@ -4571,6 +4651,405 @@ ported_to = [
 referenced_by = [
     "tools/unicode/gen_transform_tables.py",
 ]
+
+[[source]]
+id = "L0320"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/events/pointer_event_factory.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2016 The Chromium Authors"
+ported_to = [
+    "crates/div-engine/src/interaction.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0321"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/forms/text_field_input_type.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-text-field-input-type-cc"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (header)"
+copyright = "2010 Google Inc."
+ported_to = [
+    "crates/div-engine/src/interaction.rs",
+    "crates/div-engine/src/selector_match.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0322"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/forms/base_temporal_input_type.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-base-temporal-input-type-cc"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (header)"
+copyright = "2010 Google Inc."
+ported_to = [
+    "crates/div-engine/src/selector_match.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0323"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/inline/inline_node.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2016 The Chromium Authors"
+ported_to = [
+    "crates/div-layout/src/intrinsic_sizing.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0324"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/block_node.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2016 The Chromium Authors"
+ported_to = [
+    "crates/div-layout/src/intrinsic_sizing.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0325"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/grid/grid_placement.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2020 The Chromium Authors"
+ported_to = [
+    "crates/div-layout/src/grid.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0326"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/physical_box_fragment.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2016 The Chromium Authors"
+ported_to = [
+    "crates/div-layout/src/fragment.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0327"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/physical_box_fragment.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2016 The Chromium Authors"
+ported_to = [
+    "crates/div-layout/src/fragment.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0328"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/scrollable_overflow_calculator.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2020 The Chromium Authors"
+ported_to = [
+    "crates/div-layout/src/scroll_area.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0329"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/box_fragment_builder.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2016 The Chromium Authors"
+ported_to = [
+    "crates/div-layout/src/scroll_area.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0330"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/style_color.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-style-color-h"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (header)"
+copyright = "2013 Google Inc."
+ported_to = [
+    "crates/div-style/src/color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0331"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/style_color.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2015 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0332"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/media_values.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2014 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/media_query.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0333"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/geometry/blend.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2018 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/color_function.rs",
+    "tools/qualification/reproducers/oklch_chromium_emulation.py",
+]
+referenced_by = []
+
+[[source]]
+id = "L0334"
+upstream = "chromium"
+path = "ui/gfx/animation/keyframe/timing_function.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2012 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/animation.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0335"
+upstream = "chromium"
+path = "ui/gfx/geometry/cubic_bezier.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2014 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/animation.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0336"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/animation/timing_calculations.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-timing-calculations-h"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (header)"
+copyright = "2013 Google Inc."
+ported_to = [
+    "crates/div-style/src/animation.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0337"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/animation/css_transform_interpolation_type.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2016 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/animation.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0338"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/animation/interpolable_value.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2014 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/animation_value.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0339"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/animation/interpolable_color.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2022 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/animation_value.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0340"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/animation/css_color_interpolation_type.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2015 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/animation_value.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0341"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/parser/css_parser_token_stream.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/css_tokens.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0342"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/parser/css_parser_token_stream.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/css_tokens.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0343"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/parser/css_tokenizer.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2014 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/css_tokens.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0344"
+upstream = "skia"
+path = "src/shaders/SkBitmapProcShader.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-skbitmapprocshader-cpp"
+licence_evidence = "Read on 2026-12-27 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/shaders/SkBitmapProcShader.cpp (2760 bytes, sha256 7621881a7b9899851665a01bf76de30301c2e145b018c0a5ecc8e425cc42cf4d) has a leading comment block with the line Copyright 2011 Google Inc and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2011 Google Inc."
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-paint/src/image_resource.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0345"
+upstream = "skia"
+path = "src/core/SkBitmapProcState.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-skbitmapprocstate-cpp"
+licence_evidence = "Read on 2026-12-27 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/core/SkBitmapProcState.cpp (22887 bytes, sha256 c66517aaa6123d21e9b8d913ea1b3402ea82da90dc7bc4d24e4cff7eefd546c3) has a leading comment block with the line Copyright 2011 Google Inc and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2011 Google Inc."
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-paint/src/image_resource.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0346"
+upstream = "skia"
+path = "src/core/SkScalerContext.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-skscalercontext-cpp"
+licence_evidence = "Read on 2026-12-27 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/core/SkScalerContext.cpp (51163 bytes, sha256 6dbe1656b2442c7c43b63dbbe0edaf504a0cbe8a965d4c1154369229db3d736a) has a leading comment block with the line Copyright 2006 The Android Open Source Project and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2006 The Android Open Source Project"
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-text/src/shaping/web_font_outlines.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0347"
+upstream = "skia"
+path = "src/core/SkColor.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-skcolor-cpp"
+licence_evidence = "Read on 2026-12-27 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/core/SkColor.cpp (4865 bytes, sha256 e55245270ca5a5895e91ebad50651a64096efcbf40f3f95f9014d9a6f00c5768) has a leading comment block with the line Copyright 2006 The Android Open Source Project and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2006 The Android Open Source Project"
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-style/src/color_function_tests.rs",
+    "tools/qualification/reproducers/oklch_chromium_emulation.py",
+]
+referenced_by = []
 
 [[crate]]
 path = "crates/div-components"
