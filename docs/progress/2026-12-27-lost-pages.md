@@ -1,0 +1,92 @@
+# 35 pages that were exact before #233
+
+Owner: engine layout (`div-layout`), SVG painting (`div-paint`) and computed
+display (`div-engine`). The [comparison for
+alpha.1](2026-12-26-final-comparison.md) lists 95 pictures on 35 pages that
+equalled Chromium's on `main` before #233 and did not at `a29554cf`. This
+record gives the cause of each group, what was repaired and what is left.
+
+## Causes and repairs
+
+1. **A float without height did not shorten the line around it.**
+   Pinned Chromium shortens a line when such a float lies inside it, below its
+   top and above its bottom, and leaves a line alone that only touches it. A
+   box with `overflow: hidden` moves beside it too. CSS 2.2, section 9.5, says
+   that a float without height shortens no line; Div follows Chromium.
+   Page: `floats-zero-height-wrap-002`. Evidence: `float-lines-v1`.
+2. **An `svg` with a `viewBox` and no size was 0 wide or 300 wide.** It has a
+   ratio and no natural size: it fills the width of its container (CSS 2.2,
+   section 10.3.2) and gives no width to a container that shrinks to fit. Div
+   did so for blocks alone. Flex rows and columns, grid areas, lines and
+   vertical text do too now, a `width` or `height` of zero counts as a size,
+   and size containment replaces the natural sizes everywhere.
+   Pages: `svg-root-as-flex-item-004` and `-005`,
+   `aspect-ratio-intrinsic-size-007-ref`, `svg-intrinsic-size-007.tentative`,
+   `nested-flexbox-image-percentage-max-height-computes-as-none`,
+   `intrinsic-ratio-replaced-box-sizing`. Evidence: `inline-svg-sizes-v1`,
+   1,199 of 1,200 boxes.
+3. **An outer `svg` was clipped in both axes or in none.** `overflow-x` and
+   `overflow-y` clip one axis each; with both, `overflow-clip-margin` and the
+   rounded corners count, measured from the content box by default;
+   `contain: paint` clips both. A pointer hits what is left.
+   Pages: `overflow-clip-margin-svg`, `overflow-clip-x-visible-y-svg`,
+   `overflow-clip-y-visible-x-svg`, `paint-containment-svg`,
+   `rounded-overflow-clip-visible`, `rounded-overflow-visible-clip`.
+   Evidence: `svg-viewport-v1`.
+4. **`display: contents` inside an `svg`.** It takes the box of a `g`, `use`,
+   nested `svg` or `tspan` away, with its transform, place and opacity, and
+   computes to `none` on every other SVG element, on an outer `svg` and on
+   replaced HTML elements (CSS Display 3, appendix B).
+   Page: `display-contents-svg-elements`. Evidence: `display-contents-v1`,
+   119 elements, and `svg-viewport-v1`.
+5. **A clamp after a line with an annotation under it was a pixel too high**
+   where the annotation ended on a whole pixel: the end was rounded down and a
+   pixel added, instead of rounded up. Page: `line-clamp-027` at 1.25x. Test:
+   `crates/divui/tests/ruby_clamp.rs`.
+6. **`marquee` was an inline element.** It is an inline block as wide as its
+   container that clips. `width: stretch` on an inline block had no effect
+   and has it now. Page: `crashtests_firefox-bug-1906768`. Evidence:
+   `marquee-box-v1`.
+
+## Only Div's sign for a broken image
+
+SIGNS
+
+## Numbers
+
+NUMBERS
+
+## Named gaps
+
+- `rounded-clipped-border-ref` at 2x: 37 pixels in the anti-aliased corners
+  differ by one level. The cause is not known.
+- Outer `svg`: the edges of a clip under a rotation (at most 32 levels) and of
+  a rounded clip between device pixels; HTML boxes and SVG roots don't round
+  their corners for hits. `PIXEL_GAPS` and `HIT_GAPS` in
+  `crates/divui/tests/svg_viewport.rs`.
+- `marquee`: its contents stand still, and its attributes style nothing.
+- Columns break three lines of inline blocks one by one, not two and one.
+- An annotation under a line takes no room from the next line: five lines with
+  one are 80px high in Div and 88px in Chromium.
+- `display: contents` on a `dialog` computes as in Chromium, but Div reports a
+  box for it.
+
+## How to check
+
+```sh
+cargo test -p divui --features async,http,testing --test inline_svg_oracle \
+  --test svg_viewport --test display_contents --test table_columns_oracle \
+  --test ruby_clamp
+```
+
+## Sources
+
+- CSS 2.2, sections 9.5 and 10.3.2: <https://www.w3.org/TR/CSS22/>.
+- CSS Overflow 3, section 3.2 (`overflow-clip-margin`):
+  <https://www.w3.org/TR/css-overflow-3/>.
+- CSS Display 3, appendix B: <https://www.w3.org/TR/css-display-3/>.
+- CSS Sizing 4, section 6.1 (`stretch`): <https://www.w3.org/TR/css-sizing-4/>.
+- HTML Standard, section 15 (`marquee`):
+  <https://html.spec.whatwg.org/multipage/rendering.html>.
+- Pinned Chrome for Testing 147.0.7727.50 as a black box: the READMEs in
+  `tests/fidelity/fixtures/`. No browser source was read.
