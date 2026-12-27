@@ -46,19 +46,7 @@ pub fn run(options: &BuildOptions) -> Result<()> {
         copy_tree(&assets, &folder.join(&app.assets))?;
     }
     let file = crate::notices::FILE;
-    let (pending, missing): (Vec<_>, Vec<_>) =
-        crate::notices::write(&app, &built, options.locked, &folder)?
-            .into_iter()
-            .partition(|name| crate::notices::pending(name).is_some());
-    for pending in pending
-        .iter()
-        .filter_map(|name| crate::notices::pending(name))
-    {
-        eprintln!(
-            "div: warning: {file}: {} Add it before you ship.",
-            pending.statement()
-        );
-    }
+    let missing = crate::notices::write(&app, &built, options.locked, &folder)?;
     if !missing.is_empty() {
         let names = missing.join(", ");
         if !options.allow_incomplete_notices {

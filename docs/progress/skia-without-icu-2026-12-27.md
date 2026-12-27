@@ -51,8 +51,18 @@ Not run yet: the pixel comparison of `css_text` and `css_writing_modes`, the
   accepts an archive without `icudtl.dat` when the build has no skparagraph.
 - **CI:** every Skia cache is built once more.
 - **Apps:** an app without the new arguments in `.cargo/config.toml` no longer
-  links (`hb_` symbols are missing). `div dev` warns about an older file but
-  does not rewrite it. rust-skia's published archives cannot be used.
-- **Licences:** the ICU entries in `licensing/dependencies.toml`,
-  `licensing/package-texts.toml` and `crates/div-cli/src/notices.rs` can go once
-  no platform ships ICU. They are unchanged here.
+  links (`hb_` symbols are missing). `div dev` and `div build` stop before the
+  build and say what to add. rust-skia's published archives cannot be used.
+
+## Licence records
+
+ICU's rows in `licensing/dependencies.toml` and `licensing/package-texts.toml`
+are gone, and so are its entry in the notices of `div build` and of the demo
+packer, the packer's option `--skia-source`, which only ICU's text needed, and
+`div build`'s list of libraries without a text. A Skia build that has ICU again
+stops both tools as a library without an entry. The packer's `texts` command
+for Windows reports three lines fewer, all about ICU.
+
+Nothing else brings ICU's code or data: the three lockfiles have no ICU crate.
+On Windows, `div-platform/src/time_zone.rs` asks the `icu.dll` of Windows for a
+time zone's name; Div does not ship that library.

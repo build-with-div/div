@@ -71,9 +71,9 @@ jobs:
         run: python3 -m unittest tools.release.test_package_demos
 
       # Before the long build: a missing text or an open decision stops the run
-      # here. ICU's licence file comes with the build, so only `pack` reads it.
+      # here.
       - name: Look for missing licence texts
-        run: python3 tools/release/package_demos.py texts --system linux --skia-source cargo
+        run: python3 tools/release/package_demos.py texts --system linux
         continue-on-error: ${{ inputs.test-package }}
 
       - name: Build the demos
@@ -82,7 +82,7 @@ jobs:
       - name: Pack them
         run: >-
           python3 tools/release/package_demos.py pack --system linux
-          --programs "$CARGO_TARGET_DIR/release" --skia-source cargo
+          --programs "$CARGO_TARGET_DIR/release"
           --commit "$GITHUB_SHA" --output dist $PACK_OPTIONS
 
       - name: Unpack the archive and let each demo draw its first frame
@@ -146,9 +146,9 @@ jobs:
         run: python -m unittest tools.release.test_package_demos
 
       # Before the long build: a missing text or an open decision stops the run
-      # here. ICU's licence file comes with the build, so only `pack` reads it.
+      # here.
       - name: Look for missing licence texts
-        run: python tools/release/package_demos.py texts --system windows --skia-source cargo
+        run: python tools/release/package_demos.py texts --system windows
         continue-on-error: ${{ inputs.test-package }}
 
       - name: Build the demos
@@ -157,7 +157,7 @@ jobs:
       - name: Pack them
         run: >-
           python tools/release/package_demos.py pack --system windows
-          --programs "$CARGO_TARGET_DIR/release" --skia-source cargo
+          --programs "$CARGO_TARGET_DIR/release"
           --commit "$GITHUB_SHA" --output dist $PACK_OPTIONS
 
       - name: Unpack the archive and let each demo draw its first frame

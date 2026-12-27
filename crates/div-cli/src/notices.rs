@@ -394,42 +394,6 @@ struct NativeLibrary {
 /// workspace pins, so that an update of Skia cannot leave old texts behind.
 const COPIES_REVISION: &str = "a31b86ba3b767344d39af3b8c30043003d8fc991";
 
-/// A library whose licence text `div build` does not carry yet: a build that
-/// lacks its text only warns, while any other missing text is an error.
-pub struct Pending {
-    pub name: &'static str,
-    /// Its licence, as licensing/dependencies.toml records it.
-    pub licence: &'static str,
-    /// What says so.
-    pub according_to: &'static str,
-    /// Where an app author finds the text.
-    pub text_at: &'static str,
-}
-
-pub const PENDING: &[Pending] = &[Pending {
-    name: "ICU",
-    licence: "Unicode-3.0",
-    according_to: "ICU's published licence",
-    text_at: "the file LICENSE of ICU 74.2's release, \
-              https://github.com/unicode-org/icu/releases/tag/release-74-2",
-}];
-
-impl Pending {
-    /// What the notices and `div build`'s warning say about it.
-    pub fn statement(&self) -> String {
-        format!(
-            "{} is part of this app. Its licence is {} according to {}; its text is not \
-             included in this version of Div yet. It is in {}.",
-            self.name, self.licence, self.according_to, self.text_at
-        )
-    }
-}
-
-/// The entry of `PENDING` for the library `name`.
-pub fn pending(name: &str) -> Option<&'static Pending> {
-    PENDING.iter().find(|pending| pending.name == name)
-}
-
 /// What Skia's build makes a static library for. Skia links them all into one.
 const NATIVE: &[NativeLibrary] = &[
     NativeLibrary {
@@ -442,7 +406,6 @@ const NATIVE: &[NativeLibrary] = &[
             "sksg",
             "skshaper",
             "skunicode_core",
-            "skunicode_icu",
             "svg",
         ],
         name: "Skia",
@@ -487,13 +450,6 @@ const NATIVE: &[NativeLibrary] = &[
             include_str!("licences/skia/LICENSE-harfbuzz"),
             include_str!("licences/skia/LICENSE-harfbuzz-ms-use"),
         ],
-    },
-    NativeLibrary {
-        libraries: &["icu"],
-        name: "ICU",
-        source: "https://icu.unicode.org",
-        files: &["third_party/externals/icu/LICENSE"],
-        copies: &[],
     },
     NativeLibrary {
         libraries: &["jpeg", "jpeg12", "jpeg16"],
@@ -565,7 +521,7 @@ fn skia(metadata: &Value, built: &Built) -> Result<Vec<Component>> {
 
 /// The components of the static libraries in `out`, with their texts under
 /// `source`. A prebuilt Skia comes without its libraries' sources: then a
-/// component gets the copies `div build` carries, or no text if it has none.
+/// component gets the copies `div build` carries.
 fn native_components(out: &Path, source: &Path) -> Result<Vec<Component>> {
     let mut found: BTreeMap<&str, Component> = BTreeMap::new();
     for path in entries(out)? {
@@ -610,19 +566,12 @@ fn native_components(out: &Path, source: &Path) -> Result<Vec<Component>> {
                 })
                 .collect()
         };
-        let mut remark = (known.name != "Skia").then(|| "Built into Skia.".to_owned());
-        let mut licence = None;
-        if let (Some(pending), true) = (pending(known.name), texts.is_empty()) {
-            licence = Some(pending.licence.to_owned());
-            remark = Some(format!("Built into Skia. {}", pending.statement()));
-        }
         found.insert(
             known.name,
             Component {
                 name: known.name.to_owned(),
-                licence,
                 source: Some(known.source.to_owned()),
-                remark,
+                remark: (known.name != "Skia").then(|| "Built into Skia.".to_owned()),
                 texts,
                 ..Component::default()
             },
@@ -1000,8 +949,6 @@ mod tests {
             "out/libskia-bindings.a",
             "out/libjpeg.lib",
             "out/libjpeg12.lib",
-            "out/libicu.a",
-            "out/icudtl.dat",
             "source/LICENSE",
             "source/third_party/externals/libjpeg-turbo/LICENSE.md",
             "source/third_party/externals/libjpeg-turbo/README.ijg",
@@ -1015,8 +962,8 @@ mod tests {
             .iter()
             .map(|component| (component.name.as_str(), component.texts.len()))
             .collect();
-        // ICU's text is not there, and zlib was not built.
-        assert_eq!(summary, [("ICU", 0), ("Skia", 1), ("libjpeg-turbo", 2)]);
+        // zlib was not built.
+        assert_eq!(summary, [("Skia", 1), ("libjpeg-turbo", 2)]);
 
         folder.file("out/libnew.a", "");
         let error = native_components(&out, &folder.0.join("source")).unwrap_err();
@@ -1036,12 +983,7 @@ mod tests {
              copy the texts of the new revision and change COPIES_REVISION"
         );
         for native in NATIVE {
-            let expected = if pending(native.name).is_some() {
-                0
-            } else {
-                native.files.len()
-            };
-            assert_eq!(native.copies.len(), expected, "{}", native.name);
+            assert_eq!(native.copies.len(), native.files.len(), "{}", native.name);
         }
     }
 
@@ -1058,40 +1000,16 @@ mod tests {
                 .iter()
                 .find(|native| native.name == component.name)
                 .unwrap();
-            if pending(native.name).is_some() {
-                assert!(component.texts.is_empty(), "{}", native.name);
-                let statement = PENDING[0].statement();
-                assert_eq!(
-                    component.remark.as_deref(),
-                    Some(format!("Built into Skia. {statement}").as_str())
-                );
-            } else {
-                assert_eq!(files(component), native.files, "{}", native.name);
-                assert!(component
-                    .texts
-                    .iter()
-                    .all(|text| !text.body.trim().is_empty()));
-            }
+            assert_eq!(files(component), native.files, "{}", native.name);
+            assert!(component
+                .texts
+                .iter()
+                .all(|text| !text.body.trim().is_empty()));
         }
         let file = render("app", "1.0.0", &found);
         for native in NATIVE {
             assert!(file.contains(native.name), "{}", native.name);
         }
-        let icu = file
-            .split("\nICU\n")
-            .nth(1)
-            .unwrap()
-            .split("\n\n")
-            .next()
-            .unwrap();
-        assert_eq!(
-            icu,
-            "    Licence: Unicode-3.0\n    Source: https://icu.unicode.org\n    Built into Skia. \
-             ICU is part of this app. Its licence is Unicode-3.0 according to ICU's published \
-             licence; its text is not included in this version of Div yet. It is in the file \
-             LICENSE of ICU 74.2's release, \
-             https://github.com/unicode-org/icu/releases/tag/release-74-2."
-        );
         assert!(!file.contains("was not found"));
         if std::env::var_os("DIV_NOTICES_PRINT").is_some() {
             println!("{file}");
