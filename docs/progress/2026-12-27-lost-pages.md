@@ -22,8 +22,7 @@ record gives the cause of each group, what was repaired and what is left.
    and size containment replaces the natural sizes everywhere.
    Pages: `svg-root-as-flex-item-004` and `-005`,
    `aspect-ratio-intrinsic-size-007-ref`, `svg-intrinsic-size-007.tentative`,
-   `nested-flexbox-image-percentage-max-height-computes-as-none`,
-   `intrinsic-ratio-replaced-box-sizing`. Evidence: `inline-svg-sizes-v1`,
+   `nested-flexbox-image-percentage-max-height-computes-as-none`. Evidence: `inline-svg-sizes-v1`,
    1,199 of 1,200 boxes.
 3. **An outer `svg` was clipped in both axes or in none.** `overflow-x` and
    `overflow-y` clip one axis each; with both, `overflow-clip-margin` and the
@@ -43,10 +42,17 @@ record gives the cause of each group, what was repaired and what is left.
    where the annotation ended on a whole pixel: the end was rounded down and a
    pixel added, instead of rounded up. Page: `line-clamp-027` at 1.25x. Test:
    `crates/divui/tests/ruby_clamp.rs`.
-6. **`marquee` was an inline element.** It is an inline block as wide as its
-   container that clips. `width: stretch` on an inline block had no effect
-   and has it now. Page: `crashtests_firefox-bug-1906768`. Evidence:
-   `marquee-box-v1`.
+6. **A comparison page didn't say what its HTML says.** The converted page of
+   `intrinsic-ratio-replaced-box-sizing` gave its `img` of an SVG file
+   `display: block`, which stood in for sizes from a ratio alone before Div had
+   them. The container then lost its baseline. The page's HTML has no such
+   rule: the stand-in is gone from the converter (`tools/wpt/port_wpt.py`) and
+   from the ten images on nine pages of the main set that had it. One page of
+   the CSS grid set, `grid_reference_replaced_element_015_ref`, still has it.
+
+Found on the way: **`marquee` was an inline element.** It is an inline block as
+wide as its container that clips. `width: stretch` on an inline block had no
+effect and has it now. Evidence: `marquee-box-v1`.
 
 ## Only Div's sign for a broken image
 
@@ -69,6 +75,13 @@ NUMBERS
 
 ## Named gaps
 
+- `crashtests_firefox-bug-1906768` at 1x: `html` and `body` both have `columns:
+  66 0px`. The columns are as high as the highest line that can't break, which
+  holds an inline block. Div makes them 80px, five lines of text, where
+  Chromium makes them a fraction of a pixel lower and four lines fit. The
+  same page with a bare inline block 57px high gives columns of 77px in
+  Chromium and 13px in Div. Owner: nested column balancing
+  (`crates/div-layout/src/multicol`).
 - `rounded-clipped-border-ref` at 2x: 37 pixels in the anti-aliased corners
   differ by one level. The cause is not known.
 - Outer `svg`: the edges of a clip under a rotation (at most 32 levels) and of
