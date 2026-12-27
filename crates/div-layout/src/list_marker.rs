@@ -60,12 +60,18 @@ pub enum ShapedPiece {
 }
 
 impl ShapedPiece {
+    /// The width it takes on its line.
     pub fn width(&self) -> f32 {
         match self {
-            Self::Text(text) => text.width(),
+            Self::Text(text) => text_advance(text).to_f32(),
             Self::Picture { width, .. } => *width,
         }
     }
+}
+
+/// The width of a text on its line, as other text on lines has it.
+fn text_advance(text: &ShapeResult) -> LayoutUnit {
+    LayoutUnit::from_f32_ceil(text.width())
 }
 
 /// The space between the picture of `list-style-image` and the text, in device
@@ -192,7 +198,7 @@ pub fn list_marker(doc: &Document, node: NodeId, style: &ComputedStyle) -> Optio
                 return None;
             }
             let shaped = shape_text(&text);
-            let advance = LayoutUnit::from_f32(shaped.width());
+            let advance = text_advance(&shaped);
             (MarkerShape::Text(shaped), advance)
         }
     };

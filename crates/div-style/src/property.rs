@@ -3805,10 +3805,10 @@ mod tests {
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
         assert_eq!(StyleProperty::BorderBottomLeftRadiusY as u16, 258);
-        assert_eq!(PROPERTY_METADATA.len(), 402);
+        assert_eq!(PROPERTY_METADATA.len(), 403);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
-            StyleProperty::OverscrollBehaviorBlock
+            StyleProperty::ListStyleImage
         );
         for (index, metadata) in PROPERTY_METADATA.iter().enumerate() {
             let id = u16::try_from(index + 1).unwrap();
