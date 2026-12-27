@@ -27,13 +27,17 @@ Owning subsystems: `crates/div-text`, the Skia build arguments. Branch
   ICU, skparagraph, skshaper and the two skunicode libraries are gone.
 - `cargo test -p div-text -p div-canvas` on Linux without ICU: 1211 passed,
   0 failed, 0 ignored, `multi_run_width` among them.
-- Size: ICU's data file (10,468,208 bytes) is whole in a Windows release
-  program, 35.4 % of `chart-dashboard.exe` (29,545,984 bytes, 25 December), and
-  in div-text's Linux test program with ICU. The Linux test program without ICU
-  has neither the data nor an ICU function. No app was measured without ICU.
+- 23 `divui` test targets about text, fonts and inline SVG on Linux: 61 passed.
+- `div-cli` on Windows: 59 passed. `profile_matches_both_ci_platforms` was left
+  out there, because that checkout had the old workflow.
+- Size on Windows: ICU's data file (10,468,208 bytes) is whole in a release
+  program, 35.4 % of `chart-dashboard.exe` (29,545,984 bytes, 25 December).
+  skia-safe refers to it wherever it draws a text blob.
+- Size on Linux: no change. `hello`, optimised and stripped, has 25,180,152
+  bytes with the old Skia and 25,181,688 with the new one. The linker had left
+  ICU out before as well.
 
-Not run yet: the pixel comparison of `css_text` and `css_writing_modes`, the
-`divui` tests, the `div-cli` tests, and anything on Windows.
+Not run yet: the pixel comparison, `div-cli` on Linux, and Skia on Windows.
 
 ## Other ways
 
