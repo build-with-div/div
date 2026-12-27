@@ -526,6 +526,7 @@ fn compile_shader(kind: u32, source: &str) -> Result<u32, PlatformError> {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 unsafe fn shader_log(shader: u32) -> String {
     let mut length = 0;
     // SAFETY: `shader` is a live shader owned by the caller.
@@ -545,6 +546,7 @@ unsafe fn shader_log(shader: u32) -> String {
         .to_owned()
 }
 
+#[cfg(not(target_os = "macos"))]
 unsafe fn program_log(program: u32) -> String {
     let mut length = 0;
     // SAFETY: `program` is a live program owned by the caller.
@@ -922,6 +924,8 @@ struct WindowState {
     /// has the focus.
     #[cfg(target_os = "macos")]
     menu: Vec<crate::MenuEntry>,
+    #[cfg(target_os = "macos")]
+    control_click: crate::click::ControlClick,
 }
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
@@ -988,6 +992,8 @@ impl WindowState {
                 menu: None,
                 #[cfg(target_os = "macos")]
                 menu: Vec::new(),
+                #[cfg(target_os = "macos")]
+                control_click: Default::default(),
             },
             status,
         ))
@@ -1611,7 +1617,14 @@ impl WindowState {
                 } else {
                     PointerPhase::Up
                 };
-                self.pointer(phase, pointer_button(button))?;
+                let button = pointer_button(button);
+                #[cfg(target_os = "macos")]
+                let button = self.control_click.button(
+                    button,
+                    phase == PointerPhase::Down,
+                    self.modifiers.control,
+                );
+                self.pointer(phase, button)?;
                 self.request_redraw();
             }
             WindowEvent::MouseWheel { delta, .. } => {

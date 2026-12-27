@@ -1371,6 +1371,30 @@ impl Engine {
                 return Ok(TextEdit::default());
             }
         }
+        if let EditCommand::Delete {
+            direction,
+            unit: TextUnit::Line,
+        } = command
+        {
+            // The line is the visual one: select up to its edge, then delete.
+            let collapsed = |engine: &Self| {
+                let control = engine.controls.get(&handle.index);
+                control.is_some_and(|control| {
+                    let (start, end) = control.selection();
+                    start == end
+                })
+            };
+            let edge = match direction {
+                TextDirection::Backward => CaretMove::LineStart,
+                TextDirection::Forward => CaretMove::LineEnd,
+            };
+            if collapsed(self)
+                && self.move_caret(handle, edge, true)?.is_some()
+                && collapsed(self)
+            {
+                return Ok(TextEdit::default());
+            }
+        }
         self.text_entry.forget_press();
         let control = self
             .controls

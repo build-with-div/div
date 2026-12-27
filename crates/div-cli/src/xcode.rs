@@ -43,8 +43,8 @@ pub fn libclang_folders(developer: Option<&str>) -> Vec<PathBuf> {
 /// when it is first started.
 pub fn windows() -> CheckResult {
     Err(
-        "Div opens no windows on macOS yet: an app builds, runs its tests, and draws its first \
-         frame into the file that DIV_RENDER_PNG names"
+        "Div's windows on macOS are new, and nobody has run them on a Mac yet. If one fails, an \
+         app still draws its first frame into the file that DIV_RENDER_PNG names"
             .to_owned(),
     )
 }

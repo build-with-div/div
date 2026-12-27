@@ -55,6 +55,10 @@ Step 3 can run beside steps 4 to 6.
 
 ## Place by place
 
+Steps 4 to 6 were written on 27 December 2026, all but the accent color and
+popups in windows of their own: [macOS: windows, menus and
+dialogs](2026-12-26-macos-windows.md). The rows below are from before.
+
 About 190 lines in `crates/*/src` and 130 in `crates/*/tests` ask for the
 system; 108 of the first are in `div-platform`. In a further 87 lines `divui`
 asks for a feature together with its system. "Falls to Linux" means that the

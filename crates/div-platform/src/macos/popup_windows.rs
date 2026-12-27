@@ -7,18 +7,26 @@
 
 use crate::{PlatformError, PopupFrame};
 use std::convert::Infallible;
+use winit::dpi::{LogicalPosition, PhysicalPosition};
 use winit::event_loop::{ActiveEventLoop, OwnedDisplayHandle};
 use winit::window::{Window, WindowId};
 
 /// Has the shape of the other systems' popup windows; there is never one.
 pub(crate) struct PopupWindow {
     pub window: Window,
-    pub x: f32,
-    pub y: f32,
+    pub cursor: LogicalPosition<f64>,
     never: Infallible,
 }
 
 impl PopupWindow {
+    pub(crate) fn from_owner(
+        &self,
+        _position: PhysicalPosition<f64>,
+        _scale: f64,
+    ) -> PhysicalPosition<f64> {
+        match self.never {}
+    }
+
     pub(crate) fn present(&mut self) -> Result<(), PlatformError> {
         match self.never {}
     }

@@ -48,6 +48,32 @@ The menus of a window follow behind it:
 - The bar can hold only menus. An item placed there directly gets a menu of
   its own, and a separator there is left out.
 
+## Keys in text
+
+A window on macOS has the keys of the Mac in text fields and in elements with
+`contenteditable`. They follow the "Document shortcuts" of Apple's guide [Mac
+keyboard shortcuts](https://support.apple.com/102650); no recording of Chrome on
+macOS confirms them yet.
+
+| Keys | What they do |
+|---|---|
+| Command with A, C, X, V, Z, Shift-Z | Select all, copy, cut, paste, undo, redo |
+| Option with Left, Right | Move by a word |
+| Command with Left, Right | Move to the edge of the line |
+| Command with Up, Down | Move to the start or end of the text |
+| the same with Shift | Select |
+| Option with Delete or Forward Delete | Delete a word |
+| Command with Delete, Control-K | Delete to the start or the end of the line |
+| Control with A, E, F, B, P, N, H, D | Start and end of the line, one character on or back, one line up or down, delete back or forward |
+| Home, End, Page Up, Page Down | Scroll; the caret stays |
+
+Control with C, X, V or Z does nothing there. Option with a letter types the
+character that the keyboard layout gives. In a test without a window an app has
+the same keys on every system, and Command works as Control does.
+
+A press of the left button with Control held is one of the right button: it
+opens the context menu and clicks nothing.
+
 ## File dialogs
 
 A panel shows no list of filters. It lets the user choose files with an
@@ -64,9 +90,11 @@ panel with a loop of its own.
 - Popups, such as a select's list, stay inside their window. A borderless
   window would take the keyboard from its owner.
 - The window icon does nothing: macOS takes the icon from the app's bundle.
-- Command and Option with the arrow keys, Backspace and Delete do not move or
-  delete by word and line yet. Command with A, C, V, X and Z works.
-- Control-click is a press of the left button and opens no context menu.
+- Option with Up and Down moves by a line, not to the edge of the paragraph.
+  Control with O and T does nothing. Access keys (`accesskey`) do not work.
+- `mousedown` for a click with Control has `button` 2. Which one Chrome has on
+  macOS is not recorded.
+- Pinching and the other gestures of a trackpad do nothing. Scrolling works.
 - Quit in the Dock's menu, and logging out, end the app without asking its
   windows.
 - The accent color and the blinking speed of the caret are not read.

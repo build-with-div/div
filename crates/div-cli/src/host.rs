@@ -22,7 +22,10 @@ fn system_result(os: &str, arch: &str) -> CheckResult {
         ("windows" | "linux", _) => Err(format!(
             "Div needs a 64-bit x86 processor so far; this Rust compiles for {arch}, where Skia's build stops"
         )),
-        ("macos", _) => Err("there is no macOS version of Div yet; it runs on Windows and Linux".into()),
+        ("macos", _) => Err(
+            "no Div app has run on macOS yet: the code for it compiles, and nothing more is known"
+                .into(),
+        ),
         _ => Err(format!("Div runs on Windows and Linux, not on {os}")),
     }
 }
@@ -283,8 +286,8 @@ mod tests {
         assert!(system_result("windows", "x86_64").is_ok());
         assert!(system_result("linux", "x86_64").is_ok());
         for (os, arch, reason) in [
-            ("macos", "aarch64", "no macOS version"),
-            ("macos", "x86_64", "no macOS version"),
+            ("macos", "aarch64", "has run on macOS yet"),
+            ("macos", "x86_64", "has run on macOS yet"),
             ("linux", "aarch64", "compiles for aarch64"),
             ("windows", "aarch64", "compiles for aarch64"),
             ("windows", "x86", "compiles for x86"),

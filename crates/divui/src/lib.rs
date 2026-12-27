@@ -143,6 +143,7 @@ mod error_text;
 #[cfg(feature = "testing")]
 mod lifecycle_counts;
 mod listener_store;
+mod mac_keys;
 mod panics;
 mod reported_error;
 mod resource_provider;

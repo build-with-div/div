@@ -871,7 +871,7 @@ export const areas = [
     name: 'Platforms',
     intro: 'Where it runs.',
     groups: [
-      { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['Linux on a Wayland desktop', 'Runs as X11 windows through XWayland, which must be installed; no test run is recorded yet']], notYet: ['Wayland windows without XWayland', 'macOS', 'iOS', 'Android', 'the browser'] },
+      { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['Linux on a Wayland desktop', 'Runs as X11 windows through XWayland, which must be installed; no test run is recorded yet']], building: [['macOS', 'Windows, menus and dialogs are written and compile; nobody has run them on a Mac yet']], notYet: ['Wayland windows without XWayland', 'iOS', 'Android', 'the browser'] },
       { name: 'Drawing', works: ['software drawing', 'OpenGL display', 'headless to PNG', 'only the changed part is redrawn'], notYet: ['Vulkan, Metal and Direct3D'] },
       { name: 'Other languages', partly: [['C interface', 'Built and tested; not packaged yet']] },
     ],

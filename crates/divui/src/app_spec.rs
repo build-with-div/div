@@ -432,6 +432,8 @@ mod desktop {
                 native.maximized = spec.maximized;
                 native.fullscreen = spec.fullscreen;
             }
+            #[cfg(target_os = "macos")]
+            app.app.document().use_mac_keys();
             Ok(WindowCommand::Open {
                 id: WindowId(id),
                 options: native,

@@ -1,6 +1,7 @@
 //! Safe, single-thread-affine document API over `div-engine`.
 
 use crate::element::{class_tokens, validate_class_token, Element};
+use crate::mac_keys::MacKey;
 use crate::events::{
     Event, EventCallback, EventPhase, InputType, KeyEventType, Listener, ListenerHandle,
     ListenerOptions, Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
@@ -150,6 +151,8 @@ pub(crate) struct DocumentInner {
     pub(crate) composition_target: Cell<Option<NodeHandle>>,
     pub(crate) keyboard_activation: Cell<Option<(NodeHandle, u64)>>,
     keyboard_activation_generation: Cell<u64>,
+    /// The keys of text are those of macOS (mac_keys.rs).
+    pub(crate) mac_keys: Cell<bool>,
     /// The element that heard `focus` before the document entered its
     /// window, until the first activation (window_focus.rs).
     pub(crate) focus_heard: Cell<Option<NodeHandle>>,
@@ -319,6 +322,7 @@ impl Document {
                 composition_target: Cell::new(None),
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
+                mac_keys: Cell::new(false),
                 focus_heard: Cell::new(None),
                 composition_generation: Cell::new(0),
                 composition_step: Default::default(),
@@ -384,6 +388,7 @@ impl Document {
                 composition_target: Cell::new(None),
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
+                mac_keys: Cell::new(false),
                 focus_heard: Cell::new(None),
                 composition_generation: Cell::new(0),
                 composition_step: Default::default(),
@@ -2297,7 +2302,17 @@ impl Document {
         if self.native_control_key(target, key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);
         }
-        if modifiers.contains(Modifiers::CTRL) || modifiers.contains(Modifiers::META) {
+        let (mut key_code, mut key, mut modifiers) = (key_code, key, modifiers);
+        let mut in_text = true;
+        match self.mac_key(target, key_code, key, modifiers)? {
+            MacKey::Same => {}
+            MacKey::Like(code, name, held) => (key_code, key, modifiers) = (code, name, held),
+            MacKey::DeleteLine(direction) => {
+                return self.delete_line(direction).map(|_| KeyDefault::Handled);
+            }
+            MacKey::Scroll => in_text = false,
+        }
+        if self.is_shortcut(modifiers) {
             let handled = |result: Result<(), Error>| result.map(|_| KeyDefault::Handled);
             match key.to_ascii_lowercase().as_str() {
                 "a" => return handled(self.select_all()),
@@ -2305,7 +2320,9 @@ impl Document {
                     return handled(self.edit_focused(EditCommand::Redo))
                 }
                 "z" => return handled(self.edit_focused(EditCommand::Undo)),
-                "y" => return handled(self.edit_focused(EditCommand::Redo)),
+                "y" if !self.inner.mac_keys.get() => {
+                    return handled(self.edit_focused(EditCommand::Redo))
+                }
                 "c" => return handled(self.copy_selection(false)),
                 "x" => return handled(self.copy_selection(true)),
                 "v" => return handled(self.paste_clipboard()),
@@ -2326,7 +2343,7 @@ impl Document {
         if modifiers == Modifiers::SHIFT && older(false) {
             return self.copy_selection(true).map(|_| KeyDefault::Handled);
         }
-        if self.editing_host_key(key_code, key, modifiers)? {
+        if in_text && self.editing_host_key(key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);
         }
         if self.date_field_key(target, key_code, key, modifiers)? {
@@ -2393,7 +2410,7 @@ impl Document {
             role,
             Some(FormControlRole::TextInput | FormControlRole::TextArea)
         );
-        if text_control && self.text_key(target, key_code, key, modifiers)? {
+        if text_control && in_text && self.text_key(target, key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);
         }
         if is_space {

@@ -160,6 +160,7 @@ objc2-foundation = { version = "=0.3.2", default-features = false, features = [
     "objc2-core-foundation",
     "NSArray",
     "NSDate",
+    "NSEnumerator",
     "NSGeometry",
     "NSNotification",
     "NSOperation",

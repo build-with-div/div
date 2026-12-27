@@ -1,7 +1,7 @@
 name: macOS
 
-# Builds the crates that open no window on an Apple silicon Mac and runs their
-# tests: docs/macos.md. Started by hand only. No check of it is a required one,
+# Builds the framework on an Apple silicon Mac and runs its tests; no step opens
+# a window: docs/macos.md. Started by hand only. No check of it is a required one,
 # it makes no release and uploads nothing but this run's own artifacts.
 
 on:

@@ -18,6 +18,12 @@
   `divui/desktop` includes it. `Modifiers::PRIMARY` is Command on macOS.
 - One new package in the lockfile, block2 0.6.2 (MIT), for macOS only.
 
+- Text has the keys of the Mac in a window on macOS (`divui/src/mac_keys.rs`),
+  and `InputType` has `deleteSoftLineBackward` and `deleteSoftLineForward`.
+- A left press with Control is one of the right button (`click.rs`).
+- Frames are paced to the display's rate, as with the software presenter on
+  Linux: showing a layer's contents does not wait for the display.
+
 Frames do not go through softbuffer because its images carry the display's own
 color space, not sRGB: a display with a wide gamut would show CSS colors too
 saturated. That follows from the color space it names, not from a measurement.

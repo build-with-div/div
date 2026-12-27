@@ -1,0 +1,203 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use super::*;
+use crate::{Element, KeyEventType};
+
+const NONE: Modifiers = Modifiers::NONE;
+const SHIFT: Modifiers = Modifiers::SHIFT;
+const CONTROL: Modifiers = Modifiers::CTRL;
+const OPTION: Modifiers = Modifiers::ALT;
+const COMMAND: Modifiers = Modifiers::META;
+
+fn press(document: &Document, code: i32, key: &str, modifiers: Modifiers) {
+    document
+        .dispatch_key_event(KeyEventType::Down, code, Some(key), modifiers)
+        .unwrap();
+}
+
+fn field(document: &Document, tag: &str, text: &str) -> Element {
+    let element = Element::create(document, tag).unwrap();
+    document.body().append_child(&element).unwrap();
+    element.set_control_value(text).unwrap();
+    element.focus().unwrap();
+    element
+}
+
+fn value(element: &Element) -> String {
+    element.control_value().unwrap().unwrap()
+}
+
+/// The `inputType` of every `input` event at `element`.
+fn inputs(element: &Element) -> Rc<RefCell<Vec<&'static str>>> {
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let into = heard.clone();
+    element
+        .on("input", move |event| {
+            into.borrow_mut()
+                .push(event.input_info().unwrap().input_type().as_str());
+        })
+        .unwrap();
+    heard
+}
+
+/// Apple's list from the caret in "one two three", and the selection after it,
+/// in order.
+#[test]
+fn a_field_has_the_keys_of_macos() {
+    let document = Document::new(400, 200).unwrap();
+    document.use_mac_keys();
+    let input = field(&document, "input", "one two three");
+    for (from, (code, key, modifiers), to) in [
+        (5, (37, "ArrowLeft", OPTION), (4, 4)),
+        (5, (39, "ArrowRight", OPTION), (7, 7)),
+        (5, (37, "ArrowLeft", COMMAND), (0, 0)),
+        (5, (39, "ArrowRight", COMMAND), (13, 13)),
+        (5, (38, "ArrowUp", COMMAND), (0, 0)),
+        (5, (40, "ArrowDown", COMMAND), (13, 13)),
+        (5, (37, "ArrowLeft", OPTION | SHIFT), (4, 5)),
+        (5, (39, "ArrowRight", COMMAND | SHIFT), (5, 13)),
+        (5, (38, "ArrowUp", COMMAND | SHIFT), (0, 5)),
+        (5, (65, "a", CONTROL), (0, 0)),
+        (5, (69, "e", CONTROL), (13, 13)),
+        (5, (70, "f", CONTROL), (6, 6)),
+        (5, (66, "b", CONTROL), (4, 4)),
+        (5, (65, "a", COMMAND), (0, 13)),
+        // The caret stays; the page scrolls.
+        (5, (36, "Home", NONE), (5, 5)),
+        (5, (35, "End", NONE), (5, 5)),
+        (5, (37, "ArrowLeft", NONE), (4, 4)),
+    ] {
+        input.set_selection(from, from).unwrap();
+        press(&document, code, key, modifiers);
+        assert_eq!(input.selection().unwrap(), Some(to), "{key} {modifiers:?}");
+    }
+}
+
+#[test]
+fn a_field_deletes_as_on_macos() {
+    let document = Document::new(400, 200).unwrap();
+    document.use_mac_keys();
+    let input = field(&document, "input", "");
+    let heard = inputs(&input);
+    for ((code, key, modifiers), left, input_type) in [
+        (
+            (8, "Backspace", OPTION),
+            "one o three",
+            "deleteWordBackward",
+        ),
+        ((46, "Delete", OPTION), "one tw three", "deleteWordForward"),
+        (
+            (8, "Backspace", COMMAND),
+            "o three",
+            "deleteSoftLineBackward",
+        ),
+        ((75, "k", CONTROL), "one tw", "deleteSoftLineForward"),
+        ((72, "h", CONTROL), "one to three", "deleteContentBackward"),
+        ((68, "d", CONTROL), "one tw three", "deleteContentForward"),
+    ] {
+        input.set_control_value("one two three").unwrap();
+        input.set_selection(6, 6).unwrap();
+        heard.borrow_mut().clear();
+        press(&document, code, key, modifiers);
+        assert_eq!(value(&input), left, "{key} {modifiers:?}");
+        assert_eq!(*heard.borrow(), [input_type], "{key} {modifiers:?}");
+        press(&document, 90, "z", COMMAND);
+        assert_eq!(value(&input), "one two three");
+        press(&document, 90, "z", COMMAND | SHIFT);
+        assert_eq!(value(&input), left);
+    }
+    // At the edge there is nothing to delete, and no `input`.
+    input.set_selection(0, 0).unwrap();
+    heard.borrow_mut().clear();
+    press(&document, 8, "Backspace", COMMAND);
+    assert!(heard.borrow().is_empty());
+}
+
+#[test]
+fn control_with_a_letter_is_no_shortcut_on_macos() {
+    let document = Document::new(400, 200).unwrap();
+    document.use_mac_keys();
+    let input = field(&document, "input", "one");
+    document.set_clipboard_text("before").unwrap();
+    input.set_selection(0, 3).unwrap();
+    for (code, key) in [(67, "c"), (88, "x"), (86, "v"), (90, "z"), (89, "y")] {
+        press(&document, code, key, CONTROL);
+    }
+    assert_eq!(document.clipboard_text().unwrap(), "before");
+    assert_eq!(value(&input), "one");
+    press(&document, 67, "c", COMMAND);
+    assert_eq!(document.clipboard_text().unwrap(), "one");
+    press(&document, 86, "v", COMMAND);
+    press(&document, 86, "v", COMMAND);
+    assert_eq!(value(&input), "oneone");
+}
+
+/// Command with Delete takes the line that the reader sees, not the
+/// paragraph.
+#[test]
+fn a_wrapped_line_is_deleted_alone() {
+    let document = Document::new(400, 300).unwrap();
+    document.use_mac_keys();
+    let text = "one two three four five six seven eight nine ten";
+    let area = field(&document, "textarea", text);
+    area.set_attribute("style", "width: 90px; height: 200px")
+        .unwrap();
+    area.set_selection(text.len(), text.len()).unwrap();
+    press(&document, 37, "ArrowLeft", COMMAND);
+    let (start, _) = area.selection().unwrap().unwrap();
+    assert!(start > 0 && start < text.len(), "the text wraps: {start}");
+    area.set_selection(text.len(), text.len()).unwrap();
+    press(&document, 8, "Backspace", COMMAND);
+    assert_eq!(value(&area), &text[..start]);
+}
+
+#[test]
+fn an_editing_host_has_the_keys_of_macos() {
+    let document = Document::new(400, 200).unwrap();
+    document.use_mac_keys();
+    let host = Element::create(&document, "div").unwrap();
+    host.set_attribute("contenteditable", "").unwrap();
+    host.append_text_node("one two three").unwrap();
+    document.body().append_child(&host).unwrap();
+    host.focus().unwrap();
+    let heard = inputs(&host);
+    press(&document, 40, "ArrowDown", COMMAND);
+    press(&document, 8, "Backspace", OPTION);
+    assert_eq!(host.text_content().unwrap().trim_end(), "one two");
+    press(&document, 38, "ArrowUp", COMMAND);
+    press(&document, 39, "ArrowRight", OPTION);
+    press(&document, 75, "k", CONTROL);
+    assert_eq!(host.text_content().unwrap(), "one");
+    press(&document, 90, "z", COMMAND);
+    assert_eq!(host.text_content().unwrap().trim_end(), "one two");
+    assert_eq!(
+        *heard.borrow(),
+        ["deleteWordBackward", "deleteSoftLineForward", "historyUndo"]
+    );
+    press(&document, 39, "ArrowRight", COMMAND);
+    press(&document, 8, "Backspace", COMMAND);
+    assert_eq!(host.text_content().unwrap().trim(), "");
+}
+
+#[test]
+fn left_is_the_end_of_a_line_that_runs_to_the_left() {
+    let press = |code, key, modifiers| meaning(code, key, modifiers, true);
+    assert_eq!(
+        press(37, "ArrowLeft", COMMAND | SHIFT),
+        MacKey::Like(35, "End", SHIFT)
+    );
+    assert_eq!(press(70, "f", CONTROL), MacKey::Like(37, "ArrowLeft", NONE));
+}
+
+/// Without a window on macOS, nothing changes.
+#[test]
+fn other_documents_keep_their_keys() {
+    let document = Document::new(400, 200).unwrap();
+    let input = field(&document, "input", "one two three");
+    input.set_selection(5, 5).unwrap();
+    press(&document, 36, "Home", NONE);
+    assert_eq!(input.selection().unwrap(), Some((0, 0)));
+    press(&document, 65, "a", CONTROL);
+    assert_eq!(input.selection().unwrap(), Some((0, 13)));
+}

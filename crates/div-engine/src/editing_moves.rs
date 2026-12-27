@@ -533,6 +533,26 @@ impl Engine {
         }))
     }
 
+    /// Delete the selection, or from the host's caret to the edge of its
+    /// visual line.
+    pub fn delete_line_in_editing_host(
+        &mut self,
+        host: NodeHandle,
+        direction: TextDirection,
+    ) -> Result<bool, EngineError> {
+        let caret = self
+            .page_selection()
+            .is_none_or(|selection| selection.is_collapsed());
+        if caret {
+            let forward = direction == TextDirection::Forward;
+            match self.plan_host_move(host, HostMove::LineEdge, forward, true)? {
+                Some(plan) if !plan.selection.is_collapsed() => self.commit_host_move(&plan)?,
+                _ => return Ok(false),
+            }
+        }
+        self.delete_in_editing_host(host, direction, TextUnit::Grapheme)
+    }
+
     /// Do what [`Self::plan_host_move`] or [`Self::plan_select_host`] found.
     pub fn commit_host_move(&mut self, plan: &HostMovePlan) -> Result<(), EngineError> {
         self.page_selection.origin = None;

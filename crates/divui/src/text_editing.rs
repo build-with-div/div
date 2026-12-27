@@ -35,7 +35,7 @@ impl Document {
         })
     }
 
-    fn edit_host(
+    pub(crate) fn edit_host(
         &self,
         host: NodeHandle,
         input_type: InputType,
@@ -866,6 +866,14 @@ impl Document {
                 direction: TextDirection::Forward,
                 unit: TextUnit::Word,
             } => Some(InputType::DeleteWordForward),
+            EditCommand::Delete {
+                direction: TextDirection::Backward,
+                unit: TextUnit::Line,
+            } => Some(InputType::DeleteSoftLineBackward),
+            EditCommand::Delete {
+                direction: TextDirection::Forward,
+                unit: TextUnit::Line,
+            } => Some(InputType::DeleteSoftLineForward),
             EditCommand::Delete {
                 direction: TextDirection::Backward,
                 ..

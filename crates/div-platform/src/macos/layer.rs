@@ -9,7 +9,7 @@ use objc2::rc::Retained;
 use objc2_core_foundation::{CFRetained, CGPoint, CGRect, CGSize};
 use objc2_core_graphics::{
     kCGColorSpaceSRGB, CGBitmapInfo, CGColorRenderingIntent, CGColorSpace, CGDataProvider, CGImage,
-    CGImageAlphaInfo,
+    CGImageAlphaInfo, CGImageByteOrderInfo,
 };
 use objc2_quartz_core::{CALayer, CATransaction};
 use std::ffi::c_void;
@@ -111,7 +111,7 @@ fn image_of(frame: SoftwareFrame, colors: &CGColorSpace) -> Option<CFRetained<CG
     // released them.
     let provider = unsafe { CGDataProvider::with_data(owner, data, length, Some(free_pixels)) }?;
     // Bytes in the order red, green, blue and one that is skipped.
-    let layout = CGBitmapInfo(CGImageAlphaInfo::NoneSkipLast.0 | CGBitmapInfo::ByteOrder32Big.0);
+    let layout = CGBitmapInfo(CGImageAlphaInfo::NoneSkipLast.0 | CGImageByteOrderInfo::Order32Big.0);
     // SAFETY: a null `decode` array leaves the components as they are.
     unsafe {
         CGImage::new(
