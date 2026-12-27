@@ -26,7 +26,8 @@ use crate::rule_cascade::RestyleScope;
 use crate::{DirtyGenerations, Engine, EngineError};
 
 /// Anchors can hang on boxes that hang on anchors, and each box can go
-/// through its fallbacks; nothing bounds that by itself.
+/// through its fallbacks; nothing bounds that by itself. An arrangement that
+/// comes back ends the search before this does.
 const MAX_PASSES: usize = 64;
 
 /// Left, top, right and bottom, in CSS pixels.
@@ -87,7 +88,8 @@ enum Trial {
     Unasked,
     /// The option in use fits.
     Fits,
-    /// None fits, with these facts.
+    /// None fits, with these facts. They are not known until the option that
+    /// the box returned to is laid out: a rule can name another anchor.
     Exhausted(Option<Facts>),
 }
 
@@ -115,6 +117,11 @@ struct Anchor {
 
 /// A node's box and the fragments it is in, from the outermost.
 type Paths<'a> = HashMap<NodeId, Vec<Vec<&'a Fragment>>>;
+
+/// The elements with a name for anchors: by the name, and by the element whose
+/// `anchor-scope` keeps it to its subtree (`NONE` when none does), with their
+/// places in tree order.
+type NamedAnchors = HashMap<String, HashMap<NodeId, Vec<(usize, NodeId)>>>;
 
 const INSETS: [StyleProperty; 4] = [
     StyleProperty::Left,
@@ -579,6 +586,7 @@ impl Engine {
         }
         let mut any = false;
         let mut at_rest = false;
+        let mut seen = Vec::new();
         for _ in 0..MAX_PASSES {
             let boxes = self.boxes_with_anchors();
             self.anchors.boxes.retain(|node, _| boxes.contains(node));
@@ -598,6 +606,10 @@ impl Engine {
             any = true;
             self.restyle_scoped(changed)?;
             self.sync_generated_boxes()?;
+            if seen.contains(&self.anchors.boxes) {
+                break;
+            }
+            seen.push(self.anchors.boxes.clone());
         }
         self.anchors.settled = Some((self.dirty_generations, self.scroll_motion.moved));
         Ok(any && at_rest)
@@ -627,10 +639,11 @@ impl Engine {
         boxes: &[NodeId],
         root: &Fragment,
     ) -> Result<Vec<(NodeId, RestyleScope)>, EngineError> {
-        let anchors = self.anchors_in_tree_order();
+        let anchors = self.named_anchors();
+        let named = anchors.values().flat_map(HashMap::values).flatten();
         let mut paths: Paths = boxes
             .iter()
-            .chain(anchors.iter().map(|(node, _)| node))
+            .chain(named.map(|(_, node)| node))
             .map(|node| (*node, Vec::new()))
             .collect();
         let containers: Vec<_> = boxes.iter().map(|node| self.container_of(*node)).collect();
@@ -641,10 +654,21 @@ impl Engine {
 
         let mut changed = Vec::new();
         for (&node, &container) in boxes.iter().zip(&containers) {
-            let facts = self.facts(node, container, &anchors, &paths, root);
+            let mut new = if paths[&node].is_empty() {
+                // Without a box, as with `display: none`, there is nothing to
+                // place. The next box starts anew (sections 3.4.1 and 5.4).
+                Placement::default()
+            } else {
+                let facts = self.facts(node, container, &anchors, &paths, root);
+                let mut new = self.anchors.boxes.get(&node).cloned().unwrap_or_default();
+                new.facts = Some(facts);
+                new
+            };
+            if matches!(new.trial, Trial::New | Trial::Running(..)) {
+                // The option is still new, and its anchor is known only now.
+                new.remembered = new.scrolled();
+            }
             let old = self.anchors.boxes.entry(node).or_default();
-            let mut new = old.clone();
-            new.facts = Some(facts);
             if *old != new {
                 *old = new;
                 changed.push((node, RestyleScope::Element));
@@ -654,6 +678,9 @@ impl Engine {
             return Ok(changed);
         }
         for (&node, &container) in boxes.iter().zip(&containers) {
+            if paths[&node].is_empty() {
+                continue;
+            }
             let (fits, in_place) = self.fits(node, container, &paths)?;
             let old = self.anchors.boxes[&node].clone();
             let mut new = old.clone();
@@ -736,6 +763,10 @@ impl Engine {
                 return Ok(());
             }
             Trial::Fits if fits => return Ok(()),
+            Trial::Exhausted(None) => {
+                placement.trial = Trial::Exhausted(placement.facts.clone());
+                return Ok(());
+            }
             Trial::Exhausted(facts) if fits || *facts == placement.facts => return Ok(()),
             _ => {
                 let options = self.options_in_order(node, placement)?;
@@ -743,9 +774,10 @@ impl Engine {
             }
         };
         if left.is_empty() {
+            let stayed = placement.option == start;
+            placement.trial = Trial::Exhausted(placement.facts.clone().filter(|_| stayed));
             placement.option = start;
             placement.remembered = placement.scrolled();
-            placement.trial = Trial::Exhausted(placement.facts.clone());
         } else {
             placement.option = pick_option(style, left.remove(0));
             placement.remembered = placement.scrolled();
@@ -864,13 +896,22 @@ impl Engine {
         Ok((has_room, in_place))
     }
 
-    /// Every element with a name for anchors, in tree order.
-    fn anchors_in_tree_order(&self) -> Vec<(NodeId, String)> {
-        let mut found = Vec::new();
+    fn named_anchors(&self) -> NamedAnchors {
+        let mut found = NamedAnchors::new();
         let mut pending = vec![self.document.root()];
+        let mut place = 0;
         while let Some(node) = pending.pop() {
-            if let Some(names) = &self.document.node(node).computed_style().anchor_name {
-                found.push((node, names.clone()));
+            place += 1;
+            let names = self
+                .document
+                .node(node)
+                .computed_style()
+                .anchor_name
+                .as_deref();
+            for name in names.into_iter().flat_map(anchor_names) {
+                let scopes = found.entry(name.to_owned()).or_default();
+                let scope = self.scope_of(node, name);
+                scopes.entry(scope).or_default().push((place, node));
             }
             let children: Vec<_> = self.document.children(node).collect();
             pending.extend(children.into_iter().rev());
@@ -914,7 +955,7 @@ impl Engine {
         &self,
         node: NodeId,
         container: NodeId,
-        anchors: &[(NodeId, String)],
+        anchors: &NamedAnchors,
         paths: &Paths,
         root: &Fragment,
     ) -> Facts {
@@ -952,12 +993,24 @@ impl Engine {
         };
         let writer = self.document.node(writer).computed_style();
         let find = |name: &str| {
-            let (anchor, _) = anchors.iter().rev().find(|(anchor, names)| {
-                anchor_names(names).any(|one| one == name)
-                    && paths.get(anchor).is_some_and(|paths| !paths.is_empty())
-                    && self.in_scope(node, *anchor, name)
-                    && self.is_acceptable(node, container, *anchor)
-            })?;
+            // The last one in the tree of those whose scope the box is in.
+            let scopes = anchors.get(name)?;
+            let mut last: Option<(usize, NodeId)> = None;
+            let mut scope = node;
+            loop {
+                let found = scopes.get(&scope).into_iter().flatten().rev();
+                let found = found
+                    .take_while(|(place, _)| last.is_none_or(|(last, _)| *place > last))
+                    .find(|(_, anchor)| {
+                        !paths[anchor].is_empty() && self.is_acceptable(node, container, *anchor)
+                    });
+                last = found.copied().or(last);
+                if scope.is_none() {
+                    break;
+                }
+                scope = self.document.node(scope).parent;
+            }
+            let anchor = &last?.1;
             let mut all: Option<Edges> = None;
             let mut scrolled = (0.0, 0.0);
             let mut in_view = false;
@@ -1001,18 +1054,18 @@ impl Engine {
         }
     }
 
-    /// Whether no `anchor-scope` keeps `anchor`'s name from `node` (section
-    /// 2.3).
-    fn in_scope(&self, node: NodeId, anchor: NodeId, name: &str) -> bool {
+    /// The nearest element, from `anchor` up, whose `anchor-scope` keeps
+    /// `name` to its subtree (section 2.3); `NONE` without one.
+    fn scope_of(&self, anchor: NodeId, name: &str) -> NodeId {
         let mut current = anchor;
         while !current.is_none() {
             let data = self.document.node(current);
-            if data.computed_style().anchor_scope.holds(name) && !self.contains(current, node) {
-                return false;
+            if data.computed_style().anchor_scope.holds(name) {
+                break;
             }
             current = data.parent;
         }
-        true
+        current
     }
 
     /// Whether `node` is `ancestor` or in it.

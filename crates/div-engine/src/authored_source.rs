@@ -140,10 +140,18 @@ impl Engine {
                 );
                 let mut cascaded = self.cascaded_declarations(index)?;
                 if let Some(rule) = self.position_try_rule(node) {
-                    // A fallback's rule goes over the author's (CSS Anchor
-                    // Positioning 1, section 5.2).
+                    // A fallback's rule goes over the author's declarations
+                    // and under the important ones (CSS Anchor Positioning 1,
+                    // section 5.2).
+                    let important: Vec<_> = cascaded
+                        .declarations
+                        .contributions()
+                        .iter()
+                        .filter(|one| one.fields().intersects(cascaded.important))
+                        .cloned()
+                        .collect();
                     let declarations = cascaded.declarations.to_mut();
-                    for contribution in rule.contributions() {
+                    for contribution in rule.contributions().iter().chain(&important) {
                         declarations
                             .try_set_validated(
                                 contribution.property(),

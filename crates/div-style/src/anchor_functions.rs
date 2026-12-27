@@ -221,9 +221,11 @@ pub(crate) fn substitute(
                 match (find(name.as_deref(), asked), fallback) {
                     (Some(pixels), _) => out.push_str(&format!("{}px", pixels + 0.0)),
                     (None, Some(Some(fallback))) => {
-                        // A sum in the fallback stays one operand.
-                        let bare = component_values(&fallback).len() == 1;
-                        if bare {
+                        // One length, percentage or function: a sum would
+                        // be more than one operand, and a word is no length.
+                        let values = component_values(&fallback);
+                        if matches!(values.as_slice(), [one] if !matches!(one, ComponentValue::Token(Token::Ident(_))))
+                        {
                             out.push_str(&fallback);
                         } else {
                             return Err(Malformed);
@@ -260,48 +262,77 @@ pub fn names_in_functions(text: &str) -> Vec<String> {
 
 /// How the words in anchor functions change when a box changes sides
 /// (section 5.2): `reversed` when the property moves to the opposite side,
-/// `transposed` when it moves to the other axis.
+/// `transposed` when it moves to the other axis. A fallback stays, except for
+/// the anchor functions in it.
 #[doc(hidden)]
 pub fn flip_anchor_functions(text: &str, reversed: bool, transposed: bool) -> String {
+    /// What an open bracket belongs to.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Open {
+        /// The name and side of `anchor()`.
+        Side,
+        /// The name and dimension of `anchor-size()`.
+        Size,
+        /// A percentage of `anchor()` that is a sum or another function.
+        Percentage,
+        Other,
+    }
     let tokens = tokenize_spans(text);
     let mut out = String::with_capacity(text.len());
     let mut copied = 0;
-    let mut inside: Vec<Option<bool>> = Vec::new();
+    let mut open: Vec<Open> = Vec::new();
     for (token, span) in &tokens {
-        match token {
-            Token::Function(name) => inside.push(if is_anchor_function(name) {
-                Some(name.eq_ignore_ascii_case("anchor-size"))
-            } else {
-                inside.last().copied().flatten()
-            }),
-            Token::OpenParen => inside.push(inside.last().copied().flatten()),
+        let within = open.last().copied().unwrap_or(Open::Other);
+        let replacement = match token {
+            Token::Function(name) if name.eq_ignore_ascii_case("anchor") => {
+                open.push(Open::Side);
+                continue;
+            }
+            Token::Function(name) if is_anchor_function(name) => {
+                open.push(Open::Size);
+                continue;
+            }
+            Token::Function(_) if reversed && within == Open::Side => {
+                open.push(Open::Percentage);
+                format!("calc(100% - {}", &text[span.clone()])
+            }
+            Token::Function(_) | Token::OpenParen => {
+                open.push(Open::Other);
+                continue;
+            }
             Token::CloseParen => {
-                inside.pop();
-            }
-            Token::Percentage(value) if reversed && inside.last() == Some(&Some(false)) => {
-                out.push_str(&text[copied..span.start]);
-                out.push_str(&format!("{}%", 100.0 - value));
-                copied = span.end;
-            }
-            Token::Ident(word) => {
-                let Some(Some(size)) = inside.last() else {
+                if open.pop() != Some(Open::Percentage) {
                     continue;
-                };
+                }
+                "))".to_owned()
+            }
+            Token::Comma => {
+                if let (Open::Side | Open::Size, Some(last)) = (within, open.last_mut()) {
+                    *last = Open::Other;
+                }
+                continue;
+            }
+            Token::Percentage(value) if reversed && within == Open::Side => {
+                format!("{}%", 100.0 - value)
+            }
+            Token::Ident(word)
+                if matches!(within, Open::Side | Open::Size) && !word.starts_with("--") =>
+            {
+                let size = within == Open::Size;
                 let mut now = word.to_ascii_lowercase();
                 if transposed {
-                    now = transposed_word(&now, *size).to_owned();
+                    now = transposed_word(&now, size).to_owned();
                 }
                 if reversed && !size {
                     now = reversed_word(&now).to_owned();
                 }
-                if !word.starts_with("--") && now != *word {
-                    out.push_str(&text[copied..span.start]);
-                    out.push_str(&now);
-                    copied = span.end;
-                }
+                now
             }
-            _ => {}
-        }
+            _ => continue,
+        };
+        out.push_str(&text[copied..span.start]);
+        out.push_str(&replacement);
+        copied = span.end;
     }
     out.push_str(&text[copied..]);
     out
@@ -387,6 +418,7 @@ mod tests {
             "anchor(10px)",
             "anchor(--x)",
             "anchor(top top)",
+            "anchor(top, auto)",
             "anchor-size(top)",
         ] {
             assert_eq!(
@@ -414,6 +446,16 @@ mod tests {
         assert_eq!(
             flip_anchor_functions("anchor(bottom, 4px)", false, true),
             "anchor(right, 4px)"
+        );
+        // A percentage that is a sum counts from the other side as a whole,
+        // and one in a fallback is no side.
+        assert_eq!(
+            flip_anchor_functions("anchor(calc(20% + 5%))", true, false),
+            "anchor(calc(100% - calc(20% + 5%)))"
+        );
+        assert_eq!(
+            flip_anchor_functions("anchor(--x top, max(90%, anchor(10%, 20%)))", true, false),
+            "anchor(--x bottom, max(90%, anchor(90%, 20%)))"
         );
         assert_eq!(
             flip_anchor_functions("anchor-size(self-block)", false, true),

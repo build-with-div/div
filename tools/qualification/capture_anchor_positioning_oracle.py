@@ -36,6 +36,7 @@ SHEET = """
 @position-try --by-function { inset: auto; top: anchor(bottom); left: anchor(right); position-area: none; }
 @position-try --narrow { position-area: bottom; width: 30px; height: 15px; }
 @position-try --start { position-area: none; inset: 3px auto auto 4px; align-self: start; }
+@position-try --other-anchor { position-anchor: --b; inset: auto; bottom: anchor(top); left: anchor(right); position-area: none; }
 @position-try --below { position-area: bottom span-right; }
 """
 
@@ -237,6 +238,22 @@ for place in ["high", "low", "corner"]:
         ["width: 60px; height: 50px"], anchor=PLACES[place])
     add(f"try-percent-{place}", "position-area: top; height: 100%; width: 20px; position-try-fallbacks: flip-block", anchor=PLACES[place])
     add(f"try-static-{place}", "inset: auto; position-try-fallbacks: --start, --corner", ["width: 60px; height: 170px"], anchor=PLACES[place])
+
+# A percentage of `anchor()` that is a sum, and one that is a fallback.
+for number, inset in enumerate(["top: anchor(calc(20% + 5%))", "top: anchor(max(10%, 25%))", "top: anchor(--missing top, 90%)",
+                                "top: anchor(--missing top, calc(90% + 1px))", "top: anchor(--missing 10%, anchor(30%, 7%))"]):
+    for place in ["middle", "low"]:
+        add(f"try-sides-{place}-{number}", f"left: 0; {inset}; position-try-fallbacks: flip-block",
+            ["width: 10px; height: 80px"], anchor=PLACES[place])
+# A rule that names another anchor, also one that is scrolled.
+for height in [20, 80, 120, 190]:
+    for name, (block, scroll) in {"still": ("", None), "scrolled": ("overflow: hidden", {"2": [15, 25]})}.items():
+        case(f"try-other-anchor-{name}-{height}", [
+            BLOCK, ["anchor-name: --a; position: absolute; left: 100px; top: 150px; width: 40px; height: 30px"],
+            [f"position: absolute; left: 150px; top: 20px; width: 100px; height: 100px; {block}",
+             ["width: 200px; height: 300px; padding: 80px 0 0 30px; box-sizing: border-box", ["anchor-name: --b; width: 20px; height: 10px"]]],
+            [f"{BOX}; left: 0; top: anchor(bottom); position-try-fallbacks: --other-anchor", [f"width: 10px; height: {height}px"]],
+        ], scroll)
 
 # Which anchor.
 SMALL = "width: 20px; height: 10px"

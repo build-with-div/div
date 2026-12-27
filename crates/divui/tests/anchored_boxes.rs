@@ -200,8 +200,69 @@ fn a_place_that_undoes_itself_does_not_hold_up_the_app() {
     .unwrap();
     app.document().body().bounding_rect().unwrap();
     let (layouts, _) = app.document().update_counts().unwrap();
-    assert!((20..100).contains(&layouts), "{layouts} layouts");
+    assert!((3..10).contains(&layouts), "{layouts} layouts");
     // Nothing changed since, so nothing is laid out.
     app.document().body().bounding_rect().unwrap();
     assert_eq!(app.document().update_counts().unwrap().0, layouts);
+}
+
+fn menu_page(menu: &str) -> (HeadlessApp, impl Fn(&str) -> [f64; 4]) {
+    let metrics = ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap();
+    let mut app = HeadlessApp::new(metrics).unwrap();
+    let (sheet, report) = StyleSheet::from_css(
+        "@position-try --above { top: auto; bottom: anchor(top); margin: 0 0 4px }
+         #button { anchor-name: --button; position: absolute; left: 100px; top: 240px; width: 60px; height: 20px }
+         #menu { position: absolute; position-anchor: --button; left: 0; width: 10px; height: 80px }",
+    );
+    assert!(report.to_string().is_empty(), "{report}");
+    app.document().adopt_stylesheet(&sheet).unwrap();
+    let menu = menu.to_owned();
+    app.mount(move || {
+        view! {
+            <div id="block" style="position: absolute; inset: 0">
+                <div id="button"></div>
+                <div id="menu" style={menu.clone()}></div>
+            </div>
+        }
+    })
+    .unwrap();
+    let document = app.document().clone();
+    let rect = move |id: &str| {
+        let element = document.element_by_id(id).unwrap().unwrap();
+        element.bounding_rect().unwrap().map_or([0.0; 4], |rect| {
+            [rect.x, rect.y, rect.width, rect.height].map(f64::from)
+        })
+    };
+    (app, rect)
+}
+
+/// A menu that was above its button because there was no room below opens
+/// below it once there is: a box that comes back is placed anew (section 5.4).
+#[test]
+fn a_menu_that_opens_again_is_placed_anew() {
+    let (app, rect) = menu_page("top: anchor(bottom); position-try-fallbacks: --above");
+    let element = |id: &str| app.document().element_by_id(id).unwrap().unwrap();
+    assert_eq!(rect("menu"), [0.0, 156.0, 10.0, 80.0]);
+    // While it is open it stays above, where it still fits.
+    element("button").set_style("top", "140px").unwrap();
+    assert_eq!(rect("menu"), [0.0, 56.0, 10.0, 80.0]);
+    element("menu").set_style("display", "none").unwrap();
+    assert_eq!(rect("menu"), [0.0; 4]);
+    element("menu").set_style("display", "block").unwrap();
+    assert_eq!(rect("menu"), [0.0, 160.0, 10.0, 80.0]);
+}
+
+/// The declarations of a `@position-try` rule go over the author's, and under
+/// the important ones.
+#[test]
+fn an_important_declaration_beats_a_fallback() {
+    let (_app, rect) = menu_page(
+        "top: anchor(bottom) !important; margin-bottom: 9px !important; position-try-fallbacks: --above",
+    );
+    // `top` stays, and `bottom` comes from the rule, so nothing moves up.
+    assert_eq!(rect("menu"), [0.0, 260.0, 10.0, 80.0]);
+    let (_app, rect) = menu_page(
+        "top: anchor(bottom); margin-bottom: 9px !important; position-try-fallbacks: --above",
+    );
+    assert_eq!(rect("menu"), [0.0, 151.0, 10.0, 80.0]);
 }
