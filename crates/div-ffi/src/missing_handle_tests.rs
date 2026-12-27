@@ -10,6 +10,7 @@ const BUTTON: i32 = 24;
 const DOWN: u32 = 1;
 const UP: u32 = 2;
 const MOVE: u32 = 3;
+const CLICK: u32 = 4;
 const POINTER_ENTER: u32 = 14;
 const POINTER_LEAVE: u32 = 15;
 
@@ -89,6 +90,7 @@ type Seen = RefCell<Vec<(u32, usize)>>;
 unsafe extern "C" fn record(event: *mut DivUiEvent, data: *mut c_void) {
     // SAFETY: the event and the log outlive the synchronous dispatch.
     let (event, seen) = unsafe { (&*event, &*data.cast::<Seen>()) };
+    assert!(!event.current_target.is_null());
     seen.borrow_mut()
         .push((event.event_type, event.target as usize));
 }
@@ -148,11 +150,13 @@ fn a_press_on_a_child_without_a_handle_reaches_its_parent() {
     let label = add(document, button, DIV);
     let seen = Seen::default();
     listen(button, DOWN, record, &seen);
-    listen(button, 4, record, &seen);
+    listen(button, CLICK, record, &seen);
     assert_eq!(divui_element_destroy(label), DivUiStatus::Ok);
     assert_eq!(pointer(document, DOWN, 50.0, 20.0), OK_NULL);
     assert_eq!(pointer(document, UP, 50.0, 20.0), OK_NULL);
-    assert_eq!(seen.take(), [(DOWN, 0), (4, button as usize)]);
+    // Both events are the label's (UI Events, `click`: the topmost element
+    // under the pointer), which has no handle to name it with.
+    assert_eq!(seen.take(), [(DOWN, 0), (CLICK, 0)]);
     assert_eq!(
         hit(document, 50.0, 20.0),
         (DivUiStatus::Ok, button as usize)

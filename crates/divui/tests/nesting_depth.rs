@@ -18,6 +18,10 @@ const KINDS: &[(&str, &str, &str)] = &[
     ("columns", "div", "display: flex; flex-direction: column"),
     ("rows", "div", "display: flex"),
     ("grids", "div", "display: grid"),
+    ("inline blocks", "div", "display: inline-block"),
+    ("floats", "div", "float: left"),
+    ("positioned", "div", "position: absolute"),
+    ("scrollers", "div", "overflow: auto"),
     ("inlines", "span", "color: black"),
 ];
 
