@@ -110,6 +110,7 @@ impl Client {
             headers: Vec::new(),
             body: Ok(None),
             timeout: None,
+            silence: None,
         }
     }
 
@@ -237,6 +238,7 @@ pub struct Request {
     headers: Vec<(String, String)>,
     body: Result<Option<Vec<u8>>, Error>,
     timeout: Option<Duration>,
+    silence: Option<Duration>,
 }
 
 impl fmt::Debug for Request {
@@ -268,6 +270,13 @@ impl Request {
     /// The longest this request may take, replacing the client's timeout.
     pub fn timeout(mut self, timeout: Duration) -> Self {
         self.timeout = Some(timeout);
+        self
+    }
+
+    /// The longest the server may send nothing. Unlike [`Self::timeout`] it
+    /// does not end a slow answer that keeps coming.
+    pub(crate) fn longest_silence(mut self, silence: Duration) -> Self {
+        self.silence = Some(silence);
         self
     }
 
@@ -321,6 +330,7 @@ impl Request {
             headers,
             body,
             timeout,
+            silence,
         } = self;
         let body = body?;
         let url = with_query(&url, &query);
@@ -329,8 +339,8 @@ impl Request {
             builder = builder.header(name.as_str(), value.as_str());
         }
         let result = match body {
-            Some(body) => run(&client, builder.body(body), timeout),
-            None => run(&client, builder.body(()), timeout),
+            Some(body) => run(&client, builder.body(body), timeout, silence),
+            None => run(&client, builder.body(()), timeout, silence),
         };
         let mut response = result?;
         let status = response.status().as_u16();
@@ -344,12 +354,20 @@ impl Request {
                 )
             })
             .collect();
+        // The end of a body shows only when more is read, which fails at the
+        // limit of the reader. So that limit is one byte past the client's.
         let body = response
             .body_mut()
             .with_config()
-            .limit(client.max_body)
+            .limit(client.max_body.saturating_add(1))
             .read_to_vec()
-            .map_err(Error::from)?;
+            .map_err(|error| match Error::from(error) {
+                Error::BodyTooLarge(_) => Error::BodyTooLarge(client.max_body),
+                error => error,
+            })?;
+        if body.len() as u64 > client.max_body {
+            return Err(Error::BodyTooLarge(client.max_body));
+        }
         Ok(Response {
             status,
             url,
@@ -363,17 +381,20 @@ fn run<S: ureq::AsSendBody>(
     client: &Client,
     request: Result<h::Request<S>, h::Error>,
     timeout: Option<Duration>,
+    silence: Option<Duration>,
 ) -> Result<h::Response<ureq::Body>, Error> {
     let request = request.map_err(|error| Error::InvalidUrl(error.to_string()))?;
-    let request = match timeout {
-        Some(timeout) => client
-            .agent
-            .configure_request(request)
-            .timeout_global(Some(timeout))
-            .build(),
-        None => request,
-    };
-    client.agent.run(request).map_err(Error::from)
+    if timeout.is_none() && silence.is_none() {
+        return client.agent.run(request).map_err(Error::from);
+    }
+    let mut config = client.agent.configure_request(request);
+    if timeout.is_some() {
+        config = config.timeout_global(timeout);
+    }
+    if silence.is_some() {
+        config = config.timeout_per_read(silence);
+    }
+    client.agent.run(config.build()).map_err(Error::from)
 }
 
 /// Append `query` to `url`, percent-encoding each name and value.

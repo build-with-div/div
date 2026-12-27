@@ -182,6 +182,12 @@ fn read(name: &str, manifest: &str) -> (Value, cargo::App) {
     let path = folder.join("Cargo.toml");
     fs::write(&path, manifest).unwrap();
     fs::write(folder.join("src/main.rs"), "fn main() {}\n").unwrap();
+    // Cargo also reads the manifest of the framework, which the sample values
+    // put into the folder `x`.
+    fs::create_dir_all(folder.join("x/src")).unwrap();
+    let framework = "[package]\nname = \"divui\"\nversion = \"0.0.0\"\nedition = \"2021\"\n";
+    fs::write(folder.join("x/Cargo.toml"), framework).unwrap();
+    fs::write(folder.join("x/src/lib.rs"), "").unwrap();
     let output = cargo::command()
         .args(["metadata", "--no-deps", "--format-version", "1"])
         .arg("--manifest-path")
@@ -241,24 +247,62 @@ fn the_templates_block_is_a_valid_configuration_of_this_app() {
     assert_ne!(config["out-dir"], config["binaries-dir"]);
 }
 
-/// Every TOML example of the guide that configures the packager.
-#[test]
-fn the_guides_examples_are_valid_configuration() {
-    let mut checked = 0;
+/// The packager's configuration in every TOML example of the guide that has
+/// one, and the example.
+fn guide_examples(name: &str) -> Vec<(Value, &'static str)> {
+    let mut examples = Vec::new();
     for example in GUIDE.split("\n```toml").skip(1) {
         let (_, example) = example.split_once('\n').unwrap();
         let (example, _) = example.split_once("\n```").unwrap();
         if !example.contains("[package.metadata.packager") {
             continue;
         }
-        let manifest = format!("[package]\nname = \"notes\"\nversion = \"0.1.0\"\n\n{example}\n");
-        let (metadata, _) = read(&format!("guide-{checked}"), &manifest);
-        let config = &metadata["packager"];
-        assert!(config.is_object(), "{example}");
-        assert_eq!(problems(config), Vec::<String>::new(), "{example}");
-        checked += 1;
+        let manifest = format!(
+            "[package]\nname = \"notes\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n{example}\n"
+        );
+        let (metadata, _) = read(&format!("{name}-{}", examples.len()), &manifest);
+        examples.push((metadata["packager"].clone(), example));
     }
-    assert!(checked >= 5, "{checked} examples found");
+    assert!(examples.len() >= 5, "{} examples found", examples.len());
+    examples
+}
+
+#[test]
+fn the_guides_examples_are_valid_configuration() {
+    for (config, example) in guide_examples("guide") {
+        assert!(config.is_object(), "{example}");
+        assert_eq!(problems(&config), Vec::<String>::new(), "{example}");
+    }
+}
+
+/// The deb packages of the template and the guide ask for the packages that
+/// the release tool knows from the libraries in Div's own Linux programs.
+#[test]
+fn deb_packages_need_what_divs_own_programs_need() {
+    let tool = include_str!("../../../tools/release/package_demos.py");
+    let (_, table) = tool.split_once("\nLINUX_LIBRARIES = {\n").unwrap();
+    let (table, _) = table.split_once("\n}").unwrap();
+    let mut known: Vec<_> = table
+        .lines()
+        .map(|line| line.split('"').nth(3).unwrap())
+        .collect();
+    known.sort_unstable();
+    known.dedup();
+
+    let (template, _) = read("deb", &enabled(&rendered()));
+    let mut lists = vec![template["packager"]["deb"]["depends"].clone()];
+    lists.extend(
+        guide_examples("guide-deb")
+            .into_iter()
+            .map(|(config, _)| config["deb"]["depends"].clone())
+            .filter(Value::is_array),
+    );
+    assert_eq!(lists.len(), 2, "one list in the template and one in the guide");
+    for list in lists {
+        let mut packages: Vec<_> = list.as_array().unwrap().iter().collect();
+        packages.sort_unstable_by_key(|package| package.as_str());
+        assert_eq!(packages, known);
+    }
 }
 
 #[test]

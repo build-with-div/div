@@ -154,3 +154,36 @@ fn resources_follow_their_source_and_keep_only_the_latest_result() {
     assert_eq!(fetches.get(), 4);
     assert_eq!(resource.get(), Some(Ok(40)));
 }
+
+#[test]
+fn a_timeout_ends_the_wait_for_a_task_whose_scope_is_gone() {
+    use std::future::{pending, poll_fn, Future};
+    use std::pin::pin;
+    use std::task::Poll;
+
+    let mut app = app();
+    let job = Rc::new(std::cell::RefCell::new(None));
+    let handed_out = job.clone();
+    let scope = create_scope(move || {
+        *handed_out.borrow_mut() = Some(spawn_local(pending::<()>()));
+    });
+    let job = job.take().unwrap();
+    let outcome = Rc::new(Cell::new(""));
+    let result = outcome.clone();
+    // As a race of the task and a timer polls them: the task first, each time.
+    spawn_local(async move {
+        let mut job = pin!(job);
+        let mut timer = pin!(time::sleep(Duration::from_millis(20)));
+        let ended = poll_fn(|cx| {
+            if job.as_mut().poll(cx).is_ready() {
+                return Poll::Ready("finished");
+            }
+            timer.as_mut().poll(cx).map(|()| "timed out")
+        });
+        result.set(ended.await);
+    })
+    .detach();
+    dispose_scope(scope);
+    app.run_until_idle().unwrap();
+    assert_eq!(outcome.get(), "timed out");
+}

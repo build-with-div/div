@@ -1,8 +1,9 @@
 //! The icon of the app `div build` packages: `[package.metadata.div] icon`.
 //!
 //! On Windows it goes into the executable, where Explorer and the task bar
-//! find it, and into an `.ico` file for the app's installer. On Linux, where an executable has none, a `.desktop` file names
-//! it (freedesktop.org Desktop Entry Specification).
+//! find it, and into an `.ico` file for the app's installer. On Linux, where
+//! an executable has none, a `.desktop` file names it (freedesktop.org Desktop
+//! Entry Specification).
 
 use crate::cargo::App;
 use crate::Result;

@@ -3,6 +3,7 @@
 
 use std::ffi::OsStr;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use crate::args::BuildOptions;
@@ -46,10 +47,7 @@ pub fn run(options: &BuildOptions) -> Result<()> {
             folder.display()
         ));
     }
-    if folder.exists() {
-        fs::remove_dir_all(&folder)
-            .map_err(|error| format!("cannot replace {}: {error}", folder.display()))?;
-    }
+    remove_old(&folder, file_name)?;
     fs::create_dir_all(&folder)
         .map_err(|error| format!("cannot create {}: {error}", folder.display()))?;
     let packaged = folder.join(file_name);
@@ -85,6 +83,28 @@ pub fn run(options: &BuildOptions) -> Result<()> {
     }
     println!("{}", folder.display());
     Ok(())
+}
+
+/// Remove what an earlier build left. The program goes first: Windows does
+/// not delete the file of a running program, and then the files that program
+/// uses have to stay as well.
+fn remove_old(folder: &Path, program: &OsStr) -> Result<()> {
+    let program = folder.join(program);
+    match fs::remove_file(&program) {
+        Err(error) if error.kind() != ErrorKind::NotFound => {
+            return Err(format!(
+                "cannot replace {}: {error}; close the app if it is still running",
+                program.display()
+            ))
+        }
+        _ => {}
+    }
+    match fs::remove_dir_all(folder) {
+        Err(error) if error.kind() != ErrorKind::NotFound => {
+            Err(format!("cannot replace {}: {error}", folder.display()))
+        }
+        _ => Ok(()),
+    }
 }
 
 fn dist_name(name: &str, version: &str, os: &str, arch: &str) -> String {
@@ -157,6 +177,40 @@ mod tests {
             dist_name("notes", "0.1.0", "windows", "x86_64"),
             "notes-0.1.0-windows-x86_64"
         );
+    }
+
+    /// On Windows a running program refuses to go and its files stay; once it
+    /// has exited, the folder goes. Other systems have no such lock, so there
+    /// the test only checks that the folder goes. Starting a file this process
+    /// has just written can fail on Linux while another test starts a program.
+    #[test]
+    fn a_running_program_keeps_its_folder_whole() {
+        use std::process::{Command, Stdio};
+        let folder = std::env::temp_dir().join(format!("div-old-dist-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(folder.join("assets")).unwrap();
+        fs::write(folder.join("assets/logo.svg"), "<svg/>").unwrap();
+        let name = OsStr::new("notes.exe");
+        if cfg!(windows) {
+            // `sort` waits for its stdin to close.
+            fs::copy(r"C:\Windows\System32\sort.exe", folder.join(name)).unwrap();
+            let mut program = Command::new(folder.join(name))
+                .stdin(Stdio::piped())
+                .stdout(Stdio::null())
+                .spawn()
+                .unwrap();
+            let removed = remove_old(&folder, name);
+            let whole = folder.join("assets/logo.svg").exists() && folder.join(name).exists();
+            drop(program.stdin.take());
+            program.wait().unwrap();
+            assert!(removed.unwrap_err().contains("still running"));
+            assert!(whole);
+        } else {
+            fs::write(folder.join(name), "").unwrap();
+        }
+        remove_old(&folder, name).unwrap();
+        assert!(!folder.exists());
+        remove_old(&folder, name).unwrap();
     }
 
     #[test]

@@ -30,7 +30,7 @@ the first release and keep the id for good.
 | Id | `App::new("…")` and `id` in `[package.metadata.div]` | A name of your own, such as `dev.example.notes`. For installers use only letters, digits, `-` and `.`; an underscore is not allowed. |
 | Name | `.name("…")` and `name` in `[package.metadata.div]` | What people see. It is used in file names too, so leave out `/ \ : * ? " < > \|`. |
 | Version | `version` in `[package]` | Three numbers, `1.2.3`. Raise it for every release. |
-| Icon | `icon` in `[package.metadata.div]` | A square PNG, best 256 pixels or more. |
+| Icon | `icon` in `[package.metadata.div]` | A square PNG, best 256 pixels or more. This is the icon of the file; for the window, give the same picture to [`App::icon`](/docs/services/images/#icons). |
 
 ```toml
 [package.metadata.div]
@@ -102,8 +102,10 @@ cargo install cargo-packager --version 0.11.8 --locked
 cargo packager --release
 ```
 
-The results are in `dist/installers`. Do this on each system you ship for. The
-tool downloads files it needs, so be online the first time.
+The results are in `dist/installers`. Do this on each system you ship for, and
+be online the first time: the tool fetches what it needs to make a package. If
+`div build` reports a problem, such as a missing licence text, solve that first;
+`div build --locked --folder app` alone shows it.
 
 Without a `formats` setting you get a setup program on Windows, and a deb
 package, an AppImage and a Pacman package on Linux. To choose, list the
@@ -131,7 +133,7 @@ If you are not sure, take `nsis`. These are the settings that matter most:
 ```toml
 [package.metadata.packager.nsis]
 installer-icon = "dist/app/dev.example.notes.ico"
-install-mode = "currentUser"   # or "perMachine", or "both"
+install-mode = "currentUser"   # or "perMachine" or "both", which need an administrator
 appdata-paths = ["$APPDATA/$IDENTIFIER", "$LOCALAPPDATA/$IDENTIFIER"]
 ```
 
@@ -249,7 +251,8 @@ resources = [
 twice. If they are large, keep a second configuration for Linux and choose it
 with `--config`.
 
-This finds the folder in all of these places:
+The cookbook's [recipe](/docs/cookbook/#shipped-files) is enough while the files
+are beside the program. This one finds the folder in all of these places:
 
 <Guide name="ship_your_app" />
 

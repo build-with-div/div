@@ -72,6 +72,7 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, root: NodeId, space: &ConstraintS
         client_space.percentage_resolution_inline_size = inline_size;
         client_space.percentage_resolution_block_size = block_size;
         let mut fragment = block_layout_contents(doc, root, &client_space);
+        crate::opacity_groups::regroup(doc, &mut fragment);
         let layout_box_rect = fragment.border_box_rect();
         crate::scroll_area::populate(doc, &mut fragment);
         let raw_content = crate::scroll_area::viewport_content_rect(

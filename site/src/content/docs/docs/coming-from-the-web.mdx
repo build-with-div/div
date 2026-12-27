@@ -4,7 +4,8 @@ description: What the web platform's parts are called in Div, and which ones Div
 ---
 
 Div has HTML elements, CSS and DOM-style events, and your code is Rust. There
-is no JavaScript engine and no webview.
+is no JavaScript engine and no webview. For a page made with React, Tailwind
+and shadcn/ui, there is [a guide of its own](/docs/guides/shadcn/).
 
 ## The page and the DOM
 
@@ -61,8 +62,9 @@ is no JavaScript engine and no webview.
 
 Look for a Rust crate that solves the same problem; Div cannot run npm
 packages that require JavaScript. There is no bundler: `cargo` builds one program, and
-[`div build`](/docs/guides/packaging/) puts it in a folder. There is no code
-splitting or lazy loading of code.
+[`div build`](/docs/guides/packaging/) puts it in a folder, and
+[Ship your app](/docs/guides/ship-your-app/) makes an installer from that. There
+is no code splitting or lazy loading of code.
 
 ## Not in Div yet
 

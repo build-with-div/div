@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 
+# The app is a workspace of its own, also inside another Cargo project. Cargo
+# reads the profiles and patches below only in a workspace's root.
+[workspace]
+
 # Div's crates here and in `[patch.crates-io]` below have to come from the same
 # commit. To move to a newer Div, change all of them together.
 [dependencies]
@@ -22,11 +26,12 @@ watch = []
 id = "{{app_id}}"
 name = "{{name}}"
 
-# Installers: off until you remove the first `# ` of each line in the block
-# below. The guide "Ship your app" explains them. `cargo packager --release` then makes a setup
-# program on Windows, and a deb package, an AppImage and a Pacman package on
-# Linux. It is another project's tool, which you install yourself:
-# `cargo install cargo-packager --locked`. Set `icon` above first.
+# Installers, off by default. The guide "Ship your app" explains them. To turn
+# them on, set `icon` above and remove the first `# ` of each line in the block
+# below. `cargo packager --release` then makes a setup program on Windows, and
+# a deb package, an AppImage and a Pacman package on Linux. It is another
+# project's tool, which you install yourself:
+# `cargo install cargo-packager --version 0.11.8 --locked`.
 
 # [package.metadata.packager]
 # product-name = "{{name}}"

@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use div_dom::{ElementTag, NodeId, PseudoElementKind};
+use div_dom::{NodeId, PseudoElementKind};
 use div_geometry::LayoutUnit;
 use div_style::Display;
 
@@ -26,6 +26,8 @@ pub(super) struct AxisRange {
     pub(super) span: usize,
 }
 
+/// The boxes in a grid container, positioned ones included, and its text, in
+/// tree order.
 pub(super) fn collect_grid_children(
     doc: &dyn LayoutDocument,
     parent: NodeId,
@@ -57,14 +59,6 @@ pub(super) fn collect_grid_children(
         }
         if child.style.display == Display::Contents {
             collect_grid_children(doc, child_id, output);
-            continue;
-        }
-        if child.tag == ElementTag::Text
-            && child
-                .text
-                .as_deref()
-                .is_none_or(|text| text.chars().all(char::is_whitespace))
-        {
             continue;
         }
         output.push(child_id);

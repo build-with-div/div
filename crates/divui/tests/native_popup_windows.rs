@@ -2,7 +2,9 @@
 //! where it can place windows (Windows, X11): a select's list near the
 //! window's lower edge reaches past it, within the monitor's work area that
 //! the platform reports, takes the pointer there in the window's
-//! coordinates, and isn't drawn inside the window.
+//! coordinates, and isn't drawn inside the window. These tests ask the `App`
+//! itself; those in `src/app_spec.rs` ask the application that the window
+//! loop holds.
 
 #![cfg(any(
     all(feature = "windows", windows),
@@ -109,6 +111,42 @@ fn a_list_near_the_lower_edge_reaches_past_the_window_onto_the_screen() {
     );
     assert_eq!(*log.borrow(), ["input", "change"]);
     assert_eq!(frames(&mut app, 48.0).map(|frames| frames.len()), Some(0));
+}
+
+/// The open list is made again when its options change: as tall as they are
+/// now, and as wide as the longest.
+#[test]
+fn an_open_list_grows_and_shrinks_with_its_options() {
+    let (mut app, select, _) = app();
+    screen(&mut app, -100.0, -50.0, 1000.0, 600.0);
+    press(&mut app, 50.0, 180.0);
+    let size = |shown: &[PopupFrame]| {
+        let viewport = shown[0].frame.viewport;
+        (viewport.logical_width(), viewport.logical_height())
+    };
+    let shown = frames(&mut app, 16.0).unwrap();
+    let (id, (width, height)) = (shown[0].id, size(&shown));
+    // Six rows inside a border of one pixel.
+    let row = (height - 2.0) / OPTIONS as f64;
+
+    let document = app.document().clone();
+    let more = Element::create(&document, "option").unwrap();
+    more.set_text("An option with a much longer text than the others")
+        .unwrap();
+    select.append_child(&more).unwrap();
+    let shown = frames(&mut app, 32.0).expect("the list is drawn again");
+    assert_eq!(shown[0].id, id, "in the same window");
+    let (wide, tall) = size(&shown);
+    assert_eq!(tall, height + row);
+    assert!(wide > width, "{wide} is wider than {width}");
+
+    more.remove().unwrap();
+    let shown = frames(&mut app, 48.0).expect("the list is drawn again");
+    assert_eq!(size(&shown), (width, height));
+
+    // Nothing changed, so nothing is drawn again.
+    assert!(frames(&mut app, 64.0).is_none());
+    assert!(select.is_picker_open().unwrap());
 }
 
 #[test]

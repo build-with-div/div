@@ -182,8 +182,12 @@ impl Element {
     }
 
     /// Set a number, range, date or time input from a number, as the DOM's
-    /// `valueAsNumber` does. No event follows.
+    /// `valueAsNumber` does: NaN empties it, and an infinite number is
+    /// [`Error::InvalidArgument`]. No event follows.
     pub fn set_value_as_number(&self, value: f64) -> Result<(), Error> {
+        if value.is_infinite() {
+            return Err(Error::InvalidArgument("the number is infinite"));
+        }
         let number = Some(value).filter(|value| !value.is_nan());
         let set = self.document.with_engine_mut(|engine| {
             let kind = engine.input_kind(self.handle)?;
