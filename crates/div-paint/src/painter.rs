@@ -44,9 +44,9 @@ use skia_safe::image::RequiredProperties;
 use skia_safe::rrect::Corner as RRectCorner;
 use skia_safe::{
     color_filters, gradient_shader, image_filters, surfaces, AlphaType, BlendMode, ClipOp, Color4f,
-    ColorSpace, ColorType, Contains, FilterMode, IRect, ImageInfo, Matrix, Paint,
-    PaintStyle, PathBuilder, PathFillType, PathMeasure, PictureRecorder, Point, RRect, Rect,
-    RoundOut, SamplingOptions, Shader, TileMode,
+    ColorSpace, ColorType, Contains, FilterMode, IRect, ImageInfo, Matrix, Paint, PaintStyle,
+    PathBuilder, PathFillType, PathMeasure, PictureRecorder, Point, RRect, Rect, RoundOut,
+    SamplingOptions, Shader, TileMode,
 };
 
 use std::cell::RefCell;
@@ -941,8 +941,8 @@ fn subtree_ink(
         };
         for shadow in style.iter().flat_map(|style| &style.text_shadow) {
             // A glyph can leave its line box by part of the font size.
-            let reach = shadow_reach(shadow.blur_radius)
-                + style.map_or(0.0, |style| style.font_size);
+            let reach =
+                shadow_reach(shadow.blur_radius) + style.map_or(0.0, |style| style.font_size);
             let place = own.with_offset((shadow.offset_x, shadow.offset_y));
             add(&mut ink, place.with_outset((reach, reach)));
         }
@@ -7071,7 +7071,12 @@ fn paint_replaced_content(
     );
     let whole = IRect::from_size(size);
     // Only whole pixels can be cut out of the patch without moving the rest.
-    let device = IRect::from_xywh(destination.left as i32, destination.top as i32, size.0, size.1);
+    let device = IRect::from_xywh(
+        destination.left as i32,
+        destination.top as i32,
+        size.0,
+        size.1,
+    );
     let needed = if Rect::from(device) == destination {
         crate::visible_part::needed(canvas, device, 1.0)
     } else {
@@ -16715,7 +16720,7 @@ fn layer_image_size(doc: &Document, layer: &BackgroundLayer, area: Rect) -> (f32
 }
 
 /// The most steps of one tile that [`axis_tiles`] takes one after another.
-/// Blink's repeated tiles are placed the same way for any usual page.
+/// The tiles of any usual page are placed this way.
 const STEPPED_TILES: f64 = 65_536.0;
 
 /// The most tiles on one axis. The smallest tile is a layout unit, 1/64 px,
@@ -16778,7 +16783,10 @@ fn repeated_starts(
     (clip_start, clip_end): (f32, f32),
     shown: impl FnOnce() -> Option<(f32, f32)>,
 ) -> Vec<f32> {
-    if ![origin, period, clip_start, clip_end].iter().all(|v| v.is_finite()) {
+    if ![origin, period, clip_start, clip_end]
+        .iter()
+        .all(|v| v.is_finite())
+    {
         return Vec::new();
     }
     let farthest = origin.abs().max(clip_start.abs()).max(clip_end.abs());
@@ -17182,8 +17190,8 @@ fn raster_tile_rules(
     // precision for an ordinary repeating image shader.  Adjusted
     // `round` tiles and single-tile draws instead take the packed
     // image path, even when they use the same decoded resource.
-    let has_ordinary_repeat = (wrap_x && repeat.wrap_at_integral_scale_x)
-        || (wrap_y && repeat.wrap_at_integral_scale_y);
+    let has_ordinary_repeat =
+        (wrap_x && repeat.wrap_at_integral_scale_x) || (wrap_y && repeat.wrap_at_integral_scale_y);
     let has_only_ordinary_repeats = (!wrap_x || repeat.wrap_at_integral_scale_x)
         && (!wrap_y || repeat.wrap_at_integral_scale_y);
     // Blink's single-axis bitmap shader keeps its floating-point
@@ -17223,6 +17231,21 @@ fn raster_tile_rules(
 /// A raster background with more tiles than this is drawn as one picture.
 const MANY_TILES: usize = 256;
 
+/// The starts on one axis without a tile that only rounding put inside the
+/// clip. It would cover the partly covered pixel at the clip's edge a second
+/// time.
+fn without_slivers(starts: &[f32], size: f32, (clip_start, clip_end): (f32, f32)) -> &[f32] {
+    const EDGE: f32 = 1.0e-4;
+    let starts = match starts {
+        [first, rest @ ..] if !rest.is_empty() && (first + size - clip_start).abs() <= EDGE => rest,
+        _ => starts,
+    };
+    match starts {
+        [rest @ .., last] if !rest.is_empty() && (last - clip_end).abs() <= EDGE => rest,
+        _ => starts,
+    }
+}
+
 /// Draws all tiles of a raster background at once, with the pixels that
 /// [`paint_css_image_tile`] gives each of them. Returns whether it did: under
 /// a rotation the tiles have edges of their own.
@@ -17256,21 +17279,27 @@ fn paint_many_raster_tiles(
     let mut paint = Paint::default();
     paint.set_anti_alias(false);
     paint.set_alpha_f(opacity_multiplier);
-    if keeps_pixels(style) {
+    let is_whole = |value: f32| (value - value.round()).abs() <= 1.0e-4;
+    let texel = (scale.0 * device_scale, scale.1 * device_scale);
+    let pixelated = keeps_pixels(style);
+    if pixelated {
         // Texels of a whole number of device pixels each, on whole device
-        // pixels: a repeating shader picks the same ones.
-        let is_whole = |value: f32| (value - value.round()).abs() <= 1.0e-4;
-        let texel = (scale.0 * device_scale, scale.1 * device_scale);
+        // pixels, in a pattern that fills all of its clip.
         let ([left, _, ..], [top, _, ..]) = (grid.lefts, grid.tops) else {
             return false;
         };
-        let clipped = repeat.square_analytic_coverage
-            && (repeat.wrap_at_integral_scale_x || repeat.wrap_at_integral_scale_y);
-        if clipped
-            && [texel.0, texel.1].iter().all(|size| *size >= 0.5 && is_whole(*size))
-            && is_whole(left * device_scale)
-            && is_whole(top * device_scale)
+        let fills_clip = repeat.wrap_x && repeat.wrap_y && repeat.square_analytic_coverage;
+        if !fills_clip
+            || ![texel.0, texel.1, left * device_scale, top * device_scale]
+                .into_iter()
+                .all(is_whole)
+            || texel.0 < 0.5
+            || texel.1 < 0.5
         {
+            return false;
+        }
+        if texel.0 > 1.5 || texel.1 > 1.5 {
+            // A repeating shader picks the texels that each tile's draw does.
             paint.set_shader(image.to_shader(
                 (TileMode::Repeat, TileMode::Repeat),
                 SamplingOptions::from(FilterMode::Nearest),
@@ -17280,7 +17309,6 @@ fn paint_many_raster_tiles(
             canvas.draw_rect(clip.with_outset((1.0, 1.0)), &paint);
             return true;
         }
-        return false;
     }
     let whole = Rect::from_ltrb(
         clip.left * device_scale,
@@ -17292,8 +17320,20 @@ fn paint_many_raster_tiles(
     let Some(needed) = crate::visible_part::needed(canvas, whole, device_scale) else {
         return true;
     };
-    let rules = raster_tile_rules(doc, style, id, scale, repeat);
-    let Ok(patch) = crate::image_resource::tiled_patch(&image, grid, &rules, needed) else {
+    let patch = if pixelated {
+        // Skia copies texels of one pixel without a shader, which blends
+        // translucent ones by another rounding, so the pattern is copied too.
+        let first = |starts: &[f32]| (starts[0] * device_scale).round() as i32;
+        crate::image_resource::repeated_texels(
+            &image,
+            (first(grid.lefts), first(grid.tops)),
+            needed,
+        )
+    } else {
+        let rules = raster_tile_rules(doc, style, id, scale, repeat);
+        crate::image_resource::tiled_patch(&image, grid, &rules, needed)
+    };
+    let Ok(patch) = patch else {
         return false;
     };
     let patch_source = Rect::from_xywh(0.0, 0.0, patch.width() as f32, patch.height() as f32);
@@ -18884,7 +18924,14 @@ pub(crate) fn paint_background_layers(
         );
         let many_tiles =
             !repeated_generated_shader && xs.len().saturating_mul(ys.len()) > MANY_TILES;
+        let (mut lefts, mut tops) = (&xs[..], &ys[..]);
         if let CssImage::Raster(id) = layer.image {
+            if many_tiles {
+                lefts = without_slivers(&xs, tile_width, (clip.left, clip.right));
+                tops = without_slivers(&ys, tile_height, (clip.top, clip.bottom));
+            }
+            #[cfg(test)]
+            let many_tiles = many_tiles && !picture_tests::EACH_TILE.get();
             let repeats = |repeat, count: usize| {
                 matches!(repeat, BackgroundRepeat::Repeat | BackgroundRepeat::Round) && count > 1
             };
@@ -18895,8 +18942,8 @@ pub(crate) fn paint_background_layers(
                     style,
                     id,
                     &crate::image_resource::TileGrid {
-                        lefts: &xs,
-                        tops: &ys,
+                        lefts,
+                        tops,
                         tile: (tile_width, tile_height),
                     },
                     &RasterTileRepeat {
@@ -18920,11 +18967,11 @@ pub(crate) fn paint_background_layers(
         let shown = many_tiles
             .then(|| crate::visible_part::local_rect(canvas))
             .flatten();
-        for (y_index, top) in ys.iter().enumerate() {
+        for (y_index, top) in tops.iter().enumerate() {
             if shown.is_some_and(|at| *top >= at.bottom || *top + tile_height <= at.top) {
                 continue;
             }
-            for (x_index, left) in xs.iter().enumerate() {
+            for (x_index, left) in lefts.iter().enumerate() {
                 if repeated_generated_shader && (x_index > 0 || y_index > 0) {
                     continue;
                 }
@@ -29718,11 +29765,29 @@ mod tests {
             vec![10.0]
         );
         assert_eq!(
-            axis_tiles(BackgroundRepeat::Repeat, 0.0, 100.0, 0.0, 100.0, 10.0, 30.0, || None),
+            axis_tiles(
+                BackgroundRepeat::Repeat,
+                0.0,
+                100.0,
+                0.0,
+                100.0,
+                10.0,
+                30.0,
+                || None
+            ),
             vec![-20.0, 10.0, 40.0, 70.0]
         );
         assert_eq!(
-            axis_tiles(BackgroundRepeat::Space, 0.0, 100.0, 0.0, 100.0, 0.0, 30.0, || None),
+            axis_tiles(
+                BackgroundRepeat::Space,
+                0.0,
+                100.0,
+                0.0,
+                100.0,
+                0.0,
+                30.0,
+                || None
+            ),
             vec![0.0, 35.0, 70.0]
         );
         assert_eq!(

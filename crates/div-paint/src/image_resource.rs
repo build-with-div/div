@@ -8,21 +8,19 @@ use div_dom::{Document, EncodedImageResource};
 use div_style::{Color, ImageResourceId};
 use skia_safe::image::CachingHint;
 use skia_safe::{
-    surfaces, AlphaType, Canvas, ClipOp, ColorSpace, ColorType, Data, IRect, Image, ImageInfo,
-    Rect,
+    surfaces, AlphaType, Canvas, ClipOp, ColorSpace, ColorType, Data, IRect, Image, ImageInfo, Rect,
 };
 
 use crate::svg::SvgImage;
 
 mod patch;
-#[cfg(test)]
-mod old_patch_check;
 
-pub(crate) use patch::{
-    tiled_patch, visible_physical_patch, visible_replaced_patch, PatchRules, PlacedPatch, TileGrid,
-};
 #[cfg(test)]
 pub(crate) use patch::PATCH_PIXELS;
+pub(crate) use patch::{
+    repeated_texels, tiled_patch, visible_physical_patch, visible_replaced_patch, PatchRules,
+    PlacedPatch, TileGrid,
+};
 
 thread_local! {
     static IMAGE_CACHE: RefCell<ByteLru<DecodedImageKey, Image>> =

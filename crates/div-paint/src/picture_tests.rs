@@ -37,7 +37,11 @@ fn register_noise(
     for _ in 0..width * height {
         state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         let [red, green, blue, alpha] = state.rotate_left(13).to_le_bytes();
-        let alpha = if format == EncodedImageFormat::JPEG { 255 } else { alpha | 0x40 };
+        let alpha = if format == EncodedImageFormat::JPEG {
+            255
+        } else {
+            alpha | 0x40
+        };
         pixels.extend([red, green, blue, alpha]);
     }
     let info = ImageInfo::new(
@@ -50,7 +54,11 @@ fn register_noise(
         skia_safe::images::raster_from_data(&info, Data::new_copy(&pixels), width as usize * 4)
             .expect("image");
     let encoded = image.encode(None, format, Some(95)).expect("encoded image");
-    let kind = if format == EncodedImageFormat::JPEG { "jpeg" } else { "png" };
+    let kind = if format == EncodedImageFormat::JPEG {
+        "jpeg"
+    } else {
+        "png"
+    };
     let name = format!("noise-{width}x{height}.{kind}");
     doc.register_image_resource(
         &name,
@@ -113,7 +121,9 @@ fn a_huge_picture_in_a_small_view_has_the_pixels_of_the_whole_one() {
             view.canvas().translate((-window.left, -window.top));
             paint_picture(&mut view, &doc, &fragment, scale);
             let expected = pixels_in(&mut whole, window);
-            assert!(expected.chunks_exact(4).any(|pixel| pixel != &expected[..4]));
+            assert!(expected
+                .chunks_exact(4)
+                .any(|pixel| pixel != &expected[..4]));
             assert!(
                 all_pixels(&mut view) == expected,
                 "{format:?} at scale {scale}"
@@ -125,12 +135,7 @@ fn a_huge_picture_in_a_small_view_has_the_pixels_of_the_whole_one() {
 #[test]
 fn a_picture_of_hundreds_of_millions_of_pixels_paints_what_shows() {
     // 16,000 by 12,000 pixels, 768 MB of them, of which 512 by 512 are made.
-    let (doc, fragment) = picture_box(
-        (40, 30),
-        EncodedImageFormat::PNG,
-        (16_000, 12_000),
-        1.0,
-    );
+    let (doc, fragment) = picture_box((40, 30), EncodedImageFormat::PNG, (16_000, 12_000), 1.0);
     let mut view = surface(100, 100);
     view.canvas().translate((-600.0, -600.0));
     paint_picture(&mut view, &doc, &fragment, 1.0);
@@ -303,44 +308,143 @@ fn a_small_pattern_on_a_window_is_one_draw() {
     assert!(operations(&pixelated, 1_920.0) < 10);
 }
 
+thread_local! {
+    /// Draws every tile of a background on its own, however many there are.
+    pub(super) static EACH_TILE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether a background has the same pixels as with one draw for each tile.
+fn compare_with_each_tile(doc: &Document, style: &ComputedStyle, area: Rect) -> bool {
+    let device = style.device_scale_factor as f32;
+    let paint = |each: bool| {
+        EACH_TILE.set(each);
+        let mut view = surface(260, 260);
+        view.canvas().scale((device, device));
+        paint_tiles(view.canvas(), doc, style, area);
+        EACH_TILE.set(false);
+        all_pixels(&mut view)
+    };
+    let expected = paint(true);
+    assert!(expected.iter().any(|value| *value != 255));
+    paint(false) == expected
+}
+
 #[test]
 fn a_pixelated_pattern_has_the_same_pixels_as_its_tiles() {
     let mut doc = Document::new();
-    let id = register_noise(&mut doc, (3, 2), EncodedImageFormat::PNG);
-    for (scale, tile) in [(1.0, (3.0, 2.0)), (1.0, (6.0, 4.0)), (2.0, (3.0, 4.0))] {
-        let mut style = tiled_style(id, Some(tile), scale, |_| {});
-        style.update_derived(|style| {
-            style.image_rendering = div_style::ImageRendering::Pixelated;
-        });
-        let area = Rect::from_xywh(4.0, 7.0, 150.0, 141.0);
-        let device = scale as f32;
-        let mut at_once = surface(320, 320);
-        at_once.canvas().scale((device, device));
-        paint_tiles(at_once.canvas(), &doc, &style, area);
-        let mut each = surface(320, 320);
-        each.canvas().scale((device, device));
-        each.canvas().clip_rect(area, ClipOp::Intersect, false);
-        let image = crate::image_resource::decode_image_resource(&doc, id).expect("image");
-        let mut paint = Paint::default();
-        paint.set_alpha_f(0.75);
-        for row in 0..=(area.height() / tile.1) as i32 {
-            for column in 0..=(area.width() / tile.0) as i32 {
-                let place = Rect::from_xywh(
-                    area.left + column as f32 * tile.0,
-                    area.top + row as f32 * tile.1,
-                    tile.0,
-                    tile.1,
+    for (natural, format) in [
+        ((3, 2), EncodedImageFormat::PNG),
+        ((3, 2), EncodedImageFormat::JPEG),
+        ((5, 4), EncodedImageFormat::PNG),
+    ] {
+        let id = register_noise(&mut doc, natural, format);
+        // Device pixels for each texel.
+        for texel in [(1.0, 1.0), (2.0, 2.0), (1.0, 2.0), (3.0, 1.0), (1.5, 1.0)] {
+            for scale in [1.0, 1.25, 1.5, 2.0] {
+                let device = scale as f32;
+                let tile = (
+                    natural.0 as f32 * texel.0 / device,
+                    natural.1 as f32 * texel.1 / device,
                 );
-                each.canvas().draw_image_rect_with_sampling_options(
-                    &image,
-                    None,
-                    place,
-                    SamplingOptions::from(FilterMode::Nearest),
-                    &paint,
-                );
+                for area in [
+                    Rect::from_xywh(4.0, 8.0, 120.0, 100.0),
+                    Rect::from_xywh(4.4, 7.7, 119.3, 100.5),
+                ] {
+                    let mut style = tiled_style(id, Some(tile), scale, |_| {});
+                    style.update_derived(|style| {
+                        style.image_rendering = div_style::ImageRendering::Pixelated;
+                    });
+                    assert!(
+                        compare_with_each_tile(&doc, &style, area),
+                        "{natural:?} {format:?}, texels of {texel:?} at {scale}, {area:?}"
+                    );
+                }
             }
         }
-        assert!(all_pixels(&mut each) == all_pixels(&mut at_once), "{scale} {tile:?}");
+    }
+}
+
+#[test]
+fn a_background_of_many_tiles_has_the_pixels_of_each() {
+    let mut doc = Document::new();
+    for (natural, format) in [
+        ((3, 2), EncodedImageFormat::PNG),
+        ((8, 8), EncodedImageFormat::JPEG),
+    ] {
+        let id = register_noise(&mut doc, natural, format);
+        for size in [None, Some((2.6, 3.1)), Some((4.0, 4.0))] {
+            for scale in [1.0, 1.25, 1.5, 2.0] {
+                for repeat in [
+                    BackgroundRepeat::Repeat,
+                    BackgroundRepeat::Round,
+                    BackgroundRepeat::Space,
+                ] {
+                    for radius in [0.0, 9.0] {
+                        let mut style = tiled_style(id, size, scale, |layer| {
+                            layer.repeat_x = repeat;
+                            layer.repeat_y = repeat;
+                        });
+                        style.update_derived(|style| {
+                            style.border_top_left_radius = (radius, radius);
+                            style.border_bottom_right_radius = (radius, radius);
+                        });
+                        for area in [
+                            Rect::from_xywh(4.0, 8.0, 120.0, 100.0),
+                            Rect::from_xywh(4.4, 7.7, 119.3, 100.5),
+                        ] {
+                            assert!(
+                                compare_with_each_tile(&doc, &style, area),
+                                "{natural:?} {format:?} as {size:?} at {scale}, {repeat:?}, \
+                                 radius {radius}, {area:?}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_huge_background_in_a_small_view_has_the_pixels_of_the_whole_one() {
+    let mut doc = Document::new();
+    let window = IRect::from_xywh(1_417, 803, 200, 150);
+    let edge = IRect::from_xywh(2_850, 1_400, 150, 106);
+    for format in [EncodedImageFormat::PNG, EncodedImageFormat::JPEG] {
+        let id = register_noise(&mut doc, (90, 70), format);
+        for scale in [1.0, 1.25, 1.5, 2.0] {
+            let device = scale as f32;
+            for (left, top, repeat) in [
+                (0.0, 0.0, BackgroundRepeat::NoRepeat),
+                (0.3, 0.4, BackgroundRepeat::NoRepeat),
+                (0.3, 0.4, BackgroundRepeat::Repeat),
+            ] {
+                let area = Rect::from_xywh(left, top, 2_990.0 / device, 1_490.0 / device);
+                // Larger than the box, so the picture is cut on two sides.
+                let size = (area.width() + 7.3, area.height() + 5.9);
+                let style = tiled_style(id, Some(size), scale, |layer| {
+                    layer.repeat_x = repeat;
+                    layer.repeat_y = repeat;
+                });
+                let mut whole = surface(3_004, 1_506);
+                {
+                    // Inside a filter the visible part is not known.
+                    let _filter = crate::visible_part::FilterScope::new(true);
+                    whole.canvas().scale((device, device));
+                    paint_tiles(whole.canvas(), &doc, &style, area);
+                }
+                for part in [window, edge] {
+                    let mut view = surface(part.width(), part.height());
+                    view.canvas().translate((-part.left, -part.top));
+                    view.canvas().scale((device, device));
+                    paint_tiles(view.canvas(), &doc, &style, area);
+                    assert!(
+                        all_pixels(&mut view) == pixels_in(&mut whole, part),
+                        "{format:?} at {scale}, {repeat:?} from {left}, {part:?}"
+                    );
+                }
+            }
+        }
     }
 }
 
@@ -376,7 +480,14 @@ fn tiles_far_down_a_page_are_counted_not_stepped() {
     // No list is longer than the limit for one axis.
     let tiny = |count: usize| {
         let tile = 1.0 / 64.0;
-        starts(BackgroundRepeat::Repeat, 0.0, count as f32 * tile, tile, None).len()
+        starts(
+            BackgroundRepeat::Repeat,
+            0.0,
+            count as f32 * tile,
+            tile,
+            None,
+        )
+        .len()
     };
     assert_eq!(tiny(AXIS_TILES), AXIS_TILES);
     assert_eq!(tiny(AXIS_TILES + 64), AXIS_TILES);
@@ -582,7 +693,13 @@ fn a_promoted_box_without_effects_keeps_its_bitmap() {
     let size = PhysicalSize::new(LayoutUnit::from_i32(40), LayoutUnit::from_i32(30));
     let mut fragment = Fragment::new_box(card, size);
     fragment.offset = PhysicalOffset::new(LayoutUnit::from_i32(7), LayoutUnit::from_i32(9));
-    add_child(&mut doc, card, &mut fragment, (30, 5, 25, 10), Transform2D::IDENTITY);
+    add_child(
+        &mut doc,
+        card,
+        &mut fragment,
+        (30, 5, 25, 10),
+        Transform2D::IDENTITY,
+    );
     assert_eq!(
         promoted_ink_bounds(&doc, &fragment),
         Some(promoted_transform_backing_bounds(&fragment))

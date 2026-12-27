@@ -36,6 +36,7 @@ enum PatchKind {
     Physical,
     Replaced,
     Tiles,
+    Texels,
 }
 
 /// Tell the kept patches that this thread starts another paint.
@@ -308,8 +309,10 @@ fn make_tiled_patch(
             rows[(pixel - window.top) as usize] = Some(geometry.row(pixel - geometry.top));
         }
     }
-    let partial = [false, true]
-        .map(|partial| rows.iter().flatten().any(|row| row.partial_row == partial));
+    let partial_rows = rows.iter().flatten().any(|row| row.partial_row);
+    // Tiles too thin to show on any row leave the window transparent.
+    let whole_rows = !partial_rows || rows.iter().flatten().any(|row| !row.partial_row);
+    let partial = [whole_rows, partial_rows];
 
     let mut columns = [Vec::new(), Vec::new()];
     for (partial_row, columns) in [false, true].into_iter().zip(&mut columns) {
@@ -339,6 +342,57 @@ fn make_tiled_patch(
     }
     let geometry = PatchGeometry::new(image, source, tile_at(first_left, first_top), rules)?;
     geometry.fill(image, &rows, &columns)
+}
+
+/// The pixels in `window` of a picture repeated from `(left, top)` in both
+/// directions with one texel to each device pixel. They are copies of the
+/// picture's own texels in its own format, so that drawing them does the same
+/// as drawing each repeat of the picture.
+pub(crate) fn repeated_texels(
+    image: &Image,
+    (left, top): (i32, i32),
+    window: IRect,
+) -> Result<Image, String> {
+    check_size(window.width(), window.height())?;
+    let (width, height) = (image.width(), image.height());
+    let first_x = (window.left - left).rem_euclid(width);
+    let first_y = (window.top - top).rem_euclid(height);
+    let mut words = vec![first_x as u32, first_y as u32];
+    words.extend([window.width() as u32, window.height() as u32]);
+    let key = PatchKey {
+        kind: PatchKind::Texels,
+        image: image.unique_id(),
+        words,
+    };
+    kept_patch(key, || {
+        let info = image.image_info();
+        let texel_bytes = info.bytes_per_pixel();
+        let row_bytes = width as usize * texel_bytes;
+        let mut texels = zeroed(row_bytes * height as usize)?;
+        if !image.read_pixels(info, &mut texels, row_bytes, (0, 0), CachingHint::Allow) {
+            return Err("failed to read the pixels of a repeated image".to_string());
+        }
+        let target_row = window.width() as usize * texel_bytes;
+        let mut target = zeroed(target_row * window.height() as usize)?;
+        for (row, y) in target.chunks_exact_mut(target_row).zip(first_y as usize..) {
+            let start = y % height as usize * row_bytes;
+            let repeat = &texels[start..start + row_bytes];
+            let mut x = first_x as usize * texel_bytes;
+            let mut rest = row;
+            while !rest.is_empty() {
+                let count = rest.len().min(row_bytes - x);
+                let (run, after) = rest.split_at_mut(count);
+                run.copy_from_slice(&repeat[x..x + count]);
+                (rest, x) = (after, 0);
+            }
+        }
+        skia_safe::images::raster_from_data(
+            &info.with_dimensions((window.width(), window.height())),
+            Data::new_copy(&target),
+            target_row,
+        )
+        .ok_or_else(|| "failed to retain the pixels of a repeated image".to_string())
+    })
 }
 
 /// The device pixels, first and past the last, that show one tile of an axis.
@@ -512,29 +566,33 @@ impl<'a> PatchGeometry<'a> {
         // quadrant begins). Work in physical destination space so the source
         // domain and the packed coverage below consume the identical resolved
         // clip.
-        let strict_source_domain = physical_coverage_bounds
-            .filter(|_| rules.replaced)
-            .map(|bounds| {
-                let visible_left = bounds.left.max(physical_destination.left);
-                let visible_top = bounds.top.max(physical_destination.top);
-                let visible_right = bounds.right.min(physical_destination.right);
-                let visible_bottom = bounds.bottom.min(physical_destination.bottom);
-                Rect::from_ltrb(
-                    sampling_source.left
-                        + (visible_left - physical_destination.left) / physical_destination.width()
-                            * sampling_source.width(),
-                    sampling_source.top
-                        + (visible_top - physical_destination.top) / physical_destination.height()
-                            * sampling_source.height(),
-                    sampling_source.left
-                        + (visible_right - physical_destination.left) / physical_destination.width()
-                            * sampling_source.width(),
-                    sampling_source.top
-                        + (visible_bottom - physical_destination.top)
-                            / physical_destination.height()
-                            * sampling_source.height(),
-                )
-            });
+        let strict_source_domain =
+            physical_coverage_bounds
+                .filter(|_| rules.replaced)
+                .map(|bounds| {
+                    let visible_left = bounds.left.max(physical_destination.left);
+                    let visible_top = bounds.top.max(physical_destination.top);
+                    let visible_right = bounds.right.min(physical_destination.right);
+                    let visible_bottom = bounds.bottom.min(physical_destination.bottom);
+                    Rect::from_ltrb(
+                        sampling_source.left
+                            + (visible_left - physical_destination.left)
+                                / physical_destination.width()
+                                * sampling_source.width(),
+                        sampling_source.top
+                            + (visible_top - physical_destination.top)
+                                / physical_destination.height()
+                                * sampling_source.height(),
+                        sampling_source.left
+                            + (visible_right - physical_destination.left)
+                                / physical_destination.width()
+                                * sampling_source.width(),
+                        sampling_source.top
+                            + (visible_bottom - physical_destination.top)
+                                / physical_destination.height()
+                                * sampling_source.height(),
+                    )
+                });
         // Blink draws a single background tile with DrawImage and its default
         // kClampToSourceRect, so sampling stays inside the visible subset.
         let strict_source_domain =
@@ -882,7 +940,11 @@ impl<'a> PatchGeometry<'a> {
             .map(|pixel| Some(self.row(pixel - self.top)))
             .collect();
         let columns = [false, true].map(|partial_row| {
-            if rows.iter().flatten().any(|row| row.partial_row == partial_row) {
+            if rows
+                .iter()
+                .flatten()
+                .any(|row| row.partial_row == partial_row)
+            {
                 (window.left..window.right)
                     .map(|pixel| Some(self.column(pixel - self.left, partial_row)))
                     .collect()
@@ -1100,7 +1162,9 @@ impl Texels {
         let span = |samples: &mut dyn Iterator<Item = &'s Sample>| {
             samples.fold(None, |span: Option<(usize, usize)>, sample| {
                 let (low, high) = (sample.low.min(sample.high), sample.low.max(sample.high));
-                Some(span.map_or((low, high), |(first, last)| (first.min(low), last.max(high))))
+                Some(span.map_or((low, high), |(first, last)| {
+                    (first.min(low), last.max(high))
+                }))
             })
         };
         let columns = span(&mut { columns }).unwrap_or((0, 0));

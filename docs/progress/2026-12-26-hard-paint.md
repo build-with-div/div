@@ -15,15 +15,21 @@ Branch `fix/hard-paint`, on `next`. Subsystem: paint (`div-paint`).
   is not known: the whole picture is made, up to 128 megapixels, and past that Skia samples it.
 - **Patterns of very many tiles.** Above 256 tiles a raster background is one image of the visible part, whose pixels come from the
   same rules as each tile's own patch, instead of one patch and one draw per tile. A pattern with `image-rendering: pixelated` whose
-  texels are whole device pixels uses one repeating shader. Of other patterns with that many tiles only the visible tiles are drawn.
+  texels are whole device pixels uses one repeating shader, or a copy of the texels if each is one device pixel. Of other patterns
+  with that many tiles only the visible tiles are drawn. The pixels are those of one draw per tile, with one exception: where
+  rounding added a tile that starts at the very edge of the clip, that tile covered the partly covered pixel there a second time.
+  Above 256 tiles it is left out; smaller patterns still paint it.
 - **Small tiles very far down a page.** `axis_tiles` stepped in `f32`, which stands still when a tile is smaller than the distance
   between two numbers there. Past 65,536 steps, or where a step would be lost, the tiles are counted instead, and only those that
   show are listed.
 
-Tests: `picture_tests.rs`, `image_resource/patch.rs`, `visible_part.rs`, `byte_lru.rs`.
+Tests: `picture_tests.rs`, `image_resource/patch.rs`, `visible_part.rs`, `byte_lru.rs`. They compare a part with the whole picture
+and many tiles at once with one draw per tile, pixel by pixel, at scales 1, 1.25, 1.5 and 2. The new sampling code was also compared
+once with the code it replaces on 60,000 random pictures, places and rules: no pixel differed.
 
 ```
-cargo test -p div-paint
+cargo test -p div-paint --lib picture_tests
+cargo test -p div-paint --lib image_resource::patch
 ```
 
 Left:
@@ -32,4 +38,5 @@ Left:
   picks for a background, and how it samples from it, needs a capture that does not exist yet.
 - Pixelated patterns whose texels are not whole device pixels, patterns under a rotation, and tiled `repeating-radial-gradient`s
   still take one draw per visible tile.
+- Small patterns keep the doubled edge pixel described above.
 - Boxes inside a promoted box count their glyphs as inside their line boxes, so the overhang of a slanted letter can still be cut.
