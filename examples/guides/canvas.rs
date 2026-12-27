@@ -1,6 +1,7 @@
 //! Canvas: draw with the 2D context, and redraw when state changes.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 use div::{CanvasRenderingContext2dSettings, HtmlCanvasElement};
 
@@ -31,6 +32,7 @@ fn bar_chart() -> ViewNode {
 
 /// The colour at a CSS pixel, at scale 1; blue is `[_, 0x63, _]` in either
 /// channel order.
+#[cfg(test)]
 fn green_channel(app: &TestApp, x: usize, y: usize) -> u8 {
     let bitmap = app.document().render_to_bitmap().expect("a frame");
     bitmap.pixels()[y * bitmap.stride() + x * 4 + 1]

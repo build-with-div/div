@@ -3,6 +3,7 @@
 
 use div::prelude::*;
 use div::shell;
+#[cfg(test)]
 use div::testing::TestApp;
 
 fn footer() -> ViewNode {
@@ -22,9 +23,10 @@ fn footer() -> ViewNode {
 }
 
 #[test]
-fn the_link_keeps_its_address() {
-    // Not clicked here: a test must not start a browser.
-    let app = TestApp::new(LogicalSize::new(200.0, 100.0)).mount(footer);
-    let href = app.by_id("link").get_attribute("href").unwrap();
-    assert_eq!(href.as_deref(), Some("https://div.build"));
+fn a_click_hands_the_link_to_the_browser() {
+    // No browser starts in a test: the app keeps what it would have opened.
+    let mut app = TestApp::new(LogicalSize::new(200.0, 100.0)).mount(footer);
+    app.click(&app.by_id("link"));
+    let opened = app.headless().take_opened();
+    assert_eq!(opened, [shell::Opened::Url("https://div.build".to_owned())]);
 }

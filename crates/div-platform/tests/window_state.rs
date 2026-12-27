@@ -1,6 +1,7 @@
-//! One real window whose size and state the application changes, and keys as
-//! Windows sends them, compared with what pinned Chromium 147 calls the same
-//! keys (`tests/fidelity/fixtures/native-keys-v1`).
+//! One real window whose size and state the application changes, whether
+//! windows leave the screen with the event loop, and keys as Windows sends
+//! them, compared with what pinned Chromium 147 calls the same keys
+//! (`tests/fidelity/fixtures/native-keys-v1`).
 //!
 //! The test runs on a desktop object of its own, so nothing appears on the
 //! screen, no other window loses the focus, and the keys reach only this
@@ -22,10 +23,12 @@ mod windows {
     use windows_sys::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::SetKeyboardState;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        PostMessageW, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
+        IsWindowVisible, PostMessageW, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
     };
 
     const WINDOW: WindowId = WindowId(1);
+    /// Opened for the end of the loop, which it outlasts.
+    const LEFT_OPEN: WindowId = WindowId(2);
 
     /// What the window's application was told.
     #[derive(Default)]
@@ -114,6 +117,8 @@ mod windows {
         steps: VecDeque<Step>,
         told: Rc<RefCell<Told>>,
         window: isize,
+        /// The handle of every window that opened.
+        handles: Rc<RefCell<Vec<isize>>>,
         opened: bool,
         closing: bool,
         /// The keyup the script waits for, with its row.
@@ -192,27 +197,20 @@ mod windows {
             });
         }
 
-        fn window_opened(&mut self, _id: WindowId, native: NativeWindow) {
-            self.window = native.win32().expect("a Win32 window");
+        fn window_opened(&mut self, id: WindowId, native: NativeWindow) {
+            let handle = native.win32().expect("a Win32 window");
+            // SAFETY: only reads the state of a live window.
+            assert_ne!(unsafe { IsWindowVisible(handle as _) }, 0, "{id:?} shows");
+            self.handles.borrow_mut().push(handle);
+            if id == WINDOW {
+                self.window = handle;
+            }
         }
 
         fn take_commands(&mut self) -> Result<Vec<WindowCommand>, String> {
             if !self.opened {
                 self.opened = true;
-                return Ok(vec![WindowCommand::Open {
-                    id: WINDOW,
-                    options: WindowOptions {
-                        title: "div window_state test".into(),
-                        width: 400.0,
-                        height: 300.0,
-                        backend: BackendPreference::Software,
-                        ..WindowOptions::default()
-                    },
-                    application: Box::new(Painter {
-                        told: self.told.clone(),
-                        viewport: None,
-                    }),
-                }]);
+                return Ok(vec![open(WINDOW, self.told.clone())]);
             }
             if let Some((group, row)) = &self.pressed {
                 let mut told = self.told.borrow_mut();
@@ -228,7 +226,10 @@ mod windows {
                 if std::mem::replace(&mut self.closing, true) {
                     return Ok(Vec::new());
                 }
-                return Ok(vec![WindowCommand::Close(WINDOW)]);
+                return Ok(vec![
+                    open(LEFT_OPEN, Rc::default()),
+                    WindowCommand::Close(WINDOW),
+                ]);
             };
             Ok(match step {
                 Step::Change(change) => {
@@ -253,8 +254,26 @@ mod windows {
             })
         }
 
+        /// End the loop with one window just closed and one still open.
         fn exit_requested(&self, open_windows: usize) -> bool {
-            self.opened && self.steps.is_empty() && open_windows == 0
+            self.closing && open_windows == 1
+        }
+    }
+
+    fn open(id: WindowId, told: Rc<RefCell<Told>>) -> WindowCommand {
+        WindowCommand::Open {
+            id,
+            options: WindowOptions {
+                title: "div window_state test".into(),
+                width: 400.0,
+                height: 300.0,
+                backend: BackendPreference::Software,
+                ..WindowOptions::default()
+            },
+            application: Box::new(Painter {
+                told,
+                viewport: None,
+            }),
         }
     }
 
@@ -356,10 +375,12 @@ mod windows {
             .filter(|step| matches!(step, Step::Key(..)))
             .count();
         let keys = Rc::new(RefCell::new(0));
+        let handles = Rc::new(RefCell::new(Vec::new()));
         div_platform::run_windows(Script {
             steps,
             told: Rc::default(),
             window: 0,
+            handles: handles.clone(),
             opened: false,
             closing: false,
             pressed: None,
@@ -367,6 +388,16 @@ mod windows {
         })
         .expect("the event loop ran without error");
         assert_eq!(*keys.borrow(), wanted, "every key was compared");
+        // An app may work on after the loop. Neither the window that closed
+        // last nor one that was still open may stay on the screen until then.
+        let handles = handles.borrow();
+        assert_eq!(handles.len(), 2, "both windows opened");
+        for handle in handles.iter() {
+            // SAFETY: the call takes any value; a destroyed window is not
+            // visible.
+            let visible = unsafe { IsWindowVisible(*handle as _) };
+            assert_eq!(visible, 0, "a window outlived the loop on the screen");
+        }
         println!("window_state: ok, {wanted} keys");
     }
 }

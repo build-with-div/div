@@ -18,6 +18,7 @@ use crate::view::{
     custom_declaration_tokens, dynamic_type_tokens, parse_attr_value_expr, property_tokens,
     static_style, typed_value_tokens, unknown_property, Attr,
 };
+use crate::view_mistakes::no_equals;
 
 // ─── Parsing ────────────────────────────────────────────────────────
 
@@ -78,6 +79,9 @@ pub(crate) fn parse_event(input: ParseStream, span: Span) -> syn::Result<Attr> {
             ));
         }
     }
+    if !input.peek(Token![=]) {
+        return Err(no_equals(input, "on", &name));
+    }
     input.parse::<Token![=]>()?;
     Ok(Attr::Event {
         name,
@@ -95,9 +99,7 @@ pub(crate) fn parse_directive(
 ) -> syn::Result<Attr> {
     let name = parse_name(input)?;
     if !input.peek(Token![=]) {
-        return Err(input.error(format!(
-            "`{directive}:{name}` needs a value: `{directive}:{name}={{..}}`"
-        )));
+        return Err(no_equals(input, directive, &name));
     }
     input.parse::<Token![=]>()?;
     let value = parse_attr_value_expr(input)?;

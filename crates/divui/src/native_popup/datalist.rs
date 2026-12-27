@@ -259,7 +259,11 @@ impl Document {
             return Ok(());
         }
         let edit = self.mutate_control(field, false, |engine| {
-            let length = engine.control_value(field)?.unwrap_or_default().len();
+            // All of the text that shows: the value of an email field leaves
+            // the spaces around it out.
+            let length = engine
+                .control_state(field)?
+                .map_or(0, |state| state.value.len());
             engine.set_selection_range(field, 0, length, SelectionDirection::Forward)?;
             engine.enter_text(field, value, TextEntry::Typed)
         })?;

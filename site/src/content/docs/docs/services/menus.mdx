@@ -36,6 +36,9 @@ A `MenuItem::new(label)` takes:
 
 A closure such as `move || large.get()` is read reactively.
 
+`div::menu::Modifiers` is not the `Modifiers` of the prelude, which keyboard
+events use. In a file that needs both, write `menu::Modifiers::PRIMARY`.
+
 ## Roles
 
 `Role` items have the platform's label and shortcut and do the standard

@@ -11,7 +11,7 @@ use crate::page_text::PageText;
 use crate::{Engine, EngineError, NodeHandle};
 use div_compositor::SceneRect;
 use div_dom::{Document, ElementTag, NodeId};
-use div_layout::Fragment;
+use div_layout::{Fragment, FragmentKind};
 use div_style::{ComputedStyle, TabSize, WhiteSpace};
 use div_text::FontDescription;
 
@@ -59,7 +59,12 @@ fn collect<'a>(
     parent_left: f32,
     out: &mut Vec<TextRun<'a>>,
 ) {
-    if !fragment.node_id.is_none() && !path.contains(&fragment.node_id) {
+    let is_text =
+        !fragment.node_id.is_none() && document.node(fragment.node_id).tag == ElementTag::Text;
+    // The box around a run of text in a flex or grid container has the node of
+    // one text of the run, and can hold others.
+    let anonymous_item = is_text && fragment.kind != FragmentKind::Text;
+    if !fragment.node_id.is_none() && !anonymous_item && !path.contains(&fragment.node_id) {
         return;
     }
     let mut world = parent;
@@ -74,8 +79,6 @@ fn collect<'a>(
         fragment.offset.left.to_f64(),
         fragment.offset.top.to_f64(),
     ));
-    let is_text =
-        !fragment.node_id.is_none() && document.node(fragment.node_id).tag == ElementTag::Text;
     let left = parent_left + fragment.offset.left.to_f32();
     if is_text && fragment.shape_result.is_some() && fragment.text_content.is_some() {
         let (top, height) = text_box(document, fragment);
