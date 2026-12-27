@@ -2,9 +2,12 @@
 //! (WAI-ARIA 1.3, section 10.3).
 //!
 //! AccessKit has no notification of its own, but its adapters announce a live
-//! region when it appears. So each announcement is one, a child of the window,
-//! which stays until the next announcement replaces it. A new one always is a
-//! new node, so the same words twice are said twice.
+//! region when it appears. So what was said since a screen reader last looked is
+//! one, a child of the window, which stays until the next announcement replaces
+//! it. It always is a new node, so the same words twice are said twice.
+//!
+//! An adapter announces the new nodes of one update in no order. So there is
+//! one for each priority, with a line for each announcement.
 
 use crate::Engine;
 use accesskit::{Live, Node, NodeId, Role};
@@ -26,40 +29,57 @@ pub enum NotificationPriority {
 
 #[derive(Debug, Default)]
 pub(crate) struct Announcements {
-    waiting: Vec<(NodeId, Node)>,
-    /// How many of them a screen reader has been told.
-    told: usize,
+    waiting: Vec<(NotificationPriority, String)>,
+    /// Whether they are in the tree an adapter has.
+    told: bool,
     next: u64,
 }
 
 impl Announcements {
-    pub fn nodes(&self) -> &[(NodeId, Node)] {
-        &self.waiting
+    pub fn nodes(&self) -> Vec<(NodeId, Node)> {
+        [
+            (NotificationPriority::High, Live::Assertive),
+            (NotificationPriority::Normal, Live::Polite),
+        ]
+        .into_iter()
+        .enumerate()
+        .filter_map(|(index, (priority, live))| {
+            let lines: Vec<&str> = self
+                .waiting
+                .iter()
+                .filter(|(own, _)| *own == priority)
+                .map(|(_, text)| text.as_str())
+                .collect();
+            if lines.is_empty() {
+                return None;
+            }
+            let mut node = Node::new(Role::Label);
+            node.set_value(lines.join("\n"));
+            node.set_live(live);
+            node.set_live_atomic();
+            // Bits 61 to 63 tell an element, its text, its marker and a run
+            // apart; an announcement has the one that is left.
+            let id = 1 << 61 | (self.next * 2 + index as u64) & 0xffff_ffff;
+            Some((NodeId(id), node))
+        })
+        .collect()
     }
 
     /// Everything so far is in the tree an adapter has.
     pub fn mark_told(&mut self) {
-        self.told = self.waiting.len();
+        self.told = true;
     }
 
     fn add(&mut self, text: &str, priority: NotificationPriority) {
-        self.waiting.drain(..self.told);
-        self.told = 0;
+        if self.told {
+            self.waiting.clear();
+            self.told = false;
+            self.next += 1;
+        }
         if self.waiting.len() == WAITING {
             self.waiting.remove(0);
         }
-        let mut node = Node::new(Role::Label);
-        node.set_value(text);
-        node.set_live(match priority {
-            NotificationPriority::Normal => Live::Polite,
-            NotificationPriority::High => Live::Assertive,
-        });
-        node.set_live_atomic();
-        self.next += 1;
-        // Bits 61 to 63 tell an element, its text, its marker and a run
-        // apart; an announcement has the one that is left.
-        self.waiting
-            .push((NodeId(1 << 61 | self.next & 0xffff_ffff), node));
+        self.waiting.push((priority, text.to_owned()));
     }
 }
 

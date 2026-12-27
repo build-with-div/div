@@ -237,10 +237,10 @@ impl Engine {
         semantics.number_sets(&order, &shown, &mut nodes);
         let announcements = self.announcements.nodes();
         if let Some(window) = nodes.get_mut(&node_id(self.root())) {
-            for (id, _) in announcements {
+            for (id, _) in &announcements {
                 window.push_child(*id);
             }
-            nodes.extend(announcements.iter().cloned());
+            nodes.extend(announcements);
         }
         Ok(nodes)
     }

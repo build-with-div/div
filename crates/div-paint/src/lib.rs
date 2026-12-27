@@ -43,6 +43,7 @@ mod selection_painter;
 mod source_layer_program;
 mod surface_program;
 mod svg;
+mod text_backplate;
 pub mod text_painter;
 mod theme_zoom;
 mod top_layer;

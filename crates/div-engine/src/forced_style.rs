@@ -113,10 +113,10 @@ impl Engine {
         if data.namespace != Namespace::Svg {
             return None;
         }
+        let inside =
+            !data.parent.is_none() && self.document.node(data.parent).namespace == Namespace::Svg;
         match data.local_name() {
-            Some("svg") if self.document.node(data.parent).namespace != Namespace::Svg => {
-                Some(ForcedColorAdjust::PreserveParentColor)
-            }
+            Some("svg") if !inside => Some(ForcedColorAdjust::PreserveParentColor),
             Some("foreignObject") => Some(ForcedColorAdjust::Auto),
             _ => None,
         }

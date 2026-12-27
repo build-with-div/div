@@ -160,7 +160,9 @@ fn right_to_left_text_and_fields_have_places() {
     };
     let (first, second) = letters(Role::Label);
     assert!(first.width() > 0.0 && first.width() < second.width());
-    assert_eq!((first.x1, first.x0), (392.0, second.x1));
+    assert_eq!(first.x0, second.x1);
+    // Layout counts in 64ths of a pixel.
+    assert!((first.x1 - 392.0).abs() <= 1.0 / 64.0, "{first:?}");
     let (first, second) = letters(Role::TextInput);
     assert!(first.width() > 0.0);
     assert_eq!(first.x1, second.x0);
@@ -188,6 +190,7 @@ fn a_notification_is_said_each_time() {
     let mut follow = || {
         let mut said = Said::default();
         tree.update_and_process_changes(document.accessibility_update().unwrap(), &mut said);
+        said.0.sort_by_key(|(live, _)| *live == Live::Polite);
         said.0
     };
     document.aria_notify("Copied").unwrap();
@@ -195,6 +198,7 @@ fn a_notification_is_said_each_time() {
     assert_eq!(follow(), []);
     // The same words again are said again.
     document.aria_notify("Copied").unwrap();
+    document.aria_notify("Saved").unwrap();
     document
         .aria_notify_with("Connection lost", NotificationPriority::High)
         .unwrap();
@@ -202,8 +206,8 @@ fn a_notification_is_said_each_time() {
     assert_eq!(
         follow(),
         [
-            (Live::Polite, "Copied".to_owned()),
-            (Live::Assertive, "Connection lost".to_owned())
+            (Live::Assertive, "Connection lost".to_owned()),
+            (Live::Polite, "Copied\nSaved".to_owned())
         ]
     );
 }

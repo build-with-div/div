@@ -7917,6 +7917,10 @@ fn paint_children_with_stacking_order(
         return;
     }
 
+    if let Some(owner) = table_owner {
+        crate::text_backplate::paint(canvas, owner, doc, offset);
+    }
+
     // Classify children into buckets
     let mut negative_z: Vec<(i32, usize, StackingEntry)> = Vec::new(); // (z-index, doc_order, entry)
     let mut in_flow: Vec<usize> = Vec::new();
