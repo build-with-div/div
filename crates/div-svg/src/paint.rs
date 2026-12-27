@@ -19,11 +19,9 @@
 //!   `core/paint/svg_model_object_painter.cc`: viewport containers clip
 //!   when overflow is hidden, and an empty `viewBox` disables rendering.
 //!
-//! Blink's layout objects (`layout_svg_*`) and `svg_layout_support` are
-//! LGPL and are not used. What they compute is written here from SVG 2 and
-//! settled against Chromium's pixels (`tests/paint_corpus.rs`): which dash
-//! arrays draw, the `pathLength` scale ([`dash_scale_factor`]) and the
-//! non-scaling stroke's transform, which the caller supplies.
+//! Which dash arrays draw, the `pathLength` scale ([`dash_scale_factor`])
+//! and the non-scaling stroke's transform, which the caller supplies, follow
+//! SVG 2 and are checked against Chromium's pixels (`tests/paint_corpus.rs`).
 //!
 //! The canvas is whatever the caller records into, Div's display list or a
 //! raster surface; nothing here flushes, reads back or assumes it is the

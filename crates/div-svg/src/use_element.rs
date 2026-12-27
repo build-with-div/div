@@ -1,9 +1,8 @@
 //! `use` and `symbol` (RFC 0009 V3d, first part): where a `use` places its
 //! instance, and the viewport it gives a `symbol` or an `svg`.
 //!
-//! Blink's `use` element and its layout container are LGPL and are not
-//! read. This is written from SVG 2 (§5.6, §5.5) and black-box observation
-//! of Chromium 147, checked by `tests/paint_corpus.rs`
+//! This follows SVG 2 (§5.6, §5.5) and is checked against recordings of
+//! Chromium 147 by `tests/paint_corpus.rs`
 //! (`tests/fidelity/fixtures/svg-paint-v6`). Building the instance tree is
 //! the caller's (it is DOM work); the corpus pins down these rules for it:
 //!
