@@ -909,7 +909,7 @@ export const left = {
   name: 'Left to your app or to other tools',
   intro: 'Not counted above. Rust has crates and tools for these.',
   names: [
-    ['Installers', 'The guide “Ship your app” shows how, with cargo-packager', 'msi setup.exe deb rpm appimage flatpak packaging'],
+    ['Installers', 'The guide “Ship your app” shows how, with cargo-packager: setup.exe, msi, deb and AppImage', 'msi setup.exe deb rpm appimage flatpak packaging'],
     ['Code signing', 'With your own certificate; see the guide “Ship your app”'],
     ['Automatic updates', 'The guide “Ship your app” names the choices', 'auto-update updater'],
     ['Video player', 'Your app decodes the video; Div will take the frames', 'mp4 codec media'],
