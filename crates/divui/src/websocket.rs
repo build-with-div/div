@@ -33,7 +33,8 @@
 //! A socket made while a reactive scope is current, for example inside a
 //! component, belongs to that scope: when the component unmounts or its
 //! window closes, the connection is closed with the code 1001 ("going away")
-//! and no listener runs any more. Without a scope the socket stays open until
+//! and no listener runs any more. Messages already sent still go out, unless
+//! the server takes none of them for a minute. Without a scope the socket stays open until
 //! [`close`](WebSocket::close) or the server ends it. As on the web,
 //! dropping the last [`WebSocket`] does not close it.
 //!
@@ -42,7 +43,8 @@
 //! They work as in [`http`](crate::http): certificates are checked against
 //! the operating system's store, and the environment variables `ALL_PROXY`,
 //! `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` name a proxy, which is asked
-//! for a tunnel with `CONNECT` for both `ws:` and `wss:`.
+//! for a tunnel with `CONNECT` for both `ws:` and `wss:`. A SOCKS proxy is
+//! ignored: the connection is made without it.
 //!
 //! # Differences from the web
 //!
@@ -299,6 +301,16 @@ impl WebSocketBuilder {
             connect_timeout: self.connect_timeout,
             max_message: self.max_message,
         };
+        if crate::runtime::current_scope().is_some() {
+            // At once: a listener that disposes the scope is the last to run,
+            // though more events may wait.
+            let socket = Rc::downgrade(&inner);
+            crate::on_cleanup(move || {
+                if let Some(socket) = socket.upgrade() {
+                    socket.abandon();
+                }
+            });
+        }
         crate::task::spawn(connection::run(request, shared)).detach();
         crate::task::spawn_local_listener(deliver_events(EndsWithTask(inner.clone()))).detach();
         Ok(WebSocket { inner })
@@ -595,6 +607,27 @@ impl Inner {
         self.shared.end(ending);
     }
 
+    /// Nobody listens any more: the socket's scope was disposed, or its last
+    /// event was delivered.
+    fn abandon(&self) {
+        let ending = match self.ready_state.replace(ReadyState::Closed) {
+            ReadyState::Connecting => Some(Ending::Fail),
+            // The WebSockets Standard closes the sockets of a document that
+            // goes away with this code.
+            ReadyState::Open => Some(Ending::Handshake {
+                code: Some(1001),
+                reason: String::new(),
+            }),
+            ReadyState::Closing | ReadyState::Closed => None,
+        };
+        self.shared.abandon(ending);
+        self.live.replace(None);
+        // A listener often owns a clone of the socket. Dropping it here ends
+        // that cycle.
+        let listeners = std::mem::take(&mut *self.listeners.borrow_mut());
+        crate::runtime::drop_unowned(listeners);
+    }
+
     fn start_closing(&self) {
         self.ready_state.set(ReadyState::Closing);
         let live = Live::new(&crate::task::ui_queue());
@@ -681,30 +714,12 @@ impl Inner {
 }
 
 /// Ends the socket with the task that delivers its events: after the last
-/// event, or when the socket's scope is disposed.
+/// event, or when the task is dropped.
 struct EndsWithTask(Rc<Inner>);
 
 impl Drop for EndsWithTask {
     fn drop(&mut self) {
-        let inner = &self.0;
-        let ending = match inner.ready_state.replace(ReadyState::Closed) {
-            ReadyState::Connecting => Some(Ending::Fail),
-            // The WebSockets Standard closes the sockets of a document that
-            // goes away with this code.
-            ReadyState::Open => Some(Ending::Handshake {
-                code: Some(1001),
-                reason: String::new(),
-            }),
-            ReadyState::Closing | ReadyState::Closed => None,
-        };
-        if let Some(ending) = ending {
-            inner.shared.end(ending);
-        }
-        inner.live.replace(None);
-        // A listener often owns a clone of the socket. Dropping it here ends
-        // that cycle.
-        let listeners = std::mem::take(&mut *inner.listeners.borrow_mut());
-        crate::runtime::drop_unowned(listeners);
+        self.0.abandon();
     }
 }
 

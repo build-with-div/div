@@ -72,6 +72,7 @@ The proxy comes from the environment variables `ALL_PROXY`, `HTTPS_PROXY`,
 - An app has no page address: no `Origin` header and no cookies are sent. Add
   what your server asks for with `header`.
 - A host name outside ASCII has to be written in its `xn--` form.
-- No SOCKS proxies, and no proxy settings from the system.
+- A SOCKS proxy in those variables is ignored: the connection is made without
+  it. Proxy settings of the system are not read.
 - No client certificates and no way to trust a certificate of your own.
 </Aside>

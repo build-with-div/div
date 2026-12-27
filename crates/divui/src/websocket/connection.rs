@@ -21,7 +21,8 @@ use std::time::{Duration, Instant};
 const CHUNK: usize = 64 * 1024;
 
 /// How many bytes of messages may wait for the UI thread before reading
-/// stops, so that a busy app slows the server down.
+/// stops, so that a busy app slows the server down. Each message also counts
+/// for its place in the queue, or empty ones could wait without limit.
 const MAX_UNREAD: usize = 1024 * 1024;
 
 /// How long the server may take to answer a Close frame. RFC 6455, section
@@ -92,11 +93,13 @@ struct State {
     ending: Option<Ending>,
     connection: Option<Waker>,
     events: VecDeque<Event>,
-    /// The size of the messages in `events`.
+    /// The size of the messages in `events`, with their places.
     unread: usize,
     /// Bytes of messages written since the UI thread last looked.
     written: u64,
     ui: Option<Waker>,
+    /// Nobody listens to the socket any more.
+    abandoned: bool,
 }
 
 impl Shared {
@@ -112,6 +115,21 @@ impl Shared {
 
     pub(super) fn end(&self, ending: Ending) {
         self.tell_connection(|state| state.ending = Some(ending));
+    }
+
+    /// The scope of the socket is gone. What was sent before still goes out,
+    /// for as long as the server takes it, and what arrives is dropped.
+    pub(super) fn abandon(&self, ending: Option<Ending>) {
+        self.tell_connection(|state| {
+            state.abandoned = true;
+            state
+                .events
+                .retain(|event| !matches!(event, Event::Message(_)));
+            state.unread = 0;
+            if ending.is_some() {
+                state.ending = ending;
+            }
+        });
     }
 
     fn tell_connection(&self, change: impl FnOnce(&mut State)) {
@@ -139,7 +157,10 @@ impl Shared {
     fn push(&self, event: Event) {
         self.tell_ui(|state| {
             if let Event::Message(message) = &event {
-                state.unread += message.len();
+                if state.abandoned {
+                    return;
+                }
+                state.unread += message.len() + size_of::<Event>();
             }
             state.events.push_back(event);
         });
@@ -412,24 +433,33 @@ struct Connection {
 
 impl Connection {
     fn poll(&mut self, cx: &mut Context<'_>) -> Poll<End> {
+        let mut moved = true;
         for _ in 0..ROUNDS {
-            match self.round(cx) {
-                Ok(true) => {}
-                Ok(false) => {
-                    let late = self
-                        .limit
-                        .as_mut()
-                        .is_some_and(|limit| Pin::new(limit).poll(cx).is_ready());
-                    return if late {
-                        Poll::Ready(self.ended())
-                    } else {
-                        Poll::Pending
-                    };
-                }
+            moved = match self.round(cx) {
+                Ok(moved) => moved,
                 Err(end) => return Poll::Ready(end),
+            };
+            if !moved {
+                break;
             }
         }
-        cx.waker().wake_by_ref();
+        if self.limit.is_none() && self.shared.lock().abandoned {
+            // The Close frame may wait behind messages that the server does
+            // not take, and nobody else would give them up.
+            self.limit_wait();
+        }
+        // A server that never stops sending has no more time than a silent
+        // one.
+        let late = self
+            .limit
+            .as_mut()
+            .is_some_and(|limit| Pin::new(limit).poll(cx).is_ready());
+        if late {
+            return Poll::Ready(self.ended());
+        }
+        if moved {
+            cx.waker().wake_by_ref();
+        }
         Poll::Pending
     }
 
@@ -509,7 +539,7 @@ impl Connection {
                     if written > 0 {
                         self.shared.tell_ui(|state| state.written += written);
                     }
-                    if self.close_sent {
+                    if self.limit.is_some() {
                         // The server cannot answer before it has everything.
                         self.limit_wait();
                     }
@@ -718,5 +748,88 @@ mod tests {
         assert!(length < 100);
         assert_eq!(output.take(length - 1), 0);
         assert_eq!(output.take(1), 1000);
+    }
+
+    #[test]
+    fn a_flood_of_empty_messages_stops_reading_too() {
+        let shared = Shared::default();
+        let mut count = 0;
+        while shared.lock().unread < MAX_UNREAD {
+            assert!(count < 100_000, "nothing stops the server");
+            shared.push(Event::Message(MessageData::Text(String::new())));
+            count += 1;
+        }
+    }
+
+    /// An open connection, and the server's end of it.
+    fn connection() -> (Connection, std::net::TcpStream) {
+        use std::net::{TcpListener, TcpStream};
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let connection = Connection {
+            shared: Arc::default(),
+            stream: Transport::Tcp(async_io::Async::new(client).unwrap()),
+            input: vec![0; CHUNK],
+            decoder: Decoder::new(1 << 20, None),
+            deflater: None,
+            output: Output::default(),
+            pong: None,
+            close_sent: false,
+            received_close: None,
+            limit: None,
+        };
+        (connection, listener.accept().unwrap().0)
+    }
+
+    #[test]
+    fn a_server_that_never_stops_sending_gets_no_more_time() {
+        use std::io::Write;
+        let (mut connection, mut server) = connection();
+        // More Pings than one turn reads with this small buffer.
+        server.write_all(&b"\x89\x00".repeat(4096)).unwrap();
+        connection.input = vec![0; 16];
+        connection.close_sent = true;
+        connection.limit = Some(Timer::after(Duration::ZERO));
+        let end = connection.poll(&mut Context::from_waker(Waker::noop()));
+        assert!(matches!(end, Poll::Ready(End::Lost)));
+    }
+
+    #[test]
+    fn messages_of_a_socket_whose_scope_is_gone_do_not_wait_forever() {
+        // The server's end stays open and reads nothing.
+        let (mut connection, _server) = connection();
+        let mut cx = Context::from_waker(Waker::noop());
+        // The Close frame has to wait behind the second message.
+        for _ in 0..2 {
+            let message = MessageData::Binary(vec![0; 32 << 20]);
+            connection.shared.send(message);
+        }
+        let started = Instant::now();
+        while started.elapsed() < Duration::from_millis(200) {
+            assert!(connection.poll(&mut cx).is_pending());
+        }
+        assert!(connection.limit.is_none(), "an app may take its time");
+        connection.shared.abandon(Some(Ending::Handshake {
+            code: Some(1001),
+            reason: String::new(),
+        }));
+        assert!(connection.poll(&mut cx).is_pending());
+        assert!(!connection.close_sent && connection.limit.is_some());
+        connection.limit = Some(Timer::after(Duration::ZERO));
+        assert!(matches!(connection.poll(&mut cx), Poll::Ready(End::Lost)));
+    }
+
+    #[test]
+    fn what_arrives_for_nobody_is_dropped() {
+        let shared = Shared::default();
+        let message = || Event::Message(MessageData::Binary(vec![0; MAX_UNREAD]));
+        shared.push(message());
+        shared.abandon(None);
+        shared.push(message());
+        assert_eq!(shared.lock().unread, 0);
+        assert!(shared.lock().events.is_empty());
+        // The last event still comes, so that the UI task ends.
+        shared.push(Event::Closed(Closed::abnormal(None)));
+        assert_eq!(shared.lock().events.len(), 1);
     }
 }

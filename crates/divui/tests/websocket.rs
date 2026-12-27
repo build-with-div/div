@@ -14,7 +14,7 @@ mod live_feed;
 use div::prelude::*;
 use div::websocket::{MessageData, ReadyState, WebSocket};
 use div::{create_scope, dispose_scope, DomException};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::rc::Rc;
@@ -515,6 +515,43 @@ fn a_disposed_scope_closes_its_socket() {
     assert_eq!(server.join().unwrap(), b"\x03\xe9");
     app.run_until_idle().unwrap();
     assert_eq!(*log.borrow(), ["Open: open", "Open: text one"]);
+}
+
+#[test]
+fn no_listener_runs_once_one_of_them_disposed_the_scope() {
+    let (url, server) = serve(|mut peer| {
+        // In one piece, so that both can wait for the UI thread together.
+        let mut frames = Vec::new();
+        for text in ["one", "two"] {
+            wire::write_frame(&mut frames, TEXT, text.as_bytes()).unwrap();
+        }
+        peer.stream.write_all(&frames).unwrap();
+        peer.finish()
+    });
+    let mut app = app();
+    let calls = Rc::new(RefCell::new(Vec::new()));
+    let scope = Rc::new(Cell::new(None));
+    scope.set(Some(create_scope({
+        let (calls, scope) = (calls.clone(), scope.clone());
+        move || {
+            let socket = WebSocket::new(url).unwrap();
+            for name in ["first", "second"] {
+                let (calls, scope) = (calls.clone(), scope.clone());
+                socket.on_message(move |event| {
+                    calls
+                        .borrow_mut()
+                        .push(format!("{name}: {}", event.text().unwrap()));
+                    if let Some(scope) = scope.take() {
+                        dispose_scope(scope);
+                    }
+                });
+            }
+        }
+    })));
+    run_until(&mut app, || !calls.borrow().is_empty());
+    assert_eq!(server.join().unwrap(), b"\x03\xe9");
+    app.run_until_idle().unwrap();
+    assert_eq!(*calls.borrow(), ["first: one"]);
 }
 
 #[test]
