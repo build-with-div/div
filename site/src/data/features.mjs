@@ -195,7 +195,7 @@ export const areas = [
       zoom: 'Scales boxes and text; pictures and canvases without a set size, and SVG without a viewBox, keep their size',
       mask: 'Pictures, gradients and boxes; luminance masks are missing',
       'mask-clip': 'All boxes; no-clip is missing',
-      opacity: 'Fades; but an absolutely positioned box inside a see-through block is placed from that block',
+      opacity: 'Fades; but a fixed box in a see-through box is drawn at full strength, and so is an absolutely positioned one in see-through inline text; a see-through box that clips also cuts off a box placed outside it',
       'clip-path': 'Shapes are always measured from the border box; rect(), xywh() and shape() are missing',
       'transform-box': 'On HTML boxes; SVG shapes always use the view box',
       'will-change': 'For transforms and filters; opacity and other names do not make a stacking context',
