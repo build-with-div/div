@@ -179,15 +179,12 @@ impl OptionList {
             return Ok(None);
         };
         let rows = page.with_engine(|engine| engine.select_rows(select))??;
-        let now = rows
-            .iter()
-            .find(|row| row.node == marked.node)
-            .or_else(|| {
-                let mut alike = rows
-                    .iter()
-                    .filter(|row| row.index.is_some() && row.label == marked.label);
-                alike.next().filter(|_| alike.next().is_none())
-            });
+        let now = rows.iter().find(|row| row.node == marked.node).or_else(|| {
+            let mut alike = rows
+                .iter()
+                .filter(|row| row.index.is_some() && row.label == marked.label);
+            alike.next().filter(|_| alike.next().is_none())
+        });
         Ok(now.filter(|row| !row.disabled).and_then(|row| row.index))
     }
 }

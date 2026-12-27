@@ -862,9 +862,9 @@ impl Popup {
         self.hold.borrow_mut().take();
         // The thread may be ending, and the list gone.
         let _ = SHOWN.try_with(|shown| {
-            shown.borrow_mut().retain(|popup| {
-                popup.strong_count() > 0 && !std::ptr::eq(popup.as_ptr(), self)
-            });
+            shown
+                .borrow_mut()
+                .retain(|popup| popup.strong_count() > 0 && !std::ptr::eq(popup.as_ptr(), self));
         });
     }
 
