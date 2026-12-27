@@ -2164,6 +2164,24 @@ fn resolve_content_based_size(
         let max_inline = flex_item_inline_sizes(doc, child_id).max;
         return (max_inline - main_axis_border_padding).clamp_negative_to_zero();
     }
+    // A replaced item with only a ratio takes the whole width of a column that
+    // doesn't stretch it, and its height follows (`inline-svg-sizes-v1`,
+    // `column-start`).
+    if !is_main_axis_horizontal
+        && resolved_alignment != ItemPosition::Stretch
+        && (child_style.height.is_auto()
+            || (child_style.height.is_percent() && child_percentage_block.is_indefinite()))
+        && !child_percentage_inline.is_indefinite()
+        && crate::natural_sizes::fills_its_container(doc, child_id)
+    {
+        let laid_out = crate::natural_sizes::filling_box(
+            doc,
+            child_id,
+            child_percentage_inline,
+            child_percentage_block,
+        );
+        return (laid_out.size.height - main_axis_border_padding).clamp_negative_to_zero();
+    }
     let effective_aspect_ratio = effective_flex_item_aspect_ratio(doc, child_id, child_style);
     let (container_main_percentage, container_cross_percentage) = axis_mapping
         .container_logical_to_main_cross(child_percentage_inline, child_percentage_block);
@@ -2532,20 +2550,6 @@ fn resolve_content_based_size(
                 let margins = resolve_margins(child_style, container_main_percentage).inline_sum();
                 return (container_main_percentage - margins - main_axis_border_padding)
                     .clamp_negative_to_zero();
-            }
-            // In a column that doesn't stretch it, it takes the whole width too,
-            // and its height follows (`inline-svg-sizes-v1`, `column-start`).
-            if !is_main_axis_horizontal
-                && !child_percentage_inline.is_indefinite()
-                && crate::natural_sizes::fills_its_container(doc, child_id)
-            {
-                let laid_out = crate::natural_sizes::filling_box(
-                    doc,
-                    child_id,
-                    child_percentage_inline,
-                    child_percentage_block,
-                );
-                return (laid_out.size.height - main_axis_border_padding).clamp_negative_to_zero();
             }
             return LayoutUnit::zero();
         }

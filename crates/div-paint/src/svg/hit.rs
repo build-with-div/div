@@ -10,6 +10,7 @@ use div_svg::viewport::NestedViewport;
 use div_svg::{Point, Rect};
 
 use super::bounds::map_rect;
+use super::outer_clip::{in_rounded_box, OuterClip};
 use super::style::{fill_rule, stroke_style, Props, Source, Viewport};
 use super::{root, Element, Kind, Painter};
 
@@ -40,6 +41,14 @@ fn top_at(
     }
     let root = root(source, fragment, offset)?;
     if !root.clip.contains(Point::new(x, y)) {
+        return None;
+    }
+    // Chromium hits nothing outside rounded corners once an axis is clipped,
+    // even where that clip leaves something to see (`radius-clip-x`).
+    let style = &source.doc.node(fragment.node_id).style;
+    if !matches!(root.clip, OuterClip::None)
+        && !in_rounded_box(style, fragment, offset, Point::new(x, y))
+    {
         return None;
     }
     let element = Element {

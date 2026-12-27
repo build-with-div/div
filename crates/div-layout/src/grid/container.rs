@@ -111,6 +111,24 @@ pub(super) fn layout_parallel_child(
             percentage_inline,
         );
     }
+    if from_ratio.is_none()
+        && auto_inline_fit
+        && !stretch_block
+        && child_style.height.is_auto()
+        && !percentage_inline.is_indefinite()
+        && crate::natural_sizes::fills_its_container(doc, child_id)
+    {
+        // As wide as its area makes it, unless its limits in either axis make
+        // it narrower (`inline-svg-sizes-v1`, `grid-start`).
+        available_inline = crate::natural_sizes::filling_box(
+            doc,
+            child_id,
+            percentage_inline,
+            percentage_block,
+        )
+        .size
+        .width;
+    }
     let child_direction = child_style
         .direction
         .writing_direction(child_style.writing_mode);

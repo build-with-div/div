@@ -162,7 +162,8 @@ fn definite_replaced_dimension(length: &Length, percentage_base: LayoutUnit) -> 
 fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &ConstraintSpace) -> Fragment {
     let node = doc.node(node_id);
     let style = &node.style;
-    let replaced = node.replaced.expect("replaced layout requires metadata");
+    let replaced = crate::natural_sizes::natural_content(doc, node_id)
+        .expect("replaced layout requires metadata");
     let border = space
         .used_border_for(node_id)
         .unwrap_or_else(|| resolve_border(style));
@@ -209,22 +210,14 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     let authored_width = definite_replaced_dimension(&style.width, percentage_width);
     let authored_height = definite_replaced_dimension(&style.height, percentage_height);
 
-    let width_is_contained = crate::containment::physical_width_is_contained(style);
-    let height_is_contained = crate::containment::physical_height_is_contained(style);
-    let has_natural_width = width_is_contained || replaced.intrinsic_width.is_some();
-    let has_natural_height = height_is_contained || replaced.intrinsic_height.is_some();
+    let has_natural_width = replaced.intrinsic_width.is_some();
+    let has_natural_height = replaced.intrinsic_height.is_some();
     // The box's own inline axis, which is sized first.
     let own_horizontal = style.writing_mode.is_horizontal();
-    let natural_width = if width_is_contained {
-        crate::containment::physical_width_fallback(style)
-    } else {
-        LayoutUnit::from_f32(replaced.intrinsic_width.unwrap_or(doc.zoomed(300.0)))
-    };
-    let natural_height = if height_is_contained {
-        crate::containment::physical_height_fallback(style)
-    } else {
-        LayoutUnit::from_f32(replaced.intrinsic_height.unwrap_or(doc.zoomed(150.0)))
-    };
+    let natural_width =
+        LayoutUnit::from_f32(replaced.intrinsic_width.unwrap_or(doc.zoomed(300.0)));
+    let natural_height =
+        LayoutUnit::from_f32(replaced.intrinsic_height.unwrap_or(doc.zoomed(150.0)));
     let intrinsic_ratio = style
         .aspect_ratio
         .as_ref()
@@ -393,17 +386,6 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
         (None, None) => match (has_natural_width, has_natural_height, intrinsic_ratio) {
             (true, _, Some((rw, rh))) if has_authored_ratio => {
                 (natural_width, height_from_width(natural_width, rw, rh))
-            }
-            // One of the two sizes is zero, and the ratio is that of an
-            // SVG's `viewBox`: the block size follows from the inline size.
-            (true, true, Some((rw, rh)))
-                if natural_width == LayoutUnit::zero() || natural_height == LayoutUnit::zero() =>
-            {
-                if own_horizontal {
-                    (natural_width, height_from_width(natural_width, rw, rh))
-                } else {
-                    (width_from_height(natural_height, rw, rh), natural_height)
-                }
             }
             (true, true, _) => (natural_width, natural_height),
             (true, false, Some((rw, rh))) => {

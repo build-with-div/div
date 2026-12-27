@@ -1529,7 +1529,11 @@ impl<'a> InlineItemsBuilder<'a> {
         .then(|| {
             // The line gives it its width: see `fill_line`.
             if crate::natural_sizes::fills_its_container(self.doc, node_id) {
-                return 0.0;
+                let sizes =
+                    crate::intrinsic_sizing::compute_replaced_intrinsic_sizes_for_node_with_layout(
+                        self.doc, node_id,
+                    );
+                return (sizes.max_content_inline_size.to_f32() - own_inline_edges).max(0.0);
             }
             let probe_space = crate::ConstraintSpace::for_block_child_with_writing_direction(
                 div_geometry::INDEFINITE_SIZE,
