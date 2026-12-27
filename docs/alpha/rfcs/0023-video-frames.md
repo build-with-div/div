@@ -64,6 +64,10 @@ The first version is there. The names that the sketch left open:
 - `request_video_frame_callback` runs in the frame that shows a new picture.
 - There is no YUV form yet: this document names none.
 
+`crates/divui/tests/video_oracle.rs` compares events, box sizes, canvas
+drawings and 42 pictures at four display scales with recordings of Chromium
+147, and lists every difference that is left.
+
 ## Affected tracks
 
 - Engine and framework: the element, its natural size, and frames from another

@@ -45,9 +45,10 @@ thread, and `<video src={source}>` shows the newest one. Its size, `poster`,
 `object-fit` and events are the web's. The [video guide](/docs/guides/video/)
 plays a film that a thread makes.
 
-A `src` that names a file or a web address fires `error`. With a `controls`
-attribute and no picture, a dark panel with video controls is drawn on the
-element; its buttons do not work.
+A `src` that names a file or a web address fires `error`, and `<source>`
+elements inside are ignored. With a `controls` attribute and no picture, a dark
+panel with video controls is drawn on the element; its buttons do not work, and
+they go away with the first picture.
 
 ## Placeholders
 
@@ -57,5 +58,6 @@ element; its buttons do not work.
 | `iframe`, `object`, `embed` | Empty boxes. Nothing can be loaded into them. |
 
 <Aside type="note">
-They take box styles, and `iframe` and `embed` clip their content to their box. They have the accessibility roles listed above.
+They take box styles, and `iframe` and `embed` clip their content to their box.
+They have the accessibility roles listed above.
 </Aside>

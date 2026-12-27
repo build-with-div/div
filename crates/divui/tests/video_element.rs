@@ -329,6 +329,41 @@ fn an_element_without_a_source_is_quiet() {
 }
 
 #[test]
+fn what_is_inside_is_for_browsers_without_video() {
+    // The HTML Standard, "The video element": such content is not shown.
+    let mut app = window().mount(|| {
+        view! {
+            <video id="film" style:background-color="rgb(200, 0, 0)">
+                <div style="width: 390px; height: 290px; background: rgb(0, 0, 220)">"Old"</div>
+            </video>
+        }
+    });
+    app.advance_frame(16.0);
+    assert_eq!(size(&app, "film"), (300.0, 150.0));
+    assert_eq!(middle(&app, "film"), RED);
+}
+
+#[test]
+fn a_picture_keeps_its_shape_without_a_style_sheet() {
+    // `TestApp` starts without the browser's style sheet. The rule is in the
+    // HTML Standard, 15.4.1.
+    let source = VideoSource::new();
+    source.push(plain(20, 20, RED));
+    let mut app = window().mount(move || {
+        view! {
+            <video id="film" src={&source} style="display: block; width: 90px; height: 30px">
+            </video>
+        }
+    });
+    app.advance_frame(16.0);
+    let bitmap = app.document().render_to_bitmap().unwrap();
+    let row: Vec<_> = [15, 45, 75]
+        .map(|x| bitmap.pixels()[15 * bitmap.stride() + x * 4 + 1])
+        .into();
+    assert_eq!(row, [255, 0, 255]);
+}
+
+#[test]
 fn a_poster_can_change_and_go() {
     let mut app = window().mount(|| view! { <video id="film"></video> });
     let film = video(&app, "film");

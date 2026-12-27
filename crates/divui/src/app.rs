@@ -1484,6 +1484,8 @@ mod tests {
         use div_platform::PlatformApplication;
         let document = Document::new(40, 40).unwrap();
         let video = HtmlVideoElement::create(&document).unwrap();
+        let style = "display: block; width: 10px; height: 10px";
+        video.element().set_attribute("style", style).unwrap();
         document.body().append_child(video.element()).unwrap();
         let source = VideoSource::new();
         video.set_src_object(Some(&source)).unwrap();
