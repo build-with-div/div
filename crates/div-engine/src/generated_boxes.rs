@@ -388,10 +388,10 @@ impl Engine {
                 let style = &self.document.node(node).style;
                 match &style.list_style_image {
                     Some(CssImage::Raster(image)) if style.has_list_marker() => {
-                        let picture = pictures
+                        let picture: &mut Option<_> = pictures
                             .entry(*image)
                             .or_insert_with(|| self.natural_picture(*image));
-                        picture.clone().map(MarkerContent::Image)
+                        picture.map(MarkerContent::Image)
                     }
                     _ => None,
                 }

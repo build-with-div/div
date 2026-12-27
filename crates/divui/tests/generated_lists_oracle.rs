@@ -9,7 +9,7 @@
 #[allow(dead_code)]
 mod accessibility_tree;
 
-use accessibility_tree::{Seen, Tree};
+use accessibility_tree::Tree;
 use div::prelude::*;
 use div::typed_style::counter_styles::CounterStyles;
 use div::typed_style::stylesheet::StyleSheet;
@@ -72,7 +72,7 @@ struct Node {
 fn fill(document: &Document, markup: &str) -> Vec<Node> {
     let mut nodes: Vec<Node> = Vec::new();
     let mut open: Vec<usize> = Vec::new();
-    let mut append = |nodes: &mut Vec<Node>, open: &[usize], tag: &str| {
+    let append = |nodes: &mut Vec<Node>, open: &[usize], tag: &str| {
         let element = Element::create(document, tag).unwrap();
         let parent = open.last().copied();
         match parent {
