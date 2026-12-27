@@ -4,7 +4,8 @@ description: What the web platform's parts are called in Div, and which ones Div
 ---
 
 Div has HTML elements, CSS and DOM-style events, and your code is Rust. There
-is no JavaScript engine and no webview.
+is no JavaScript engine and no webview. For a page made with React, Tailwind
+and shadcn/ui, there is [a guide of its own](/docs/guides/shadcn/).
 
 ## The page and the DOM
 
@@ -36,7 +37,7 @@ is no JavaScript engine and no webview.
 | a `.css` file | `stylesheet!`, checked when you compile |
 | CSS modules, scoped styles | `css!` on an element |
 | `style="…"` | `style:prop="value"` or `style:prop={value}` |
-| custom properties, `@media`, `@layer` | the same |
+| custom properties, `@media`, `@layer`, `@scope`, `@starting-style` | the same |
 | browser default styles | off unless you ask; see [layout](/docs/concepts/layout/) |
 | `::before`, `::after` with `content` | generated text in a stylesheet |
 

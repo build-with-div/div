@@ -3,12 +3,16 @@
 form and direction pseudo-classes and the newer media features.
 
 tests/fidelity/fixtures/selectors-cascade-v1/cases.json holds the cases: a
-style sheet, a tree of elements (depth, tag, attributes, text) and steps to
-take. For each one the page makes a frame with the tree in its body, runs a
-frame, and writes down each element's computed `opacity`, before and after
-every step. It also evaluates the media queries of the file. The result is
+style sheet, which the document adopts, a tree of elements (depth, tag,
+attributes, text) and steps to take. For each one the page makes a frame with
+the tree in its body, runs a frame, and writes down each element's computed
+`opacity`, before and after every step. An element that a step puts before
+another comes last in what follows. The page also evaluates the media queries
+of the file, and reads its `@scope` preludes. Last, the browser gets the mouse and key input of the file's
+`user` part on a page of controls, and the ids that match `:user-valid` and
+`:user-invalid` are written down after every step. The result is
 chromium-linux.json next to it, which
-crates/div-engine/tests/selectors_cascade_oracle.rs compares.
+crates/divui/tests/selectors_cascade_oracle.rs compares.
 
     unshare --user --map-root-user --net python3 \
         tools/qualification/capture_selectors_cascade_oracle.py \
@@ -47,9 +51,9 @@ async function run(test) {
   page.open();
   page.write('<!DOCTYPE html><html><head></head><body></body></html>');
   page.close();
-  const style = page.createElement('style');
-  style.textContent = test.css;
-  page.head.append(style);
+  const sheet = new frame.contentWindow.CSSStyleSheet();
+  sheet.replaceSync(test.css);
+  page.adoptedStyleSheets = [sheet];
   const elements = [];
   const path = [page.body];
   for (const [depth, tag, attributes, text] of test.tree) {
@@ -65,10 +69,21 @@ async function run(test) {
   const read = () => elements.map(element => frame.contentWindow.getComputedStyle(element).opacity);
   await frames(frame.contentWindow);
   const steps = [read()];
-  for (const [action, index] of test.actions || []) {
-    if (action === 'submit') elements[index].requestSubmit();
-    if (action === 'reset') elements[index].reset();
-    if (action === 'unhide') elements[index].removeAttribute('class');
+  for (const [action, index, value, attribute] of test.actions || []) {
+    const element = elements[index];
+    if (action === 'submit') element.requestSubmit();
+    else if (action === 'reset') element.reset();
+    else if (action === 'click') element.click();
+    else if (action === 'unhide') element.removeAttribute('class');
+    else if (action === 'text') element.firstChild ? element.firstChild.data = value : element.append(value);
+    else if (action === 'value') element.value = value;
+    else if (action === 'prepend') {
+      const added = page.createElement(value);
+      if (attribute) added.setAttribute(attribute, '');
+      element.before(added);
+      elements.push(added);
+    } else if (value === null) element.removeAttribute(action);
+    else element.setAttribute(action, value);
     await frames(frame.contentWindow);
     steps.push(read());
   }
@@ -78,9 +93,59 @@ async function run(test) {
 const cases = {};
 for (const test of input.cases) cases[test.name] = await run(test);
 const media = Object.fromEntries(input.media.map(query => [query, matchMedia(query).matches]));
-return {cases, media};
+const preludes = Object.fromEntries(input.preludes.map(prelude => {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`@scope ${prelude} { b { opacity: 1 } }`);
+  return [prelude, sheet.cssRules.length === 1];
+}));
+return {cases, media, preludes};
 })()
 """
+
+
+KEYS = {
+    "Tab": ("Tab", 9, None),
+    "Backspace": ("Backspace", 8, None),
+    "End": ("End", 35, None),
+    "ArrowDown": ("ArrowDown", 40, None),
+    "ArrowRight": ("ArrowRight", 39, None),
+    " ": ("Space", 32, " "),
+}
+
+
+def user_input(browser, user: dict) -> list:
+    """Take the steps of `user`, and what matches after each one."""
+    command = browser.client.command
+    settle = ("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))"
+              ".then(() => ['valid', 'invalid'].map(state =>"
+              " [...document.querySelectorAll(':user-' + state)].map(one => one.id)))")
+    found = [browser.evaluate(settle, await_promise=True)]
+    for action, value in user["steps"]:
+        if action == "click":
+            x, y = browser.evaluate(
+                f"(() => {{ const box = document.getElementById({json.dumps(value)})"
+                ".getBoundingClientRect();"
+                " return [box.x + box.width / 2, box.y + box.height / 2]; })()")
+            for kind in ("mousePressed", "mouseReleased"):
+                command("Input.dispatchMouseEvent", {
+                    "type": kind, "x": x, "y": y, "button": "left", "clickCount": 1})
+        elif action == "focus":
+            browser.evaluate(f"document.getElementById({json.dumps(value)}).focus()")
+        elif action == "type":
+            for character in value:
+                command("Input.dispatchKeyEvent", {
+                    "type": "keyDown", "key": character, "text": character})
+                command("Input.dispatchKeyEvent", {"type": "keyUp", "key": character})
+        elif action == "press":
+            code, number, text = KEYS[value]
+            event = {"key": value, "code": code, "windowsVirtualKeyCode": number}
+            down = {"type": "keyDown", "text": text} if text else {"type": "rawKeyDown"}
+            command("Input.dispatchKeyEvent", {**event, **down})
+            command("Input.dispatchKeyEvent", {**event, "type": "keyUp"})
+        else:
+            raise SystemExit(f"unknown step {action}")
+        found.append(browser.evaluate(settle, await_promise=True))
+    return found
 
 
 def capture(chrome: Path) -> dict:
@@ -91,6 +156,10 @@ def capture(chrome: Path) -> dict:
         with offsets.LinuxChrome(chrome) as browser:
             browser.load(page)
             found = browser.evaluate(SCRIPT.replace("@INPUT@", source), await_promise=True)
+            user = json.loads(source)["user"]
+            page.write_text(PAGE.replace("</body>", user["html"] + "</body>"), encoding="utf-8")
+            browser.load(page)
+            found["user"] = user_input(browser, user)
     return {
         "chromium": offsets.CHROMIUM_VERSION,
         "chrome_sha256": hashlib.sha256(chrome.read_bytes()).hexdigest(),

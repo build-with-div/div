@@ -11,8 +11,14 @@ use std::ops::Range;
 
 use crate::selector::{
     AttributeMatcher, AttributeSelector, Combinator, Compound, PseudoClass, PseudoElement,
-    RelativeSelector, Selector, SimpleSelector,
+    RelativeSelector, Selector, SelectorList, SimpleSelector,
 };
+use crate::Direction;
+
+/// How deep selector lists may be nested, such as `:is(:is(a))`, with those
+/// `&` stands for. More than any real sheet has; the parser and the matcher
+/// recurse once for each.
+pub(crate) const MAX_SELECTOR_NESTING: usize = 32;
 
 /// A selector the parser cannot accept, with its byte range in the source.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,13 +38,14 @@ pub struct SelectorError {
 /// combinator). Without `parent`, `&` and leading combinators are errors.
 pub fn parse_selector_list(
     text: &str,
-    parent: Option<&[Selector]>,
+    parent: Option<&SelectorList>,
 ) -> Result<Vec<Selector>, SelectorError> {
     let mut parser = Parser {
         text,
         offset: 0,
         position: 0,
         parent,
+        depth: 0,
         in_has: false,
         forgiving: false,
         scoped: false,
@@ -48,7 +55,7 @@ pub fn parse_selector_list(
 
 /// The selector `:where(:scope)`: what `&` stands for directly inside
 /// `@scope`, and what a selector there is relative to.
-pub fn scoping_root() -> Selector {
+pub fn scoping_root() -> SelectorList {
     let simple = |pseudo| Compound {
         simple: vec![SimpleSelector::PseudoClass(pseudo)],
     };
@@ -57,21 +64,21 @@ pub fn scoping_root() -> Selector {
         ancestors: Vec::new(),
         pseudo_element: None,
     };
-    of(simple(PseudoClass::Where(vec![of(simple(
-        PseudoClass::Scope,
-    ))])))
+    let scope = vec![of(simple(PseudoClass::Scope))];
+    vec![of(simple(PseudoClass::Where(scope.into())))].into()
 }
 
 /// Parse a selector list written directly inside `@scope`, or one of its
 /// scoping limits: a selector with neither `&` nor `:scope` is relative to
 /// the scoping root.
 pub fn parse_scoped_selector_list(text: &str) -> Result<Vec<Selector>, SelectorError> {
-    let parent = [scoping_root()];
+    let parent = scoping_root();
     let mut parser = Parser {
         text,
         offset: 0,
         position: 0,
         parent: Some(&parent),
+        depth: 0,
         in_has: false,
         forgiving: false,
         scoped: true,
@@ -85,7 +92,7 @@ pub fn parse_scoped_selector_list(text: &str) -> Result<Vec<Selector>, SelectorE
 /// errors say what was left out of the list.
 pub fn parse_selector_list_forgiving(
     text: &str,
-    parent: Option<&[Selector]>,
+    parent: Option<&SelectorList>,
 ) -> Result<(Vec<Selector>, Vec<SelectorError>), SelectorError> {
     parse_forgiving(text, parent, false)
 }
@@ -94,12 +101,12 @@ pub fn parse_selector_list_forgiving(
 pub fn parse_scoped_selector_list_forgiving(
     text: &str,
 ) -> Result<(Vec<Selector>, Vec<SelectorError>), SelectorError> {
-    parse_forgiving(text, Some(&[scoping_root()]), true)
+    parse_forgiving(text, Some(&scoping_root()), true)
 }
 
 fn parse_forgiving(
     text: &str,
-    parent: Option<&[Selector]>,
+    parent: Option<&SelectorList>,
     scoped: bool,
 ) -> Result<(Vec<Selector>, Vec<SelectorError>), SelectorError> {
     let mut selectors = Vec::new();
@@ -110,6 +117,7 @@ fn parse_forgiving(
             offset: 0,
             position: range.start,
             parent,
+            depth: 0,
             in_has: false,
             forgiving: true,
             scoped,
@@ -157,7 +165,6 @@ fn split_commas(text: &str) -> Vec<Range<usize>> {
 const KNOWN_PSEUDO_CLASSES: &[&str] = &[
     "active-view-transition",
     "active-view-transition-type",
-    "autofill",
     "buffering",
     "defined",
     "fullscreen",
@@ -218,7 +225,9 @@ struct Parser<'a> {
     /// Byte offset of `text` in the macro's source text, for errors.
     offset: usize,
     position: usize,
-    parent: Option<&'a [Selector]>,
+    parent: Option<&'a SelectorList>,
+    /// The lists of pseudo-classes around `text`.
+    depth: usize,
     in_has: bool,
     /// `:is()` and `:where()` drop arguments they cannot read.
     forgiving: bool,
@@ -261,6 +270,19 @@ impl<'a> Parser<'a> {
             unsupported: known,
             ..error
         })
+    }
+
+    /// An error if a list `levels` deep does not fit in here any more.
+    fn fits(&self, levels: usize, range: Range<usize>) -> Result<(), SelectorError> {
+        if self.depth + levels > MAX_SELECTOR_NESTING {
+            return self.unsupported("the selector is nested too deeply", range, true);
+        }
+        Ok(())
+    }
+
+    /// The end of the character at the cursor, for the range of an error.
+    fn after_peeked(&self) -> usize {
+        self.position + self.peek().map_or(0, char::len_utf8)
     }
 
     fn peek(&self) -> Option<char> {
@@ -337,6 +359,7 @@ impl<'a> Parser<'a> {
             }
             Some(parent) => {
                 if leading.is_some() || !has_nesting {
+                    self.fits(parent.depth(), range)?;
                     // A relative nested selector: `> .a` is `& > .a`, `.a` is `& .a`.
                     compounds.insert(0, nesting_compound(parent));
                     combinators.insert(0, leading.unwrap_or(Combinator::Descendant));
@@ -381,8 +404,8 @@ impl<'a> Parser<'a> {
                 return match self.peek() {
                     None | Some(',') => Ok(written),
                     Some(_) => {
-                        let at = self.position;
-                        self.error("a pseudo-element must end its selector", at..at + 1)
+                        let range = self.position..self.after_peeked();
+                        self.error("a pseudo-element must end its selector", range)
                     }
                 };
             }
@@ -475,6 +498,7 @@ impl<'a> Parser<'a> {
                         return self
                             .error("`&` is only allowed in a nested rule", at..self.position);
                     };
+                    self.fits(parent.depth(), at..self.position)?;
                     nesting = true;
                     simple.push(nesting_simple(parent));
                 }
@@ -535,8 +559,8 @@ impl<'a> Parser<'a> {
                 c
             }
             _ => {
-                let at = self.position;
-                return self.error("expected `]` or an attribute matcher", open..at + 1);
+                let range = open..self.after_peeked();
+                return self.error("expected `]` or an attribute matcher", range);
             }
         };
         self.skip_whitespace()?;
@@ -544,8 +568,8 @@ impl<'a> Parser<'a> {
             Some(quote @ ('"' | '\'')) => self.string(quote)?,
             _ if self.starts_ident() => self.ident()?,
             _ => {
-                let at = self.position;
-                return self.error("expected an attribute value", open..at + 1);
+                let range = open..self.after_peeked();
+                return self.error("expected an attribute value", range);
             }
         };
         self.skip_whitespace()?;
@@ -566,8 +590,7 @@ impl<'a> Parser<'a> {
             false
         };
         if self.peek() != Some(']') {
-            let at = self.position;
-            return self.error("expected `]`", open..at + 1);
+            return self.error("expected `]`", open..self.after_peeked());
         }
         self.bump();
         let matcher = match operator {
@@ -594,8 +617,8 @@ impl<'a> Parser<'a> {
         if self.peek_at(1) == Some(':') {
             return true;
         }
-        let name: String = (1..)
-            .map_while(|at| self.peek_at(at))
+        let name: String = self.text[self.position + 1..]
+            .chars()
             .take_while(|c| c.is_ascii_alphabetic() || *c == '-')
             .collect();
         PseudoElement::from_css2_name(&name).is_some()
@@ -678,6 +701,7 @@ impl<'a> Parser<'a> {
                 "only-of-type" => PseudoClass::OnlyOfType,
                 "link" | "any-link" | "-webkit-any-link" => PseudoClass::Link,
                 "visited" => PseudoClass::Visited,
+                "autofill" | "-webkit-autofill" => PseudoClass::Autofill,
                 "optional" => PseudoClass::Optional,
                 "valid" => PseudoClass::Valid,
                 _ => {
@@ -692,12 +716,14 @@ impl<'a> Parser<'a> {
             return Ok((SimpleSelector::PseudoClass(pseudo), false));
         }
         let open = self.position;
+        self.fits(1, start..open)?;
         let close = self.matching_paren()?;
         let inner = Parser {
             text: &self.text[..close],
             offset: self.offset,
             position: open + 1,
             parent: self.parent,
+            depth: self.depth + 1,
             in_has: self.in_has,
             forgiving: self.forgiving,
             scoped: self.scoped,
@@ -707,15 +733,15 @@ impl<'a> Parser<'a> {
         let (pseudo, nesting) = match name.as_str() {
             "is" => {
                 let (list, nesting) = inner.argument_list(&name, range.clone())?;
-                (PseudoClass::Is(list), nesting)
+                (PseudoClass::Is(list.into()), nesting)
             }
             "where" => {
                 let (list, nesting) = inner.argument_list(&name, range.clone())?;
-                (PseudoClass::Where(list), nesting)
+                (PseudoClass::Where(list.into()), nesting)
             }
             "not" => {
                 let (list, nesting) = inner.argument_list(&name, range.clone())?;
-                (PseudoClass::Not(list), nesting)
+                (PseudoClass::Not(list.into()), nesting)
             }
             "has" => {
                 if self.in_has {
@@ -768,7 +794,11 @@ impl<'a> Parser<'a> {
             let name = self.ident()?.to_ascii_lowercase();
             self.skip_whitespace()?;
             if self.peek().is_none() {
-                return Ok(PseudoClass::Dir(name));
+                return Ok(PseudoClass::Dir(match name.as_str() {
+                    "ltr" => Some(Direction::Ltr),
+                    "rtl" => Some(Direction::Rtl),
+                    _ => None,
+                }));
             }
         }
         self.error("`:dir()` needs `ltr` or `rtl`", range)
@@ -940,7 +970,7 @@ impl<'a> Parser<'a> {
             Some(of_start) => {
                 self.position = of_start;
                 let (list, nesting) = self.argument_list(name, range)?;
-                (Some(list), nesting)
+                (Some(list.into()), nesting)
             }
         };
         Ok((PseudoClass::NthChild { step, offset, of }, nesting))
@@ -1065,11 +1095,11 @@ impl<'a> Parser<'a> {
 
 /// `&` as a simple selector: `:is(<parent>)`, which has the parent list's
 /// largest specificity, as Blink gives `&`.
-fn nesting_simple(parent: &[Selector]) -> SimpleSelector {
-    SimpleSelector::PseudoClass(PseudoClass::Is(parent.to_vec()))
+fn nesting_simple(parent: &SelectorList) -> SimpleSelector {
+    SimpleSelector::PseudoClass(PseudoClass::Is(parent.clone()))
 }
 
-fn nesting_compound(parent: &[Selector]) -> Compound {
+fn nesting_compound(parent: &SelectorList) -> Compound {
     Compound {
         simple: vec![nesting_simple(parent)],
     }
@@ -1283,7 +1313,8 @@ mod tests {
     fn nesting() {
         let parent = parse_selector_list(".a, #b", None).unwrap();
         let nested = |text: &str| {
-            Specificity::maximum(&parse_selector_list(text, Some(&parent)).unwrap()).tuple()
+            Specificity::maximum(&parse_selector_list(text, Some(&parent.clone().into())).unwrap())
+                .tuple()
         };
         assert_eq!(nested(".c"), (1, 1, 0));
         assert_eq!(nested("&:hover"), (1, 1, 0));
@@ -1292,12 +1323,12 @@ mod tests {
         assert_eq!(nested(":is(.c)"), (1, 1, 0));
         // `&` inside `:is()` makes the selector absolute: no implicit `& `.
         assert_eq!(nested(":is(&) .c"), (1, 1, 0));
-        let absolute = &parse_selector_list(":not(&) .c", Some(&parent)).unwrap()[0];
+        let absolute = &parse_selector_list(":not(&) .c", Some(&parent.clone().into())).unwrap()[0];
         assert_eq!(absolute.ancestors.len(), 1);
-        let relative = &parse_selector_list("> .c", Some(&parent)).unwrap()[0];
+        let relative = &parse_selector_list("> .c", Some(&parent.clone().into())).unwrap()[0];
         assert_eq!(relative.ancestors[0].0, Combinator::Child);
-        let explicit = &parse_selector_list(".c &", Some(&parent)).unwrap()[0];
-        assert_eq!(explicit.subject, nesting_compound(&parent));
+        let explicit = &parse_selector_list(".c &", Some(&parent.clone().into())).unwrap()[0];
+        assert_eq!(explicit.subject, nesting_compound(&parent.clone().into()));
     }
 
     #[test]

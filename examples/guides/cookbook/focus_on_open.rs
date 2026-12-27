@@ -2,6 +2,7 @@
 
 use div::prelude::*;
 use div::task::spawn_local;
+#[cfg(test)]
 use div::testing::TestApp;
 
 fn add_item() -> ViewNode {

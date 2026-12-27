@@ -26,11 +26,11 @@ use crate::font_face_rule::FontFaceRule;
 use crate::media_query::{parse_media_query_list, MediaQueryListData};
 use crate::registered_property::PropertyRegistration;
 use crate::selector::{
-    Compound, PseudoClass, RelativeSelector, Selector, SimpleSelector, StyleScope,
+    PseudoClass, RelativeSelector, Selector, SelectorList, SimpleSelector, StyleScope,
 };
 use crate::selector_parser::{
     parse_scoped_selector_list, parse_scoped_selector_list_forgiving, parse_selector_list,
-    parse_selector_list_forgiving, scoping_root, SelectorError,
+    parse_selector_list_forgiving, scoping_root,
 };
 use crate::stylesheet::{LayeredFontFace, LayeredProperty};
 
@@ -123,6 +123,8 @@ fn parse(text: &str, browser: bool) -> (Vec<SheetItem>, Vec<SheetError>) {
         errors: Vec::new(),
         layers: Vec::new(),
         anonymous: 0,
+        depth: 0,
+        expanded: 0,
     };
     parser.top_level(0..text.len(), &Scope::default());
     (parser.items, parser.errors)
@@ -229,7 +231,21 @@ struct SheetParser<'a> {
     /// The layers declared so far, each with the media queries around it.
     layers: Vec<(String, Vec<MediaQueryListData>)>,
     anonymous: u32,
+    /// The blocks around the one being read.
+    depth: usize,
+    /// The simple selectors the rules read so far stand for.
+    expanded: usize,
 }
+
+/// How deep rules may be nested, as conditional groups, layers and style
+/// rules. More than any real sheet has; the parser recurses once for each.
+const MAX_RULE_NESTING: usize = 32;
+
+/// How many simple selectors the rules of a sheet may stand for beyond the
+/// number of its bytes, with the parent's in place of each `&`. Matching and
+/// indexing a rule goes through them all, and a few nested lines can stand
+/// for billions. Ten selectors in each of five nested rules are 100,000.
+const MAX_NESTED_SELECTORS: usize = 1 << 21;
 
 impl SheetParser<'_> {
     /// The text is not CSS, or CSS gives it no meaning: a browser drops it.
@@ -265,12 +281,7 @@ impl SheetParser<'_> {
                     prelude,
                     block,
                 } => self.at_rule(&name, whole, prelude, block, scope, None),
-                Item::Qualified { prelude, block } => {
-                    let Some(selectors) = self.selectors(prelude, None) else {
-                        continue;
-                    };
-                    self.style_block(block, &selectors, scope);
-                }
+                Item::Qualified { prelude, block } => self.style_rule(prelude, block, scope, None),
                 Item::Declaration(range) => {
                     let snippet = self.snippet(&range);
                     self.error(
@@ -284,11 +295,16 @@ impl SheetParser<'_> {
 
     /// The contents of a conditional group or layer block: rules, or inside
     /// a style rule also declarations of `selectors`.
-    fn group(&mut self, block: Range<usize>, scope: &Scope, selectors: Option<&[Selector]>) {
+    fn group(&mut self, block: Range<usize>, scope: &Scope, selectors: Option<&SelectorList>) {
+        if self.depth == MAX_RULE_NESTING {
+            return self.unsupported("the rules are nested too deeply", block);
+        }
+        self.depth += 1;
         match selectors {
             Some(selectors) => self.style_block(block, selectors, scope),
             None => self.top_level(block, scope),
         }
+        self.depth -= 1;
     }
 
     /// An at-rule; `selectors` are those of the style rule it is nested in.
@@ -299,14 +315,17 @@ impl SheetParser<'_> {
         prelude: Range<usize>,
         block: Option<Range<usize>>,
         scope: &Scope,
-        selectors: Option<&[Selector]>,
+        selectors: Option<&SelectorList>,
     ) {
         let lowercase = name.to_ascii_lowercase();
         let group = matches!(
             lowercase.as_str(),
             "layer" | "media" | "supports" | "container" | "scope" | "starting-style"
         );
-        if selectors.is_some() && !group && !scope.in_scope {
+        // Directly in `@scope` there is no style rule around, and Chrome 147
+        // reads rules alone in a group (`selectors-cascade-v1`).
+        let selectors = selectors.filter(|_| !scope.in_scope);
+        if selectors.is_some() && !group {
             // CSS Nesting allows no other rule there.
             let message = format!("`@{name}` inside a style rule is not supported");
             return self.error(message, whole);
@@ -377,7 +396,7 @@ impl SheetParser<'_> {
                     let mut scope = scope.clone();
                     scope.scopes.push(limits);
                     scope.in_scope = true;
-                    self.style_block(block, &[scoping_root()], &scope);
+                    self.group(block, &scope, Some(&scoping_root()));
                 }
             }
             "starting-style" => match block {
@@ -425,12 +444,14 @@ impl SheetParser<'_> {
     }
 
     /// `(<scope-start>)? [to (<scope-end>)]?`. Without a start, the root is
-    /// the root element: an adopted sheet has no element of its own.
+    /// the parent of the `<style>` element, and a sheet that a document
+    /// adopts has none: in Chrome 147 its rules match nothing
+    /// (`selectors-cascade-v1`), so the rule is an error here.
     fn scope_prelude(
         &mut self,
         prelude: Range<usize>,
         scope: &Scope,
-        parent: Option<&[Selector]>,
+        parent: Option<&SelectorList>,
     ) -> Option<StyleScope> {
         let source = trimmed_range(self.text, prelude);
         let wrong = "`@scope` takes `(<selectors>)`, `to (<selectors>)`, or both in that order";
@@ -444,7 +465,10 @@ impl SheetParser<'_> {
         } else if keyword.is_some_and(|word| word.eq_ignore_ascii_case("to")) {
             let after = trimmed_range(self.text, rest.start + 2..rest.end);
             match self.parenthesized(after) {
-                Some((inside, rest)) if rest.is_empty() => Some(inside),
+                // `to(` is the start of a function.
+                Some((inside, end)) if end.is_empty() && inside.start > rest.start + 3 => {
+                    Some(inside)
+                }
                 _ => {
                     self.error(wrong, source);
                     return None;
@@ -454,22 +478,17 @@ impl SheetParser<'_> {
             self.error(wrong, source);
             return None;
         };
-        let start = match start {
-            Some(range) => {
-                let nested = parent.filter(|_| !scope.in_scope);
-                self.scope_selectors(range, nested, scope.in_scope)?
-            }
-            None => vec![Selector {
-                subject: Compound {
-                    simple: vec![SimpleSelector::PseudoClass(PseudoClass::Root)],
-                },
-                ancestors: Vec::new(),
-                pseudo_element: None,
-            }],
+        let Some(start) = start else {
+            self.error(
+                "`@scope` needs a root here, as in `@scope (.card)`: without one it applies to nothing",
+                source,
+            );
+            return None;
         };
+        let start = self.scope_selectors(start, parent, scope.in_scope)?;
         let end = match end {
             Some(range) => self.scope_selectors(range, None, true)?,
-            None => Vec::new(),
+            None => Vec::new().into(),
         };
         Some(StyleScope { start, end })
     }
@@ -511,9 +530,9 @@ impl SheetParser<'_> {
     fn scope_selectors(
         &mut self,
         range: Range<usize>,
-        parent: Option<&[Selector]>,
+        parent: Option<&SelectorList>,
         scoped: bool,
-    ) -> Option<Vec<Selector>> {
+    ) -> Option<SelectorList> {
         let text = &self.text[range.clone()];
         let parsed = if scoped {
             parse_scoped_selector_list(text)
@@ -525,7 +544,7 @@ impl SheetParser<'_> {
                 self.error("`@scope` cannot start or end at a pseudo-element", range);
                 None
             }
-            Ok(list) => Some(list),
+            Ok(list) => Some(list.into()),
             Err(error) => {
                 self.errors.push(SheetError {
                     message: format!("`@scope`: {}", error.message),
@@ -546,7 +565,7 @@ impl SheetParser<'_> {
         block: Option<Range<usize>>,
 
         scope: &Scope,
-        selectors: Option<&[Selector]>,
+        selectors: Option<&SelectorList>,
     ) {
         let names = self.text[prelude].trim().to_owned();
         let full = |name: &str| match &scope.layer {
@@ -786,22 +805,14 @@ impl SheetParser<'_> {
     ///
     /// A conditional group rule or layer block nested in it is a block of the
     /// same kind, with the same selectors, under one more condition.
-    fn style_block(&mut self, range: Range<usize>, selectors: &[Selector], scope: &Scope) {
+    fn style_block(&mut self, range: Range<usize>, selectors: &SelectorList, scope: &Scope) {
         let mut declarations = Vec::new();
         for item in self.items_in(range, false) {
             match item {
                 Item::Declaration(range) => declarations.extend(self.declarations(range)),
                 Item::Qualified { prelude, block } => {
                     self.push_rule(selectors, std::mem::take(&mut declarations), scope);
-                    let parent = (!scope.in_scope).then_some(selectors);
-                    let Some(nested) = self.nested_selectors(prelude, parent) else {
-                        continue;
-                    };
-                    let inner = Scope {
-                        in_scope: false,
-                        ..scope.clone()
-                    };
-                    self.style_block(block, &nested, &inner);
+                    self.style_rule(prelude, block, scope, Some(selectors));
                 }
                 Item::AtRule {
                     name,
@@ -817,15 +828,45 @@ impl SheetParser<'_> {
         self.push_rule(selectors, declarations, scope);
     }
 
+    /// A style rule, in another with the selectors `parent` or not.
+    fn style_rule(
+        &mut self,
+        prelude: Range<usize>,
+        block: Range<usize>,
+        scope: &Scope,
+        parent: Option<&SelectorList>,
+    ) {
+        if let Some(selectors) = self.selectors(prelude, parent, scope.in_scope) {
+            let inner = Scope {
+                in_scope: false,
+                ..scope.clone()
+            };
+            self.group(block, &inner, Some(&selectors));
+        }
+    }
+
     fn push_rule(
         &mut self,
-        selectors: &[Selector],
+        selectors: &SelectorList,
         declarations: Vec<BlockDeclaration>,
         scope: &Scope,
     ) {
         if declarations.is_empty() || selectors.is_empty() {
             return;
         }
+        // Without nesting there are never more selectors than text.
+        let scopes = scope.scopes.iter();
+        let size = scopes
+            .map(|scope| scope.start.size().saturating_add(scope.end.size()))
+            .fold(self.expanded, usize::saturating_add)
+            .saturating_add(selectors.size());
+        if size > self.text.len() + MAX_NESTED_SELECTORS {
+            return self.unsupported(
+                "the selectors of the nested rules stand for too many selectors",
+                declarations[0].source.clone(),
+            );
+        }
+        self.expanded = size;
         self.items.push(SheetItem::Rule(SheetRule {
             selectors: selectors.to_vec(),
             declarations,
@@ -837,46 +878,22 @@ impl SheetParser<'_> {
         }));
     }
 
+    /// The selectors of a rule in a style rule with the selectors `parent`,
+    /// or, with `scoped`, directly in `@scope`. Those that could be read, once
+    /// the others are reported.
     fn selectors(
         &mut self,
         prelude: Range<usize>,
-        parent: Option<&[Selector]>,
-    ) -> Option<Vec<Selector>> {
+        parent: Option<&SelectorList>,
+        scoped: bool,
+    ) -> Option<SelectorList> {
         let text = &self.text[prelude.clone()];
-        let parsed = if self.browser {
-            parse_selector_list_forgiving(text, parent)
-        } else {
-            parse_selector_list(text, parent).map(|list| (list, Vec::new()))
+        let parsed = match (self.browser, scoped) {
+            (true, true) => parse_scoped_selector_list_forgiving(text),
+            (true, false) => parse_selector_list_forgiving(text, parent),
+            (false, true) => parse_scoped_selector_list(text).map(|list| (list, Vec::new())),
+            (false, false) => parse_selector_list(text, parent).map(|list| (list, Vec::new())),
         };
-        self.keep_selectors(prelude, parsed)
-    }
-
-    /// The selectors of a rule in a style rule with the selectors `parent`,
-    /// or without one, directly in `@scope`.
-    fn nested_selectors(
-        &mut self,
-        prelude: Range<usize>,
-        parent: Option<&[Selector]>,
-    ) -> Option<Vec<Selector>> {
-        if parent.is_some() {
-            return self.selectors(prelude, parent);
-        }
-        let text = &self.text[prelude.clone()];
-        let parsed = if self.browser {
-            parse_scoped_selector_list_forgiving(text)
-        } else {
-            parse_scoped_selector_list(text).map(|list| (list, Vec::new()))
-        };
-        self.keep_selectors(prelude, parsed)
-    }
-
-    /// The selectors that could be read, once the others are reported.
-    fn keep_selectors(
-        &mut self,
-        prelude: Range<usize>,
-        parsed: Result<(Vec<Selector>, Vec<SelectorError>), SelectorError>,
-    ) -> Option<Vec<Selector>> {
-        let text = &self.text[prelude.clone()];
         let (selectors, errors) = match parsed {
             Ok((selectors, dropped)) => (Some(selectors), dropped),
             Err(error) => (None, vec![error]),
@@ -890,7 +907,7 @@ impl SheetParser<'_> {
                 unsupported: error.unsupported,
             });
         }
-        selectors
+        selectors.map(SelectorList::new)
     }
 
     /// Split `range` into items. An unbalanced closing bracket, or a block
@@ -1072,9 +1089,12 @@ enum Stops {
     Brace,
 }
 
-/// The first line of `range`, cut to 60 bytes.
+/// The first line of `range`, cut to 60 bytes. The ends move outwards to
+/// whole characters.
 pub(crate) fn snippet(text: &str, range: &Range<usize>) -> String {
-    let text = text[range.clone()].trim();
+    let start = floor_char_boundary(text, range.start);
+    let end = (range.end..text.len()).find(|&end| text.is_char_boundary(end));
+    let text = text[start..end.unwrap_or(text.len()).max(start)].trim();
     let first_line = text.lines().next().unwrap_or_default();
     if first_line.len() > 60 {
         format!("{}...", &first_line[..floor_char_boundary(first_line, 60)])
@@ -1129,7 +1149,7 @@ fn byte_char(byte: u8) -> char {
     byte as char
 }
 
-fn floor_char_boundary(text: &str, index: usize) -> usize {
+pub(crate) fn floor_char_boundary(text: &str, index: usize) -> usize {
     (0..=index.min(text.len()))
         .rev()
         .find(|&index| text.is_char_boundary(index))
@@ -1219,11 +1239,11 @@ mod tests {
         assert_eq!(rule(&items[0]).selectors, parent);
         assert_eq!(
             rule(&items[1]).selectors,
-            parse_selector_list("&:hover", Some(&parent)).unwrap()
+            parse_selector_list("&:hover", Some(&parent.clone().into())).unwrap()
         );
         assert_eq!(
             rule(&items[2]).selectors,
-            parse_selector_list(".title", Some(&parent)).unwrap()
+            parse_selector_list(".title", Some(&parent.clone().into())).unwrap()
         );
         // Declarations after a nested rule form their own rule, after it.
         assert_eq!(rule(&items[3]).selectors, parent);
@@ -1300,7 +1320,7 @@ mod tests {
         );
         assert_eq!(
             rule(&items[6]).selectors,
-            parse_selector_list(".e", Some(&parent)).unwrap()
+            parse_selector_list(".e", Some(&parent.clone().into())).unwrap()
         );
         assert_eq!(rule(&items[6]).media, vec![hover]);
         assert_eq!(rule(&items[7]).selectors, parent);
@@ -1312,7 +1332,7 @@ mod tests {
     fn media_queries_chromium_would_void_are_errors() {
         assert!(message("@media screen and { }").contains("not a valid media query"));
         assert!(message("@media (min-width: 100) { }").contains("not a valid media feature"));
-        assert!(message("@media (color) { }").contains("not supported yet"));
+        assert!(message("@media (scan) { }").contains("not supported yet"));
         assert!(message("@media (foo: bar) { }").contains("not a valid media feature"));
         assert!(message("@media tv { }").contains("not a media type"));
         assert!(message("@media screen;").contains("needs a block"));
@@ -1372,7 +1392,14 @@ mod tests {
             .collect();
         assert_eq!(
             specificities,
-            [(0, 0, 0), (0, 0, 1), (0, 1, 0), (0, 0, 1), (0, 0, 1), (0, 0, 1)]
+            [
+                (0, 0, 0),
+                (0, 0, 1),
+                (0, 1, 0),
+                (0, 0, 1),
+                (0, 0, 1),
+                (0, 0, 1)
+            ]
         );
         assert!(matches!(items.last(), Some(SheetItem::Keyframes(_))));
         let scope = &rule(&items[1]).scopes[0];
@@ -1381,32 +1408,43 @@ mod tests {
         assert!(rule(&items[2]).selectors[0].ancestors.is_empty());
         assert_eq!(rule(&items[5]).media.len(), 1);
         assert_eq!(class_names(&items), ["card", "content"]);
-        let nested = rules(".a { @scope (.b) { .c { opacity: 1 } } @scope { opacity: 1 } }");
+        let nested = rules(".a { @scope (.b) { .c { opacity: 1 } } }");
         assert_eq!(rule(&nested[0]).scopes[0].start[0].ancestors.len(), 1);
-        assert_eq!(rule(&nested[1]).scopes.len(), 1);
     }
 
-    // css/css-cascade/at-scope-parsing.html of WPT.
+    // Which preludes Chrome 147 reads is in `selectors-cascade-v1`.
     #[test]
     fn scope_preludes_are_read_as_a_whole() {
-        for valid in [
-            "(.a)", "(.a + .b)", "(.a:hover, #b, div)", "(:is(div, span))", "(.a) to (.b)",
-            "(.a)to (.b)", "(.a) to (.b:hover, #c, div)", "", "to (.a)", "(.a) to (&)",
-            "(.a) to (& > &)", "(.a) to (> .b)", "(.a) to (+ .b)", "(.a) to (~ .b)",
-        ] {
+        for valid in ["(.a)", "(.a, #b) to (> .c)", "( .a )TO ( & )"] {
             let items = rules(&format!("@scope {valid} {{ b {{ opacity: 1 }} }}"));
             assert_eq!(items.len(), 1, "{valid}");
         }
-        for invalid in [
-            "()", "to ()", "() to ()", "(.c <> .d)", "(.a, .c <> .d)", "(div::before)",
-            "(.a) to (div::before)", "(> &) to (>>)", "div", "(.a) unknown (.c)",
-            "(.a) to unknown (.c)", "(.a) 1px (.c)", "(.a) to unknown(c)", "unknown(.a)", "1px",
-            "creep", "to", "(.a) from (.c)",
+        for (invalid, reason) in [
+            ("(.a)to(.b)", "in that order"),
+            ("(.a) (.b)", "in that order"),
+            ("(.a, ..b)", "`@scope`"),
+            ("(.a::before)", "pseudo-element"),
+            ("", "needs a root"),
+            ("to (.b)", "needs a root"),
         ] {
             let text = format!("@scope {invalid} {{ b {{ opacity: 1 }} }}");
-            let (items, errors) = parse_stylesheet_as_browser(&text);
-            assert!(items.is_empty() && !errors.is_empty(), "{invalid}");
+            assert!(message(&text).contains(reason), "{invalid}");
+            assert!(parse_stylesheet_as_browser(&text).0.is_empty(), "{invalid}");
         }
+    }
+
+    // Chrome 147 (`selectors-cascade-v1`): a declaration directly in `@scope`
+    // applies to the root, but not one in a group there.
+    #[test]
+    fn a_group_directly_in_a_scope_holds_rules_alone() {
+        let sheet = "@scope (.a) { @media all { opacity: .6 } }";
+        assert!(message(sheet).contains("outside a style rule"));
+        let items = rules("@scope (.a) { @media all { & { opacity: 1 } > i { opacity: 1 } } }");
+        let root = &rule(&items[0]).selectors[0];
+        assert!(root.ancestors.is_empty() && root.specificity().tuple() == (0, 0, 0));
+        assert_eq!(rule(&items[1]).selectors[0].ancestors.len(), 1);
+        let nested = rules("@scope (.a) { .x { @media all { opacity: 1 } } }");
+        assert_eq!(rule(&nested[0]).media.len(), 1);
     }
 
     #[test]

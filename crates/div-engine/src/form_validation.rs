@@ -229,13 +229,7 @@ impl Engine {
                 }
             }
         }
-        let mut chosen = Vec::new();
-        for option in options {
-            if self.option_selectedness(option)? {
-                chosen.push(option);
-            }
-        }
-        Ok(chosen)
+        self.selected_options(select)
     }
 
     /// Whether `control` takes part in constraint validation: a field, box,
@@ -329,6 +323,17 @@ impl Engine {
             validity.step_mismatch = scale.nearest().is_some();
         }
         Ok(validity)
+    }
+
+    /// Whether the control's value is before `min` or after `max`. A time
+    /// range over midnight has no other rule here, unlike in its validity:
+    /// Chrome 147 has every time in it `:out-of-range`
+    /// (`selectors-cascade-v1`).
+    pub(crate) fn is_beyond_limits(&self, control: NodeHandle) -> Result<bool, EngineError> {
+        Ok(self.scale(control)?.is_some_and(|scale| {
+            scale.min.is_some_and(|min| scale.value < min)
+                || scale.max.is_some_and(|max| scale.value > max)
+        }))
     }
 
     fn value_missing(
@@ -792,6 +797,11 @@ fn parse_date(text: &str) -> Option<i64> {
 /// Values and Time Range").
 const LAST_DAY: i64 = 100_000_000;
 
+/// The most days from 1970 that [`civil`] counts, far beyond what any field
+/// holds. A number from a program can ask for any of them, and more would
+/// overflow.
+const MOST_DAYS: i64 = 1_000_000_000_000_000_000;
+
 /// A valid local date and time as the "normalized" string of HTML: with `T`
 /// and without seconds that are zero.
 pub(crate) fn normalized_local_time(text: &str) -> String {
@@ -844,8 +854,10 @@ pub(crate) fn days_since_1970(year: i64, month: i64, day: i64) -> i64 {
         - 1
 }
 
-/// The year, month and day that is `days` after 1970-01-01.
+/// The year, month and day that is `days` after 1970-01-01, which count up to
+/// [`MOST_DAYS`] either way.
 pub(crate) fn civil(days: i64) -> (i64, i64, i64) {
+    let days = days.clamp(-MOST_DAYS, MOST_DAYS);
     let mut year = 1970 + (days as f64 / 365.2425).floor() as i64;
     while days_since_1970(year + 1, 1, 1) <= days {
         year += 1;
@@ -888,6 +900,22 @@ mod tests {
         );
         assert_eq!(to_number("week", "2025-W53"), None);
         assert_eq!(to_number("time", "24:00"), None);
+    }
+
+    #[test]
+    fn every_number_of_days_has_a_date() {
+        assert_eq!(civil(LAST_DAY), (275_760, 9, 13));
+        // As far as it counts, and no further.
+        for days in [MOST_DAYS - 1, MOST_DAYS, 1 - MOST_DAYS, -MOST_DAYS] {
+            let (year, month, day) = civil(days);
+            assert_eq!(days_since_1970(year, month, day), days);
+        }
+        for days in [MOST_DAYS + 1, i64::MAX] {
+            assert_eq!(civil(days), civil(MOST_DAYS));
+        }
+        for days in [-MOST_DAYS - 1, i64::MIN] {
+            assert_eq!(civil(days), civil(-MOST_DAYS));
+        }
     }
 
     #[test]

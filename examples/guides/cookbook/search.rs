@@ -1,6 +1,7 @@
 //! Filter a list as the user types.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 const FRUIT: [&str; 4] = ["Apple", "Banana", "Cherry", "Pineapple"];

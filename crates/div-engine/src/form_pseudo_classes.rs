@@ -3,6 +3,7 @@
 //! "The dir attribute").
 
 use div_dom::{ElementTag, Namespace, NodeId};
+use div_style::Direction;
 use div_text::{BidiParagraph, TextDirection};
 
 use crate::{Engine, EngineError, NodeHandle};
@@ -10,21 +11,29 @@ use crate::{Engine, EngineError, NodeHandle};
 /// The direction of the first character of `text` that has one. The
 /// paragraph takes that of its first strong character, and left to right
 /// without one, so a right-to-left mark at the end tells the two apart.
-fn first_strong_direction(text: &str) -> Option<TextDirection> {
-    if BidiParagraph::new(text, None).base_direction() == TextDirection::Rtl {
-        return Some(TextDirection::Rtl);
+/// HTML's search goes into isolates, which a paragraph's passes over.
+fn first_strong_direction(text: &str) -> Option<Direction> {
+    // Most text says it with its first letter.
+    let may_have = |one: &char| one.is_ascii_alphabetic() || !one.is_ascii();
+    if text.chars().find(may_have)?.is_ascii() {
+        return Some(Direction::Ltr);
     }
-    let marked = format!("{text}\u{200F}");
-    match BidiParagraph::new(&marked, None).base_direction() {
+    let isolate = |one: &char| matches!(one, '\u{2066}'..='\u{2069}');
+    let mut text: String = text.chars().filter(|one| !isolate(one)).collect();
+    if BidiParagraph::new(&text, None).base_direction() == TextDirection::Rtl {
+        return Some(Direction::Rtl);
+    }
+    text.push('\u{200F}');
+    match BidiParagraph::new(&text, None).base_direction() {
         TextDirection::Rtl => None,
-        direction => Some(direction),
+        TextDirection::Ltr => Some(Direction::Ltr),
     }
 }
 
 /// The states of the `dir` attribute.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum DirState {
-    Is(TextDirection),
+    Is(Direction),
     Auto,
 }
 
@@ -33,8 +42,11 @@ impl Engine {
     /// selection: from now on it is `:user-valid` or `:user-invalid`. Call it
     /// before the `change` event.
     pub fn note_user_change(&mut self, control: NodeHandle) -> Result<(), EngineError> {
-        self.resolve(control)?;
-        self.set_user_validity(control, true);
+        // Moving a slider doesn't count in Chrome 147
+        // (`selectors-cascade-v1`).
+        if self.input_type(control)? != Some("range") {
+            self.set_user_validity(control, true);
+        }
         Ok(())
     }
 
@@ -91,8 +103,7 @@ impl Engine {
         if !limited || !self.will_validate(element)? {
             return Ok(None);
         }
-        let validity = self.validity(element)?;
-        Ok(Some(!validity.range_underflow && !validity.range_overflow))
+        Ok(Some(!self.is_beyond_limits(element)?))
     }
 
     /// Whether the element is its form's default button, or a box or option
@@ -130,9 +141,9 @@ impl Engine {
         }
         let value = data.plain_attribute("dir")?;
         if value.eq_ignore_ascii_case("ltr") {
-            Some(DirState::Is(TextDirection::Ltr))
+            Some(DirState::Is(Direction::Ltr))
         } else if value.eq_ignore_ascii_case("rtl") {
-            Some(DirState::Is(TextDirection::Rtl))
+            Some(DirState::Is(Direction::Rtl))
         } else if value.eq_ignore_ascii_case("auto") {
             Some(DirState::Auto)
         } else {
@@ -142,7 +153,7 @@ impl Engine {
 
     /// The element's directionality, which comes from `dir` attributes and
     /// not from the `direction` property.
-    pub(crate) fn directionality(&self, element: NodeHandle) -> Result<TextDirection, EngineError> {
+    pub(crate) fn directionality(&self, element: NodeHandle) -> Result<Direction, EngineError> {
         let mut current = Some(element);
         while let Some(handle) = current {
             let node = self.resolve(handle)?;
@@ -154,16 +165,16 @@ impl Engine {
                 None if is_html && data.local_name() == Some("bdi") => {
                     return self.auto_direction(handle)
                 }
-                None if self.input_type(handle)? == Some("tel") => return Ok(TextDirection::Ltr),
+                None if self.input_type(handle)? == Some("tel") => return Ok(Direction::Ltr),
                 None => current = self.parent(handle)?,
             }
         }
-        Ok(TextDirection::Ltr)
+        Ok(Direction::Ltr)
     }
 
     /// `dir=auto`: the direction of a field's value, or of the element's
     /// text; left to right when neither has one.
-    fn auto_direction(&self, element: NodeHandle) -> Result<TextDirection, EngineError> {
+    fn auto_direction(&self, element: NodeHandle) -> Result<Direction, EngineError> {
         let is_field = match self.input_type(element)? {
             Some(kind) => matches!(
                 kind,
@@ -180,27 +191,33 @@ impl Engine {
             ),
             None => self.element_tag(element)? == ElementTag::TextArea,
         };
-        let text = if is_field {
-            self.control_value(element)?.unwrap_or_default()
+        let found = if is_field {
+            first_strong_direction(&self.control_value(element)?.unwrap_or_default())
         } else {
-            let mut text = String::new();
-            self.direction_text(self.resolve(element)?, &mut text);
-            text
+            self.text_direction(self.resolve(element)?)
         };
-        Ok(first_strong_direction(&text).unwrap_or(TextDirection::Ltr))
+        Ok(found.unwrap_or(Direction::Ltr))
     }
 
-    /// The text in `parent` that `dir=auto` there looks at: not that of an
-    /// element with a direction of its own, nor of code or a text box.
-    fn direction_text(&self, parent: NodeId, out: &mut String) {
-        for child in self.document.children(parent) {
+    /// The direction of the first text in `parent` that has one. `dir=auto`
+    /// there looks at all text but that of an element with a direction of its
+    /// own, of code and of a text box.
+    fn text_direction(&self, parent: NodeId) -> Option<Direction> {
+        let mut rest = vec![self.document.children(parent)];
+        while let Some(children) = rest.last_mut() {
+            let Some(child) = children.next() else {
+                rest.pop();
+                continue;
+            };
             let data = self.document.node(child);
             if data.pseudo_kind.is_some() {
                 continue;
             }
             if data.tag == ElementTag::Text {
-                out.push_str(data.text.as_deref().unwrap_or_default());
-                continue;
+                match first_strong_direction(data.text.as_deref().unwrap_or_default()) {
+                    None => continue,
+                    found => return found,
+                }
             }
             let apart = data.namespace == Namespace::Html
                 && (matches!(
@@ -208,9 +225,10 @@ impl Engine {
                     Some("bdi" | "script" | "style" | "textarea")
                 ) || self.dir_state(child).is_some());
             if !apart {
-                self.direction_text(child, out);
+                rest.push(self.document.children(child));
             }
         }
+        None
     }
 }
 
@@ -220,12 +238,21 @@ mod tests {
 
     #[test]
     fn the_first_letter_with_a_direction_decides() {
-        assert_eq!(first_strong_direction("12 abc"), Some(TextDirection::Ltr));
+        assert_eq!(first_strong_direction("12 abc"), Some(Direction::Ltr));
         assert_eq!(
             first_strong_direction("12 \u{5D0} abc"),
-            Some(TextDirection::Rtl)
+            Some(Direction::Rtl)
         );
         assert_eq!(first_strong_direction("12 !"), None);
         assert_eq!(first_strong_direction(""), None);
+        assert_eq!(
+            first_strong_direction("\n\u{2068}\u{5D0}\u{2069} \u{E9}"),
+            Some(Direction::Rtl)
+        );
+        assert_eq!(
+            first_strong_direction("\u{E9}t\u{E9}"),
+            Some(Direction::Ltr)
+        );
+        assert_eq!(first_strong_direction("\u{200F}abc"), Some(Direction::Rtl));
     }
 }

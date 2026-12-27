@@ -188,10 +188,6 @@ pub enum MediaFeatureName {
     Grid,
     ColorGamut,
     DynamicRange,
-    VideoDynamicRange,
-    PrefersContrast,
-    PrefersReducedTransparency,
-    InvertedColors,
     OverflowBlock,
     OverflowInline,
     Update,
@@ -220,10 +216,6 @@ impl MediaFeatureName {
             "grid" => Self::Grid,
             "color-gamut" => Self::ColorGamut,
             "dynamic-range" => Self::DynamicRange,
-            "video-dynamic-range" => Self::VideoDynamicRange,
-            "prefers-contrast" => Self::PrefersContrast,
-            "prefers-reduced-transparency" => Self::PrefersReducedTransparency,
-            "inverted-colors" => Self::InvertedColors,
             "overflow-block" => Self::OverflowBlock,
             "overflow-inline" => Self::OverflowInline,
             "update" => Self::Update,
@@ -255,10 +247,10 @@ const UNSUPPORTED_FEATURES: &[&str] = &[
     "device-width",
     "device-height",
     "device-aspect-ratio",
-    "transform-3d",
     "display-mode",
     "scan",
-    "prefers-reduced-data",
+    "prefers-contrast",
+    "prefers-reduced-transparency",
 ];
 
 #[cfg_attr(
@@ -371,10 +363,6 @@ pub enum MediaKeyword {
     Rec2020,
     Standard,
     High,
-    More,
-    Less,
-    Custom,
-    Inverted,
     Scroll,
     Paged,
     Slow,
@@ -405,10 +393,6 @@ impl MediaKeyword {
             "rec2020" => Self::Rec2020,
             "standard" => Self::Standard,
             "high" => Self::High,
-            "more" => Self::More,
-            "less" => Self::Less,
-            "custom" => Self::Custom,
-            "inverted" => Self::Inverted,
             "scroll" => Self::Scroll,
             "paged" => Self::Paged,
             "slow" => Self::Slow,
@@ -422,18 +406,9 @@ impl MediaKeyword {
             F::Pointer | F::AnyPointer => matches!(keyword, Self::None | Self::Coarse | Self::Fine),
             F::Hover | F::AnyHover => matches!(keyword, Self::None | Self::Hover),
             F::PrefersColorScheme => matches!(keyword, Self::Light | Self::Dark),
-            F::PrefersReducedMotion | F::PrefersReducedTransparency => {
-                matches!(keyword, Self::NoPreference | Self::Reduce)
-            }
-            F::PrefersContrast => matches!(
-                keyword,
-                Self::NoPreference | Self::More | Self::Less | Self::Custom
-            ),
+            F::PrefersReducedMotion => matches!(keyword, Self::NoPreference | Self::Reduce),
             F::ColorGamut => matches!(keyword, Self::Srgb | Self::P3 | Self::Rec2020),
-            F::DynamicRange | F::VideoDynamicRange => {
-                matches!(keyword, Self::Standard | Self::High)
-            }
-            F::InvertedColors => matches!(keyword, Self::None | Self::Inverted),
+            F::DynamicRange => matches!(keyword, Self::Standard | Self::High),
             F::OverflowBlock => matches!(keyword, Self::None | Self::Scroll | Self::Paged),
             F::OverflowInline => matches!(keyword, Self::None | Self::Scroll),
             F::Update => matches!(keyword, Self::None | Self::Slow | Self::Fast),
@@ -460,18 +435,6 @@ pub enum HoverCapability {
     Hover,
 }
 
-/// Whether the user asks for more or less contrast between colors that are
-/// next to each other.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum ContrastPreference {
-    #[default]
-    NoPreference,
-    More,
-    Less,
-    /// Colors of the user's own, whose contrast is neither.
-    Custom,
-}
-
 /// The accuracy of a pointing device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PointerAccuracy {
@@ -489,8 +452,6 @@ pub struct MediaValues {
     pub device_pixel_ratio: f64,
     pub color_scheme: ColorScheme,
     pub reduced_motion: bool,
-    pub reduced_transparency: bool,
-    pub contrast: ContrastPreference,
     /// The primary pointing device.
     pub hover: HoverCapability,
     pub pointer: PointerAccuracy,
@@ -514,8 +475,6 @@ impl MediaValues {
             device_pixel_ratio,
             color_scheme: ColorScheme::Light,
             reduced_motion: false,
-            reduced_transparency: false,
-            contrast: ContrastPreference::NoPreference,
             hover: HoverCapability::Hover,
             pointer: PointerAccuracy::Fine,
             any_hover_none: false,
@@ -820,7 +779,9 @@ fn consume_feature(cursor: &mut Cursor) -> Result<MediaFeature, Option<String>> 
             MediaFeatureName::from_name(base).filter(|name| prefix.is_none() || name.is_range());
         match named {
             Some(name) => {
-                if cursor.at_end() && prefix.is_none() {
+                // Chrome 147 knows no `(dynamic-range)` without a value
+                // (`selectors-cascade-v1`).
+                if cursor.at_end() && prefix.is_none() && name != MediaFeatureName::DynamicRange {
                     return Ok(MediaFeature {
                         name,
                         prefix,
@@ -1266,10 +1227,6 @@ impl MediaFeatureName {
             Self::Grid => "grid",
             Self::ColorGamut => "color-gamut",
             Self::DynamicRange => "dynamic-range",
-            Self::VideoDynamicRange => "video-dynamic-range",
-            Self::PrefersContrast => "prefers-contrast",
-            Self::PrefersReducedTransparency => "prefers-reduced-transparency",
-            Self::InvertedColors => "inverted-colors",
             Self::OverflowBlock => "overflow-block",
             Self::OverflowInline => "overflow-inline",
             Self::Update => "update",
@@ -1381,10 +1338,6 @@ impl std::fmt::Display for FeatureValue {
                 MediaKeyword::Rec2020 => "rec2020",
                 MediaKeyword::Standard => "standard",
                 MediaKeyword::High => "high",
-                MediaKeyword::More => "more",
-                MediaKeyword::Less => "less",
-                MediaKeyword::Custom => "custom",
-                MediaKeyword::Inverted => "inverted",
                 MediaKeyword::Scroll => "scroll",
                 MediaKeyword::Paged => "paged",
                 MediaKeyword::Slow => "slow",
@@ -1760,30 +1713,9 @@ fn evaluate_feature(
             value,
             None | Some(FeatureValue::Keyword(MediaKeyword::Srgb))
         ),
-        F::DynamicRange | F::VideoDynamicRange => matches!(
-            value,
-            None | Some(FeatureValue::Keyword(MediaKeyword::Standard))
-        ),
-        F::PrefersContrast => match value {
-            None => values.contrast != ContrastPreference::NoPreference,
-            Some(FeatureValue::Keyword(keyword)) => {
-                *keyword
-                    == match values.contrast {
-                        ContrastPreference::NoPreference => MediaKeyword::NoPreference,
-                        ContrastPreference::More => MediaKeyword::More,
-                        ContrastPreference::Less => MediaKeyword::Less,
-                        ContrastPreference::Custom => MediaKeyword::Custom,
-                    }
-            }
-            Some(_) => false,
-        },
-        F::PrefersReducedTransparency => match value {
-            None => values.reduced_transparency,
-            Some(FeatureValue::Keyword(MediaKeyword::Reduce)) => values.reduced_transparency,
-            Some(FeatureValue::Keyword(MediaKeyword::NoPreference)) => !values.reduced_transparency,
-            Some(_) => false,
-        },
-        F::InvertedColors => matches!(value, Some(FeatureValue::Keyword(MediaKeyword::None))),
+        F::DynamicRange => {
+            matches!(value, Some(FeatureValue::Keyword(MediaKeyword::Standard)))
+        }
         F::OverflowBlock | F::OverflowInline => matches!(
             value,
             None | Some(FeatureValue::Keyword(MediaKeyword::Scroll))

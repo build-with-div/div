@@ -63,7 +63,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use div_dom::{ElementTag, Namespace, NodeId};
 use div_style::container_query::ContainerQuery;
 use div_style::media_query::{
-    ColorScheme, ContrastPreference, HoverCapability, MediaQueryListData, MediaValues, PointerAccuracy,
+    ColorScheme, HoverCapability, MediaQueryListData, MediaValues, PointerAccuracy,
 };
 use div_style::registered_property::PropertyRegistration;
 use div_style::selector::{
@@ -71,6 +71,7 @@ use div_style::selector::{
     StyleScope,
 };
 use div_style::stylesheet::{CascadeOrigin, StyleSheet};
+use div_style::Direction;
 use div_style::{
     AuthoredStyleDeclarations, CanonicalStyleFields, ComputedStyle, CssWideKeyword,
     DroppedDeclaration, InvalidationClass, Style, StyleProperty, StyleValue,
@@ -187,7 +188,7 @@ pub(crate) struct RuleFlags {
 }
 
 /// The state pseudo-classes, each one bit of an element's selector state.
-const STATE_PSEUDO_CLASSES: [PseudoClass; 24] = [
+const STATE_PSEUDO_CLASSES: [PseudoClass; 26] = [
     PseudoClass::Hover,
     PseudoClass::Active,
     PseudoClass::Focus,
@@ -212,7 +213,17 @@ const STATE_PSEUDO_CLASSES: [PseudoClass; 24] = [
     PseudoClass::InRange,
     PseudoClass::OutOfRange,
     PseudoClass::Default,
+    PseudoClass::Dir(Some(Direction::Ltr)),
+    PseudoClass::Dir(Some(Direction::Rtl)),
 ];
+
+/// The states that depend on what is in the element or around it.
+fn is_tree_state(pseudo: &PseudoClass) -> bool {
+    matches!(
+        pseudo,
+        PseudoClass::Valid | PseudoClass::Invalid | PseudoClass::Default | PseudoClass::Dir(_)
+    )
+}
 
 fn state_bit(pseudo: &PseudoClass) -> Option<usize> {
     STATE_PSEUDO_CLASSES
@@ -433,12 +444,6 @@ impl InvalidationIndex {
                             positions.insert(position);
                             positions.insert(position.left_of(Combinator::Descendant));
                         }
-                    }
-                    // An element without a `dir` takes its parent's direction.
-                    PseudoClass::Dir(_) => {
-                        let positions = self.attributes.entry("dir".to_owned()).or_default();
-                        positions.insert(position);
-                        positions.insert(position.left_of(Combinator::Descendant));
                     }
                     PseudoClass::Has(list) => {
                         for relative in list {
@@ -1708,8 +1713,6 @@ impl Engine {
         let mut values = MediaValues::screen(width, height, self.viewport.device_scale_factor());
         values.color_scheme = self.color_scheme;
         values.reduced_motion = self.reduced_motion;
-        values.contrast = self.contrast;
-        values.reduced_transparency = self.reduced_transparency;
         if !self.document.mouse_available() {
             values.hover = HoverCapability::None;
             values.pointer = PointerAccuracy::None;
@@ -1749,34 +1752,6 @@ impl Engine {
             // must see the flip before anything else asks for a frame.
             self.dirty.ink = true;
             self.dirty_generations.paint += 1;
-        }
-    }
-
-    /// The contrast media queries see as `prefers-contrast`.
-    pub fn contrast_preference(&self) -> ContrastPreference {
-        self.contrast
-    }
-
-    /// Set the contrast media queries see. Rules whose `prefers-contrast`
-    /// result changes apply at the next `update()`.
-    pub fn set_contrast_preference(&mut self, contrast: ContrastPreference) {
-        if self.contrast != contrast {
-            self.contrast = contrast;
-            self.note_media_change();
-        }
-    }
-
-    /// Whether media queries see `prefers-reduced-transparency: reduce`.
-    pub fn prefers_reduced_transparency(&self) -> bool {
-        self.reduced_transparency
-    }
-
-    /// Set what `prefers-reduced-transparency` media queries see. Rules whose
-    /// result changes apply at the next `update()`.
-    pub fn set_prefers_reduced_transparency(&mut self, reduced: bool) {
-        if self.reduced_transparency != reduced {
-            self.reduced_transparency = reduced;
-            self.note_media_change();
         }
     }
 
@@ -1820,6 +1795,26 @@ impl Engine {
             self.dirty.ink = true;
             self.dirty_generations.paint += 1;
         }
+    }
+
+    /// Whether some rule asks for the direction of an element, which can
+    /// come from its text.
+    pub(crate) fn rules_read_direction(&self) -> bool {
+        self.rules_read_state(|pseudo| matches!(pseudo, PseudoClass::Dir(_)))
+    }
+
+    /// Whether some rule asks for a state that a new element can change in
+    /// the elements around it, as a form's `:invalid`.
+    pub(crate) fn rules_read_tree_state(&self) -> bool {
+        self.rules_read_state(is_tree_state)
+    }
+
+    fn rules_read_state(&self, which: impl Fn(&PseudoClass) -> bool) -> bool {
+        let states = STATE_PSEUDO_CLASSES.iter().enumerate();
+        self.rule_set.state_mask != 0
+            && states
+                .filter(|(bit, _)| self.rule_set.state_mask & 1 << bit != 0)
+                .any(|(_, pseudo)| which(pseudo))
     }
 
     /// Interaction or form state changed. Elements whose state bits changed
@@ -2131,9 +2126,7 @@ impl Engine {
         let mut matched: Vec<Matched> = Vec::new();
         for reference in candidates {
             let rule = &rules.sheets[reference.sheet as usize].rules[reference.rule as usize];
-            if !rules.media_applies(rule)
-                || (rule.starting && purpose != RulesFor::StartingStyle)
-            {
+            if !rules.media_applies(rule) || (rule.starting && purpose != RulesFor::StartingStyle) {
                 continue;
             }
             // The user-agent sheet is HTML's: `p` or `[hidden]` in it says

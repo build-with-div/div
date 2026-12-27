@@ -139,10 +139,16 @@ impl Engine {
                     self.raster_configuration,
                     self.viewport.device_scale_factor(),
                 );
+                let cascaded = self.cascaded_declarations(index)?;
+                let inherited;
+                let mut parent = parent;
                 if !slot.native_source.is_snapshot() {
+                    if node == self.rem_root() {
+                        inherited = self.root_inherits(&cascaded.declarations, parent);
+                        parent = &inherited;
+                    }
                     source.inherit_properties_from(parent);
                 }
-                let cascaded = self.cascaded_declarations(index)?;
                 let mut base = self.resolve_native_declarations(
                     source,
                     &cascaded.declarations,
@@ -309,6 +315,7 @@ impl Engine {
                 update.old_style(self).has_transform_containing_block(),
                 &update.style,
             );
+            self.invalidate_translucent_group_change(&update);
             let changed_properties = self.slots[update.index as usize]
                 .animation_properties
                 .clone();
@@ -341,6 +348,38 @@ impl Engine {
                 .install_computed_style(update.node, update.style);
             if self.document.node(update.node).svg_declared != update.svg_declared {
                 self.document.node_mut(update.node).svg_declared = update.svg_declared;
+            }
+        }
+    }
+
+    /// Lays out again when `update` makes a box translucent, or opaque again,
+    /// and the box holds an absolutely positioned one that a box further out
+    /// places: layout puts that one into the group. Other changes of
+    /// `opacity`, each step of a fade among them, need no layout.
+    fn invalidate_translucent_group_change(&mut self, update: &CascadeUpdate) {
+        let places = |style: &ComputedStyle| {
+            style.position.is_positioned()
+                || style.has_transform_containing_block()
+                || style.has_layout_containment()
+        };
+        let was_translucent = update.old_style(self).opacity < 1.0;
+        if self.dirty.layout
+            || was_translucent == (update.style.opacity < 1.0)
+            || places(&update.style)
+        {
+            return;
+        }
+        let mut open = vec![update.node];
+        while let Some(parent) = open.pop() {
+            for child in self.document.children(parent) {
+                let style = &self.document.node(child).style;
+                if style.position == div_style::Position::Absolute {
+                    self.mark_dirty(div_style::InvalidationClass::Layout);
+                    return;
+                }
+                if !places(style) {
+                    open.push(child);
+                }
             }
         }
     }
@@ -492,7 +531,13 @@ impl Engine {
             self.raster_configuration,
             self.viewport.device_scale_factor(),
         );
+        let inherited;
+        let mut parent = parent;
         if !slot.native_source.is_snapshot() {
+            if node == self.rem_root() {
+                inherited = self.root_inherits(declarations, parent);
+                parent = &inherited;
+            }
             style.inherit_properties_from(parent);
         }
         let mut style = self.resolve_native_declarations(

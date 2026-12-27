@@ -154,3 +154,24 @@ fn unsupported_and_stale_accessibility_actions_are_ignored() {
     app.accessibility_action(request(Action::Click)).unwrap();
     assert_eq!(calls.get(), 1);
 }
+
+#[test]
+fn a_cleanup_that_panics_while_its_app_closes_is_reported() {
+    let mut app = headless();
+    let document = app.document().clone();
+    document.set_panic_policy(PanicPolicy::Report);
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let reports = Rc::clone(&log);
+    document.on_error(move |error| reports.borrow_mut().push(error.message.clone()));
+    let calls = Rc::clone(&log);
+    app.mount(move || {
+        on_cleanup(move || calls.borrow_mut().push("other cleanup".into()));
+        on_cleanup(|| panic!("bad cleanup"));
+        "text"
+    })
+    .unwrap();
+    drop(app);
+    let mut log = log.take();
+    log.sort_unstable();
+    assert_eq!(log, ["bad cleanup", "other cleanup"]);
+}

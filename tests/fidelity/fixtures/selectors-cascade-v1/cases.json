@@ -4,1522 +4,584 @@
    "name": "scope: root and descendants",
    "css": "@scope (.a) { :scope { opacity: .1 } span { opacity: .2 } .a { opacity: .3 } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "span",
-     {},
-     ""
-    ],
-    [
-     1,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     2,
-     "span",
-     {},
-     ""
-    ],
-    [
-     0,
-     "span",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [1, "span", {}, ""],
+    [1, "div", {"class": "a"}, ""],
+    [2, "span", {}, ""],
+    [0, "span", {}, ""]
    ]
   },
   {
    "name": "scope: limit",
    "css": "@scope (.a) to (.c) { * { opacity: .2 } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "p",
-     {},
-     ""
-    ],
-    [
-     2,
-     "i",
-     {},
-     ""
-    ],
-    [
-     1,
-     "div",
-     {
-      "class": "c"
-     },
-     ""
-    ],
-    [
-     2,
-     "i",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [1, "p", {}, ""],
+    [2, "i", {}, ""],
+    [1, "div", {"class": "c"}, ""],
+    [2, "i", {}, ""]
    ]
   },
   {
    "name": "scope: limit relative to the root",
    "css": "@scope (.a) to (> .b) { i { opacity: .2 } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "div",
-     {
-      "class": "b"
-     },
-     ""
-    ],
-    [
-     2,
-     "i",
-     {},
-     ""
-    ],
-    [
-     1,
-     "div",
-     {
-      "class": "c"
-     },
-     ""
-    ],
-    [
-     2,
-     "div",
-     {
-      "class": "b"
-     },
-     ""
-    ],
-    [
-     3,
-     "i",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [1, "div", {"class": "b"}, ""],
+    [2, "i", {}, ""],
+    [1, "div", {"class": "c"}, ""],
+    [2, "div", {"class": "b"}, ""],
+    [3, "i", {}, ""]
    ]
   },
   {
    "name": "scope: limit at a nested root",
    "css": "@scope (.a) to (:scope > .b) { i { opacity: .2 } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "div",
-     {},
-     ""
-    ],
-    [
-     2,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     3,
-     "div",
-     {
-      "class": "b"
-     },
-     ""
-    ],
-    [
-     4,
-     "i",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [1, "div", {}, ""],
+    [2, "div", {"class": "a"}, ""],
+    [3, "div", {"class": "b"}, ""],
+    [4, "i", {}, ""]
    ]
   },
   {
    "name": "scope: the root is its own limit",
    "css": "@scope (.a) to (:scope) { :scope, * { opacity: .2 } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "i",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [1, "i", {}, ""]
    ]
   },
   {
    "name": "scope: proximity",
    "css": "@scope (.dark) { p { opacity: .2 } } @scope (.light) { p { opacity: .3 } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "dark"
-     },
-     ""
-    ],
-    [
-     1,
-     "p",
-     {},
-     ""
-    ],
-    [
-     1,
-     "div",
-     {
-      "class": "light"
-     },
-     ""
-    ],
-    [
-     2,
-     "p",
-     {},
-     ""
-    ],
-    [
-     2,
-     "div",
-     {
-      "class": "dark"
-     },
-     ""
-    ],
-    [
-     3,
-     "p",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "dark"}, ""],
+    [1, "p", {}, ""],
+    [1, "div", {"class": "light"}, ""],
+    [2, "p", {}, ""],
+    [2, "div", {"class": "dark"}, ""],
+    [3, "p", {}, ""]
    ]
   },
   {
    "name": "scope: proximity ranks below specificity and above order",
    "css": "@scope (.a) { p { opacity: .2 } p.x { opacity: .5 } } p { opacity: .3 } p { opacity: .4 }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "p",
-     {},
-     ""
-    ],
-    [
-     1,
-     "p",
-     {
-      "class": "x"
-     },
-     ""
-    ],
-    [
-     0,
-     "p",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [1, "p", {}, ""],
+    [1, "p", {"class": "x"}, ""],
+    [0, "p", {}, ""]
    ]
   },
   {
    "name": "scope: proximity of important declarations",
    "css": "@scope (.a) { p { opacity: .2 !important } } @scope (.b) { p { opacity: .3 !important } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "b"
-     },
-     ""
-    ],
-    [
-     1,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     2,
-     "p",
-     {},
-     ""
-    ],
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "div",
-     {
-      "class": "b"
-     },
-     ""
-    ],
-    [
-     2,
-     "p",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "b"}, ""],
+    [1, "div", {"class": "a"}, ""],
+    [2, "p", {}, ""],
+    [0, "div", {"class": "a"}, ""],
+    [1, "div", {"class": "b"}, ""],
+    [2, "p", {}, ""]
    ]
   },
   {
    "name": "scope: nested in a scope",
    "css": "@scope (.a) { @scope (.b) { i { opacity: .2 } :scope { opacity: .3 } } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "div",
-     {
-      "class": "b"
-     },
-     ""
-    ],
-    [
-     2,
-     "i",
-     {},
-     ""
-    ],
-    [
-     1,
-     "i",
-     {},
-     ""
-    ],
-    [
-     0,
-     "div",
-     {
-      "class": "b"
-     },
-     ""
-    ],
-    [
-     1,
-     "i",
-     {},
-     ""
-    ],
-    [
-     0,
-     "div",
-     {
-      "class": "a b"
-     },
-     ""
-    ],
-    [
-     1,
-     "i",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [1, "div", {"class": "b"}, ""],
+    [2, "i", {}, ""],
+    [1, "i", {}, ""],
+    [0, "div", {"class": "b"}, ""],
+    [1, "i", {}, ""],
+    [0, "div", {"class": "a b"}, ""],
+    [1, "i", {}, ""]
    ]
   },
   {
    "name": "scope: an inner scope past the outer limit",
    "css": "@scope (.a) to (.c) { @scope (.b) { i { opacity: .2 } } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "div",
-     {
-      "class": "b"
-     },
-     ""
-    ],
-    [
-     2,
-     "i",
-     {},
-     ""
-    ],
-    [
-     2,
-     "div",
-     {
-      "class": "c"
-     },
-     ""
-    ],
-    [
-     3,
-     "i",
-     {},
-     ""
-    ],
-    [
-     3,
-     "div",
-     {
-      "class": "b"
-     },
-     ""
-    ],
-    [
-     4,
-     "i",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [1, "div", {"class": "b"}, ""],
+    [2, "i", {}, ""],
+    [2, "div", {"class": "c"}, ""],
+    [3, "i", {}, ""],
+    [3, "div", {"class": "b"}, ""],
+    [4, "i", {}, ""]
    ]
   },
   {
    "name": "scope: :scope in an inner root",
    "css": "@scope (.a) { @scope (:scope > .b) { i { opacity: .2 } } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "div",
-     {
-      "class": "b"
-     },
-     ""
-    ],
-    [
-     2,
-     "i",
-     {},
-     ""
-    ],
-    [
-     1,
-     "div",
-     {},
-     ""
-    ],
-    [
-     2,
-     "div",
-     {
-      "class": "b"
-     },
-     ""
-    ],
-    [
-     3,
-     "i",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [1, "div", {"class": "b"}, ""],
+    [2, "i", {}, ""],
+    [1, "div", {}, ""],
+    [2, "div", {"class": "b"}, ""],
+    [3, "i", {}, ""]
    ]
   },
   {
    "name": "scope: in a style rule",
    "css": ".a { @scope (.b) { opacity: .5; .c { opacity: .2 } &.d { opacity: .3 } } @scope (&.b) { :scope { opacity: .4 } } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "div",
-     {
-      "class": "b d"
-     },
-     ""
-    ],
-    [
-     2,
-     "div",
-     {
-      "class": "c"
-     },
-     ""
-    ],
-    [
-     1,
-     "div",
-     {
-      "class": "c"
-     },
-     ""
-    ],
-    [
-     0,
-     "div",
-     {
-      "class": "a b"
-     },
-     ""
-    ],
-    [
-     0,
-     "div",
-     {
-      "class": "b"
-     },
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [1, "div", {"class": "b d"}, ""],
+    [2, "div", {"class": "c"}, ""],
+    [1, "div", {"class": "c"}, ""],
+    [0, "div", {"class": "a b"}, ""],
+    [0, "div", {"class": "b"}, ""]
    ]
   },
   {
    "name": "scope: nested rules",
    "css": "@scope (.a) { p { opacity: .2; & > i { opacity: .3 } :scope & { opacity: .4 } } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "p",
-     {},
-     ""
-    ],
-    [
-     2,
-     "i",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [1, "p", {}, ""],
+    [2, "i", {}, ""]
    ]
   },
   {
    "name": "scope: declarations have no specificity",
    "css": "@scope (.a) { :where(:scope) { opacity: .2 } opacity: .3; } @scope (.b) { :scope { opacity: .4 } opacity: .5; }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     0,
-     "div",
-     {
-      "class": "b"
-     },
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [0, "div", {"class": "b"}, ""]
    ]
   },
   {
    "name": "scope: siblings of the root",
    "css": "@scope (.a) { :scope + p { opacity: .2 } + p { opacity: .3 } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     0,
-     "p",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [0, "p", {}, ""]
    ]
   },
   {
    "name": "scope: :has and :not",
    "css": "@scope (.a:has(.x)) { p:not(:scope p.y) { opacity: .2 } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "p",
-     {},
-     ""
-    ],
-    [
-     1,
-     "p",
-     {
-      "class": "y"
-     },
-     ""
-    ],
-    [
-     1,
-     "p",
-     {
-      "class": "x"
-     },
-     ""
-    ],
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "p",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [1, "p", {}, ""],
+    [1, "p", {"class": "y"}, ""],
+    [1, "p", {"class": "x"}, ""],
+    [0, "div", {"class": "a"}, ""],
+    [1, "p", {}, ""]
    ]
   },
   {
    "name": "scope: layers come first",
    "css": "@layer one { @scope (.a) { p { opacity: .2 } } } @layer two { p { opacity: .3 } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "p",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [1, "p", {}, ""]
    ]
   },
   {
    "name": "scope: pseudo-class outside a scope",
    "css": ":scope .a { opacity: .2 }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""]
    ]
   },
   {
    "name": "dir",
    "css": ":dir(rtl) { opacity: .2 } :dir(ltr) { opacity: .3 } :dir(up) { opacity: .4 }",
    "tree": [
-    [
-     0,
-     "div",
-     {},
-     ""
-    ],
-    [
-     1,
-     "div",
-     {
-      "dir": "rtl"
-     },
-     ""
-    ],
-    [
-     2,
-     "p",
-     {},
-     ""
-    ],
-    [
-     2,
-     "p",
-     {
-      "dir": "ltr"
-     },
-     ""
-    ],
-    [
-     3,
-     "i",
-     {},
-     ""
-    ],
-    [
-     2,
-     "p",
-     {
-      "dir": "nonsense"
-     },
-     ""
-    ],
-    [
-     2,
-     "bdi",
-     {},
-     "abc"
-    ],
-    [
-     2,
-     "bdi",
-     {},
-     "\u05d0"
-    ],
-    [
-     2,
-     "bdi",
-     {},
-     "12"
-    ],
-    [
-     2,
-     "input",
-     {
-      "type": "tel"
-     },
-     ""
-    ],
-    [
-     2,
-     "input",
-     {
-      "type": "text"
-     },
-     ""
-    ],
-    [
-     1,
-     "div",
-     {
-      "dir": "AUTO"
-     },
-     "12 \u05d0 abc"
-    ],
-    [
-     1,
-     "div",
-     {
-      "dir": "auto"
-     },
-     "abc \u05d0"
-    ],
-    [
-     1,
-     "div",
-     {
-      "dir": "auto"
-     },
-     "12"
-    ],
-    [
-     1,
-     "div",
-     {
-      "dir": "auto"
-     },
-     ""
-    ],
-    [
-     2,
-     "bdi",
-     {},
-     "\u05d0"
-    ],
-    [
-     2,
-     "span",
-     {
-      "dir": "rtl"
-     },
-     "\u05d0"
-    ],
-    [
-     2,
-     "span",
-     {},
-     "abc"
-    ],
-    [
-     1,
-     "div",
-     {
-      "dir": "auto"
-     },
-     ""
-    ],
-    [
-     2,
-     "span",
-     {},
-     "\u05d0"
-    ],
-    [
-     1,
-     "input",
-     {
-      "dir": "auto",
-      "value": "u05d0"
-     },
-     ""
-    ],
-    [
-     1,
-     "textarea",
-     {
-      "dir": "auto"
-     },
-     "\u05d0"
-    ],
-    [
-     1,
-     "p",
-     {
-      "style": "direction:rtl"
-     },
-     ""
-    ]
+    [0, "div", {}, ""],
+    [1, "div", {"dir": "rtl"}, ""],
+    [2, "p", {}, ""],
+    [2, "p", {"dir": "ltr"}, ""],
+    [3, "i", {}, ""],
+    [2, "p", {"dir": "nonsense"}, ""],
+    [2, "bdi", {}, "abc"],
+    [2, "bdi", {}, "\u05d0"],
+    [2, "bdi", {}, "12"],
+    [2, "input", {"type": "tel"}, ""],
+    [2, "input", {"type": "text"}, ""],
+    [1, "div", {"dir": "AUTO"}, "12 \u05d0 abc"],
+    [1, "div", {"dir": "auto"}, "abc \u05d0"],
+    [1, "div", {"dir": "auto"}, "12"],
+    [1, "div", {"dir": "auto"}, ""],
+    [2, "bdi", {}, "\u05d0"],
+    [2, "span", {"dir": "rtl"}, "\u05d0"],
+    [2, "span", {}, "abc"],
+    [1, "div", {"dir": "auto"}, ""],
+    [2, "span", {}, "\u05d0"],
+    [1, "input", {"dir": "auto", "value": "\u05d0"}, ""],
+    [1, "textarea", {"dir": "auto"}, "\u05d0"],
+    [1, "p", {"style": "direction:rtl"}, ""]
    ]
   },
   {
    "name": "in-range",
    "css": ":in-range { opacity: .2 } :out-of-range { opacity: .3 }",
    "tree": [
-    [
-     0,
-     "input",
-     {
-      "type": "number",
-      "min": "1",
-      "max": "5",
-      "value": "3"
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "number",
-      "min": "1",
-      "max": "5",
-      "value": "9"
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "number",
-      "min": "1",
-      "max": "5",
-      "value": "0"
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "number",
-      "min": "1"
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "number",
-      "value": "3"
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "number",
-      "min": "1",
-      "value": "0",
-      "readonly": ""
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "number",
-      "min": "1",
-      "value": "0",
-      "disabled": ""
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "range",
-      "min": "1",
-      "max": "5",
-      "value": "9"
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "range"
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "date",
-      "min": "2020-01-01",
-      "value": "2019-01-01"
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "date",
-      "max": "2020-01-01",
-      "value": "2019-01-01"
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "time",
-      "min": "22:00",
-      "max": "04:00",
-      "value": "23:00"
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "time",
-      "min": "22:00",
-      "max": "04:00",
-      "value": "12:00"
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "text",
-      "min": "1",
-      "value": "0"
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "number",
-      "min": "x",
-      "value": "0"
-     },
-     ""
-    ]
+    [0, "input", {"type": "number", "min": "1", "max": "5", "value": "3"}, ""],
+    [0, "input", {"type": "number", "min": "1", "max": "5", "value": "9"}, ""],
+    [0, "input", {"type": "number", "min": "1", "max": "5", "value": "0"}, ""],
+    [0, "input", {"type": "number", "min": "1"}, ""],
+    [0, "input", {"type": "number", "value": "3"}, ""],
+    [0, "input", {"type": "number", "min": "1", "value": "0", "readonly": ""}, ""],
+    [0, "input", {"type": "number", "min": "1", "value": "0", "disabled": ""}, ""],
+    [0, "input", {"type": "range", "min": "1", "max": "5", "value": "9"}, ""],
+    [0, "input", {"type": "range"}, ""],
+    [0, "input", {"type": "date", "min": "2020-01-01", "value": "2019-01-01"}, ""],
+    [0, "input", {"type": "date", "max": "2020-01-01", "value": "2019-01-01"}, ""],
+    [0, "input", {"type": "time", "min": "22:00", "max": "04:00", "value": "23:00"}, ""],
+    [0, "input", {"type": "time", "min": "22:00", "max": "04:00", "value": "12:00"}, ""],
+    [0, "input", {"type": "text", "min": "1", "value": "0"}, ""],
+    [0, "input", {"type": "number", "min": "x", "value": "0"}, ""]
    ]
   },
   {
    "name": "default",
    "css": ":default { opacity: .2 }",
    "tree": [
-    [
-     0,
-     "form",
-     {},
-     ""
-    ],
-    [
-     1,
-     "button",
-     {
-      "type": "button"
-     },
-     ""
-    ],
-    [
-     1,
-     "button",
-     {
-      "type": "reset"
-     },
-     ""
-    ],
-    [
-     1,
-     "button",
-     {},
-     ""
-    ],
-    [
-     1,
-     "input",
-     {
-      "type": "submit"
-     },
-     ""
-    ],
-    [
-     0,
-     "form",
-     {},
-     ""
-    ],
-    [
-     1,
-     "input",
-     {
-      "type": "image"
-     },
-     ""
-    ],
-    [
-     1,
-     "button",
-     {},
-     ""
-    ],
-    [
-     0,
-     "form",
-     {},
-     ""
-    ],
-    [
-     1,
-     "button",
-     {
-      "disabled": ""
-     },
-     ""
-    ],
-    [
-     1,
-     "button",
-     {},
-     ""
-    ],
-    [
-     0,
-     "button",
-     {},
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "checkbox",
-      "checked": ""
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "checkbox"
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "radio",
-      "checked": ""
-     },
-     ""
-    ],
-    [
-     0,
-     "select",
-     {},
-     ""
-    ],
-    [
-     1,
-     "option",
-     {},
-     ""
-    ],
-    [
-     1,
-     "option",
-     {
-      "selected": ""
-     },
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "type": "text"
-     },
-     ""
-    ]
+    [0, "form", {}, ""],
+    [1, "button", {"type": "button"}, ""],
+    [1, "button", {"type": "reset"}, ""],
+    [1, "button", {}, ""],
+    [1, "input", {"type": "submit"}, ""],
+    [0, "form", {}, ""],
+    [1, "input", {"type": "image"}, ""],
+    [1, "button", {}, ""],
+    [0, "form", {}, ""],
+    [1, "button", {"disabled": ""}, ""],
+    [1, "button", {}, ""],
+    [0, "button", {}, ""],
+    [0, "input", {"type": "checkbox", "checked": ""}, ""],
+    [0, "input", {"type": "checkbox"}, ""],
+    [0, "input", {"type": "radio", "checked": ""}, ""],
+    [0, "select", {}, ""],
+    [1, "option", {}, ""],
+    [1, "option", {"selected": ""}, ""],
+    [0, "input", {"type": "text"}, ""]
    ]
   },
   {
    "name": "user validity",
    "css": ":user-valid { opacity: .2 } :user-invalid { opacity: .3 }",
    "tree": [
-    [
-     0,
-     "form",
-     {},
-     ""
-    ],
-    [
-     1,
-     "input",
-     {
-      "required": ""
-     },
-     ""
-    ],
-    [
-     1,
-     "input",
-     {
-      "required": "",
-      "value": "x"
-     },
-     ""
-    ],
-    [
-     1,
-     "textarea",
-     {
-      "required": ""
-     },
-     ""
-    ],
-    [
-     1,
-     "select",
-     {
-      "required": ""
-     },
-     ""
-    ],
-    [
-     2,
-     "option",
-     {
-      "value": ""
-     },
-     ""
-    ],
-    [
-     1,
-     "input",
-     {
-      "type": "checkbox",
-      "required": ""
-     },
-     ""
-    ],
-    [
-     1,
-     "input",
-     {
-      "type": "checkbox",
-      "required": "",
-      "checked": ""
-     },
-     ""
-    ],
-    [
-     1,
-     "input",
-     {
-      "disabled": "",
-      "required": ""
-     },
-     ""
-    ],
-    [
-     1,
-     "input",
-     {
-      "readonly": "",
-      "required": ""
-     },
-     ""
-    ],
-    [
-     1,
-     "fieldset",
-     {},
-     ""
-    ],
-    [
-     2,
-     "input",
-     {
-      "required": ""
-     },
-     ""
-    ],
-    [
-     1,
-     "button",
-     {},
-     ""
-    ],
-    [
-     0,
-     "input",
-     {
-      "required": ""
-     },
-     ""
-    ]
+    [0, "form", {}, ""],
+    [1, "input", {"required": ""}, ""],
+    [1, "input", {"required": "", "value": "x"}, ""],
+    [1, "textarea", {"required": ""}, ""],
+    [1, "select", {"required": ""}, ""],
+    [2, "option", {"value": ""}, ""],
+    [1, "input", {"type": "checkbox", "required": ""}, ""],
+    [1, "input", {"type": "checkbox", "required": "", "checked": ""}, ""],
+    [1, "input", {"disabled": "", "required": ""}, ""],
+    [1, "input", {"readonly": "", "required": ""}, ""],
+    [1, "fieldset", {}, ""],
+    [2, "input", {"required": ""}, ""],
+    [1, "button", {}, ""],
+    [0, "input", {"required": ""}, ""]
    ],
-   "actions": [
-    [
-     "submit",
-     0
-    ],
-    [
-     "reset",
-     0
-    ]
-   ]
+   "actions": [["submit", 0], ["reset", 0]]
   },
   {
    "name": "user validity without validation",
    "css": ":user-valid { opacity: .2 } :user-invalid { opacity: .3 }",
    "tree": [
-    [
-     0,
-     "form",
-     {
-      "novalidate": ""
-     },
-     ""
-    ],
-    [
-     1,
-     "input",
-     {
-      "required": ""
-     },
-     ""
-    ]
+    [0, "form", {"novalidate": ""}, ""],
+    [1, "input", {"required": ""}, ""]
    ],
-   "actions": [
-    [
-     "submit",
-     0
-    ]
-   ]
+   "actions": [["submit", 0]]
   },
   {
    "name": "starting style: an element that was not there",
    "css": "p { opacity: 1; transition: opacity 100s step-end } @starting-style { p { opacity: .2 } }",
    "tree": [
-    [
-     0,
-     "p",
-     {},
-     ""
-    ],
-    [
-     0,
-     "div",
-     {},
-     ""
-    ]
+    [0, "p", {}, ""],
+    [0, "div", {}, ""]
    ]
   },
   {
    "name": "starting style: no transition",
    "css": "p { opacity: 1 } @starting-style { p { opacity: .2 } }",
    "tree": [
-    [
-     0,
-     "p",
-     {},
-     ""
-    ]
+    [0, "p", {}, ""]
    ]
   },
   {
    "name": "starting style: nested",
    "css": "p { opacity: .9; transition: opacity 100s step-end; @starting-style { opacity: .2 } }",
    "tree": [
-    [
-     0,
-     "p",
-     {},
-     ""
-    ]
+    [0, "p", {}, ""]
    ]
   },
   {
    "name": "starting style: specificity and order",
    "css": "p { transition: opacity 100s step-end } .a { opacity: .9 } @starting-style { p { opacity: .2 } } p.b { opacity: .8 } p { opacity: .7 }",
    "tree": [
-    [
-     0,
-     "p",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     0,
-     "p",
-     {
-      "class": "b"
-     },
-     ""
-    ],
-    [
-     0,
-     "p",
-     {},
-     ""
-    ]
+    [0, "p", {"class": "a"}, ""],
+    [0, "p", {"class": "b"}, ""],
+    [0, "p", {}, ""]
    ]
   },
   {
    "name": "starting style: important",
    "css": "p { transition: opacity 100s step-end; opacity: .9 !important } @starting-style { p { opacity: .2 } }",
    "tree": [
-    [
-     0,
-     "p",
-     {},
-     ""
-    ]
+    [0, "p", {}, ""]
    ]
   },
   {
    "name": "starting style: inherited from the parent",
    "css": "div { transition: opacity 100s step-end; opacity: .8 } p { transition: opacity 100s step-end; opacity: inherit } @starting-style { div { opacity: .4 } p { opacity: .1 } .i { opacity: inherit } }",
    "tree": [
-    [
-     0,
-     "div",
-     {},
-     ""
-    ],
-    [
-     1,
-     "p",
-     {},
-     ""
-    ],
-    [
-     1,
-     "p",
-     {
-      "class": "i"
-     },
-     ""
-    ]
+    [0, "div", {}, ""],
+    [1, "p", {}, ""],
+    [1, "p", {"class": "i"}, ""]
    ]
   },
   {
    "name": "starting style: in a scope and a layer",
    "css": "@layer x { @scope (.a) { p { opacity: .9; transition: opacity 100s step-end } @starting-style { p { opacity: .3 } } } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "a"
-     },
-     ""
-    ],
-    [
-     1,
-     "p",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "a"}, ""],
+    [1, "p", {}, ""]
    ]
   },
   {
    "name": "starting style: not rendered",
    "css": ".h { display: none } p { opacity: 1; transition: opacity 100s step-end } @starting-style { p { opacity: .2 } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "h"
-     },
-     ""
-    ],
-    [
-     1,
-     "p",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "h"}, ""],
+    [1, "p", {}, ""]
    ]
   },
   {
    "name": "starting style: shown again",
    "css": "p { opacity: 1; transition: opacity 100s step-end } .h { display: none } @starting-style { p { opacity: .2 } }",
    "tree": [
-    [
-     0,
-     "p",
-     {
-      "class": "h"
-     },
-     ""
-    ]
+    [0, "p", {"class": "h"}, ""]
    ],
-   "actions": [
-    [
-     "unhide",
-     0
-    ]
-   ]
+   "actions": [["unhide", 0]]
   },
   {
    "name": "starting style: a parent shown again",
    "css": "p { opacity: 1; transition: opacity 100s step-end } .h { display: none } @starting-style { p { opacity: .2 } }",
    "tree": [
-    [
-     0,
-     "div",
-     {
-      "class": "h"
-     },
-     ""
-    ],
-    [
-     1,
-     "p",
-     {},
-     ""
-    ]
+    [0, "div", {"class": "h"}, ""],
+    [1, "p", {}, ""]
    ],
-   "actions": [
-    [
-     "unhide",
-     0
-    ]
+   "actions": [["unhide", 0]]
+  },
+  {
+   "name": "scope: without a start",
+   "css": "@scope { :scope { opacity: .4 } i { opacity: .2 } } @scope to (.c) { p { opacity: .3 } }",
+   "tree": [
+    [0, "i", {}, ""],
+    [0, "p", {}, ""],
+    [0, "div", {"class": "c"}, ""],
+    [1, "p", {}, ""]
    ]
+  },
+  {
+   "name": "scope: lists give each selector its own specificity",
+   "css": "@scope (.a, #b) { i, .x { opacity: .2 } } i { opacity: .3 } i.y { opacity: .4 }",
+   "tree": [
+    [0, "div", {"class": "a"}, ""],
+    [1, "i", {}, ""],
+    [1, "i", {"class": "x"}, ""],
+    [1, "i", {"class": "y"}, ""],
+    [0, "div", {"id": "b"}, ""],
+    [1, "i", {}, ""]
+   ]
+  },
+  {
+   "name": "scope: a layer and a media query inside",
+   "css": "@scope (.a) { @media (min-width: 1px) { i { opacity: .2 } opacity: .6 } @layer x { b { opacity: .3 } } @media print { i { opacity: .9 } } } b { opacity: .4 }",
+   "tree": [
+    [0, "div", {"class": "a"}, ""],
+    [1, "i", {}, ""],
+    [1, "b", {}, ""]
+   ]
+  },
+  {
+   "name": "scope: a limit in a list with :is",
+   "css": "@scope (.a) to (:is(.c, .d) > i) { * { opacity: .2 } }",
+   "tree": [
+    [0, "div", {"class": "a"}, ""],
+    [1, "div", {"class": "c"}, ""],
+    [2, "i", {}, ""],
+    [3, "b", {}, ""],
+    [2, "p", {}, ""],
+    [1, "i", {}, ""]
+   ]
+  },
+  {
+   "name": "dir: text that changes",
+   "css": ":dir(rtl) { opacity: .2 }",
+   "tree": [
+    [0, "div", {"dir": "auto"}, "abc"],
+    [1, "p", {}, ""],
+    [0, "input", {"dir": "auto"}, ""],
+    [0, "div", {"dir": "auto"}, ""],
+    [1, "span", {}, ""]
+   ],
+   "actions": [["text", 0, "\u05d0"], ["value", 2, "\u05d0"], ["text", 4, "\u05d0"], ["dir", 0, "ltr"], ["dir", 0, null]]
+  },
+  {
+   "name": "in-range: values and limits that change",
+   "css": ":in-range { opacity: .2 } :out-of-range { opacity: .3 }",
+   "tree": [
+    [0, "input", {"type": "number", "min": "1", "max": "5"}, ""]
+   ],
+   "actions": [["value", 0, "9"], ["max", 0, "10"], ["max", 0, null], ["min", 0, null]]
+  },
+  {
+   "name": "default: a button that comes first",
+   "css": ":default { opacity: .2 }",
+   "tree": [
+    [0, "form", {}, ""],
+    [1, "i", {}, ""],
+    [1, "button", {}, ""]
+   ],
+   "actions": [["prepend", 1, "button"], ["type", 2, "button"]]
+  },
+  {
+   "name": "user validity: after a click and a value",
+   "css": ":user-valid { opacity: .2 } :user-invalid { opacity: .3 }",
+   "tree": [
+    [0, "form", {}, ""],
+    [1, "input", {"type": "checkbox", "required": ""}, ""],
+    [1, "input", {"required": ""}, ""],
+    [1, "button", {"type": "button"}, ""]
+   ],
+   "actions": [["click", 1], ["value", 2, "x"], ["click", 1], ["submit", 0], ["value", 2, ""], ["value", 2, "y"], ["reset", 0]]
+  },
+  {
+   "name": "valid: a control that comes later",
+   "css": "form:invalid { opacity: .2 } form:valid { opacity: .3 } fieldset:invalid { opacity: .4 }",
+   "tree": [
+    [0, "form", {}, ""],
+    [1, "fieldset", {}, ""],
+    [2, "i", {}, ""]
+   ],
+   "actions": [["prepend", 2, "input", "required"]]
+  },
+  {
+   "name": "starting style: inserted later",
+   "css": "p { opacity: 1; transition: opacity 100s step-end } @starting-style { p { opacity: .2 } }",
+   "tree": [
+    [0, "div", {}, ""],
+    [1, "i", {}, ""]
+   ],
+   "actions": [["prepend", 1, "p"]]
+  },
+  {
+   "name": "starting style: a custom property",
+   "css": "p { --o: 1; opacity: var(--o); transition: opacity 100s step-end } @starting-style { p { --o: .2 } }",
+   "tree": [
+    [0, "p", {}, ""]
+   ]
+  },
+  {
+   "name": "starting style: the style attribute",
+   "css": "p { transition: opacity 100s step-end } @starting-style { p { opacity: .2 } }",
+   "tree": [
+    [0, "p", {"style": "opacity: .7"}, ""]
+   ]
+  },
+  {
+   "name": "scope: roots and limits that come and go",
+   "css": "@scope (.a) to (.c) { i { opacity: .2 } } @scope (.b) { i { opacity: .3 } }",
+   "tree": [
+    [0, "div", {}, ""],
+    [1, "div", {}, ""],
+    [2, "i", {}, ""],
+    [1, "i", {}, ""]
+   ],
+   "actions": [["class", 0, "a"], ["class", 1, "c"], ["class", 1, "b"], ["class", 1, null], ["class", 0, null]]
+  },
+  {
+   "name": "scope: a root by its place",
+   "css": "@scope (p:first-child) { i { opacity: .2 } }",
+   "tree": [
+    [0, "div", {}, ""],
+    [1, "p", {}, ""],
+    [2, "i", {}, ""]
+   ],
+   "actions": [["prepend", 1, "b"]]
+  },
+  {
+   "name": "scope: pseudo-class states of the root",
+   "css": "@scope (form:invalid) { i { opacity: .2 } } @scope (:dir(rtl)) { i { opacity: .3 } }",
+   "tree": [
+    [0, "form", {}, ""],
+    [1, "input", {"required": ""}, ""],
+    [1, "i", {}, ""]
+   ],
+   "actions": [["value", 1, "x"], ["dir", 0, "rtl"], ["value", 1, ""]]
+  },
+  {
+   "name": "scope: in :has and with a sibling",
+   "css": "@scope (.a) { :scope:has(i) > b + p { opacity: .2 } p:has(+ .x) { opacity: .3 } }",
+   "tree": [
+    [0, "div", {"class": "a"}, ""],
+    [1, "b", {}, ""],
+    [1, "p", {}, ""],
+    [1, "i", {}, ""],
+    [1, "p", {}, ""],
+    [1, "p", {"class": "x"}, ""]
+   ]
+  },
+  {
+   "name": "nesting: starting style and scope in a layer",
+   "css": "@layer base, top; @layer top { .a { & > i { opacity: .4 } } } @layer base { @scope (.a) { i { opacity: .2 } } } @scope (.a) { b { opacity: .5; &.x { opacity: .6 } } }",
+   "tree": [
+    [0, "div", {"class": "a"}, ""],
+    [1, "i", {}, ""],
+    [1, "b", {}, ""],
+    [1, "b", {"class": "x"}, ""]
+   ]
+  },
+  {
+   "name": "read-write: editing hosts",
+   "css": ":read-write { opacity: .2 } :read-only { opacity: .3 }",
+   "tree": [
+    [0, "div", {"contenteditable": ""}, ""],
+    [1, "p", {}, "a"],
+    [1, "input", {"readonly": ""}, ""],
+    [1, "input", {"type": "checkbox"}, ""],
+    [1, "button", {}, ""],
+    [1, "select", {}, ""],
+    [1, "textarea", {"disabled": ""}, ""],
+    [1, "span", {"contenteditable": "false"}, "b"],
+    [2, "i", {}, ""],
+    [2, "b", {"contenteditable": "TRUE"}, ""],
+    [0, "div", {"contenteditable": "plaintext-only"}, ""],
+    [0, "div", {"contenteditable": "maybe"}, ""],
+    [0, "p", {}, ""],
+    [1, "i", {}, ""]
+   ],
+   "actions": [["contenteditable", 0, null], ["contenteditable", 12, "true"]]
+  },
+  {
+   "name": "autofill",
+   "css": ":autofill { opacity: .2 } input:not(:-webkit-autofill) { opacity: .3 }",
+   "tree": [
+    [0, "input", {}, ""],
+    [0, "input", {"value": "a", "autocomplete": "email"}, ""]
+   ]
+  },
+  {
+   "name": "starting style: a dialog that opens",
+   "css": "dialog:not([open]) { display: none } dialog { opacity: 0; transition: opacity 100s step-end } dialog[open] { opacity: 1; @starting-style { opacity: .3 } } p { opacity: .6; transition: opacity 100s step-end; @starting-style { opacity: .4 } }",
+   "tree": [
+    [0, "dialog", {}, ""],
+    [1, "p", {}, "a"]
+   ],
+   "actions": [["open", 0, ""], ["open", 0, null], ["open", 0, ""]]
   }
  ],
  "media": [
@@ -1548,15 +610,6 @@
   "(video-dynamic-range)",
   "(video-dynamic-range: standard)",
   "(video-dynamic-range: high)",
-  "(prefers-contrast)",
-  "(prefers-contrast: no-preference)",
-  "(prefers-contrast: more)",
-  "(prefers-contrast: less)",
-  "(prefers-contrast: custom)",
-  "(prefers-contrast: high)",
-  "(prefers-reduced-transparency)",
-  "(prefers-reduced-transparency: reduce)",
-  "(prefers-reduced-transparency: no-preference)",
   "(inverted-colors)",
   "(inverted-colors: none)",
   "(inverted-colors: inverted)",
@@ -1600,15 +653,6 @@
   "not (video-dynamic-range)",
   "not (video-dynamic-range: standard)",
   "not (video-dynamic-range: high)",
-  "not (prefers-contrast)",
-  "not (prefers-contrast: no-preference)",
-  "not (prefers-contrast: more)",
-  "not (prefers-contrast: less)",
-  "not (prefers-contrast: custom)",
-  "not (prefers-contrast: high)",
-  "not (prefers-reduced-transparency)",
-  "not (prefers-reduced-transparency: reduce)",
-  "not (prefers-reduced-transparency: no-preference)",
   "not (inverted-colors)",
   "not (inverted-colors: none)",
   "not (inverted-colors: inverted)",
@@ -1627,5 +671,82 @@
   "not (scripting: enabled)",
   "not (scripting: none)",
   "not (scripting: initial-only)"
- ]
+ ],
+ "preludes": [
+  "(.card)",
+  "(.card, #main)",
+  "(.card > .body:hover)",
+  "(:is(.x, .y))",
+  "(:scope)",
+  "(.card) to (.content)",
+  "(.card)to(.content)",
+  "(.card)TO (.content)",
+  "  ( .card )  to  ( .content )  ",
+  "(.card) to (> .content)",
+  "(.card) to (+ p, ~ p)",
+  "(.card) to (:scope > .content)",
+  "(.card) to (&)",
+  "([data-a=\")\"])",
+  "(.card /* a */)",
+  "",
+  "to (.content)",
+  "()",
+  "to ()",
+  "(.card) to ()",
+  "(.card,)",
+  "(> .card)",
+  "(.card::before)",
+  "(.card) to (.content::after)",
+  "(.card) (.content)",
+  "(.card) until (.content)",
+  "(.card) to",
+  "(.card) to .content",
+  "(.card) to (.content) to (.end)",
+  ".card",
+  "card",
+  "(.card",
+  "(..card)",
+  "(.card) to (..content)",
+  "(.card, ..other)",
+  "(:unknown)"
+ ],
+ "user": {
+  "html": "<input id=\"empty\" required><input id=\"full\" required value=\"x\"><input id=\"same\" required value=\"y\"><input id=\"check\" type=\"checkbox\" required><input id=\"one\" type=\"radio\" name=\"r\" required><input id=\"two\" type=\"radio\" name=\"r\" required><select id=\"select\" required><option value=\"\"></option><option>a</option></select><textarea id=\"area\" required></textarea><input id=\"number\" type=\"number\" min=\"1\" max=\"5\"><input id=\"range\" type=\"range\"><input id=\"free\">",
+  "steps": [
+   ["focus", "empty"],
+   ["press", "Tab"],
+   ["focus", "empty"],
+   ["type", "a"],
+   ["press", "Backspace"],
+   ["press", "Tab"],
+   ["focus", "empty"],
+   ["type", "a"],
+   ["press", "Tab"],
+   ["focus", "full"],
+   ["press", "End"],
+   ["press", "Backspace"],
+   ["press", "Tab"],
+   ["focus", "full"],
+   ["type", "z"],
+   ["focus", "same"],
+   ["press", "End"],
+   ["type", "b"],
+   ["press", "Backspace"],
+   ["press", "Tab"],
+   ["click", "check"],
+   ["press", " "],
+   ["click", "one"],
+   ["focus", "select"],
+   ["press", "ArrowDown"],
+   ["focus", "area"],
+   ["type", "q"],
+   ["press", "Tab"],
+   ["type", "9"],
+   ["press", "Tab"],
+   ["press", "ArrowRight"],
+   ["focus", "free"],
+   ["type", "f"],
+   ["press", "Tab"]
+  ]
+ }
 }

@@ -12,8 +12,9 @@ pub(super) fn clips_inline_overflow(style: &ComputedStyle) -> bool {
     } else {
         style.overflow_y
     };
-    style.text_overflow == TextOverflow::Ellipsis
-        && matches!(overflow, Overflow::Hidden | Overflow::Clip)
+    // Every value but `visible` clips, a scrolling one too (CSS Overflow 4,
+    // section 5.1). The line keeps its whole width to scroll over.
+    style.text_overflow == TextOverflow::Ellipsis && overflow != Overflow::Visible
 }
 
 /// The first atomic inline at the start of a line must be clipped, rather
