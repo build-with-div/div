@@ -214,7 +214,10 @@ fn only_the_visible_part_of_a_huge_picture_is_made() {
             view.canvas().scale((scale as f32, scale as f32));
             paint_tiles(view.canvas(), &doc, &style, Rect::from_wh(size.0, size.1));
         });
-        assert!((part..part + 4_096).contains(&bytes), "background at {scale}");
+        assert!(
+            (part..part + 4_096).contains(&bytes),
+            "background at {scale}"
+        );
     }
 }
 
@@ -348,10 +351,16 @@ thread_local! {
 
 /// Whether a background has the same pixels as with one draw for each tile.
 fn compare_with_each_tile(doc: &Document, style: &ComputedStyle, area: Rect) -> bool {
+    compare_under(&Matrix::new_identity(), doc, style, area)
+}
+
+/// The same under a transform.
+fn compare_under(transform: &Matrix, doc: &Document, style: &ComputedStyle, area: Rect) -> bool {
     let device = style.device_scale_factor as f32;
     let paint = |each: bool| {
         EACH_TILE.set(each);
         let mut view = surface(260, 260);
+        view.canvas().concat(transform);
         view.canvas().scale((device, device));
         paint_tiles(view.canvas(), doc, style, area);
         EACH_TILE.set(false);
@@ -439,6 +448,50 @@ fn a_background_of_many_tiles_has_the_pixels_of_each() {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+#[test]
+fn many_tiles_under_a_transform_have_the_pixels_of_each() {
+    let mut doc = Document::new();
+    let id = register_noise(&mut doc, (5, 3), EncodedImageFormat::PNG);
+    let area = Rect::from_xywh(4.4, 7.7, 119.3, 100.5);
+    for transform in [
+        Matrix::scale((1.3, 1.3)),
+        Matrix::scale((0.7, 0.7)),
+        Matrix::translate((0.4, 0.3)),
+    ] {
+        for scale in [1.0, 1.25, 1.5, 2.0] {
+            for size in [None, Some((4.5, 4.5)), Some((3.4, 1.7))] {
+                let style = tiled_style(id, size, scale, |_| {});
+                assert!(
+                    compare_under(&transform, &doc, &style, area),
+                    "{size:?} at {scale} under {transform:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_translucent_pixelated_pattern_in_a_rounded_box_has_the_pixels_of_its_tiles() {
+    let mut doc = Document::new();
+    let area = Rect::from_xywh(4.0, 8.0, 100.0, 96.0);
+    for natural in [(2, 12), (8, 2), (1, 7), (1, 10)] {
+        let id = register_noise(&mut doc, natural, EncodedImageFormat::PNG);
+        for scale in [1.0, 2.0] {
+            for radius in [0.0, 9.0] {
+                let mut style = tiled_style(id, None, scale, |_| {});
+                style.update_derived(|style| {
+                    style.image_rendering = div_style::ImageRendering::Pixelated;
+                    style.border_top_left_radius = (radius, radius);
+                });
+                assert!(
+                    compare_with_each_tile(&doc, &style, area),
+                    "{natural:?} at {scale}, radius {radius}"
+                );
             }
         }
     }

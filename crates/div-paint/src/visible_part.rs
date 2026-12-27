@@ -7,13 +7,19 @@
 
 use std::cell::Cell;
 
-use skia_safe::{IRect, Rect};
+use skia_safe::{IRect, Matrix, Rect};
 
 type Canvas = dyn crate::paint_record::PaintCanvas;
 
 /// The most device pixels of a picture that are always made as a whole: twice
 /// a 1920 by 1080 window. Such a picture stays the same while it scrolls.
 pub(crate) const WHOLE_PIXELS: i64 = 1 << 22;
+
+/// The same under a transform that scales, or moves by a part of a pixel. The
+/// display's pixels then fall between those of the picture, and which of two
+/// they take can differ between a part and the whole. This many are half of
+/// what is kept for the next paints.
+const TRANSFORMED_WHOLE_PIXELS: i64 = 1 << 24;
 
 /// The visible part of a larger picture grows to a multiple of this many
 /// pixels on each side, so that short scroll steps need no new pixels.
@@ -102,12 +108,42 @@ pub(crate) fn local_rect(canvas: &Canvas) -> Option<Rect> {
     local.is_finite().then_some(local)
 }
 
+/// Whether the pixels that patches are made for are the display's own. They
+/// are not under a transform that scales or that moves by a part of a pixel.
+pub(crate) fn keeps_patch_pixels(matrix: &Matrix, device_scale: f32) -> bool {
+    let is = |scale: f32| {
+        (matrix.scale_x() - scale).abs() <= 1.0e-5 && (matrix.scale_y() - scale).abs() <= 1.0e-5
+    };
+    // A recording in CSS pixels is scaled when it is played back.
+    let unit = if is(1.0) {
+        device_scale
+    } else if is(device_scale) {
+        1.0
+    } else {
+        return false;
+    };
+    [matrix.translate_x(), matrix.translate_y()]
+        .into_iter()
+        .all(|by| {
+            let by = by * unit;
+            (by - by.round()).abs() <= 1.0e-4 + by.abs() * 1.0e-6
+        })
+}
+
 /// The part of a picture that has to be made. `whole` is the picture in
 /// pixels of `scale` to the canvas's unit. `None` means that nothing of it
 /// shows.
 pub(crate) fn needed(canvas: &Canvas, whole: IRect, scale: f32) -> Option<IRect> {
-    if i64::from(whole.width()) * i64::from(whole.height()) <= WHOLE_PIXELS {
+    let pixels = i64::from(whole.width()) * i64::from(whole.height());
+    if pixels <= WHOLE_PIXELS {
         return Some(whole);
+    }
+    if pixels <= TRANSFORMED_WHOLE_PIXELS {
+        let raw = canvas.raw_tracking_target();
+        crate::paint_program::record_query(raw);
+        if !keeps_patch_pixels(&raw.local_to_device_as_3x3(), scale) {
+            return Some(whole);
+        }
     }
     let Some(shown) = local_rect(canvas) else {
         return Some(whole);
@@ -177,6 +213,30 @@ mod tests {
             tilted.set_persp_x(0.001);
             canvas.concat(&tilted);
             assert_eq!(needed(canvas, large, 1.0), Some(large));
+        });
+    }
+
+    #[test]
+    fn a_picture_that_a_transform_resamples_is_whole_if_it_can_be_kept() {
+        canvas_part(|canvas| {
+            let kept = IRect::from_wh(4_096, 4_096);
+            let larger = IRect::from_wh(4_097, 4_096);
+            let step = Some(IRect::from_wh(512, 512));
+            assert_eq!(needed(canvas, kept, 1.0), step);
+            for transform in [
+                Matrix::scale((1.3, 1.3)),
+                Matrix::translate((0.4, 0.0)),
+                Matrix::rotate_deg(90.0),
+            ] {
+                canvas.save();
+                canvas.concat(&transform);
+                assert_eq!(needed(canvas, kept, 1.0), Some(kept), "{transform:?}");
+                assert_ne!(needed(canvas, larger, 1.0), Some(larger), "{transform:?}");
+                canvas.restore();
+            }
+            // A scroll offset in CSS pixels that is whole on the display.
+            canvas.translate((0.0, -1_234.0 / 1.5));
+            assert!(needed(canvas, kept, 1.5).is_some_and(|part| part.top == 1_024));
         });
     }
 

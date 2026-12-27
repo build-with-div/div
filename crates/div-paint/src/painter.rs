@@ -17248,7 +17248,8 @@ fn without_slivers(starts: &[f32], size: f32, (clip_start, clip_end): (f32, f32)
 
 /// Draws all tiles of a raster background at once, with the pixels that
 /// [`paint_css_image_tile`] gives each of them. Returns whether it did: under
-/// a rotation the tiles have edges of their own.
+/// a rotation, a scale or a move by a part of a pixel, the tiles have edges of
+/// their own.
 #[allow(clippy::too_many_arguments)]
 fn paint_many_raster_tiles(
     canvas: &Canvas,
@@ -17261,17 +17262,18 @@ fn paint_many_raster_tiles(
     opacity_multiplier: f32,
 ) -> bool {
     let matrix = canvas.local_to_device_as_3x3();
+    let device_scale = style.device_scale_factor.max(f64::EPSILON) as f32;
     if style.raster_configuration.backend == RasterBackend::GaneshGl
         || matrix.skew_x().abs() > f32::EPSILON
         || matrix.skew_y().abs() > f32::EPSILON
         || turned_out_of_the_page()
+        || !crate::visible_part::keeps_patch_pixels(&matrix, device_scale)
     {
         return false;
     }
     let Ok(image) = crate::image_resource::decode_image_resource(doc, id) else {
         return false;
     };
-    let device_scale = style.device_scale_factor.max(f64::EPSILON) as f32;
     let scale = (
         grid.tile.0 / image.width() as f32,
         grid.tile.1 / image.height() as f32,
@@ -17289,7 +17291,13 @@ fn paint_many_raster_tiles(
             return false;
         };
         let fills_clip = repeat.wrap_x && repeat.wrap_y && repeat.square_analytic_coverage;
+        // Skia rounds a translucent texel by one level more or less in a tile
+        // that a rounded clip cuts than in one inside of it, and in a shader
+        // that repeats a single row or column.
+        let blends = opacity_multiplier < 1.0 || !image.is_opaque();
+        let single = image.width() == 1 || image.height() == 1;
         if !fills_clip
+            || (blends && (single || !canvas.raw_tracking_target().is_clip_rect()))
             || ![texel.0, texel.1, left * device_scale, top * device_scale]
                 .into_iter()
                 .all(is_whole)
