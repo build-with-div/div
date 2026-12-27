@@ -2353,12 +2353,22 @@ mod tests {
                 .unwrap();
                 let image = surface.image_snapshot();
                 let pixels = image.peek_pixels().unwrap();
-                for (x, y) in [(0.0, 0.0), (-30.0, 0.0), (30.0, 0.0), (0.0, -30.0), (0.0, 30.0)] {
+                for (x, y) in [
+                    (0.0, 0.0),
+                    (-30.0, 0.0),
+                    (30.0, 0.0),
+                    (0.0, -30.0),
+                    (0.0, 30.0),
+                ] {
                     let at = matrix.map(x, y, 0.0, 1.0);
                     let (x, y) = ((at.x / at.w) as i32, (at.y / at.w) as i32);
                     if (0..100).contains(&x) && (0..100).contains(&y) {
                         let color = pixels.get_color((x, y));
-                        assert_eq!(color, skia_safe::Color::GREEN, "{depth} {degrees} at {x}, {y}");
+                        assert_eq!(
+                            color,
+                            skia_safe::Color::GREEN,
+                            "{depth} {degrees} at {x}, {y}"
+                        );
                     }
                 }
             }
