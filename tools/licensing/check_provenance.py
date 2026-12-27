@@ -968,6 +968,14 @@ def admitted_later_problem(root: Path, base: str, row: Approval, old: dict[str, 
         return "admitted_later is for a file with no earlier row; one is recorded at the base"
     if not origins.get(path):
         return f"admitted_later needs the file's origin in {ORIGINS} (--fingerprint-at)"
+    # The date the file left is read from the history of BASELINE_TXT. A
+    # shallow clone lacks it (and its boundary commits look like additions),
+    # so such a row fails there; it is never passed or skipped.
+    shallow = git(root, "rev-parse", "--is-shallow-repository", check=False)
+    if shallow.returncode != 0 or shallow.stdout.decode().strip() != "false":
+        return (f"admitted_later: history is missing; this clone is shallow, so the commit that removed the "
+                f"file's class R line from {BASELINE_TXT} cannot be found. Fetch the full history "
+                f"(git fetch --unshallow) and run the check again")
     found = git(root, "log", "-1", "--format=%H %cI", "-S", f"R {path}", base, "--", BASELINE_TXT, check=False)
     removal, _, stamp = (found.stdout.decode().strip() if found.returncode == 0 else "").partition(" ")
     if not stamp:
