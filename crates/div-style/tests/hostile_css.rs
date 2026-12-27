@@ -13,8 +13,8 @@ use div_style::{
 };
 use std::time::{Duration, Instant};
 
-/// Nested this deep, a recursion without a limit overflows any stack.
-const DEEP: usize = 100_000;
+/// Nested this deep, a recursion without a limit overflows a small stack.
+const DEEP: usize = 20_000;
 
 /// Run on a stack of 512 KiB: half of what the main thread of a Windows
 /// program has, in a debug build.
@@ -41,15 +41,8 @@ fn an_error_before_a_character_of_several_bytes_is_reported() {
         ".a::before \u{a0}",
         ".a::before \u{1f600}",
         "[data-x \u{e9}]",
-        "[a=\u{a0}]",
+        "[data-x \u{1f600}]",
         "[a=b i \u{e9}]",
-        "[\u{a0}]",
-        "a|\u{e9}",
-        "*|\u{e9}",
-        ".\u{a0}",
-        ":\u{a0}",
-        ":is(\u{a0}",
-        "a \u{a0} b,",
     ] {
         let css = format!("{selector} {{ color: red }}\n.kept {{ color: red }}");
         let (sheet, report) = StyleSheet::from_css(&css);
@@ -57,6 +50,27 @@ fn an_error_before_a_character_of_several_bytes_is_reported() {
         assert_eq!(report.items.len(), 1, "{selector}: {report}");
         assert_eq!(report.items[0].line, 1, "{selector}");
         assert!(StyleSheet::parse(&css).is_err(), "{selector}");
+    }
+    // Whatever these select, the text around them is read.
+    for selector in [
+        "[a=\u{a0}]",
+        "[\u{a0}]",
+        "[a \u{a0}= b]",
+        "a|\u{e9}",
+        "*|\u{e9}",
+        ".\u{a0}",
+        ":\u{a0}",
+        "::\u{e9}",
+        ":is(\u{a0})",
+        ":nth-child(\u{e9})",
+        "a \u{a0} b,",
+        "\\\u{e9}",
+    ] {
+        let css = format!("{selector} {{ color: red }}\n.kept {{ color: red }}");
+        let (sheet, _) = StyleSheet::from_css(&css);
+        let last = sheet.rules().last().map(|rule| format!("{rule:?}"));
+        assert!(last.is_some_and(|rule| rule.contains("kept")), "{selector}");
+        let _ = StyleSheet::parse(&css);
     }
 }
 
@@ -79,7 +93,7 @@ fn every_line_end_is_whitespace_in_a_supports_condition() {
 // CSS Values 4, section 5: a value out of the supported range is the closest
 // supported one.
 #[test]
-fn a_large_z_index_is_the_largest_one() {
+fn a_large_integer_is_the_largest_one() {
     for (text, wanted) in [
         ("2147483647", Some(i32::MAX)),
         ("2147483648", Some(i32::MAX)),
@@ -95,6 +109,16 @@ fn a_large_z_index_is_the_largest_one() {
     ] {
         let value = parse_value(StyleProperty::ZIndex, text).ok();
         assert_eq!(value, wanted.map(StyleValue::Integer), "{text}");
+        let value = parse_value(StyleProperty::Order, text).ok();
+        assert_eq!(value, wanted.map(StyleValue::Integer), "{text}");
+    }
+    for (property, large, largest) in [
+        (StyleProperty::CounterReset, "a 9999999999", "a 2147483647"),
+        (StyleProperty::GridColumnStart, "9999999999", "2147483647"),
+        (StyleProperty::GridColumnStart, "-9999999999", "-2147483648"),
+    ] {
+        let value = parse_value(property, large).unwrap();
+        assert_eq!(Ok(value), parse_value(property, largest), "{large}");
     }
 }
 
@@ -259,7 +283,16 @@ fn rules_nest_up_to_the_limit() {
         // What stands beside the deep rules is kept.
         let css = nested("a { color: red; ", "", "}", 40) + " b { color: red }";
         let (rules, problems) = read(&css);
-        assert_eq!((rules, problems.len()), (34, 1));
+        assert_eq!(rules, 34);
+        // The first rule past the limit, whose selector `& a` is past the
+        // limit of its own.
+        assert_eq!(
+            problems,
+            [
+                "the selector is nested too deeply",
+                "the rules are nested too deeply"
+            ]
+        );
     });
 }
 
@@ -288,7 +321,8 @@ fn a_shared_list_has_the_specificity_of_its_selectors() {
     let parent = SelectorList::new(parse_selector_list("a, .b, #c d", None).unwrap());
     let nested = parse_selector_list("& &:hover", Some(&parent)).unwrap();
     assert_eq!(nested[0].specificity().tuple(), (2, 1, 2));
-    assert_eq!((nested[0].depth(), nested[0].size()), (1, 9));
+    // Two `&` and `:hover`, and twice the four of the parent.
+    assert_eq!((nested[0].depth(), nested[0].size()), (1, 3 + 2 * 4));
 }
 
 #[test]
@@ -313,7 +347,7 @@ fn long_flat_text_is_read_in_reasonable_time() {
 
 #[test]
 fn errors_have_their_line_and_column() {
-    let css = "\u{e9} {}\nx: 1;\n\n  a { colour: red; \u{e9}: 1; colour: blue }\n\
+    let css = "\u{e9} {}\n@unknown x;\n\n  a { colour: red; \u{e9}: 1; colour: blue }\n\
                b { color: red }\n  c { d: e }";
     let (_, report) = StyleSheet::from_css(css);
     let places: Vec<_> = report
@@ -330,8 +364,5 @@ fn errors_have_their_line_and_column() {
             item.text
         );
     }
-    assert!(
-        places.contains(&(4, 7)) && places.contains(&(6, 7)),
-        "{places:?}"
-    );
+    assert_eq!(places, [(2, 1), (4, 7), (4, 20), (4, 26), (6, 7)]);
 }

@@ -2249,7 +2249,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
                 None
             }
         }
-        P::ZIndex => crate::literals_misc::clamped_integer(input).map(StyleValue::Integer),
+        P::ZIndex | P::Order => crate::literals_misc::integer(input).map(StyleValue::Integer),
         P::FlexDirection => match input {
             "row" => Some(FlexDirection::Row),
             "row-reverse" => Some(FlexDirection::RowReverse),

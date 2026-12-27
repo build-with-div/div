@@ -4,7 +4,7 @@
 
 - **Errors before a character of several bytes** no longer panic: ranges end after the character, and the quoted text always starts and ends at whole ones.
 - **`@supports` with CR LF, CR or FF** in its condition is read as with LF (CSS Syntax 3.3). The tokenizer does it, so its other callers get it too.
-- **`z-index` out of range** is the nearest `i32` (CSS Values 4, section 5). A calculated number keeps every digit; the largest length of 33,554,428px limits lengths and percentages only.
+- **An integer out of range**, as in `z-index`, `order`, a counter or a grid line, is the nearest `i32` (CSS Values 4, section 5). A calculated number keeps every digit; the largest length of 33,554,428px limits lengths and percentages only.
 - **Nesting has limits.** 64 open brackets in a value or a condition, 64 `var()` in each other's fallbacks, 32 selector lists in each other (the parents that `&` stands for included), 32 rules in each other, 512 operators in one typed `calc()`. Text past a limit is invalid, and the sheet's report says so.
 - **`&` shares the parent's selectors** (`SelectorList`) instead of copying them. The rules of a sheet may stand for 2,097,152 simple selectors more than the sheet has bytes.
 - **A combinator goes on after a failure only where that can change the result**, and one match asks only once whether an element matches a list that holds lists. The matcher takes no stack for the length of a selector.
@@ -21,3 +21,6 @@
 - Each `url()` text, and the image a document loaded for it, is kept until the process or the document ends. Releasing them needs a count of the styles that use an image, which neither has.
 - Tens of thousands of distinct `@layer` names in one sheet are still compared with each other.
 - Many elements that each compute large custom properties of their own still add up; the limits are for one element.
+- The style sheets inside SVG files have a matcher of their own, which still tries every way to choose the elements.
+- `orphans`, `widows`, `tab-size` and `line-clamp` still refuse an integer past 32 bits.
+- The limits are this renderer's own numbers. What Chrome 147 does at each has not been recorded.
