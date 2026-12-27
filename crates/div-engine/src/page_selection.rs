@@ -15,7 +15,7 @@ mod editing_caret;
 #[path = "editing_host.rs"]
 mod editing_host;
 pub(crate) use editing_host::editable_attribute;
-pub use editing_host::HostEditKind;
+pub use editing_host::{HostEditKind, HostMove, HostMovePlan};
 
 /// How near to a scroller's edge a dragged selection scrolls it, in CSS
 /// pixels (`autoscroll` in the captures).
@@ -109,6 +109,9 @@ pub(crate) struct PageSelectionState {
     scrolling: bool,
     /// Where Up and Down stay, in device pixels.
     column: Option<f32>,
+    /// The focus, while its caret is at the end of a line that wraps there
+    /// and not at the start of the next one.
+    upstream: Option<PagePoint>,
     /// `selectionchange` is due.
     changed: bool,
 }
@@ -294,6 +297,9 @@ impl Engine {
     }
 
     fn replace_page_selection(&mut self, selection: Option<PageSelection>) -> bool {
+        if self.page_selection.upstream.take().is_some() {
+            self.mark_dirty_flags(InvalidationClass::Paint);
+        }
         if self.page_selection.selection == selection {
             return false;
         }
@@ -626,15 +632,74 @@ impl Engine {
 
     fn select_to(&mut self, origin: &Origin, (x, y): (f32, f32)) -> Result<bool, EngineError> {
         let target = self.hit_test(x, y)?;
-        let target = target.and_then(|target| self.resolve(target).ok());
+        let mut target = target.and_then(|target| self.resolve(target).ok());
+        // A selection that began in an editing host does not leave it: with
+        // the pointer elsewhere it ends at the nearest place in the host, and
+        // over an element that can't be edited at that element's near edge.
+        let host = self.resolve(origin.start.node);
+        let host = host.ok().and_then(|node| self.editing_root_of(node));
+        let mut island = None;
+        if host.is_some() && target.and_then(|target| self.editing_root_of(target)) != host {
+            island = target.and_then(|target| self.editing_island(target, host?));
+            target = host;
+        }
         let Some(page) = PageText::build(self) else {
             return Ok(false);
         };
         let (x, y) = self.device_point(x, y);
-        let selection = page
-            .gap_at(target, x, y)
-            .and_then(|(gap, item)| self.extended(&page, origin, gap, item));
+        let selection = island
+            .and_then(|island| self.extended_to_island(&page, origin, island))
+            .or_else(|| {
+                let (gap, item) = page.gap_at(target, x, y)?;
+                self.extended(&page, origin, gap, item)
+            })
+            .filter(|selection| {
+                // A host without text has no such place.
+                let focus = self.resolve(selection.focus.node).ok();
+                island.is_some()
+                    || host.is_none()
+                    || focus.and_then(|focus| self.editing_root_of(focus)) == host
+            });
         Ok(selection.is_some_and(|selection| self.replace_page_selection(Some(selection))))
+    }
+
+    /// The outermost element of an editing host that can't be edited and that
+    /// is or holds a node.
+    fn editing_island(&self, node: NodeId, host: NodeId) -> Option<NodeId> {
+        let mut island = None;
+        let mut at = node;
+        while at != host {
+            if at.is_none() {
+                return None;
+            }
+            if editable_attribute(&self.document, at) == Some(false) {
+                island = Some(at);
+            }
+            at = self.document.node(at).parent;
+        }
+        island
+    }
+
+    /// The selection from what a press selected to the near edge of an element
+    /// that can't be edited.
+    fn extended_to_island(
+        &self,
+        page: &PageText,
+        origin: &Origin,
+        island: NodeId,
+    ) -> Option<PageSelection> {
+        let (first, _) = page.range_of(island)?;
+        let start = self.page_gap(page, origin.start)?;
+        let (anchor, offset) = if start <= first {
+            (origin.start, 0)
+        } else {
+            let children = crate::page_text::authored_children(&self.document, island);
+            (origin.end, children.count())
+        };
+        Some(PageSelection {
+            anchor,
+            focus: self.page_point((island, offset))?,
+        })
     }
 
     /// The button is up. A press on the selection that did not move takes the

@@ -230,6 +230,9 @@ impl Element {
     /// Rust event listeners. Scroll offsets inside it return to zero. Attach it
     /// again with [`Self::append_child`] or [`Self::insert_before`]. Use
     /// [`Self::remove`] to destroy it instead.
+    ///
+    /// A detached element is the caller's: the end of the scope that built
+    /// it does not remove it.
     pub fn detach(&self) -> Result<(), Error> {
         self.document.detach_node(self.handle)
     }
@@ -1429,11 +1432,15 @@ impl Element {
     /// the component's body and move the value in.
     ///
     /// What the callback creates belongs to no scope either. Build a view with
-    /// dynamic text (`{signal.get()}`) inside a
+    /// dynamic text (`{signal.get()}`) or components inside a
     /// [`create_scope`](crate::create_scope), and dispose that scope when the
-    /// view goes away: outside a scope, the text keeps its document in memory
-    /// after the window closes. An effect created outside a scope runs until
-    /// its document is gone.
+    /// view goes away: outside a scope, their effects run until the window
+    /// closes, and an element that is built and never mounted stays until then.
+    ///
+    /// The callback may hold elements and the document. The document holds the
+    /// callback too, so they keep each other in memory until the listener or
+    /// its element is removed or the window closes. For a [`Document`] made
+    /// without an [`App`](crate::App), hold a [`WeakElement`] instead.
     pub fn on<F>(&self, event_type: &str, callback: F) -> Result<ListenerHandle, Error>
     where
         F: Fn(&Event) + 'static,
@@ -2018,6 +2025,33 @@ mod tests {
         document.advance_time(100.0).unwrap();
         assert!(ended.get());
         assert_eq!(document.drain_animation_events().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn animation_events_that_nobody_takes_are_bounded() {
+        let document = Document::new(100, 100).unwrap();
+        let element = Element::create(&document, "div").unwrap();
+        document.body().append_child(&element).unwrap();
+        element
+            .animate(
+                StyleProperty::Opacity,
+                Keyframes::from_values(0.0_f32, 1.0_f32),
+                AnimationOptions {
+                    duration_ms: 1.0,
+                    iterations: div_style::IterationCount::Infinite,
+                    ..AnimationOptions::default()
+                },
+            )
+            .unwrap();
+        document.advance_time(1.0).unwrap();
+        let events = document.drain_animation_events().unwrap();
+        // As if the app had run for hours: one event for each frame.
+        let earlier = events.iter().cycle().take(200_000).copied();
+        document.inner.animation_events.borrow_mut().extend(earlier);
+        document.advance_time(2.0).unwrap();
+        let kept = document.drain_animation_events().unwrap();
+        assert_eq!(kept.len(), div_engine::ANIMATION_EVENT_QUEUE_LIMIT);
+        assert_eq!(kept.last().unwrap().iteration, 2);
     }
 
     #[test]

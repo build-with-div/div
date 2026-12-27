@@ -1,0 +1,99 @@
+---
+title: Troubleshooting
+description: What the common errors and surprises mean, and what to change.
+---
+
+Run `div doctor` first when a build fails: it names missing tools and how to
+get them.
+
+## Features
+
+`` unresolved import `div::http` `` or `` could not find `http` in `div` ``, or the
+same for `menu`, `dialog`, `task` or `testing`, means that a Cargo feature is
+off. Add it to the `divui` line in `Cargo.toml`:
+
+| Feature | Gives |
+| --- | --- |
+| `desktop` | Windows on the screen, `open_url`, `reveal` and the app's folders. Includes `async`. |
+| `async` | `div::task` and `create_resource` |
+| `menu` | `div::menu` and context menus. Includes `desktop`. |
+| `dialog` | `div::dialog`. Includes `desktop`. |
+| `http` | `div::http` and `Image::fetch`. Includes `async`. |
+| `testing` | `div::testing`, for [`[dev-dependencies]`](/docs/services/testing/). Includes `async`. |
+
+The `default` template has all of them. `minimal` and `shadcn` have `desktop`,
+and `shadcn` has `testing` for its tests.
+
+The package is named `divui`, and code imports it as `div`.
+
+## The build
+
+**Skia fails to compile after moving a project to another system.** The Skia
+settings are in `.cargo/config.toml`, and they differ between Windows and Linux.
+Run `div dev` or `div build` once; it rewrites a file that you have not edited.
+A project that `div new` did not make needs that file too, because the settings
+also decide how things are drawn. Copy it from one that `div new` made, with the
+`[patch.crates-io]` table of its `Cargo.toml`.
+
+**`Dependency 'divui' has different source paths`.** The `divui` lines under
+`[dependencies]` and `[dev-dependencies]` name different commits or branches.
+Make them the same, apart from the features.
+
+**`div build` stops with `lacks the licence text of`.** The source of a crate or
+of Skia is not on this machine. See [`div build`](/docs/services/cli/#div-build).
+
+**The program ends with a stack overflow on Windows.** Copy the `build.rs` of a
+template. See [Stack size](/docs/getting-started/#stack-size-on-windows).
+
+## The view
+
+**Everything is plain text, without the look of a browser.** Call
+`.style_preset(StylePreset::BROWSER)` on the app. Without it, elements start
+unstyled.
+
+**Text does not change when a signal does.** Read the signal inside the
+markup, as in `{count.get()}`. A value read before `view!` is read once.
+
+**A click on a link does nothing.** Div has no pages to go to. Open the browser
+yourself: [recipe](/docs/cookbook/#open-a-link).
+
+**`drop` never fires.** The element's `dragover` listener has to call
+`prevent_default()`. See [Drag and drop](/docs/guides/drag-and-drop/).
+
+**A picture or font is found with `div dev`, but not in the built app.** A
+relative path starts in the folder the app was started from. See
+[Shipped files](/docs/cookbook/#shipped-files).
+
+**`no app with an id runs on this thread`.** `div::paths::current()` needs an
+app started with `App::new("your.id")`. The `minimal` template uses
+`App::builder()`, which has no id: use `div::paths::of("your.id")` there.
+
+## Async work
+
+**A task never finishes.** Dropping a `Task` cancels it: `.await` it, keep it,
+or call `.detach()`. A `spawn_local` task started while a view is built also
+ends with that view.
+
+**The window stops while something loads.** Slow work ran on the UI thread.
+Move it into `spawn_blocking`, or `spawn` for calculations.
+
+**A download fails with `the response body is larger than 10485760 bytes`.**
+That is the default limit, 10 MiB. The error is `BodyTooLarge`. Raise
+`max_body` on a [`Client`](/docs/services/http/#clients).
+
+## Tests
+
+**The first `cargo test` of a new app fails with `there is no accepted
+snapshot`.** The tests of the `default` and `shadcn` templates compare pictures
+that only you can accept. Record them once with `DIV_UPDATE_SNAPSHOTS=1`, look
+at them and commit them. See [Snapshots](/docs/services/testing/#snapshots).
+
+**An element is not found, though the app shows it.** Input helpers don't
+wait for timers, files or the network. Use `find_by_text`, `find_by_role` or
+`wait_for`.
+
+**`a headless app shows no file dialog`.** Prepare the answer with
+`answer_file_dialog` before the click that opens the dialog.
+
+**Nothing opens with `window::open`.** Headless apps have one document. Test the
+view function of the second window on its own.

@@ -143,9 +143,9 @@ fn user_agent_selector(text: &str) -> Result<Selector, EngineError> {
                 matcher: AttributeMatcher::Present,
                 case_insensitive: false,
             });
-            simple.push(SimpleSelector::PseudoClass(PseudoClass::Not(vec![
-                compound_selector(vec![open]),
-            ])));
+            simple.push(SimpleSelector::PseudoClass(PseudoClass::Not(
+                vec![compound_selector(vec![open])].into(),
+            )));
         }
         _ => {
             return Err(EngineError::Render(format!(

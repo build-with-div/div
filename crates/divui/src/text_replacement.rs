@@ -35,6 +35,7 @@ impl Document {
         drop(listeners);
         self.forget_removed_image_elements(&removed);
         self.forget_outputs(&removed);
+        self.forget_reset_callbacks(&removed);
         drop(retired);
         result
     }

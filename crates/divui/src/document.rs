@@ -40,6 +40,8 @@ mod listener_tests;
 mod output_element;
 #[path = "pointer_dispatch.rs"]
 mod pointer_dispatch;
+#[path = "range_drag.rs"]
+mod range_drag;
 #[cfg(test)]
 #[path = "raw_event_tests.rs"]
 mod raw_event_tests;
@@ -157,7 +159,7 @@ pub(crate) struct DocumentInner {
     /// What the composition is doing, and the generation that does it.
     composition_step: Cell<(text_editing::CompositionStep, u64)>,
     modal_generation: Cell<u64>,
-    animation_events: RefCell<Vec<AnimationEvent>>,
+    pub(crate) animation_events: RefCell<div_engine::AnimationEventQueue>,
     pub(crate) animation_frames: RefCell<crate::animation_frame::AnimationFrameCallbacks>,
     pub(crate) resize_observers: RefCell<crate::resize_observer::ResizeObservers>,
     pub(crate) error_handlers: RefCell<crate::reported_error::ErrorHandlers>,
@@ -183,6 +185,7 @@ pub(crate) struct DocumentInner {
     style_preset: Cell<crate::StylePreset>,
     /// The classes of the `css!` blocks this document has adopted.
     pub(crate) scoped_styles: RefCell<HashSet<&'static str>>,
+    pub(crate) lifetimes: crate::teardown::Lifetimes,
     #[cfg(feature = "ffi-integration")]
     foreign_event_handler: RefCell<Option<Rc<ForeignEventHandler>>>,
 }
@@ -247,6 +250,20 @@ fn legacy_pointer_input(
 }
 
 /// Cloneable owner reference for one retained native document.
+///
+/// # Nesting
+///
+/// Elements may nest 128 levels deep, and 32 in a debug build, on the 8 MiB
+/// of stack that a program's main thread has on Linux and macOS and in an app
+/// made with `div new`. Creating, moving and removing elements works at any
+/// depth, but drawing descends one call per level: a much deeper tree ends
+/// the program with a stack overflow, which [`PanicPolicy`](crate::PanicPolicy)
+/// cannot catch. Limit the depth where it follows from data, as in a comment
+/// thread or a tree view.
+///
+/// Multi-column boxes directly in each other, and `display: table-cell` boxes
+/// in each other without a table, take about twice as long to lay out with
+/// each level. Keep those below ten levels.
 #[derive(Clone)]
 pub struct Document {
     pub(crate) inner: Rc<DocumentInner>,
@@ -308,7 +325,7 @@ impl Document {
                 composition_generation: Cell::new(0),
                 composition_step: Default::default(),
                 modal_generation: Cell::new(0),
-                animation_events: RefCell::new(Vec::new()),
+                animation_events: RefCell::default(),
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
@@ -329,6 +346,7 @@ impl Document {
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
                 scoped_styles: RefCell::default(),
+                lifetimes: Default::default(),
                 #[cfg(feature = "ffi-integration")]
                 foreign_event_handler: RefCell::new(None),
             }),
@@ -372,7 +390,7 @@ impl Document {
                 composition_generation: Cell::new(0),
                 composition_step: Default::default(),
                 modal_generation: Cell::new(0),
-                animation_events: RefCell::new(Vec::new()),
+                animation_events: RefCell::default(),
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
@@ -393,6 +411,7 @@ impl Document {
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
                 scoped_styles: RefCell::default(),
+                lifetimes: Default::default(),
                 foreign_event_handler: RefCell::new(None),
             }),
         };
@@ -605,6 +624,19 @@ impl Document {
                 return engine.choose_option_value(target, value);
             }
             engine.set_control_value(target, value)
+        })
+    }
+    /// Give a control the value of a state that its own events write.
+    pub(crate) fn follow_control_value(
+        &self,
+        target: NodeHandle,
+        value: &str,
+    ) -> Result<(), Error> {
+        self.mutate_control(target, false, |engine| {
+            if engine.is_drop_down(target) || engine.is_list_box(target) {
+                return engine.choose_option_value(target, value);
+            }
+            engine.follow_control_value(target, value)
         })
     }
     pub(crate) fn set_selection(
@@ -970,9 +1002,13 @@ impl Document {
         self.with_engine(|engine| engine.focused().unwrap_or(body))
     }
 
+    /// Take a node out of its parent for its caller to use again, so the end
+    /// of the scope that built it does not remove it.
     pub(crate) fn detach_node(&self, target: NodeHandle) -> Result<(), Error> {
         self.validate_document_root_move(target)?;
         self.with_engine(|engine| engine.validate_detach(target))??;
+        // Before the events: a listener may end that scope.
+        self.note_detached(target);
         self.popup_owner_leaves(target)?;
         self.blur_subtree_before_move(target)?;
         let parent = self.with_engine(|engine| engine.parent(target))??;
@@ -1802,13 +1838,18 @@ impl Document {
     }
 
     /// Take the animation events retained by this document, leaving the queue empty.
+    ///
+    /// These are the events of [`Element::animate`] and its siblings, which
+    /// also reach listeners, so an app that listens does not need this. An
+    /// app that polls has to do so regularly: only the newest 65,536 events
+    /// are kept.
     pub fn drain_animation_events(&self) -> Result<Vec<AnimationEvent>, Error> {
         let mut events = self
             .inner
             .animation_events
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)?;
-        Ok(std::mem::take(&mut *events))
+        Ok(events.take())
     }
 
     /// Run the steps of one frame at `time_ms`, in the order of HTML's
@@ -2129,7 +2170,7 @@ impl Document {
         };
         if self.is_editable_target(focused)?
             || self.focused_editing_host()?.is_some()
-            || self.with_engine(|engine| engine.is_disclosure_control(focused))?
+            || self.with_engine(|engine| engine.opens_details(focused))?
         {
             return Ok(true);
         }
@@ -2211,12 +2252,10 @@ impl Document {
             {
                 let activate = self.with_engine(|engine| {
                     engine.control_state(target).map(|state| {
-                        state.map_or(engine.is_disclosure_control(target), |state| {
-                            match state.role {
-                                FormControlRole::Button | FormControlRole::Checkbox => true,
-                                FormControlRole::Radio => !state.checked,
-                                _ => false,
-                            }
+                        state.map_or(engine.opens_details(target), |state| match state.role {
+                            FormControlRole::Button | FormControlRole::Checkbox => true,
+                            FormControlRole::Radio => !state.checked,
+                            _ => false,
                         })
                     })
                 })??;
@@ -2402,7 +2441,7 @@ impl Document {
             if (matches!(
                 role,
                 Some(FormControlRole::Button | FormControlRole::Checkbox | FormControlRole::Radio)
-            ) || self.with_engine(|engine| engine.is_disclosure_control(target))?)
+            ) || self.with_engine(|engine| engine.opens_details(target))?)
                 && self.with_engine(Engine::focused)? == Some(target)
                 && self.with_engine(|engine| engine.can_focus(target))??
             {
@@ -2824,18 +2863,24 @@ impl Document {
         self.remove_nodes(&[handle])
     }
 
+    /// Take the focus out of each node that still exists, with its events.
+    pub(crate) fn blur_nodes(&self, nodes: &[NodeHandle]) -> Result<(), Error> {
+        for node in nodes {
+            if self.target_is_live(*node)? {
+                self.blur_subtree_before_move(*node)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Remove and destroy several nodes. Nothing is removed when one of them
     /// is the document's `html` or `body`.
     pub(crate) fn remove_nodes(&self, nodes: &[NodeHandle]) -> Result<(), Error> {
         for node in nodes {
             self.validate_document_root_move(*node)?;
         }
-        for node in nodes {
-            if self.target_is_live(*node)? {
-                // `blur` and `focusout` come while it is still in the document.
-                self.blur_subtree_before_move(*node)?;
-            }
-        }
+        // `blur` and `focusout` come while they are still in the document.
+        self.blur_nodes(nodes)?;
         // Their listeners can have removed some themselves.
         let mut live = Vec::with_capacity(nodes.len());
         for node in nodes {
@@ -2867,6 +2912,7 @@ impl Document {
         self.forget_removed_image_elements(&handles);
         self.forget_outputs(&handles);
         self.choose_in_pictures(&pictures)?;
+        self.forget_reset_callbacks(&handles);
         drop(removed);
         Ok(())
     }
@@ -3085,9 +3131,9 @@ impl Document {
             })?
         {
             let previous = self.with_engine(Engine::focused)?;
-            // A summary acts below, with what a click inside it does.
+            // A summary acts below, where a change of `open` has its events.
             let changed = self.with_engine_mut(|engine| {
-                if engine.details_of_summary(target)?.is_some() {
+                if engine.details_clicked_from(target)?.is_some() {
                     return Ok(div_engine::ActivationResult { changed: vec![] });
                 }
                 engine.activate(target)
