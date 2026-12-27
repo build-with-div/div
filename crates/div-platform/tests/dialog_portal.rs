@@ -43,6 +43,10 @@ mod linux {
                     "no FileChooser here".into(),
                 ));
             }
+            // What the bus answers for a portal that exits as it starts.
+            if title == "not started" {
+                return Err(zbus::fdo::Error::SpawnChildExited("exited".into()));
+            }
             let sender = header.sender().expect("calls have a sender").to_owned();
             let token: String = options["handle_token"]
                 .try_clone()
@@ -57,6 +61,7 @@ mod linux {
                 "cancel" => (1, vec![]),
                 "end" => (2, vec![]),
                 "remote" => (0, vec!["sftp://host/x"]),
+                "bare name" => (0, vec!["file:///no-such-folder/photo"]),
                 _ => (
                     0,
                     match method {
@@ -65,13 +70,18 @@ mod linux {
                     },
                 ),
             };
+            let mut results: HashMap<&str, Value> = HashMap::new();
+            if title == "bare name" {
+                // The user chose the second file type.
+                let filter = ("JPEG", vec![(0u32, "*.jpg")]);
+                results.insert("current_filter", Value::from(filter));
+            }
             self.calls.lock().unwrap().push(Call {
                 method,
                 parent,
                 title,
                 options,
             });
-            let mut results: HashMap<&str, Value> = HashMap::new();
             results.insert("uris", Value::from(uris));
             connection
                 .emit_signal(
@@ -209,6 +219,16 @@ mod linux {
             assert_eq!(option::<String>(call, "current_name"), "saved ü.txt");
             assert!(!call.options.contains_key("multiple"));
         }
+        // A bare name gets the extension of the file type that was selected.
+        let mut save = dialog(DialogKind::Save, "bare name");
+        save.filters = [("PNG", "png"), ("JPEG", "jpg")]
+            .map(|(name, extension)| FileFilter {
+                name: name.into(),
+                extensions: vec![extension.into()],
+            })
+            .into();
+        let chosen = show(&save, None).expect("the portal answered");
+        assert_eq!(chosen, [PathBuf::from("/no-such-folder/photo.jpg")]);
         println!("dialog_portal: save ok");
 
         // Pick a folder.
@@ -236,7 +256,8 @@ mod linux {
         std::fs::write(
             &script,
             format!(
-                "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}'\nprintf '/tmp/one\\n/tmp/two\\n'\n",
+                "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 3.44.0; exit; fi\n\
+                 printf '%s\\n' \"$@\" > '{}'\nprintf '/tmp/one\\n/tmp/two\\n'\n",
                 log.display()
             ),
         )
@@ -259,6 +280,13 @@ mod linux {
         );
         let arguments = std::fs::read_to_string(&log).unwrap();
         assert!(arguments.contains("--file-selection\n--title=no chooser\n--multiple\n"));
+        // Zenity 3 replaces a file without a question unless told to ask.
+        show(&dialog(DialogKind::Save, "no chooser"), None).expect("zenity answered");
+        let arguments = std::fs::read_to_string(&log).unwrap();
+        assert!(arguments.contains("--save\n--confirm-overwrite\n"));
+        // A portal that is installed but does not start is no chooser either.
+        let chosen = show(&dialog(DialogKind::Open, "not started"), None).expect("zenity answered");
+        assert_eq!(chosen.len(), 2);
         std::env::set_var("PATH", path);
         let _ = std::fs::remove_dir_all(&bin);
         println!("dialog_portal: zenity fallback ok");
