@@ -26,6 +26,7 @@ fn open_controls(count: Signal<u32>) {
 pub fn run() -> Result<(), Error> {
     let count = create_signal(0);
     App::new("dev.example.counter")
+        .style_preset(div::StylePreset::BROWSER)
         .window(WindowSpec::new("main").title("Counter"), move || {
             main_view(count)
         })

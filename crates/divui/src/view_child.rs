@@ -98,7 +98,10 @@ impl<T: IntoView> __ValueView for &Value<T> {
 #[diagnostic::on_unimplemented(
     message = "`{Self}` in a `view!` `{{..}}` child is neither text (`ToString`) nor a view \
                (`IntoView`)",
-    label = "neither text nor a view"
+    label = "neither text nor a view",
+    note = "read a signal inside the braces, as in `{{count.get()}}`, without a closure: the \
+            text changes with the signal. Format other values, as in \
+            `{{format!(\"{{value:?}}\")}}`"
 )]
 pub trait ChildExpr {}
 
@@ -138,9 +141,13 @@ impl<F: Fn() -> Text + 'static> __ChildText for &Child<F> {
         let text_weak = text_node.downgrade();
         // The enclosing scope owns the text: its cleanup removes the
         // node. (Dropping a `TextNode` handle leaves the node in place.)
-        let owned = text_node.clone();
+        // Without a scope the cleanup is never dropped, so it must not keep
+        // the document.
+        let owned = text_weak.clone();
         crate::on_cleanup(move || {
-            let _ = owned.remove();
+            if let Some(text) = owned.upgrade() {
+                let _ = text.remove();
+            }
         });
         let update = move || {
             if let Some(node) = text_weak.upgrade() {

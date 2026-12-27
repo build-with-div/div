@@ -7,6 +7,7 @@
 //! draw calls, paint flags, and coordinate handling as Blink.
 
 mod applied_decorations;
+mod backdrop_raster;
 mod blur_mask_filters;
 mod broken_image_sign;
 mod byte_lru;
@@ -18,8 +19,10 @@ pub mod data_url;
 pub mod decoration_painter;
 mod effects;
 pub mod emphasis_painter;
+mod fixed_background;
 mod focus_ring;
 pub mod image_decoding;
+mod image_memory;
 pub mod image_probe;
 pub mod image_resource;
 mod layer_blending;
@@ -42,6 +45,7 @@ mod svg;
 pub mod text_painter;
 mod theme_zoom;
 mod top_layer;
+mod visible_part;
 
 pub use canvas_frame::{canvas_frame, opaque_black_canvas_frame};
 pub use content_layer::RecordedContentLayer;

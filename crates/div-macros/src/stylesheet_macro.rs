@@ -29,7 +29,7 @@
 //! enclosing module.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use div_style::constructor_tokens::ConstructorTokens;
 use div_style::declaration_block::{BlockDeclaration, BlockTarget};
@@ -42,6 +42,7 @@ use quote::quote;
 use syn::parse::{ParseStream, Parser};
 use syn::{LitStr, Token, Visibility};
 
+use crate::css_place::Place;
 use crate::font_face_tokens::font_face_tokens;
 use crate::style_macro::{macro_body, strip_line_comments};
 use crate::view::{property_tokens, typed_value_tokens};
@@ -53,10 +54,52 @@ enum Body {
 
 /// `source` is the macro call's source text, when the compiler has it.
 pub(crate) fn expand(input: TokenStream, source: Option<String>) -> TokenStream {
-    match expand_sheet(input, source) {
+    match expand_sheet(input.clone(), source.clone()) {
         Ok(tokens) => tokens,
-        Err(error) => error.to_compile_error(),
+        Err(error) => {
+            let errors = error.to_compile_error();
+            let module = stand_in(input, source.as_deref());
+            quote!(#errors #module)
+        }
     }
+}
+
+/// The module of a sheet that has mistakes: an empty sheet, with the classes
+/// that can still be read. Without it every use of the sheet is one more
+/// error, which advises to add a crate of the sheet's name.
+fn stand_in(input: TokenStream, source: Option<&str>) -> Option<TokenStream> {
+    let Header {
+        browser,
+        vis,
+        name,
+        body,
+    } = parse_header.parse2(input).ok()?;
+    let text = match body {
+        Body::File(path) => read_sheet(&path).map(|(text, _)| text),
+        Body::Inline(group) => inline_text(&group, source),
+    }
+    .unwrap_or_default();
+    let classes =
+        class_constants(&selector_classes(&text), Span::call_site(), true).unwrap_or_default();
+    let dropped = browser.then(|| {
+        quote!(
+            pub static DROPPED: &[&str] = &[];
+        )
+    });
+    let root = quote!(::div::typed_style::stylesheet);
+    Some(quote! {
+        #vis mod #name {
+            pub static SHEET: ::std::sync::LazyLock<#root::StyleSheet> =
+                ::std::sync::LazyLock::new(|| {
+                    #root::StyleSheet::new(#root::CascadeOrigin::Author)
+                });
+            #dropped
+            pub mod classes {
+                #![allow(non_upper_case_globals)]
+                #(#classes)*
+            }
+        }
+    })
 }
 
 fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<TokenStream> {
@@ -66,7 +109,7 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
         name,
         body,
     } = parse_header.parse2(input)?;
-    let (text, span, origin, rebuild, folder) = match body {
+    let (text, place, origin, rebuild, folder) = match body {
         Body::File(path) => {
             let (text, full_path) = read_sheet(&path)?;
             let folder = full_path.parent().map(PathBuf::from).unwrap_or_default();
@@ -76,8 +119,8 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
             );
             (
                 text,
-                path.span(),
-                format!("{}", path.value()),
+                Place::whole(path.span()),
+                path.value(),
                 Some(rebuild),
                 folder,
             )
@@ -86,9 +129,11 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
             let text = inline_text(&group, source.as_deref())?;
             let folder = std::env::var_os("CARGO_MANIFEST_DIR").unwrap_or_default();
             let origin = String::from("the sheet");
-            (text, group.span(), origin, None, PathBuf::from(folder))
+            let place = Place::tokens(group.stream(), group.span());
+            (text, place, origin, None, PathBuf::from(folder))
         }
     };
+    let span = place.span;
     let mut dropped = Vec::new();
     let parsed = if browser {
         let (items, errors) = parse_stylesheet_as_browser(&text);
@@ -106,10 +151,8 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
         let mut combined: Option<syn::Error> = None;
         for error in errors {
             let (line, column) = line_column(&text, error.source.start);
-            let error = syn::Error::new(
-                span,
-                format!("{origin}, line {line}, column {column}: {}", error.message),
-            );
+            let position = format!("{origin}, line {line}, column {column}: ");
+            let error = place.error(&text, error.source, &position, &error.message);
             match &mut combined {
                 Some(combined) => combined.combine(error),
                 None => combined = Some(error),
@@ -193,6 +236,43 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
     })
 }
 
+/// The classes in the selectors of a sheet that does not parse: every `.name`
+/// between the block or statement before a `{` and that `{`.
+fn selector_classes(text: &str) -> Vec<String> {
+    let mut plain = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some((before, comment)) = rest.split_once("/*") {
+        plain.push_str(before);
+        rest = comment.split_once("*/").map_or("", |(_, after)| after);
+    }
+    plain.push_str(rest);
+
+    let mut names = Vec::new();
+    for (brace, _) in plain.match_indices('{') {
+        let before = plain[..brace].rsplit(['{', '}', ';']).next();
+        let selector = before.unwrap_or_default().trim_start();
+        if selector.starts_with('@') {
+            continue;
+        }
+        for part in selector.split('.').skip(1) {
+            let mut name = String::new();
+            let mut characters = part.chars();
+            while let Some(character) = characters.next() {
+                match character {
+                    '\\' => name.extend(characters.next()),
+                    '-' | '_' => name.push(character),
+                    _ if character.is_alphanumeric() => name.push(character),
+                    _ => break,
+                }
+            }
+            if !name.is_empty() && !names.contains(&name) {
+                names.push(name);
+            }
+        }
+    }
+    names
+}
+
 struct Header {
     /// `stylesheet!(browser, name, ...)`: read the sheet as a browser does.
     browser: bool,
@@ -211,9 +291,20 @@ fn parse_header(input: ParseStream) -> syn::Result<Header> {
         input.parse::<Token![,]>()?;
     }
     let vis: Visibility = input.parse()?;
+    if !input.peek(syn::Ident) {
+        return Err(input.error(
+            "the style sheet needs a name first: `stylesheet!(theme, \"src/theme.css\")` or \
+             `stylesheet!(theme { .. })`; the sheet is then `theme::SHEET`",
+        ));
+    }
     let name: Ident = input.parse()?;
     let body = if input.peek(Token![,]) {
         input.parse::<Token![,]>()?;
+        if !input.peek(LitStr) {
+            return Err(input.error(format!(
+                "the path of the CSS file goes in quotes: `stylesheet!({name}, \"src/{name}.css\")`"
+            )));
+        }
         let path: LitStr = input.parse()?;
         input.parse::<Option<Token![,]>>()?;
         Body::File(path)
@@ -246,14 +337,26 @@ fn read_sheet(path: &LitStr) -> syn::Result<(String, PathBuf)> {
             "stylesheet! needs CARGO_MANIFEST_DIR to find the file",
         )
     })?;
-    let full_path = PathBuf::from(manifest).join(path.value());
-    let text = std::fs::read_to_string(&full_path).map_err(|error| {
-        syn::Error::new(
-            path.span(),
-            format!("cannot read `{}`: {error}", full_path.display()),
-        )
-    })?;
+    let root = PathBuf::from(manifest);
+    let full_path = root.join(path.value());
+    let text = std::fs::read_to_string(&full_path)
+        .map_err(|error| syn::Error::new(path.span(), unreadable_file(&root, path, &error)))?;
     Ok((text, full_path))
+}
+
+/// Why the file `path` names cannot be read, and the path that was meant if
+/// the file is in the crate's `src`.
+fn unreadable_file(root: &Path, path: &LitStr, error: &std::io::Error) -> String {
+    let written = path.value();
+    let message = format!("cannot read `{}`: {error}", root.join(&written).display());
+    let relative = written.trim_start_matches("./").trim_start_matches("../");
+    let meant = [format!("src/{relative}"), relative.to_owned()]
+        .into_iter()
+        .find(|other| *other != written && root.join(other).is_file());
+    match meant {
+        Some(meant) => format!("{message}; did you mean \"{meant}\"?"),
+        None => format!("{message}; the path starts at the folder of the crate's Cargo.toml"),
+    }
 }
 
 /// The CSS between the braces of `stylesheet!(name { ... })`, from the
@@ -504,6 +607,17 @@ mod tests {
         let names = vec!["a-b".to_owned(), "a_b".to_owned()];
         let error = class_constants(&names, Span::call_site(), false).expect_err("collision");
         assert!(error.to_string().contains("`a-b` and `a_b`"));
+    }
+
+    #[test]
+    fn a_sheet_that_does_not_parse_keeps_its_classes() {
+        let sheet = "/* .no { } */ .card, .card:hover > .card-title { colr: red; width: 1.5px }\n\
+                     @import url(a.css); @media (width > 1.5em) { p.wide .hover\\:on { x } }";
+        assert_eq!(
+            selector_classes(sheet),
+            ["card", "card-title", "wide", "hover:on"]
+        );
+        assert!(selector_classes("a { b: .c }").is_empty());
     }
 
     #[test]

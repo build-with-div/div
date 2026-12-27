@@ -14,11 +14,12 @@ cargo install --locked --git https://github.com/build-with-div/div div-cli
 
 ## div doctor
 
-Checks what a first build needs: Rust 1.85 or later, Git, Python, Ninja,
-clang and libclang; on Linux the development packages the link needs; on
-Windows the Visual Studio C++ tools and whether clang compiles their standard
-library. It warns about short Git paths, little disk space, and an app that
-does not reserve a larger main-thread stack on Windows. It fails only when
+Checks what a first build needs: Windows or Linux on a 64-bit x86 processor,
+Rust 1.85 or later, Git, Python, Ninja, clang and libclang; on Linux the
+development packages the link needs; on Windows the Visual Studio C++ tools and
+whether clang compiles their standard library. It warns about libraries that a
+window needs and Linux lacks, short Git paths, little disk space, and an app
+that does not reserve a larger main-thread stack on Windows. It fails only when
 something required is missing, and changes nothing. `div <command> --help`
 describes one command.
 
@@ -30,7 +31,8 @@ div new my-app
 
 Creates `./my-app` from a template. The name must start with a letter and
 use only letters, digits, `-` and `_`; the directory must be empty or not
-exist.
+exist. The package in it, and so the program, gets `_` for each `-`:
+`my-app` becomes `my_app`.
 
 | Option | Effect |
 | --- | --- |
@@ -40,6 +42,9 @@ exist.
 | `--path <dir>` | Create it somewhere other than `./<name>`. |
 | `--framework-path <dir>` | Depend on a local Div checkout instead of the Git repository. |
 
+`div new` refuses a name under which the app would not compile, such as
+`match`, `std` or `build`.
+
 The app depends on Div from GitHub at the commit your `div` command was built
 from (`div --version` prints it), so it keeps building when Div changes. It
 gets the framework's `Cargo.lock` and a `.cargo/config.toml` with the settings
@@ -48,6 +53,10 @@ several minutes. The Skia settings differ between Windows and Linux: after
 moving a project to the other system, run `div dev` or `div build` once,
 which rewrites an unedited `.cargo/config.toml`. Plain `cargo build` does
 not.
+
+The app is a Cargo workspace of its own, so it can also be inside another
+Cargo project. If that project is a workspace whose `members` match the app's
+folder, `div new` tells you to add the folder to the workspace's `exclude`.
 
 ## div dev
 
@@ -59,6 +68,10 @@ Builds and runs the app, then watches `src`, `build.rs`, `Cargo.toml` and
 the assets folder. When you save, it rebuilds; if the build succeeds, it
 closes the running app and starts the new one, and if the build fails, the
 old app keeps running.
+
+Windows locks the file of a running program. There the app runs from a copy
+next to Cargo's own file, such as `target/debug/my_app.dev-1.exe`, so that
+Cargo can build while the app is open.
 
 | Option | Effect |
 | --- | --- |
@@ -75,22 +88,29 @@ div build
 
 Builds a release binary and copies it, with the assets folder, into
 `dist/<name>-<version>-<os>-<arch>/`, then prints the path. Options:
-`--debug`, `--locked`, `--out <dir>`, `--bin` and `--manifest-path`.
+`--debug`, `--locked`, `--out <dir>`, `--bin`, `--manifest-path` and
+`--allow-incomplete-notices`. It replaces a folder of the same name. On
+Windows, first close an app you started from that folder.
 
 The folder also gets `THIRD-PARTY-NOTICES.txt`: the crates compiled into the
 app, the libraries inside Skia and Rust's standard library, each with the
-licence and notice texts it came with. Ship it with the app. `build` warns
-when a text is missing on your machine. Add the licences of your own fonts
-and pictures yourself.
+licence and notice texts it came with. Ship it with the app. `build` fails
+when a text is missing on your machine; with `--allow-incomplete-notices` it
+only warns, and you add the text yourself before you ship. Only the text of
+ICU, a library inside Skia, may be missing without that option: `build` then
+warns and says where to find it. Add the licences of your own fonts and pictures yourself.
+
+On Windows `build` reminds you that your users need Microsoft's Visual C++
+runtime: see [What your users need](/docs/guides/packaging/#what-your-users-need).
 
 <Aside type="note">
 `dev` and `build` pass no `--features`, so the app's `Cargo.toml` must
-enable a desktop runtime by default. Both templates do.
+enable a desktop runtime by default. All three templates do.
 </Aside>
 
 ## App settings
 
-In the app's `Cargo.toml`:
+In the app's `Cargo.toml`. The `shadcn` template has no such table yet; add it:
 
 ```toml
 [package.metadata.div]

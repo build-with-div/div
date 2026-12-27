@@ -25,7 +25,9 @@ Inside the existing `[package.metadata.div]` table, add `id = "dev.example.notes
 and `name = "Notes"`. If you pick a different ID, also change `APP_ID` in the
 source below.
 
-Replace `src/main.rs` with this file:
+Replace `src/main.rs` with this file, which is
+[`examples/guides/notes.rs`](https://github.com/build-with-div/div/blob/main/examples/guides/notes.rs)
+in Div's repository:
 
 <Guide name="notes" />
 
@@ -47,7 +49,9 @@ Replace `src/main.rs` with this file:
    and protect a file from partial writes.
 5. **Style.** Adopt the sheet when mounting the editor. The list and
    textarea are flex items inside `.editor`, with the textarea taking the
-   remaining space.
+   remaining space. The buttons look like buttons because `main` turns on the
+   browser's own styles with `.style_preset(StylePreset::BROWSER)`, as the
+   template did.
 
 ## 3. Run and test
 

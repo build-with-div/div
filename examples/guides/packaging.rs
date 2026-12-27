@@ -2,7 +2,7 @@
 //! `div build` puts the binary and the `assets` folder in `dist/`.
 
 use div::prelude::*;
-use div::AppSpec;
+use div::{AppSpec, StylePreset};
 
 #[cfg(test)]
 use div::testing::TestApp;
@@ -13,13 +13,16 @@ fn notes() -> ViewNode {
 
 // The same ID goes in package.metadata.div.id in Cargo.toml.
 fn app() -> AppSpec {
-    App::new("dev.example.notes").name("Notes").window(
-        WindowSpec::new("main")
-            .title("Notes")
-            .size(720.0, 480.0)
-            .min_size(360.0, 240.0),
-        notes,
-    )
+    App::new("dev.example.notes")
+        .name("Notes")
+        .style_preset(StylePreset::BROWSER)
+        .window(
+            WindowSpec::new("main")
+                .title("Notes")
+                .size(720.0, 480.0)
+                .min_size(360.0, 240.0),
+            notes,
+        )
 }
 
 fn main() -> Result<(), Error> {

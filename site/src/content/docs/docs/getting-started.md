@@ -4,32 +4,60 @@ description: Install the divui CLI, create an app, run it, change it and build i
 ---
 
 This guide takes you from nothing to a running app and a release build in
-five steps. It works on Windows and Linux.
+six steps. It works on Windows and Linux.
 
 The command is `div`. The Rust package is still named `divui`; your code
 imports it as `div`.
 
 ## Before you start
 
-You need [Rust](https://rustup.rs) 1.85 or later, Git, Python 3, Ninja and
-clang. The CLI checks all of this for you in the next step.
+You need a PC with a 64-bit x86 processor and Windows or Linux. There is no
+version for macOS or for ARM processors yet. On it you need
+[Rust](https://rustup.rs) 1.85 or later, Git, Python 3, Ninja and clang, and
+about 15 GB of free disk space. Rust and the C++ tools have to be there before
+step 1; `div doctor` checks the rest for you after it.
 
-On Windows you also need the Visual Studio C++ build tools ("Desktop
-development with C++") and LLVM in `C:\Program Files\LLVM` (or set
-`LLVM_HOME`). Let Git use long paths, because fetching Skia can exceed
-Windows' limit:
+Installing, creating an app and its first build need the internet. Besides
+GitHub and crates.io, the build of the Skia graphics library fetches its tools
+and libraries from Google's servers (`googlesource.com` and
+`chrome-infra-packages.appspot.com`), which a company network may block.
+
+### Windows
+
+Install these, then open a new terminal so that it finds them:
+
+- [Rust](https://rustup.rs) and [Git](https://git-scm.com).
+- The [Visual Studio C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/),
+  with the workload "Desktop development with C++".
+- [Python 3](https://www.python.org/downloads/), with "Add python.exe to PATH"
+  switched on in its installer.
+- Ninja: `python -m pip install ninja`, or put `ninja.exe` from
+  [its releases](https://github.com/ninja-build/ninja/releases) in a folder on
+  your `PATH`.
+- [LLVM](https://github.com/llvm/llvm-project/releases), which contains clang.
+  Leave it in `C:\Program Files\LLVM`. If it is somewhere else, set
+  `LLVM_HOME` to its folder and `LIBCLANG_PATH` to the `bin` folder in it.
+
+Let Git use long paths, because fetching Skia can exceed Windows' limit:
 
 ```sh
 git config --global core.longpaths true
 ```
 
-On Debian or Ubuntu you also need these packages:
+### Linux
+
+Install Rust from [rustup.rs](https://rustup.rs). On Debian or Ubuntu, install
+these packages:
 
 ```sh
-sudo apt install build-essential clang libclang-dev ninja-build pkg-config python3 \
+sudo apt install git build-essential clang libclang-dev ninja-build pkg-config python3 \
   libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl-dev \
-  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+  libxcursor1 libxi6
 ```
+
+On Fedora, `div doctor` prints the `dnf` command for the libraries that are
+missing.
 
 Div's windows on Linux are X11 windows. On a Wayland desktop they run through
 XWayland; if yours does not have it, install the `xwayland` package.
@@ -41,8 +69,15 @@ cargo install --locked --git https://github.com/build-with-div/div div-cli
 div doctor
 ```
 
+This takes a few minutes and downloads about 850 MB, which become 2 GB on disk.
+Nearly all of it is the sources of Skia, which your first app uses too. Cargo
+warns that several patches were `not used in the crate graph`. That is expected:
+they are for apps, not for the command.
+
 `div doctor` lists what a first build needs and how to get what is missing.
-A warning does not stop a build. It changes nothing on your system.
+A warning does not stop a build. It changes nothing on your system. If the
+terminal does not find `div`, open a new one: Cargo puts it in `.cargo/bin` in
+your home folder, which rustup adds to `PATH`.
 
 ## 2. Create an app
 
@@ -57,9 +92,15 @@ div new my-app
 cd my-app
 ```
 
+For another template, add its name: `div new my-app --template shadcn`.
+
 ```text
 my-app/
-├── Cargo.toml
+├── Cargo.toml       # the app's package, and the Div it uses
+├── Cargo.lock       # the exact versions; keep it in Git
+├── build.rs         # a larger stack on Windows, see below
+├── .cargo/
+│   └── config.toml  # how Skia is compiled; leave it as it is
 ├── assets/          # files shipped next to your binary
 ├── src/
 │   ├── main.rs      # the app, its menu and its main window
@@ -70,6 +111,9 @@ my-app/
 └── tests/
     └── ui.rs        # headless UI tests
 ```
+
+The package and its program are called `my_app`: `div new` writes `_` for each
+`-`, because names in Rust code cannot contain a `-`.
 
 `Cargo.toml` names the commit of Div that your `div` command was built from,
 so the project keeps building when Div changes. To move to a newer Div,
@@ -87,6 +131,26 @@ A window opens. `div dev` rebuilds and restarts the app each time you
 save. The first build compiles the Skia graphics library and takes a while:
 for the `minimal` template on CI machines it was about 8 to 11 minutes on
 Linux and 14 to 16 minutes on Windows. Later builds are much shorter.
+
+`div dev` says so when you close the window, keeps running, and opens it again
+at your next change. Press Ctrl+C in the terminal to end it.
+
+### Without a screen
+
+On a server, in a container or over SSH no window can open. Let the app draw
+its first frame into a picture instead. No window opens then, and the app ends:
+
+```sh
+DIV_RENDER_PNG=first-frame.png cargo run
+```
+
+In PowerShell on Windows:
+
+```powershell
+$env:DIV_RENDER_PNG = "first-frame.png"; cargo run; Remove-Item Env:DIV_RENDER_PNG
+```
+
+The tests in step 5 need no screen either.
 
 ## 4. Change it
 
@@ -144,21 +208,52 @@ web, and `light-dark()` picks a color for the system's light or dark setting:
 }
 ```
 
-Change the heading or a color and save; the app restarts with your change.
+Change the heading or a color and save; the app restarts with your change. It
+is a new start, so the count is 0 again. If your change does not compile, the
+terminal shows the error and the old window stays open.
 
 The browser's styles come from one line in `src/main.rs`,
 `.style_preset(StylePreset::BROWSER)`. Your rules win over them. Without that
 line, elements start unstyled. See [Styling](/docs/concepts/styling/).
 
-## 5. Build it
+## 5. Test it
+
+The tests in `tests/ui.rs` click the button and look at the picture, without a
+window. Two of them compare the picture with an accepted one. A new project has
+none, so `cargo test` fails until you record them. On Linux:
+
+```sh
+DIV_UPDATE_SNAPSHOTS=1 cargo test
+```
+
+In PowerShell on Windows:
+
+```powershell
+$env:DIV_UPDATE_SNAPSHOTS = "1"; cargo test; Remove-Item Env:DIV_UPDATE_SNAPSHOTS
+```
+
+Look at the pictures in `tests/snapshots` and keep them in Git. From then on
+`cargo test` passes until the app looks different. More in
+[Testing](/docs/services/testing/).
+
+## 6. Build it
 
 ```sh
 div build
 ```
 
+The first `div build` compiles Skia once more, for the release profile, so it
+takes about as long as the first `div dev`.
+
 You get a release binary with your `assets/` beside it in
-`dist/my-app-<version>-<os>-<arch>/`. It is one native executable: no
-browser runtime and no bundled webview.
+`dist/my_app-<version>-<os>-<arch>/`, for example
+`dist/my_app-0.1.0-windows-x86_64/`. It is one native executable: no
+browser runtime and no bundled webview. `THIRD-PARTY-NOTICES.txt` beside it
+holds the licences of the code in it; ship it with the app.
+
+A PC that runs the app needs a little more: on Windows Microsoft's Visual C++
+runtime, on Linux some common system libraries. See
+[What your users need](/docs/guides/packaging/#what-your-users-need).
 
 ## Stack size on Windows
 
@@ -167,9 +262,14 @@ a large screen can overflow. The templates include a `build.rs` that
 reserves 8 MiB, as Linux and macOS do by default. If you write your own
 `Cargo.toml`, copy it.
 
+With 8 MiB, elements may nest 128 levels deep, and 32 in a debug build. A much
+deeper tree ends the program, so limit the depth where it follows from data, as
+in a comment thread.
+
 ## Next
 
-- [Tutorial](/docs/tutorial/): finish a small app with shadcn/ui components.
+- [Tutorial](/docs/tutorial/): write a small notes app from one file.
+- [Components](/components/): the shadcn/ui components of the `shadcn` template.
 - [Views and `view!`](/docs/concepts/views/) explains markup and
   components, and [Elements](/docs/concepts/elements/) the elements
   every view is made of.

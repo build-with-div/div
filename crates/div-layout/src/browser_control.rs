@@ -107,6 +107,10 @@ pub(crate) fn list_box_height(
             }
         })
     }
+    // An anonymous box is no control, and no node of the document.
+    if doc.node(select).form_control != Some(FormControlRole::Select) {
+        return None;
+    }
     let doc = doc.source_document();
     let node = doc.node(select);
     if node.form_control != Some(FormControlRole::Select)

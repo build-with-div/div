@@ -40,7 +40,7 @@ The table's `display` is that of an open dialog. Without `open`, it is
 | | Effect |
 | --- | --- |
 | `show_modal()`, `show()` | Open it, above the page or in it. |
-| `close(value)` | Closes it, and sets `return_value()` if there is a value. |
+| `close(value)` | Closes it, and sets `return_value()` for `Some("text")`. `None` keeps it as it was. |
 | `request_close(value)` | Fires `cancel` first, which can prevent the closing. |
 | `open` | Present means shown. Prefer the methods: the attribute moves no focus and fires no `close`. |
 | `<form method="dialog">` | A submit button in it closes the dialog with the button's `value`. |

@@ -114,9 +114,17 @@ impl Document {
         // The preview is part of the edit that `change` reports, and its
         // `compositionend` comes last.
         let composition = match self.inner.composition_target.take() {
-            Some(target) if self.target_is_live(target)? => self
-                .with_engine_mut(|engine| engine.keep_composition(target))?
-                .map(|text| (target, text)),
+            Some(target) if self.target_is_live(target)? => {
+                match self.keep_host_composition(target)? {
+                    Some(text) => Some((
+                        target,
+                        Event::editing_host_composition("compositionend", &text),
+                    )),
+                    None => self
+                        .with_engine_mut(|engine| engine.keep_composition(target))?
+                        .map(|text| (target, Event::composition("compositionend", &text))),
+                }
+            }
             _ => None,
         };
         if let Some(target) = self.with_engine(Engine::focused)? {
@@ -128,9 +136,9 @@ impl Document {
             }
         }
         self.dispatch_to(window.handle, &Event::focus("blur", None))?;
-        if let Some((target, text)) = composition {
+        if let Some((target, end)) = composition {
             if self.target_is_live(target)? {
-                self.dispatch_to(target, &Event::composition("compositionend", &text))?;
+                self.dispatch_to(target, &end)?;
             }
         }
         Ok(())

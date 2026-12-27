@@ -9,6 +9,8 @@ use div::stylesheet;
 
 stylesheet!(notes_style {
     .notes { display: flex; flex-direction: column; gap: 12px; padding: 16px }
+    .notes form { display: flex; flex-direction: column; gap: 12px }
+    .actions { display: flex; gap: 8px }
     .editor { display: flex; gap: 12px }
     .list { display: flex; flex-direction: column; gap: 4px; width: 110px }
     .body { flex: 1; min-height: 180px; padding: 8px; border: 1px solid gray }
@@ -119,8 +121,10 @@ fn editor(notes: Notes) -> ViewNode {
     view! {
         <main class="notes">
             <form on:submit={move |event| { event.prevent_default(); save.save(); }}>
-                <button id="new" type="button" on:click={move |_| add.add()}>"New note"</button>
-                <button id="save" type="submit">"Save"</button>
+                <div class="actions">
+                    <button id="new" type="button" on:click={move |_| add.add()}>"New note"</button>
+                    <button id="save" type="submit">"Save"</button>
+                </div>
                 <div class="editor">
                     <div class="list">
                         {For(move || ids.get(), |id| *id, move |id| {
@@ -153,6 +157,8 @@ fn main() -> Result<(), Error> {
     let menu = notes.clone();
     App::new(APP_ID)
         .name("Notes")
+        // Buttons and the field look as in a browser.
+        .style_preset(div::StylePreset::BROWSER)
         .menu(move || {
             let save = menu.clone();
             Menu::new().submenu("&File", |items| {

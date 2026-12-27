@@ -68,23 +68,36 @@ const SVG_ONLY: &[&str] = &[
     "svg", "switch", "symbol", "text", "tspan", "use", "view",
 ];
 
+/// The spelling of an SVG name that has capitals.
+fn mixed_case(name: &str) -> Option<&'static str> {
+    MIXED_CASE
+        .iter()
+        .find(|known| known.eq_ignore_ascii_case(name))
+        .copied()
+}
+
 impl Context {
-    /// The expression that creates `name` here, and what its children are.
-    /// `foreignObject` outside an `svg` stays the native viewport
-    /// `Element::create` makes.
-    pub(crate) fn create(self, name: &str, span: Span) -> (TokenStream, Context) {
-        let mixed = MIXED_CASE
-            .iter()
-            .find(|known| known.eq_ignore_ascii_case(name))
-            .copied();
-        let svg = match self {
+    /// Whether `name` is an HTML element here, not an SVG one.
+    pub(crate) fn is_html(self, name: &str) -> bool {
+        !self.is_svg(name, mixed_case(name))
+    }
+
+    fn is_svg(self, name: &str, mixed: Option<&str>) -> bool {
+        match self {
             Context::Svg => true,
             Context::Html => name == "svg",
             Context::Root => {
                 SVG_ONLY.contains(&name) || mixed.is_some_and(|name| name != "foreignObject")
             }
-        };
-        if !svg {
+        }
+    }
+
+    /// The expression that creates `name` here, and what its children are.
+    /// `foreignObject` outside an `svg` stays the native viewport
+    /// `Element::create` makes.
+    pub(crate) fn create(self, name: &str, span: Span) -> (TokenStream, Context) {
+        let mixed = mixed_case(name);
+        if !self.is_svg(name, mixed) {
             return (
                 quote_spanned! {span=> ::div::Element::create(&__doc, #name) },
                 Context::Html,
