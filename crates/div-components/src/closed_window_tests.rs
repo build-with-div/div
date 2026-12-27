@@ -201,6 +201,30 @@ fn a_menu_a_select_and_a_dialog() {
     );
 }
 
+/// What an item runs may hold its menu, and an item that goes away takes
+/// that along.
+#[test]
+fn a_menu_whose_items_hold_it() {
+    use crate::primitives::{MenuOptions, MenuState, OnSelect};
+    closes(
+        "a menu held by its item",
+        || {
+            let state = MenuState::new(MenuOptions::default());
+            let held = state.clone();
+            let choose = OnSelect::from(move || held.set_open(false));
+            let sub = state.sub(MenuOptions::default());
+            let trigger = Element::create(&current_document(), "button").unwrap();
+            state.attach_trigger(&trigger);
+            let content = state.content();
+            let item = state.item(false, Some(choose));
+            content.append_child(&item).unwrap();
+            content.append_child(&sub.sub_trigger(false)).unwrap();
+            view! { <div>{trigger}</div> }
+        },
+        |_| (),
+    );
+}
+
 /// A toast raised from a listener, as an app does.
 #[test]
 fn a_toast_with_buttons() {
