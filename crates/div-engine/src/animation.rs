@@ -736,8 +736,8 @@ impl Engine {
         let source = self.document.node(node);
         let from = (source.scroll_left as f64, source.scroll_top as f64);
         let to = (clamped.0 as f64, clamped.1 as f64);
-        self.scroll_animations
-            .retain(|_, animation| animation.target != target);
+        // A scroll that another one replaces has no end of its own.
+        let replaced = self.stop_scroll_animation(target);
         let id = ScrollAnimationId(self.next_scroll_animation_id);
         self.next_scroll_animation_id = self.next_scroll_animation_id.wrapping_add(1).max(1);
         if self.reduced_motion || duration_ms == 0.0 {
@@ -746,6 +746,9 @@ impl Engine {
                 data.scroll_left = to.0 as f32;
                 data.scroll_top = to.1 as f32;
                 self.invalidate_scroll(node);
+            }
+            if from != to || replaced {
+                self.end_scroll(target);
             }
             return Ok(id);
         }
@@ -805,10 +808,12 @@ impl Engine {
         &mut self,
         animation: ScrollAnimationId,
     ) -> Result<(), EngineError> {
-        self.scroll_animations
+        let canceled = self
+            .scroll_animations
             .remove(&animation)
-            .map(|_| ())
-            .ok_or(EngineError::InvalidInput("unknown smooth-scroll animation"))
+            .ok_or(EngineError::InvalidInput("unknown smooth-scroll animation"))?;
+        self.end_scroll(canceled.target);
+        Ok(())
     }
 
     pub fn animate(
@@ -2149,6 +2154,7 @@ impl Engine {
             }
             if finished {
                 self.scroll_animations.remove(&id);
+                self.end_scroll(target);
             }
         }
         Ok(())

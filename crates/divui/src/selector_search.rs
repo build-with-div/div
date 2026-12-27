@@ -8,53 +8,26 @@ use div_style::selector::Selector;
 
 const INVALID: Error = Error::InvalidArgument("the text is not a selector Div can match");
 
-/// Whether `text` names `:scope` outside a string.
-fn names_scope(text: &str) -> bool {
-    let mut quote = None;
-    let mut escaped = false;
-    for (index, byte) in text.bytes().enumerate() {
-        if std::mem::take(&mut escaped) {
-            continue;
-        }
-        match (quote, byte) {
-            (_, b'\\') => escaped = true,
-            (Some(open), _) if open == byte => quote = None,
-            (Some(_), _) => {}
-            (None, b'"' | b'\'') => quote = Some(byte),
-            (None, b':') => {
-                let rest = &text.as_bytes()[index + 1..];
-                let ends = rest.get(5).is_none_or(|next| {
-                    !(next.is_ascii_alphanumeric() || matches!(next, b'-' | b'_' | b'\\'))
-                });
-                if ends
-                    && rest
-                        .get(..5)
-                        .is_some_and(|name| name.eq_ignore_ascii_case(b"scope"))
-                {
-                    return true;
-                }
-            }
-            _ => {}
-        }
+fn parse(text: &str) -> Result<Vec<Selector>, Error> {
+    let (mut list, dropped) =
+        div_style::selector_parser::parse_selector_list_forgiving(text, None)
+            .map_err(|_| INVALID)?;
+    if !dropped.is_empty() {
+        return Err(INVALID);
     }
-    false
+    // A pseudo-element is not an element, so nothing matches `p::before`.
+    list.retain(|selector| selector.pseudo_element.is_none());
+    Ok(list)
 }
 
-/// Parse a selector list. `:scope` means the element that is searched from,
-/// which the matcher cannot be told yet, so it is refused there instead of
-/// matching the root element.
-fn parse(text: &str, from_element: bool) -> Result<Vec<Selector>, Error> {
-    if from_element && names_scope(text) {
-        return Err(Error::InvalidArgument(
-            "`:scope` is not supported in a search from an element",
-        ));
-    }
-    div_style::selector_parser::parse_selector_list(text, None).map_err(|_| INVALID)
-}
-
-fn matched(engine: &Engine, node: NodeHandle, list: &[Selector]) -> Result<bool, Error> {
+fn matched(
+    engine: &Engine,
+    node: NodeHandle,
+    list: &[Selector],
+    scope: Option<NodeHandle>,
+) -> Result<bool, Error> {
     engine
-        .matches_selector_list(node, list)
+        .matches_scoped_selector_list(node, list, scope)
         .map_err(|error| match error {
             SelectorMatchError::Engine(error) => error.into(),
             SelectorMatchError::UnsupportedPseudoClass(_) => INVALID,
@@ -66,13 +39,14 @@ fn search(
     engine: &Engine,
     root: NodeHandle,
     list: &[Selector],
+    scope: Option<NodeHandle>,
     limit: usize,
 ) -> Result<Vec<NodeHandle>, Error> {
     let mut found = Vec::new();
     let mut pending = engine.children(root)?;
     pending.reverse();
     while let Some(node) = pending.pop() {
-        if matched(engine, node, list)? {
+        if matched(engine, node, list, scope)? {
             found.push(node);
             if found.len() == limit {
                 break;
@@ -85,14 +59,16 @@ fn search(
 
 impl Element {
     fn search(&self, selectors: &str, limit: usize) -> Result<Vec<Element>, Error> {
-        let list = parse(selectors, true)?;
-        self.document.search(self.handle, &list, limit)
+        let list = parse(selectors)?;
+        self.document
+            .search(self.handle, &list, Some(self.handle), limit)
     }
 
     /// The first descendant that matches the selector list, in tree order, as
     /// the DOM's `Element.querySelector`. The whole document counts for the
     /// match: `"main p"` finds a `p` here even if `main` is an ancestor of
-    /// this element.
+    /// this element. `:scope` means this element: `":scope > li"` finds its
+    /// children only.
     ///
     /// ```no_run
     /// # use div::prelude::*;
@@ -108,7 +84,7 @@ impl Element {
     ///
     /// [`Error::InvalidArgument`] for text that is not a selector list, where
     /// the DOM throws a `SyntaxError`, and for a selector that Div does not
-    /// implement, such as `:scope` here.
+    /// implement.
     pub fn query_selector(&self, selectors: &str) -> Result<Option<Element>, Error> {
         Ok(self.search(selectors, 1)?.pop())
     }
@@ -123,9 +99,9 @@ impl Element {
     /// Whether this element matches the selector list, as the DOM's
     /// `Element.matches`. Errors are those of [`Self::query_selector`].
     pub fn matches(&self, selectors: &str) -> Result<bool, Error> {
-        let list = parse(selectors, true)?;
+        let list = parse(selectors)?;
         self.document
-            .with_engine(|engine| matched(engine, self.handle, &list))?
+            .with_engine(|engine| matched(engine, self.handle, &list, Some(self.handle)))?
     }
 
     /// This element or its nearest ancestor that matches the selector list, as
@@ -141,11 +117,11 @@ impl Element {
     /// # }
     /// ```
     pub fn closest(&self, selectors: &str) -> Result<Option<Element>, Error> {
-        let list = parse(selectors, true)?;
+        let list = parse(selectors)?;
         let found = self.document.with_engine(|engine| {
             let mut current = Some(self.handle);
             while let Some(node) = current {
-                if matched(engine, node, &list)? {
+                if matched(engine, node, &list, Some(self.handle))? {
                     return Ok(Some(node));
                 }
                 current = engine.parent(node)?;
@@ -161,12 +137,13 @@ impl Document {
         &self,
         root: NodeHandle,
         list: &[Selector],
+        scope: Option<NodeHandle>,
         limit: usize,
     ) -> Result<Vec<Element>, Error> {
         let found = self.with_engine(|engine| {
             // A stale handle is an error, not an empty tree.
             engine.is_connected(root)?;
-            search(engine, root, list, limit)
+            search(engine, root, list, scope, limit)
         })??;
         Ok(found
             .into_iter()
@@ -179,32 +156,17 @@ impl Document {
     /// root box is not an element that a selector matches. Errors are those of
     /// [`Element::query_selector`].
     pub fn query_selector(&self, selectors: &str) -> Result<Option<Element>, Error> {
-        let list = parse(selectors, false)?;
+        let list = parse(selectors)?;
         let root = self.with_engine(|engine| engine.root())?;
-        Ok(self.search(root, &list, 1)?.pop())
+        Ok(self.search(root, &list, None, 1)?.pop())
     }
 
     /// Every element of the document that matches the selector list, in tree
     /// order, as the DOM's `document.querySelectorAll`. Errors are those of
     /// [`Element::query_selector`].
     pub fn query_selector_all(&self, selectors: &str) -> Result<Vec<Element>, Error> {
-        let list = parse(selectors, false)?;
+        let list = parse(selectors)?;
         let root = self.with_engine(|engine| engine.root())?;
-        self.search(root, &list, usize::MAX)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::names_scope;
-
-    #[test]
-    fn scope_is_found_outside_strings_only() {
-        for text in [":scope > a", "a:not(:SCOPE)", "b, :scope"] {
-            assert!(names_scope(text), "{text}");
-        }
-        for text in ["[title=':scope']", ":scoped", "a\\:scope", ":root", ""] {
-            assert!(!names_scope(text), "{text}");
-        }
+        self.search(root, &list, None, usize::MAX)
     }
 }

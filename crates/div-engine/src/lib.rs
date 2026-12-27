@@ -114,6 +114,7 @@ pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
 pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
+pub use scroll_notifications::ScrollNotification;
 pub use intersection::{
     IntersectionGeometry, IntersectionMargin, IntersectionMargins, IntersectionQuery,
 };
@@ -3067,6 +3068,7 @@ impl Engine {
                 if self.document.node(node).scroll_left != value {
                     self.queue_snap_end_axis(handle, 0);
                     self.enqueue_scroll_notification(node);
+                    self.end_scroll(handle);
                 }
                 self.document.node_mut(node).scroll_left = value;
             }
@@ -3078,6 +3080,7 @@ impl Engine {
                 if self.document.node(node).scroll_top != value {
                     self.queue_snap_end_axis(handle, 1);
                     self.enqueue_scroll_notification(node);
+                    self.end_scroll(handle);
                 }
                 self.document.node_mut(node).scroll_top = value;
             }
@@ -3350,16 +3353,34 @@ impl Engine {
         x: f32,
         y: f32,
     ) -> Result<(), EngineError> {
+        // An animated scroll that is stopped reports its end before the new
+        // scroll reports its offset.
+        if self.stop_scroll_animation(handle) {
+            self.end_scroll(handle);
+        }
+        if self.move_scroller(handle, x, y)? {
+            self.end_scroll(handle);
+        }
+        Ok(())
+    }
+
+    /// Publish a legal offset, in device pixels, of a scroll that goes on.
+    /// Whether it moved anything.
+    pub(crate) fn move_scroller(
+        &mut self,
+        handle: NodeHandle,
+        x: f32,
+        y: f32,
+    ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
         self.scroll_buttons.pending_end_axes.remove(&handle);
-        self.scroll_animations
-            .retain(|_, animation| animation.target != handle);
+        self.stop_scroll_animation(handle);
         if (
             self.document.node(node).scroll_left,
             self.document.node(node).scroll_top,
         ) == (x, y)
         {
-            return Ok(());
+            return Ok(false);
         }
         let data = self.document.node_mut(node);
         data.scroll_left = x;
@@ -3368,7 +3389,7 @@ impl Engine {
         // Programmatic scrolling samples the same retained timeline without
         // advancing the document clock or calling application callbacks.
         self.sample_progress_animations_after_layout()?;
-        Ok(())
+        Ok(true)
     }
 
     fn invalidate_scroll(&mut self, node: NodeId) {

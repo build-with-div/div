@@ -46,7 +46,8 @@ pub struct IntersectionQuery {
     pub scroll_margin: IntersectionMargins,
 }
 
-/// The answer, in CSS pixels of the viewport.
+/// The answer, in CSS pixels of the viewport. All rectangles are empty for a
+/// target without a box, or whose box is not laid out in the root.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct IntersectionGeometry {
     pub target_rect: SceneRect,
@@ -63,16 +64,36 @@ const EMPTY: SceneRect = SceneRect {
     height: 0.0,
 };
 
-/// Grow `rect` by `margins`; a pixel is `scale` units of the rectangle.
-fn grown(rect: SceneRect, margins: &IntersectionMargins, scale: f64) -> SceneRect {
-    let side = |margin: IntersectionMargin, size: f32| match margin {
-        IntersectionMargin::Px(value) => (value * scale) as f32,
-        IntersectionMargin::Percent(value) => (f64::from(size) * value / 100.0) as f32,
+impl Default for IntersectionGeometry {
+    fn default() -> Self {
+        Self {
+            target_rect: EMPTY,
+            intersection_rect: EMPTY,
+            root_bounds: EMPTY,
+            touches: false,
+        }
+    }
+}
+
+/// Grow `rect` by each of `margins`, whose percentages are of `rect`; a pixel
+/// is `scale` units of the rectangle. A percentage gives whole units, without
+/// their fraction (`root_margin_fractions` in `observer-events-v1`).
+fn grown(rect: SceneRect, margins: &[&IntersectionMargins], scale: f64) -> SceneRect {
+    let side = |index: usize, size: f32| {
+        margins
+            .iter()
+            .map(|margins| match margins[index] {
+                IntersectionMargin::Px(value) => (value * scale) as f32,
+                IntersectionMargin::Percent(value) => {
+                    (f64::from(size) * value / 100.0).trunc() as f32
+                }
+            })
+            .sum::<f32>()
     };
-    let top = side(margins[0], rect.height);
-    let right = side(margins[1], rect.width);
-    let bottom = side(margins[2], rect.height);
-    let left = side(margins[3], rect.width);
+    let top = side(0, rect.height);
+    let right = side(1, rect.width);
+    let bottom = side(2, rect.height);
+    let left = side(3, rect.width);
     SceneRect {
         x: rect.x - left,
         y: rect.y - top,
@@ -81,19 +102,16 @@ fn grown(rect: SceneRect, margins: &IntersectionMargins, scale: f64) -> SceneRec
     }
 }
 
-/// The part of `rect` inside `clip` along the clipped axes. Rectangles that
-/// only touch have an empty part; `None` means that they are apart.
-fn clipped(rect: SceneRect, clip: SceneRect, axes: (bool, bool)) -> Option<SceneRect> {
-    let along = |clips: bool, start: f32, size: f32, clip_start: f32, clip_size: f32| {
-        if !clips {
-            return Some((start, size));
-        }
+/// The part of `rect` inside `clip`. Rectangles that only touch have an empty
+/// part; `None` means that they are apart.
+fn clipped(rect: SceneRect, clip: SceneRect) -> Option<SceneRect> {
+    let along = |start: f32, size: f32, clip_start: f32, clip_size: f32| {
         let from = start.max(clip_start);
         let to = (start + size).min(clip_start + clip_size);
         (from <= to).then_some((from, to - from))
     };
-    let (x, width) = along(axes.0, rect.x, rect.width, clip.x, clip.width)?;
-    let (y, height) = along(axes.1, rect.y, rect.height, clip.y, clip.height)?;
+    let (x, width) = along(rect.x, rect.width, clip.x, clip.width)?;
+    let (y, height) = along(rect.y, rect.height, clip.y, clip.height)?;
     Some(SceneRect {
         x,
         y,
@@ -101,6 +119,9 @@ fn clipped(rect: SceneRect, clip: SceneRect, axes: (bool, bool)) -> Option<Scene
         height,
     })
 }
+
+/// Farther than any box reaches: the clip of an axis that is not clipped.
+const FAR: f32 = 1e7;
 
 /// `rect` of the space `from` in the space `to`; both are maps to the viewport.
 fn mapped(rect: SceneRect, from: WorldTransform, to: WorldTransform) -> Option<SceneRect> {
@@ -123,7 +144,15 @@ struct Around<'a> {
 }
 
 impl Around<'_> {
-    fn overflow_clip(&self, engine: &Engine) -> Option<(SceneRect, (bool, bool))> {
+    /// Whether it is a scroller, and not a box that only clips.
+    fn scrolls(&self) -> bool {
+        self.fragment
+            .scroll_area
+            .is_some_and(|area| area.is_scroll_container())
+    }
+
+    /// What its `overflow` leaves of its content.
+    fn overflow_clip(&self, engine: &Engine) -> Option<SceneRect> {
         let fragment = self.fragment;
         if fragment.node_id.is_none() {
             return None;
@@ -140,13 +169,29 @@ impl Around<'_> {
             div_paint::OverflowClipContourPurpose::DirectFragmentHit,
         );
         let (x, y, width, height) = geometry.rect;
-        let rect = SceneRect {
-            x: x - self.paint_offset.left.to_f32(),
-            y: y - self.paint_offset.top.to_f32(),
+        let along = |clips: bool, start: f32, size: f32| {
+            if clips {
+                (start, size)
+            } else {
+                (-FAR, 2.0 * FAR)
+            }
+        };
+        let (x, width) = along(
+            geometry.clips_x,
+            x - self.paint_offset.left.to_f32(),
+            width,
+        );
+        let (y, height) = along(
+            geometry.clips_y,
+            y - self.paint_offset.top.to_f32(),
+            height,
+        );
+        Some(SceneRect {
+            x,
+            y,
             width,
             height,
-        };
-        Some((rect, (geometry.clips_x, geometry.clips_y)))
+        })
     }
 
     fn border_box(&self) -> SceneRect {
@@ -159,33 +204,25 @@ impl Around<'_> {
         }
     }
 
-    fn inset_clip(&self, engine: &Engine) -> Option<SceneRect> {
+    /// The smallest box around what its `clip-path` leaves.
+    fn clip_path(&self, engine: &Engine) -> Option<SceneRect> {
         let fragment = self.fragment;
-        if fragment.node_id.is_none() || !fragment.owns_authored_projection_box() {
+        if fragment.node_id.is_none() || !fragment.owns_element_box() {
             return None;
         }
-        let inset = engine
-            .document
-            .node(fragment.node_id)
-            .style
-            .clip_path_inset?;
+        let style = &engine.document.node(fragment.node_id).style;
+        if style.clip_path == div_style::SvgReference::None {
+            return None;
+        }
         let rect = self.border_box();
-        let resolve = |length: &div_geometry::Length, size: f32| {
-            if length.is_fixed() || length.is_percent() || length.is_calculated() {
-                div_style::transform_length_for_reference_box(*length, size)
-            } else {
-                0.0
-            }
-        };
-        let top = resolve(&inset[0], rect.height);
-        let right = resolve(&inset[1], rect.width);
-        let bottom = resolve(&inset[2], rect.height);
-        let left = resolve(&inset[3], rect.width);
+        let region =
+            div_paint::BoxClipRegion::of(&engine.document, fragment, rect.width, rect.height)?;
+        let [left, top, right, bottom] = region.bounds();
         Some(SceneRect {
             x: rect.x + left,
             y: rect.y + top,
-            width: (rect.width - left - right).max(0.0),
-            height: (rect.height - top - bottom).max(0.0),
+            width: right - left,
+            height: bottom - top,
         })
     }
 }
@@ -206,33 +243,18 @@ impl Engine {
         ]
     }
 
-    /// Answer `queries` from the current style and layout, in their order. An
-    /// answer is `None` for a target whose node is gone.
+    /// Answer `queries` from the current style and layout, in their order.
     pub fn intersections(
         &mut self,
         queries: &[IntersectionQuery],
-    ) -> Result<Vec<Option<IntersectionGeometry>>, EngineError> {
+    ) -> Result<Vec<IntersectionGeometry>, EngineError> {
         self.update()?;
-        let viewport = self.intersection_viewport();
-        let mut answers = vec![None; queries.len()];
+        let mut answers = vec![IntersectionGeometry::default(); queries.len()];
         let mut wanted: HashMap<NodeId, Vec<usize>> = HashMap::new();
         for (index, query) in queries.iter().enumerate() {
             let Ok(target) = self.resolve(query.target) else {
                 continue;
             };
-            let root_bounds = match query.root {
-                None => grown(viewport, &query.root_margin, self.device_px(1.0)),
-                // Filled in below for a target that is laid out in its root.
-                Some(root) => self.resolve(root).map_or(EMPTY, |root| {
-                    self.element_root_bounds(root, &query.root_margin)
-                }),
-            };
-            answers[index] = Some(IntersectionGeometry {
-                target_rect: EMPTY,
-                intersection_rect: EMPTY,
-                root_bounds: self.css_rect(root_bounds),
-                touches: false,
-            });
             if self.node_is_connected(target) {
                 wanted.entry(target).or_default().push(index);
             }
@@ -287,63 +309,6 @@ impl Engine {
             rect.height = rect.height.min(area.client_rect.height().to_f32());
         }
         rect
-    }
-
-    /// An element root's rectangle in the viewport: its padding box if it
-    /// clips, else its border box, grown by the margins.
-    fn element_root_bounds(&self, root: NodeId, margins: &IntersectionMargins) -> SceneRect {
-        let Some(layout) = self.layout_of(root).cloned() else {
-            return EMPTY;
-        };
-        let mut path = Vec::new();
-        if !self.path_to(
-            &layout,
-            self.layout_world(root),
-            PhysicalOffset::zero(),
-            root,
-            &mut path,
-        ) {
-            return EMPTY;
-        }
-        let around = path.last().expect("a path ends at its box");
-        let (rect, world) = self.root_rect(around, margins);
-        mapped(rect, world, WorldTransform::IDENTITY).unwrap_or(EMPTY)
-    }
-
-    fn root_rect(
-        &self,
-        around: &Around<'_>,
-        margins: &IntersectionMargins,
-    ) -> (SceneRect, WorldTransform) {
-        let rect = around
-            .overflow_clip(self)
-            .map_or_else(|| around.border_box(), |(rect, _)| rect);
-        (grown(rect, margins, self.device_px(1.0)), around.world)
-    }
-
-    /// The boxes from the layout root down to the first box of `node`.
-    fn path_to<'a>(
-        &self,
-        fragment: &'a Fragment,
-        parent_world: WorldTransform,
-        parent_paint_offset: PhysicalOffset,
-        node: NodeId,
-        path: &mut Vec<Around<'a>>,
-    ) -> bool {
-        let around = self.around(fragment, parent_world, parent_paint_offset);
-        let (world, paint_offset) = (around.world, around.paint_offset);
-        path.push(around);
-        if fragment.node_id == node && fragment.owns_element_box() {
-            return true;
-        }
-        for child in &fragment.children {
-            let child_world = self.child_world(fragment, child, world);
-            if self.path_to(child, child_world, paint_offset, node, path) {
-                return true;
-            }
-        }
-        path.pop();
-        false
     }
 
     /// Place `fragment` as the client rectangles do.
@@ -421,7 +386,7 @@ impl Engine {
         queries: &[IntersectionQuery],
         wanted: &mut HashMap<NodeId, Vec<usize>>,
         path: &mut Vec<Around<'a>>,
-        answers: &mut [Option<IntersectionGeometry>],
+        answers: &mut [IntersectionGeometry],
     ) {
         if wanted.is_empty() {
             return;
@@ -431,9 +396,7 @@ impl Engine {
         if fragment.owns_element_box() {
             if let Some(indices) = wanted.remove(&fragment.node_id) {
                 for index in indices {
-                    if let Some(answer) = &mut answers[index] {
-                        self.answer(&around, path, &queries[index], answer);
-                    }
+                    self.answer_question(&around, path, &queries[index], &mut answers[index]);
                 }
             }
         }
@@ -453,88 +416,91 @@ impl Engine {
         path.pop();
     }
 
-    /// Clip `target` by the boxes around it, from the inside out, up to the
-    /// root of the question.
-    fn answer(
+    /// Clip `target` by the boxes around it, up to the root of the question.
+    /// Everything is compared in the root's space, as the boxes around what
+    /// the clips and the target are there: a turned scroller leaves the box
+    /// around it (`transformed` and `rotated_between` in
+    /// `observer-events-v1`).
+    fn answer_question(
         &self,
         target: &Around<'_>,
         path: &[Around<'_>],
         query: &IntersectionQuery,
         answer: &mut IntersectionGeometry,
     ) {
-        let node = target.fragment.node_id;
-        let from = match query.root {
+        let scale = self.device_px(1.0);
+        let (from, root_rect, scrolls, space) = match query.root {
             // The layout root's own clip is the viewport.
-            None => 1.min(path.len()),
+            None => (
+                1.min(path.len()),
+                self.intersection_viewport(),
+                true,
+                WorldTransform::IDENTITY,
+            ),
             Some(root) => {
                 let Ok(root) = self.resolve(root) else {
                     return;
                 };
-                // Not laid out in the root: the rectangles stay empty.
                 let Some(index) = path.iter().rposition(|around| {
                     around.fragment.node_id == root && around.fragment.owns_element_box()
                 }) else {
                     return;
                 };
-                index + 1
+                let root = &path[index];
+                let rect = root
+                    .overflow_clip(self)
+                    .unwrap_or_else(|| root.border_box());
+                (index + 1, rect, root.scrolls(), root.world)
             }
         };
+        let node = target.fragment.node_id;
         let Some(bounds) = self.node_bounds(node) else {
             return;
         };
+        let root_bounds = grown(root_rect, &[&query.root_margin], scale);
         answer.target_rect = self.css_rect(bounds);
-        // Several boxes, as of a wrapped inline, are measured as one in the
-        // viewport; one box keeps its own space, so that a turned target is
-        // clipped as it lies.
+        answer.root_bounds = mapped(root_bounds, space, WorldTransform::IDENTITY)
+            .map_or(EMPTY, |rect| self.css_rect(rect));
+        // Several boxes, as of a wrapped inline, are measured as one.
         let one_box = self
             .fragment_rects
             .get(&node)
             .is_some_and(|rects| rects.len() == 1);
-        let (mut rect, mut space) = if one_box {
-            (target.border_box(), target.world)
+        let mut shown = if one_box {
+            mapped(target.border_box(), target.world, space)
         } else {
-            (bounds, WorldTransform::IDENTITY)
+            mapped(bounds, WorldTransform::IDENTITY, space)
         };
-        let scale = self.device_px(1.0);
+        let mut clip = |clip: Option<SceneRect>, from: WorldTransform| {
+            if let Some(clip) = clip {
+                shown = shown
+                    .zip(mapped(clip, from, space))
+                    .and_then(|(rect, clip)| clipped(rect, clip));
+            }
+        };
+        if one_box {
+            clip(target.clip_path(self), target.world);
+        }
         for around in path[from..].iter().rev() {
-            let overflow = around.overflow_clip(self).map(|(clip, axes)| {
-                // `overflow: clip` and paint containment are not scrollers.
-                let scrolls = around
-                    .fragment
-                    .scroll_area
-                    .is_some_and(|area| area.is_scroll_container());
-                if scrolls {
-                    (grown(clip, &query.scroll_margin, scale), axes)
+            let overflow = around.overflow_clip(self).map(|rect| {
+                if around.scrolls() {
+                    grown(rect, &[&query.scroll_margin], scale)
                 } else {
-                    (clip, axes)
+                    rect
                 }
             });
-            let inset = around.inset_clip(self).map(|clip| (clip, (true, true)));
-            for (clip, axes) in overflow.into_iter().chain(inset) {
-                let Some(next) = mapped(rect, space, around.world)
-                    .and_then(|rect| clipped(rect, clip, axes))
-                else {
-                    return;
-                };
-                (rect, space) = (next, around.world);
-            }
+            clip(overflow, around.world);
+            clip(around.clip_path(self), around.world);
         }
-        let (root_rect, root_space) = match query.root {
-            None => (
-                grown(self.intersection_viewport(), &query.root_margin, scale),
-                WorldTransform::IDENTITY,
-            ),
-            Some(_) => self.root_rect(&path[from - 1], &query.root_margin),
+        let root_clip = if scrolls {
+            grown(root_rect, &[&query.root_margin, &query.scroll_margin], scale)
+        } else {
+            root_bounds
         };
-        let Some(shown) = mapped(rect, space, root_space)
-            .and_then(|rect| clipped(rect, root_rect, (true, true)))
-        else {
-            return;
-        };
-        let Some(shown) = mapped(shown, root_space, WorldTransform::IDENTITY) else {
-            return;
-        };
-        answer.intersection_rect = self.css_rect(shown);
-        answer.touches = true;
+        clip(Some(root_clip), space);
+        if let Some(shown) = shown.and_then(|rect| mapped(rect, space, WorldTransform::IDENTITY)) {
+            answer.intersection_rect = self.css_rect(shown);
+            answer.touches = true;
+        }
     }
 }

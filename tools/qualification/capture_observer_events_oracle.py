@@ -11,6 +11,8 @@
 - `scroll_ends`: the `scroll` and `scrollend` events of scripted scrolls, with
   the animation frames between them. A smooth scroll's frames depend on the
   machine, so only the order of its events is kept.
+- `scroll_inputs`: the order of the events while a wheel turns three times, and
+  while a finger drags the content, rests and leaves.
 - `selectors`: what `matches`, `closest` and `querySelectorAll` give on a tree.
 
     python3 tools/qualification/capture_observer_events_oracle.py \\
@@ -27,6 +29,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -106,6 +109,23 @@ INTERSECTIONS = {
         "tree": [["root", SCROLLER, TALL]], "root": "root", "scroll_margin": "60px",
         "steps": [],
     },
+    "scroll_margin_and_root_margin_on_the_root": {
+        "tree": [["root", SCROLLER, TALL]], "root": "root", "scroll_margin": "30px",
+        "root_margin": "10% 0px 25px 0px", "steps": [],
+    },
+    "scroll_margin_on_the_window": {
+        "tree": [["before", "height:350px", []], ["target", "width:80px;height:40px", []],
+                 ["after", "height:600px", []]],
+        "scroll_margin": "60px", "steps": [["scroll", "", 0, 5]],
+    },
+    "root_margin_fractions": {
+        "tree": [["target", "width:80px;height:40px", []]],
+        "root_margin": "10.9px 10.5% -10.9px 33.3%", "steps": [],
+    },
+    "root_margin_fractions_below_zero": {
+        "tree": [["target", "width:80px;height:40px", []]],
+        "root_margin": "-33.3% 0.9px 0.4px -0.4px", "steps": [],
+    },
     "scroll_margin_on_overflow_clip": {
         "tree": [["box", "width:100px;height:100px;overflow:clip", TALL]],
         "scroll_margin": "60px", "steps": [],
@@ -120,6 +140,22 @@ INTERSECTIONS = {
                   [["target", "width:100px;height:100px", []]]]],
         "steps": [],
     },
+    "clip_path_circle": {
+        "tree": [["box", "width:100px;height:100px;clip-path:circle(30px at 40px 50px)",
+                  [["target", "width:100px;height:100px", []]]]],
+        "steps": [],
+    },
+    "clip_path_polygon": {
+        "tree": [["box", "width:100px;height:100px;"
+                         "clip-path:polygon(10px 0, 90px 20px, 50px 80px)",
+                  [["target", "width:60px;height:100px", []]]]],
+        "steps": [],
+    },
+    "clip_path_misses": {
+        "tree": [["box", "width:100px;height:100px;clip-path:inset(60px 0 0 0)",
+                  [["target", "width:50px;height:50px", []]]]],
+        "steps": [["style", "box", "width:100px;height:100px"]],
+    },
     "own_overflow_and_clip_path": {
         "tree": [["target", "width:100px;height:100px;overflow:hidden;clip-path:inset(10px)",
                   [["inner", "height:300px", []]]]],
@@ -129,6 +165,43 @@ INTERSECTIONS = {
         "tree": [["box", SCROLLER + "margin:60px;transform:rotate(30deg)",
                   [["target", "width:80px;height:200px", []]]]],
         "steps": [],
+    },
+    "rotated_root": {
+        "tree": [["root", SCROLLER + "margin:60px;transform:rotate(30deg)",
+                  [["target", "width:80px;height:200px", []]]]],
+        "root": "root", "root_margin": "10px", "steps": [],
+    },
+    "rotated_between": {
+        "tree": [["root", "width:200px;height:200px;overflow:hidden",
+                  [["box", SCROLLER + "margin:40px;transform:rotate(30deg)",
+                    [["target", "width:80px;height:200px;transform:rotate(20deg)", []]]]]]],
+        "root": "root", "steps": [],
+    },
+    "rotated_target": {
+        "tree": [["box", SCROLLER,
+                  [["target", "margin:50px;width:80px;height:80px;transform:rotate(45deg)",
+                    []]]]],
+        "steps": [],
+    },
+    "wrapped_inline": {
+        "tree": [["box", "width:100px;height:45px;overflow:hidden;font-size:0;line-height:0;"
+                         "padding-top:10px",
+                  [["target", "display:inline;padding:5px 0",
+                    [["a", "display:inline-block;width:70px;height:20px", []],
+                     ["b", "display:inline-block;width:60px;height:20px", []]]]]]],
+        "steps": [],
+    },
+    "threshold_is_met_exactly": {
+        "tree": [["before", "height:272px", []], ["target", "width:80px;height:40px", []],
+                 ["after", "height:600px", []]],
+        "thresholds": [0.7],
+        "steps": [["scroll", "", 0, 1], ["scroll", "", 0, 0]],
+    },
+    "threshold_with_no_exact_number": {
+        "tree": [["before", "height:290px", []], ["target", "width:80px;height:50px", []],
+                 ["after", "height:600px", []]],
+        "thresholds": [0.2, 0.3, 0.9],
+        "steps": [["scroll", "", 0, 5], ["scroll", "", 0, 35], ["scroll", "", 0, 34]],
     },
     "scaled_target": {
         "tree": [["box", SCROLLER,
@@ -199,6 +272,25 @@ INTERSECTIONS = {
                   [["target", "width:300px;height:300px", []]]]],
         "root": "root", "steps": [],
     },
+    "several_targets": {
+        "tree": [["one", "height:50px", []], ["two", "height:300px", []],
+                 ["three", "height:50px", []], ["four", "height:900px", []]],
+        "targets": ["three", "one", "two"],
+        "steps": [["scroll", "", 0, 60], ["scroll", "", 0, 0]],
+    },
+    "root_scrolled_out_of_the_window": {
+        "tree": [["before", "height:500px", []], ["root", SCROLLER, TALL],
+                 ["below", "height:900px", []]],
+        "root": "root",
+        "steps": [["scroll", "root", 0, 60], ["scroll", "", 0, 300]],
+    },
+    "nested_scrollers": {
+        "tree": [["root", "width:150px;height:150px;overflow:hidden",
+                  [["box", SCROLLER, TALL], ["filler", "height:300px", []]]]],
+        "root": "root", "thresholds": [0, 1],
+        "steps": [["scroll", "box", 0, 80], ["scroll", "root", 0, 20],
+                  ["scroll", "root", 0, 100]],
+    },
     "removed": {
         "tree": [["target", "width:50px;height:50px", []]],
         "steps": [["remove", "target"]],
@@ -207,7 +299,8 @@ INTERSECTIONS = {
 MARGINS = ["", "0", "0px", "10px", "-5px 10%", "1px 2px 3px", "1px 2px 3px 4px",
            "1px 2px 3px 4px 5px", "1em", "1.5px", "5PX", "auto", "calc(1px + 2px)", "1px,2px",
            "+3px", ".5px", "1e1px", "5 px", "1vw", "1cm"]
-THRESHOLDS = [[], [0], [1, 0.5, 0], [0.5, 0.5], [1.1], [-0.1], [0.25, 2]]
+THRESHOLDS = [[], [0], [1, 0.5, 0], [0.5, 0.5], [1.1], [-0.1], [0.25, 2], [0.1, 0.7],
+              [1, 1, 0]]
 
 SCROLL_BOX = "width:100px;height:100px;overflow:hidden"
 # [behaviour, id of the box or "" for the page, left, top]; several scrolls of
@@ -227,6 +320,17 @@ SCROLL_ENDS = {
     "again_from_scrollend": [["instant", "box", 0, 40], ["on_scrollend", "box", 0, 80]],
     "content_shrinks": [["instant", "box", 0, 200], ["settle"], ["shrink", "box"]],
     "removed": [["instant", "box", 0, 40], ["remove", "box"]],
+    "smooth_twice": [["smooth", "box", 0, 200], ["smooth", "box", 0, 40]],
+    "smooth_then_back": [["smooth", "box", 0, 200], ["instant", "box", 0, 0]],
+    "again_and_again": [["instant", "box", 0, 40], ["on_scroll", "box", 0, 80],
+                        ["on_scroll", "box", 0, 120], ["on_scrollend", "other", 0, 40],
+                        ["on_scroll", "box", 0, 160], ["on_scroll", "box", 0, 200]],
+    "snaps_again_after_layout": [
+        ["style", "box", SCROLL_BOX + ";scroll-snap-type:y mandatory"],
+        ["style", "tall", "height:50px;margin-top:300px;padding-bottom:300px;"
+                          "scroll-snap-align:start"], ["settle"],
+        ["style", "tall", "height:50px;margin-top:350px;padding-bottom:300px;"
+                          "scroll-snap-align:start"]],
 }
 
 SELECTOR_TREE = """
@@ -243,11 +347,20 @@ QUERIES = [
     ["", "li:has(b)"], ["", "nothing"], ["list", ":is(span, input)"], ["", "li + li"],
     ["", ":disabled"], ["one", "*"], ["", ""], ["", "li,"], ["", "li >"], ["", "..row"],
     ["", "p::before"], ["", "[title=a, b]"],
+    ["list", ":scope > li"], ["list", ":scope"], ["list", ":scope li > span, :scope ~ p"],
+    ["list", "main > :scope > .on"], ["one", ":not(:scope)"], ["one", ":scope + li"],
+    ["", ":scope > li"], ["main", ":is(:scope > ul) > li:has(> span)"],
+    ["main", "li:has(:scope)"], ["", "li:nth-child(odd of .row)"], ["", "LI.row"],
+    ["", "li[data-row='2' i]"], ["", "li:lang(de)"], ["", ":root li"], ["", "li:unknown"],
+    ["", "li::unknown"], ["", ":is(li, ..x)"], ["", "#field:enabled"], ["", ":empty"],
 ]
 MATCHES = [["bold", "main b"], ["bold", "span"], ["two", ".row"], ["two", "ul > .on"],
-           ["bold", "b,"], ["last", "p:last-child"]]
+           ["bold", "b,"], ["last", "p:last-child"],
+           ["one", ":scope"], ["one", "ul > :scope"], ["one", ":scope > span"],
+           ["one", ":not(:scope)"], ["one", ":has(:scope)"]]
 CLOSEST = [["bold", "li"], ["bold", "b"], ["bold", ".page"], ["bold", "p"], ["field", "[data-row]"],
-           ["bold", "li, span"], ["bold", "li >"]]
+           ["bold", "li, span"], ["bold", "li >"], ["deep", ":scope"], ["deep", ":has(:scope)"],
+           ["deep", ":not(:scope)"], ["deep", ":has(> :scope)"]]
 
 PAGE = """<!DOCTYPE html><html><head><style id="bars"></style></head>
 <body style="margin:0"><script>
@@ -280,12 +393,12 @@ async function intersections(test) {
   await start(test.tree, test.scrollbars);
   let calls = [];
   const observer = new IntersectionObserver(entries => calls.push(entries.map(entry => ({
-    intersecting: entry.isIntersecting, ratio: entry.intersectionRatio,
+    id: entry.target.id, intersecting: entry.isIntersecting, ratio: entry.intersectionRatio,
     target: rect(entry.boundingClientRect), shown: rect(entry.intersectionRect),
     root: rect(entry.rootBounds)}))), {
     root: test.root ? box(test.root) : null, rootMargin: test.root_margin ?? '0px',
     scrollMargin: test.scroll_margin ?? '0px', threshold: test.thresholds ?? 0});
-  observer.observe(box('target'));
+  for (const id of test.targets ?? ['target']) observer.observe(box(id));
   await settle();
   const reports = [calls];
   for (const [kind, id, ...rest] of test.steps) {
@@ -298,6 +411,14 @@ async function intersections(test) {
   }
   observer.disconnect();
   return reports;
+}
+const inputLog = [];
+async function inputPage() {
+  await start([['box', 'width:200px;height:200px;overflow:auto',
+                [['tall', 'height:3000px', []]]]], false);
+  for (const type of ['scroll', 'scrollend', 'wheel'])
+    addEventListener(type, () => { if (inputLog.at(-1) !== type) inputLog.push(type); },
+                     {capture: true, passive: true});
 }
 function init(options) {
   try {
@@ -319,8 +440,7 @@ async function scrollEnds(steps, style) {
     const target = event.target === document ? '' : event.target.id;
     log.push([event.type, target, event.bubbles, event.cancelable,
               event.constructor.name, box(target).scrollTop]);
-    const next = listeners[event.type];
-    delete listeners[event.type];
+    const next = listeners[event.type]?.shift();
     if (next) box(next[0]).scrollTo(next[1], next[2]);
   };
   for (const type of ['scroll', 'scrollend']) document.addEventListener(type, record, true);
@@ -331,7 +451,8 @@ async function scrollEnds(steps, style) {
     if (kind === 'settle') { await settle(); await settle(); log.length = 0; }
     else if (kind === 'remove') box(id).remove();
     else if (kind === 'shrink') box(id).firstChild.style.height = '150px';
-    else if (kind.startsWith('on_')) listeners[kind.slice(3)] = [id, left, top];
+    else if (kind === 'style') box(id).style.cssText = left;
+    else if (kind.startsWith('on_')) (listeners[kind.slice(3)] ??= []).push([id, left, top]);
     else box(id).scrollTo({left, top, behavior: kind});
   }
   for (let i = 0; i < 12; i++) await settle();
@@ -346,13 +467,13 @@ async function selectors(tree, queries, matches, closest) {
   await start(tree, false);
   const attempt = run => { try { return run(); } catch (error) { return {error: error.name}; } };
   const from = id => id ? box(id) : document;
+  const own = element => element.id && element.id !== 'bars';
   return {
     queries: queries.map(([id, text]) => attempt(() => {
-      const all = [...from(id).querySelectorAll(text)].map(element => element.id);
-      const first = from(id).querySelector(text);
-      if ((first?.id ?? undefined) !== all[0]) throw new Error('first differs');
+      const all = [...from(id).querySelectorAll(text)];
+      if (from(id).querySelector(text) !== (all[0] ?? null)) throw new Error('first differs');
       // The page's own elements have no counterpart in the test's tree.
-      return all.filter(id => id && id !== 'bars');
+      return all.filter(own).map(element => element.id);
     })),
     matches: matches.map(([id, text]) => attempt(() => box(id).matches(text))),
     closest: closest.map(([id, text]) => attempt(() => box(id).closest(text)?.id ?? null)),
@@ -387,6 +508,32 @@ def without_smooth_frames(name: str, log: list) -> list:
     return kept
 
 
+def scroll_inputs(browser) -> dict:
+    """The events of scrolls by hand, with consecutive equal ones as one."""
+    command = browser.client.command
+    browser.evaluate("inputPage()", await_promise=True)
+    for _ in range(3):
+        command("Input.dispatchMouseEvent", {
+            "type": "mouseWheel", "x": 50, "y": 50, "deltaX": 0, "deltaY": 100})
+        time.sleep(0.2)
+    wheel = browser.evaluate("inputLog.splice(0)")
+    command("Emulation.setTouchEmulationEnabled", {"enabled": True})
+
+    def touch(kind, y=None):
+        points = [] if y is None else [{"x": 50, "y": y, "id": 1}]
+        command("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+
+    touch("touchStart", 150)
+    for step in range(1, 7):
+        touch("touchMove", 150 - step * 10)
+        time.sleep(0.03)
+    time.sleep(0.6)
+    browser.evaluate("inputLog.push('release')")
+    touch("touchEnd")
+    time.sleep(0.6)
+    return {"wheel": wheel, "held_finger": browser.evaluate("inputLog.splice(0)")}
+
+
 def capture(chrome: Path) -> dict:
     with tempfile.TemporaryDirectory(prefix="div-observer-events-") as directory:
         page = Path(directory) / "page.html"
@@ -400,7 +547,7 @@ def capture(chrome: Path) -> dict:
                 text = ", ".join(json.dumps(argument) for argument in arguments)
                 return browser.evaluate(f"{name}({text})", await_promise=True)
 
-            return {
+            results = {
                 "intersections": {name: run("intersections", test)
                                   for name, test in INTERSECTIONS.items()},
                 "margins": [run("init", {"rootMargin": text}) for text in MARGINS],
@@ -411,6 +558,8 @@ def capture(chrome: Path) -> dict:
                 "selectors": run("selectors", SELECTOR_TREE, QUERIES, MATCHES, CLOSEST),
                 "custom_event": run("customEvent"),
             }
+            results["scroll_inputs"] = scroll_inputs(browser)
+            return results
 
 
 def main() -> int:

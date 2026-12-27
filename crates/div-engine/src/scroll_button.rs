@@ -1500,8 +1500,9 @@ impl Engine {
             .pending_end_axes
             .entry(origin)
             .or_default()[axis] = true;
-        self.scroll_animations
-            .retain(|_, animation| animation.target != origin);
+        if self.stop_scroll_animation(origin) {
+            self.end_scroll(origin);
+        }
     }
 
     /// Settle all authored snap containers against the new layout,
@@ -1599,6 +1600,7 @@ impl Engine {
                 data.scroll_left = next.0;
                 data.scroll_top = next.1;
                 self.enqueue_scroll_notification(node);
+                self.end_scroll(origin);
                 changed = true;
             }
         }

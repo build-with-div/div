@@ -3,6 +3,7 @@
 //! `tools/qualification/capture_observer_events_oracle.py` recorded them.
 
 use div::prelude::*;
+use div::ScrollToBehavior;
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -29,8 +30,10 @@ struct Page {
 
 impl Page {
     fn new() -> Self {
+        let document = Document::new(400, 300).unwrap();
+        document.body().set_attribute("style", "margin:0").unwrap();
         Self {
-            document: Document::new(400, 300).unwrap(),
+            document,
             time: Cell::new(0.0),
         }
     }
@@ -45,7 +48,7 @@ impl Page {
         }
     }
 
-    /// The box with this id, or the document's root box.
+    /// The box with this id, or the `html` element, which scrolls the page.
     fn find(&self, id: &str) -> Element {
         if id.is_empty() {
             return self.document.document_element();
@@ -68,6 +71,7 @@ fn rect(value: &Value) -> [f32; 4] {
 
 #[derive(Debug, PartialEq)]
 struct Report {
+    id: String,
     intersecting: bool,
     ratio: f64,
     target: [f32; 4],
@@ -79,6 +83,7 @@ type Calls = Vec<Vec<Report>>;
 
 fn recorded_calls(value: &Value) -> Calls {
     let entry = |entry: &Value| Report {
+        id: text(&entry["id"]).to_owned(),
         intersecting: entry["intersecting"].as_bool().unwrap(),
         ratio: number(&entry["ratio"]),
         target: rect(&entry["target"]),
@@ -95,6 +100,7 @@ fn recorded_calls(value: &Value) -> Calls {
 fn own_report(entry: &IntersectionObserverEntry) -> Report {
     let sides = |rect: Rect| [rect.x, rect.y, rect.width, rect.height];
     Report {
+        id: entry.target.get_attribute("id").unwrap().unwrap(),
         intersecting: entry.is_intersecting,
         ratio: entry.intersection_ratio,
         target: sides(entry.bounding_client_rect),
@@ -117,7 +123,7 @@ fn intersection_differences(name: &str, case: &Value, recorded: &Value) -> Vec<S
         let root = page.document.document_element();
         root.set_attribute("style", "scrollbar-width:none").unwrap();
     }
-    page.build(&case["tree"], &page.document.document_element());
+    page.build(&case["tree"], &page.document.body());
     let option = |key: &str| case[key].as_str().unwrap_or_default().to_owned();
     let calls: Rc<RefCell<Calls>> = Rc::default();
     let log = calls.clone();
@@ -135,7 +141,14 @@ fn intersection_differences(name: &str, case: &Value, recorded: &Value) -> Vec<S
         },
     )
     .unwrap();
-    observer.observe(&page.find("target"));
+    match case["targets"].as_array() {
+        Some(targets) => {
+            for target in targets {
+                observer.observe(&page.find(text(target)));
+            }
+        }
+        None => observer.observe(&page.find("target")),
+    }
     page.settle(4);
     let mut own = vec![calls.take()];
     for step in case["steps"].as_array().unwrap() {
@@ -143,7 +156,8 @@ fn intersection_differences(name: &str, case: &Value, recorded: &Value) -> Vec<S
         match text(&step[0]) {
             "scroll" => target.scroll_to(number(&step[2]), number(&step[3])).unwrap(),
             "style" => target.set_attribute("style", text(&step[2])).unwrap(),
-            "remove" => target.remove().unwrap(),
+            // The DOM's `remove()` keeps the element, as `detach` does.
+            "remove" => target.detach().unwrap(),
             other => panic!("unknown step {other}"),
         }
         page.settle(4);
@@ -230,15 +244,14 @@ fn scroll_log(style: &Value, steps: &Value, smooth: bool) -> Vec<Value> {
         ["other", style, [["tall2", "height:900px", []]]],
         ["page", "height:2000px", []]
     ]);
-    page.build(&tree, &page.document.document_element());
+    page.build(&tree, &page.document.body());
     page.settle(2);
     let log: Rc<RefCell<Vec<Value>>> = Rc::default();
     let next: Rc<RefCell<Vec<(String, Element, f64, f64)>>> = Rc::default();
-    let root = page.document.document_element();
+    let page_scroller = page.document.document_element();
     for event_type in ["scroll", "scrollend"] {
-        let (log, next, root) = (log.clone(), next.clone(), root.clone());
+        let (log, next, page_scroller) = (log.clone(), next.clone(), page_scroller.clone());
         page.document
-            .document_element()
             .on_with(
                 event_type,
                 ListenerOptions {
@@ -247,18 +260,17 @@ fn scroll_log(style: &Value, steps: &Value, smooth: bool) -> Vec<Value> {
                 },
                 move |event: &Event| {
                     let target = event.target().unwrap();
-                    let id = if target == root {
-                        String::new()
-                    } else {
-                        target.get_attribute("id").unwrap().unwrap()
-                    };
+                    // The page's own events have the document as their target.
+                    let id = target.get_attribute("id").unwrap();
+                    let scroller = if id.is_some() { &target } else { &page_scroller };
+                    let top = scroller.scroll_top().unwrap();
                     log.borrow_mut().push(serde_json::json!([
                         event.event_type,
-                        id,
+                        id.unwrap_or_default(),
                         event.bubbles(),
                         event.cancelable(),
                         "Event",
-                        target.scroll_top().unwrap(),
+                        top,
                     ]));
                     let waiting = {
                         let mut next = next.borrow_mut();
@@ -290,6 +302,7 @@ fn scroll_log(style: &Value, steps: &Value, smooth: bool) -> Vec<Value> {
         let target = page.find(text(&step[1]));
         match kind {
             "remove" => target.remove().unwrap(),
+            "style" => target.set_attribute("style", text(&step[2])).unwrap(),
             "shrink" => page
                 .find("tall")
                 .set_attribute("style", "height:150px")
@@ -372,7 +385,7 @@ fn selector_page() -> Page {
         element
     };
     let main = add(
-        &page.document.document_element(),
+        &page.document.body(),
         "main",
         &[("id", "main"), ("class", "page")],
         "",
@@ -426,8 +439,14 @@ fn selectors_find_what_they_find_in_chrome() {
             )
         };
         let all = all.ok()?;
-        assert_eq!(first.unwrap().as_ref(), all.first(), "{selectors}");
-        Some(all.iter().map(id).collect())
+        let same = match (first.unwrap(), all.first()) {
+            (Some(first), Some(all)) => first.is_same_node(all).unwrap(),
+            (first, all) => first.is_none() && all.is_none(),
+        };
+        assert!(same, "{selectors}");
+        // The page's own elements have no id; the capture leaves them out.
+        let ids = all.iter().filter_map(|found| found.get_attribute("id").unwrap());
+        Some(ids.collect())
     });
     check("matches", &|from, selectors| {
         page.find(from).matches(selectors).ok().map(Value::from)

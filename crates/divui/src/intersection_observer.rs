@@ -11,7 +11,7 @@ use crate::document::{Document, DocumentInner};
 use crate::element::Element;
 use crate::style::Rect;
 use crate::Error;
-use div_engine::{IntersectionGeometry, IntersectionMargin, IntersectionMargins, IntersectionQuery};
+use div_engine::{Engine, IntersectionGeometry, IntersectionMargin, IntersectionMargins, IntersectionQuery};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -22,10 +22,10 @@ pub struct IntersectionObserverInit {
     /// The scroller to look through. `None` is the window's viewport.
     pub root: Option<Element>,
     /// Grows (or with negative values shrinks) the root's box before it is
-    /// compared: one to four lengths in `px` or `%`, in the order of the CSS
-    /// `margin` property. Empty means no margin.
+    /// compared: one to four lengths in whole `px` or `%`, in the order of the
+    /// CSS `margin` property. Empty means no margin.
     pub root_margin: String,
-    /// The same for every scroller between the target and the root, so that a
+    /// The same for every scroller from the target to the root, so that a
     /// target can be reported before it scrolls into one of them.
     pub scroll_margin: String,
     /// The visible shares, from 0 to 1, at which a target is reported. Empty
@@ -42,7 +42,8 @@ pub struct IntersectionObserverEntry {
     /// The time of the frame that measured, in milliseconds, as an animation
     /// frame callback receives it.
     pub time: f64,
-    /// Whether the target shows in the root, or touches it.
+    /// Whether the target shows in the root, or touches it, with at least the
+    /// share of the lowest threshold.
     pub is_intersecting: bool,
     /// The share of the target's area that shows, from 0 to 1. A target
     /// without an area has 1 while it is in the root.
@@ -51,7 +52,8 @@ pub struct IntersectionObserverEntry {
     pub bounding_client_rect: Rect,
     /// The part of it that shows.
     pub intersection_rect: Rect,
-    /// The root's box with its margin.
+    /// The root's box with its margin. Empty for a target that has no box in
+    /// the root.
     pub root_bounds: Rect,
 }
 
@@ -59,9 +61,9 @@ type Callback = dyn Fn(&[IntersectionObserverEntry], &IntersectionObserver);
 
 struct Observation {
     target: Element,
-    /// The last report's threshold index and `is_intersecting`; `None` until
-    /// the first, which is always made.
-    last: Option<(usize, bool)>,
+    /// How many thresholds the last report had passed; `None` until the
+    /// first, which is always made.
+    last: Option<usize>,
 }
 
 pub(crate) struct ObserverInner {
@@ -144,7 +146,8 @@ fn parse_margin(text: &str) -> Option<IntersectionMargins> {
             if !unit.eq_ignore_ascii_case("px") {
                 return None;
             }
-            IntersectionMargin::Px(number(&word[..split])?)
+            // Chromium keeps whole pixels, rounded down.
+            IntersectionMargin::Px(number(&word[..split])?.floor())
         };
         sides.push(side);
     }
@@ -195,6 +198,10 @@ impl IntersectionObserver {
                 "an intersection threshold is a number from 0 to 1",
             ));
         }
+        // Shares have single precision, in the thresholds and in the reports.
+        for threshold in &mut thresholds {
+            *threshold = f64::from(*threshold as f32);
+        }
         thresholds.sort_by(f64::total_cmp);
         if thresholds.is_empty() {
             thresholds.push(0.0);
@@ -229,7 +236,9 @@ impl IntersectionObserver {
     }
 
     /// Observe `target`. Its first report comes with the next frame, whether
-    /// it shows or not. Observing it again does nothing.
+    /// it shows or not. Observing it again does nothing. A target that is
+    /// [detached](Element::detach) is reported as not showing; one that is
+    /// removed for good is no longer observed.
     pub fn observe(&self, target: &Element) {
         let mut observations = self.inner.observations.borrow_mut();
         if observations
@@ -272,40 +281,32 @@ impl IntersectionObserver {
     }
 
     /// Compare each target's measurement with its last report.
-    fn record(&self, answers: &[Option<IntersectionGeometry>], time: f64) {
+    fn record(&self, answers: &[IntersectionGeometry], time: f64) {
         let mut observations = self.inner.observations.borrow_mut();
         let mut records = self.inner.records.borrow_mut();
-        for (observation, answer) in observations.iter_mut().zip(answers) {
-            let Some(geometry) = answer else {
-                continue;
-            };
-            let area = |rect: Rect| f64::from(rect.width) * f64::from(rect.height);
+        for (observation, geometry) in observations.iter_mut().zip(answers) {
+            let area = |rect: Rect| rect.width * rect.height;
             let target_area = area(geometry.target_rect);
             let ratio = if !geometry.touches {
                 0.0
             } else if target_area > 0.0 {
-                (area(geometry.intersection_rect) / target_area).min(1.0)
+                f64::from((area(geometry.intersection_rect) / target_area).min(1.0))
             } else {
                 1.0
             };
-            let index = if geometry.touches {
-                self.inner
-                    .thresholds
-                    .iter()
-                    .position(|threshold| *threshold > ratio)
-                    .unwrap_or(self.inner.thresholds.len())
+            let passed = if geometry.touches {
+                let thresholds = &self.inner.thresholds;
+                thresholds.partition_point(|threshold| *threshold <= ratio)
             } else {
                 0
             };
-            let is_intersecting = geometry.touches;
-            if observation.last == Some((index, is_intersecting)) {
+            if observation.last.replace(passed) == Some(passed) {
                 continue;
             }
-            observation.last = Some((index, is_intersecting));
             records.push(IntersectionObserverEntry {
                 target: observation.target.clone(),
                 time,
-                is_intersecting,
+                is_intersecting: passed > 0,
                 intersection_ratio: ratio,
                 bounding_client_rect: geometry.target_rect,
                 intersection_rect: geometry.intersection_rect,
@@ -314,10 +315,12 @@ impl IntersectionObserver {
         }
     }
 
-    fn queries(&self) -> Vec<IntersectionQuery> {
-        self.inner
-            .observations
-            .borrow()
+    /// The questions about the targets, without those that were removed for
+    /// good and cannot be used any more.
+    fn queries(&self, engine: &Engine) -> Vec<IntersectionQuery> {
+        let mut observations = self.inner.observations.borrow_mut();
+        observations.retain(|observation| engine.is_connected(observation.target.handle).is_ok());
+        observations
             .iter()
             .map(|observation| IntersectionQuery {
                 target: observation.target.handle,
@@ -396,7 +399,7 @@ impl Document {
             return Ok(());
         }
         for observer in &observers {
-            let queries = observer.queries();
+            let queries = self.with_engine(|engine| observer.queries(engine))?;
             if queries.is_empty() {
                 continue;
             }
@@ -440,7 +443,7 @@ mod tests {
         assert_eq!(parse_margin("10px"), Some([Px(10.0); 4]));
         assert_eq!(
             parse_margin(" -1.5px  20% "),
-            Some([Px(-1.5), Percent(20.0), Px(-1.5), Percent(20.0)])
+            Some([Px(-2.0), Percent(20.0), Px(-2.0), Percent(20.0)])
         );
         assert_eq!(
             parse_margin("1px 2px 3PX"),

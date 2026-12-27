@@ -580,9 +580,7 @@ impl Document {
             || self.inner.dialog_events.is_pending()?
             || self.inner.image_elements.is_pending()
             || self.inner.intersection_observers.borrow().has_records()
-            || self.with_engine(|engine| {
-                engine.has_pending_scroll_events() || engine.has_pending_scroll_end_events()
-            })?)
+            || self.with_engine(Engine::has_pending_scroll_events)?)
     }
     fn control_selection_snapshot(
         engine: &Engine,
@@ -1838,6 +1836,7 @@ impl Document {
         self.with_engine_mut(|engine| engine.autoscroll_page_selection().map(|_| ()))?;
         self.run_resize_steps()?;
         self.dispatch_pending_events()?;
+        self.inner.selection_tasks.dispatch_second_scroll_batch(self)?;
         crate::media_query_list::report_changes(self)?;
         self.with_engine_mut(|engine| {
             engine.set_between_frames(false);
