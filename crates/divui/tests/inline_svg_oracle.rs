@@ -25,19 +25,6 @@ const CHROMIUM: &str =
 
 /// Where an outer `svg` has another size in `inline-svg-sizes-v1`.
 const SIZE_GAPS: &[&str] = &[
-    // A percentage `max-height` in a grid row that is as high as its items.
-    "grid-auto contain-max",
-    "grid-auto max",
-    "grid-start contain-max",
-    "grid-start max",
-    // The base size of a flex item with a minimum height, or with a percentage
-    // height in a row of automatic height.
-    "row min-height",
-    "row percent-height",
-    "row-start min-height",
-    "row-start percent-height",
-    "row-wrap min-height",
-    "row-wrap percent-height",
     // Half a pixel of its place.
     "vertical view-box-tall",
 ];

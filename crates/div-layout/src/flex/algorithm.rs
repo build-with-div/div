@@ -2164,11 +2164,12 @@ fn resolve_content_based_size(
         let max_inline = flex_item_inline_sizes(doc, child_id).max;
         return (max_inline - main_axis_border_padding).clamp_negative_to_zero();
     }
-    // A replaced item with only a ratio takes the whole width of a column that
-    // doesn't stretch it, and its height follows (`inline-svg-sizes-v1`,
-    // `column-start`).
-    if !is_main_axis_horizontal
-        && resolved_alignment != ItemPosition::Stretch
+    // A replaced item with only a ratio takes the whole width of its container
+    // when that doesn't stretch it to a definite size, and its height follows
+    // (`inline-svg-sizes-v1`, `row` and `column-start`).
+    let has_stretched_cross_size = resolved_alignment == ItemPosition::Stretch
+        && (!is_main_axis_horizontal || !child_percentage_block.is_indefinite());
+    if !has_stretched_cross_size
         && (child_style.height.is_auto()
             || (child_style.height.is_percent() && child_percentage_block.is_indefinite()))
         && !child_percentage_inline.is_indefinite()
@@ -2180,7 +2181,12 @@ fn resolve_content_based_size(
             child_percentage_inline,
             child_percentage_block,
         );
-        return (laid_out.size.height - main_axis_border_padding).clamp_negative_to_zero();
+        let size = if is_main_axis_horizontal {
+            laid_out.size.width
+        } else {
+            laid_out.size.height
+        };
+        return (size - main_axis_border_padding).clamp_negative_to_zero();
     }
     let effective_aspect_ratio = effective_flex_item_aspect_ratio(doc, child_id, child_style);
     let (container_main_percentage, container_cross_percentage) = axis_mapping
@@ -4716,6 +4722,10 @@ fn give_items_final_position(
                     // main size as definite for percentage resolution (§9.8).
                     (final_main - item.main_axis_border_padding).clamp_negative_to_zero()
                 }
+            } else if doc.node(item.node_id).replaced.is_some() {
+                // It has no children: only its own sizes resolve against this
+                // (`inline-svg-sizes-v1`, `row percent-height`).
+                child_percentage_block
             } else {
                 if should_stretch || child_percentage_block.is_indefinite() {
                     let child_style = &doc.node(item.node_id).style;
