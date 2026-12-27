@@ -59,6 +59,7 @@ mod table_columns;
 mod table_rows;
 pub mod text_control;
 mod transform;
+mod unused_columns;
 mod vertical_out_of_flow;
 mod viewport;
 

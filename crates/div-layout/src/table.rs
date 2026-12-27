@@ -39,8 +39,8 @@ use crate::resolved_table_borders::{
     GridDimensions, RowTrack, TableBox, TableBoxKind,
 };
 use crate::table_columns::{
-    distribute, distribute_fixed, fixed_min_width, include_cell, limit_percentages, max_width,
-    max_width_with_percentages, min_width, Column, FixedColumn,
+    distribute, distribute_fixed, fixed_min_width, include_cell, include_spanning_cell,
+    limit_percentages, max_width, max_width_with_percentages, min_width, Column, FixedColumn,
 };
 use crate::table_rows::{grow_rows, Row};
 
@@ -57,27 +57,30 @@ struct TableRow {
 }
 
 #[derive(Clone, Copy)]
-struct CellSlot {
+pub(crate) struct CellSlot {
     node_id: NodeId,
     row: usize,
-    column: usize,
+    pub(crate) column: usize,
     row_span: usize,
-    column_span: usize,
+    /// How many columns of the grid the cell is in.
+    pub(crate) column_span: usize,
+    /// How many it says it is in; the grid has no unused ones.
+    colspan: usize,
 }
 
 #[derive(Clone, Copy)]
-struct ColumnSource {
+pub(crate) struct ColumnSource {
     node_id: NodeId,
-    start: usize,
-    span: usize,
+    pub(crate) start: usize,
+    pub(crate) span: usize,
 }
 
 #[derive(Default)]
-struct TableModel {
+pub(crate) struct TableModel {
     captions: Vec<NodeId>,
-    columns: Vec<NodeId>,
-    column_sources: Vec<ColumnSource>,
-    column_group_sources: Vec<ColumnSource>,
+    pub(crate) columns: Vec<NodeId>,
+    pub(crate) column_sources: Vec<ColumnSource>,
+    pub(crate) column_group_sources: Vec<ColumnSource>,
     rows: Vec<TableRow>,
 }
 
@@ -629,6 +632,7 @@ fn place_cells(doc: &dyn LayoutDocument, rows: &[TableRow]) -> (Vec<CellSlot>, u
                 column,
                 row_span,
                 column_span,
+                colspan: column_span,
             });
             column += column_span;
             column_count = column_count.max(column);
@@ -841,11 +845,11 @@ fn measure_tracks(
     // redistributes colspan cells over those columns. DOM-order interleaving
     // changes both the proportional shares and which final column receives
     // the fixed-point rounding remainder.
-    let mut spanning: Vec<_> = slots.iter().filter(|slot| slot.column_span > 1).collect();
-    spanning.sort_by_key(|slot| slot.column_span);
+    let mut spanning: Vec<_> = slots.iter().filter(|slot| slot.colspan > 1).collect();
+    spanning.sort_by_key(|slot| slot.colspan);
     for slot in slots
         .iter()
-        .filter(|slot| slot.column_span == 1)
+        .filter(|slot| slot.colspan == 1)
         .chain(spanning)
     {
         let used_border = cell_used_border(resolved, *slot, writing_direction);
@@ -909,7 +913,11 @@ fn measure_tracks(
         }
         let end = (slot.column + slot.column_span).min(column_count);
         if let Some(columns) = tracks.get_mut(slot.column..end) {
-            include_cell(columns, contribution, inline_spacing);
+            if slot.colspan > 1 {
+                include_spanning_cell(columns, contribution, inline_spacing);
+            } else {
+                include_cell(columns, contribution);
+            }
         }
     }
     limit_percentages(&mut tracks);
@@ -946,17 +954,28 @@ fn used_column_count(
     if uses_fixed_layout(&doc.node(table_id).style, writing_direction) {
         return cell_columns.max(all);
     }
-    let last = model.columns.iter().rposition(|&column| {
-        let style = &doc.node(column).style;
-        plain_length_or_percent(logical_inline_length(style, writing_direction)) != (None, None)
-            || plain_length_or_percent(logical_min_inline_length(style, writing_direction))
-                != (None, None)
-    });
+    let last = model
+        .columns
+        .iter()
+        .rposition(|&column| asks_for_a_width(doc, column, writing_direction));
     cell_columns.max(last.map_or(0, |last| last + 1))
 }
 
+/// Whether a `<col>` gives its columns a width. Neither zero nor a minimum
+/// width is one.
+pub(crate) fn asks_for_a_width(
+    doc: &dyn LayoutDocument,
+    column: NodeId,
+    writing_direction: WritingDirectionMode,
+) -> bool {
+    let length = logical_inline_length(&doc.node(column).style, writing_direction);
+    let (length, percent) = plain_length_or_percent(length);
+    length.is_some_and(|length| length > LayoutUnit::zero())
+        || percent.is_some_and(|percent| percent > 0.0)
+}
+
 /// Whether the first row and the `<col>`s decide the column widths.
-fn uses_fixed_layout(
+pub(crate) fn uses_fixed_layout(
     style: &div_style::ComputedStyle,
     writing_direction: WritingDirectionMode,
 ) -> bool {
@@ -1082,9 +1101,17 @@ fn table_intrinsic_sizes(
     }
     let style = &doc.node(table_id).style;
     let writing_direction = style.writing_mode.to_writing_direction(style.direction);
-    let model = collect_table_model(doc, table_id);
-    let (slots, column_count) = place_cells(doc, &model.rows);
+    let mut model = collect_table_model(doc, table_id);
+    let (mut slots, column_count) = place_cells(doc, &model.rows);
     let column_count = used_column_count(doc, table_id, &model, column_count, writing_direction);
+    let column_count = crate::unused_columns::drop_unused_columns(
+        doc,
+        table_id,
+        &mut model,
+        &mut slots,
+        column_count,
+        writing_direction,
+    );
     let resolved = resolve_collapsed_grid(
         doc,
         table_id,
@@ -1873,9 +1900,17 @@ pub(crate) fn table_layout_contents(
     }
     let style = &doc.node(table_id).style;
     let writing_direction = space.writing_direction;
-    let model = collect_table_model(doc, table_id);
-    let (slots, column_count) = place_cells(doc, &model.rows);
+    let mut model = collect_table_model(doc, table_id);
+    let (mut slots, column_count) = place_cells(doc, &model.rows);
     let column_count = used_column_count(doc, table_id, &model, column_count, writing_direction);
+    let column_count = crate::unused_columns::drop_unused_columns(
+        doc,
+        table_id,
+        &mut model,
+        &mut slots,
+        column_count,
+        writing_direction,
+    );
     let resolved = resolve_collapsed_grid(
         doc,
         table_id,
@@ -2408,7 +2443,7 @@ pub(crate) fn table_layout_contents(
         .iter()
         .map(|source| (source, true))
         .chain(model.column_sources.iter().map(|source| (source, false)))
-        .filter(|(source, _)| source.start < column_count && source.span > 0)
+        .filter(|(source, _)| source.start < column_count)
         .collect();
     // Groups are disjoint in the repaired table model. For the same starting
     // track a group precedes its first child; other sources follow grid order.
@@ -2416,6 +2451,19 @@ pub(crate) fn table_layout_contents(
     for (source, is_group) in column_sources {
         let end = source.start.saturating_add(source.span).min(column_count);
         let span = end - source.start;
+        if span == 0 {
+            // Nothing is in these columns: an empty box, without border
+            // spacing, at the end of the column before.
+            if let Some(before) = source.start.checked_sub(1) {
+                let end = column_offsets[before] + track_widths[before];
+                let zero = LayoutUnit::zero();
+                let mut column = Fragment::new_box(source.node_id, PhysicalSize::zero());
+                column.offset.left =
+                    table_part_inline_offset(end, zero, border_box_width, writing_direction);
+                children.push(column);
+            }
+            continue;
+        }
         let last = end - 1;
         let width = column_offsets[last] + track_widths[last] - column_offsets[source.start];
         let mut column = Fragment::new_box(source.node_id, PhysicalSize::new(width, cells_height));

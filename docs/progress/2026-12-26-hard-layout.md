@@ -25,6 +25,10 @@ Owner: engine layout (`div-layout`). Faults found by reading the code.
   side. A run of them shares one anonymous cell (CSS 2.2, section 17.2.1), in
   the table, beside rows, and beside the cells of a row
   (`anonymous_cells.rs`).
+- **A `colspan` larger than the table made room for columns that nothing is
+  in**, one border spacing each. Without a cell that starts in it and a `<col>`
+  with a width, a column of an automatic table now gets neither width nor
+  spacing (`unused_columns.rs`).
 - **A shrink-to-fit flex container was as wide as all lines of its text
   together** when a `<br>` divides it. The flex text runs (`flex/text_run.rs`)
   repaired that; a test for a container of several lines is added here.
@@ -34,11 +38,12 @@ Owner: engine layout (`div-layout`). Faults found by reading the code.
 
 Evidence: the recordings `oof-layout-v1`, whose four listed gaps close,
 `editor-v1` (box `pre-wrap`: all caret positions, and all but 11 of the ranges)
-and `padded-line-scroll-v1`, and the named specification sections. The tests
+and `padded-line-scroll-v1`; `table-columns-v1`, whose spacing gap closes, and
+the new `table-empty-columns-v1`, all 81 cases of which match; and the named specification sections. The tests
 of the two quadratic paths count the work, not the time.
 
 Verify: `cargo test -p div-layout` and
-`cargo test -p divui --test layout_groups_and_runs --test oof_layout_oracle --test editor_oracle --test padded_line_scroll`.
+`cargo test -p divui --test layout_groups_and_runs --test oof_layout_oracle --test editor_oracle --test padded_line_scroll --test table_columns_oracle`.
 
 Named gaps:
 
@@ -52,8 +57,5 @@ Named gaps:
 - An absolutely positioned box that is the only improper child in its place in
   a table still counts as a cell in the flow; with another one beside it, it
   is placed by its insets.
-- A `colspan` larger than the table still reserves border spacing for the
-  columns that no cell starts in. A recording with spacing above 0 has to show
-  how many gaps Chromium keeps.
 - Chromium gives the hanging spaces of a `pre-wrap` line a rectangle of their
   own in `Range.getClientRects()`; Div gives one for the text and the spaces.
