@@ -54,10 +54,52 @@ enum Body {
 
 /// `source` is the macro call's source text, when the compiler has it.
 pub(crate) fn expand(input: TokenStream, source: Option<String>) -> TokenStream {
-    match expand_sheet(input, source) {
+    match expand_sheet(input.clone(), source.clone()) {
         Ok(tokens) => tokens,
-        Err(error) => error.to_compile_error(),
+        Err(error) => {
+            let errors = error.to_compile_error();
+            let module = stand_in(input, source.as_deref());
+            quote!(#errors #module)
+        }
     }
+}
+
+/// The module of a sheet that has mistakes: an empty sheet, with the classes
+/// that can still be read. Without it every use of the sheet is one more
+/// error, which advises to add a crate of the sheet's name.
+fn stand_in(input: TokenStream, source: Option<&str>) -> Option<TokenStream> {
+    let Header {
+        browser,
+        vis,
+        name,
+        body,
+    } = parse_header.parse2(input).ok()?;
+    let text = match body {
+        Body::File(path) => read_sheet(&path).map(|(text, _)| text),
+        Body::Inline(group) => inline_text(&group, source),
+    }
+    .unwrap_or_default();
+    let classes =
+        class_constants(&selector_classes(&text), Span::call_site(), true).unwrap_or_default();
+    let dropped = browser.then(|| {
+        quote!(
+            pub static DROPPED: &[&str] = &[];
+        )
+    });
+    let root = quote!(::div::typed_style::stylesheet);
+    Some(quote! {
+        #vis mod #name {
+            pub static SHEET: ::std::sync::LazyLock<#root::StyleSheet> =
+                ::std::sync::LazyLock::new(|| {
+                    #root::StyleSheet::new(#root::CascadeOrigin::Author)
+                });
+            #dropped
+            pub mod classes {
+                #![allow(non_upper_case_globals)]
+                #(#classes)*
+            }
+        }
+    })
 }
 
 fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<TokenStream> {
@@ -197,6 +239,43 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
             }
         }
     })
+}
+
+/// The classes in the selectors of a sheet that does not parse: every `.name`
+/// between the block or statement before a `{` and that `{`.
+fn selector_classes(text: &str) -> Vec<String> {
+    let mut plain = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some((before, comment)) = rest.split_once("/*") {
+        plain.push_str(before);
+        rest = comment.split_once("*/").map_or("", |(_, after)| after);
+    }
+    plain.push_str(rest);
+
+    let mut names = Vec::new();
+    for (brace, _) in plain.match_indices('{') {
+        let before = plain[..brace].rsplit(['{', '}', ';']).next();
+        let selector = before.unwrap_or_default().trim_start();
+        if selector.starts_with('@') {
+            continue;
+        }
+        for part in selector.split('.').skip(1) {
+            let mut name = String::new();
+            let mut characters = part.chars();
+            while let Some(character) = characters.next() {
+                match character {
+                    '\\' => name.extend(characters.next()),
+                    '-' | '_' => name.push(character),
+                    _ if character.is_alphanumeric() => name.push(character),
+                    _ => break,
+                }
+            }
+            if !name.is_empty() && !names.contains(&name) {
+                names.push(name);
+            }
+        }
+    }
+    names
 }
 
 struct Header {
@@ -562,6 +641,17 @@ mod tests {
         let names = vec!["a-b".to_owned(), "a_b".to_owned()];
         let error = class_constants(&names, Span::call_site(), false).expect_err("collision");
         assert!(error.to_string().contains("`a-b` and `a_b`"));
+    }
+
+    #[test]
+    fn a_sheet_that_does_not_parse_keeps_its_classes() {
+        let sheet = "/* .no { } */ .card, .card:hover > .card-title { colr: red; width: 1.5px }\n\
+                     @import url(a.css); @media (width > 1.5em) { p.wide .hover\\:on { x } }";
+        assert_eq!(
+            selector_classes(sheet),
+            ["card", "card-title", "wide", "hover:on"]
+        );
+        assert!(selector_classes("a { b: .c }").is_empty());
     }
 
     #[test]

@@ -98,7 +98,10 @@ impl<T: IntoView> __ValueView for &Value<T> {
 #[diagnostic::on_unimplemented(
     message = "`{Self}` in a `view!` `{{..}}` child is neither text (`ToString`) nor a view \
                (`IntoView`)",
-    label = "neither text nor a view"
+    label = "neither text nor a view",
+    note = "read a signal inside the braces, as in `{{count.get()}}`, without a closure: the \
+            text changes with the signal. Format other values, as in \
+            `{{format!(\"{{value:?}}\")}}`"
 )]
 pub trait ChildExpr {}
 
