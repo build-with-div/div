@@ -5912,6 +5912,7 @@
         "crates/div-paint/src/emphasis_painter.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/render.rs",
+        "crates/div-paint/src/text_backplate.rs",
         "crates/div-paint/src/text_control_overflow.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/container_queries.rs",
