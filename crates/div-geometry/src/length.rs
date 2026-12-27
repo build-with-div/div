@@ -14,6 +14,8 @@
 
 mod calc;
 
+pub use calc::CalcTree;
+
 /// The kind of value a [`Length`] holds.
 ///
 /// The representation and the numbers are part of this crate's interface. No
@@ -71,6 +73,19 @@ pub struct Length {
     /// Whether `fit-content` was given an argument. The numbers cannot say so,
     /// because `fit-content(0px)` is not the keyword.
     fit_content_function: bool,
+    /// Which calculation tree a mixture stands for: one plus its position in
+    /// the store kept by the `calc` child module, or 0 for none.
+    ///
+    /// The computed value of a math function is its calculation tree,
+    /// simplified as far as computed-value information allows (CSS Values 4
+    /// § 10.10, "Internal Representation", and § 10.11, "Computed Value").
+    /// When `min()`, `max()` or `clamp()` (CSS Values 4 § 10.2, "Comparison
+    /// Functions") keeps a percentage, that tree is not one percentage plus
+    /// one length, so `value` and `calc_offset` cannot hold it. Only the
+    /// `calc` child module sets this, on a [`LengthType::Calculated`] value;
+    /// every constructor here gives 0, and then the numbers are the whole
+    /// value.
+    calc_tree: u32,
 }
 
 impl Length {
@@ -81,6 +96,7 @@ impl Length {
             calc_offset,
             non_negative: false,
             fit_content_function: false,
+            calc_tree: 0,
         }
     }
 
@@ -312,9 +328,12 @@ impl Length {
 impl PartialEq for Length {
     /// Whether both are the same kind of value with the same numbers. `0px` and
     /// `0%` differ, because only the percentage depends on a basis (CSS Values 4
-    /// § 5.5, "Percentages").
+    /// § 5.5, "Percentages"). Lengths that stand for different calculation
+    /// trees, or of which only one stands for a tree, differ even when their
+    /// numbers agree, because the numbers do not describe a tree (CSS Values 4
+    /// § 10.10, "Internal Representation").
     fn eq(&self, other: &Self) -> bool {
-        if self.length_type != other.length_type {
+        if self.length_type != other.length_type || self.calc_tree != other.calc_tree {
             return false;
         }
         match self.length_type {
@@ -521,6 +540,46 @@ mod tests {
         ] {
             assert_ne!(left, right);
         }
+    }
+
+    #[test]
+    fn constructors_give_no_calculation_tree() {
+        for length in [
+            Length::zero(),
+            Length::auto(),
+            Length::none(),
+            Length::px(8.0),
+            Length::percent(8.0),
+            Length::min_content(),
+            Length::max_content(),
+            Length::stretch(),
+            Length::fit_content(),
+            Length::fit_content_px(8.0),
+            Length::fit_content_percent(8.0),
+            Length::content(),
+            Length::flex(8.0),
+            Length::calc_percent_px(8.0, 4.0),
+            Length::default(),
+        ] {
+            assert_eq!(length.calc_tree, 0, "{length:?}");
+        }
+    }
+
+    #[test]
+    fn equality_compares_the_calculation_tree() {
+        let plain = Length::calc_percent_px(8.0, 4.0);
+        let first = Length {
+            calc_tree: 1,
+            ..plain
+        };
+        let second = Length {
+            calc_tree: 2,
+            ..plain
+        };
+        assert_ne!(plain, first);
+        assert_ne!(first, second);
+        let copy = first;
+        assert_eq!(first, copy);
     }
 
     #[test]
