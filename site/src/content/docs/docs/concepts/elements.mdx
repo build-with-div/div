@@ -20,9 +20,10 @@ page covers what they share.
 
 - **Other names are inline.** A valid name the [reference](/elements/) does
   not list, such as `<widget>`, creates a plain inline element. `view!`
-  reads a tag as one word, so a hyphenated name needs `Element::create`. A
-  few names Div has no behavior for, such as `<script>`, compile and then
-  panic when the view is built.
+  reads a tag as one word, so a hyphenated name needs `Element::create`. In
+  `view!`, a name that looks like a misspelt HTML element, such as `<buton>`,
+  and the few names Div has no behavior for, such as `<script>`, are compile
+  errors.
 - **Tags have a kind.** `h1`, `p`, `section` and `nav` are block elements, and
   `strong`, `em` and `a` inline ones. The tag gives the element its role and
   its behavior, and `Element::local_name` returns its name.
@@ -161,8 +162,9 @@ Names and descriptions follow the accessible-name rules: `aria-labelledby`,
 (`aria-expanded`, `aria-selected`, `aria-checked`, `aria-pressed`,
 `aria-current`, `aria-invalid` and the others), relations (`aria-controls`,
 `aria-owns`, `aria-activedescendant`, `aria-details`) and live regions are
-read too. `set_accessibility_role` and the other `set_accessibility_*`
-methods override what the attributes say.
+read too. The bridges to Windows and Linux do not pass all of them on: the
+[features page](/features/) says which. `set_accessibility_role` and the other
+`set_accessibility_*` methods override what the attributes say.
 
 A screen reader's actions arrive as events: "press" sends the pointer events
 and the `click`, "expand" presses the element that has `aria-expanded`, and

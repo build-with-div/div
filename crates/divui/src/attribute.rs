@@ -712,12 +712,14 @@ impl Target {
         );
     }
 
-    /// Set the live value of a form control. Text the control already shows
-    /// is left alone, so the caret of someone typing does not move.
+    /// Set the live value of a form control. A field that already has the
+    /// value is left alone, whatever it shows for it: the caret of someone
+    /// typing does not move, and "1." can become "1.5".
     pub fn value(&self, value: Option<String>) {
         if let Some(element) = self.element() {
             element
-                .set_control_value(&value.unwrap_or_default())
+                .document
+                .follow_control_value(element.handle, &value.unwrap_or_default())
                 .unwrap_or_else(|error| panic!("set `prop:value`: {error}"));
         }
     }

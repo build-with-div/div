@@ -3,6 +3,7 @@
 //! SP9: block layout. SP10: flexbox layout. SP12: full block layout + floats.
 
 mod abspos_alignment;
+mod anonymous_cells;
 mod aspect_ratio_limits;
 mod authored_projection;
 pub mod bfc_resolution;
@@ -36,6 +37,7 @@ pub mod logical_geometry;
 pub mod margin_collapsing;
 pub mod multicol;
 pub mod new_formatting_context;
+mod opacity_groups;
 pub mod out_of_flow;
 mod pass_cache;
 mod perspective;
@@ -57,6 +59,7 @@ mod table_columns;
 mod table_rows;
 pub mod text_control;
 mod transform;
+mod unused_columns;
 mod vertical_out_of_flow;
 mod viewport;
 

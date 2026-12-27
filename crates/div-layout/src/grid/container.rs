@@ -2,11 +2,8 @@
 
 use std::sync::Arc;
 
-use div_dom::{ElementTag, NodeId};
-use div_geometry::{
-    LayoutUnit, Length, LengthType, LogicalSize, PhysicalOffset, PhysicalRect, PhysicalSize,
-    WritingModeConverter, INDEFINITE_SIZE,
-};
+use div_dom::NodeId;
+use div_geometry::{LayoutUnit, Length, LengthType, PhysicalOffset, PhysicalRect, INDEFINITE_SIZE};
 use div_style::{BoxSizing, Display};
 
 use crate::block::{block_layout_with_layout, resolve_border, resolve_padding};
@@ -18,6 +15,7 @@ use crate::length_resolver::resolve_length;
 use super::compute_grid_intrinsic_sizes_with_layout;
 use super::subgrid::SubgridSpace;
 use super::template::RepeatSpace;
+use super::text_run::{layout_text_run, text_run_sizes};
 
 pub(super) fn style_axis_size(style: &div_style::ComputedStyle, inline_axis: bool) -> &Length {
     let logical = crate::ResolvedLogicalBox::from_style(style);
@@ -34,9 +32,12 @@ pub(super) fn is_replaced_box(doc: &dyn LayoutDocument, node_id: NodeId) -> bool
     node.replaced.is_some() || node.is_image_box()
 }
 
+/// Lay out an item whose inline axis is the grid's. `text` is what an
+/// anonymous item holds.
 pub(super) fn layout_parallel_child(
     doc: &dyn LayoutDocument,
     child_id: NodeId,
+    text: &[NodeId],
     parent_space: &ConstraintSpace,
     available_inline: LayoutUnit,
     available_block: LayoutUnit,
@@ -48,8 +49,8 @@ pub(super) fn layout_parallel_child(
     ratio: (super::ratio::OwnArea, Option<LayoutUnit>),
 ) -> Fragment {
     let child_style = &doc.node(child_id).style;
-    let mut available_inline = if doc.node(child_id).tag == ElementTag::Text && !stretch_inline {
-        crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, child_id)
+    let mut available_inline = if !text.is_empty() && !stretch_inline {
+        text_run_sizes(doc, child_id, text)
             .max
             .min_of(available_inline)
     } else {
@@ -60,7 +61,7 @@ pub(super) fn layout_parallel_child(
     let (area, from_ratio) = ratio;
     if let Some(size) = from_ratio {
         available_inline = size;
-    } else if auto_inline_fit && doc.node(child_id).tag != ElementTag::Text {
+    } else if auto_inline_fit && text.is_empty() {
         // An item of automatic size that isn't stretched is as wide as its
         // content, which can depend on the block size of the item.
         let intrinsic = if child_style.display.is_table_wrapper() {
@@ -103,10 +104,7 @@ pub(super) fn layout_parallel_child(
         }
     }
     let subgridded = subgrid.is_some_and(|subgrid| subgrid.columns.is_some());
-    if from_ratio.is_none()
-        && (stretch_inline || auto_inline_fit)
-        && !subgridded
-        && doc.node(child_id).tag != ElementTag::Text
+    if from_ratio.is_none() && (stretch_inline || auto_inline_fit) && !subgridded && text.is_empty()
     {
         available_inline = constrained_item_size(
             doc,
@@ -157,46 +155,11 @@ pub(super) fn layout_parallel_child(
             child_space.is_fixed_block_size = true;
         }
     }
-    if doc.node(child_id).tag == ElementTag::Text {
-        layout_grid_text(doc, child_id, &child_space)
-    } else {
+    if text.is_empty() {
         block_layout_with_layout(doc, child_id, &child_space)
+    } else {
+        layout_text_run(doc, child_id, text, &child_space)
     }
-}
-
-/// Lay out a text node as the anonymous item it generates.
-pub(super) fn layout_grid_text(
-    doc: &dyn LayoutDocument,
-    child_id: NodeId,
-    child_space: &ConstraintSpace,
-) -> Fragment {
-    // Text directly exposed to a Grid container generates an anonymous
-    // grid item whose contents establish an inline formatting context.
-    // Laying out the Text node as a block would retain its advance for
-    // track sizing but produce an empty, zero-height paint fragment.
-    let mut fragment = crate::inline::algorithm::inline_layout_for_children_with_layout(
-        doc,
-        child_id,
-        &[child_id],
-        child_space,
-    );
-    if !child_space.writing_direction.is_horizontal() {
-        let logical_size = LogicalSize::new(fragment.size.width, fragment.size.height);
-        let physical_size = WritingModeConverter::new(
-            child_space.writing_direction,
-            PhysicalSize::new(LayoutUnit::zero(), LayoutUnit::zero()),
-        )
-        .to_physical_size(logical_size);
-        for child in &mut fragment.children {
-            crate::block::project_logical_child_to_physical(
-                child,
-                child_space.writing_direction,
-                physical_size,
-            );
-        }
-        fragment.size = physical_size;
-    }
-    fragment
 }
 
 /// The definite content-box sizes that `[size, min-size, max-size]` give the

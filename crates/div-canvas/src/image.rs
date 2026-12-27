@@ -26,8 +26,8 @@ use skia_safe::{
     image::{CachingHint, RequiredProperties},
     images,
     matrix::TypeMask,
-    AlphaType, Codec, ColorSpace, ColorType, CubicResampler, Data, FilterMode, IRect, Image,
-    ImageInfo, Matrix, MipmapMode, Picture, Pixmap, Rect, SamplingOptions, Shader, TileMode,
+    AlphaType, Bitmap, Codec, ColorSpace, ColorType, CubicResampler, Data, FilterMode, IRect,
+    Image, ImageInfo, Matrix, MipmapMode, Picture, Pixmap, Rect, SamplingOptions, Shader, TileMode,
 };
 
 use crate::affine::AffineTransform;
@@ -293,12 +293,19 @@ fn convert_to_srgb(bytes: &[u8], image: &Image) -> Option<Image> {
         (Image::clone(&unpremultiplied), AlphaType::Premul)
     };
     let info = ImageInfo::new_n32(image.dimensions(), alpha_type, ColorSpace::new_srgb());
-    let row_bytes = info.min_row_bytes();
-    let mut pixels = vec![0u8; info.compute_min_byte_size()];
-    if !source.read_pixels(&info, &mut pixels, row_bytes, (0, 0), CachingHint::Disallow) {
+    // Memory that may be refused, where `vec!` would end the app: the file
+    // decides how much it is.
+    let mut bitmap = Bitmap::new();
+    if !bitmap.try_alloc_pixels_flags(&info) {
         return None;
     }
-    images::raster_from_data(&info, Data::new_copy(&pixels), row_bytes)
+    let row_bytes = bitmap.row_bytes();
+    let pixels = bitmap.peek_pixels()?.bytes_mut()?;
+    if !source.read_pixels(&info, pixels, row_bytes, (0, 0), CachingHint::Disallow) {
+        return None;
+    }
+    bitmap.set_immutable();
+    images::raster_from_bitmap(&bitmap)
 }
 
 /// Whether the only colour information in a PNG file is a `gAMA` chunk close

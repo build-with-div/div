@@ -21,7 +21,7 @@ use std::collections::HashSet;
 
 use div::typed_style::selector::{
     AttributeMatcher, AttributeSelector, Combinator, Compound, PseudoClass, PseudoElement,
-    RelativeSelector, Selector, SimpleSelector,
+    RelativeSelector, Selector, SelectorList, SimpleSelector,
 };
 use div::typed_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
 use div::typed_style::{expand_declaration, parse_literal, Declaration, StyleProperty};
@@ -284,7 +284,7 @@ fn has(combinator: Combinator, simple: SimpleSelector) -> SimpleSelector {
 
 /// `:is(.dark *)`.
 fn inside_dark() -> SimpleSelector {
-    SimpleSelector::PseudoClass(PseudoClass::Is(vec![Selector {
+    SimpleSelector::PseudoClass(PseudoClass::Is(SelectorList::new(vec![Selector {
         ancestors: vec![(
             Combinator::Descendant,
             Compound {
@@ -292,18 +292,17 @@ fn inside_dark() -> SimpleSelector {
             },
         )],
         ..alone(SimpleSelector::Universal)
-    }]))
+    }])))
 }
 
 /// `:not([class*="size-"])`.
 fn without_size_class() -> SimpleSelector {
-    SimpleSelector::PseudoClass(PseudoClass::Not(vec![alone(SimpleSelector::Attribute(
-        AttributeSelector {
-            name: "class".to_owned(),
-            matcher: AttributeMatcher::Substring("size-".to_owned()),
-            case_insensitive: false,
-        },
-    ))]))
+    let sized = alone(SimpleSelector::Attribute(AttributeSelector {
+        name: "class".to_owned(),
+        matcher: AttributeMatcher::Substring("size-".to_owned()),
+        case_insensitive: false,
+    }));
+    SimpleSelector::PseudoClass(PseudoClass::Not(SelectorList::new(vec![sized])))
 }
 
 /// A selector of one simple selector.

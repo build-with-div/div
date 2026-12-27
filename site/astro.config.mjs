@@ -66,9 +66,12 @@ export default defineConfig({
             { label: 'SVG', link: '/docs/guides/svg/' },
             { label: 'Video', link: '/docs/guides/video/' },
             { label: 'Dialogs', link: '/docs/guides/dialogs/' },
+            { label: 'Drag and drop', link: '/docs/guides/drag-and-drop/' },
             { label: 'Theming', link: '/docs/guides/theming/' },
+            { label: 'From React and shadcn/ui', link: '/docs/guides/shadcn/' },
             { label: 'Packaging', link: '/docs/guides/packaging/' },
             { label: 'Cookbook', link: '/docs/cookbook/' },
+            { label: 'Troubleshooting', link: '/docs/troubleshooting/' },
           ],
         },
         {

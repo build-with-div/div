@@ -157,6 +157,27 @@ fn timeouts_limits_and_refused_connections_are_errors() {
         small.get(&address).send_blocking().unwrap_err(),
         Error::BodyTooLarge(4)
     );
+    // Only a larger body is too large, by one byte as well.
+    let length = "hello, world".len() as u64;
+    let (address, _seen) = serve(HELLO, Duration::ZERO);
+    let exact = Client::builder().max_body(length).build();
+    let response = exact.get(&address).send_blocking().unwrap();
+    assert_eq!(response.text().unwrap(), "hello, world");
+    let (address, _seen) = serve(HELLO, Duration::ZERO);
+    let small = Client::builder().max_body(length - 1).build();
+    assert_eq!(
+        small.get(&address).send_blocking().unwrap_err(),
+        Error::BodyTooLarge(length - 1)
+    );
+    for max in [0, 1] {
+        let (address, _seen) = serve(
+            "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            Duration::ZERO,
+        );
+        let client = Client::builder().max_body(max).build();
+        let response = client.get(&address).send_blocking().unwrap();
+        assert_eq!(response.text().unwrap(), "");
+    }
 
     let closed = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("http://{}", closed.local_addr().unwrap());
