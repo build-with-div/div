@@ -225,6 +225,10 @@ a large screen can overflow. The templates include a `build.rs` that
 reserves 8 MiB, as Linux and macOS do by default. If you write your own
 `Cargo.toml`, copy it.
 
+With 8 MiB, elements may nest 128 levels deep, and 32 in a debug build. A much
+deeper tree ends the program, so limit the depth where it follows from data, as
+in a comment thread.
+
 ## Next
 
 - [Tutorial](/docs/tutorial/): write a small notes app from one file.

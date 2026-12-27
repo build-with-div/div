@@ -248,6 +248,16 @@ fn legacy_pointer_input(
 }
 
 /// Cloneable owner reference for one retained native document.
+///
+/// # Nesting
+///
+/// Elements may nest 128 levels deep, and 32 in a debug build, on the 8 MiB
+/// of stack that a program's main thread has on Linux and macOS and in an app
+/// made with `div new`. Creating, moving and removing elements works at any
+/// depth, but drawing descends one call per level: a much deeper tree ends
+/// the program with a stack overflow, which [`PanicPolicy`](crate::PanicPolicy)
+/// cannot catch. Limit the depth where it follows from data, as in a comment
+/// thread or a tree view.
 #[derive(Clone)]
 pub struct Document {
     pub(crate) inner: Rc<DocumentInner>,

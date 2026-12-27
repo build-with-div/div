@@ -11,7 +11,7 @@ use div::prelude::*;
 const STACK: usize = 8 * 1024 * 1024;
 
 /// The depth the documentation promises: see `Document`, "Nesting".
-const DEPTH: usize = if cfg!(debug_assertions) { 32 } else { 512 };
+const DEPTH: usize = if cfg!(debug_assertions) { 32 } else { 128 };
 
 const KINDS: &[(&str, &str, &str)] = &[
     ("blocks", "div", "padding: 1px"),
