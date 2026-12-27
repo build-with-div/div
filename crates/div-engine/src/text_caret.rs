@@ -147,6 +147,64 @@ impl Engine {
         Ok(Some(self.text_kind(handle)?.value_of(&control.value)))
     }
 
+    /// Give a control the value of a state that its own events write, as a
+    /// view's binding does after each of them.
+    ///
+    /// A text, date or time field that already has the value keeps the text it
+    /// shows ("1." for 1, a date without its month for no value), its caret
+    /// and what it knows of the user's edit. Any other value is set as
+    /// [`Self::set_control_value`] sets it.
+    pub fn follow_control_value(
+        &mut self,
+        handle: NodeHandle,
+        value: &str,
+    ) -> Result<(), EngineError> {
+        if !self.has_control_value(handle, value)? {
+            return self.set_control_value(handle, value);
+        }
+        if let Some(control) = self.controls.get_mut(&handle.index) {
+            control.value_dirty = true;
+        }
+        Ok(())
+    }
+
+    /// Whether setting `value` would tell a text, date or time field nothing
+    /// new.
+    fn has_control_value(&self, handle: NodeHandle, value: &str) -> Result<bool, EngineError> {
+        let is_date = self.date_kind(handle).is_some();
+        if !is_date && !self.is_text_control(handle) {
+            return Ok(false);
+        }
+        let held = self.control_value(handle)?.unwrap_or_default();
+        // A number field has the value "1.e5" for a user who typed it, but
+        // takes it from no program.
+        if !is_date && held == value {
+            return Ok(true);
+        }
+        let value = self.sanitized_value(handle, value.to_owned())?;
+        if held == value {
+            return Ok(true);
+        }
+        // While the user edits, the state may spell the same number or time
+        // another way: a number type prints 1 for "1.0", on the way to
+        // "1.05", and a time type prints the seconds the field leaves out.
+        let kind = self.input_type(handle)?.unwrap_or_default();
+        let number = |text: &str| crate::form_validation::to_number(kind, text);
+        let (Some(new), Some(old)) = (number(&value), number(&held)) else {
+            return Ok(false);
+        };
+        let control = &self.controls[&handle.index];
+        Ok(new == old
+            && if is_date {
+                self.focused == Some(handle)
+                    && control.date_edit.is_some()
+                    && !control.date_outdated
+            } else {
+                // Any other spelling, such as "1.00", is a text of its own.
+                control.pending_user_edit && new.to_string() == value
+            })
+    }
+
     /// Tell painting where the caret is, and show it: a caret that moves is in
     /// the visible phase of its blink.
     pub(crate) fn show_caret(&mut self, handle: NodeHandle) {

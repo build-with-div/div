@@ -55,9 +55,8 @@ div dev         # opens the app; builds it again when you save a file
 ```
 
 The first `div dev` also compiles the Skia graphics library. For the smallest
-template that took 8 to 16 minutes on CI machines. On Windows, close the app's
-window before you save a change: the build cannot replace a program that is
-running. In your code the package `divui` is called `div`: `use div::prelude::*`.
+template that took 8 to 16 minutes on CI machines. In your code the package
+`divui` is called `div`: `use div::prelude::*`.
 
 ## Run the examples
 
@@ -74,9 +73,6 @@ cargo run --locked --package hello --features linux   # a window on Linux
 [The demos](docs/demos.md) are larger, and start the same way. To change Div
 itself, read [the development guide](docs/DEVELOPMENT.md); it has the settings
 that the tests need.
-
-Make your own app outside this folder. Inside it, Cargo takes the app for a
-part of Div's workspace and refuses it.
 
 ## Learn Div
 

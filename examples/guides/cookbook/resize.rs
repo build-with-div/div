@@ -1,6 +1,7 @@
 //! Follow an element's size with `ResizeObserver`.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 fn panel() -> ViewNode {

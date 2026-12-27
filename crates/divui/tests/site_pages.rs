@@ -145,7 +145,7 @@ fn every_rust_sample_of_a_page_is_compiled() {
     let mut unknown = Vec::new();
     for (page, text) in pages() {
         // Their samples use div-components, which has a test of its own.
-        if ["components.mdx", "docs/guides/shadcn.mdx"].contains(&page.as_str()) {
+        if page == "components.mdx" || page.ends_with("/guides/shadcn.mdx") {
             continue;
         }
         for (line, sample) in rust_blocks(&text) {

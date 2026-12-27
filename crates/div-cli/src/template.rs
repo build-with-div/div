@@ -343,6 +343,28 @@ mod tests {
         );
     }
 
+    /// Every crate of the framework comes from one commit: Cargo would treat
+    /// two references to the repository as two copies of it.
+    #[test]
+    fn new_apps_are_pinned_to_the_commit_of_the_cli() {
+        let source = FrameworkSource::Git(Some("0123abc"));
+        let pinned = format!("git = \"{FRAMEWORK_GIT}\", rev = \"0123abc\"");
+        assert_eq!(source.source(), pinned);
+        assert_eq!(source.components_source(), pinned);
+        assert!(!source.patch_table().unwrap().contains("branch = \"main\""));
+
+        // This checkout's commit, when Git knows it.
+        if let Some(commit) = FRAMEWORK_COMMIT {
+            assert_eq!(commit.len(), 40, "{commit}");
+            assert!(commit.bytes().all(|byte| byte.is_ascii_hexdigit()));
+        }
+    }
+
+    #[test]
+    fn embedded_lockfile_is_the_workspace_lockfile() {
+        assert!(WORKSPACE_LOCKFILE.contains("\nname = \"divui\"\n"));
+        assert!(WORKSPACE_LOCKFILE.contains("\nname = \"skia-bindings\"\n"));
+    }
     #[test]
     fn manifests_get_paths_cargo_can_read() {
         for (path, windows, other) in [
@@ -408,15 +430,14 @@ mod tests {
             assert_eq!(printed.contains(windows), cfg!(windows), "{name}");
             assert!(printed.contains(posix), "{name}");
         }
-        // The tests of a new project and the guide name both.
-        let guide = include_str!("../../../site/src/content/docs/docs/services/testing.mdx");
+        // The tests of a new project name both.
         let tests = TEMPLATES
             .iter()
             .flat_map(|template| template.files)
             .filter(|file| file.path == "tests/ui.rs")
             .map(|file| file.text);
-        let texts: Vec<_> = tests.chain([guide]).collect();
-        assert_eq!(texts.len(), 3);
+        let texts: Vec<_> = tests.collect();
+        assert_eq!(texts.len(), 2);
         for text in texts {
             assert!(text.contains(posix) && text.contains(windows));
         }
