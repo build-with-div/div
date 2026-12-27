@@ -3,7 +3,9 @@
 #![cfg(feature = "testing")]
 
 use div::testing::TestApp;
-use div::{Document, Element, Key, LogicalSize, Modifiers, MouseButton, Point};
+use div::{
+    AccessibilityAction, Document, Element, Key, LogicalSize, Modifiers, MouseButton, Point,
+};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -319,4 +321,28 @@ fn a_second_summary_opens_nothing() {
     app.advance_frame(16.0);
     app.click(&second);
     assert!(details.is_open().unwrap());
+}
+
+// HTML Standard, "The details element": every change of `open` queues
+// `toggle`, and one element of a name group is open.
+#[test]
+fn expand_and_collapse_fire_toggle_and_close_the_rest_of_the_group() {
+    let mut app = app();
+    let (first, _, _) = details(&mut app, &[]);
+    let (second, _, _) = details(&mut app, &[]);
+    for element in [&first, &second] {
+        element.set_attribute("name", "group").unwrap();
+    }
+    let logs = [&first, &second].map(|element| listen(element, &["toggle", "input", "change"]));
+    let mut act = |element: &Element, action| {
+        element.perform_accessibility_action(action).unwrap();
+        app.advance_frame(16.0);
+        let open = [&first, &second].map(|element| element.is_open().unwrap());
+        (open, logs.each_ref().map(|log| log.take().len()))
+    };
+    use AccessibilityAction::{Collapse, Expand};
+    assert_eq!(act(&first, Expand), ([true, false], [1, 0]));
+    assert_eq!(act(&second, Expand), ([false, true], [1, 1]));
+    assert_eq!(act(&second, Expand), ([false, true], [0, 0]));
+    assert_eq!(act(&second, Collapse), ([false, false], [0, 1]));
 }

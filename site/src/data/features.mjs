@@ -469,6 +469,7 @@ export const areas = [
       {
         name: 'Behavior',
         works: ['natural size', 'alternative text for broken pictures', 'load and error events', 'decoding on another thread', 'object-fit', 'pixelated scaling', 'images from memory', 'srcset and sizes', 'lazy loading'],
+        partly: [['SVG files without a size', 'With only a viewBox, an image in a line of text also needs a width']],
       },
     ],
   },
