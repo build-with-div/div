@@ -47,10 +47,13 @@ fn taken(log: &Log) -> Vec<String> {
 fn slider(app: &mut TestApp, attributes: &[(&str, &str)]) -> (Element, Log) {
     let document = app.document().clone();
     let style = "position: absolute; left: 10px; top: 10px; width: 116px; height: 20px; margin: 0";
-    let mut all = vec![("min", "0"), ("max", "10"), ("style", style)];
+    let mut all = vec![
+        ("type", "range"),
+        ("min", "0"),
+        ("max", "10"),
+        ("style", style),
+    ];
     all.extend(attributes);
-    // The middle is taken once it is a range, so its limits come first.
-    all.push(("type", "range"));
     let range = child(&document, &document.body(), "input", &all);
     let log = listen(&range, &["input", "change"]);
     app.advance_frame(16.0);
@@ -76,20 +79,52 @@ fn a_click_on_the_thumb_changes_nothing() {
     }
 }
 
-/// With the type first each limit moves the value, 50, as in the recorded
-/// `range_coarse`; the thumb is painted and held where the value is.
+// HTML Standard, "Range state": the default is the middle, and the value is
+// on a step within the limits. Markup has no order, so neither has this.
 #[test]
-fn a_limit_set_after_the_type_moves_the_value_and_the_thumb() {
+fn the_order_of_the_attributes_does_not_change_the_value() {
+    let app = app();
+    let document = app.document();
+    let make = |attributes: &[(&str, &str)]| {
+        value(&child(document, &document.body(), "input", attributes))
+    };
+    let wide = [
+        ("type", "range"),
+        ("value", "150"),
+        ("min", "50"),
+        ("max", "200"),
+    ];
+    let middle = [
+        ("type", "range"),
+        ("min", "1"),
+        ("max", "10"),
+        ("step", "4"),
+    ];
+    for first in 0..4 {
+        let [mut wide, mut middle] = [wide, middle];
+        wide.rotate_left(first);
+        middle.rotate_left(first);
+        assert_eq!((make(&wide).as_str(), make(&middle).as_str()), ("150", "5"));
+        wide.reverse();
+        middle.reverse();
+        assert_eq!((make(&wide).as_str(), make(&middle).as_str()), ("150", "5"));
+    }
+}
+
+/// A limit that changes takes the user's value along, and the thumb is held
+/// where it is then painted.
+#[test]
+fn a_changed_limit_moves_the_users_value_and_the_thumb() {
     let mut app = app();
     let (range, log) = slider(&mut app, &[]);
-    assert_eq!(value(&range), "5");
-    range.set_attribute("min", "7").unwrap();
-    assert_eq!(value(&range), "7");
-    range.set_attribute("min", "0").unwrap();
+    app.pointer_down(at(108.0), MouseButton::Main, Modifiers::NONE);
+    app.pointer_up(at(108.0), MouseButton::Main, Modifiers::NONE);
+    assert_eq!(value(&range), "9");
     range.set_attribute("max", "4").unwrap();
     range.set_attribute("max", "10").unwrap();
     assert_eq!(value(&range), "4");
     app.advance_frame(16.0);
+    taken(&log);
     // The thumb's middle is at 18 + 40.
     app.pointer_down(at(52.0), MouseButton::Main, Modifiers::NONE);
     app.pointer_up(at(52.0), MouseButton::Main, Modifiers::NONE);

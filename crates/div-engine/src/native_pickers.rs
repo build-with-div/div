@@ -664,9 +664,10 @@ impl Engine {
         number_text("range", steps.nearest(value)?)
     }
 
-    /// Bring a range's value within its limits and onto one of its steps after
-    /// an attribute changed. Chromium does so after each of them
-    /// (native-popups-v1, `range_coarse`).
+    /// Give a range the value that its attributes leave after one of them
+    /// changed: the authored one or the middle, on a step within the limits,
+    /// in whatever order they came, as for an element in markup. A value that
+    /// the user or the page set stays and is only brought within the limits.
     pub(crate) fn sanitize_range(&mut self, handle: NodeHandle) {
         let Some(control) = self
             .controls
@@ -675,17 +676,17 @@ impl Engine {
         else {
             return;
         };
-        let (Some(value), Ok(node)) = (
-            self.range_value(handle, &control.value),
-            self.resolve(handle),
-        ) else {
+        let authored = control.default_value.is_some() && !control.value_dirty;
+        let text = if control.value_dirty {
+            &control.value
+        } else {
+            control.default_value.as_deref().unwrap_or_default()
+        };
+        let (Some(value), Ok(node)) = (self.range_value(handle, text), self.resolve(handle)) else {
             return;
         };
-        if let Some(control) = self.controls.get_mut(&handle.index) {
-            control.take_sanitized_value(&value);
-        }
-        // What the painter shows for the attribute: a value within the limits,
-        // or the middle without one.
+        // What the painter shows for the attribute, which holds the live value
+        // unless it is the authored one.
         let shown = self.steps(handle).ok().flatten().and_then(|steps| {
             let (min, max) = (steps.min?, steps.max?);
             let written = self.document.attribute(node, "value");
@@ -693,8 +694,11 @@ impl Engine {
             let shown = number.unwrap_or(min + (max - min) / 2.0).clamp(min, max);
             number_text("range", shown)
         });
-        if shown.as_deref() != Some(&value) {
+        if !authored && shown.as_deref() != Some(&value) {
             self.write_engine_attribute(node, "value", Some(&value));
+        }
+        if let Some(control) = self.controls.get_mut(&handle.index) {
+            control.take_sanitized_value(value);
         }
     }
 

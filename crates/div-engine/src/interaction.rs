@@ -352,9 +352,9 @@ impl ControlState {
 
     /// Take the value that a changed limit or step leaves. It stays the user's
     /// or the page's own, as it was.
-    pub(crate) fn take_sanitized_value(&mut self, value: &str) {
+    pub(crate) fn take_sanitized_value(&mut self, value: String) {
         if self.value != value {
-            self.value = value.to_owned();
+            self.value = value;
             self.note_programmatic_value();
         }
     }
