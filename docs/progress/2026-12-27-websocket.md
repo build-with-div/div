@@ -14,7 +14,7 @@
   - the handshake's answer is read leniently (HTTP/1.0, line feeds alone, lines that are no header).
 - **Example:** `examples/rust/live-chat`, a chat with a server of its own. Recipe `live_feed` connects again after a loss.
 - **Verify:** `cargo test -p divui --features websocket,testing --test websocket --test websocket_oracle --test websocket_proxy --test guides`, the same with `--lib websocket::`, and `cargo test -p live-chat`.
-- **Run on Windows and Linux:** 16 tests in `websocket`, 2 in `websocket_oracle`, 1 in `websocket_proxy`, 32 unit tests, 2 in `live-chat`. Not run: the smoke runs with a window that CI now has, and a public `wss:` server; TLS is tested against a server in the test with a certificate of its own.
+- **Run on Windows and Linux:** 16 tests in `websocket`, 2 in `websocket_oracle`, 1 in `websocket_proxy`, 32 unit tests, 2 in `live-chat`. Not run: the smoke run with a window that `hardening.yml` now has, and a public `wss:` server; TLS is tested against a server in the test with a certificate of its own.
 - **Differences from Chrome that remain:**
   - Host names outside ASCII are refused; Chrome turns them into their `xn--` form. The HTTP client refuses them too.
   - `ws://[::01.2.3.4]/` is refused, as the standard says; Chrome takes it.
@@ -23,3 +23,4 @@
   - Chrome delays new connections after many that failed; Div does not.
 - **Not there:** SOCKS (such a proxy in the environment is ignored, as in the HTTP client) and the system's proxy settings, client certificates, certificates of one's own, digest authentication, `binaryType` (bytes are always bytes), streams (`WebSocketStream`).
 - **At the end of the program** sockets are cut without a closing handshake; the server sees a lost connection.
+- **CI:** the test steps of `ci.yml` don't turn the feature `websocket` on yet, so CI does not run these tests.
