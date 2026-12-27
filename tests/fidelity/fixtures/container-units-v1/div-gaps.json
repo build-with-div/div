@@ -1,4 +1,12 @@
 {
  "why": {},
- "cases": []
+ "cases": [],
+ "off_linux": {
+  "why": "The box sits on a line of text, whose height depends on the system's font. The recording is from Linux.",
+  "cases": [
+   "inline-inline-box",
+   "size-inline-box",
+   "none-inline-box"
+  ]
+ }
 }

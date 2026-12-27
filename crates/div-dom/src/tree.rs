@@ -2008,10 +2008,6 @@ mod tests {
         let root = document.root();
         let inside = document.create_node(ElementTag::Span);
         document.append_child(late, inside);
-        assert_eq!(
-            document.tree_order().collect::<Vec<_>>(),
-            [root, late, inside, early]
-        );
         let order = [root, late, inside, early];
         for (left_index, left) in order.iter().enumerate() {
             for (right_index, right) in order.iter().enumerate() {

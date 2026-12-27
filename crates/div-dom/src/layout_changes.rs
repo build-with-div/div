@@ -654,25 +654,25 @@ impl Document {
         items
     }
 
-    /// Whether a box in the tree is laid out from boxes elsewhere in it: an
-    /// anchor, or the origin of scroll markers and scroll buttons.
+    /// Whether a box in the tree is laid out from boxes elsewhere in it: the
+    /// origin of scroll markers and scroll buttons. What a box takes from its
+    /// anchor is in its style.
     #[doc(hidden)]
     pub fn layout_reads_across_tree(&self) -> bool {
         use crate::PseudoElementKind::{
             Column, ColumnScrollMarker, ScrollButton, ScrollMarker, ScrollMarkerGroup,
         };
         self.nodes.iter().any(|node| {
-            node.style.position_anchor.is_some()
-                || matches!(
-                    node.pseudo_kind,
-                    Some(
-                        ScrollMarker
-                            | ScrollMarkerGroup
-                            | ScrollButton(_)
-                            | Column
-                            | ColumnScrollMarker
-                    )
+            matches!(
+                node.pseudo_kind,
+                Some(
+                    ScrollMarker
+                        | ScrollMarkerGroup
+                        | ScrollButton(_)
+                        | Column
+                        | ColumnScrollMarker
                 )
+            )
         })
     }
 }

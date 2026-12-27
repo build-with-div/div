@@ -2824,14 +2824,16 @@ impl Engine {
         }
         style.compose_authored_boxes();
         style.resolve_current_color_dependencies();
-        style.update_derived(|fields| {
-            fields.anchored = (!functions.is_empty()).then(|| {
-                Arc::new(div_style::AnchoredBox {
-                    functions,
-                    ..Default::default()
-                })
+        if !functions.is_empty() || style.anchored.is_some() {
+            style.update_derived(|fields| {
+                fields.anchored = (!functions.is_empty()).then(|| {
+                    Arc::new(div_style::AnchoredBox {
+                        functions,
+                        ..Default::default()
+                    })
+                });
             });
-        });
+        }
         self.want_css_images(&style);
         Ok(style)
     }

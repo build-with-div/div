@@ -107,6 +107,42 @@ fn a_container_query_length_follows_its_container() {
     }
 }
 
+stylesheet!(hint {
+    .owner { anchor-name: --owner; position: absolute; left: 50px; top: 250px; width: 40px; height: 20px; }
+    .hint { position: absolute; position-anchor: --owner; top: anchor(bottom); left: anchor(left); width: anchor-size(width);
+        height: 60px; position-try-fallbacks: --over; }
+    @position-try --over { top: auto; bottom: anchor(top); }
+    .note { position: absolute; position-anchor: --owner; position-area: right; width: 30px; height: 10px; }
+});
+
+/// The same through `stylesheet!`, which reads the sheet at compile time, and
+/// through a style attribute.
+#[test]
+fn a_sheet_of_the_macro_and_a_style_attribute_place_a_box() {
+    let metrics = ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap();
+    let mut app = HeadlessApp::new(metrics).unwrap();
+    app.document().adopt_stylesheet(&hint::SHEET).unwrap();
+    app.mount(|| {
+        view! {
+            <div style="position: absolute; inset: 0">
+                <div class="owner"></div>
+                <div id="hint" class="hint"></div>
+                <div id="note" class="note"></div>
+                <div id="line" style="position: absolute; position-anchor: --owner; top: anchor(top); left: calc(anchor(right) + 5px); width: 3px; height: 3px"></div>
+            </div>
+        }
+    })
+    .unwrap();
+    let rect = |id: &str| {
+        let element = app.document().element_by_id(id).unwrap().unwrap();
+        let rect = element.bounding_rect().unwrap().unwrap();
+        [rect.x, rect.y, rect.width, rect.height].map(f64::from)
+    };
+    assert_eq!(rect("hint"), [50.0, 190.0, 40.0, 60.0]);
+    assert_eq!(rect("note"), [90.0, 255.0, 30.0, 10.0]);
+    assert_eq!(rect("line"), [95.0, 250.0, 3.0, 3.0]);
+}
+
 #[test]
 fn a_faulty_position_try_rule_is_reported() {
     for sheet in [

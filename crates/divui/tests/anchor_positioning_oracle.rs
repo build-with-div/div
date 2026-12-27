@@ -212,12 +212,16 @@ fn check(recording: &Value, sheet: Option<&str>, gaps: &str) {
         return;
     }
     let gaps: Value = serde_json::from_str(gaps).unwrap();
-    let known: Vec<String> = gaps["cases"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|name| name.as_str().unwrap().to_owned())
-        .collect();
+    let names = |list: &Value| -> Vec<String> {
+        let names = list["cases"].as_array().into_iter().flatten();
+        names
+            .map(|name| name.as_str().unwrap().to_owned())
+            .collect()
+    };
+    let mut known = names(&gaps);
+    if !cfg!(target_os = "linux") {
+        known.extend(names(&gaps["off_linux"]));
+    }
     let new: Vec<_> = failed.iter().filter(|name| !known.contains(name)).collect();
     let mended: Vec<_> = known.iter().filter(|name| !failed.contains(name)).collect();
     let all = recording["cases"].as_object().unwrap().len();

@@ -318,3 +318,16 @@ scroll-padding-inline-start: auto
 scroll-padding-inline-end: 1.5rem
 overscroll-behavior-inline: none
 overscroll-behavior-block: contain
+anchor-name: --a, --b
+anchor-scope: all
+anchor-scope: --a, --b
+position-area: bottom span-right
+position-area: self-block-start
+position-try-fallbacks: --below flip-inline, flip-block, top left
+position-try-order: most-height
+position-visibility: anchors-visible no-overflow
+justify-self: anchor-center
+overflow-inline: scroll
+overflow-block: hidden
+contain-intrinsic-inline-size: auto 40px
+contain-intrinsic-block-size: none
