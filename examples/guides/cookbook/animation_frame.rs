@@ -1,6 +1,7 @@
 //! Move something on every frame.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 fn step(element: Element, x: Signal<f64>) {

@@ -702,10 +702,10 @@ impl Default for Runtime {
 /// Runs several pieces of user code and keeps the first panic, so that one
 /// panicking does not keep the others from running.
 #[derive(Default)]
-struct FirstPanic(Option<Panic>);
+pub(crate) struct FirstPanic(Option<Panic>);
 
 impl FirstPanic {
-    fn run(&mut self, f: impl FnOnce()) {
+    pub(crate) fn run(&mut self, f: impl FnOnce()) {
         self.keep(catch_unwind(AssertUnwindSafe(f)));
     }
 
@@ -716,7 +716,7 @@ impl FirstPanic {
     }
 
     /// Continue the first panic, if there was one.
-    fn resume(self) {
+    pub(crate) fn resume(self) {
         if let Some(panic) = self.0 {
             resume_unwind(panic);
         }
@@ -1269,9 +1269,16 @@ pub(crate) fn create_scope_in(parent: Option<ScopeId>, f: impl FnOnce()) -> Scop
 /// Everything that is dropped is dropped with no current scope and no current
 /// effect too. A panic does not cut this short; the first one continues at the end.
 pub(crate) fn dispose(id: ScopeId) {
+    dispose_then(id, || ());
+}
+
+/// [`dispose`], with `last` between the cleanups and the end of the signals
+/// and memos: it runs once, also when the scope is gone already.
+fn dispose_then(id: ScopeId, last: impl FnOnce()) {
     if with_runtime(|rt| rt.begin_dispose(id)) != Some(true) {
-        return;
+        return last();
     }
+    let mut last = Some(last);
     deferred(|| {
         unowned(|| {
             let mut panics = FirstPanic::default();
@@ -1292,6 +1299,9 @@ pub(crate) fn dispose(id: ScopeId) {
                         panics.run(cleanup);
                     }
                 }
+                if let Some(last) = last.take() {
+                    panics.run(last);
+                }
             }
             let freed = with_runtime(|rt| rt.free_tree(id)).unwrap_or_default();
             for effect in freed.effects {
@@ -1305,6 +1315,25 @@ pub(crate) fn dispose(id: ScopeId) {
             }
             panics.resume();
         })
+    });
+}
+
+/// End content that was built in `scope`: take the focus out of it with
+/// `blur`, dispose the scope, and destroy the nodes with `remove`.
+///
+/// Elements that leave get their last events in `blur`, before anything of the
+/// scope has ended. A listener or a cleanup may put the focus back into the
+/// content, so `remove` can send events too: it runs while the scope's signals
+/// and memos still work. A panic does not keep the later steps from running.
+pub(crate) fn end_content(scope: Option<ScopeId>, blur: impl FnOnce(), remove: impl FnOnce()) {
+    deferred(|| {
+        let mut panics = FirstPanic::default();
+        panics.run(blur);
+        panics.run(|| match scope {
+            Some(scope) => dispose_then(scope, remove),
+            None => remove(),
+        });
+        panics.resume();
     });
 }
 
