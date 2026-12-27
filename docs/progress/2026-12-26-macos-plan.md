@@ -4,10 +4,11 @@ Div opens windows on Windows and Linux. This record says what each
 system-dependent place needs on macOS, in which order, and what the first step
 changed. The target is `aarch64-apple-darwin`; Intel Macs are not planned.
 
-**Nothing here has run on a Mac.** The first step was written on Windows, where
-no Rust standard library and no Skia for macOS were available, so not even a
-type check for the target was possible. The workflow at the end is the first
-real check.
+**Nothing here has run on a Mac.** The first step was written on Windows and
+Linux. The compiler has checked it for the real target, tests included ("Verify"
+says how), which finds missing modules and wrong types. It does not link, does
+not compile Skia for macOS, and says nothing about pixels. The workflow at the
+end is the first real check.
 
 Sizes: **S** under 150 lines, **M** 150 to 600, **L** more.
 
@@ -68,7 +69,7 @@ code asks for Windows and treats every other system as Linux.
 | `div-text/src/font/collection.rs`, generic families | **done:** `macos_generics.rs`, Div's own choice | Chromium's families from recordings; the system's interface font for `system-ui`, which has no public name | 3, S |
 | `div-text/src/lib.rs`, Skia's start in test programs | had a macOS section already | nothing | - |
 | `div-canvas/src/context.rs`, `context/text_methods.rs` | **done:** follows the two rows at the top | recordings of canvas text | 3, S |
-| `div-canvas/src/text.rs`, `geometricPrecision` and the ascent's rounding | falls to Linux | recordings | 3, S |
+| `div-canvas/src/text.rs`, `geometricPrecision` | **done:** keeps the platform's raster, as on Windows; the measurement is Linux's | recordings | 3, S |
 | `div-dom/src/date_field.rs`, text between date and time | falls to Linux | recordings of date fields | 3, S |
 | `div-paint/src/painter.rs`, grays of a `groove` border | falls to Linux | recordings | 3, S |
 | `div-cli/src/skia.rs`, Skia's options | **done:** `MACOS_GN_ARGS`, without `-msse3` | text gamma and contrast from recordings | 3, S |
@@ -78,6 +79,8 @@ code asks for Windows and treats every other system as Linux.
 
 | Place | On macOS now | Needed | Step, size |
 |---|---|---|---|
+| `dialog.rs`, `testing.rs` | **done:** the module is there on every system. Before, an app that used the feature `dialog` did not compile, `div new`'s default template among them | the dialog itself | 6, M |
+| `paths.rs`, `shell.rs` | **done:** folders, links, showing a file and the time zone need no window; a headless test keeps the links it would open | a run on a Mac | 2, S |
 | `app.rs`, `app_spec.rs` | `run` returns `PlatformUnavailable`, with the features `linux` and `windows` too: each counts only together with its system | a window feature | 4, S |
 | `image_source.rs`, `file:` paths | falls to Linux, which fits | nothing | - |
 | `testing.rs`, snapshots | named after the system, `name.macos.png` | nothing | - |
@@ -101,18 +104,18 @@ With `linux` or `windows` on macOS the library compiles without `desktop.rs`, so
 | `popup_windows.rs`, `native_window_icon.rs`, `window_icon.rs` | child windows without focus; the icon comes from the `.app`, not from the window | 4, S |
 | `preferences.rs`, `system_accent_color` in `lib.rs` | dark mode, reduced motion, accent color, and changes of them | 6, S |
 | `windows_clipboard.rs` and the X11 clipboard | `NSPasteboard` | 6, S |
-| `dialog.rs` | `NSOpenPanel` and `NSSavePanel` | 6, M |
-| `shell.rs` | open a link and show a file: `/usr/bin/open` with an argument list, no shell | 6, S |
-| `paths.rs` | `~/Library/Application Support`, `~/Library/Caches`; today it would answer with Linux's folders | 6, S |
-| `time_zone.rs`, `local_clock.rs` | `/etc/localtime`, as on Linux; the zone's name follows `zoneinfo/` in another folder | 6, S |
+| `dialog.rs` | `NSOpenPanel` and `NSSavePanel`; today it answers `Unavailable` | 6, M |
+| `shell.rs` | **done:** `/usr/bin/open` with an argument list, no shell | - |
+| `paths.rs` | **done:** `~/Library/Application Support/<id>` and `~/Library/Caches/<id>` | - |
+| `time_zone.rs`, `local_clock.rs` | **done:** `/etc/localtime`, as on Linux; the zone's name follows `zoneinfo/` in another folder | - |
 | `text_raster.rs`, `linux_text_raster.rs` | the system's font smoothing setting, if recordings show that Chromium follows it | 3, S |
 
 ### Tools, C library, examples
 
 | Place | Needed | Step, size |
 |---|---|---|
-| `div-cli`: `doctor.rs`, `host.rs` | ask for Xcode's command line tools; today `doctor` checks only what all systems share | 7, S |
-| `div-cli`: `icon.rs`, `release.rs` | an `.app` folder with `Info.plist` and an `.icns` icon; today it would write a Linux desktop entry | 7, M |
+| `div-cli`: `doctor.rs`, `xcode.rs` | **done:** asks for Xcode's command line tools and finds libclang in them; before, it looked for Linux's `libclang.so` and called every Mac incomplete | - |
+| `div-cli`: `icon.rs`, `release.rs` | an `.app` folder with `Info.plist` and an `.icns` icon; today `div build` warns that the icon is not used | 7, M |
 | `tools/ffi/verify_abi.py` | `libdiv_ffi.dylib` and the exported names; today it looks for `.so` | 7, S |
 | `tools/release` | a script for the macOS archive | 7, M |
 | `examples/rust/*` | the new feature in 21 manifests; without window features they draw a PNG already | 4, S |
@@ -141,10 +144,15 @@ expected to be red, and its list of failures is the work list of step 2.
 - `div-canvas` takes its text raster from `chromium()` and its web-font
   compensation from the rasterizer in use, not from "not Windows".
 - Skia's options for macOS. `-msse3` is for x86 only.
-- `.github/workflows/macos.yml`, started by hand: it builds 13 crates and their
-  tests on `macos-15`, runs the tests, lists the failures by crate, checks that
-  an app with the window features still compiles, draws the `hello` example
-  without a window, and keeps logs and picture for 14 days.
+- `div-platform` and `divui`: the module `dialog` on every system, folders, links
+  and time zone for macOS.
+- `div doctor` checks a Mac, and `div build` no longer writes a Linux desktop
+  entry there.
+- `.github/workflows/macos.yml`, started by hand: it builds 14 crates and their
+  tests on `macos-15` with the window features, runs the tests, lists the
+  failures by crate, creates an app from the default template, tests it and draws
+  its first frame, draws the `hello` example, and keeps logs and pictures for 14
+  days.
 - `tools/ci/cargo_test_report.py` makes that list from the output of
   `cargo test`; it never changes the result.
 

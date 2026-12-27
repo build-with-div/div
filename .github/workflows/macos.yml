@@ -46,8 +46,9 @@ jobs:
         --package div-geometry --package div-style --package div-dom
         --package div-text --package div-layout --package div-paint
         --package div-svg --package div-canvas --package div-compositor
-        --package div-engine --package div-macros --package divui
-        --package div-cli --features divui/async,divui/testing
+        --package div-engine --package div-macros --package div-platform
+        --package divui --package div-cli
+        --features divui/desktop,divui/dialog,divui/menu,divui/http,divui/testing
     defaults:
       run:
         shell: bash
@@ -100,13 +101,22 @@ jobs:
           python tools/ci/cargo_test_report.py out/macos/test.log \
             | tee out/macos/failures.md >> "$GITHUB_STEP_SUMMARY"
 
-      # The features name systems this is not. An app that asks for them must
-      # still compile: divui then reports that the platform is unavailable.
-      - name: Check the window features
+      # `div new`'s default template uses every one of these features, and an
+      # app that asks for windows must compile where there are none.
+      - name: Test an app from the default template
         if: always() && hashFiles('out/macos/build.log') != ''
-        run: >-
-          cargo check --locked --package hello --package divui
-          --features hello/linux,hello/windows,divui/desktop,divui/dialog,divui/menu,divui/http
+        run: |
+          cargo build --locked --package div-cli
+          root=$PWD
+          cd "$RUNNER_TEMP"
+          "$root/target/debug/div" new first-app --framework-path "$root"
+          cd first-app
+          export CARGO_TARGET_DIR="$root/target"
+          # A new app has no snapshots yet; the first run records them.
+          DIV_UPDATE_SNAPSHOTS=1 cargo test
+          DIV_RENDER_PNG="$root/out/macos/first-app.png" cargo run
+          test -s "$root/out/macos/first-app.png"
+          cp tests/snapshots/*.macos.png "$root/out/macos/"
 
       # Without the features `linux` and `windows` the example draws one frame
       # into hello.png.
@@ -118,7 +128,7 @@ jobs:
           ../../target/debug/hello
           test -s hello.png
 
-      - name: Keep the logs and the picture
+      - name: Keep the logs and the pictures
         if: always()
         uses: actions/upload-artifact@v7
         with:

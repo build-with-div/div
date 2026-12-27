@@ -4,9 +4,10 @@ Div has no windows on macOS yet. This page says what there is, how to try it,
 and what is missing. The order of the remaining work is in
 [the plan](progress/2026-12-26-macos-plan.md).
 
-**Status, 26 December 2026:** the code for a Mac without windows is written and
-has not run on a Mac. Treat everything below as untested until the first green
-run of the [macOS workflow](CI.md#macos).
+**Status, 27 December 2026:** the code for a Mac without windows is written, and
+the compiler accepts it for `aarch64-apple-darwin`. It has not been linked or run
+on a Mac. Treat everything below as untested until the first green run of the
+[macOS workflow](CI.md#macos).
 
 ## What is meant to work
 
@@ -22,10 +23,20 @@ app.mount(|| view! { <p>"Hello from a Mac"</p> })?;
 app.render_png_to(0.0, "hello.png")?;
 ```
 
-The features `desktop`, `windows` and `linux` open no window on a Mac. An app that
-names them is meant to compile all the same: `App::run` then returns
+The feature `desktop` opens no window on a Mac. An app that names it, and
+`dialog`, `menu` or `http`, compiles all the same: `App::run` returns
 `Error::PlatformUnavailable`, and with `DIV_RENDER_PNG=picture.png` in the
-environment the app draws its first frame into that file instead.
+environment the app draws its first frame into that file instead. The app's own
+UI tests need no window, so they are written and run as on the other systems.
+
+These calls to the system need no window and are written for macOS:
+
+| Call | On macOS |
+|---|---|
+| `paths::of`, `paths::current` | `data` and `config` in `~/Library/Application Support/<id>`, `cache` is `~/Library/Caches/<id>` |
+| `shell::open_url`, `shell::reveal` | `/usr/bin/open`, and `open -R` for a file |
+| `system_time_zone`, dates in local time | `TZ`, then `/etc/localtime` |
+| `dialog` | the code compiles and a test can answer it; outside a test the result is `Error::PlatformUnavailable` |
 
 ## Try it
 
@@ -40,6 +51,11 @@ python3 -m pip install ninja==1.13.0
 cargo run -p hello          # writes hello.png
 cargo test -p div-text
 ```
+
+`div doctor` checks these tools, looks for libclang in the ones that
+`xcode-select` has chosen, and says that there are no windows yet. `div build`
+makes a folder with the program, its assets and the notices, not an `.app`, and
+warns that the app's icon is not used.
 
 ## Text
 
@@ -64,8 +80,8 @@ In tests, use the fonts that Div brings along, as on the other systems:
 
 ## What is missing
 
-- Windows, menus, the clipboard, file dialogs, notifications of changed system
-  settings, and packaging as an `.app`.
+- Windows, native menus, the system's clipboard, file dialogs, notifications of
+  changed system settings, and packaging as an `.app`.
 - Any comparison with Chrome on macOS. Div's reference is Chrome 147, and Chrome
   draws text differently on each system. Until Chrome on macOS is recorded, a
   picture made on a Mac can differ from it in text widths, line heights, the
