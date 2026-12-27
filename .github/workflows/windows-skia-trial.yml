@@ -81,11 +81,49 @@ jobs:
           python tools/ci/msvc_toolset.py list
           python tools/ci/msvc_toolset.py verify
 
+      # First and alone, so that an error in another crate cannot cost the
+      # archive. The archive is packed even if the crate then fails to compile.
+      - name: Compile Skia for div-text
+        run: $SKIA_CARGO check --locked --package div-text
+
+      - name: List the archives, which must not contain ICU
+        if: always()
+        run: |
+          cat > "$RUNNER_TEMP/list.sh" <<'EOF'
+          set -eo pipefail
+          id="$(python tools/skia_prebuilt.py --cache-dir out/skia-prebuilt id)"
+          list=out/skia-prebuilt/archives.txt
+          echo "inputs $id" > "$list"
+          for archive in "out/skia-prebuilt/$id"/*/*.tar.gz; do
+            sha256sum "$archive" >> "$list"
+            files="$(tar -tzf "$archive")"
+            if grep -i -E 'icu|skunicode|skparagraph|skshaper' <<< "$files"; then
+              echo "$archive contains ICU or a module that needs it"
+              exit 1
+            fi
+          done
+          tee -a "$GITHUB_STEP_SUMMARY" < "$list"
+          EOF
+          bash "$RUNNER_TEMP/list.sh"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-skia-without-icu
+          path: out/skia-prebuilt/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Test the text crates
+        run: $SKIA_CARGO test --locked --no-fail-fast --package div-text --package div-canvas
+
       # One command for each choice of packages and features that ci.yml
       # (windows-msvc), components.yml's packages and demo-package.yml build.
       # `check` runs rust-skia's build script as `build` and `test` do. A Skia
       # feature set without an archive is compiled from source and packed.
-      - name: Compile Skia for every feature set
+      - name: Compile Skia for every other feature set
+        if: always()
         run: |
           check() { $SKIA_CARGO check --locked "$@"; }
           check --workspace
@@ -105,27 +143,15 @@ jobs:
           check --features windows --package components-gallery --package chart-dashboard --package markdown \
             --package canvas-board --package signup --package motion --package canvas-game --package todo
 
-      - name: List the archives, which must not contain ICU
-        run: |
-          id="$(python tools/skia_prebuilt.py --cache-dir out/skia-prebuilt id)"
-          list=out/skia-prebuilt/archives.txt
-          echo "inputs $id" > "$list"
-          for archive in "out/skia-prebuilt/$id"/*/*.tar.gz; do
-            sha256sum "$archive" >> "$list"
-            if tar -tzf "$archive" | grep -i -E 'icu|skunicode|skparagraph|skshaper'; then
-              echo "$archive contains ICU or a module that needs it"
-              exit 1
-            fi
-          done
-          cat "$list" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: List the archives of all feature sets
+        if: always()
+        run: bash "$RUNNER_TEMP/list.sh"
 
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
-          name: windows-skia-without-icu
+          name: windows-skia-without-icu-all-feature-sets
           path: out/skia-prebuilt/
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
-
-      - name: Test the text crates
-        run: $SKIA_CARGO test --locked --no-fail-fast --package div-text --package div-canvas
