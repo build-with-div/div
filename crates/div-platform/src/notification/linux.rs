@@ -367,7 +367,10 @@ mod tests {
             );
             for (name, hint) in theirs {
                 let value = &ours.hints[name.as_str()];
-                assert_eq!(value.value_signature().to_string(), hint[0].as_str().unwrap());
+                assert_eq!(
+                    value.value_signature().to_string(),
+                    hint[0].as_str().unwrap()
+                );
                 match value {
                     Value::U8(level) => assert_eq!(Some(u64::from(*level)), hint[1].as_u64()),
                     Value::Bool(set) => assert_eq!(Some(*set), hint[1].as_bool()),
