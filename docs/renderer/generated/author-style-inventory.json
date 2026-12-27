@@ -1501,6 +1501,7 @@
         "crates/div-engine/src/editing_moves.rs",
         "crates/div-engine/src/element_dimensions.rs",
         "crates/div-engine/src/focus_navigation.rs",
+        "crates/div-engine/src/form_pseudo_classes.rs",
         "crates/div-engine/src/image_fallback.rs",
         "crates/div-engine/src/keyboard_scroll.rs",
         "crates/div-engine/src/lib.rs",
