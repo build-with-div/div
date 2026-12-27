@@ -84,7 +84,8 @@ pub struct Length {
     /// one length, so `value` and `calc_offset` cannot hold it. Only the
     /// `calc` child module sets this, on a [`LengthType::Calculated`] value;
     /// every constructor here gives 0, and then the numbers are the whole
-    /// value.
+    /// value. Otherwise the numbers are derived from the tree, and equality
+    /// compares the index instead of them.
     calc_tree: u32,
 }
 
@@ -331,7 +332,10 @@ impl PartialEq for Length {
     /// § 5.5, "Percentages"). Lengths that stand for different calculation
     /// trees, or of which only one stands for a tree, differ even when their
     /// numbers agree, because the numbers do not describe a tree (CSS Values 4
-    /// § 10.10, "Internal Representation").
+    /// § 10.10, "Internal Representation"). Lengths that stand for the same
+    /// tree are compared by that tree and their value range, not by the numbers
+    /// derived from it, so such a length equals itself even when those numbers
+    /// are NaN (CSS Values 4 § 10.9.1, "Infinities, NaN, and Signed Zero").
     fn eq(&self, other: &Self) -> bool {
         if self.length_type != other.length_type || self.calc_tree != other.calc_tree {
             return false;
@@ -339,9 +343,9 @@ impl PartialEq for Length {
         match self.length_type {
             LengthType::Fixed | LengthType::Percent | LengthType::Flex => self.value == other.value,
             LengthType::Calculated => {
-                self.value == other.value
-                    && self.calc_offset == other.calc_offset
-                    && self.non_negative == other.non_negative
+                self.non_negative == other.non_negative
+                    && (self.calc_tree != 0
+                        || (self.value == other.value && self.calc_offset == other.calc_offset))
             }
             LengthType::FitContent => {
                 self.value == other.value
@@ -583,9 +587,28 @@ mod tests {
     }
 
     #[test]
+    fn a_tree_equals_itself_when_its_derived_numbers_are_nan() {
+        let tree = CalcTree::Linear {
+            percent: f32::INFINITY,
+            px: 0.0,
+        };
+        let length = Length::calc_tree(tree.clone());
+        assert!(length.value().is_nan());
+        assert!(length.calc_offset().is_nan());
+        let copy = length;
+        assert_eq!(length, copy);
+        assert_eq!(length, Length::calc_tree(tree));
+        assert_ne!(length, length.with_non_negative_calc());
+    }
+
+    #[test]
     fn numbers_compare_as_floating_point() {
         assert_eq!(Length::px(0.0), Length::px(-0.0));
         assert_ne!(Length::px(f32::NAN), Length::px(f32::NAN));
+        assert_ne!(
+            Length::calc_percent_px(f32::NAN, 0.0),
+            Length::calc_percent_px(f32::NAN, 0.0)
+        );
     }
 
     #[test]
