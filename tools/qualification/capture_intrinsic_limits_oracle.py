@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Record how sizes and limits change content-based widths in pinned Chromium.
+"""Record how sizes and limits change flex containers in pinned Chromium.
 
-`intrinsic-limits-v1` holds two sets of cases. `column-*` cases are wrapping
+`intrinsic-limits-v1` holds three sets of cases. `column-*` cases are wrapping
 flex columns that are as wide as their contents: a fixed `height` and
 `max-height` of the container decide where the column wraps, so they decide
 how many lines its width covers. `item-*` cases are containers as wide as an
 item that has a fixed size, a limit or both along the axis that is measured.
+`limits-*` cases are flex containers 100px wide whose height has limits: their
+items flex, and resolve percentages, in the limited height. The
+`limits-stretched-lines-*` cases stretch lines over room that their number
+doesn't divide.
 
 It runs the pinned Windows Chrome headless through the DevTools protocol, with
 no input, at 1x. Every case is one 400px square stage at the page's origin,
@@ -121,6 +125,50 @@ WORDS = ('<div style="display:inline-block;width:40px;height:10px;"></div>'
          '<div style="display:inline-block;width:25px;height:10px;"></div>')
 
 
+# ── Heights within limits ───────────────────────────────────────────────
+
+PADDING = "padding:5px 0px 8px;"
+LIMITS = {
+    "none": "",
+    "h100": "height:100px;",
+    "h100-maxh60": "height:100px;max-height:60px;",
+    "h30-minh60": "height:30px;min-height:60px;",
+    "h100-maxh30-minh60": "height:100px;max-height:30px;min-height:60px;",
+    "maxh60": "max-height:60px;",
+    "maxh30-minh60": "max-height:30px;min-height:60px;",
+    "maxh0": "max-height:0px;",
+    "minh150": "min-height:150px;",
+    "h100-maxh-percent": "height:100px;max-height:15%;",
+    "h100-minh-percent": "height:100px;min-height:30%;",
+    "h-percent-maxh60": "height:50%;max-height:60px;",
+    "h100-maxh60-content-box": "height:100px;max-height:60px;" + PADDING,
+    "h100-maxh60-border-box": "box-sizing:border-box;height:100px;max-height:60px;" + PADDING,
+    "h30-minh60-border-box": "box-sizing:border-box;height:30px;min-height:60px;" + PADDING,
+    "ratio": "aspect-ratio:2/1;",
+    "ratio-maxh40": "aspect-ratio:2/1;max-height:40px;",
+    "ratio-minh80": "aspect-ratio:2/1;min-height:80px;",
+    "ratio-minh80-maxh40": "aspect-ratio:2/1;min-height:80px;max-height:40px;",
+    "h5-border-box": "box-sizing:border-box;height:5px;" + PADDING,
+    "maxh5-border-box": "box-sizing:border-box;max-height:5px;" + PADDING,
+    "maxh0-content-box": "max-height:0px;" + PADDING,
+    "h0-border": "box-sizing:border-box;height:0px;border:3px solid black;" + PADDING,
+}
+DIRECTIONS = {
+    "column": "flex-direction:column;",
+    "column-reverse": "flex-direction:column-reverse;",
+    "column-wrap": "flex-flow:column wrap;",
+    "row": "flex-direction:row;",
+    "row-wrap": "flex-flow:row wrap;",
+}
+LIMITED_ITEMS = {
+    "shrink": "".join(element(f"i{index}", "width:20px;height:30px;") for index in range(3)),
+    "grow": "".join(element(f"i{index}", "width:20px;height:10px;flex-grow:1;")
+                    for index in range(2)),
+    "percent": (element("p", "width:20px;height:50%;flex-shrink:0;")
+                + element("i0", "width:20px;height:10px;")),
+}
+
+
 def cases() -> dict[str, str]:
     result = {}
     column = "display:flex;flex-flow:column wrap;align-items:flex-start;align-content:flex-start;"
@@ -137,6 +185,21 @@ def cases() -> dict[str, str]:
                 result[f"item-{parent}-{name}/{width}"] = element(
                     "w", display + sizing,
                     element("a", style, WORDS) + element("b", "width:12px;height:10px;"))
+    for direction, flow in DIRECTIONS.items():
+        for name, style in LIMITS.items():
+            for kind, items in LIMITED_ITEMS.items():
+                result[f"limits-{direction}-{name}/{kind}"] = element(
+                    "w", "display:flex;width:100px;" + flow + style, items)
+    # The room beside three or seven lines doesn't divide by their number.
+    for direction, across in (("column", "height"), ("row", "width")):
+        for count in (3, 7):
+            for kind, along in (("fixed", f"{'width' if across == 'height' else 'height'}:10px;"),
+                                ("stretched", "")):
+                items = "".join(element(f"i{index}", f"{across}:30px;{along}")
+                                for index in range(count))
+                result[f"limits-stretched-lines-{direction}-{count}/{kind}"] = element(
+                    "w", f"display:flex;flex-flow:{direction} wrap;width:100px;height:100px;"
+                    + f"{across}:30px;", items)
     return result
 
 

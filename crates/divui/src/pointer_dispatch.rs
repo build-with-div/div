@@ -156,8 +156,10 @@ impl Document {
     /// [`dispatch_pointer_input`](Self::dispatch_pointer_input) for the page
     /// under an open popup.
     pub(crate) fn page_pointer_input(&self, input: PointerInput) -> Result<(), Error> {
-        if input.kind == PointerInputKind::Leave {
-            return self.dispatch_window_leave(&input);
+        match input.kind {
+            PointerInputKind::Leave => return self.dispatch_window_leave(&input),
+            PointerInputKind::ReleaseMissed => return self.dispatch_missed_release(&input),
+            _ => {}
         }
         let mut spent = false;
         let touch = input.pointer_type == PointerType::Touch;
@@ -202,7 +204,9 @@ impl Document {
             PointerInputKind::Down => PointerEventKind::Down,
             PointerInputKind::Up => PointerEventKind::Up,
             PointerInputKind::Move => PointerEventKind::Move,
-            PointerInputKind::Cancel | PointerInputKind::Leave => PointerEventKind::Cancel,
+            PointerInputKind::Cancel
+            | PointerInputKind::Leave
+            | PointerInputKind::ReleaseMissed => PointerEventKind::Cancel,
         };
         let update = self.with_engine_mut(|engine| {
             if touch {
@@ -218,10 +222,11 @@ impl Document {
         })?;
         self.dispatch_capture_changes(&step, &update.capture_changes)?;
         self.dispatch_boundaries(&step, &update, true, step.mouse_like())?;
-        // A boundary or capture listener can destroy the target. As outside
-        // the page, there is then no element to send the rest of the step to.
+        // A boundary or capture listener can destroy the target, and a move
+        // outside the page without a press has none. There is then no element
+        // to send the rest of the step to.
         let Some(target) = self.live_target(update.target)? else {
-            // Outside the page a held button still selects and scrolls.
+            // A held button still selects and scrolls.
             match input.kind {
                 PointerInputKind::Move => {
                     self.drag_text(step.x, step.y)?;
@@ -267,7 +272,7 @@ impl Document {
                 PointerInputKind::Down => Some("mousedown"),
                 PointerInputKind::Up => Some("mouseup"),
                 PointerInputKind::Move => Some("mousemove"),
-                PointerInputKind::Cancel | PointerInputKind::Leave => None,
+                _ => None,
             };
             if let Some(mouse_name) = mouse_name {
                 let mouse_target = self.surviving_target(&path)?;
@@ -345,6 +350,12 @@ impl Document {
             self.dispatch_contextmenu(&step)?;
         }
         if !prevented {
+            if step.mouse_like() && input.kind == PointerInputKind::Down {
+                self.with_engine_mut(|engine| {
+                    engine.capture_range_drag(step.id.engine());
+                    Ok(())
+                })?;
+            }
             self.apply_range_drag(&update, step.modifiers)?;
         } else if input.kind == PointerInputKind::Down
             && step.changed == Some(MouseButton::Main)
@@ -390,7 +401,7 @@ impl Document {
                 self.forget_mouse_after_drag()?;
                 self.end_drag(false)
             }
-            PointerInputKind::Cancel => {
+            PointerInputKind::Cancel | PointerInputKind::ReleaseMissed => {
                 self.forget_mouse_after_drag()?;
                 self.end_drag(true)
             }
@@ -518,7 +529,7 @@ impl Document {
                 before.without(Buttons::of(input.button)),
                 Some(input.button),
             ),
-            PointerInputKind::Cancel => (Buttons::NONE, None),
+            PointerInputKind::Cancel | PointerInputKind::ReleaseMissed => (Buttons::NONE, None),
             PointerInputKind::Move | PointerInputKind::Leave => (before, None),
         };
         let first_down = input.kind == PointerInputKind::Down && before.is_empty();
@@ -697,15 +708,19 @@ impl Document {
                     }
                 }
             }
-            if step.changed == Some(MouseButton::Secondary) && !CONTEXTMENU_ON_PRESS {
-                self.dispatch_contextmenu(step)?;
-            }
         }
         if kind == PointerInputKind::Up && !touch && capture_ended {
             let update = self.with_engine_mut(|engine| {
                 engine.pointer_rehover(step.id.engine(), step.x, step.y)
             })?;
             self.dispatch_boundaries(step, &update, true, true)?;
+        }
+        if kind == PointerInputKind::Up
+            && !touch
+            && step.changed == Some(MouseButton::Secondary)
+            && !CONTEXTMENU_ON_PRESS
+        {
+            self.dispatch_contextmenu(step)?;
         }
         if touch && ends {
             let leave =
@@ -835,7 +850,7 @@ impl Document {
         let target = self.with_engine_mut(|engine| {
             Ok(engine
                 .hit_test(step.x, step.y)?
-                .unwrap_or_else(|| engine.root()))
+                .unwrap_or_else(|| engine.root_element()))
         })?;
         let menu = self.pointer_event(step, "contextmenu", target, step.changed, false)?;
         self.dispatch_to(target, &menu)
@@ -926,10 +941,37 @@ impl Document {
         self.dispatch_to(target, &event)
     }
 
+    /// The pressed buttons came up unseen: `lostpointercapture` and a held
+    /// range's `change`, but no `pointerup` and no `click`, as pinned Chromium
+    /// 147 does when a move comes without the button that is held
+    /// (pointer-leave-v1, `captured-release-missed`, `range-release-missed`).
+    fn dispatch_missed_release(&self, input: &PointerInput) -> Result<(), Error> {
+        let held = |pointer: &ActivePointer| !pointer.buttons.is_empty();
+        let pressed = {
+            let state = self.inner.pointers.try_borrow();
+            let state = state.map_err(|_| Error::ReentrantMutation)?;
+            state.pointers.get(&input.pointer_id).is_some_and(held)
+        };
+        if !pressed {
+            return Ok(());
+        }
+        let step = self.record_pointer_input(input)?;
+        self.update_pointer(step.id, |pointer| pointer.suppress_mouse = false)?;
+        let update =
+            self.with_engine_mut(|engine| Ok(engine.pointer_release_missed(step.id.engine())))?;
+        self.dispatch_capture_changes(&step, &update.capture_changes)?;
+        self.apply_range_drag(&update, step.modifiers)?;
+        self.end_press(&step, PointerInputKind::Cancel)
+    }
+
     /// The pointer left the window: `pointerout` and `pointerleave` along
     /// its hover path, then the mouse's, as Blink's
     /// `EventHandler::HandleMouseLeaveEvent` sends them. The press survives.
+    /// A pointer that stays with the page, as during a drag, leaves nothing.
     pub(crate) fn dispatch_window_leave(&self, input: &PointerInput) -> Result<(), Error> {
+        if self.with_engine(|engine| engine.pointer_stays(input.pointer_id.engine()))? {
+            return Ok(());
+        }
         let (is_primary, buttons) = self
             .inner
             .pointers

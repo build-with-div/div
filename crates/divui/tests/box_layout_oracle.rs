@@ -142,6 +142,11 @@ fn intrinsic_limits_gap(case: &str) -> &'static [&'static str] {
         // that of its content on one line, also where the item's width puts
         // the content on two.
         "item-column-wrap-maxw10-border-box" => &["a", "b"],
+        // A column that has its height from `aspect-ratio` alone is at least
+        // as high as its items, so they don't shrink.
+        "limits-column-ratio" | "limits-column-reverse-ratio" if width == "shrink" => {
+            &["i0", "i1", "i2", "w"]
+        }
         "item-column-wrap-maxw100" if width == "min" => &["a"],
         "item-column-wrap-maxw50"
         | "item-column-wrap-w80-maxw50"

@@ -274,7 +274,10 @@ impl Document {
                 self.with_engine_mut(|engine| engine.pan_by(-moved.0, -moved.1))?;
                 Ok(true)
             }
-            PointerInputKind::Up | PointerInputKind::Cancel | PointerInputKind::Leave => {
+            PointerInputKind::Up
+            | PointerInputKind::Cancel
+            | PointerInputKind::Leave
+            | PointerInputKind::ReleaseMissed => {
                 let ended = self.with_pan(|slot| {
                     let pan = slot.as_mut()?;
                     let speed = if input.kind == PointerInputKind::Up && pan.fingers.len() == 1 {

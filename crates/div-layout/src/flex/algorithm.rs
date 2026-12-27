@@ -357,13 +357,14 @@ pub(crate) fn flex_layout_contents(
             // Intrinsic keyword on container height → treat as indefinite for child percentages
             LayoutUnit::from_raw(-64) // indefinite
         } else {
-            // Container has explicit height → use it as percentage base
-            let raw = resolve_length(
+            // Container has explicit height → use it as percentage base,
+            // within its limits
+            let raw = block_size_limits(style, space).apply(resolve_length(
                 block_size,
                 space.percentage_resolution_block_size,
                 LayoutUnit::zero(),
                 LayoutUnit::zero(),
-            );
+            ));
             let content = if style.box_sizing == div_style::BoxSizing::BorderBox {
                 (raw - border_scrollbar_padding_block).clamp_negative_to_zero()
             } else {
@@ -381,7 +382,9 @@ pub(crate) fn flex_layout_contents(
         {
             let ratio = ar.ratio.0 / ar.ratio.1;
             let ar_block = LayoutUnit::from_f32(container_inline_size.to_f32() / ratio);
-            (ar_block - border_scrollbar_padding_block).clamp_negative_to_zero()
+            block_size_limits(style, space)
+                .less(style, border_scrollbar_padding_block)
+                .apply((ar_block - border_scrollbar_padding_block).clamp_negative_to_zero())
         } else {
             LayoutUnit::from_raw(-64) // indefinite
         }
@@ -745,8 +748,9 @@ pub(crate) fn flex_layout_contents(
     }
 
     // ── Step 5b: Stretch cross-axis lines BEFORE reversal ────────────
-    // Blink performs align-content:stretch before reversing lines, so
-    // remainder pixels go to the first lines in original order.
+    // Every line grows by the same whole number of layout units. What the
+    // number of lines doesn't divide stays free (intrinsic-limits-v1,
+    // `limits-stretched-lines-*`).
     let content_cross_size = if is_column {
         content_inline_size
     } else {
@@ -771,14 +775,8 @@ pub(crate) fn flex_layout_contents(
         if should_stretch_lines && cross_free_space > LayoutUnit::zero() && flex_lines.len() > 0 {
             let n = flex_lines.len() as i32;
             let extra_per_line = LayoutUnit::from_raw(cross_free_space.raw() / n);
-            let remainder = cross_free_space.raw() % n;
-            for (i, line) in flex_lines.iter_mut().enumerate() {
-                let bonus = if (i as i32) < remainder {
-                    LayoutUnit::from_raw(1)
-                } else {
-                    LayoutUnit::zero()
-                };
-                line.line_cross_size = line.line_cross_size + extra_per_line + bonus;
+            for line in &mut flex_lines {
+                line.line_cross_size = line.line_cross_size + extra_per_line;
             }
         }
     }
@@ -1148,8 +1146,6 @@ fn resolve_container_block_size_for_flex(
 ) -> LayoutUnit {
     let logical_sizes = crate::ResolvedLogicalBox::from_style(style).sizes;
     let block_size = used_block_size(logical_sizes.block_size, space);
-    let min_block_size = logical_sizes.min_block_size;
-    let max_block_size = logical_sizes.max_block_size;
     // When the parent flex has set a definite block size for this container,
     // use it as the main axis size (e.g. nested column flex with stretch).
     if space.is_fixed_block_size {
@@ -1159,38 +1155,9 @@ fn resolve_container_block_size_for_flex(
         return (space.available_block_size - border_padding_block).clamp_negative_to_zero();
     }
 
-    // The limits apply to the size that lines break at and items flex in,
-    // and the minimum wins (CSS Sizing 3, section 5.2; the
-    // intrinsic-limits-v1 capture).
-    let content_size = |border_or_content: LayoutUnit| {
-        if style.box_sizing == div_style::BoxSizing::BorderBox {
-            (border_or_content - border_padding_block).clamp_negative_to_zero()
-        } else {
-            border_or_content
-        }
-    };
-    let percentage_base = space.percentage_resolution_block_size;
-    let min = if min_block_size.is_auto() {
-        LayoutUnit::zero()
-    } else {
-        content_size(crate::length_resolver::resolve_min_size(
-            min_block_size,
-            percentage_base,
-        ))
-    };
-    let has_max = !max_block_size.is_auto()
-        && !max_block_size.is_none()
-        && !max_block_size.is_content_or_intrinsic()
-        && !crate::length_resolver::max_size_is_indefinite(max_block_size, percentage_base);
-    let max = has_max.then(|| {
-        content_size(resolve_length(
-            max_block_size,
-            percentage_base,
-            LayoutUnit::zero(),
-            LayoutUnit::zero(),
-        ))
-    });
-    let limited = |size: LayoutUnit| max.map_or(size, |max| size.min_of(max)).max_of(min);
+    // The limits apply to the size that lines break at and items flex in
+    // (the intrinsic-limits-v1 capture).
+    let limits = block_size_limits(style, space).less(style, border_padding_block);
 
     if block_size.is_auto() {
         // CSS Sizing L4 §5.1: When a box has a preferred aspect ratio and
@@ -1210,7 +1177,7 @@ fn resolve_container_block_size_for_flex(
                     let height_from_ar =
                         (border_box_height - border_padding_block).clamp_negative_to_zero();
 
-                    return limited(height_from_ar);
+                    return limits.apply(height_from_ar);
                 }
             }
         }
@@ -1218,8 +1185,8 @@ fn resolve_container_block_size_for_flex(
         // size (max-height for column), use it as the available space for the
         // flex algorithm so that flex-shrink can produce negative free space.
         // Blink: FlexLayoutAlgorithm::ComputeMainAxisAutoFallbackSize().
-        if let Some(max) = max {
-            return max.max_of(min);
+        if let Some(max) = limits.max {
+            return max.max_of(limits.min);
         }
         // Auto height with no max-height → indefinite main axis.
         // Items stay at hypothetical sizes; container shrink-wraps.
@@ -1236,7 +1203,56 @@ fn resolve_container_block_size_for_flex(
         } else {
             raw
         };
-        limited(content.clamp_negative_to_zero())
+        limits.apply(content.clamp_negative_to_zero())
+    }
+}
+
+/// A container's `min-height` and `max-height`, or its block axis' limits.
+struct BlockSizeLimits {
+    min: LayoutUnit,
+    max: Option<LayoutUnit>,
+}
+
+impl BlockSizeLimits {
+    /// `size` within the limits. The minimum wins (CSS Sizing 3, section 5.2).
+    fn apply(&self, size: LayoutUnit) -> LayoutUnit {
+        self.max
+            .map_or(size, |max| size.min_of(max))
+            .max_of(self.min)
+    }
+
+    /// The limits of the content box: with `box-sizing: border-box` they
+    /// count the `edges`.
+    fn less(self, style: &div_style::ComputedStyle, edges: LayoutUnit) -> Self {
+        if style.box_sizing != div_style::BoxSizing::BorderBox {
+            return self;
+        }
+        Self {
+            min: (self.min - edges).clamp_negative_to_zero(),
+            max: self.max.map(|max| (max - edges).clamp_negative_to_zero()),
+        }
+    }
+}
+
+/// The limits of a container's block size, in the box that `box-sizing`
+/// names. An intrinsic maximum, or a percentage of an indefinite size, is no
+/// limit.
+fn block_size_limits(style: &div_style::ComputedStyle, space: &ConstraintSpace) -> BlockSizeLimits {
+    let sizes = crate::ResolvedLogicalBox::from_style(style).sizes;
+    let (min, max) = (sizes.min_block_size, sizes.max_block_size);
+    let base = space.percentage_resolution_block_size;
+    let limited = !max.is_auto()
+        && !max.is_none()
+        && !max.is_content_or_intrinsic()
+        && !crate::length_resolver::max_size_is_indefinite(max, base);
+    BlockSizeLimits {
+        min: if min.is_auto() {
+            LayoutUnit::zero()
+        } else {
+            crate::length_resolver::resolve_min_size(min, base)
+        },
+        max: limited
+            .then(|| resolve_length(max, base, LayoutUnit::zero(), LayoutUnit::zero())),
     }
 }
 

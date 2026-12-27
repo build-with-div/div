@@ -1,4 +1,5 @@
-//! What happens when the mouse leaves the window, against pinned Chromium 147.
+//! What the mouse, a pen and a finger do outside the window, against pinned
+//! Chromium 147.
 //!
 //! `tools/qualification/capture_pointer_leave_oracle.py` recorded the events of
 //! a page with two nested boxes, and which elements match `:hover` and
@@ -7,17 +8,20 @@
 //! replays the inputs and requires the same events in the same order and the
 //! same states. The recorded `relatedTarget` is not compared: Div's mouse and
 //! pointer events don't have it.
+//!
+//! Windows reports a leave at the first move outside, also during a drag. So
+//! the test sends one before each such move, which must change nothing.
 
 use div::prelude::*;
-use div::{EventPhase, PointerId, PointerInput, PointerInputKind};
+use div::{EventPhase, PointerId, PointerInput, PointerInputKind, PointerType};
 use serde_json::{json, Value};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/pointer-leave-v1/chromium-windows.json");
 
-const EVENTS: [&str; 18] = [
+const EVENTS: [&str; 22] = [
     "pointerover",
     "pointerenter",
     "pointerdown",
@@ -36,29 +40,41 @@ const EVENTS: [&str; 18] = [
     "mouseout",
     "mouseleave",
     "click",
+    "auxclick",
+    "contextmenu",
+    "input",
+    "change",
 ];
 
-/// Named gap: with a button held, Chromium's page keeps getting the mouse
-/// outside the window, and `<html>` is its target there unless a box has the
-/// capture. It stays the target after a release outside, until the mouse
-/// leaves. Div has no target there: nothing is entered, and the release
-/// reaches no element. These are the steps (scenario, index) whose events and
-/// `:hover` differ for that reason; `:active` and the capture are equal.
-const NO_TARGET_OUTSIDE: [(&str, usize); 7] = [
-    ("captured-released-outside", 4),
-    ("captured-released-outside", 5),
-    ("pressed-released-inside", 2),
-    ("pressed-released-inside", 3),
-    ("pressed-released-outside", 2),
-    ("pressed-released-outside", 3),
-    ("pressed-released-outside", 4),
-];
+/// Named gaps: what differs from Chromium at a step.
+fn gap(scenario: &str, step: usize, what: &str) -> bool {
+    match (scenario, what) {
+        // The element that a secondary button's release opens a context menu
+        // on matches `:active` until the next input, inside the page as well.
+        ("pressed-secondary" | "pressed-secondary-first-up", ":active") => step == 4,
+        ("pressed-two-buttons" | "captured-two-buttons", ":active") => step == 6,
+        // A control that is disabled while it is pressed stops matching
+        // `:active`, and gets no `mouseup`.
+        ("captured-then-disabled", ":active") => step == 3 || step == 4,
+        ("captured-then-disabled", "events") => step == 5,
+        // A finger's element doesn't match `:active` while it is held.
+        ("touch", ":active") => step < 3,
+        ("touch-without-capture", ":active") => step < 4,
+        _ => false,
+    }
+}
 
 type Log = Rc<RefCell<Vec<Value>>>;
+type Elements = Vec<(&'static str, Element)>;
 
 /// The capture's page. Every element and the document log the events they
 /// get as the target.
-fn page(capture: bool) -> (Document, Vec<(&'static str, Element)>, Log) {
+fn page(scenario: &Value, id: &Rc<Cell<PointerId>>) -> (Document, Elements, Log) {
+    let (capture, markup, sheet) = (
+        scenario["capture"].clone(),
+        scenario["inner"].as_str().unwrap(),
+        scenario["style"].as_str().unwrap(),
+    );
     let document = Document::with_viewport_metrics(
         ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap(),
     )
@@ -66,17 +82,38 @@ fn page(capture: bool) -> (Document, Vec<(&'static str, Element)>, Log) {
     let html = document.document_element();
     let body = document.body();
     let outer = Element::create(&document, "div").unwrap();
-    let inner = Element::create(&document, "div").unwrap();
+    let inner = match markup {
+        r#"<div id="inner"></div>"# => Element::create(&document, "div").unwrap(),
+        r#"<button id="inner"></button>"# => Element::create(&document, "button").unwrap(),
+        r#"<input id="inner" type="range">"# => {
+            let range = Element::create(&document, "input").unwrap();
+            range.set_attribute("type", "range").unwrap();
+            range
+        }
+        r#"<input id="inner" value="some words in a field">"# => {
+            let field = Element::create(&document, "input").unwrap();
+            field.set_attribute("value", "some words in a field").unwrap();
+            field
+        }
+        other => panic!("unknown element {other}"),
+    };
+    let (html_style, outer_width) = match sheet {
+        "" => ("margin: 0", 160),
+        "html { touch-action: none }" => ("margin: 0; touch-action: none", 160),
+        "#outer { width: 900px }" => ("margin: 0", 900),
+        other => panic!("unknown style {other}"),
+    };
+    let outer_style = format!(
+        "position: absolute; left: 20px; top: 20px; width: {outer_width}px; height: 160px"
+    );
     for (element, style) in [
-        (&html, "margin: 0"),
+        (&html, html_style),
         (&body, "margin: 0; height: 250px"),
-        (
-            &outer,
-            "position: absolute; left: 20px; top: 20px; width: 160px; height: 160px",
-        ),
+        (&outer, &outer_style),
         (
             &inner,
-            "position: absolute; left: 20px; top: 20px; width: 100px; height: 100px",
+            "position: absolute; left: 20px; top: 20px; width: 100px; height: 100px; \
+             box-sizing: border-box; margin: 0; border: 0; padding: 0",
         ),
     ] {
         element.set_attribute("style", style).unwrap();
@@ -94,7 +131,12 @@ fn page(capture: bool) -> (Document, Vec<(&'static str, Element)>, Log) {
         if event.phase() != Some(EventPhase::Target) {
             return;
         }
-        let mouse = event.mouse_info().expect("a mouse or pointer event");
+        let Some(mouse) = event.mouse_info() else {
+            let nothing = Value::Null;
+            log.borrow_mut()
+                .push(json!([event.event_type, target, nothing, nothing, nothing]));
+            return;
+        };
         log.borrow_mut().push(json!([
             event.event_type,
             target,
@@ -106,14 +148,16 @@ fn page(capture: bool) -> (Document, Vec<(&'static str, Element)>, Log) {
     for event_type in EVENTS {
         for (name, element) in &elements {
             let (log, name, captor) = (log.clone(), *name, element.clone());
+            let (capture, id) = (capture.clone(), id.clone());
             element
                 .on(event_type, move |event| {
                     record(&log, name, event);
-                    if capture
-                        && event_type == "pointerdown"
-                        && event.phase() == Some(EventPhase::Target)
-                    {
-                        captor.set_pointer_capture(PointerId::MOUSE).unwrap();
+                    if event_type == "pointerdown" && event.phase() == Some(EventPhase::Target) {
+                        if capture == json!(true) {
+                            captor.set_pointer_capture(id.get()).unwrap();
+                        } else if capture == json!("release") {
+                            captor.release_pointer_capture(id.get()).unwrap();
+                        }
                     }
                 })
                 .unwrap();
@@ -130,40 +174,91 @@ fn page(capture: bool) -> (Document, Vec<(&'static str, Element)>, Log) {
 /// A recorded event without its `relatedTarget`, which `MouseInfo` doesn't have.
 fn recorded(value: &Value) -> Value {
     let event = value.as_array().unwrap();
-    json!([
-        event[0],
-        event[1],
-        event[3],
-        event[4].as_f64().unwrap() as f32,
-        event[5].as_f64().unwrap() as f32
-    ])
+    let at = |index: usize| event[index].as_f64().map(|at| at as f32);
+    json!([event[0], event[1], event[3], at(4), at(5)])
+}
+
+/// A step's input as Div gets it. A script's step has none.
+fn input(kind: &str, scenario: &Value, id: PointerId, x: f32, y: f32) -> Option<PointerInput> {
+    let (kind, button) = match kind {
+        "move" => (PointerInputKind::Move, MouseButton::Main),
+        "leave" => (PointerInputKind::Leave, MouseButton::Main),
+        "down" => (PointerInputKind::Down, MouseButton::Main),
+        "up" => (PointerInputKind::Up, MouseButton::Main),
+        "down2" => (PointerInputKind::Down, MouseButton::Secondary),
+        "up2" => (PointerInputKind::Up, MouseButton::Secondary),
+        "missed" => (PointerInputKind::ReleaseMissed, MouseButton::Main),
+        "remove" | "disable" => return None,
+        other => panic!("unknown input {other}"),
+    };
+    let mut input = PointerInput::mouse(kind, x, y).with_button(button);
+    input.pointer_id = id;
+    input.pointer_type = match scenario["pointer"].as_str().unwrap() {
+        "mouse" => PointerType::Mouse,
+        "pen" => PointerType::Pen,
+        "touch" => PointerType::Touch,
+        other => panic!("unknown pointer {other}"),
+    };
+    Some(input)
 }
 
 #[test]
-fn a_leaving_mouse_does_what_it_does_in_chromium() {
+fn a_pointer_outside_the_window_does_what_it_does_in_chromium() {
     let oracle: Value = serde_json::from_str(ORACLE).unwrap();
     assert_eq!(oracle["chromium"], "147.0.7727.50");
+    let (width, height) = (400.0, 300.0);
     let mut failures = Vec::new();
-    let (mut events, mut leaves) = (0, 0);
+    let (mut events, mut leaves, mut ignored) = (0, 0, 0);
     for (name, scenario) in oracle["scenarios"].as_object().unwrap() {
-        let (document, elements, log) = page(scenario["capture"].as_bool().unwrap());
+        let id = Rc::new(Cell::new(match scenario["pointer"].as_str().unwrap() {
+            "touch" => PointerId(2),
+            _ => PointerId::MOUSE,
+        }));
+        let (document, elements, log) = page(scenario, &id);
+        let inner = elements[3].1.clone();
+        // Whether a button is held and none came up since.
+        let mut pressed = false;
         for (index, step) in scenario["steps"].as_array().unwrap().iter().enumerate() {
-            let input = &step["input"];
-            let kind = match input[0].as_str().unwrap() {
-                "move" => PointerInputKind::Move,
-                "leave" => PointerInputKind::Leave,
-                "down" => PointerInputKind::Down,
-                "up" => PointerInputKind::Up,
-                other => panic!("unknown input {other}"),
+            let recorded_input = &step["input"];
+            let kind = recorded_input[0].as_str().unwrap();
+            let at = |index: usize| recorded_input[index].as_f64().unwrap() as f32;
+            let (x, y) = (at(1), at(2));
+            let send = |kind: &str| {
+                if let Some(input) = input(kind, scenario, id.get(), x, y) {
+                    document.dispatch_pointer_input(input).unwrap();
+                }
             };
-            leaves += usize::from(kind == PointerInputKind::Leave);
-            let at = |index: usize| input[index].as_f64().unwrap() as f32;
-            document
-                .dispatch_pointer_input(PointerInput::mouse(kind, at(1), at(2)))
-                .unwrap();
+            match kind {
+                "remove" => inner.remove().unwrap(),
+                "disable" => inner.set_attribute("disabled", "").unwrap(),
+                "missed" => {
+                    // The move that shows it, as desktop windows send it.
+                    send("missed");
+                    send("move");
+                }
+                _ => {
+                    let outside = !(0.0..width).contains(&x) || !(0.0..height).contains(&y);
+                    let captured = !step["captured"].as_array().unwrap().is_empty();
+                    if kind == "move" && outside && (pressed || captured) {
+                        ignored += 1;
+                        send("leave");
+                        assert_eq!(*log.borrow(), [Value::Null; 0], "{name} step {index}");
+                    }
+                    send(kind);
+                }
+            }
+            leaves += usize::from(kind == "leave");
+            pressed = match kind {
+                "down" | "down2" => true,
+                "up" | "up2" | "missed" => false,
+                _ => pressed,
+            };
             document.update_all().unwrap();
             let matching = |test: &dyn Fn(&Element) -> bool| -> Vec<&str> {
-                let matching = elements.iter().filter(|(_, element)| test(element));
+                let matching = elements.iter().filter(|(_, element)| {
+                    // A removed element is in no document.
+                    element.is_connected().unwrap_or(false) && test(element)
+                });
                 matching.map(|(name, _)| *name).collect()
             };
             let expected: Vec<Value> = step["events"]
@@ -174,20 +269,13 @@ fn a_leaving_mouse_does_what_it_does_in_chromium() {
                 .collect();
             events += expected.len();
             let actual = log.borrow_mut().split_off(0);
-            let hovered = json!(matching(&|e| e.is_hovered().unwrap()));
-            let same = json!(expected) == json!(actual) && step["hover"] == hovered;
-            let gap = NO_TARGET_OUTSIDE.contains(&(name.as_str(), index));
-            if gap && same {
-                failures.push(format!("{name} step {index} {input}: no gap any more"));
-            } else if !gap && !same {
-                failures.push(format!(
-                    "{name} step {index} {input}:\n  Chromium {} {}\n  Div      {} {hovered}",
-                    json!(expected),
-                    step["hover"],
-                    json!(actual)
-                ));
-            }
             for (what, expected, actual) in [
+                ("events", json!(expected), json!(actual)),
+                (
+                    ":hover",
+                    step["hover"].clone(),
+                    json!(matching(&|e| e.is_hovered().unwrap())),
+                ),
                 (
                     ":active",
                     step["active"].clone(),
@@ -196,14 +284,18 @@ fn a_leaving_mouse_does_what_it_does_in_chromium() {
                 (
                     "captured",
                     step["captured"].clone(),
+                    // A pointer that is gone has no capture.
                     json!(matching(&|e| e
-                        .has_pointer_capture(PointerId::MOUSE)
-                        .unwrap())),
+                        .has_pointer_capture(id.get())
+                        .unwrap_or(false))),
                 ),
             ] {
-                if expected != actual {
+                let gap = gap(name, index, what);
+                if gap && expected == actual {
+                    failures.push(format!("{name} step {index} {what}: no gap any more"));
+                } else if !gap && expected != actual {
                     failures.push(format!(
-                        "{name} step {index} {input} {what}:\n  Chromium {expected}\n  Div      {actual}"
+                        "{name} step {index} {recorded_input} {what}:\n  Chromium {expected}\n  Div      {actual}"
                     ));
                 }
             }
@@ -215,5 +307,5 @@ fn a_leaving_mouse_does_what_it_does_in_chromium() {
         failures.len(),
         failures.join("\n")
     );
-    assert_eq!((events, leaves), (430, 14));
+    assert_eq!((events, leaves, ignored), (1313, 32, 34));
 }

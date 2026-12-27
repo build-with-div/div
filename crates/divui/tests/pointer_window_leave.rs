@@ -81,7 +81,7 @@ fn leaving_the_window_leaves_the_hover_path_innermost_first() {
 }
 
 #[test]
-fn a_press_survives_leaving_and_coming_back() {
+fn a_drag_leaves_the_window_only_after_its_release() {
     let document = Document::new(100, 80).unwrap();
     let outer = block(&document, &document.body());
     let inner = block(&document, &outer);
@@ -96,20 +96,21 @@ fn a_press_survives_leaving_and_coming_back() {
     };
     mouse(PointerInputKind::Down);
     assert!(inner.is_active().unwrap());
+    // Windows reports a leave at the first move outside, with the button held.
     mouse(PointerInputKind::Leave);
     assert!(inner.is_active().unwrap());
+    assert!(inner.is_hovered().unwrap());
     mouse(PointerInputKind::Move);
     mouse(PointerInputKind::Up);
+    mouse(PointerInputKind::Leave);
     assert_eq!(
         *log.borrow(),
         [
             "pointerenter inner",
             "mouseenter inner",
+            "click inner",
             "pointerleave inner",
-            "mouseleave inner",
-            "pointerenter inner",
-            "mouseenter inner",
-            "click inner"
+            "mouseleave inner"
         ]
     );
 }

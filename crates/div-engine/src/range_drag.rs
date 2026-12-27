@@ -28,6 +28,8 @@ pub(crate) struct RangeDrag {
     /// The value at the press. The release reports a `change` only when the
     /// value is another one.
     value: String,
+    /// The thumb captured the pointer ([`Engine::capture_range_drag`]).
+    captures: bool,
 }
 
 /// Where a point is on a range.
@@ -66,7 +68,7 @@ impl Engine {
                 let point = self.range_point(range, x, y)?;
                 self.pointers
                     .range_drags
-                    .insert(pointer_id, RangeDrag { range, value });
+                    .insert(pointer_id, RangeDrag { range, value, captures: false });
                 update.range_value = point
                     .filter(|point| !point.on_thumb)
                     .map(|point| (range, point.fraction));
@@ -82,18 +84,41 @@ impl Engine {
                 }
             }
             PointerEventKind::Up if !held => {
-                if let Some(drag) = self.pointers.range_drags.remove(&pointer_id) {
-                    if self.is_open_range(drag.range)
-                        && self.control_value(drag.range)?.unwrap_or_default() != drag.value
-                    {
-                        update.range_change = Some(drag.range);
-                    }
-                }
+                update.range_change = self.end_range_drag(pointer_id);
             }
             PointerEventKind::Up => {}
             PointerEventKind::Cancel => self.forget_range_drag(pointer_id),
         }
         Ok(())
+    }
+
+    /// The thumb that a press just took hold of keeps the mouse: the range
+    /// gets its events until the release, also outside the window
+    /// (pointer-leave-v1, `pressed-range`).
+    pub fn capture_range_drag(&mut self, pointer_id: u64) {
+        let Some(drag) = self.pointers.range_drags.get_mut(&pointer_id) else {
+            return;
+        };
+        if !drag.captures {
+            drag.captures = true;
+            let range = drag.range;
+            self.pointers.pending_capture.insert(pointer_id, range);
+        }
+    }
+
+    /// Whether the pointer's capture is that of the thumb `handle` has. The
+    /// page doesn't see it in `hasPointerCapture`, as in Chromium 147.
+    pub(crate) fn thumb_has_capture(&self, pointer_id: u64, handle: NodeHandle) -> bool {
+        let drag = self.pointers.range_drags.get(&pointer_id);
+        drag.is_some_and(|drag| drag.captures && drag.range == handle)
+    }
+
+    /// Let go of the thumb that the pointer holds. The range, if it has
+    /// another value than at the press.
+    pub(crate) fn end_range_drag(&mut self, pointer_id: u64) -> Option<NodeHandle> {
+        let RangeDrag { range, value, .. } = self.pointers.range_drags.remove(&pointer_id)?;
+        let now = self.control_value(range).ok()?.unwrap_or_default();
+        (self.is_open_range(range) && now != value).then_some(range)
     }
 
     /// Let go of the thumb that the pointer holds, without a `change`. The
