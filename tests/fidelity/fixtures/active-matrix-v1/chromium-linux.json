@@ -1,0 +1,614 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, focus emulation on, no network; trusted input through Input.dispatchMouseEvent and Input.dispatchKeyEvent; a fresh page per case, the mouse first moved to (395, 295); two animation frames after each step",
+ "page": "<!DOCTYPE html>\n<meta charset=\"utf-8\">\n<style>\nbody { margin: 0; font: 14px 'DejaVu Sans' }\ndiv, label, fieldset { box-sizing: border-box }\n#outer { position: absolute; left: 0; top: 0; width: 120px; height: 60px }\n#middle { padding: 10px }\n#inner { display: block; height: 20px }\n#links { position: absolute; left: 130px; top: 0 }\n#labels { position: absolute; left: 0; top: 70px; width: 390px }\n#buttons { position: absolute; left: 0; top: 150px; width: 390px }\n#keys { position: absolute; left: 0; top: 220px; width: 390px }\nfieldset { display: inline-block; margin: 0; padding: 2px; border: 1px solid }\n</style>\n<div id=\"outer\"><div id=\"middle\"><span id=\"inner\">inner</span></div></div>\n<div id=\"links\"><a id=\"link\" href=\"#nowhere\" onclick=\"event.preventDefault()\">link text</a>\n <a id=\"link2\" href=\"#nowhere\" onclick=\"event.preventDefault()\"><span id=\"linkspan\">span in link</span></a></div>\n<div id=\"labels\">\n <label id=\"labeltext\" for=\"text\">Name</label> <input id=\"text\" type=\"text\" style=\"width:80px\">\n <label id=\"labelcheck\" for=\"check\">Check</label> <input id=\"check\" type=\"checkbox\">\n <label id=\"wrap\"><input id=\"wrapped\" type=\"checkbox\"><span id=\"wrapspan\">wrapped</span></label>\n</div>\n<div id=\"buttons\">\n <button id=\"enabled\"><span id=\"enabledspan\">enabled</span></button>\n <button id=\"disabled\" disabled><span id=\"disabledspan\">disabled</span></button>\n <fieldset id=\"fieldset\" disabled><button id=\"fsbutton\">in fieldset</button></fieldset>\n</div>\n<div id=\"keys\">\n <button id=\"kbutton\">key button</button>\n <a id=\"klink\" href=\"#nowhere\" onclick=\"event.preventDefault()\">key link</a>\n <input id=\"kcheck\" type=\"checkbox\">\n <div id=\"kdiv\" tabindex=\"0\" style=\"display:inline-block\">key div</div>\n <input id=\"ktext\" type=\"text\" style=\"width:60px\">\n</div>\n<script>\nwindow.point = id => {\n  const e = document.getElementById(id);\n  let r = e.getBoundingClientRect();\n  if (e.tagName === \"A\" && e.firstChild && e.firstChild.nodeType === 3) {\n    const range = document.createRange();\n    range.selectNodeContents(e.firstChild);\n    r = range.getClientRects()[0];\n  }\n  return [r.left + r.width / 2, r.top + r.height / 2];\n};\nwindow.state = () => [...document.querySelectorAll(\":active\")].map(\n  e => e.id || e.tagName.toLowerCase());\n</script>\n",
+ "keys": {
+  "Space": {
+   "key": " ",
+   "code": "Space",
+   "windowsVirtualKeyCode": 32,
+   "text": " "
+  },
+  "Enter": {
+   "key": "Enter",
+   "code": "Enter",
+   "windowsVirtualKeyCode": 13,
+   "text": "\r"
+  }
+ },
+ "steps": "['press', id]: move to point(id) then mousePressed; ['release', id]: mouseReleased there; ['press-at'|'release-at', x, y]: the same at a fixed point; ['focus', id]: focus() from script; ['keydown'|'keyup', key]: one key event",
+ "record": "active[0] before any step, then one per step: ids of the elements matching :active, in tree order (html and body by tag name)",
+ "cases": [
+  {
+   "name": "mouse/inner",
+   "steps": [
+    [
+     "press",
+     "inner"
+    ],
+    [
+     "release",
+     "inner"
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html",
+     "body",
+     "outer",
+     "middle",
+     "inner"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "mouse/middle",
+   "steps": [
+    [
+     "press",
+     "middle"
+    ],
+    [
+     "release",
+     "middle"
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html",
+     "body",
+     "outer",
+     "middle",
+     "inner"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "mouse/link",
+   "steps": [
+    [
+     "press",
+     "link"
+    ],
+    [
+     "release",
+     "link"
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html",
+     "body",
+     "links",
+     "link"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "mouse/linkspan",
+   "steps": [
+    [
+     "press",
+     "linkspan"
+    ],
+    [
+     "release",
+     "linkspan"
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html",
+     "body",
+     "links",
+     "link2",
+     "linkspan"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "mouse/labeltext",
+   "steps": [
+    [
+     "press",
+     "labeltext"
+    ],
+    [
+     "release",
+     "labeltext"
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html",
+     "body",
+     "labels",
+     "labeltext",
+     "text"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "mouse/labelcheck",
+   "steps": [
+    [
+     "press",
+     "labelcheck"
+    ],
+    [
+     "release",
+     "labelcheck"
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html",
+     "body",
+     "labels",
+     "labelcheck",
+     "check"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "mouse/wrapspan",
+   "steps": [
+    [
+     "press",
+     "wrapspan"
+    ],
+    [
+     "release",
+     "wrapspan"
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html",
+     "body",
+     "labels",
+     "wrap",
+     "wrapped",
+     "wrapspan"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "mouse/text",
+   "steps": [
+    [
+     "press",
+     "text"
+    ],
+    [
+     "release",
+     "text"
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html",
+     "body",
+     "labels",
+     "text"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "mouse/check",
+   "steps": [
+    [
+     "press",
+     "check"
+    ],
+    [
+     "release",
+     "check"
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html",
+     "body",
+     "labels",
+     "check"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "mouse/enabled",
+   "steps": [
+    [
+     "press",
+     "enabled"
+    ],
+    [
+     "release",
+     "enabled"
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html",
+     "body",
+     "buttons",
+     "enabled",
+     "enabledspan"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "mouse/enabledspan",
+   "steps": [
+    [
+     "press",
+     "enabledspan"
+    ],
+    [
+     "release",
+     "enabledspan"
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html",
+     "body",
+     "buttons",
+     "enabled",
+     "enabledspan"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "mouse/disabled",
+   "steps": [
+    [
+     "press",
+     "disabled"
+    ],
+    [
+     "release",
+     "disabled"
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html",
+     "body",
+     "buttons",
+     "disabled",
+     "disabledspan"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "mouse/disabledspan",
+   "steps": [
+    [
+     "press",
+     "disabledspan"
+    ],
+    [
+     "release",
+     "disabledspan"
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html",
+     "body",
+     "buttons",
+     "disabled",
+     "disabledspan"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "mouse/fsbutton",
+   "steps": [
+    [
+     "press",
+     "fsbutton"
+    ],
+    [
+     "release",
+     "fsbutton"
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html",
+     "body",
+     "buttons",
+     "fieldset",
+     "fsbutton"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "mouse/empty-body",
+   "steps": [
+    [
+     "press-at",
+     380,
+     290
+    ],
+    [
+     "release-at",
+     380,
+     290
+    ]
+   ],
+   "active": [
+    [],
+    [
+     "html"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "key/kbutton/Space",
+   "steps": [
+    [
+     "focus",
+     "kbutton"
+    ],
+    [
+     "keydown",
+     "Space"
+    ],
+    [
+     "keyup",
+     "Space"
+    ]
+   ],
+   "active": [
+    [],
+    [],
+    [
+     "kbutton"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "key/kbutton/Enter",
+   "steps": [
+    [
+     "focus",
+     "kbutton"
+    ],
+    [
+     "keydown",
+     "Enter"
+    ],
+    [
+     "keyup",
+     "Enter"
+    ]
+   ],
+   "active": [
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "name": "key/klink/Space",
+   "steps": [
+    [
+     "focus",
+     "klink"
+    ],
+    [
+     "keydown",
+     "Space"
+    ],
+    [
+     "keyup",
+     "Space"
+    ]
+   ],
+   "active": [
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "name": "key/klink/Enter",
+   "steps": [
+    [
+     "focus",
+     "klink"
+    ],
+    [
+     "keydown",
+     "Enter"
+    ],
+    [
+     "keyup",
+     "Enter"
+    ]
+   ],
+   "active": [
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "name": "key/kcheck/Space",
+   "steps": [
+    [
+     "focus",
+     "kcheck"
+    ],
+    [
+     "keydown",
+     "Space"
+    ],
+    [
+     "keyup",
+     "Space"
+    ]
+   ],
+   "active": [
+    [],
+    [],
+    [
+     "kcheck"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "key/kcheck/Enter",
+   "steps": [
+    [
+     "focus",
+     "kcheck"
+    ],
+    [
+     "keydown",
+     "Enter"
+    ],
+    [
+     "keyup",
+     "Enter"
+    ]
+   ],
+   "active": [
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "name": "key/kdiv/Space",
+   "steps": [
+    [
+     "focus",
+     "kdiv"
+    ],
+    [
+     "keydown",
+     "Space"
+    ],
+    [
+     "keyup",
+     "Space"
+    ]
+   ],
+   "active": [
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "name": "key/kdiv/Enter",
+   "steps": [
+    [
+     "focus",
+     "kdiv"
+    ],
+    [
+     "keydown",
+     "Enter"
+    ],
+    [
+     "keyup",
+     "Enter"
+    ]
+   ],
+   "active": [
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "name": "key/ktext/Space",
+   "steps": [
+    [
+     "focus",
+     "ktext"
+    ],
+    [
+     "keydown",
+     "Space"
+    ],
+    [
+     "keyup",
+     "Space"
+    ]
+   ],
+   "active": [
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "name": "key/ktext/Enter",
+   "steps": [
+    [
+     "focus",
+     "ktext"
+    ],
+    [
+     "keydown",
+     "Enter"
+    ],
+    [
+     "keyup",
+     "Enter"
+    ]
+   ],
+   "active": [
+    [],
+    [],
+    [],
+    []
+   ]
+  }
+ ]
+}
