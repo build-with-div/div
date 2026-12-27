@@ -173,6 +173,12 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
+path = "crates/div-style/src/generated_properties.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
 path = "crates/div-style/src/grid_literal.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"

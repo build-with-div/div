@@ -29,6 +29,7 @@ P crates/div-style/src/color_function_tests.rs
 P crates/div-style/src/constructor_tokens.rs
 P crates/div-style/src/css_tokens.rs
 P crates/div-style/src/declaration_block.rs
+P crates/div-style/src/generated_properties.rs
 P crates/div-style/src/grid_literal.rs
 P crates/div-style/src/inline_style.rs
 P crates/div-style/src/layout_systems.rs
