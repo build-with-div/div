@@ -19,30 +19,11 @@
       }
     },
     {
-      "reason": "Div has no `anchor-center`.",
-      "cases": {
-        "place-items": [
-          "anchor-center"
-        ],
-        "place-self": [
-          "anchor-center"
-        ]
-      }
-    },
-    {
       "reason": "Div's `justify-items` takes `legacy` alone, not with a side.",
       "cases": {
         "place-items": [
           "center legacy left",
           "center left legacy"
-        ]
-      }
-    },
-    {
-      "reason": "Div has no `dvw`, `dvh`, `svw`, `svh`, `lvw`, `lvh`, `vi`, `vb` (and their `d`, `s` and `l` forms), `cap`, `ic`, `rcap`, `rch`, `rex`, `ric`, `rlh` or container units.",
-      "cases": {
-        "margin": [
-          "1cqw 1vi"
         ]
       }
     }

@@ -17,10 +17,12 @@ without anchors and container query lengths pays nothing. Layout knows only the 
 **Evidence.** Two recordings of Chromium 147.0.7727.50 on Linux, each made twice with the same bytes:
 `tests/fidelity/fixtures/anchor-positioning-v1` (1276 pages, 133 values) and `container-units-v1` (291 pages), by
 `tools/qualification/capture_anchor_positioning_oracle.py` and `capture_container_units_oracle.py`. Rectangles are compared to the layout unit.
+Outside Linux, three container pages are left out because a line of text decides their height. Six cases left the gap lists of
+`everyday-css-v1` and `shorthands-v1`.
 
 **Verify**
 ```
-cargo test -p divui --test anchor_positioning_oracle --test anchored_boxes
+cargo test -p divui --test anchor_positioning_oracle --test anchored_boxes --test everyday_css_oracle --test shorthands_oracle
 ```
 
 **Named gaps** (the first three are in `div-gaps.json` beside the recording, 16 pages)
@@ -31,4 +33,6 @@ cargo test -p divui --test anchor_positioning_oracle --test anchored_boxes
 - `position-anchor: auto` finds no implicit anchor: the button that opened a popover is not one yet.
 - `position-visibility` hides with `visibility`, so contents with `visibility: visible` still show, and `getComputedStyle` says `hidden`.
 - The scroll offset that a box starts from is that of the first layout; Chromium takes that of the first frame.
+- A `style:` attribute of `view!` takes a value of a type, so it refuses `anchor()`, like `calc(1em + 2px)`. Sheets and `style="..."` take both.
+- Transitions do not start from or run to an inset or size that comes from an anchor.
 - A containing block that is an inline box of several lines counts with its first fragment.
