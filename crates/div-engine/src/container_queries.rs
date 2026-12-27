@@ -1,4 +1,4 @@
-//! `@container` rules (CSS Conditional Rules 5).
+//! `@container` rules and container query lengths (CSS Conditional Rules 5).
 //!
 //! A rule's condition depends on the size of a container, which layout
 //! gives, and layout depends on the styles. So the engine keeps, for each
@@ -9,6 +9,7 @@
 //! containment keeps a container's queried size independent of its contents,
 //! so the loop is as long as containers are nested.
 
+use std::cell::Cell;
 use std::collections::HashMap;
 
 use div_dom::NodeId;
@@ -32,6 +33,11 @@ pub(crate) struct ContainerTable {
     /// Per element that is a container of some query, each query's answer;
     /// `None` where the element is not a container of it.
     answers: HashMap<NodeId, Vec<Option<bool>>>,
+    /// Whether any style has a container query length yet.
+    lengths: Cell<bool>,
+    /// The content box of each element that is a query container, as far as
+    /// its containment goes, once `lengths` is set.
+    axes: HashMap<NodeId, [Option<f32>; 2]>,
     /// What had been invalidated when the answers were last settled.
     settled: Option<DirtyGenerations>,
 }
@@ -58,7 +64,12 @@ impl ContainerTable {
     }
 
     pub(crate) fn is_empty(&self) -> bool {
-        self.queries.is_empty()
+        self.queries.is_empty() && !self.lengths.get()
+    }
+
+    /// A style has a container query length.
+    pub(crate) fn note_lengths(&self) {
+        self.lengths.set(true);
     }
 }
 
@@ -89,9 +100,38 @@ impl Engine {
         })
     }
 
-    /// Bring the styles under `@container` rules up to date with the layout
-    /// they lead to.
-    pub(crate) fn settle_container_queries(&mut self) -> Result<(), EngineError> {
+    /// Bring the styles that read layout up to date with the layout they lead
+    /// to: those of query containers' contents, and of boxes with anchors.
+    pub(crate) fn settle_layout_reads(&mut self) -> Result<(), EngineError> {
+        for _ in 0..MAX_PASSES {
+            self.settle_container_queries()?;
+            if !self.settle_anchored_boxes()? {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// Give a cascaded style the container sizes that its children's lengths
+    /// refer to.
+    pub(crate) fn set_container_axes(
+        &self,
+        node: NodeId,
+        style: &mut ComputedStyle,
+        parent: &ComputedStyle,
+    ) {
+        let own = self.rule_set.containers.axes.get(&node);
+        let [width, height] = own.copied().unwrap_or_default();
+        let axes = [
+            width.or(parent.container_axes[0]),
+            height.or(parent.container_axes[1]),
+        ];
+        if style.container_axes != axes {
+            style.update_derived(|fields| fields.container_axes = axes);
+        }
+    }
+
+    fn settle_container_queries(&mut self) -> Result<(), EngineError> {
         let table = &self.rule_set.containers;
         // A custom property that only a style query reads invalidates nothing.
         let reads_style = table.queries.iter().any(ContainerQuery::reads_style);
@@ -105,7 +145,8 @@ impl Engine {
             .containers
             .queries
             .iter()
-            .any(|query| query.axes().any());
+            .any(|query| query.axes().any())
+            || self.rule_set.containers.lengths.get();
         for _ in 0..MAX_PASSES {
             let laid_out;
             let fragment = match &self.latest_fragment {
@@ -118,12 +159,21 @@ impl Engine {
             };
             let answers = self.container_answers(fragment.as_deref());
             let old = std::mem::replace(&mut self.rule_set.containers.answers, answers);
+            let axes = self.container_sizes(fragment.as_deref());
+            let old_axes = std::mem::replace(&mut self.rule_set.containers.axes, axes);
+            let new_axes = &self.rule_set.containers.axes;
+            let resized = new_axes
+                .iter()
+                .filter(|(node, axes)| old_axes.get(node) != Some(axes))
+                .map(|(node, _)| *node)
+                .chain(old_axes.keys().filter(|node| !new_axes.contains_key(node)).copied());
             let new = &self.rule_set.containers.answers;
             let changed: Vec<_> = new
                 .iter()
                 .filter(|(node, answers)| old.get(node) != Some(answers))
                 .map(|(node, _)| *node)
                 .chain(old.keys().filter(|node| !new.contains_key(node)).copied())
+                .chain(resized)
                 .filter(|node| self.node_slots.contains_key(node))
                 .map(|node| (node, RestyleScope::Subtree))
                 .collect();
@@ -137,8 +187,8 @@ impl Engine {
         Ok(())
     }
 
-    /// A layout with the styles as they are, for the containers' sizes only.
-    fn lay_out_for_containers(&mut self) -> Result<Fragment, EngineError> {
+    /// A layout with the styles as they are, for what the styles read of it.
+    pub(crate) fn lay_out_for_containers(&mut self) -> Result<Fragment, EngineError> {
         let details = self.hide_closed_details_content();
         self.sync_top_layer_to_document()?;
         let svg = self.hide_unboxed_svg_content();
@@ -178,6 +228,38 @@ impl Engine {
             if answers.iter().any(Option::is_some) {
                 out.insert(node, answers);
             }
+        }
+        out
+    }
+
+    /// The content box of each query container for container query lengths;
+    /// only the inline size for `inline-size`.
+    fn container_sizes(&self, fragment: Option<&Fragment>) -> HashMap<NodeId, [Option<f32>; 2]> {
+        let mut out = HashMap::new();
+        let Some(root) = fragment.filter(|_| self.rule_set.containers.lengths.get()) else {
+            return out;
+        };
+        for &node in self.node_slots.keys() {
+            let style = self.document.node(node).computed_style();
+            let both = match style.container_type {
+                ContainerType::Size => true,
+                ContainerType::InlineSize => false,
+                _ => continue,
+            };
+            let mut boxes = Vec::new();
+            collect_boxes(root, node, &mut boxes);
+            // Size containment has no effect on an inline box, a box without
+            // a principal one is none.
+            if boxes.is_empty() {
+                continue;
+            }
+            let content = self.resize_observation_in(root, node).content_rect;
+            let wide = both || style.writing_mode.is_horizontal();
+            let high = both || !style.writing_mode.is_horizontal();
+            out.insert(
+                node,
+                [wide.then_some(content.width as f32), high.then_some(content.height as f32)],
+            );
         }
         out
     }

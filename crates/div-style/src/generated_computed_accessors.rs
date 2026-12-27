@@ -22,6 +22,14 @@ impl ComputedStyle {
         &self.fields.anchor_name
     }
     #[inline]
+    pub fn anchor_scope(&self) -> &crate::AnchorScope {
+        &self.fields.anchor_scope
+    }
+    #[inline]
+    pub fn anchored(&self) -> &Option<std::sync::Arc<crate::AnchoredBox>> {
+        &self.fields.anchored
+    }
+    #[inline]
     pub fn animation_composition(&self) -> &crate::AnimationList<crate::CompositeOperation> {
         &self.fields.animation_composition
     }
@@ -336,6 +344,10 @@ impl ComputedStyle {
     #[inline]
     pub fn contain_intrinsic_width(&self) -> &ContainIntrinsicLength {
         &self.fields.contain_intrinsic_width
+    }
+    #[inline]
+    pub fn container_axes(&self) -> &[Option<f32>; 2] {
+        &self.fields.container_axes
     }
     #[inline]
     pub fn container_names(&self) -> &Vec<String> {
@@ -918,8 +930,20 @@ impl ComputedStyle {
         &self.fields.position_anchor
     }
     #[inline]
-    pub fn position_area(&self) -> &PositionArea {
+    pub fn position_area(&self) -> &crate::PositionArea {
         &self.fields.position_area
+    }
+    #[inline]
+    pub fn position_try_fallbacks(&self) -> &Vec<crate::PositionTry> {
+        &self.fields.position_try_fallbacks
+    }
+    #[inline]
+    pub fn position_try_order(&self) -> &crate::PositionTryOrder {
+        &self.fields.position_try_order
+    }
+    #[inline]
+    pub fn position_visibility(&self) -> &crate::PositionVisibility {
+        &self.fields.position_visibility
     }
     #[inline]
     pub fn print_color_adjust(&self) -> &crate::PrintColorAdjust {

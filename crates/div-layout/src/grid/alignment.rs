@@ -260,7 +260,7 @@ pub(super) fn item_alignment_offset(
         free
     };
     match position {
-        ItemPosition::Center => free / 2,
+        ItemPosition::Center | ItemPosition::AnchorCenter => free / 2,
         ItemPosition::End
         | ItemPosition::SelfEnd
         | ItemPosition::FlexEnd

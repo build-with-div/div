@@ -507,7 +507,7 @@ impl Engine {
     pub fn flush_style(&mut self) -> Result<(), EngineError> {
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
-        self.settle_container_queries()?;
+        self.settle_layout_reads()?;
         self.update_css_animations()
     }
 

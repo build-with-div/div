@@ -842,6 +842,8 @@ pub enum ItemPosition {
     Left = 13,
     /// `right`; `justify-*` only.
     Right = 14,
+    /// `anchor-center`: at the centre of the box's anchor.
+    AnchorCenter = 15,
 }
 
 impl ItemPosition {

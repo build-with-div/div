@@ -89,7 +89,7 @@ pub(crate) fn is_anchor_function(name: &str) -> bool {
 
 fn percentage(values: &[ComponentValue]) -> Option<f64> {
     match values {
-        [ComponentValue::Token(Token::Percentage { value, .. })] => Some(*value),
+        [ComponentValue::Token(Token::Percentage(value))] => Some(*value),
         [ComponentValue::Function(name, arguments)] if is_math_function(name) => {
             let text = evaluate(name, arguments)?.to_css(false);
             text.strip_suffix('%')?.parse().ok()
@@ -239,6 +239,23 @@ pub(crate) fn substitute(
     Ok((!missing).then_some(out))
 }
 
+/// The anchor names that the functions in `text` give.
+#[doc(hidden)]
+pub fn names_in_functions(text: &str) -> Vec<String> {
+    let mut inside = 0_usize;
+    let mut names = Vec::new();
+    for (token, _) in tokenize_spans(text) {
+        match token {
+            Token::Function(name) => inside += usize::from(inside > 0 || is_anchor_function(&name)),
+            Token::OpenParen => inside += usize::from(inside > 0),
+            Token::CloseParen => inside = inside.saturating_sub(1),
+            Token::Ident(word) if inside > 0 && word.starts_with("--") => names.push(word),
+            _ => {}
+        }
+    }
+    names
+}
+
 /// How the words in anchor functions change when a box changes sides
 /// (section 5.2): `reversed` when the property moves to the opposite side,
 /// `transposed` when it moves to the other axis.
@@ -259,7 +276,7 @@ pub fn flip_anchor_functions(text: &str, reversed: bool, transposed: bool) -> St
             Token::CloseParen => {
                 inside.pop();
             }
-            Token::Percentage { value, .. }
+            Token::Percentage(value)
                 if reversed && inside.last() == Some(&Some(false)) =>
             {
                 out.push_str(&text[copied..span.start]);

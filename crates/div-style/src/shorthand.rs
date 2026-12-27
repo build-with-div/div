@@ -173,6 +173,8 @@ shorthands! {
     OverscrollBehavior "overscroll-behavior" literals_box::pair =>
         [OverscrollBehaviorX, OverscrollBehaviorY];
     Container "container" literals_components::container => [ContainerName, ContainerType];
+    PositionTry "position-try" literals_components::position_try =>
+        [PositionTryOrder, PositionTryFallbacks];
     ContainIntrinsicSize "contain-intrinsic-size" literals_components::contain_intrinsic_size =>
         [ContainIntrinsicWidth, ContainIntrinsicHeight];
     GridTemplate "grid-template" grid_shorthands::grid_template =>

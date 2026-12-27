@@ -1,4 +1,4 @@
-{"chromium": "147.0.7727.50", "platform": "linux", "viewport": [640, 480], "cases": {
+{"chromium": "147.0.7727.50", "platform": "linux", "viewport": [640, 360], "cases": {
  "inline-cqw": {"tree":["container-type: inline-size; width: 300px; height: 120px",["width: 10cqw; height: 7.5cqw"]],"rects":[[0,0,300,120],[0,0,30,22.5]]},
  "inline-inside-cqw": {"tree":["container-type: size; width: 500px; height: 350px",["container-type: inline-size; width: 300px; height: 120px",["width: 10cqw; height: 7.5cqw"]]],"rects":[[0,0,500,350],[0,0,300,120],[0,0,30,22.5]]},
  "inline-writing-cqw": {"tree":["container-type: inline-size; width: 300px; height: 120px",["writing-mode: vertical-lr; width: 10cqw; height: 7.5cqw"]],"rects":[[0,0,300,120],[0,0,30,22.5]]},

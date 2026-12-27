@@ -24,7 +24,7 @@ use crate::{
     InitialLetterValue, ItemAlignment, ItemPosition, LineBreak, LineClamp, LineHeight,
     LinearGradient, ListStylePosition, ListStyleType, MarginTrim, ObjectFit, ObjectPosition,
     OpenTypeFeatureList, Overflow, OverflowAlignment, OverflowClipBox, OverflowWrap, Position,
-    PositionArea, QuotePair, Resize, RubyAlign, RubyOverhang, RubyPosition, ScrollMarkerGroup,
+    AnchorScope, PositionArea, PositionTry, PositionTryOrder, PositionVisibility, QuotePair, Resize, RubyAlign, RubyOverhang, RubyPosition, ScrollMarkerGroup,
     ScrollSnapAlign, ScrollSnapAxis, ScrollSnapStop, ScrollSnapStrictness, ScrollTargetGroup,
     ScrollbarGutter, ScrollbarWidth, ShapeOutside, StyleColor, SvgDashArray, SvgDominantBaseline,
     SvgFillRule, SvgLineCap, SvgLineJoin, SvgMaskType, SvgPaintOrder, SvgPaintValue, SvgReference,
@@ -995,6 +995,7 @@ pub(crate) fn item_alignment_literal(input: &str) -> Option<ItemAlignment> {
         ["left"] => ItemPosition::Left,
         ["right"] => ItemPosition::Right,
         ["legacy"] => ItemPosition::Legacy,
+        ["anchor-center"] => ItemPosition::AnchorCenter,
         _ => return None,
     };
     if overflow != OverflowAlignment::Default
@@ -3805,10 +3806,10 @@ mod tests {
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
         assert_eq!(StyleProperty::BorderBottomLeftRadiusY as u16, 258);
-        assert_eq!(PROPERTY_METADATA.len(), 402);
+        assert_eq!(PROPERTY_METADATA.len(), 410);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
-            StyleProperty::OverscrollBehaviorBlock
+            StyleProperty::ContainIntrinsicBlockSize
         );
         for (index, metadata) in PROPERTY_METADATA.iter().enumerate() {
             let id = u16::try_from(index + 1).unwrap();

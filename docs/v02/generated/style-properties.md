@@ -405,3 +405,11 @@
 | 400 | `scroll-padding-inline-end` | `-` | `LengthValue` | `renderer-initial` | false | layout | discrete |
 | 401 | `overscroll-behavior-inline` | `-` | `OverscrollBehavior` | `renderer-initial` | false | paint | discrete |
 | 402 | `overscroll-behavior-block` | `-` | `OverscrollBehavior` | `renderer-initial` | false | paint | discrete |
+| 403 | `position-try-fallbacks` | `position_try_fallbacks` | `Vec<PositionTry>` | `renderer-initial` | false | layout | discrete |
+| 404 | `position-try-order` | `position_try_order` | `PositionTryOrder` | `renderer-initial` | false | layout | discrete |
+| 405 | `position-visibility` | `position_visibility` | `PositionVisibility` | `renderer-initial` | false | layout | discrete |
+| 406 | `anchor-scope` | `anchor_scope` | `AnchorScope` | `renderer-initial` | false | layout | discrete |
+| 407 | `overflow-inline` | `-` | `Overflow` | `visible` | false | intrinsic | discrete |
+| 408 | `overflow-block` | `-` | `Overflow` | `visible` | false | intrinsic | discrete |
+| 409 | `contain-intrinsic-inline-size` | `-` | `ContainIntrinsicLength` | `renderer-initial` | false | intrinsic | discrete |
+| 410 | `contain-intrinsic-block-size` | `-` | `ContainIntrinsicLength` | `renderer-initial` | false | intrinsic | discrete |

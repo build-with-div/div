@@ -77,6 +77,32 @@ pub(crate) fn sized_for_alignment<'a>(
     Cow::Owned(candidate)
 }
 
+/// The box in the area that the engine gave it beside its anchor (CSS Anchor
+/// Positioning 1, section 3.1), which is then its containing block.
+pub(crate) fn in_anchor_area(candidate: &OutOfFlowCandidate) -> Cow<'_, OutOfFlowCandidate> {
+    let Some(anchored) = &candidate.style.anchored else {
+        return Cow::Borrowed(candidate);
+    };
+    if candidate.containing_block_node.is_none()
+        || (anchored.area == [0.0; 4] && anchored.shift == [0.0; 2])
+    {
+        return Cow::Borrowed(candidate);
+    }
+    let [top, right, bottom, left] = anchored.area.map(LayoutUnit::from_f32);
+    let mut candidate = candidate.clone();
+    let size = &mut candidate.containing_block_size;
+    size.width = (size.width - left - right).clamp_negative_to_zero();
+    size.height = (size.height - top - bottom).clamp_negative_to_zero();
+    let [right_by, down_by] = anchored.shift.map(LayoutUnit::from_f32);
+    candidate.containing_block_offset.left += left + right_by;
+    candidate.containing_block_offset.top += top + down_by;
+    // Without an inset the box is where it would be statically, plus the
+    // shift, and that is not measured from the containing block.
+    candidate.static_position.left += right_by;
+    candidate.static_position.top += down_by;
+    Cow::Owned(candidate)
+}
+
 /// How far a box of `size` moves from the start of the space between its
 /// insets. Without two insets or with automatic margins in an axis it stays.
 pub(crate) fn inset_alignment_shift(
@@ -127,7 +153,38 @@ pub(crate) fn inset_alignment_shift(
             (insets.1, insets.0)
         };
         let position = item_alignment(style, container, containing_block, columns, false);
-        let shift = shift_in_axis(position, own.overflow, (before, after), space, used);
+        // Beside an anchor the box may leave its area for the containing block.
+        let anchored = style.anchored.as_deref();
+        let around = anchored.map_or((LayoutUnit::zero(), LayoutUnit::zero()), |anchored| {
+            let [top, right, bottom, left] = anchored.area.map(LayoutUnit::from_f32);
+            match (horizontal, forward) {
+                (true, true) => (left, right),
+                (true, false) => (right, left),
+                (false, true) => (top, bottom),
+                (false, false) => (bottom, top),
+            }
+        });
+        let center = anchored
+            .and_then(|anchored| anchored.center)
+            .filter(|_| own.position == ItemPosition::AnchorCenter)
+            .map(|center| {
+                // To the nearest layout unit, as recorded for an anchor of a
+                // fractional size.
+                let center = center[usize::from(!horizontal)] * 64.0;
+                let center = LayoutUnit::from_raw(center.round() as i32);
+                if forward {
+                    center
+                } else {
+                    space - center
+                }
+            });
+        let place = Place {
+            insets: (before, after),
+            around,
+            space,
+            used,
+        };
+        let shift = place.shift(position, own.overflow, center);
         let shift = if forward {
             shift
         } else {
@@ -142,30 +199,56 @@ pub(crate) fn inset_alignment_shift(
     result
 }
 
-/// The shift of a margin box of the size `used`, away from the start inset.
-fn shift_in_axis(
-    position: ItemPosition,
-    overflow: OverflowAlignment,
-    (before, after): (LayoutUnit, LayoutUnit),
+/// The room of a box in one axis, from the containing block's start.
+struct Place {
+    insets: (LayoutUnit, LayoutUnit),
+    /// How far the containing block goes on before and after an anchor's
+    /// area.
+    around: (LayoutUnit, LayoutUnit),
     space: LayoutUnit,
+    /// The size of the margin box.
     used: LayoutUnit,
-) -> LayoutUnit {
-    let zero = LayoutUnit::zero();
-    let free = space - before - after - used;
-    if free < zero && overflow == OverflowAlignment::Safe {
-        return zero;
+}
+
+impl Place {
+    /// The shift of the margin box, away from the start inset. `center` is
+    /// where `anchor-center` puts its middle.
+    fn shift(
+        &self,
+        position: ItemPosition,
+        overflow: OverflowAlignment,
+        center: Option<LayoutUnit>,
+    ) -> LayoutUnit {
+        let zero = LayoutUnit::zero();
+        let (before, after) = self.insets;
+        let free = self.space - before - after - self.used;
+        if free < zero && overflow == OverflowAlignment::Safe {
+            return zero;
+        }
+        let aligned = match position {
+            ItemPosition::Center | ItemPosition::AnchorCenter => match center {
+                Some(center) => center - self.used / 2 - before,
+                None => free / 2,
+            },
+            ItemPosition::End | ItemPosition::LastBaseline => free,
+            _ => zero,
+        };
+        if overflow == OverflowAlignment::Unsafe {
+            return aligned;
+        }
+        if free >= zero {
+            return aligned.min_of(free).max_of(zero);
+        }
+        // A box that overflows its insets stays in the area of the insets and
+        // the containing block together, first of all at its start (CSS Align
+        // 3, section 4.4).
+        let limits = (
+            before.min_of(zero - self.around.0),
+            (self.space + self.around.1).max_of(self.space - after),
+        );
+        (before + aligned)
+            .min_of(limits.1 - self.used)
+            .max_of(limits.0)
+            - before
     }
-    let aligned = match position {
-        ItemPosition::Center => free / 2,
-        ItemPosition::End | ItemPosition::LastBaseline => free,
-        _ => zero,
-    };
-    if free >= zero || overflow == OverflowAlignment::Unsafe {
-        return aligned;
-    }
-    // A box that overflows its insets stays in the area of the insets and the
-    // containing block together, first of all at its start (CSS Align 3,
-    // section 4.4).
-    let limits = (before.min_of(zero), space.max_of(space - after));
-    (before + aligned).min_of(limits.1 - used).max_of(limits.0) - before
 }

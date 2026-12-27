@@ -3,6 +3,7 @@
 mod accessibility;
 mod accessibility_tree;
 mod accessible_name;
+mod anchored_boxes;
 mod animation;
 mod animation_event_queue;
 mod animation_store;
@@ -570,6 +571,7 @@ pub struct Engine {
     removed_nodes: removed_nodes::RemovedNodes,
     dirty: DirtyState,
     dirty_generations: DirtyGenerations,
+    anchors: anchored_boxes::AnchorTable,
     latest_fragment: Option<Arc<Fragment>>,
     /// The boxes' layout results, reused where nothing changed them.
     layout_cache: div_layout::LayoutCache,
@@ -730,6 +732,7 @@ impl Engine {
                 hit_test: true,
             },
             dirty_generations: DirtyGenerations::default(),
+            anchors: anchored_boxes::AnchorTable::default(),
             latest_fragment: None,
             layout_cache: div_layout::LayoutCache::default(),
             latest_scene: None,
@@ -2753,9 +2756,23 @@ impl Engine {
             None
         };
         let mut authored_line_height = false;
+        let mut functions: Vec<(StyleProperty, Arc<str>)> = Vec::new();
         for contribution in declarations {
             let property = &contribution.property();
             let value = contribution.value();
+            functions.retain(|(other, _)| {
+                !contribution
+                    .fields()
+                    .intersects(div_style::CanonicalStyleFields::for_property(*other))
+            });
+            if let StyleValue::Contextual(value) = value {
+                if value.depends_on_anchors() {
+                    let mut context =
+                        div_style::LengthContext::without_font(font_size, root_font, viewport);
+                    context.metrics = metrics.unwrap_or(context.metrics);
+                    functions.push((*property, value.with_pixel_lengths(&context)));
+                }
+            }
             let value = value.capture_own_current_color(*property, parent.color);
             let value = Self::resolve_native_lengths(
                 *property,
@@ -2807,6 +2824,14 @@ impl Engine {
         }
         style.compose_authored_boxes();
         style.resolve_current_color_dependencies();
+        style.update_derived(|fields| {
+            fields.anchored = (!functions.is_empty()).then(|| {
+                Arc::new(div_style::AnchoredBox {
+                    functions,
+                    ..Default::default()
+                })
+            });
+        });
         self.want_css_images(&style);
         Ok(style)
     }
@@ -3743,7 +3768,7 @@ impl Engine {
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
         self.sync_generated_boxes()?;
-        self.settle_container_queries()?;
+        self.settle_layout_reads()?;
         self.update_css_animations()?;
         self.update_image_fallbacks()?;
         self.load_css_images();

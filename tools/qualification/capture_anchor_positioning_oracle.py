@@ -26,7 +26,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / "tools/qualification/capture_document_root_oracle.py"
 FIXTURES = ROOT / "tests/fidelity/fixtures/anchor-positioning-v1"
-WIDTH, HEIGHT = 640, 480
+# The part of the 640x480 window that is left for the page.
+WIDTH, HEIGHT = 640, 360
 
 SHEET = """
 @position-try --below { position-area: bottom; }

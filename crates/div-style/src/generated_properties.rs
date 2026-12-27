@@ -406,6 +406,14 @@ pub enum StyleProperty {
     ScrollPaddingInlineEnd = 400,
     OverscrollBehaviorInline = 401,
     OverscrollBehaviorBlock = 402,
+    PositionTryFallbacks = 403,
+    PositionTryOrder = 404,
+    PositionVisibility = 405,
+    AnchorScope = 406,
+    OverflowInline = 407,
+    OverflowBlock = 408,
+    ContainIntrinsicInlineSize = 409,
+    ContainIntrinsicBlockSize = 410,
 }
 
 /// Schema-generated values for renderer longhands appended after the stable
@@ -602,7 +610,7 @@ pub enum RendererStyleValue {
     OverflowX(Overflow),
     OverflowY(Overflow),
     PositionAnchor(Option<String>),
-    PositionArea(PositionArea),
+    PositionArea(crate::PositionArea),
     Resize(Resize),
     Right(Length),
     ScrollMarkerGroup(ScrollMarkerGroup),
@@ -738,6 +746,10 @@ pub enum RendererStyleValue {
     PrintColorAdjust(crate::PrintColorAdjust),
     WebkitTextStrokeWidth(Length),
     WebkitTextStrokeColor(StyleColor),
+    PositionTryFallbacks(Vec<crate::PositionTry>),
+    PositionTryOrder(crate::PositionTryOrder),
+    PositionVisibility(crate::PositionVisibility),
+    AnchorScope(crate::AnchorScope),
 }
 
 impl PartialEq for RendererStyleValue {
@@ -1077,6 +1089,10 @@ impl RendererStyleValue {
             Self::PrintColorAdjust(..) => StyleProperty::PrintColorAdjust,
             Self::WebkitTextStrokeWidth(..) => StyleProperty::WebkitTextStrokeWidth,
             Self::WebkitTextStrokeColor(..) => StyleProperty::WebkitTextStrokeColor,
+            Self::PositionTryFallbacks(..) => StyleProperty::PositionTryFallbacks,
+            Self::PositionTryOrder(..) => StyleProperty::PositionTryOrder,
+            Self::PositionVisibility(..) => StyleProperty::PositionVisibility,
+            Self::AnchorScope(..) => StyleProperty::AnchorScope,
         }
     }
 
@@ -1411,6 +1427,10 @@ impl RendererStyleValue {
             (StyleProperty::PrintColorAdjust, Self::PrintColorAdjust(value)) => { style.fields.print_color_adjust = value.clone(); true },
             (StyleProperty::WebkitTextStrokeWidth, Self::WebkitTextStrokeWidth(value)) => { style.fields.text_stroke_width = value.clone(); true },
             (StyleProperty::WebkitTextStrokeColor, Self::WebkitTextStrokeColor(value)) => { style.fields.text_stroke_color = value.clone(); true },
+            (StyleProperty::PositionTryFallbacks, Self::PositionTryFallbacks(value)) => { style.fields.position_try_fallbacks = value.clone(); true },
+            (StyleProperty::PositionTryOrder, Self::PositionTryOrder(value)) => { style.fields.position_try_order = value.clone(); true },
+            (StyleProperty::PositionVisibility, Self::PositionVisibility(value)) => { style.fields.position_visibility = value.clone(); true },
+            (StyleProperty::AnchorScope, Self::AnchorScope(value)) => { style.fields.anchor_scope = value.clone(); true },
             _ => false,
         }
     }
@@ -1990,6 +2010,10 @@ impl RendererStyleValue {
             StyleProperty::PrintColorAdjust => Some(Self::PrintColorAdjust(style.fields.print_color_adjust.clone())),
             StyleProperty::WebkitTextStrokeWidth => Some(Self::WebkitTextStrokeWidth(style.fields.text_stroke_width.clone())),
             StyleProperty::WebkitTextStrokeColor => Some(Self::WebkitTextStrokeColor(style.fields.text_stroke_color.clone())),
+            StyleProperty::PositionTryFallbacks => Some(Self::PositionTryFallbacks(style.fields.position_try_fallbacks.clone())),
+            StyleProperty::PositionTryOrder => Some(Self::PositionTryOrder(style.fields.position_try_order.clone())),
+            StyleProperty::PositionVisibility => Some(Self::PositionVisibility(style.fields.position_visibility.clone())),
+            StyleProperty::AnchorScope => Some(Self::AnchorScope(style.fields.anchor_scope.clone())),
             _ => None,
         }
     }
@@ -2288,6 +2312,8 @@ pub enum RendererInternalStyleValue {
     OutlineAuto(bool),
     NativeFrame(bool),
     LineWidthFractions([Option<f32>; 6]),
+    ContainerAxes([Option<f32>; 2]),
+    Anchored(Option<std::sync::Arc<crate::AnchoredBox>>),
 }
 
 impl RendererInternalStyleValue {
@@ -2321,6 +2347,8 @@ impl RendererInternalStyleValue {
             Self::OutlineAuto(value) => style.outline_auto = value,
             Self::NativeFrame(value) => style.native_frame = value,
             Self::LineWidthFractions(value) => style.line_width_fractions = value,
+            Self::ContainerAxes(value) => style.container_axes = value,
+            Self::Anchored(value) => style.anchored = value,
         });
     }
 }
@@ -2852,6 +2880,14 @@ impl StyleProperty {
             Self::ScrollPaddingInlineEnd => &[],
             Self::OverscrollBehaviorInline => &[],
             Self::OverscrollBehaviorBlock => &[],
+            Self::PositionTryFallbacks => &["position_try_fallbacks"],
+            Self::PositionTryOrder => &["position_try_order"],
+            Self::PositionVisibility => &["position_visibility"],
+            Self::AnchorScope => &["anchor_scope"],
+            Self::OverflowInline => &[],
+            Self::OverflowBlock => &[],
+            Self::ContainIntrinsicInlineSize => &[],
+            Self::ContainIntrinsicBlockSize => &[],
         }
     }
 
@@ -3235,6 +3271,14 @@ impl StyleProperty {
             "scroll-padding-inline-end" => Some(Self::ScrollPaddingInlineEnd),
             "overscroll-behavior-inline" => Some(Self::OverscrollBehaviorInline),
             "overscroll-behavior-block" => Some(Self::OverscrollBehaviorBlock),
+            "position-try-fallbacks" => Some(Self::PositionTryFallbacks),
+            "position-try-order" => Some(Self::PositionTryOrder),
+            "position-visibility" => Some(Self::PositionVisibility),
+            "anchor-scope" => Some(Self::AnchorScope),
+            "overflow-inline" => Some(Self::OverflowInline),
+            "overflow-block" => Some(Self::OverflowBlock),
+            "contain-intrinsic-inline-size" => Some(Self::ContainIntrinsicInlineSize),
+            "contain-intrinsic-block-size" => Some(Self::ContainIntrinsicBlockSize),
             _ => None,
         }
     }
@@ -7265,6 +7309,86 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         invalidation: InvalidationClass::Paint,
         interpolation: InterpolationKind::Discrete,
     },
+    PropertyMetadata {
+        property: StyleProperty::PositionTryFallbacks,
+        css_name: "position-try-fallbacks",
+        rust_type: "Vec<PositionTry>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PositionTryOrder,
+        css_name: "position-try-order",
+        rust_type: "PositionTryOrder",
+        value_kind: ValueKind::Enum,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PositionVisibility,
+        css_name: "position-visibility",
+        rust_type: "PositionVisibility",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnchorScope,
+        css_name: "anchor-scope",
+        rust_type: "AnchorScope",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::OverflowInline,
+        css_name: "overflow-inline",
+        rust_type: "Overflow",
+        value_kind: ValueKind::Overflow,
+        initial: "visible",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::OverflowBlock,
+        css_name: "overflow-block",
+        rust_type: "Overflow",
+        value_kind: ValueKind::Overflow,
+        initial: "visible",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ContainIntrinsicInlineSize,
+        css_name: "contain-intrinsic-inline-size",
+        rust_type: "ContainIntrinsicLength",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ContainIntrinsicBlockSize,
+        css_name: "contain-intrinsic-block-size",
+        rust_type: "ContainIntrinsicLength",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
 ];
 
 /// Schema names that are not CSS properties. [`StyleProperty::from_css_name`]
@@ -7711,6 +7835,14 @@ pub const INTERNAL_CSS_NAMES: &[&str] = &[
 ///     let _ = Style::default().scroll_padding_inline_end(());
 ///     let _ = Style::default().overscroll_behavior_inline(());
 ///     let _ = Style::default().overscroll_behavior_block(());
+///     let _ = Style::default().position_try_fallbacks(());
+///     let _ = Style::default().position_try_order(());
+///     let _ = Style::default().position_visibility(());
+///     let _ = Style::default().anchor_scope(());
+///     let _ = Style::default().overflow_inline(());
+///     let _ = Style::default().overflow_block(());
+///     let _ = Style::default().contain_intrinsic_inline_size(());
+///     let _ = Style::default().contain_intrinsic_block_size(());
 /// }
 /// ```
 #[doc(hidden)]
@@ -8124,6 +8256,14 @@ mod generated_property_compile_pass {
         let _ = Style::default().scroll_padding_inline_end(unimplemented!());
         let _ = Style::default().overscroll_behavior_inline(unimplemented!());
         let _ = Style::default().overscroll_behavior_block(unimplemented!());
+        let _ = Style::default().position_try_fallbacks(unimplemented!());
+        let _ = Style::default().position_try_order(unimplemented!());
+        let _ = Style::default().position_visibility(unimplemented!());
+        let _ = Style::default().anchor_scope(unimplemented!());
+        let _ = Style::default().overflow_inline(unimplemented!());
+        let _ = Style::default().overflow_block(unimplemented!());
+        let _ = Style::default().contain_intrinsic_inline_size(unimplemented!());
+        let _ = Style::default().contain_intrinsic_block_size(unimplemented!());
     }
 }
 
@@ -9334,5 +9474,29 @@ impl Style {
     }
     pub fn overscroll_behavior_block(self, value: OverscrollBehavior) -> Self {
         self.with_renderer(StyleProperty::OverscrollBehaviorBlock, RendererStyleValue::OverscrollBehaviorY(value))
+    }
+    pub fn position_try_fallbacks(self, value: Vec<PositionTry>) -> Self {
+        self.with_renderer(StyleProperty::PositionTryFallbacks, RendererStyleValue::PositionTryFallbacks(value))
+    }
+    pub fn position_try_order(self, value: PositionTryOrder) -> Self {
+        self.with_renderer(StyleProperty::PositionTryOrder, RendererStyleValue::PositionTryOrder(value))
+    }
+    pub fn position_visibility(self, value: PositionVisibility) -> Self {
+        self.with_renderer(StyleProperty::PositionVisibility, RendererStyleValue::PositionVisibility(value))
+    }
+    pub fn anchor_scope(self, value: AnchorScope) -> Self {
+        self.with_renderer(StyleProperty::AnchorScope, RendererStyleValue::AnchorScope(value))
+    }
+    pub fn overflow_inline(self, value: Overflow) -> Self {
+        self.with_renderer(StyleProperty::OverflowInline, RendererStyleValue::OverflowX(value))
+    }
+    pub fn overflow_block(self, value: Overflow) -> Self {
+        self.with_renderer(StyleProperty::OverflowBlock, RendererStyleValue::OverflowY(value))
+    }
+    pub fn contain_intrinsic_inline_size(self, value: ContainIntrinsicLength) -> Self {
+        self.with_renderer(StyleProperty::ContainIntrinsicInlineSize, RendererStyleValue::ContainIntrinsicWidth(value))
+    }
+    pub fn contain_intrinsic_block_size(self, value: ContainIntrinsicLength) -> Self {
+        self.with_renderer(StyleProperty::ContainIntrinsicBlockSize, RendererStyleValue::ContainIntrinsicHeight(value))
     }
 }

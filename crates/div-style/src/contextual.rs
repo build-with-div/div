@@ -448,6 +448,16 @@ impl ContextualValue {
     /// black on a light scheme.
     #[doc(hidden)]
     pub fn resolve(&self, property: StyleProperty, context: &LengthContext) -> Option<StyleValue> {
+        if self.depends_on_anchors() {
+            // Without an anchor the fallbacks count, and a value without one
+            // is invalid at computed-value time.
+            let text = self.with_pixel_lengths(context);
+            return Some(
+                Self::resolve_anchored(property, &text, &|_, _| None).unwrap_or_else(|| {
+                    crate::value_from_computed(&crate::ComputedStyle::initial(), property)
+                }),
+            );
+        }
         let bound;
         let text = if self.depends_on_colors() {
             bound = self.bind_colors(Color::BLACK, false);

@@ -3652,6 +3652,7 @@ fn c_enum(value: &StyleValue) -> Option<i32> {
                 ItemPosition::Right => 12,
                 ItemPosition::LastBaseline => 13,
                 ItemPosition::Legacy => 14,
+                ItemPosition::AnchorCenter => 15,
             }
         }
         StyleValue::ContentAlignment(value) if value.overflow == OverflowAlignment::Default => {

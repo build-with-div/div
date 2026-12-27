@@ -24,7 +24,7 @@ use div_geometry::{
 use div_style::{
     BoxDecorationBreak, BoxSizing, BreakInside, BreakValue, Clear, ColumnSpan, ComputedStyle,
     ContentPosition, Direction, Display, Float, FontFamily, ItemPosition, ListStylePosition,
-    ListStyleType, MarginTrim, Overflow, Position, PositionArea, TextAlign, TextEmphasisMark,
+    ListStyleType, MarginTrim, Overflow, Position, TextAlign, TextEmphasisMark,
     VerticalAlign, WebkitBoxOrient, WhiteSpace,
 };
 
@@ -36,75 +36,6 @@ use crate::fragment::{Fragment, FragmentKind, PromotedTransformAncestor, TextRun
 use crate::fragment_changes::FragmentChanges;
 use crate::length_resolver::{resolve_length, resolve_margin_or_padding};
 use crate::out_of_flow::OutOfFlowCandidate;
-
-fn fragment_rect_for_node(
-    fragments: &[Fragment],
-    target: NodeId,
-    ancestor_offset: PhysicalOffset,
-) -> Option<(PhysicalOffset, PhysicalSize)> {
-    for fragment in fragments {
-        let offset = PhysicalOffset::new(
-            ancestor_offset.left + fragment.offset.left,
-            ancestor_offset.top + fragment.offset.top,
-        );
-        if fragment.node_id == target {
-            return Some((offset, fragment.size));
-        }
-        if let Some(found) = fragment_rect_for_node(&fragment.children, target, offset) {
-            return Some(found);
-        }
-    }
-    None
-}
-
-/// Resolve an automatic static-position rectangle from a named anchor that
-/// has already participated in the current containing block's in-flow pass.
-/// The ordinary out-of-flow solver then performs shrink-to-fit sizing and
-/// margin handling around the selected static edges.
-fn apply_anchor_position_area(
-    doc: &dyn LayoutDocument,
-    candidate: &mut OutOfFlowCandidate,
-    in_flow_fragments: &[Fragment],
-) {
-    let Some(anchor_name) = candidate.style.position_anchor.as_deref() else {
-        return;
-    };
-    if candidate.style.position_area == PositionArea::None {
-        return;
-    }
-    let Some(anchor_id) = doc.find_anchor_named(anchor_name) else {
-        return;
-    };
-    let Some((offset, size)) =
-        fragment_rect_for_node(in_flow_fragments, anchor_id, PhysicalOffset::zero())
-    else {
-        return;
-    };
-
-    use crate::out_of_flow::StaticPositionEdge::{Center, End, Start};
-    let left = offset.left;
-    let center_x = offset.left + size.width / 2;
-    let right = offset.left + size.width;
-    let top = offset.top;
-    let center_y = offset.top + size.height / 2;
-    let bottom = offset.top + size.height;
-
-    let (x, horizontal_edge, y, vertical_edge) = match candidate.style.position_area {
-        PositionArea::None => return,
-        PositionArea::TopLeft => (left, End, top, End),
-        PositionArea::TopCenter => (center_x, Center, top, End),
-        PositionArea::TopRight => (right, Start, top, End),
-        PositionArea::LeftCenter => (left, End, center_y, Center),
-        PositionArea::Center => (center_x, Center, center_y, Center),
-        PositionArea::RightCenter => (right, Start, center_y, Center),
-        PositionArea::BottomLeft => (left, End, bottom, Start),
-        PositionArea::BottomCenter => (center_x, Center, bottom, Start),
-        PositionArea::BottomRight => (right, Start, bottom, Start),
-    };
-    candidate.static_position = PhysicalOffset::new(x, y);
-    candidate.static_position_horizontal_edge = horizontal_edge;
-    candidate.static_position_vertical_edge = vertical_edge;
-}
 
 pub(crate) fn style_with_logical_dimensions(
     style: &ComputedStyle,
@@ -5412,7 +5343,6 @@ pub(crate) fn block_layout_contents(
                 c.static_position.left += physical_scrollbar_insets.left;
                 c.static_position.top += physical_scrollbar_insets.top;
             }
-            apply_anchor_position_area(doc, c, &child_fragments);
         }
 
         // Iteratively process OOF candidates. Each pass may produce nested OOF

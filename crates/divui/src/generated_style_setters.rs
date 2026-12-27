@@ -2016,4 +2016,44 @@ impl Element {
     pub fn set_overscroll_behavior_block(&self, value: OverscrollBehavior) -> Result<(), Error> {
         self.set_property(StyleProperty::OverscrollBehaviorBlock, StyleValue::Renderer(RendererStyleValue::OverscrollBehaviorY(value)))
     }
+    /// Set the inline `position-try-fallbacks` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_position_try_fallbacks(&self, value: Vec<PositionTry>) -> Result<(), Error> {
+        self.set_property(StyleProperty::PositionTryFallbacks, StyleValue::Renderer(RendererStyleValue::PositionTryFallbacks(value)))
+    }
+    /// Set the inline `position-try-order` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_position_try_order(&self, value: PositionTryOrder) -> Result<(), Error> {
+        self.set_property(StyleProperty::PositionTryOrder, StyleValue::Renderer(RendererStyleValue::PositionTryOrder(value)))
+    }
+    /// Set the inline `position-visibility` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_position_visibility(&self, value: PositionVisibility) -> Result<(), Error> {
+        self.set_property(StyleProperty::PositionVisibility, StyleValue::Renderer(RendererStyleValue::PositionVisibility(value)))
+    }
+    /// Set the inline `anchor-scope` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_anchor_scope(&self, value: AnchorScope) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnchorScope, StyleValue::Renderer(RendererStyleValue::AnchorScope(value)))
+    }
+    /// Set the inline `overflow-inline` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_overflow_inline(&self, value: Overflow) -> Result<(), Error> {
+        self.set_property(StyleProperty::OverflowInline, StyleValue::Renderer(RendererStyleValue::OverflowX(value)))
+    }
+    /// Set the inline `overflow-block` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_overflow_block(&self, value: Overflow) -> Result<(), Error> {
+        self.set_property(StyleProperty::OverflowBlock, StyleValue::Renderer(RendererStyleValue::OverflowY(value)))
+    }
+    /// Set the inline `contain-intrinsic-inline-size` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_contain_intrinsic_inline_size(&self, value: ContainIntrinsicLength) -> Result<(), Error> {
+        self.set_property(StyleProperty::ContainIntrinsicInlineSize, StyleValue::Renderer(RendererStyleValue::ContainIntrinsicWidth(value)))
+    }
+    /// Set the inline `contain-intrinsic-block-size` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_contain_intrinsic_block_size(&self, value: ContainIntrinsicLength) -> Result<(), Error> {
+        self.set_property(StyleProperty::ContainIntrinsicBlockSize, StyleValue::Renderer(RendererStyleValue::ContainIntrinsicHeight(value)))
+    }
 }

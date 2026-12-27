@@ -170,9 +170,20 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         P::CounterSet => counters(input, 0).map(R::CounterSet),
         P::GridAutoFlow => auto_flow(input).map(R::GridAutoFlow),
         P::GridTemplateAreas => template_areas(input).map(R::GridTemplateAreas),
-        P::AnchorName => dashed_name(input).map(R::AnchorName),
+        P::AnchorName => match input {
+            "none" => Some(None),
+            _ => crate::anchor_positioning::dashed_names(input).map(|names| Some(names.join(", "))),
+        }
+        .map(R::AnchorName),
+        P::AnchorScope => crate::AnchorScope::parse(input).map(R::AnchorScope),
+        P::PositionArea => crate::PositionArea::parse(input).map(R::PositionArea),
+        P::PositionTryFallbacks => {
+            crate::anchor_positioning::parse_fallbacks(input).map(R::PositionTryFallbacks)
+        }
+        P::PositionTryOrder => crate::PositionTryOrder::parse(input).map(R::PositionTryOrder),
+        P::PositionVisibility => crate::PositionVisibility::parse(input).map(R::PositionVisibility),
         P::PositionAnchor => match input {
-            "auto" => Some(None),
+            "auto" | "none" => Some(None),
             _ => dashed_name(input).filter(Option::is_some),
         }
         .map(R::PositionAnchor),
@@ -817,6 +828,34 @@ pub(crate) fn areas(rows: &[String]) -> Option<GridTemplateAreas> {
         }
     }
     Some(GridTemplateAreas { rows })
+}
+
+/// `position-try`: the order, unless it is `normal`, and the fallbacks.
+pub(crate) fn position_try(_shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {
+    let ordered = parts
+        .first()
+        .is_some_and(|part| crate::PositionTryOrder::parse(part.text).is_some());
+    let (order, fallbacks) = match parts {
+        [order, rest @ ..] if ordered => (order.text, rest),
+        parts => ("normal", parts),
+    };
+    let mut text = String::new();
+    for part in fallbacks {
+        if !text.is_empty() && !part.is(",") {
+            text.push(' ');
+        }
+        text.push_str(part.text);
+    }
+    Ok(vec![
+        (
+            StyleProperty::PositionTryOrder,
+            parse_value(StyleProperty::PositionTryOrder, order)?,
+        ),
+        (
+            StyleProperty::PositionTryFallbacks,
+            parse_value(StyleProperty::PositionTryFallbacks, &text)?,
+        ),
+    ])
 }
 
 fn dashed_name(input: &str) -> Option<Option<String>> {

@@ -401,3 +401,11 @@ ScrollPaddingInlineStart,ScrollPaddingInlineStart,-
 ScrollPaddingInlineEnd,ScrollPaddingInlineEnd,-
 OverscrollBehaviorInline,OverscrollBehaviorInline,-
 OverscrollBehaviorBlock,OverscrollBehaviorBlock,-
+PositionTryFallbacks,PositionTryFallbacks,position_try_fallbacks
+PositionTryOrder,PositionTryOrder,position_try_order
+PositionVisibility,PositionVisibility,position_visibility
+AnchorScope,AnchorScope,anchor_scope
+OverflowInline,OverflowInline,-
+OverflowBlock,OverflowBlock,-
+ContainIntrinsicInlineSize,ContainIntrinsicInlineSize,-
+ContainIntrinsicBlockSize,ContainIntrinsicBlockSize,-

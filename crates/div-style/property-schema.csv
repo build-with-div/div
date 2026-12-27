@@ -401,3 +401,11 @@ id,rust_name,css_name,rust_type,value_kind,initial,inherited,invalidation,interp
 400,ScrollPaddingInlineEnd,scroll-padding-inline-end,LengthValue,length,renderer-initial,false,layout,discrete,-
 401,OverscrollBehaviorInline,overscroll-behavior-inline,OverscrollBehavior,compound,renderer-initial,false,paint,discrete,-
 402,OverscrollBehaviorBlock,overscroll-behavior-block,OverscrollBehavior,compound,renderer-initial,false,paint,discrete,-
+403,PositionTryFallbacks,position-try-fallbacks,Vec<PositionTry>,compound,renderer-initial,false,layout,discrete,position_try_fallbacks
+404,PositionTryOrder,position-try-order,PositionTryOrder,enum,renderer-initial,false,layout,discrete,position_try_order
+405,PositionVisibility,position-visibility,PositionVisibility,compound,renderer-initial,false,layout,discrete,position_visibility
+406,AnchorScope,anchor-scope,AnchorScope,compound,renderer-initial,false,layout,discrete,anchor_scope
+407,OverflowInline,overflow-inline,Overflow,overflow,visible,false,intrinsic,discrete,-
+408,OverflowBlock,overflow-block,Overflow,overflow,visible,false,intrinsic,discrete,-
+409,ContainIntrinsicInlineSize,contain-intrinsic-inline-size,ContainIntrinsicLength,compound,renderer-initial,false,intrinsic,discrete,-
+410,ContainIntrinsicBlockSize,contain-intrinsic-block-size,ContainIntrinsicLength,compound,renderer-initial,false,intrinsic,discrete,-

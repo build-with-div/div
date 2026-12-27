@@ -350,6 +350,8 @@ struct FirstWidth {
 /// Lay out a single out-of-flow child: twice when an auto scrollbar takes
 /// space inside a box whose width comes from its content.
 fn layout_out_of_flow_child(doc: &dyn LayoutDocument, candidate: &OutOfFlowCandidate) -> Fragment {
+    let in_area = crate::abspos_alignment::in_anchor_area(candidate);
+    let candidate = &*in_area;
     let containing_block = OutOfFlowAxisMapping::for_candidate(doc, candidate).containing_block;
     let candidate =
         &*crate::abspos_alignment::sized_for_alignment(doc, candidate, containing_block);

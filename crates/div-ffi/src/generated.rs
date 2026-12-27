@@ -406,6 +406,14 @@ pub(crate) fn property_from_raw(value: i32) -> Option<StyleProperty> {
         400 => Some(StyleProperty::ScrollPaddingInlineEnd),
         401 => Some(StyleProperty::OverscrollBehaviorInline),
         402 => Some(StyleProperty::OverscrollBehaviorBlock),
+        403 => Some(StyleProperty::PositionTryFallbacks),
+        404 => Some(StyleProperty::PositionTryOrder),
+        405 => Some(StyleProperty::PositionVisibility),
+        406 => Some(StyleProperty::AnchorScope),
+        407 => Some(StyleProperty::OverflowInline),
+        408 => Some(StyleProperty::OverflowBlock),
+        409 => Some(StyleProperty::ContainIntrinsicInlineSize),
+        410 => Some(StyleProperty::ContainIntrinsicBlockSize),
         _ => None,
     }
 }
@@ -814,6 +822,14 @@ pub(crate) fn expected_value_tag(property: StyleProperty) -> u32 {
         StyleProperty::ScrollPaddingInlineEnd => 1,
         StyleProperty::OverscrollBehaviorInline => 6,
         StyleProperty::OverscrollBehaviorBlock => 6,
+        StyleProperty::PositionTryFallbacks => 6,
+        StyleProperty::PositionTryOrder => 6,
+        StyleProperty::PositionVisibility => 6,
+        StyleProperty::AnchorScope => 6,
+        StyleProperty::OverflowInline => 5,
+        StyleProperty::OverflowBlock => 5,
+        StyleProperty::ContainIntrinsicInlineSize => 6,
+        StyleProperty::ContainIntrinsicBlockSize => 6,
     }
 }
 

@@ -127,9 +127,6 @@ pub(crate) trait LayoutDocument {
     fn zoomed(&self, css_pixels: f32) -> f32 {
         self.source_document().zoomed(css_pixels)
     }
-    fn find_anchor_named(&self, name: &str) -> Option<NodeId> {
-        self.source_document().find_anchor_named(name)
-    }
 }
 impl LayoutDocument for Document {
     fn source_document(&self) -> &Document {

@@ -23,6 +23,9 @@ grids = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(grids)
 grids.CASES.clear()
 grids.FIXTURES = ROOT / "tests/fidelity/fixtures/container-units-v1"
+# The part of the 640x480 window that is left for the page. Lengths without a
+# container are relative to it.
+grids.HEIGHT = 360
 add = grids.add
 
 UNITS = ["cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax"]

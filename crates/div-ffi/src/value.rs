@@ -219,6 +219,7 @@ fn enum_value(property: StyleProperty, value: i32) -> Result<StyleValue, ApiErro
             12 => Some(ItemPosition::Right),
             13 => Some(ItemPosition::LastBaseline),
             14 => Some(ItemPosition::Legacy),
+            15 => Some(ItemPosition::AnchorCenter),
             _ => None,
         }
         .map(|value| {

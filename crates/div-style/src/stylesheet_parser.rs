@@ -386,6 +386,10 @@ impl SheetParser<'_> {
                 Some(block) => self.keyframes_rule(whole, prelude, block, scope),
                 None => self.error("`@keyframes` needs a block", whole),
             },
+            "position-try" => match block {
+                Some(block) => self.position_try_rule(whole, prelude, block, scope),
+                None => self.error("`@position-try` needs a block", whole),
+            },
             "font-face" => match block {
                 Some(block) if self.text[prelude].trim().is_empty() => {
                     self.font_face_rule(whole, block, scope)
@@ -399,7 +403,7 @@ impl SheetParser<'_> {
                 whole,
             ),
             "scope" | "starting-style" | "namespace" | "page" | "counter-style"
-            | "font-feature-values" | "font-palette-values" | "position-try"
+            | "font-feature-values" | "font-palette-values"
             | "view-transition" | "function" | "custom-media" => self.unsupported(
                 format!("`@{name}` is not supported in a style sheet"),
                 whole,
@@ -597,6 +601,53 @@ impl SheetParser<'_> {
             )
         });
         custom.chain(typed).collect()
+    }
+
+    /// A `@position-try` rule: one block of declarations for the insets,
+    /// margins, sizes, self-alignment and anchor of a box (CSS Anchor
+    /// Positioning 1, section 5.2). `!important` makes one invalid.
+    fn position_try_rule(
+        &mut self,
+        whole: Range<usize>,
+        prelude: Range<usize>,
+        block: Range<usize>,
+        scope: &Scope,
+    ) {
+        let Some(name) = crate::anchor_positioning::parse_rule_name(&self.text[prelude]) else {
+            return self.error("`@position-try` needs a name such as `--below`", whole);
+        };
+        let name = crate::position_try_rule_name(name);
+        let mut declarations = Vec::new();
+        for item in self.items_in(block, false) {
+            match item {
+                Item::Declaration(range) => {
+                    let parsed = self.declarations(range.clone());
+                    for one in parsed {
+                        if one.important || !fits_position_try(&one.target) {
+                            self.error(
+                                "`@position-try` takes insets, margins, sizes, `align-self`, \
+                                 `justify-self`, `position-anchor` and `position-area`",
+                                range.clone(),
+                            );
+                        } else {
+                            declarations.push(one);
+                        }
+                    }
+                }
+                Item::Qualified { prelude, .. } => {
+                    self.error("a rule inside `@position-try` has no meaning", prelude)
+                }
+                Item::AtRule { whole, .. } => {
+                    self.error("an at-rule inside `@position-try` has no meaning", whole)
+                }
+            }
+        }
+        self.items.push(SheetItem::Keyframes(SheetKeyframes {
+            name,
+            frames: vec![(vec![0.0], declarations)],
+            layer: scope.layer.clone(),
+            media: scope.media.clone(),
+        }));
     }
 
     /// An `@keyframes` rule's blocks. `!important` has no meaning in a
@@ -1285,4 +1336,27 @@ mod tests {
         let (items, errors) = parse_stylesheet_as_browser("@media print { .a { color: red");
         assert_eq!((items.len(), errors.len()), (1, 0));
     }
+}
+
+/// Whether `@position-try` takes the declaration (CSS Anchor Positioning 1,
+/// section 5.2).
+fn fits_position_try(target: &BlockTarget) -> bool {
+    use crate::StyleProperty as P;
+    let BlockTarget::Property(property, _) = target else {
+        return false;
+    };
+    let name = property.metadata().css_name;
+    name.starts_with("margin")
+        || name.starts_with("inset")
+        || matches!(
+            property,
+            P::Top | P::Right | P::Bottom | P::Left | P::Width | P::Height
+                | P::MinWidth | P::MinHeight | P::MaxWidth | P::MaxHeight
+                | P::AlignSelf | P::JustifySelf | P::PositionAnchor | P::PositionArea
+        )
+        || matches!(
+            name,
+            "inline-size" | "block-size" | "min-inline-size" | "min-block-size"
+                | "max-inline-size" | "max-block-size"
+        )
 }

@@ -381,3 +381,11 @@ id,canonical_group
 379,ScrollPaddingInlineEnd
 380,OverscrollBehaviorInline
 381,OverscrollBehaviorBlock
+382,PositionTryFallbacks
+383,PositionTryOrder
+384,PositionVisibility
+385,AnchorScope
+386,OverflowInline
+387,OverflowBlock
+388,ContainIntrinsicInlineSize
+389,ContainIntrinsicBlockSize
