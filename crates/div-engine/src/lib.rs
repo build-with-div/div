@@ -497,6 +497,9 @@ struct DirtyState {
     paint: bool,
     /// Something is drawn in another color, and that is all of it.
     ink: bool,
+    /// Boxes scrolled, and that is all of it. Their transforms, clips and
+    /// scroll ranges are the same.
+    scrolled: bool,
     compositing: bool,
     accessibility: bool,
     hit_test: bool,
@@ -504,7 +507,12 @@ struct DirtyState {
 
 impl DirtyState {
     fn visual(self) -> bool {
-        self.layout || self.ink || self.may_move_ink()
+        self.layout || self.scrolled || self.restyled()
+    }
+
+    /// Whether a style may differ in the same layout.
+    fn restyled(self) -> bool {
+        self.ink || self.may_move_ink()
     }
 
     /// Whether transforms, clips or scroll ranges may differ in the same
@@ -729,6 +737,7 @@ impl Engine {
                 layout: true,
                 paint: true,
                 ink: true,
+                scrolled: true,
                 compositing: true,
                 accessibility: true,
                 hit_test: true,
@@ -3421,22 +3430,26 @@ impl Engine {
                 || self.scrolls_under_fixed_background(box_)
         });
         self.dirty.hit_test = true;
-        self.mark_dirty_node(
-            if sticky {
-                InvalidationClass::Layout
-            } else if holds_viewport_fixed
-                || matches!(
-                    self.document.node(node).form_control,
-                    Some(FormControlRole::TextInput | FormControlRole::TextArea)
-                )
-            {
-                // A text control paints its own text at the scroll offset.
-                InvalidationClass::Paint
-            } else {
-                InvalidationClass::Composite
-            },
-            node,
-        );
+        let class = if sticky {
+            InvalidationClass::Layout
+        } else if holds_viewport_fixed
+            || matches!(
+                self.document.node(node).form_control,
+                Some(FormControlRole::TextInput | FormControlRole::TextArea)
+            )
+        {
+            // A text control paints its own text at the scroll offset.
+            InvalidationClass::Paint
+        } else {
+            InvalidationClass::Composite
+        };
+        let before = self.dirty;
+        self.mark_dirty_node(class, node);
+        if class != InvalidationClass::Layout {
+            self.dirty.paint = before.paint;
+            self.dirty.compositing = before.compositing;
+            self.dirty.scrolled = true;
+        }
     }
 
     pub fn scroll_by(&mut self, handle: NodeHandle, dx: f64, dy: f64) -> Result<(), EngineError> {
@@ -3766,7 +3779,7 @@ impl Engine {
         }
         // Where layout makes text a style of its own, only layout can renew
         // it. The geometry stays, so the layout generation does too.
-        if !self.dirty.layout && self.dirty.visual() && self.document.layout_copies_text_paint() {
+        if !self.dirty.layout && self.dirty.restyled() && self.document.layout_copies_text_paint() {
             self.dirty.layout = true;
         }
         if !self.dirty.layout && self.dirty.may_move_ink() {

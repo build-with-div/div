@@ -36,7 +36,23 @@ impl Deref for PixelBuffer {
 
 impl DerefMut for PixelBuffer {
     fn deref_mut(&mut self) -> &mut [u8] {
-        Arc::make_mut(&mut self.0)
+        let bytes: &mut Vec<u8> = Arc::make_mut(&mut self.0);
+        bytes
+    }
+}
+
+impl AsRef<[u8]> for PixelBuffer {
+    fn as_ref(&self) -> &[u8] {
+        self
+    }
+}
+
+impl<'a> IntoIterator for &'a PixelBuffer {
+    type Item = &'a u8;
+    type IntoIter = std::slice::Iter<'a, u8>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
     }
 }
 

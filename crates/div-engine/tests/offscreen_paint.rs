@@ -60,7 +60,11 @@ fn node(engine: &mut Engine, parent: NodeHandle, tag: ElementTag, text: &str) ->
 
 fn pixels(engine: &mut Engine) -> Vec<u8> {
     let mut compositor = div_compositor::SoftwareCompositor::default();
-    compositor.render(&engine.scene().unwrap()).unwrap().pixels
+    compositor
+        .render(&engine.scene().unwrap())
+        .unwrap()
+        .pixels
+        .into_vec()
 }
 
 #[test]

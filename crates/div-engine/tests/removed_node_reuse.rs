@@ -31,7 +31,11 @@ fn element(engine: &mut Engine, declarations: &[(StyleProperty, &str)]) -> NodeH
 
 fn render(engine: &mut Engine) -> Vec<u8> {
     let scene = engine.scene().unwrap();
-    SoftwareCompositor::default().render(&scene).unwrap().pixels
+    SoftwareCompositor::default()
+        .render(&scene)
+        .unwrap()
+        .pixels
+        .into_vec()
 }
 
 /// A box with a colour, a text child and a nested box.

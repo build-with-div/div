@@ -99,6 +99,7 @@ impl Engine {
         let mut pending: Vec<_> = roots.iter().rev().copied().collect();
         let mut updates: Vec<CascadeUpdate> = Vec::new();
         let mut staged: HashMap<NodeId, usize> = HashMap::new();
+        let mut shared = div_style::SharedStyles::default();
         let mut visited = HashSet::new();
         while let Some(node) = pending.pop() {
             if visited.contains(&node) || self.backdrop_origin(node).is_some() {
@@ -197,7 +198,7 @@ impl Engine {
                     node,
                     index,
                     base: kept_base,
-                    style,
+                    style: shared.share(style),
                     svg_declared: if self.document.node(node).namespace == div_dom::Namespace::Svg {
                         div_paint::svg_declared_properties(&cascaded.declarations)
                     } else {
@@ -405,7 +406,9 @@ impl Engine {
         let contributions = slot.authored.contributions();
         debug_assert!(contributions.is_empty());
         debug_assert!(slot.animation_base_style.is_none());
-        slot.native_source.style_mut().update_derived(update);
+        let source = slot.native_source.style_mut();
+        source.update_derived(update);
+        *source = self.document.share_style(source.clone());
         // Native control adjustments remain derived, but must be applied
         // before a native constructor exposes the handle (for example textarea).
         self.publish_native_cascade(node)

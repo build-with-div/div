@@ -66,6 +66,7 @@ pub mod selector_parser;
 #[cfg(not(feature = "constructor-tokens"))]
 pub mod selector_parser;
 mod shadow_literal;
+mod shared_styles;
 mod shorthand;
 pub mod stylesheet;
 mod stylesheet_ingest;
@@ -121,6 +122,7 @@ pub use logical::settle as settle_virtual_properties;
 pub use property::*;
 pub use radius_axes::*;
 #[doc(hidden)]
+pub use shared_styles::SharedStyles;
 pub use shorthand::{expand as expand_declaration, longhand as longhand_named};
 pub use shorthand::{Longhands, Shorthand};
 #[doc(hidden)]

@@ -595,6 +595,8 @@ pub struct Document {
     pub(crate) page_caret: Option<crate::PageCaret>,
     pub(crate) selected_text: crate::selected_text::SelectedPieces,
     pub(crate) field_selection: Option<(NodeId, crate::SelectionColors)>,
+    /// The styles of nodes, one of each.
+    styles: div_style::SharedStyles,
 }
 
 /// Chromium's default form-control accent when the platform supplies none.
@@ -642,6 +644,7 @@ impl Document {
             page_caret: None,
             selected_text: Default::default(),
             field_selection: None,
+            styles: Default::default(),
         };
         let root_id = doc.create_node(ElementTag::Viewport);
         doc.root = root_id;
@@ -869,8 +872,9 @@ impl Document {
         self.raster_configuration = raster_configuration;
         self.device_scale_factor = device_scale_factor;
         for node in self.nodes.iter_mut() {
-            node.style
-                .set_raster_context(raster_configuration, device_scale_factor);
+            let mut style = node.style.clone();
+            style.set_raster_context(raster_configuration, device_scale_factor);
+            node.style = self.styles.share(style);
         }
     }
 
@@ -910,6 +914,7 @@ impl Document {
         if current.computed.is_none() && current.style == style {
             return;
         }
+        let style = self.styles.share(style);
         let node = &mut self.nodes[node.index()];
         node.style = style;
         node.computed = None;
@@ -932,9 +937,17 @@ impl Document {
         if current.computed.as_deref() == Some(&style) && current.style == used {
             return;
         }
+        let used = self.styles.share(used);
+        let style = self.styles.share(style);
         let node = &mut self.nodes[node.index()];
         node.style = used;
         node.computed = Some(Box::new(style));
+    }
+
+    /// `style`, or an equal one that a node has, so that both are one
+    /// allocation.
+    pub fn share_style(&mut self, style: ComputedStyle) -> ComputedStyle {
+        self.styles.share(style)
     }
 
     /// The CSS `zoom` of `node` and of the elements around it, multiplied.

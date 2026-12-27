@@ -91,7 +91,11 @@ fn fixed_ellipse(e: &mut Engine, n: NodeHandle, radii: [(f32, f32); 4]) {
     }
 }
 fn pixels(scene: &SceneSnapshot) -> Vec<u8> {
-    SoftwareCompositor::default().render(scene).unwrap().pixels
+    SoftwareCompositor::default()
+        .render(scene)
+        .unwrap()
+        .pixels
+        .into_vec()
 }
 #[test]
 fn calculated_radii_resolve_on_the_border_source_before_inner_contraction() {

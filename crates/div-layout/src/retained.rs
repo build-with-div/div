@@ -332,6 +332,10 @@ pub(crate) fn layout(
             let last = kept.passes[1];
             kept.layouts.retain(|kept| kept.used >= last);
         }
+        if kept.layouts.len() < 8 {
+            // Most boxes have two or three, and each holds a whole fragment.
+            kept.layouts.reserve_exact(1);
+        }
         kept.layouts.push(KeptLayout {
             space: key,
             fragment: fragment.clone(),
