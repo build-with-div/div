@@ -169,12 +169,17 @@ fn parse_host(input: &str) -> Option<String> {
     }
     let domain = String::from_utf8(decode(input)).ok()?;
     let forbidden = |c: char| {
-        !c.is_ascii() || c.is_ascii_control() || " #/:<>?@[\\]^|%".contains(c)
+        !c.is_ascii() || c.is_ascii_control() || "#/:<>?@[\\]^|%".contains(c)
     };
     if domain.is_empty() || domain.contains(forbidden) {
         return None;
     }
-    let domain = domain.to_ascii_lowercase();
+    // The standard refuses a space. Chrome keeps it, encoded, as it does "*";
+    // no name server knows either name.
+    let domain = domain
+        .to_ascii_lowercase()
+        .replace(' ', "%20")
+        .replace('*', "%2A");
     if ends_in_a_number(&domain) {
         let address = parse_ipv4(&domain)?;
         return Some(std::net::Ipv4Addr::from(address).to_string());
@@ -302,12 +307,13 @@ fn in_query_set(byte: u8) -> bool {
     b" \"#<>'".contains(&byte)
 }
 
+/// The standard leaves "|" alone; Chrome encodes it.
 fn in_path_set(byte: u8) -> bool {
-    b" \"#<>?^`{}".contains(&byte)
+    b" \"#<>?^`{|}".contains(&byte)
 }
 
 fn in_userinfo_set(byte: u8) -> bool {
-    in_path_set(byte) || b"/:;=@[\\]|".contains(&byte)
+    in_path_set(byte) || b"/:;=@[\\]".contains(&byte)
 }
 
 fn decode(text: &str) -> Vec<u8> {
@@ -385,7 +391,6 @@ mod tests {
             "ws://example.com/#top",
             "ws://example.com:65536/",
             "ws://example.com:8o/",
-            "ws://exa mple.com/",
             "ws://1.2.3.256/",
             "ws://1.2.3.4.5/",
             "ws://[::1/",
@@ -393,6 +398,38 @@ mod tests {
         ] {
             assert_eq!(href(input), None, "{input}");
         }
+    }
+
+    #[test]
+    fn urls_read_as_in_chromium() {
+        // A host name outside ASCII, which this parser refuses.
+        const NOT_ASCII: [&str; 5] = [
+            "ws://ex\u{e4}mple.example/",
+            "ws://ex%C3%A4mple.example/",
+            "ws://\u{65e5}\u{672c}.example/",
+            "ws://a\u{ad}b.example/",
+            "ws://\u{ff45}xample.com/",
+        ];
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../tests/fidelity/fixtures/websocket-v1/urls-linux.json"
+        ))
+        .unwrap();
+        // The standard refuses the leading zero as well.
+        const LEADING_ZERO: &str = "ws://[::01.2.3.4]/";
+        let mut wrong = Vec::new();
+        let mut refused = 0;
+        for case in fixture["urls"].as_array().unwrap() {
+            let input = case["input"].as_str().unwrap();
+            let found = href(input);
+            if NOT_ASCII.contains(&input) || input == LEADING_ZERO {
+                refused += 1;
+                assert_eq!(found, None, "{input}");
+            } else if found.as_deref() != case["url"].as_str() {
+                wrong.push((input, found, &case["url"]));
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        assert_eq!(refused, NOT_ASCII.len() + 1);
     }
 
     #[test]

@@ -1,6 +1,7 @@
 //! The opening handshake (RFC 6455, section 4), as a client: the request,
 //! and the checks of the response.
 
+use super::deflate::{self, Parameters};
 use super::sha1;
 use super::url::Url;
 use crate::canvas::export::base64;
@@ -13,6 +14,8 @@ pub(super) const MAX_HEAD: usize = 64 * 1024;
 pub(super) struct Accepted {
     pub(super) protocol: String,
     pub(super) extensions: String,
+    /// Set if messages may be compressed.
+    pub(super) deflate: Option<Parameters>,
 }
 
 /// Whether `text` is an HTTP token: a header's name, or a subprotocol.
@@ -55,7 +58,9 @@ pub(super) fn basic(credentials: &[u8]) -> String {
     format!("Basic {}", base64(credentials))
 }
 
-/// The request for `url` (RFC 6455, section 4.1).
+/// The request for `url` (RFC 6455, section 4.1), with the two headers that
+/// the WebSockets Standard adds against caches. `headers` are the app's, and
+/// replace this function's own.
 pub(super) fn request(
     url: &Url,
     key: &str,
@@ -63,28 +68,41 @@ pub(super) fn request(
     headers: &[(String, String)],
 ) -> Vec<u8> {
     let mut request = format!(
-        "GET {} HTTP/1.1\r\nHost: {}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\
-         Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: {key}\r\n",
+        "GET {} HTTP/1.1\r\nHost: {}\r\nConnection: Upgrade\r\n",
         url.target(),
         url.host_and_port()
     );
+    for (name, value) in [
+        ("Pragma", "no-cache"),
+        ("Cache-Control", "no-cache"),
+        ("User-Agent", concat!("div/", env!("CARGO_PKG_VERSION"))),
+    ] {
+        if !has_header(headers, name) {
+            request.push_str(&format!("{name}: {value}\r\n"));
+        }
+    }
+    request.push_str(&format!(
+        "Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: {key}\r\n\
+         Sec-WebSocket-Extensions: {}\r\n",
+        deflate::OFFER
+    ));
     if !protocols.is_empty() {
         request.push_str(&format!(
             "Sec-WebSocket-Protocol: {}\r\n",
             protocols.join(", ")
         ));
     }
-    let own_authorization = headers
-        .iter()
-        .any(|(name, _)| name.eq_ignore_ascii_case("authorization"));
-    if let (Some(credentials), false) = (url.credentials(), own_authorization) {
-        request.push_str(&format!("Authorization: {}\r\n", basic(&credentials)));
-    }
     for (name, value) in headers {
         request.push_str(&format!("{name}: {value}\r\n"));
     }
     request.push_str("\r\n");
     request.into_bytes()
+}
+
+pub(super) fn has_header(headers: &[(String, String)], name: &str) -> bool {
+    headers
+        .iter()
+        .any(|(header, _)| header.eq_ignore_ascii_case(name))
 }
 
 /// A response's status and headers.
@@ -97,34 +115,59 @@ pub(super) struct Head {
 impl Head {
     /// Read the head at the start of `input`. `Ok(None)` means more has to
     /// arrive; otherwise the head and its length in bytes.
+    ///
+    /// As lenient as Chrome: a line may end without its carriage return, a
+    /// line that is no header is skipped, and one that starts with a space
+    /// continues the line before it.
     pub(super) fn parse(input: &[u8]) -> Result<Option<(Self, usize)>, String> {
-        let Some(end) = input.windows(4).position(|bytes| bytes == b"\r\n\r\n") else {
+        let mut length = None;
+        let mut line_start = 0;
+        for (index, _) in input.iter().enumerate().filter(|(_, byte)| **byte == b'\n') {
+            if line_start > 0 && matches!(&input[line_start..index], b"" | b"\r") {
+                length = Some(index + 1);
+                break;
+            }
+            line_start = index + 1;
+        }
+        let Some(length) = length else {
             if input.len() >= MAX_HEAD {
                 return Err("the server's response head is too large".into());
             }
             return Ok(None);
         };
-        let invalid = || "the server's response is not HTTP/1.1".to_owned();
-        let text = String::from_utf8_lossy(&input[..end]);
-        let mut lines = text.split("\r\n");
+        let text = String::from_utf8_lossy(&input[..length]);
+        let mut lines = text.lines();
         let status = lines
             .next()
-            .and_then(|line| line.strip_prefix("HTTP/1.1 "))
-            .and_then(|line| line.split(' ').next())
+            .and_then(|line| line.strip_prefix("HTTP/1."))
+            .and_then(|line| line.split(' ').nth(1))
             .filter(|status| status.len() == 3 && status.bytes().all(|byte| byte.is_ascii_digit()))
             .and_then(|status| status.parse().ok())
-            .ok_or_else(invalid)?;
-        let headers = lines
-            .map(|line| {
-                let (name, value) = line.split_once(':').ok_or_else(invalid)?;
-                if !is_token(name) {
-                    return Err(invalid());
+            .ok_or("the server's response is not HTTP/1.1")?;
+        let mut headers: Vec<(String, String)> = Vec::new();
+        for line in lines {
+            let continued = line.starts_with([' ', '\t']);
+            if let (true, Some((_, value))) = (continued, headers.last_mut()) {
+                value.push(' ');
+                value.push_str(line.trim_matches([' ', '\t']));
+            } else if let Some((name, value)) = line.split_once(':') {
+                if is_token(name) {
+                    let value = value.trim_matches([' ', '\t']);
+                    headers.push((name.to_ascii_lowercase(), value.to_owned()));
                 }
-                let value = value.trim_matches([' ', '\t']);
-                Ok((name.to_ascii_lowercase(), value.to_owned()))
-            })
-            .collect::<Result<_, String>>()?;
-        Ok(Some((Self { status, headers }, end + 4)))
+            }
+        }
+        Ok(Some((Self { status, headers }, length)))
+    }
+
+    /// Whether the server wants a name and password (RFC 7617).
+    pub(super) fn asks_for_credentials(&self) -> bool {
+        self.status == 401
+            && self
+                .values("www-authenticate")
+                .flat_map(|value| value.split(','))
+                .filter_map(|challenge| challenge.split_whitespace().next())
+                .any(|scheme| scheme.eq_ignore_ascii_case("basic"))
     }
 
     /// Every value of header `name`, which is lowercase.
@@ -146,9 +189,8 @@ impl Head {
     }
 
     /// The checks of RFC 6455, section 4.1, on a response to a request with
-    /// `key` and `protocols`. This client offers no extension, so any the
-    /// server names is an error. The WebSockets Standard adds one check: a
-    /// request that names subprotocols needs a response that picks one.
+    /// `key` and `protocols`. The WebSockets Standard adds one: a request
+    /// that names subprotocols needs a response that picks one.
     pub(super) fn accept(&self, key: &str, protocols: &[String]) -> Result<Accepted, String> {
         if self.status != 101 {
             return Err(format!(
@@ -172,26 +214,30 @@ impl Head {
         if self.single("sec-websocket-accept")? != Some(accept_value(key).as_str()) {
             return Err("the server's Sec-WebSocket-Accept header is wrong".into());
         }
-        if let Some(extension) = self
-            .values("sec-websocket-extensions")
-            .find(|value| !value.is_empty())
-        {
+        let extensions: Vec<_> = self.values("sec-websocket-extensions").collect();
+        let extensions = extensions.join(", ");
+        let deflate = Parameters::parse(&extensions);
+        if deflate.is_none() && self.values("sec-websocket-extensions").next().is_some() {
             return Err(format!(
-                "the server chose the extension {extension:?}, which was not offered"
+                "the server chose the extension {extensions:?}, which was not offered"
             ));
         }
-        let protocol = self.single("sec-websocket-protocol")?.unwrap_or("");
-        if protocol.is_empty() && !protocols.is_empty() {
-            return Err("the server chose none of the subprotocols".into());
-        }
-        if !protocol.is_empty() && !protocols.iter().any(|offered| offered == protocol) {
-            return Err(format!(
-                "the server chose the subprotocol {protocol:?}, which was not offered"
-            ));
+        let protocol = self.single("sec-websocket-protocol")?;
+        match protocol {
+            None if !protocols.is_empty() => {
+                return Err("the server chose none of the subprotocols".into());
+            }
+            Some(protocol) if !protocols.iter().any(|offered| offered == protocol) => {
+                return Err(format!(
+                    "the server chose the subprotocol {protocol:?}, which was not offered"
+                ));
+            }
+            _ => {}
         }
         Ok(Accepted {
-            protocol: protocol.to_owned(),
-            extensions: String::new(),
+            protocol: protocol.unwrap_or("").to_owned(),
+            extensions,
+            deflate,
         })
     }
 }
@@ -227,15 +273,20 @@ mod tests {
             &url,
             KEY,
             &["chat".into(), "superchat".into()],
-            &[("Origin".into(), "http://example.com".into())],
+            &[
+                ("Origin".into(), "http://example.com".into()),
+                ("user-agent".into(), "chat".into()),
+            ],
         );
         assert_eq!(
             String::from_utf8(request).unwrap(),
             "GET /chat?a=1 HTTP/1.1\r\nHost: server.example.com:8080\r\n\
-             Connection: Upgrade\r\nUpgrade: websocket\r\n\
-             Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\
+             Connection: Upgrade\r\nPragma: no-cache\r\nCache-Control: no-cache\r\n\
+             Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\n\
+             Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\
+             Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits\r\n\
              Sec-WebSocket-Protocol: chat, superchat\r\n\
-             Authorization: Basic dXNlcjpwYXNz\r\nOrigin: http://example.com\r\n\r\n"
+             Origin: http://example.com\r\nuser-agent: chat\r\n\r\n"
         );
     }
 
@@ -262,7 +313,7 @@ mod tests {
         assert!(accept(&good, &[]).is_ok());
         for (from, to, why) in [
             ("101 Switching Protocols", "200 OK", "answered 200"),
-            ("HTTP/1.1", "HTTP/1.0", "not HTTP/1.1"),
+            ("HTTP/1.1", "HTTP/2", "not HTTP/1.1"),
             ("Upgrade: websocket", "Upgrade: h2c", "Upgrade header"),
             ("Connection: Upgrade", "Connection: close", "Connection header"),
             ("s3pPL", "S3pPL", "Accept header is wrong"),
@@ -281,7 +332,7 @@ mod tests {
                 "more than one",
             ),
             (
-                "Sec-WebSocket-Extensions: permessage-deflate",
+                "Sec-WebSocket-Extensions: permessage-bzip2",
                 &[],
                 "not offered",
             ),
@@ -294,9 +345,21 @@ mod tests {
 
     #[test]
     fn a_partial_head_waits_and_an_endless_one_fails() {
-        assert_eq!(Head::parse(b"HTTP/1.1 101 Switching\r\n"), Ok(None));
+        assert_eq!(Head::parse(b"HTTP/1.1 101 Switching\r\nA: b\r\n"), Ok(None));
         assert!(Head::parse(&vec![b'a'; MAX_HEAD]).is_err());
         assert!(Head::parse(b"SSH-2.0-OpenSSH\r\n\r\n").is_err());
+    }
+
+    #[test]
+    fn a_challenge_for_a_password_is_recognised() {
+        let asks = |head: &str| {
+            let (head, _) = Head::parse(head.as_bytes()).unwrap().unwrap();
+            head.asks_for_credentials()
+        };
+        assert!(asks("HTTP/1.1 401 No\nWWW-Authenticate: Basic realm=\"a\"\n\n"));
+        assert!(asks("HTTP/1.1 401 No\nWWW-Authenticate: Digest a=b, basic\n\n"));
+        assert!(!asks("HTTP/1.1 401 No\nWWW-Authenticate: Bearer\n\n"));
+        assert!(!asks("HTTP/1.1 403 No\nWWW-Authenticate: Basic\n\n"));
     }
 
     #[test]

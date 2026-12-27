@@ -49,14 +49,14 @@
 //! - An app has no page address. So a URL has to be absolute, and no `Origin`
 //!   header or cookie is sent. [`WebSocketBuilder::header`] adds either for a
 //!   server that asks for it.
-//! - No extension is offered, so messages are not compressed and
-//!   [`extensions`](WebSocket::extensions) is always empty.
+//! - A host name outside ASCII has to be written in its `xn--` form.
 //! - Binary messages are always bytes; there is no `binaryType`.
 //! - A message larger than [`DEFAULT_MAX_MESSAGE`] fails the connection,
 //!   unless [`WebSocketBuilder::max_message`] allows it.
 //! - [`ErrorEvent::message`] says what went wrong, which script cannot read.
 
 mod connection;
+mod deflate;
 mod frame;
 mod handshake;
 mod sha1;
@@ -177,7 +177,9 @@ impl MessageEvent {
     }
 }
 
-/// An `error` event. A `close` event follows it.
+/// An `error` event: the connection could not be opened, or the server broke
+/// the protocol. A `close` event follows it. A connection that is merely lost
+/// has no `error` event, only a `close` event with the code 1006.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ErrorEvent {
     message: String,
@@ -438,7 +440,8 @@ impl WebSocket {
         self.inner.protocol.borrow().clone()
     }
 
-    /// The extensions the server chose. None is offered, so this is empty.
+    /// The extensions the server chose; empty until the socket opens. The one
+    /// offered is `permessage-deflate`, which compresses messages.
     pub fn extensions(&self) -> String {
         self.inner.extensions.borrow().clone()
     }
@@ -522,7 +525,10 @@ impl WebSocket {
         })
     }
 
-    /// Listen for `error`: the connection failed. `close` follows.
+    /// Listen for `error`: the connection could not be opened or was failed.
+    /// `close` follows, and comes without an `error` when the connection was
+    /// only lost, so an app that connects again does it in
+    /// [`on_close`](Self::on_close).
     pub fn on_error(&self, callback: impl Fn(&ErrorEvent) + 'static) -> WebSocketListener {
         self.listen(move |event| {
             if let SocketEvent::Error(event) = event {

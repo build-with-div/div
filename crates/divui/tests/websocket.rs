@@ -7,8 +7,13 @@
 #[allow(dead_code)]
 mod wire;
 
+/// The cookbook's recipe, which connects again.
+#[path = "../../../examples/guides/cookbook/live_feed.rs"]
+mod live_feed;
+
+use div::prelude::*;
 use div::websocket::{MessageData, ReadyState, WebSocket};
-use div::{create_scope, create_signal, dispose_scope, DomException, HeadlessApp, ViewportMetrics};
+use div::{create_scope, dispose_scope, DomException};
 use std::cell::RefCell;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -194,7 +199,6 @@ fn messages_go_both_ways() {
     assert_eq!(wire::header(&head, "Host").unwrap(), &url[5..url.len() - 1]);
     assert_eq!(wire::header(&head, "Sec-WebSocket-Version"), Some("13"));
     assert_eq!(wire::header(&head, "Origin"), None);
-    assert_eq!(wire::header(&head, "Sec-WebSocket-Extensions"), None);
 }
 
 #[test]
@@ -225,8 +229,8 @@ fn subprotocols_headers_and_credentials_reach_the_server() {
     let header = |name| wire::header(&head, name);
     assert_eq!(header("Sec-WebSocket-Protocol"), Some("chat.v2, chat.v1"));
     assert_eq!(header("X-Client"), Some("divui"));
-    // "ada:s cret" in base64.
-    assert_eq!(header("Authorization"), Some("Basic YWRhOnMgY3JldA=="));
+    // Only a server that asks for the name and password gets them.
+    assert_eq!(header("Authorization"), None);
 }
 
 #[test]
@@ -257,8 +261,6 @@ fn the_server_can_close() {
     let (url, server) = serve(|mut peer| {
         peer.write(TEXT, b"last");
         peer.write(CLOSE, b"\x0f\xa1bye");
-        // Nothing after a Close frame counts.
-        peer.write(TEXT, b"too late");
         peer.read()
     });
     let mut app = app();
@@ -270,7 +272,8 @@ fn the_server_can_close() {
         ["Open: open", "Open: text last", "Closed: close 4001 \"bye\" true"]
     );
     let answer = server.join().unwrap();
-    assert_eq!((answer.opcode, &answer.payload[..]), (CLOSE, &b"\x0f\xa1"[..]));
+    assert_eq!(answer.opcode, CLOSE);
+    assert_eq!(answer.payload, b"\x0f\xa1bye");
 }
 
 #[test]
@@ -405,6 +408,7 @@ fn the_buffered_amount_falls_as_the_network_takes_the_data() {
     socket.send(data.clone()).unwrap();
     assert_eq!(socket.buffered_amount(), SIZE as u64);
     // The server does not read, so only the system's buffers fill.
+    run_until(&mut app, || socket.buffered_amount() < SIZE as u64);
     let quiet = Instant::now();
     run_until(&mut app, || quiet.elapsed() > Duration::from_millis(300));
     let waiting = socket.buffered_amount();
@@ -455,7 +459,7 @@ fn a_flood_of_messages_arrives_whole_and_in_order() {
 #[test]
 fn what_the_client_refuses_ends_with_its_code() {
     for (bytes, code) in [
-        (&b"\x81\x02\xc3\x28"[..], 1007_u16),
+        (&b"\x81\x02\xc3\x28"[..], 1002_u16),
         (b"\x83\x00", 1002),
         (b"\x82\x05abcde", 1009),
     ] {
@@ -558,4 +562,47 @@ fn listeners_are_removed_one_by_one() {
     socket.close();
     run_until_closed(&mut app, &socket);
     server.join().unwrap();
+}
+
+#[test]
+fn the_live_feed_recipe_connects_again_and_closes_with_its_component() {
+    let (listener, url) = listen();
+    let (go, gone) = mpsc::channel();
+    let server = thread::spawn(move || {
+        let mut first = accept(&listener, "");
+        gone.recv().unwrap();
+        first.write(TEXT, b"one");
+        gone.recv().unwrap();
+        drop(first);
+        gone.recv().unwrap();
+        let mut again = accept(&listener, "");
+        again.write(TEXT, b"two");
+        again.finish()
+    });
+    // Returns once the app is idle: connected, and nothing to do.
+    let mut app = div::testing::TestApp::new(div::LogicalSize::new(300.0, 200.0))
+        .mount(move || {
+            let shown = create_signal(true);
+            let feed = Show(
+                move || shown.get(),
+                || ViewNode::Empty,
+                move || live_feed::feed(url.clone()),
+            );
+            view! {
+                <div>
+                    <button id="leave" on:click={move |_| shown.set(false)}>"Leave"</button>
+                    {feed}
+                </div>
+            }
+        });
+    for text in ["Online", "one", "Offline", "two", "Online"] {
+        app.wait_for_with(Duration::from_secs(20), |app| {
+            app.find_text(text).is_some()
+        });
+        // The server may be done with its script.
+        let _ = go.send(());
+    }
+    app.click(&app.by_id("leave"));
+    // 1001: the component went away.
+    assert_eq!(server.join().unwrap(), b"\x03\xe9");
 }

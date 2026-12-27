@@ -137,6 +137,7 @@ export default defineConfig({
             { label: 'Images and icons', link: '/docs/services/images/' },
             { label: 'Links, folders and system', link: '/docs/services/desktop/' },
             { label: 'HTTP', link: '/docs/services/http/' },
+            { label: 'WebSocket', link: '/docs/services/websocket/' },
             { label: 'Async tasks', link: '/docs/services/async/' },
             { label: 'Testing', link: '/docs/services/testing/' },
             { label: 'The CLI', link: '/docs/services/cli/' },

@@ -473,3 +473,242 @@ async fn connect_first(mut addresses: VecDeque<SocketAddr>) -> io::Result<Async<
     })
     .await
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rustls::pki_types::{CertificateDer, PrivatePkcs8KeyDer};
+    use rustls::{ServerConfig, ServerConnection, SignatureScheme};
+    use std::net::TcpListener;
+    use std::thread;
+
+    /// A DER value: its tag, its length and `parts`.
+    fn der(tag: u8, parts: &[&[u8]]) -> Vec<u8> {
+        let content = parts.concat();
+        let mut value = vec![tag];
+        match content.len() {
+            length @ 0..=127 => value.push(length as u8),
+            length @ 128..=255 => value.extend([0x81, length as u8]),
+            length => {
+                value.push(0x82);
+                value.extend((length as u16).to_be_bytes());
+            }
+        }
+        value.extend(content);
+        value
+    }
+
+    /// A certificate for `localhost` that signs itself (RFC 5280, section
+    /// 4.1), and its key, an Ed25519 key (RFC 8410).
+    fn certificate() -> (CertificateDer<'static>, PrivatePkcs8KeyDer<'static>) {
+        const SEQUENCE: u8 = 0x30;
+        const OID: u8 = 0x06;
+        let algorithm = der(SEQUENCE, &[&der(OID, &[&[0x2b, 0x65, 0x70]])]);
+        let seed = der(0x04, &[&der(0x04, &[&[7; 32]])]);
+        let key = PrivatePkcs8KeyDer::from(der(SEQUENCE, &[&[2, 1, 0], &algorithm, &seed]));
+        let signing = rustls::crypto::ring::sign::any_eddsa_type(&key).unwrap();
+        let public = signing.public_key().unwrap();
+        let name = der(
+            SEQUENCE,
+            &[&der(
+                0x31,
+                &[&der(
+                    SEQUENCE,
+                    &[&der(OID, &[&[0x55, 4, 3]]), &der(0x0c, &[b"localhost"])],
+                )],
+            )],
+        );
+        let validity = der(
+            SEQUENCE,
+            &[
+                &der(0x18, &[b"20200101000000Z"]),
+                &der(0x18, &[b"21200101000000Z"]),
+            ],
+        );
+        // subjectAltName with one dNSName.
+        let names = der(0x04, &[&der(SEQUENCE, &[&der(0x82, &[b"localhost"])])]);
+        let extension = der(SEQUENCE, &[&der(OID, &[&[0x55, 0x1d, 17]]), &names]);
+        let to_sign = der(
+            SEQUENCE,
+            &[
+                &[0xa0, 3, 2, 1, 2],
+                &[2, 1, 1],
+                &algorithm,
+                &name,
+                &validity,
+                &name,
+                &public,
+                &der(0xa3, &[&der(SEQUENCE, &[&extension])]),
+            ],
+        );
+        let signer = signing.choose_scheme(&[SignatureScheme::ED25519]).unwrap();
+        let mut signature = vec![0];
+        signature.extend(signer.sign(&to_sign).unwrap());
+        let certificate = der(SEQUENCE, &[&to_sign, &algorithm, &der(0x03, &[&signature])]);
+        (certificate.into(), key)
+    }
+
+    fn trusting(roots: Vec<CertificateDer<'static>>) -> Arc<ClientConfig> {
+        let mut store = rustls::RootCertStore::empty();
+        for root in roots {
+            store.add(root).unwrap();
+        }
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let verifier =
+            rustls::client::WebPkiServerVerifier::builder_with_provider(store.into(), provider)
+                .build();
+        let config = ClientConfig::builder_with_provider(Arc::new(
+            rustls::crypto::ring::default_provider(),
+        ))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .dangerous()
+        .with_custom_certificate_verifier(verifier.unwrap())
+        .with_no_client_auth();
+        Arc::new(for_websocket(config))
+    }
+
+    /// Accept one TLS connection, answer its request and send back what
+    /// follows. Returns whether the client ended TLS properly, or an error.
+    fn serve(listener: TcpListener) -> thread::JoinHandle<io::Result<Vec<u8>>> {
+        thread::spawn(move || {
+            let (certificate, key) = certificate();
+            let config = ServerConfig::builder_with_provider(Arc::new(
+                rustls::crypto::ring::default_provider(),
+            ))
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(vec![certificate], key.into())
+            .unwrap();
+            let session = ServerConnection::new(Arc::new(config)).unwrap();
+            let (stream, _) = listener.accept()?;
+            let mut stream = rustls::StreamOwned::new(session, stream);
+            let mut request = Vec::new();
+            let mut byte = [0];
+            while !request.ends_with(b"\r\n\r\n") {
+                stream.read_exact(&mut byte)?;
+                request.push(byte[0]);
+            }
+            stream.write_all(b"HTTP/1.1 101 Go\r\n\r\nfirst")?;
+            let mut buffer = vec![0; 10_000];
+            loop {
+                // An end without TLS's own is an error here.
+                let read = stream.read(&mut buffer)?;
+                if read == 0 {
+                    return Ok(request);
+                }
+                stream.write_all(&buffer[..read])?;
+            }
+        })
+    }
+
+    fn open_tls(
+        url: &str,
+        roots: Vec<CertificateDer<'static>>,
+    ) -> (Url, impl Future<Output = Result<Transport, String>>) {
+        let url = Url::parse(url).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(20);
+        (url.clone(), async move {
+            open_with(&url, None, Some(trusting(roots)), deadline).await
+        })
+    }
+
+    #[test]
+    fn a_secure_stream_carries_data_both_ways_and_ends_properly() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = serve(listener);
+        block_on(async {
+            let (_, opening) =
+                open_tls(&format!("wss://localhost:{port}/"), vec![certificate().0]);
+            let mut stream = opening.await.unwrap();
+            let (head, mut received) = stream.exchange(b"GET / HTTP/1.1\r\n\r\n").await.unwrap();
+            assert_eq!(head.status, 101);
+            let data: Vec<u8> = (0..3_000_000_u32).map(|index| (index % 251) as u8).collect();
+            let mut written = 0;
+            let mut buffer = vec![0; 70_000];
+            let whole = b"first".len() + data.len();
+            // Both at once: the server stops reading when nobody reads.
+            poll_fn(|cx| {
+                while received.len() < whole {
+                    let mut moved = false;
+                    if written < data.len() {
+                        if let Poll::Ready(count) = stream.poll_write(cx, &data[written..]) {
+                            written += count.unwrap();
+                            moved = true;
+                        }
+                    }
+                    if let Poll::Ready(result) = stream.poll_flush(cx) {
+                        result.unwrap();
+                    }
+                    if let Poll::Ready(count) = stream.poll_read(cx, &mut buffer) {
+                        let count = count.unwrap();
+                        assert!(count > 0, "the stream ended early");
+                        received.extend_from_slice(&buffer[..count]);
+                        moved = true;
+                    }
+                    if !moved {
+                        return Poll::Pending;
+                    }
+                }
+                Poll::Ready(())
+            })
+            .await;
+            assert!(received[..5] == *b"first" && received[5..] == data);
+            stream.finish_writing().await.unwrap();
+        });
+        assert_eq!(server.join().unwrap().unwrap(), b"GET / HTTP/1.1\r\n\r\n");
+    }
+
+    #[test]
+    fn an_unknown_certificate_or_another_name_is_refused() {
+        for (host, roots) in [
+            // Not signed by anyone the client trusts.
+            ("localhost", vec![another_certificate()]),
+            // The certificate is for "localhost".
+            ("127.0.0.1", vec![certificate().0]),
+        ] {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let server = serve(listener);
+            let (_, opening) = open_tls(&format!("wss://{host}:{port}/"), roots);
+            let error = block_on(opening).err().expect("the server is not trusted");
+            assert!(error.starts_with("TLS failed: "), "{error}");
+            assert!(server.join().unwrap().is_err());
+        }
+    }
+
+    /// Someone else's certificate: the same name with another key.
+    fn another_certificate() -> CertificateDer<'static> {
+        let mut other = certificate().0.as_ref().to_vec();
+        // The public key starts after its algorithm: a BIT STRING of 33 bytes
+        // without unused bits.
+        let start = other
+            .windows(3)
+            .position(|bytes| bytes == [0x03, 0x21, 0x00])
+            .unwrap();
+        other[start + 3] ^= 1;
+        other.into()
+    }
+
+    #[test]
+    fn addresses_take_turns_between_the_families() {
+        let of = |text: &str| -> SocketAddr { text.parse().unwrap() };
+        let [a, b, c, d] = ["[::1]:1", "[::2]:1", "[::3]:1", "1.2.3.4:1"].map(of);
+        assert_eq!(in_turns(vec![a, b, c, d]), [a, d, b, c]);
+        assert_eq!(in_turns(vec![d, a, b]), [d, a, b]);
+        assert_eq!(in_turns(Vec::new()), []);
+    }
+
+    #[test]
+    fn the_next_address_is_tried_when_one_refuses() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let good = listener.local_addr().unwrap();
+        let bad = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+        let socket = block_on(connect_first([bad, good].into())).unwrap();
+        assert_eq!(socket.get_ref().peer_addr().unwrap(), good);
+        assert!(block_on(connect_first([bad].into())).is_err());
+        assert!(block_on(connect_first(VecDeque::new())).is_err());
+    }
+}

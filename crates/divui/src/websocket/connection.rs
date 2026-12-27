@@ -1,6 +1,7 @@
 //! One connection: a background task that owns the stream, and the queues
 //! between it and the UI thread.
 
+use super::deflate::{Deflater, Inflater};
 use super::frame::{self, Decoder, Failure, Incoming};
 use super::handshake::{self, Accepted};
 use super::transport::{self, Transport};
@@ -23,10 +24,16 @@ const CHUNK: usize = 64 * 1024;
 /// stops, so that a busy app slows the server down.
 const MAX_UNREAD: usize = 1024 * 1024;
 
-/// How long the server may take to answer a Close frame, and to end the
-/// stream after the closing handshake. RFC 6455, section 7.1.1, leaves the
-/// time to the client.
-const CLOSE_LIMIT: Duration = Duration::from_secs(5);
+/// How long the server may take to answer a Close frame. RFC 6455, section
+/// 7.1.1, leaves the time to the client; this and the next are Chrome's.
+const ANSWER_LIMIT: Duration = Duration::from_secs(60);
+
+/// How long the server may take to end the stream after the closing
+/// handshake.
+const END_LIMIT: Duration = Duration::from_secs(2);
+
+/// The longest time to connect. More would overflow the clock.
+const MAX_CONNECT: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// How many rounds of reading and writing run before other background tasks
 /// get their turn.
@@ -178,7 +185,7 @@ impl Shared {
 /// Open the connection and serve it to its end. The last event is
 /// [`Event::Closed`].
 pub(super) async fn run(request: Request, shared: Arc<Shared>) {
-    let deadline = Instant::now() + request.connect_timeout;
+    let deadline = Instant::now() + request.connect_timeout.min(MAX_CONNECT);
     let opened = or(
         connect(&request, deadline),
         or(
@@ -195,7 +202,7 @@ pub(super) async fn run(request: Request, shared: Arc<Shared>) {
     .await;
     let (stream, accepted, received) = match opened {
         Ok(opened) => opened,
-        Err(error) => return shared.push(Event::Closed(Closed::abnormal(error))),
+        Err(error) => return shared.push(Event::Closed(Closed::abnormal(Some(error)))),
     };
     shared.push(Event::Open {
         protocol: accepted.protocol,
@@ -205,7 +212,11 @@ pub(super) async fn run(request: Request, shared: Arc<Shared>) {
         shared,
         stream,
         input: vec![0; CHUNK],
-        decoder: Decoder::new(request.max_message),
+        decoder: Decoder::new(
+            request.max_message,
+            accepted.deflate.map(|_| Inflater::new()),
+        ),
+        deflater: accepted.deflate.and_then(Deflater::new),
         output: Output::default(),
         pong: None,
         close_sent: false,
@@ -221,19 +232,33 @@ pub(super) async fn run(request: Request, shared: Arc<Shared>) {
 
 /// The opening handshake, from the host's name to the server's answer. Also
 /// returns the bytes that followed the answer.
+///
+/// The name and password of a URL are sent when the server asks for them, as
+/// Chrome does, on a second connection.
 async fn connect(
     request: &Request,
     deadline: Instant,
 ) -> Result<(Transport, Accepted, Vec<u8>), String> {
-    let mut stream = transport::open(&request.url, deadline).await?;
-    let mut nonce = [0; 16];
-    fill_random(&mut nonce)?;
-    let key = handshake::key(nonce);
-    let head = handshake::request(&request.url, &key, &request.protocols, &request.headers);
-    let (answer, received) = stream.exchange(&head).await?;
-    let accepted = answer.accept(&key, &request.protocols)?;
-    Ok((stream, accepted, received))
+    let mut headers = request.headers.clone();
+    loop {
+        let mut stream = transport::open(&request.url, deadline).await?;
+        let mut nonce = [0; 16];
+        fill_random(&mut nonce)?;
+        let key = handshake::key(nonce);
+        let head = handshake::request(&request.url, &key, &request.protocols, &headers);
+        let (answer, received) = stream.exchange(&head).await?;
+        if answer.asks_for_credentials() && !handshake::has_header(&headers, AUTHORIZATION) {
+            if let Some(credentials) = request.url.credentials() {
+                headers.push((AUTHORIZATION.into(), handshake::basic(&credentials)));
+                continue;
+            }
+        }
+        let accepted = answer.accept(&key, &request.protocols)?;
+        return Ok((stream, accepted, received));
+    }
 }
+
+const AUTHORIZATION: &str = "Authorization";
 
 /// Bytes from the system's secure generator, as RFC 6455, section 10.3,
 /// wants for masks.
@@ -247,10 +272,11 @@ fn fill_random(bytes: &mut [u8]) -> Result<(), String> {
 
 impl Closed {
     /// The end of a connection without a closing handshake. RFC 6455,
-    /// section 7.1.5, gives it the code 1006.
-    fn abnormal(error: String) -> Self {
+    /// section 7.1.5, gives it the code 1006. Only a connection that the
+    /// client fails has an `error`.
+    fn abnormal(error: Option<String>) -> Self {
         Self {
-            error: Some(error),
+            error,
             code: 1006,
             reason: String::new(),
             was_clean: false,
@@ -262,10 +288,21 @@ impl Closed {
 enum End {
     /// After a closing handshake.
     Clean { code: Option<u16>, reason: String },
-    /// The stream ended or broke before one.
-    Lost(String),
+    /// The stream ended or broke before one, or the server took too long.
+    Lost,
     /// The client fails the connection.
     Failed(Failure),
+}
+
+/// A message that waits for the stream.
+struct Waiting {
+    /// Where in the output its payload is.
+    start: usize,
+    end: usize,
+    /// The size of the message as the app gave it.
+    size: u64,
+    /// How much of that was reported as written.
+    reported: u64,
 }
 
 /// Frames that wait for the stream.
@@ -274,20 +311,41 @@ struct Output {
     bytes: Vec<u8>,
     /// How many of `bytes` the stream took.
     taken: usize,
-    /// Where in `bytes` the payloads of messages are.
-    payloads: VecDeque<std::ops::Range<usize>>,
+    messages: VecDeque<Waiting>,
     /// The stream may hold bytes that it has not sent.
     unflushed: bool,
 }
 
 impl Output {
-    fn push(&mut self, opcode: u8, payload: &[u8], is_message: bool) -> Result<(), Failure> {
+    /// Add a frame. Returns where its payload starts.
+    fn push(&mut self, opcode: u8, payload: &[u8]) -> Result<usize, Failure> {
         let mut mask = [0; 4];
         fill_random(&mut mask).map_err(|error| Failure::new(1011, error))?;
-        let start = frame::write(&mut self.bytes, opcode, mask, payload);
-        if is_message {
-            self.payloads.push_back(start..self.bytes.len());
-        }
+        Ok(frame::write(&mut self.bytes, opcode, mask, payload))
+    }
+
+    /// Add the frame of a whole message, compressed if there is a `deflater`
+    /// that takes it.
+    fn push_message(
+        &mut self,
+        message: &MessageData,
+        deflater: Option<&mut Deflater>,
+    ) -> Result<(), Failure> {
+        let opcode = match message {
+            MessageData::Text(_) => frame::TEXT,
+            MessageData::Binary(_) => frame::BINARY,
+        };
+        let bytes = message.as_bytes();
+        let start = match deflater.filter(|deflater| deflater.takes(bytes)) {
+            Some(deflater) => self.push(opcode | frame::COMPRESSED, &deflater.deflate(bytes)?)?,
+            None => self.push(opcode, bytes)?,
+        };
+        self.messages.push_back(Waiting {
+            start,
+            end: self.bytes.len(),
+            size: bytes.len() as u64,
+            reported: 0,
+        });
         Ok(())
     }
 
@@ -295,19 +353,27 @@ impl Output {
         &self.bytes[self.taken..]
     }
 
-    /// Note that the stream took `count` more bytes. Returns how many of
-    /// them were payload of messages.
+    /// Note that the stream took `count` more bytes. Returns how many bytes
+    /// of messages that were. A compressed message counts at its end.
     fn take(&mut self, count: usize) -> u64 {
-        let (from, to) = (self.taken, self.taken + count);
-        let mut payload = 0;
-        while let Some(range) = self.payloads.front() {
-            payload += range.end.min(to).saturating_sub(range.start.max(from));
-            if range.end > to {
+        self.taken += count;
+        let mut written = 0;
+        while let Some(message) = self.messages.front_mut() {
+            let done = self.taken >= message.end;
+            let so_far = if done {
+                message.size
+            } else if message.size == (message.end - message.start) as u64 {
+                self.taken.saturating_sub(message.start) as u64
+            } else {
+                0
+            };
+            written += so_far - message.reported;
+            message.reported = so_far;
+            if !done {
                 break;
             }
-            self.payloads.pop_front();
+            self.messages.pop_front();
         }
-        self.taken = to;
         self.unflushed = true;
         if self.taken == self.bytes.len() {
             self.taken = 0;
@@ -315,7 +381,7 @@ impl Output {
             // One large message should not hold its memory for good.
             self.bytes.shrink_to(CHUNK);
         }
-        payload as u64
+        written
     }
 }
 
@@ -324,6 +390,8 @@ struct Connection {
     stream: Transport,
     input: Vec<u8>,
     decoder: Decoder,
+    /// Set if messages are sent compressed.
+    deflater: Option<Deflater>,
     output: Output,
     /// The payload of the latest Ping without an answer. RFC 6455, section
     /// 5.5.3, lets one Pong answer all that came before it.
@@ -345,7 +413,7 @@ impl Connection {
                         .as_mut()
                         .is_some_and(|limit| Pin::new(limit).poll(cx).is_ready());
                     return if late {
-                        Poll::Ready(self.ended("the server did not finish the closing handshake"))
+                        Poll::Ready(self.ended())
                     } else {
                         Poll::Pending
                     };
@@ -368,38 +436,38 @@ impl Connection {
 
     /// Turn what the UI thread sent into frames.
     fn queue_output(&mut self, cx: &mut Context<'_>) -> Result<bool, Failure> {
-        let mut state = self.shared.lock();
-        state.connection = Some(cx.waker().clone());
+        // The UI thread needs the lock to send, so it is never held for long.
+        self.shared.lock().connection = Some(cx.waker().clone());
         if self.close_sent {
             return Ok(false);
         }
         let mut queued = false;
         if let Some(payload) = self.pong.take() {
-            self.output.push(frame::PONG, &payload, false)?;
+            self.output.push(frame::PONG, &payload)?;
             queued = true;
         }
         while self.output.waiting().len() < CHUNK {
-            let Some(message) = state.outgoing.pop_front() else {
+            let message = self.shared.lock().outgoing.pop_front();
+            let Some(message) = message else {
                 break;
             };
-            let opcode = match message {
-                MessageData::Text(_) => frame::TEXT,
-                MessageData::Binary(_) => frame::BINARY,
-            };
-            self.output.push(opcode, message.as_bytes(), true)?;
+            self.output.push_message(&message, self.deflater.as_mut())?;
             queued = true;
         }
-        if !state.outgoing.is_empty() {
-            return Ok(queued);
-        }
-        match state.ending.take() {
+        let ending = {
+            let mut state = self.shared.lock();
+            if !state.outgoing.is_empty() {
+                return Ok(queued);
+            }
+            state.ending.take()
+        };
+        match ending {
             None => Ok(queued),
             Some(Ending::Fail) => Err(Failure::new(
                 1001,
                 "the socket was closed before the connection was established",
             )),
             Some(Ending::Handshake { code, reason }) => {
-                drop(state);
                 self.send_close(code, &reason)?;
                 Ok(true)
             }
@@ -408,9 +476,9 @@ impl Connection {
 
     fn send_close(&mut self, code: Option<u16>, reason: &str) -> Result<(), Failure> {
         let payload = frame::close_payload(code, reason);
-        self.output.push(frame::CLOSE, &payload, false)?;
+        self.output.push(frame::CLOSE, &payload)?;
         self.close_sent = true;
-        self.limit = Some(Timer::after(CLOSE_LIMIT));
+        self.limit = Some(Timer::after(ANSWER_LIMIT));
         Ok(())
     }
 
@@ -426,15 +494,15 @@ impl Connection {
                     }
                     return Ok(true);
                 }
-                Poll::Ready(Ok(_)) => return Err(self.ended("the stream takes no more data")),
-                Poll::Ready(Err(error)) => return self.write_failed(&error),
+                Poll::Ready(Ok(_)) => return Err(self.ended()),
+                Poll::Ready(Err(_)) => return self.write_failed(),
                 Poll::Pending => return Ok(false),
             }
         }
         if self.output.unflushed {
             match self.stream.poll_flush(cx) {
                 Poll::Ready(Ok(())) => self.output.unflushed = false,
-                Poll::Ready(Err(error)) => return self.write_failed(&error),
+                Poll::Ready(Err(_)) => return self.write_failed(),
                 Poll::Pending => {}
             }
         }
@@ -443,13 +511,13 @@ impl Connection {
 
     /// The server may have closed the connection properly, and its last
     /// frames may wait to be read, so reading decides how it ended.
-    fn write_failed(&mut self, error: &std::io::Error) -> Result<bool, End> {
+    fn write_failed(&mut self) -> Result<bool, End> {
         if self.close_sent && self.output.bytes.is_empty() {
-            return Err(self.ended(&format!("the connection was lost: {error}")));
+            return Err(self.ended());
         }
         self.output = Output::default();
         self.close_sent = true;
-        self.limit = Some(Timer::after(CLOSE_LIMIT));
+        self.limit = Some(Timer::after(END_LIMIT));
         Ok(true)
     }
 
@@ -459,24 +527,24 @@ impl Connection {
         }
         let mut input = std::mem::take(&mut self.input);
         let result = match self.stream.poll_read(cx, &mut input) {
-            Poll::Ready(Ok(0)) => Err(self.ended("the server ended the connection")),
+            Poll::Ready(Ok(0)) | Poll::Ready(Err(_)) => Err(self.ended()),
             Poll::Ready(Ok(count)) => match self.take(&input[..count]) {
                 Ok(()) => Ok(true),
                 Err(failure) => Err(End::Failed(failure)),
             },
-            Poll::Ready(Err(error)) => {
-                Err(self.ended(&format!("the connection was lost: {error}")))
-            }
             Poll::Pending => Ok(false),
         };
         self.input = input;
         result
     }
 
-    /// Act on received bytes. Whatever follows a Close frame is ignored (RFC
-    /// 6455, section 5.5.1).
+    /// Act on received bytes. Nothing may follow a Close frame: RFC 6455,
+    /// section 5.5.1, discards it, but Chrome fails the connection.
     fn take(&mut self, mut bytes: &[u8]) -> Result<(), Failure> {
-        while self.received_close.is_none() {
+        loop {
+            if self.received_close.is_some() && !bytes.is_empty() {
+                return Err(Failure::protocol("the server sent more after a Close frame"));
+            }
             let Some(item) = self.decoder.read(&mut bytes)? else {
                 break;
             };
@@ -487,12 +555,12 @@ impl Connection {
                 Incoming::Close { code, reason } => {
                     self.shared.push(Event::Closing);
                     if !self.close_sent {
-                        // The answer repeats the code (section 5.5.1). No
-                        // message may follow it, so what waits is not sent.
+                        // The answer repeats the code and reason. No message
+                        // may follow it, so what waits is not sent.
                         self.shared.lock().outgoing.clear();
-                        self.send_close(code, "")?;
+                        self.send_close(code, &reason)?;
                     }
-                    self.limit = Some(Timer::after(CLOSE_LIMIT));
+                    self.limit = Some(Timer::after(END_LIMIT));
                     self.received_close = Some((code, reason));
                 }
             }
@@ -501,10 +569,10 @@ impl Connection {
     }
 
     /// The end of a stream that has nothing more to give.
-    fn ended(&mut self, why: &str) -> End {
+    fn ended(&mut self) -> End {
         match self.received_close.take() {
             Some((code, reason)) => End::Clean { code, reason },
-            None => End::Lost(why.to_owned()),
+            None => End::Lost,
         }
     }
 
@@ -521,8 +589,8 @@ impl Connection {
                 },
                 None,
             ),
-            End::Lost(why) => (Closed::abnormal(why), None),
-            End::Failed(failure) => (Closed::abnormal(failure.message), Some(failure.code)),
+            End::Lost => (Closed::abnormal(None), None),
+            End::Failed(failure) => (Closed::abnormal(Some(failure.message)), Some(failure.code)),
         };
         let lost = goodbye.is_none() && !closed.was_clean;
         self.shared.push(Event::Closed(closed));
@@ -542,7 +610,7 @@ impl Connection {
                 let _ = self.drain(goodbye.is_some()).await;
             },
             async {
-                Timer::after(CLOSE_LIMIT).await;
+                Timer::after(END_LIMIT).await;
             },
         )
         .await;
@@ -564,5 +632,52 @@ impl Connection {
         self.stream.finish_writing().await?;
         while until_end && poll_fn(|cx| self.stream.poll_read(cx, &mut self.input)).await? > 0 {}
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_closing_handshake_takes_as_long_as_in_chromium() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../tests/fidelity/fixtures/websocket-v1/connections-linux.json"
+        ))
+        .unwrap();
+        for (name, limit) in [
+            ("client_close_never_answered", ANSWER_LIMIT),
+            ("client_close_server_lingers", END_LIMIT),
+            ("server_close_lingers", END_LIMIT),
+        ] {
+            let seconds = fixture["scenarios"][name]["seconds"].as_u64();
+            assert_eq!(seconds, Some(limit.as_secs()), "{name}");
+        }
+    }
+
+    #[test]
+    fn what_was_written_counts_in_the_size_of_the_messages() {
+        let mut output = Output::default();
+        let text = |length| MessageData::Text("a".repeat(length));
+        output.push(frame::PONG, b"abc").unwrap();
+        output.push_message(&text(10), None).unwrap();
+        output.push_message(&text(0), None).unwrap();
+        output.push_message(&text(5), None).unwrap();
+        // A frame's header and mask are 6 bytes.
+        assert_eq!(output.take(9 + 6), 0);
+        assert_eq!(output.take(4), 4);
+        assert_eq!(output.take(6 + 6 + 6 + 2), 8);
+        assert_eq!(output.take(3), 3);
+        assert!(output.waiting().is_empty() && output.messages.is_empty());
+
+        let mut deflater =
+            Deflater::new(super::super::deflate::Parameters::parse("permessage-deflate").unwrap());
+        output
+            .push_message(&text(1000), deflater.as_mut())
+            .unwrap();
+        let length = output.waiting().len();
+        assert!(length < 100);
+        assert_eq!(output.take(length - 1), 0);
+        assert_eq!(output.take(1), 1000);
     }
 }

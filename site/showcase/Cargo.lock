@@ -822,6 +822,7 @@ dependencies = [
  "div-style",
  "div-text",
  "futures-lite",
+ "miniz_oxide",
  "png",
  "rustls",
  "rustls-platform-verifier",
