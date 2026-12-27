@@ -510,15 +510,23 @@ impl Engine {
         known: &Known,
     ) -> MatchResult {
         for relative in list {
+            // The combinator is the one before the leftmost compound; more
+            // compounds after it can take the subject further down.
+            let alone = relative.selector.ancestors.is_empty();
             let candidates = match relative.combinator {
-                Combinator::Descendant => self.descendant_elements(anchor)?,
-                Combinator::Child => self.child_elements(anchor)?,
-                Combinator::NextSibling => self
-                    .next_element_siblings(anchor)?
-                    .into_iter()
-                    .take(1)
-                    .collect(),
-                Combinator::SubsequentSibling => self.next_element_siblings(anchor)?,
+                Combinator::Child if alone => self.child_elements(anchor)?,
+                Combinator::Descendant | Combinator::Child => self.descendant_elements(anchor)?,
+                Combinator::NextSibling | Combinator::SubsequentSibling => {
+                    let mut siblings = self.next_element_siblings(anchor)?;
+                    if !alone {
+                        for sibling in siblings.clone() {
+                            siblings.extend(self.descendant_elements(sibling)?);
+                        }
+                    } else if relative.combinator == Combinator::NextSibling {
+                        siblings.truncate(1);
+                    }
+                    siblings
+                }
             };
             for candidate in candidates {
                 if self.match_relative(anchor, candidate, relative, known)? {

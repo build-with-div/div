@@ -8,6 +8,7 @@
 - **Nesting has limits.** 64 open brackets in a value or a condition, 64 `var()` in each other's fallbacks, 32 selector lists in each other (the parents that `&` stands for included), 32 rules in each other, 512 operators in one typed `calc()`. Text past a limit is invalid, and the sheet's report says so.
 - **`&` shares the parent's selectors** (`SelectorList`) instead of copying them. The rules of a sheet may stand for 2,097,152 simple selectors more than the sheet has bytes.
 - **A combinator goes on after a failure only where that can change the result**, and one match asks only once whether an element matches a list that holds lists. The matcher takes no stack for the length of a selector.
+- **`:has()` with a combinator before more than one compound**, such as `:has(> .a .b)` or `:has(+ .a > .b)`, also finds elements below the children and siblings (Selectors 4, section 4.5). It looked only at these themselves.
 - **`var()` gives at most 2 MiB for a value** and 16 MiB for an element (CSS Variables 1, section 3.3). A chain of references takes no stack, whatever its length.
 - **`calc()` with 128 or more length factors** keeps its type.
 - **Line numbers in the report** are counted from one problem to the next, not from the start of the sheet for each.

@@ -69,26 +69,26 @@ fn a_selector_that_fails_looks_at_each_ancestor_once() {
     // Siblings on every level multiply the ways too.
     for _ in 0..20 {
         for _ in 0..20 {
-            child(&mut engine, parent, ElementTag::P, "");
+            child(&mut engine, parent, ElementTag::Span, "");
         }
-        parent = child(&mut engine, parent, ElementTag::P, "");
+        parent = child(&mut engine, parent, ElementTag::Span, "");
     }
     let matches = |selector: &str| {
         let selector = &parse_selector_list(selector, None).unwrap()[0];
         engine.matches_selector(parent, selector).unwrap()
     };
     let divs = "div ".repeat(12);
-    assert!(matches(&format!("{divs} p")));
-    assert!(!matches(&format!(".missing {divs} p")));
-    let levels = "p ~ p > ".repeat(15);
-    assert!(matches(&format!("{levels} p")));
-    assert!(!matches(&format!(".missing ~ {levels} p")));
-    assert!(!matches(&format!(".missing {} p", "p ~ p ".repeat(15))));
+    assert!(matches(&format!("{divs} span")));
+    assert!(!matches(&format!(".missing {divs} span")));
+    let levels = "span ~ span > ".repeat(15);
+    assert!(matches(&format!("{levels} span")));
+    assert!(!matches(&format!(".missing ~ {levels} span")));
+    assert!(!matches(&format!(".missing {} span", "span ~ span ".repeat(15))));
     let chain = "* + ".repeat(20);
     assert!(matches(&format!("{chain} *")));
     assert!(!matches(&format!("* + {chain} *")));
     // `:has()` goes the same ways.
-    let selector = format!("div:has(.missing {divs} p)");
+    let selector = format!("div:has(.missing {divs} span)");
     let selector = &parse_selector_list(&selector, None).unwrap()[0];
     let top = engine.first_child(engine.root()).unwrap().unwrap();
     assert!(!engine.matches_selector(top, selector).unwrap());
