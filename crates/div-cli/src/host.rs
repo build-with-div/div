@@ -7,6 +7,26 @@ use std::process::{Command, Stdio};
 
 pub type CheckResult = std::result::Result<String, String>;
 
+/// Whether Div builds and runs on this system at all. The program was compiled
+/// by the Rust that will compile the app, so its own target is the app's.
+pub fn system() -> CheckResult {
+    system_result(std::env::consts::OS, std::env::consts::ARCH)
+}
+
+fn system_result(os: &str, arch: &str) -> CheckResult {
+    match (os, arch) {
+        ("windows", "x86_64") => Ok("Windows, 64-bit x86".into()),
+        ("linux", "x86_64") => Ok("Linux, 64-bit x86".into()),
+        // Skia is compiled with `-msse3` (skia.rs), which clang refuses for
+        // any other processor.
+        ("windows" | "linux", _) => Err(format!(
+            "Div needs a 64-bit x86 processor so far; this Rust compiles for {arch}, where Skia's build stops"
+        )),
+        ("macos", _) => Err("there is no macOS version of Div yet; it runs on Windows and Linux".into()),
+        _ => Err(format!("Div runs on Windows and Linux, not on {os}")),
+    }
+}
+
 /// `(pkg-config name, Debian package, Fedora package)`.
 const LINUX_LIBRARIES: &[(&str, &str, &str)] = &[
     ("fontconfig", "libfontconfig1-dev", "fontconfig-devel"),
@@ -14,16 +34,59 @@ const LINUX_LIBRARIES: &[(&str, &str, &str)] = &[
     ("gl", "libgl1-mesa-dev", "mesa-libGL-devel"),
     ("egl", "libegl-dev", "mesa-libEGL-devel"),
     ("x11", "libx11-dev", "libX11-devel"),
-    ("x11-xcb", "libx11-xcb-dev", "libX11-devel"),
     ("xcb", "libxcb1-dev", "libxcb-devel"),
-    ("xkbcommon", "libxkbcommon-dev", "libxkbcommon-devel"),
-    // A build does without this one, but no window opens without its library.
+];
+
+/// `(library, Debian package, Fedora package)`: what an app loads when it
+/// opens its first window. A build and the tests do without them.
+const WINDOW_LIBRARIES: &[(&str, &str, &str)] = &[
+    ("libX11.so.6", "libx11-6", "libX11"),
+    ("libX11-xcb.so.1", "libx11-xcb1", "libX11-xcb"),
+    ("libXcursor.so.1", "libxcursor1", "libXcursor"),
+    ("libXi.so.6", "libxi6", "libXi"),
+    ("libxkbcommon.so.0", "libxkbcommon0", "libxkbcommon"),
     (
-        "xkbcommon-x11",
-        "libxkbcommon-x11-dev",
-        "libxkbcommon-x11-devel",
+        "libxkbcommon-x11.so.0",
+        "libxkbcommon-x11-0",
+        "libxkbcommon-x11",
     ),
 ];
+
+/// Whether an app could open a window here, as far as its libraries go.
+/// `None` if this system does not list its libraries.
+pub fn window_libraries() -> Option<CheckResult> {
+    // Debian has `ldconfig` outside a user's `PATH`.
+    let known = ["ldconfig", "/sbin/ldconfig", "/usr/sbin/ldconfig"]
+        .iter()
+        .find_map(|program| output(program, &["-p"]))?;
+    Some(window_result(&known))
+}
+
+/// `known` is what `ldconfig -p` prints: a library's name first in each line.
+fn window_result(known: &str) -> CheckResult {
+    let has = |library: &str| {
+        known
+            .lines()
+            .any(|line| line.split_whitespace().next() == Some(library))
+    };
+    let missing: Vec<_> = WINDOW_LIBRARIES
+        .iter()
+        .filter(|(library, ..)| !has(library))
+        .collect();
+    if missing.is_empty() {
+        return Ok("the libraries a window loads".into());
+    }
+    let join = |pick: fn(&(&'static str, &'static str, &'static str)) -> &'static str| {
+        let names: Vec<_> = missing.iter().map(|library| pick(library)).collect();
+        names.join(" ")
+    };
+    Err(format!(
+        "apps build, but no window opens without {}; run `sudo apt install {}` (Fedora: `sudo dnf install {}`)",
+        join(|library| library.0),
+        join(|library| library.1),
+        join(|library| library.2),
+    ))
+}
 
 pub fn linux_packages() -> CheckResult {
     if output("pkg-config", &["--version"]).is_none() {
@@ -38,7 +101,7 @@ pub fn linux_packages() -> CheckResult {
 
 fn linux_result(missing: &[&(&'static str, &'static str, &'static str)]) -> CheckResult {
     if missing.is_empty() {
-        return Ok("development packages for the window and fonts".into());
+        return Ok("the development packages a build links with".into());
     }
     let join = |pick: fn(&(&'static str, &'static str, &'static str)) -> &'static str| {
         let mut names: Vec<_> = missing.iter().map(|library| pick(library)).collect();
@@ -216,11 +279,69 @@ mod tests {
     use super::*;
 
     #[test]
+    fn systems_without_a_div_are_told_before_a_long_build() {
+        assert!(system_result("windows", "x86_64").is_ok());
+        assert!(system_result("linux", "x86_64").is_ok());
+        for (os, arch, reason) in [
+            ("macos", "aarch64", "no macOS version"),
+            ("macos", "x86_64", "no macOS version"),
+            ("linux", "aarch64", "compiles for aarch64"),
+            ("windows", "aarch64", "compiles for aarch64"),
+            ("windows", "x86", "compiles for x86"),
+            ("freebsd", "x86_64", "not on freebsd"),
+        ] {
+            let error = system_result(os, arch).unwrap_err();
+            assert!(error.contains(reason), "{error}");
+        }
+        assert!(crate::skia::GN_ARGS.contains("-msse3"));
+        assert!(crate::skia::WINDOWS_GN_ARGS.contains("-msse3"));
+    }
+
+    #[test]
     fn missing_libraries_name_their_packages() {
         assert!(linux_result(&[]).is_ok());
         let missing = linux_result(&[&LINUX_LIBRARIES[4], &LINUX_LIBRARIES[5]]).unwrap_err();
-        assert!(missing.contains("sudo apt install libx11-dev libx11-xcb-dev"));
-        assert!(missing.contains("sudo dnf install libX11-devel`"));
+        assert!(missing.contains("sudo apt install libx11-dev libxcb1-dev"));
+        assert!(missing.contains("sudo dnf install libX11-devel libxcb-devel`"));
+    }
+
+    #[test]
+    fn a_window_needs_libraries_a_build_does_not() {
+        let line = |library: &str| format!("\t{library} (libc6,x86-64) => /lib/{library}\n");
+        let all: String = WINDOW_LIBRARIES.iter().map(|row| line(row.0)).collect();
+        assert!(window_result(&all).is_ok());
+        // The other of the two names that begin alike does not count.
+        let without = all.replace(&line("libxkbcommon-x11.so.0"), "");
+        let error = window_result(&without).unwrap_err();
+        assert!(error.contains("no window opens without libxkbcommon-x11.so.0;"));
+        assert!(error.contains("`sudo apt install libxkbcommon-x11-0`"));
+        assert!(error.contains("`sudo dnf install libxkbcommon-x11`"));
+        let error = window_result("6 libs found in cache\n").unwrap_err();
+        assert!(error.contains("libx11-6 libx11-xcb1 libxcursor1 libxi6 libxkbcommon0"));
+    }
+
+    /// The guide's packages bring each of these libraries: `-dev` packages
+    /// need the library they are for.
+    #[test]
+    fn the_guide_installs_what_a_window_needs() {
+        let guide = include_str!("../../../site/src/content/docs/docs/getting-started.md");
+        let (_, linux) = guide.split_once("### Linux").unwrap();
+        let (linux, _) = linux.split_once("## 1.").unwrap();
+        let packages: Vec<&str> = linux.split_whitespace().collect();
+        for (package, development) in [
+            ("libx11-6", "libx11-dev"),
+            ("libx11-xcb1", "libx11-xcb-dev"),
+            ("libxcursor1", "libxcursor1"),
+            ("libxi6", "libxi6"),
+            ("libxkbcommon0", "libxkbcommon-dev"),
+            ("libxkbcommon-x11-0", "libxkbcommon-x11-dev"),
+        ] {
+            assert!(WINDOW_LIBRARIES.iter().any(|row| row.1 == package));
+            assert!(packages.contains(&development), "{development}");
+        }
+        for (_, package, _) in LINUX_LIBRARIES {
+            assert!(packages.contains(package), "{package}");
+        }
     }
 
     #[test]

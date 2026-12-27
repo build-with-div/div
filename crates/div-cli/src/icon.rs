@@ -15,7 +15,9 @@ struct Square {
     pixels: Vec<u8>,
 }
 
-/// One picture of an icon as a Windows icon resource stores it.
+/// One picture of an icon as a Windows icon resource stores it. Other systems
+/// only check, in tests, that a picture can become one.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 struct IconImage {
     /// 1 to 256.
     size: (u32, u32),
@@ -236,6 +238,7 @@ fn ico_images(bytes: &[u8]) -> Result<Vec<IconImage>> {
 
 /// The `RT_GROUP_ICON` resource that lists the `RT_ICON` resources numbered
 /// from 1.
+#[cfg(any(target_os = "windows", test))]
 fn group(images: &[IconImage]) -> Vec<u8> {
     let mut bytes = Vec::new();
     for value in [0, 1, images.len() as u16] {

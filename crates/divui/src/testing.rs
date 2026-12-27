@@ -733,14 +733,14 @@ pub fn compare_snapshot(
             .and_then(|()| std::fs::write(path, png))
             .map_err(|error| format!("could not write {}: {error}", path.display()))
     };
-    let difference = match std::fs::read(&accepted) {
+    let snapshot = std::fs::read(&accepted);
+    let missing = matches!(&snapshot, Err(error) if error.kind() == std::io::ErrorKind::NotFound);
+    let difference = match snapshot {
         Ok(bytes) => match decode(&bytes) {
             Ok(expected) => difference(&expected, &frame),
             Err(error) => Some(format!("the snapshot is not a readable PNG: {error}")),
         },
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            Some("there is no accepted snapshot".to_owned())
-        }
+        Err(_) if missing => Some("there is no accepted snapshot".to_owned()),
         Err(error) => return Err(format!("could not read {}: {error}", accepted.display())),
     };
     match difference {
@@ -752,6 +752,16 @@ pub fn compare_snapshot(
             write(&accepted)?;
             let _ = std::fs::remove_file(&actual);
             Ok(Snapshot::Written(accepted))
+        }
+        // Every new project meets this one first.
+        Some(difference) if missing => {
+            write(&actual)?;
+            Err(format!(
+                "{difference} `{name}` yet. The frame is in {}. Look at it, then accept it: run the \
+                 tests once with the environment variable {UPDATE_SNAPSHOTS} set to 1, which writes {}.",
+                actual.display(),
+                accepted.display()
+            ))
         }
         Some(difference) => {
             write(&actual)?;
@@ -960,7 +970,15 @@ mod tests {
         let os = std::env::consts::OS;
 
         let missing = compare_snapshot(&directory, "box", &red, false).unwrap_err();
-        assert!(missing.contains("no accepted snapshot"), "{missing}");
+        assert!(
+            missing.starts_with("there is no accepted snapshot `"),
+            "{missing}"
+        );
+        assert!(
+            missing.contains("DIV_UPDATE_SNAPSHOTS set to 1"),
+            "{missing}"
+        );
+        assert!(!missing.contains("does not match"), "{missing}");
         assert!(directory.join(format!("box.{os}.actual.png")).exists());
 
         let accepted = directory.join(format!("box.{os}.png"));

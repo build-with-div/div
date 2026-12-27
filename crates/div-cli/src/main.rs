@@ -11,6 +11,7 @@ mod icon;
 mod new;
 mod notices;
 mod release;
+mod runtime;
 mod skia;
 mod template;
 mod watch;
@@ -24,7 +25,7 @@ fn main() -> ExitCode {
     let command = match args::parse(std::env::args_os().skip(1)) {
         Ok(command) => command,
         Err(message) => {
-            eprintln!("div: {message}\n\n{}", args::USAGE);
+            eprintln!("div: {message}\n\nRun `div --help` for the commands and their options.");
             return ExitCode::from(2);
         }
     };

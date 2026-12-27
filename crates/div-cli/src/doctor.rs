@@ -57,28 +57,25 @@ pub fn run() -> Result<()> {
 
 fn checks() -> Vec<Check> {
     let mut checks = vec![
+        Check::required("system", crate::host::system()),
         Check::required("rustc", rustc()),
-        Check::required("git", version_of("git", &["--version"], "install Git")),
+        Check::required("git", version_of("git", &["--version"], how_to_get("git"))),
         Check::required(
             "python",
             version_of("python3", &["--version"], "")
                 .or_else(|_| version_of("python", &["--version"], ""))
-                .map_err(|_| "install Python 3; Skia's build scripts need it".into()),
+                .map_err(|_| how_to_get("python").into()),
         ),
         Check::required(
             "ninja",
-            version_of(
-                "ninja",
-                &["--version"],
-                "install Ninja; Skia builds with it",
-            ),
+            version_of("ninja", &["--version"], how_to_get("ninja")),
         ),
         Check::required(
             "clang",
             version_of(
                 &crate::host::clang("clang").to_string_lossy(),
                 &["--version"],
-                "install LLVM/clang; Skia and its Rust bindings need it",
+                how_to_get("clang"),
             ),
         ),
         Check::required("libclang", libclang()),
@@ -95,6 +92,9 @@ fn checks() -> Vec<Check> {
     }
     if cfg!(target_os = "linux") {
         checks.push(Check::required("libraries", crate::host::linux_packages()));
+        if let Some(window) = crate::host::window_libraries() {
+            checks.push(Check::warning("window", window));
+        }
     }
     if cfg!(target_os = "macos") {
         checks.push(Check::required("xcode", crate::xcode::developer_folder()));
@@ -104,6 +104,40 @@ fn checks() -> Vec<Check> {
         checks.push(Check::warning("disk", disk));
     }
     checks
+}
+
+/// What the getting-started guide says to do for a missing tool on this
+/// system.
+fn how_to_get(tool: &str) -> &'static str {
+    how_to_get_on(tool, cfg!(windows))
+}
+
+fn how_to_get_on(tool: &str, windows: bool) -> &'static str {
+    match (tool, windows) {
+        ("git", true) => "install Git from https://git-scm.com",
+        ("git", false) => "run `sudo apt install git` (Fedora: `sudo dnf install git`)",
+        ("python", true) => {
+            "install Python 3 from https://www.python.org/downloads/ with \"Add python.exe to PATH\"; \
+             Skia's build scripts need it"
+        }
+        ("python", false) => {
+            "run `sudo apt install python3` (Fedora: `sudo dnf install python3`); Skia's build scripts need it"
+        }
+        ("ninja", true) => "run `python -m pip install ninja`; Skia builds with it",
+        ("ninja", false) => {
+            "run `sudo apt install ninja-build` (Fedora: `sudo dnf install ninja-build`); Skia builds with it"
+        }
+        ("clang" | "libclang", true) => {
+            "install LLVM from https://github.com/llvm/llvm-project/releases; Skia and its Rust bindings need it"
+        }
+        ("clang", false) => {
+            "run `sudo apt install clang` (Fedora: `sudo dnf install clang`); Skia and its Rust bindings need it"
+        }
+        ("libclang", false) => {
+            "run `sudo apt install libclang-dev` (Fedora: `sudo dnf install clang-devel`)"
+        }
+        _ => "install it",
+    }
 }
 
 /// The first line a tool prints for `args`, or `fix` if it cannot run.
@@ -186,7 +220,10 @@ fn libclang() -> std::result::Result<String, String> {
         .find(|directory| has_libclang(directory, file))
         .map(|directory| directory.display().to_string())
         .ok_or_else(|| {
-            format!("{file} not found; install libclang and set LIBCLANG_PATH to its directory")
+            format!(
+                "{file} not found; {}. If it is in another folder, set LIBCLANG_PATH to that folder",
+                how_to_get("libclang")
+            )
         })
 }
 
@@ -240,6 +277,37 @@ mod tests {
         assert_eq!(parse_rust_version("rustc 1.85.0-nightly"), Some((1, 85)));
         assert_eq!(parse_rust_version("rustc"), None);
         assert!((1, 84) < MIN_RUST && (1, 85) >= MIN_RUST);
+    }
+
+    /// The packages and addresses of the messages are the guide's.
+    #[test]
+    fn a_missing_tool_gets_the_command_of_the_getting_started_guide() {
+        let guide = include_str!("../../../site/src/content/docs/docs/getting-started.md");
+        let (_, rest) = guide.split_once("### Windows").unwrap();
+        let (windows, linux) = rest.split_once("### Linux").unwrap();
+        let (linux, _) = linux.split_once("## 1.").unwrap();
+        for (tool, on_windows, package) in [
+            ("git", "https://git-scm.com", "git"),
+            ("python", "https://www.python.org/downloads/", "python3"),
+            ("ninja", "python -m pip install ninja", "ninja-build"),
+            (
+                "clang",
+                "https://github.com/llvm/llvm-project/releases",
+                "clang",
+            ),
+            (
+                "libclang",
+                "https://github.com/llvm/llvm-project/releases",
+                "libclang-dev",
+            ),
+        ] {
+            assert!(how_to_get_on(tool, true).contains(on_windows), "{tool}");
+            assert!(windows.contains(on_windows), "{tool}");
+            let command = format!("`sudo apt install {package}`");
+            assert!(how_to_get_on(tool, false).contains(&command), "{tool}");
+            let mut words = linux.split_whitespace();
+            assert!(words.any(|word| word == package), "{tool}: {package}");
+        }
     }
 
     #[test]
