@@ -49,6 +49,8 @@ record gives the cause of each group, what was repaired and what is left.
    rule: the stand-in is gone from the converter (`tools/wpt/port_wpt.py`) and
    from the ten images on nine pages of the main set that had it. One page of
    the CSS grid set, `grid_reference_replaced_element_015_ref`, still has it.
+   A second converted page, `replaced-element-034`, left out that its SVG file
+   is 50px wide; Div now uses natural sizes there, so the page says it.
 
 Found on the way: **`marquee` was an inline element.** It is an inline block as
 wide as its container that clips. `width: stretch` on an inline block had no
@@ -71,7 +73,20 @@ the 16px square of the sign, and Div's sign is its own drawing on purpose
 
 ## Numbers
 
-NUMBERS
+Of the 95 pictures, 47 on 15 pages are exact again. 46 on 18 pages differ in
+the sign alone. Two are left: `crashtests_firefox-bug-1906768` at 1x and
+`rounded-clipped-border-ref` at 2x.
+
+Subset checks against the stored pictures (list version 35), not a census:
+
+| Pages | Pictures | Exact before | Exact after | Lost |
+| --- | --- | --- | --- | --- |
+| Main set: floats, display and overflow whole; elsewhere the pages with an SVG, an image, a float, ruby or `stretch` (1,926) | 7,704 | 7,291 | 7,345 | 0 |
+| CSS grid: the pages with a replaced item, a ratio or a float (316) | 1,264 | 1,000 | 1,000 | 0 |
+
+54 pictures became exact. `replaced-element-034` is counted from the second
+check: in the first it was lost at all four scales, until its converted page
+gave the image's width. The other pages of both sets were not measured.
 
 ## Named gaps
 
