@@ -998,6 +998,7 @@
         "crates/div-paint/src/damage.rs",
         "crates/div-paint/src/date_fields.rs",
         "crates/div-paint/src/focus_ring.rs",
+        "crates/div-paint/src/image_decoding.rs",
         "crates/div-paint/src/image_resource.rs",
         "crates/div-paint/src/layer_blending.rs",
         "crates/div-paint/src/layered_program.rs",
