@@ -23,6 +23,7 @@ use skia_safe::{ClipOp, FilterMode, MipmapMode, Paint, Rect as SkRect, SamplingO
 
 use super::bounds::map_rect;
 use super::hit::Place;
+use super::limits::read_picture;
 use super::style::{resolve, svg_length, Source, Viewport};
 use super::{Canvas, Element, Painter, Space};
 use crate::data_url::{data_url_bytes, strip_scheme};
@@ -237,17 +238,19 @@ impl<'a> Painter<'a> {
                 // The file's own viewport cuts at whole pixels, besides the
                 // box with its soft edges.
                 canvas.clip_rect(sk_rect(place), ClipOp::Intersect, false);
-                let _ = crate::image_resource::paint_svg_resource_patch_tracked(
-                    canvas,
-                    doc,
-                    id,
-                    width,
-                    height,
-                    SkRect::from_wh(width, height),
-                    sk_rect(place),
-                    alpha,
-                    None,
-                );
+                self.limits.paint_picture(|| {
+                    let _ = crate::image_resource::paint_svg_resource_patch_tracked(
+                        canvas,
+                        doc,
+                        id,
+                        width,
+                        height,
+                        SkRect::from_wh(width, height),
+                        sk_rect(place),
+                        alpha,
+                        None,
+                    );
+                });
             }
             ReplacedResourceKind::BrokenImageIcon => {
                 crate::broken_image_sign::draw(canvas, sk_rect(whole), alpha);
@@ -331,7 +334,9 @@ impl<'a> Painter<'a> {
         // Its edges snap to pixels where they are in the `svg`, so the place
         // is an offset and not a translation of the canvas (the cases at
         // 1.25 in `svg-embedded-v1`).
-        crate::painter::paint_fragment_tracked(canvas, &fragment, doc, html_offset(doc, place));
+        self.limits.within(|| {
+            crate::painter::paint_fragment_tracked(canvas, &fragment, doc, html_offset(doc, place));
+        });
         canvas.restore();
     }
 }
@@ -398,7 +403,10 @@ pub(super) fn load_pictures(document: &mut Document) {
         let Some(bytes) = strip_scheme(&url, "data:").and_then(data_url_bytes) else {
             continue;
         };
-        let content = crate::image_probe::probe(&bytes).map(|file| {
+        let Some(file) = read_picture(|| crate::image_probe::probe(&bytes)) else {
+            continue;
+        };
+        let content = file.map(|file| {
             // The text of the URL names the picture as well as its hash.
             let id = document.register_image_resource("", file.mime_type, url, bytes);
             ReplacedContent {

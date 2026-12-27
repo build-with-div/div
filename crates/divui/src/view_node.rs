@@ -9,6 +9,11 @@ use crate::text_node::TextNode;
 use crate::view_traversal::Root;
 
 /// A renderable node in the UI tree.
+///
+/// `view!` makes its elements at once. A view that is not mounted by the time
+/// the scope that built it ends is removed with that scope. Built with no
+/// current scope, as in an event listener, it stays until its document goes:
+/// mount it, or remove it with [`Element::remove`].
 pub enum ViewNode {
     /// A DOM element (possibly with children already appended).
     Element(Element),
@@ -87,11 +92,17 @@ impl<T: IntoView> IntoView for Option<T> {
 /// [`Children::build`](crate::Children::build) are built in this scope, so
 /// they see what it provides. A component rendered with no
 /// current scope gets a root scope, so `provide_context` works in any
-/// component body.
+/// component body; that scope ends when the window closes.
 #[doc(hidden)]
 pub fn __component<V>(component: impl FnOnce() -> V) -> V {
     let mut view = None;
-    crate::scope::create_scope(|| view = Some(component()));
+    let has_owner = crate::runtime::current_scope().is_some();
+    let scope = crate::scope::create_scope(|| view = Some(component()));
+    if !has_owner {
+        if let Some(inner) = crate::context::current_document_weak().and_then(|it| it.upgrade()) {
+            crate::Document { inner }.end_with_document(scope);
+        }
+    }
     view.expect("the component ran")
 }
 

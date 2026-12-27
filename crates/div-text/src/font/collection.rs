@@ -1,6 +1,6 @@
 //! Document-owned application and system font collection.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -18,12 +18,16 @@ use super::instance_key::{FontInstanceKey, FontInstanceQuery, InstanceKeyParts, 
 use super::platform::{FontPlatformData, ResolvedFontConfiguration};
 use super::source::{FontFaceSourceInfo, FontInstantiation, FontSelectionSource};
 use crate::hyphenation::HyphenationRegistry;
-use crate::shaping::{ShapeCache, ShapeCacheStats};
+use crate::shaping::{steps, ShapeCache, ShapeCacheStats};
 use unicode_segmentation::UnicodeSegmentation;
 
 #[path = "system_family_misses.rs"]
 mod system_family_misses;
 use system_family_misses::SystemFamilyMisses;
+
+#[path = "untrusted_input.rs"]
+mod untrusted_input;
+use untrusted_input::{decoded_woff_size, installed_family, usable_locale, MAX_DECODED_FACE_BYTES};
 
 const MAX_FACE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_COLLECTION_BYTES: usize = 256 * 1024 * 1024;
@@ -274,12 +278,17 @@ impl std::fmt::Display for FontCollectionError {
             Self::InvalidDescriptor(reason) => {
                 write!(formatter, "invalid font descriptor: {reason}")
             }
-            Self::UnsupportedContainer => formatter.write_str("unsupported font container"),
-            Self::MalformedFont => formatter.write_str("font bytes are malformed"),
-            Self::InvalidFaceIndex => formatter.write_str("font collection index is invalid"),
-            Self::DuplicateDescriptor => {
-                formatter.write_str("font descriptor is already registered")
+            Self::UnsupportedContainer => {
+                formatter.write_str("the data is no TTF, OTF, TTC, WOFF or WOFF2 font")
             }
+            Self::MalformedFont => formatter.write_str("the font file is damaged or incomplete"),
+            Self::InvalidFaceIndex => {
+                formatter.write_str("the font file has no face with this index")
+            }
+            Self::DuplicateDescriptor => formatter.write_str(
+                "a font with this family, weight, width and style is already registered; \
+                     unregister it first",
+            ),
             Self::InputTooLarge => {
                 formatter.write_str("font input exceeds the per-face byte limit")
             }
@@ -470,7 +479,7 @@ impl FontCollection {
         mut descriptor: FontFaceDescriptor,
         limits: SheetFaceLimits,
     ) -> Option<Result<FontFaceHandle, FontCollectionError>> {
-        let mut family = self.system.0.match_family(name);
+        let mut family = installed_family(&self.system.0, name)?;
         if family.count() == 0 {
             return None;
         }
@@ -835,7 +844,7 @@ impl FontCollection {
             })
             .or_else(|| {
                 let (mut family, count) = state.system_family_misses.lookup(family_name, || {
-                    let mut family = self.system.0.match_family(family_name);
+                    let mut family = installed_family(&self.system.0, family_name)?;
                     let mut count = family.count();
                     if count == 0 {
                         if let Some(alias) = platform_generic_alias(family_name) {
@@ -929,7 +938,7 @@ impl FontCollection {
                 if of_family.peek().is_none() {
                     let typeface = installed[index].get_or_insert_with(|| {
                         let name = platform_generic_alias(family).unwrap_or(family);
-                        let mut styles = self.system.0.match_family(name);
+                        let mut styles = installed_family(&self.system.0, name)?;
                         styles.match_style(skia_safe::FontStyle::normal())
                     });
                     if typeface.as_ref().is_some_and(|typeface| {
@@ -1019,12 +1028,16 @@ impl FontCollection {
         let locales = description
             .locale
             .as_deref()
-            .filter(|locale| !locale.is_empty())
+            .filter(|locale| usable_locale(locale))
             .map_or_else(|| vec!["und"], |locale| vec![locale]);
+        // Each character once: a long text repeats most of its characters.
+        let mut seen = HashSet::new();
         let painted: Vec<char> = text
             .chars()
-            .filter(|character| glyph_required(*character))
+            .filter(|character| glyph_required(*character) && seen.insert(*character))
             .collect();
+        // The typefaces that lack one of the characters.
+        let mut rejected: Vec<u32> = Vec::new();
         let (family, registration, selected) =
             best_application_fallback(&state.faces, &painted, description)
                 .map(|face| {
@@ -1058,9 +1071,18 @@ impl FontCollection {
                                     *codepoint as i32,
                                 )
                                 .filter(|typeface| {
-                                    painted.iter().all(|character| {
+                                    let id = typeface.unique_id().into();
+                                    if rejected.contains(&id) {
+                                        return false;
+                                    }
+                                    let supports_all = painted.iter().all(|character| {
+                                        steps::add(1);
                                         typeface.unichar_to_glyph(*character as i32) != 0
-                                    })
+                                    });
+                                    if !supports_all {
+                                        rejected.push(id);
+                                    }
+                                    supports_all
                                 })
                                 .map(|typeface| {
                                     let source = FontSelectionSource::installed(
@@ -1766,7 +1788,12 @@ fn platform_font_data(
     format: FontContainerFormat,
 ) -> Result<std::borrow::Cow<'_, [u8]>, FontCollectionError> {
     let decoded = match format {
-        FontContainerFormat::Woff => wuff::decompress_woff1(bytes),
+        FontContainerFormat::Woff => {
+            if decoded_woff_size(bytes)? > MAX_DECODED_FACE_BYTES {
+                return Err(FontCollectionError::InputTooLarge);
+            }
+            wuff::decompress_woff1(bytes)
+        }
         FontContainerFormat::Woff2 => wuff::decompress_woff2(bytes),
         _ => return Ok(std::borrow::Cow::Borrowed(bytes)),
     };

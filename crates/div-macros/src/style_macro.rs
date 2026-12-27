@@ -19,37 +19,39 @@
 use proc_macro2::{Delimiter, Span, TokenStream, TokenTree};
 use quote::quote;
 
+use crate::css_place::Place;
 use crate::view::{
     custom_declaration_tokens, property_tokens, typed_value_tokens, OrderedStyleTokens,
 };
 
 /// `source` is the macro call's source text, when the compiler has it.
 pub(crate) fn expand(input: TokenStream, source: Option<String>) -> TokenStream {
-    let (text, span) = match css_text(&input, source, "style!") {
+    let (text, place) = match css_text(&input, source, "style!") {
         Ok(found) => found,
         Err(error) => return error.to_compile_error(),
     };
+    let error_at = |range, message: &str| place.error(&text, range, "", message).to_compile_error();
     let declarations = match div_style::declaration_block::parse_declaration_block(&text) {
         Ok(declarations) => declarations,
         Err(errors) => {
             let errors = errors
                 .into_iter()
-                .map(|error| syn::Error::new(span, error.message).to_compile_error());
+                .map(|error| error_at(error.source, &error.message));
             return quote!({ #(#errors)* ::div::typed_style::Style::default() });
         }
     };
     let mut style = OrderedStyleTokens::new();
     for declaration in &declarations {
-        let css = &text[declaration.source.clone()];
+        let at = declaration.source.clone();
+        let css = &text[at.clone()];
         if declaration.important {
-            return syn::Error::new(
-                span,
-                format!(
-                    "`{css}`: `!important` has no effect on element-attached styles until \
-                     style rules land (RFC 0001); remove it"
+            return error_at(
+                at,
+                &format!(
+                    "`{css}`: `!important` has no effect in `style!`; remove it, or write the \
+                     declaration in `css!` or `stylesheet!`"
                 ),
-            )
-            .to_compile_error();
+            );
         }
         let (property, value) = match &declaration.target {
             div_style::declaration_block::BlockTarget::Property(property, value) => {
@@ -59,8 +61,7 @@ pub(crate) fn expand(input: TokenStream, source: Option<String>) -> TokenStream 
                 match custom_declaration_tokens(declaration, &quote!(::div::typed_style)) {
                     Ok(tokens) => style.custom(tokens),
                     Err(error) => {
-                        return syn::Error::new(span, format!("`{css}`: {error}"))
-                            .to_compile_error()
+                        return error_at(at, &format!("`{css}`: {error}"));
                     }
                 }
                 continue;
@@ -70,7 +71,7 @@ pub(crate) fn expand(input: TokenStream, source: Option<String>) -> TokenStream 
         let value = match typed_value_tokens(value) {
             Ok(value) => value,
             Err(error) => {
-                return syn::Error::new(span, format!("`{css}`: {error}")).to_compile_error()
+                return error_at(at, &format!("`{css}`: {error}"));
             }
         };
         style.declaration(quote! {
@@ -80,12 +81,12 @@ pub(crate) fn expand(input: TokenStream, source: Option<String>) -> TokenStream 
     style.finish(&quote!(::div::typed_style))
 }
 
-/// The CSS text of the block and the span its errors point at.
+/// The CSS text of the block and where it stands.
 pub(crate) fn css_text(
     input: &TokenStream,
     source: Option<String>,
     name: &str,
-) -> syn::Result<(String, Span)> {
+) -> syn::Result<(String, Place)> {
     let mut tokens: Vec<TokenTree> = input.clone().into_iter().collect();
     // A `$css:literal` from `macro_rules!` arrives in an invisible group.
     while let [TokenTree::Group(group)] = tokens.as_slice() {
@@ -96,15 +97,18 @@ pub(crate) fn css_text(
     }
     if let [TokenTree::Literal(literal)] = tokens.as_slice() {
         if let Ok(string) = syn::parse2::<syn::LitStr>(TokenTree::Literal(literal.clone()).into()) {
-            return Ok((string.value(), string.span()));
+            return Ok((string.value(), Place::whole(string.span())));
         }
         return Err(syn::Error::new(
             literal.span(),
-            format!("{name} takes a block of CSS or one string literal"),
+            format!(
+                "{name} takes CSS, such as `{name} {{ color: red }}`, or CSS in a string, such as \
+                 `{name}(\"color: red\")`"
+            ),
         ));
     }
     if tokens.is_empty() {
-        return Ok((String::new(), Span::call_site()));
+        return Ok((String::new(), Place::whole(Span::call_site())));
     }
     let unreadable = || {
         syn::Error::new(
@@ -124,7 +128,7 @@ pub(crate) fn css_text(
     if relexed.to_string() != input.to_string() {
         return Err(unreadable());
     }
-    Ok((body, Span::call_site()))
+    Ok((body, Place::tokens(input.clone(), Span::call_site())))
 }
 
 /// The text between the outer delimiters of `name! { ... }`, `name!( ... )`
