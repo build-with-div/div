@@ -8,8 +8,8 @@ use crate::{Engine, EngineError, NodeHandle};
 use div_dom::{ElementTag, FormControlRole, NodeId, ReplacedContent, ReplacedResourceKind};
 use div_geometry::LayoutUnit;
 use div_style::{
-    CanonicalStyleField, ComputedStyle, Display, FontFamily, InvalidationClass, LineHeight, Overflow,
-    RendererStyleValue, ScrollbarWidth, StyleProperty, StyleValue,
+    CanonicalStyleField, ComputedStyle, Display, FontFamily, InvalidationClass, LineHeight,
+    Overflow, RendererStyleValue, ScrollbarWidth, StyleProperty, StyleValue,
 };
 use div_text::{Font, FontDescription};
 
