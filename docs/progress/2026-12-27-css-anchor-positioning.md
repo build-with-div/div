@@ -14,6 +14,9 @@ area from it (`crates/div-engine/src/anchored_boxes.rs`, `container_queries.rs`)
 without anchors and container query lengths pays nothing. Layout knows only the area, the anchor's centre and the shift from scrolling
 (`crates/div-layout/src/abspos_alignment.rs`). This replaces the nine places that `position-area` had from Rust code.
 
+**Cost.** Each look at the anchors is a whole layout. On a page with a menu and a query container, an update takes three layouts when nothing
+that they read changes, five when the button moves and seven when the menu changes sides. Boxes that never come to rest stop after 32.
+
 **Evidence.** Two recordings of Chromium 147.0.7727.50 on Linux, each made twice with the same bytes:
 `tests/fidelity/fixtures/anchor-positioning-v1` (1276 pages, 133 values) and `container-units-v1` (291 pages), by
 `tools/qualification/capture_anchor_positioning_oracle.py` and `capture_container_units_oracle.py`. Rectangles are compared to the layout unit.

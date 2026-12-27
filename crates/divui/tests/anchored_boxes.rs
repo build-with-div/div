@@ -158,3 +158,50 @@ fn a_faulty_position_try_rule_is_reported() {
         );
     }
 }
+
+/// Two boxes that are each other's anchors move on with every layout. Section
+/// 2.3 takes an anchor only if it is laid out before the box, which is the
+/// first of the two in the tree, so the second one follows and the first does
+/// not.
+#[test]
+fn boxes_that_name_each_other_come_to_rest() {
+    let metrics = ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap();
+    let mut app = HeadlessApp::new(metrics).unwrap();
+    app.mount(|| {
+        view! {
+            <div style="position: absolute; inset: 0">
+                <div id="one" style="position: absolute; anchor-name: --one; left: anchor(--two right, 10px); top: 0; width: 20px; height: 20px"></div>
+                <div id="two" style="position: absolute; anchor-name: --two; left: anchor(--one right, 50px); top: 0; width: 20px; height: 20px"></div>
+            </div>
+        }
+    })
+    .unwrap();
+    let left = |id: &str| {
+        let element = app.document().element_by_id(id).unwrap().unwrap();
+        f64::from(element.bounding_rect().unwrap().unwrap().x)
+    };
+    assert_eq!([left("one"), left("two")], [10.0, 30.0]);
+}
+
+/// The scroll box's contents end at the menu, and the menu's place depends on
+/// whether the box has a scrollbar. However that ends, it has to end soon.
+#[test]
+fn a_place_that_undoes_itself_does_not_hold_up_the_app() {
+    let metrics = ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap();
+    let mut app = HeadlessApp::new(metrics).unwrap();
+    app.mount(|| {
+        view! {
+            <div style="position: relative; overflow: auto; width: 200px; height: 100px">
+                <div style="anchor-name: --wide; width: 100%; height: 10px"></div>
+                <div style="position: absolute; left: 0; width: 10px; height: 10px; top: calc((anchor-size(--wide width) - 190px) * 20)"></div>
+            </div>
+        }
+    })
+    .unwrap();
+    app.document().body().bounding_rect().unwrap();
+    let (layouts, _) = app.document().update_counts().unwrap();
+    assert!((20..100).contains(&layouts), "{layouts} layouts");
+    // Nothing changed since, so nothing is laid out.
+    app.document().body().bounding_rect().unwrap();
+    assert_eq!(app.document().update_counts().unwrap().0, layouts);
+}

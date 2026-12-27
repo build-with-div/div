@@ -567,7 +567,8 @@ impl Engine {
     }
 
     /// Bring the boxes with anchors up to date with the layout they lead to.
-    /// Whether any style changed.
+    /// Whether any style changed, so that others that read layout have to look
+    /// again. Boxes that never come to rest are left where they are.
     pub(crate) fn settle_anchored_boxes(&mut self) -> Result<bool, EngineError> {
         if !self.anchors.used.get() {
             return Ok(false);
@@ -577,10 +578,12 @@ impl Engine {
             return Ok(false);
         }
         let mut any = false;
+        let mut at_rest = false;
         for _ in 0..MAX_PASSES {
             let boxes = self.boxes_with_anchors();
             self.anchors.boxes.retain(|node, _| boxes.contains(node));
             if boxes.is_empty() {
+                at_rest = true;
                 break;
             }
             let fragment = match &self.latest_fragment {
@@ -589,6 +592,7 @@ impl Engine {
             };
             let changed = self.look_at_anchors(&boxes, &fragment)?;
             if changed.is_empty() {
+                at_rest = true;
                 break;
             }
             any = true;
@@ -596,7 +600,7 @@ impl Engine {
             self.sync_generated_boxes()?;
         }
         self.anchors.settled = Some((self.dirty_generations, self.scroll_motion.moved));
-        Ok(any)
+        Ok(any && at_rest)
     }
 
     /// The boxes with anchors in tree order.
@@ -671,6 +675,13 @@ impl Engine {
                     || visibility.anchors_visible && default.is_some_and(|anchor| !anchor.in_view));
             if new != old {
                 let restyles = new.hidden != old.hidden;
+                let searching = matches!(new.trial, Trial::New | Trial::Running(..));
+                let stays = new.option == old.option && new.remembered == old.remembered;
+                if stays && !restyles && !searching {
+                    // Only the search has ended; the style is the same.
+                    self.anchors.boxes.insert(node, new);
+                    continue;
+                }
                 self.anchors.boxes.insert(node, new);
                 if restyles {
                     // `visibility` goes on to the contents.
