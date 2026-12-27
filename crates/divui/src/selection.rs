@@ -46,7 +46,9 @@ use crate::events::{Event, Modifiers, MouseButton};
 use crate::node::Node;
 use crate::style::Error;
 use div_dom::FormControlRole;
-use div_engine::{EditCommand, Engine, NodeHandle, PagePoint, SelectionMove};
+use div_engine::{
+    EditCommand, Engine, HostMove, HostMovePlan, NodeHandle, PagePoint, SelectionMove,
+};
 
 /// What a [`Selection`] holds (DOM `Selection.type`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -159,10 +161,16 @@ impl Document {
         })
     }
 
-    /// Ctrl+A: everything in the focused field, or else on the page.
+    /// Ctrl+A: everything in the focused field or editing host, or else on
+    /// the page.
     pub(crate) fn select_all(&self) -> Result<(), Error> {
         if self.focused_text_control()?.is_some() {
             return self.edit_focused(EditCommand::SelectAll);
+        }
+        if let Some(host) = self.focused_editing_host()? {
+            let plan = self.with_engine_mut(|engine| engine.plan_select_host(host))?;
+            // An empty host has nothing to select.
+            return plan.map_or(Ok(()), |plan| self.select_in_host(plan).map(|_| ()));
         }
         let target = match self.with_engine(Engine::focused)? {
             Some(focused) => focused,
@@ -172,6 +180,73 @@ impl Document {
             self.with_engine_mut(Engine::select_page)?;
         }
         Ok(())
+    }
+
+    /// Select what a key found in an editing host, unless a `selectstart`
+    /// listener refuses. Whether anything moved.
+    fn select_in_host(&self, plan: HostMovePlan) -> Result<bool, Error> {
+        if let Some(start) = plan.select_start {
+            let target = self.with_engine(|engine| {
+                Ok::<_, div_engine::EngineError>(if engine.is_authored_element(start)? {
+                    start
+                } else {
+                    engine.parent(start)?.unwrap_or(start)
+                })
+            })??;
+            if !self.may_start_selection(target)? {
+                return Ok(false);
+            }
+        }
+        self.with_engine_mut(|engine| engine.commit_host_move(&plan))?;
+        Ok(plan.changes)
+    }
+
+    /// Arrows, Home, End, Page Up and Page Down in the focused editing host.
+    /// They move its caret and leave the page alone, except that a page key
+    /// with nowhere to go scrolls.
+    pub(crate) fn host_caret_key(
+        &self,
+        host: NodeHandle,
+        key_code: i32,
+        key: &str,
+        modifiers: Modifiers,
+    ) -> Result<bool, Error> {
+        if modifiers.contains(Modifiers::ALT) || modifiers.contains(Modifiers::META) {
+            return Ok(false);
+        }
+        let control = modifiers.contains(Modifiers::CTRL);
+        let with_control = |plain, other| if control { other } else { plain };
+        let across = with_control(HostMove::Character, HostMove::Word);
+        let down = with_control(HostMove::Line, HostMove::Paragraph);
+        let edge = with_control(HostMove::LineEdge, HostMove::Document);
+        let keys = [
+            (37, "arrowleft", across, false),
+            (39, "arrowright", across, true),
+            (38, "arrowup", down, false),
+            (40, "arrowdown", down, true),
+            (36, "home", edge, false),
+            (35, "end", edge, true),
+            (33, "pageup", HostMove::Page, false),
+            (34, "pagedown", HostMove::Page, true),
+        ];
+        let Some((_, _, to, forward)) = keys
+            .into_iter()
+            .find(|(code, name, ..)| key_code == *code || key.eq_ignore_ascii_case(name))
+        else {
+            return Ok(false);
+        };
+        let page = to == HostMove::Page;
+        if page && control {
+            return Ok(false);
+        }
+        let extend = modifiers.contains(Modifiers::SHIFT);
+        let plan =
+            self.with_engine_mut(|engine| engine.plan_host_move(host, to, forward, extend))?;
+        let moved = match plan {
+            Some(plan) => self.select_in_host(plan)?,
+            None => false,
+        };
+        Ok(moved || !page)
     }
 
     /// Ctrl+C with no field focused.

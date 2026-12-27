@@ -4,6 +4,7 @@ use proc_macro::TokenStream;
 
 mod component;
 mod css_macro;
+mod css_place;
 mod font_face_tokens;
 mod style_macro;
 mod stylesheet_macro;
@@ -11,6 +12,7 @@ mod svg_names;
 mod typed_style_cases;
 mod view;
 mod view_attribute;
+mod view_mistakes;
 
 /// JSX-like declarative UI macro.
 ///
@@ -41,6 +43,10 @@ mod view_attribute;
 /// - Standard and boolean HTML attributes
 /// - Component instantiation via PascalCase tags
 /// - Multiple root nodes (returns a `Fragment`)
+///
+/// A tag that looks like a misspelt HTML element (`<buton>`), an element
+/// `Element::create` refuses (`<script>`), an SVG element inside an HTML one,
+/// `className` or `onclick`, and an attribute given twice are compile errors.
 ///
 /// ## Components
 ///

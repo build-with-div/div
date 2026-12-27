@@ -175,9 +175,9 @@ impl ComboboxState {
     ) -> Element {
         let state = self.clone();
         let choose: OnCommandSelect = Rc::new(move |chosen: &str| {
-            // The choice is made, and the list still shows as it fades out:
-            // the second click of a double click is not another choice.
-            if !untrack(|| state.is_open()) {
+            // The list still takes presses while it fades: the second press
+            // of a double click would clear what the first one chose.
+            if !state.popover.is_still_open() {
                 return;
             }
             let current = state.value.try_get().unwrap_or_default();

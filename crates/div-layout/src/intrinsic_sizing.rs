@@ -365,6 +365,20 @@ fn compute_inline_sequence_intrinsic_sizes(
     compute_inline_items_intrinsic_sizes(&data, container_style, false)
 }
 
+/// Compute min/max-content sizes of a run of text nodes and `<br>` that an
+/// anonymous block wraps. The items are the ones its layout collects, so one
+/// pass collects and shapes them once.
+pub(crate) fn compute_inline_run_intrinsic_sizes(
+    doc: &dyn LayoutDocument,
+    run: &[NodeId],
+) -> MinMaxSizes {
+    let Some(&first) = run.first() else {
+        return MinMaxSizes::zero();
+    };
+    let data = crate::inline::collected_items::collect(doc, first, Some(run)).shaped(doc, first);
+    compute_inline_items_intrinsic_sizes(&data, &doc.node(first).style, false)
+}
+
 /// Record each block-in-inline item's outer intrinsic inline contribution,
 /// so the flattened inline measure can place it on a line of its own.
 fn measure_block_in_inline_items(doc: &dyn LayoutDocument, data: &mut InlineItemsData) {
@@ -1763,38 +1777,13 @@ fn compute_flex_intrinsic_sizes(
 
     let mut flattened_children = Vec::new();
     append_intrinsic_flex_children(doc, node_id, &mut flattened_children);
-    let mut ordered_children: Vec<(usize, NodeId, i32)> = flattened_children
-        .into_iter()
-        .enumerate()
-        .map(|(index, child_id)| (index, child_id, doc.node(child_id).style.order))
-        .collect();
-    ordered_children.sort_by_key(|&(index, _, order)| (order, index));
 
-    // Contiguous text exposed through `display:contents` forms one anonymous
-    // flex item. Keep that same grouping during shrink-to-fit sizing as final
-    // flex layout, otherwise an inline column container is measured from only
-    // one generated character and wraps the run vertically.
-    let mut grouped_children: Vec<Vec<NodeId>> = Vec::new();
-    for (_, child_id, _) in ordered_children {
-        let is_text = matches!(
-            doc.node(child_id).tag,
-            div_dom::ElementTag::Text | div_dom::ElementTag::Break
-        );
-        if is_text
-            && grouped_children.last().is_some_and(|group| {
-                group.iter().all(|id| {
-                    matches!(
-                        doc.node(*id).tag,
-                        div_dom::ElementTag::Text | div_dom::ElementTag::Break
-                    )
-                })
-            })
-        {
-            grouped_children.last_mut().unwrap().push(child_id);
-        } else {
-            grouped_children.push(vec![child_id]);
-        }
-    }
+    // Contiguous text, also when exposed through `display:contents`, forms one
+    // anonymous flex item. Keep that same grouping during shrink-to-fit sizing
+    // as in final flex layout: runs end where the document order does, and
+    // `order` then moves whole items.
+    let mut grouped_children = crate::flex::text_run::split(doc, flattened_children);
+    grouped_children.sort_by_key(|group| doc.node(group[0]).style.order);
 
     for child_group in grouped_children {
         // As in layout, white space alone makes no item, and so no gap.
@@ -1820,18 +1809,10 @@ fn compute_flex_intrinsic_sizes(
         // strip the legacy physical edge additions, restore each child's
         // logical decorations, then project them to the container axes.
         let mut child_sizes = compute_child_intrinsic_contribution_with_layout(doc, child_id);
-        for additional_id in child_group.iter().skip(1) {
-            let additional = compute_child_intrinsic_contribution_with_layout(doc, *additional_id);
-            child_sizes.min_content_inline_size =
-                child_sizes.min_content_inline_size + additional.min_content_inline_size;
-            child_sizes.max_content_inline_size =
-                child_sizes.max_content_inline_size + additional.max_content_inline_size;
-            child_sizes.min_content_block_size = child_sizes
-                .min_content_block_size
-                .max_of(additional.min_content_block_size);
-            child_sizes.max_content_block_size = child_sizes
-                .max_content_block_size
-                .max_of(additional.max_content_block_size);
+        if child_group.len() > 1 {
+            let run = crate::flex::text_run::inline_sizes(doc, &child_group);
+            child_sizes.min_content_inline_size = run.min;
+            child_sizes.max_content_inline_size = run.max;
         }
         if child_group.len() == 1 && child_style.display.is_table_wrapper() {
             // A table's specified inline size is a minimum for its used
@@ -2966,6 +2947,12 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
     let mut columns = crate::multicol::intrinsic::ColumnContents::of(&node.style);
 
     let child_ids: Vec<NodeId> = doc.children(node_id).collect();
+    let mut text_runs = if flex_items.is_some() {
+        crate::flex::text_run::split(doc, child_ids.iter().copied())
+    } else {
+        Vec::new()
+    };
+    text_runs.retain(|run| matches!(doc.node(run[0]).tag, ElementTag::Text | ElementTag::Break));
     for (child_index, child_id) in child_ids.iter().copied().enumerate() {
         let child = doc.node(child_id);
         let child_style = &child.style;
@@ -2973,6 +2960,18 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
             || child_style.position.is_absolutely_positioned()
         {
             continue;
+        }
+        if let Some(items) = &mut flex_items {
+            if matches!(child.tag, ElementTag::Text | ElementTag::Break) {
+                // The whole run is one item, unless it is only white space.
+                let run = text_runs.iter().find(|run| run[0] == child_id);
+                if let Some(run) =
+                    run.filter(|run| !crate::flex::is_blank_text_run(doc, run.iter().copied()))
+                {
+                    items.add(crate::flex::text_run::inline_sizes(doc, run));
+                }
+                continue;
+            }
         }
 
         let is_preserved_newline_control = child.tag == ElementTag::Text
@@ -3420,6 +3419,18 @@ fn compute_text_intrinsic_sizes_impl(
         sizes.max = sizes.max.max_of(line_sizes.max);
     }
     sizes
+}
+
+/// The min-content and max-content size of `run`, text and line breaks that
+/// are broken into lines together in an anonymous box with the style of
+/// `node`.
+pub(crate) fn compute_text_run_intrinsic_sizes(
+    doc: &dyn LayoutDocument,
+    node: NodeId,
+    run: &[NodeId],
+) -> MinMaxSizes {
+    let collected = crate::inline::collected_items::collect(doc, node, Some(run));
+    compute_inline_items_intrinsic_sizes(&collected.shaped(doc, node), &doc.node(node).style, false)
 }
 
 // ── Auto block size from content ─────────────────────────────────────────

@@ -47,8 +47,7 @@ use crate::css::set;
 use super::controllable::{Controllable, OnChange};
 use super::dismiss::Layer;
 use super::id::unique_id;
-use super::page_block::PageBlock;
-use super::popup::{place_popover, Placement};
+use super::popup::{close_popups_within, place_popover, PageHold, Placement};
 pub use super::popup::{Align, Side};
 use super::roving_focus::{focus_first, listen, set_attribute};
 
@@ -73,8 +72,7 @@ struct ModalHold {
     content: Element,
     hidden: Vec<Element>,
     trap: ListenerHandle,
-    /// Held, not read: the page takes no pointer input until it is dropped.
-    _page: PageBlock,
+    _page: PageHold,
 }
 
 impl Drop for ModalHold {
@@ -241,7 +239,8 @@ impl PopoverState {
         content
     }
 
-    fn is_still_open(&self) -> bool {
+    /// Whether the popover is open, false once its signal is gone.
+    pub(crate) fn is_still_open(&self) -> bool {
         self.popover.open.try_get().unwrap_or(false)
     }
 
@@ -331,6 +330,7 @@ impl PopoverState {
                 let _ = content.focus();
             }
         } else if !open {
+            close_popups_within(&content);
             self.stop_following_scroll();
             self.popover.layer.borrow_mut().take();
             self.popover.modal_hold.borrow_mut().take();
@@ -366,7 +366,7 @@ impl PopoverState {
 fn hold_modal(content: &Element) -> ModalHold {
     let document = current_document();
     let body = document.body();
-    let page = PageBlock::new(&document);
+    let page = PageHold::new(body.clone());
     set(content, &[("pointer-events", "auto")]);
     // Hide every sibling of the content and of each of its ancestors.
     let mut hidden = Vec::new();

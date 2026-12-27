@@ -41,7 +41,7 @@ use std::rc::Rc;
 
 use div::prelude::{create_effect, current_document, untrack, Element, Event, Signal, WeakElement};
 use div::typed_style::StyleProperty;
-use div::{ScrollAlignment, ScrollIntoViewContainer, ScrollIntoViewOptions};
+use div::{Node, ScrollAlignment, ScrollIntoViewContainer, ScrollIntoViewOptions};
 
 use super::collection::sort_in_tree_order;
 use super::controllable::{Controllable, OnChange};
@@ -815,15 +815,24 @@ fn children_of(parent: &Element) -> Vec<Element> {
     children
 }
 
-/// Move `parent`'s children into `wanted`'s order, if they are not.
+/// Move `parent`'s child elements into `wanted`'s order, if they are not. Text
+/// keeps its place between them: the content of a `For` or a `Show` ends at an
+/// empty text node, and what it adds later goes before that.
 fn rearrange(parent: &Element, children: &[Element], wanted: &[Element]) {
     let in_order =
         children.len() == wanted.len() && children.iter().zip(wanted).all(|(a, b)| same(a, b));
     if in_order {
         return;
     }
-    for element in wanted {
-        let _ = parent.append_child(element);
+    let mut wanted = wanted.iter();
+    for node in parent.child_nodes().unwrap_or_default() {
+        let next = match &node {
+            Node::Element(_) => wanted.next().map(Node::from),
+            Node::Text(_) => Some(node),
+        };
+        if let Some(next) = next {
+            let _ = parent.append_node(next);
+        }
     }
 }
 
