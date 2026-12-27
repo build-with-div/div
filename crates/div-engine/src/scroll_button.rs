@@ -1418,8 +1418,8 @@ impl Engine {
             }
             let data = self.document.node(child.node_id);
             let owns = child.owns_element_box();
-            // kIgnoreScrollOffset does not imply kIgnoreStickyOffset: pinned
-            // LayoutBoxModelObject keeps the current sticky translation.
+            // As in Chromium 147, ignoring scroll offsets does not ignore sticky
+            // offsets: a pinned box keeps its current sticky translation.
             let unsupported = unsupported.or_else(|| {
                 owns.then(|| unsupported_snap_transform(&data.style))
                     .flatten()
