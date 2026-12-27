@@ -95,7 +95,7 @@ fn application_view() -> ViewNode {
                         send(if play { Command::Play } else { Command::Pause });
                     }}
                 >
-                    {move || if playing.get() { "Pause" } else { "Play" }}
+                    {if playing.get() { "Pause" } else { "Play" }}
                 </button>
                 <button id="restart" on:click={move |_| restart(Command::Seek(0))}>"From the start"</button>
                 <button
@@ -105,10 +105,10 @@ fn application_view() -> ViewNode {
                         fit.set(FITS[at.map_or(0, |at| (at + 1) % FITS.len())]);
                     }}
                 >
-                    {move || format!("Fit: {}", fit.get())}
+                    {format!("Fit: {}", fit.get())}
                 </button>
                 <span id="time" style:margin-left="auto">
-                    {move || format!("{:.1} s", time.get())}
+                    {format!("{:.1} s", time.get())}
                 </span>
             </div>
         </main>

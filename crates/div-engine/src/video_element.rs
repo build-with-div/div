@@ -3,7 +3,7 @@
 use crate::{CanvasSource, Engine, EngineError, ImageFile, NodeHandle};
 use div_canvas::CanvasImage;
 use div_dom::{CanvasFrame, ElementTag, NodeId, ReplacedContent, ReplacedResourceKind};
-use div_style::InvalidationClass;
+use div_style::{InvalidationClass, ObjectFit};
 
 /// One picture for a `video` element. It can be made on any thread, and a
 /// copy shares the pixels.
@@ -44,7 +44,27 @@ pub struct VideoPoster<'a> {
     pub bytes: &'a [u8],
 }
 
+/// The box of a `video` element without a picture or a poster: 300 by 150
+/// CSS pixels, without a ratio, and empty (HTML Standard, "The video
+/// element"; the `boxes` of `tests/fidelity/fixtures/video-frames-v1`).
+const EMPTY: ReplacedContent = ReplacedContent {
+    resource: ReplacedResourceKind::TransparentCanvas,
+    intrinsic_width: Some(300.0),
+    intrinsic_height: Some(150.0),
+    intrinsic_ratio: None,
+};
+
 impl Engine {
+    /// A new `video` element is an empty box, and fits what it will show into
+    /// it, without a style sheet too (HTML Standard, 15.4.1: `object-fit:
+    /// contain`).
+    pub(crate) fn finish_video_creation(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
+        self.set_native_defaults(handle, |style| style.object_fit = ObjectFit::Contain)?;
+        let node = self.resolve(handle)?;
+        self.document.set_replaced_content(node, Some(EMPTY));
+        Ok(())
+    }
+
     fn resolve_video(&self, handle: NodeHandle) -> Result<NodeId, EngineError> {
         let node = self.resolve(handle)?;
         if self.document.node(node).tag != ElementTag::Video {
@@ -86,7 +106,7 @@ impl Engine {
     }
 
     /// Show a poster in a `video` element in place of a picture, or, with
-    /// `None`, nothing. Its natural size is then the poster's, or none.
+    /// `None`, nothing. Its natural size is then the poster's, or 300 by 150.
     /// Fails for any other element.
     pub fn show_video_poster(
         &mut self,
@@ -112,7 +132,8 @@ impl Engine {
                 intrinsic_ratio: poster.file.ratio,
             }
         });
-        self.document.set_replaced_content(node, content);
+        self.document
+            .set_replaced_content(node, Some(content.unwrap_or(EMPTY)));
         self.document.clear_video_frame(node);
         self.mark_dirty(InvalidationClass::Intrinsic);
         Ok(())
@@ -126,7 +147,7 @@ impl Engine {
             .replaced
             .is_some_and(|content| content.resource == ReplacedResourceKind::VideoFrame)
         {
-            self.document.set_replaced_content(node, None);
+            self.document.set_replaced_content(node, Some(EMPTY));
         }
     }
 

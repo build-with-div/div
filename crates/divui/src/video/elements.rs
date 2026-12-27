@@ -165,6 +165,12 @@ impl VideoElements {
     }
 }
 
+/// An event of a `video`. It does not bubble. Chromium lets a listener cancel
+/// it, which has no effect; the HTML Standard does not.
+fn media_event(name: &'static str) -> Event {
+    Event::new(name, false, true)
+}
+
 impl Document {
     /// Whether a `<video>` of this document has a frame it has not shown, so
     /// that the next frame of the document would show something new. A window
@@ -270,11 +276,12 @@ impl Document {
     /// then runs the callbacks for it, before the animation frame callbacks.
     pub(crate) fn present_video_frames(&self, time_ms: f64) -> Result<(), Error> {
         let videos = &self.inner.video_elements;
+        if !videos.has_new_frame() {
+            return Ok(());
+        }
+        self.forget_dead_videos()?;
         let mut presented = Vec::new();
         for target in videos.targets() {
-            if !self.target_is_live(target)? {
-                continue;
-            }
             let Some((frame, events)) = videos.update(target, State::take_newest) else {
                 continue;
             };
@@ -337,7 +344,7 @@ impl Document {
             if videos.read(target, |state| state.version) == Some(version)
                 && self.target_is_live(target)?
             {
-                self.dispatch_to(target, &Event::new(name, false, false))?;
+                self.dispatch_to(target, &media_event(name))?;
             }
         }
         for target in videos.targets() {
@@ -348,7 +355,7 @@ impl Document {
                 continue;
             }
             if let Some(name) = videos.update(target, State::take_end) {
-                self.dispatch_to(target, &Event::new(name, false, false))?;
+                self.dispatch_to(target, &media_event(name))?;
             }
         }
         Ok(())

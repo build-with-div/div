@@ -1,8 +1,20 @@
-//! A frame of video as pixels that an application hands over, ready to draw.
+//! A frame of video: made from pixels that an application hands over, and
+//! drawn into the box of its element.
 
 use crate::canvas_frame::{canvas_frame, canvas_frame_image};
-use div_dom::CanvasFrame;
-use skia_safe::{images, surfaces, AlphaType, BlendMode, ColorType, Data, Image, ImageInfo, Paint};
+use crate::painter::{
+    build_clip_rrect, keeps_pixels, paint_overflow_pair, replaced_object_rect,
+    resource_content_rect,
+};
+use div_dom::{CanvasFrame, Document};
+use div_geometry::PhysicalOffset;
+use div_layout::Fragment;
+use div_style::{ComputedStyle, Overflow, OverflowClipBox};
+use skia_safe::canvas::SrcRectConstraint;
+use skia_safe::{
+    surfaces, AlphaType, Canvas, ClipOp, ColorType, Contains, FilterMode, Image, ImageInfo,
+    Matrix, MipmapMode, Paint, Rect, SamplingOptions,
+};
 
 /// The frame of `height` rows of `width` pixels, each four bytes: red, green,
 /// blue and alpha in sRGB, not multiplied by alpha. A row starts `stride`
@@ -21,28 +33,142 @@ pub fn video_frame(width: u32, height: u32, stride: usize, rgba: &[u8]) -> Optio
     let is_opaque = rgba
         .chunks(stride)
         .all(|line| line[..row].chunks_exact(4).all(|pixel| pixel[3] == 255));
-    let alpha = if is_opaque {
-        AlphaType::Opaque
-    } else {
-        AlphaType::Unpremul
-    };
-    let info = ImageInfo::new(size, ColorType::RGBA8888, alpha, None);
-    let image = images::raster_from_data(&info, Data::new_copy(rgba), stride)?;
-    if is_opaque {
-        return Some(canvas_frame(image));
-    }
     // Scaling mixes neighbours, which is right only for multiplied pixels.
-    let info = ImageInfo::new_n32(size, AlphaType::Premul, None);
-    let mut surface = surfaces::raster(&info, None, None)?;
-    let mut paint = Paint::default();
-    paint.set_blend_mode(BlendMode::Src);
-    surface.canvas().draw_image(image, (0, 0), Some(&paint));
+    // The native order of the channels has the filter that Chromium's frames
+    // show.
+    let (given, kept) = if is_opaque {
+        (AlphaType::Opaque, AlphaType::Opaque)
+    } else {
+        (AlphaType::Unpremul, AlphaType::Premul)
+    };
+    let mut surface = surfaces::raster(&ImageInfo::new_n32(size, kept, None), None, None)?;
+    let info = ImageInfo::new(size, ColorType::RGBA8888, given, None);
+    if !surface.canvas().write_pixels(&info, rgba, stride, (0, 0)) {
+        return None;
+    }
     Some(canvas_frame(surface.image_snapshot()))
 }
 
 /// The picture in a frame, for a canvas that draws it.
 pub fn video_frame_image(frame: &CanvasFrame) -> Option<Image> {
     canvas_frame_image(frame).cloned()
+}
+
+/// Draw the frame of a `video` element into its content box.
+///
+/// Its edges are whole device pixels: the nearest one to the picture's
+/// corner, and from there the picture's size, rounded by itself. So a picture
+/// 50.625 pixels high is 51 high wherever it is. The clip of the box is the
+/// same (`crates/divui/tests/video_oracle.rs` has the recordings).
+pub(crate) fn paint_video_frame(
+    canvas: &Canvas,
+    fragment: &Fragment,
+    doc: &Document,
+    style: &ComputedStyle,
+    abs_offset: PhysicalOffset,
+    opacity: f32,
+) {
+    let Some(image) = doc
+        .video_frame(fragment.node_id)
+        .and_then(canvas_frame_image)
+    else {
+        return;
+    };
+    let content = resource_content_rect(fragment, abs_offset);
+    if content.is_empty() {
+        return;
+    }
+    let (x, y, width, height) = replaced_object_rect(
+        style,
+        content,
+        doc.zoomed(image.width() as f32),
+        doc.zoomed(image.height() as f32),
+    );
+    let scale = style.device_scale_factor.max(f64::EPSILON);
+    let nearest = |value: f32| (f64::from(value) * scale + 0.5).floor() as f32;
+    let whole = |x: f32, y: f32, width: f32, height: f32| {
+        Rect::from_xywh(nearest(x), nearest(y), nearest(width), nearest(height))
+    };
+    let picture = whole(x, y, width, height);
+    if picture.is_empty() {
+        return;
+    }
+
+    canvas.save();
+    let (overflow_x, overflow_y) = paint_overflow_pair(fragment, style, doc);
+    let clips = overflow_x != Overflow::Visible || overflow_y != Overflow::Visible;
+    if clips && style.has_border_radius() && !fragment.ignore_border_radius {
+        let edge = |value: f32| (f64::from(nearest(value)) / scale) as f32;
+        let snapped = Rect::from_ltrb(
+            edge(content.left),
+            edge(content.top),
+            edge(content.right),
+            edge(content.bottom),
+        );
+        let clip = build_clip_rrect(
+            &snapped,
+            fragment,
+            style,
+            OverflowClipBox::ContentBox,
+            0.0,
+            0.0,
+        );
+        canvas.clip_rrect(clip, ClipOp::Intersect, true);
+    }
+    // From here on in the device pixels of the page, which keeps the filter's
+    // sample positions exact.
+    let to_page = (1.0 / scale) as f32;
+    canvas.scale((to_page, to_page));
+    let matrix = canvas.local_to_device_as_3x3();
+    // Only a picture that is turned or skewed has soft edges.
+    let is_upright = matrix.is_scale_translate();
+    if let Some(snap) = is_upright.then(|| snap_to_device(&matrix, picture)).flatten() {
+        canvas.concat(&snap);
+    }
+    if clips && !style.has_border_radius() {
+        let content = whole(content.left, content.top, content.width(), content.height());
+        if !content.contains(picture) {
+            canvas.clip_rect(content, ClipOp::Intersect, !is_upright);
+        }
+    }
+    let mut paint = Paint::default();
+    paint.set_anti_alias(!is_upright);
+    paint.set_alpha_f(opacity);
+    let filter = if keeps_pixels(style) {
+        FilterMode::Nearest
+    } else {
+        FilterMode::Linear
+    };
+    canvas.draw_image_rect_with_sampling_options(
+        image,
+        Some((
+            &Rect::from_iwh(image.width(), image.height()),
+            SrcRectConstraint::Strict,
+        )),
+        picture,
+        SamplingOptions::new(filter, MipmapMode::None),
+        &paint,
+    );
+    canvas.restore();
+}
+
+/// What to apply before `matrix`, which only scales and moves, so that
+/// `picture` gets to whole pixels of the device by the rule of
+/// [`paint_video_frame`]. `None` if nothing is left of it.
+fn snap_to_device(matrix: &Matrix, picture: Rect) -> Option<Matrix> {
+    let (placed, _) = matrix.map_rect(picture);
+    let nearest = |value: f32| (value + 0.5).floor();
+    let snapped = Rect::from_xywh(
+        nearest(placed.left),
+        nearest(placed.top),
+        nearest(placed.width()),
+        nearest(placed.height()),
+    );
+    let to_snapped = Matrix::rect_to_rect(placed, snapped, None)?;
+    Some(Matrix::concat(
+        &matrix.invert()?,
+        &Matrix::concat(&to_snapped, matrix),
+    ))
 }
 
 #[cfg(test)]

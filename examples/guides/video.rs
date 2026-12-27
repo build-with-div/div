@@ -58,7 +58,7 @@ fn player(source: VideoSource) -> ViewNode {
                     status.set("The video cannot be played");
                 }}
             ></video>
-            <p id="status">{move || status.get()}</p>
+            <p id="status">{status.get()}</p>
         </div>
     }
 }

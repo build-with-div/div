@@ -8,9 +8,10 @@ part of the result. `tests/fidelity/fixtures/video-frames-v1` gets
 
 - `events`: the events one element fires, and what it says about itself, while
   its source starts, changes the size of its frames, ends and is replaced.
+- `file`: the `ended` event of a short sound file.
 - `callbacks`: the order of `requestVideoFrameCallback` and
   `requestAnimationFrame` callbacks in one frame, and their times.
-- `drawn`: the pixel that `drawImage(video)` draws, by state.
+- `drawn`: the pixels that `drawImage(video)` draws, by state.
 - `boxes`: the size of the box, by style, attributes and state.
 - `scenes`: the elements of the screenshots.
 
@@ -87,7 +88,6 @@ const feed = () => {
       return writer.write(new VideoFrame(fill(name, codedWidth, codedHeight),
         {format: 'RGBA', codedWidth, codedHeight, timestamp: time++ * 40000}));
     },
-    end: () => writer.close(),
   };
 };
 const sleep = time => new Promise(done => setTimeout(done, time));
@@ -103,9 +103,14 @@ const make = attributes => {
 const show = async (video, name) => {
   const source = feed();
   video.srcObject = source.stream;
-  const shown = new Promise(done => video.requestVideoFrameCallback(done));
-  await source.push(name);
-  await shown;
+  let shown = false;
+  video.requestVideoFrameCallback(() => { shown = true; });
+  // A frame from before the element listens to the track is lost, and nothing
+  // says when it does. Every try has the same picture.
+  while (!shown) {
+    await source.push(name);
+    await sleep(50);
+  }
   return source;
 };
 """
@@ -113,9 +118,9 @@ const show = async (video, name) => {
 EVENTS = """(async () => {
   const names = ['abort', 'emptied', 'loadstart', 'durationchange', 'resize', 'loadedmetadata',
     'loadeddata', 'canplay', 'canplaythrough', 'play', 'playing', 'pause', 'ended', 'error'];
-  const video = make({}), log = [], steps = [];
+  const video = make({}), log = [], steps = [], flags = {};
   for (const name of names) video.addEventListener(name, event => {
-    if (event.bubbles || event.cancelable) throw new Error(name);
+    flags[name] = {bubbles: event.bubbles, cancelable: event.cancelable};
     log.push(name);
   });
   document.body.append(video);
@@ -133,13 +138,37 @@ EVENTS = """(async () => {
   await step('other size', () => first.push('tall'));
   await step('replaced', () => { video.srcObject = second.stream; });
   await step('frame of the other', () => second.push('wide'));
-  await step('end', () => second.end());
   await step('none', () => { video.srcObject = null; });
   await step('no source of frames', () => { video.src = '/nothing'; });
   await step('src again', () => { video.src = '/nothing'; });
   await step('src removed', () => { video.removeAttribute('src'); });
   await step('load', () => { video.load(); });
-  return steps;
+  return {steps, flags};
+})()"""
+
+# A sound of a tenth of a second stands for a file that ends: Chromium does not
+# end a stream of frames.
+FILE = """(async () => {
+  const count = 800, bytes = new ArrayBuffer(44 + count), data = new DataView(bytes);
+  const text = (at, value) => {
+    for (let i = 0; i < value.length; i++) data.setUint8(at + i, value.charCodeAt(i));
+  };
+  text(0, 'RIFF'); data.setUint32(4, 36 + count, true); text(8, 'WAVEfmt ');
+  data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, 1, true);
+  data.setUint32(24, 8000, true); data.setUint32(28, 8000, true);
+  data.setUint16(32, 1, true); data.setUint16(34, 8, true);
+  text(36, 'data'); data.setUint32(40, count, true);
+  for (let i = 0; i < count; i++) data.setUint8(44 + i, 128);
+  const video = make({}), events = [];
+  const finished = new Promise(done => video.addEventListener('ended', event => {
+    events.push({bubbles: event.bubbles, cancelable: event.cancelable, ended: video.ended});
+    done();
+  }));
+  document.body.append(video);
+  video.src = URL.createObjectURL(new Blob([bytes], {type: 'audio/wav'}));
+  await finished;
+  await sleep(200);
+  return events;
 })()"""
 
 CALLBACKS = """(async () => {
@@ -168,15 +197,17 @@ CALLBACKS = """(async () => {
 DRAWN = """(async () => {
   const read = video => {
     const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 1;
+    [canvas.width, canvas.height] = FRAMES.wide;
     const context = canvas.getContext('2d');
     context.fillStyle = 'rgb(1, 2, 3)';
-    context.fillRect(0, 0, 1, 1);
+    context.fillRect(0, 0, canvas.width, canvas.height);
     let error = '';
     try { context.drawImage(video, 0, 0); } catch (reason) { error = reason.name; }
-    return {pixel: [...context.getImageData(0, 0, 1, 1).data], error};
+    return {pixels: [...context.getImageData(0, 0, canvas.width, canvas.height).data], error};
   };
   const empty = make({}), poster = make({poster: POSTER}), shown = make({});
+  // Each inside the viewport: a video that is not gets no frame callback.
+  for (const video of [empty, poster, shown]) video.style.width = '40px';
   document.body.append(empty, poster, shown);
   await sleep(200);
   await show(shown, 'wide');
@@ -261,6 +292,19 @@ SCENES = {
         ("opacity: 0.5; background: rgb(0, 0, 0)", "wide"),
         ("object-fit: fill", "clear"), ("object-fit: fill; background: rgb(250, 220, 90)", "clear"),
         ("transform: translate(3px, 4px)", "wide"), ("border: 1px solid black", "large"),
+    ]),
+    "more": scene([
+        ("object-fit: fill; background: rgb(0, 0, 0)", "wide"),
+        ("object-fit: fill; background: rgb(0, 0, 0); border-radius: 12px; padding: 5px; "
+         "box-sizing: border-box", "wide"),
+        ("object-fit: fill; transform: rotate(8deg)", "wide"),
+        ("transform: scale(0.75)", "wide"),
+        ("object-fit: none; overflow: visible; width: 60px; height: 40px; margin: 20px", "large"),
+        ("margin: 0.4px 0 0 0.4px", "wide"), ("object-fit: fill; margin: 0.7px 0 0 0.3px", "tall"),
+        ("opacity: 0.5; object-fit: fill", "wide"),
+        ("opacity: 0.5; object-fit: fill", "clear"),
+        ("object-fit: fill; background: rgb(250, 220, 90); border-radius: 12px", "clear"),
+        ("clip-path: circle(30px)", "wide"), ("outline: 2px solid rgb(200, 0, 0)", "wide"),
     ]),
     "poster": scene([
         ("", None), ("object-fit: cover", None), ("object-fit: none", None),
@@ -353,6 +397,7 @@ def main() -> int:
         "chromium": offsets.CHROMIUM_VERSION, "platform": "linux",
         "viewport": [WIDTH, HEIGHT], "poster": POSTER, "frames": FRAMES,
         "events": twice("events", lambda: fresh(EVENTS)),
+        "file": twice("file", lambda: fresh(FILE)),
         "callbacks": twice("callbacks", lambda: fresh(CALLBACKS)),
         "drawn": twice("drawn", lambda: fresh(DRAWN)),
         "boxes": {"cases": boxes, "sizes": twice("boxes", lambda: fresh(
@@ -364,7 +409,8 @@ def main() -> int:
             shot = twice(f"{name} at {scale:g}", lambda: fresh(
                 PAINT.replace("%CELLS%", json.dumps(cells)), scale, True))
             (args.output / "chromium-linux" / f"{name}-{scale:g}.png").write_bytes(shot)
-    text = json.dumps(record, indent=1) + "\n"
+    text = "{\n" + ",\n".join(
+        f" {json.dumps(name)}: {json.dumps(value)}" for name, value in record.items()) + "\n}\n"
     (args.output / "chromium-linux.json").write_text(text, encoding="utf-8", newline="\n")
     print(f"wrote {args.output}")
     return 0

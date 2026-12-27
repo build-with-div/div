@@ -1478,6 +1478,31 @@ mod tests {
         assert!(!app.needs_redraw());
     }
 
+    #[test]
+    fn a_new_video_frame_asks_for_one_redraw() {
+        use crate::video::{HtmlVideoElement, VideoFrame, VideoSource};
+        use div_platform::PlatformApplication;
+        let document = Document::new(40, 40).unwrap();
+        let video = HtmlVideoElement::create(&document).unwrap();
+        document.body().append_child(video.element()).unwrap();
+        let source = VideoSource::new();
+        video.set_src_object(Some(&source)).unwrap();
+        let mut app = App::from_document(document, WindowOptions::default()).unwrap();
+        app.render(0.0).unwrap();
+        for shade in [10, 200] {
+            assert!(!app.needs_redraw());
+            source.push(VideoFrame::rgba(1, 1, &[shade, 0, 0, 255]).unwrap());
+            assert!(app.needs_redraw());
+            let shown = app.render(0.0).unwrap();
+            assert_eq!(shown.pixels[..4], [shade, 0, 0, 255]);
+        }
+        // A frame for an element that is gone asks for nothing.
+        video.element().remove().unwrap();
+        app.render(0.0).unwrap();
+        source.push(VideoFrame::rgba(1, 1, &[0, 0, 0, 255]).unwrap());
+        assert!(!app.needs_redraw());
+    }
+
     /// The start of a window on X11 without a window manager: the system maps
     /// it and says that it does not have the focus. The events are those of
     /// tests/fidelity/fixtures/app-services-v1/window-open-linux.json.

@@ -4,9 +4,9 @@
 //!
 //! `tests/fidelity/fixtures/video-frames-v1` comes from
 //! `tools/qualification/capture_video_frames_oracle.py`, whose page feeds raw
-//! RGBA frames to the element. A scene that differs is in `GAPS`, with the
-//! number of its pixels and the largest difference of a channel; the test
-//! fails when that list is out of date in either direction.
+//! RGBA frames to the element. A picture that differs is in `GAPS`, and a box
+//! in `BOX_GAPS`; the tests fail when a list is out of date in either
+//! direction.
 #![cfg(feature = "testing")]
 
 use div::prelude::*;
@@ -14,24 +14,83 @@ use div::video::{HtmlVideoElement, VideoFrame, VideoReadyState, VideoSource};
 use div::{Bitmap, CanvasRenderingContext2dSettings, HtmlCanvasElement};
 use serde_json::{json, Value};
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 
 /// What Chrome fires for a stream of frames and Div does too. The others
 /// (`durationchange`, `canplay`, `play` and so on) are about a player.
-const EVENTS: [&str; 8] = [
+const EVENTS: [&str; 7] = [
     "abort",
     "emptied",
     "loadstart",
     "resize",
     "loadedmetadata",
     "loadeddata",
-    "ended",
     "error",
 ];
 
-/// Scene and scale, the pixels that differ, the largest difference, why.
-const GAPS: &[(&str, &str, usize, u8, &str)] = &[];
+/// The device scales of the screenshots.
+const SCALES: [&str; 4] = ["1", "1.25", "1.5", "2"];
+
+/// Scene, cell, and at each scale the number of pixels that differ and the
+/// largest difference of a channel; and why.
+type Gap = (&'static str, usize, [(usize, u8); 4], &'static str);
+
+/// A sample whose place is exactly between two of the filter's sixteen steps
+/// takes the other one: some rows or columns are one step off.
+const SIXTEENTH: &str = "a filter step";
+/// The soft pixels on the edge of a rounded or circular clip.
+const CORNER: &str = "a rounded edge";
+/// Chrome puts the half transparent layer together with another rounding, and
+/// without a background it fades the last half texel at the right and bottom.
+const OPACITY: &str = "opacity";
+/// The filter and the soft edges of a picture that is turned.
+const TURNED: &str = "a rotation";
+/// The filter of a picture under a scaling transform. Its edges are right.
+const SCALED: &str = "a scaling transform";
+/// A poster is Chrome's `<img>` to the pixel. Div's image has soft edges
+/// between two device pixels where Chrome's has hard ones, and some colors
+/// are one level off.
+const IMAGE: &str = "the painting of images";
+
+const GAPS: &[Gap] = &[
+    ("box", 0, [(3, 16), (8, 20), (9, 32), (14, 32)], CORNER),
+    ("box", 1, [(0, 0), (0, 0), (0, 0), (103, 16)], SIXTEENTH),
+    ("box", 2, [(298, 8), (438, 16), (498, 16), (865, 36)], CORNER),
+    ("box", 3, [(7, 3), (23, 1), (25, 8), (7, 16)], CORNER),
+    ("box", 6, [(0, 0), (0, 0), (0, 0), (648, 16)], SIXTEENTH),
+    ("box", 7, [(6291, 2), (9815, 9), (14159, 2), (25164, 9)], OPACITY),
+    ("box", 10, [(0, 0), (0, 0), (210, 16), (380, 16)], SIXTEENTH),
+    ("box", 11, [(0, 0), (0, 0), (474, 16), (390, 16)], SIXTEENTH),
+    ("fit", 3, [(0, 0), (0, 0), (315, 16), (980, 16)], SIXTEENTH),
+    ("fit", 6, [(0, 0), (0, 0), (0, 0), (1083, 16)], SIXTEENTH),
+    ("fit", 9, [(0, 0), (0, 0), (248, 16), (0, 0)], SIXTEENTH),
+    ("fit", 10, [(0, 0), (0, 0), (0, 0), (309, 16)], SIXTEENTH),
+    ("more", 1, [(1, 33), (347, 159), (423, 221), (739, 26)], CORNER),
+    ("more", 2, [(6386, 78), (10043, 64), (14294, 70), (25181, 61)], TURNED),
+    ("more", 3, [(2139, 58), (2296, 60), (1780, 64), (2324, 65)], SCALED),
+    ("more", 6, [(0, 0), (0, 0), (0, 0), (140, 16)], SIXTEENTH),
+    ("more", 7, [(6288, 50), (9924, 58), (14151, 58), (25152, 58)], OPACITY),
+    ("more", 8, [(3232, 89), (4987, 89), (7038, 89), (12735, 89)], OPACITY),
+    ("more", 9, [(17, 1), (17, 1), (13, 1), (68, 16)], CORNER),
+    ("more", 10, [(35, 28), (42, 35), (79, 24), (279, 34)], CORNER),
+    ("more", 11, [(0, 0), (0, 0), (0, 0), (180, 16)], SIXTEENTH),
+    ("poster", 1, [(840, 1), (174, 65), (525, 129), (700, 1)], IMAGE),
+    ("poster", 2, [(0, 0), (100, 1), (0, 0), (0, 0)], IMAGE),
+    ("poster", 3, [(716, 1), (511, 114), (384, 122), (586, 2)], IMAGE),
+];
+
+/// The state, the index of the case and what Div has instead of Chrome's
+/// size: a flex item with a natural ratio that is stretched to the height of
+/// its line shrinks here, and does not in Chrome. An `<img>` differs the same
+/// way, so this is a gap of the flex layout.
+const BOX_GAPS: &[(&str, usize, [f64; 2])] = &[
+    ("poster", 17, [200.0, 120.0]),
+    ("poster", 18, [200.0, 120.0]),
+    ("frame", 17, [200.0, 120.0]),
+    ("frame", 18, [200.0, 120.0]),
+];
 
 fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fidelity/fixtures/video-frames-v1")
@@ -87,14 +146,16 @@ fn events_and_state_follow_chromium() {
     let log = Rc::new(RefCell::new(Vec::new()));
     for name in EVENTS {
         let log = log.clone();
+        let flags = oracle["events"]["flags"][name].clone();
         let listener = video.element().on(name, move |event| {
-            assert!(!event.bubbles() && !event.cancelable(), "{name}");
+            let ours = json!({"bubbles": event.bubbles(), "cancelable": event.cancelable()});
+            assert_eq!(ours, flags, "{name}");
             log.borrow_mut().push(name);
         });
         listener.unwrap();
     }
     let (first, second) = (VideoSource::new(), VideoSource::new());
-    for step in oracle["events"].as_array().unwrap() {
+    for step in oracle["events"]["steps"].as_array().unwrap() {
         let name = step["name"].as_str().unwrap();
         match name {
             "source" => video.set_src_object(Some(&first)).unwrap(),
@@ -102,7 +163,6 @@ fn events_and_state_follow_chromium() {
             "other size" => first.push(frame(&oracle, "tall")),
             "replaced" => video.set_src_object(Some(&second)).unwrap(),
             "frame of the other" => second.push(frame(&oracle, "wide")),
-            "end" => second.end(),
             "none" => video.set_src_object(None).unwrap(),
             "no source of frames" | "src again" => {
                 video.element().set_attribute("src", "/nothing").unwrap();
@@ -114,13 +174,15 @@ fn events_and_state_follow_chromium() {
             other => panic!("unknown step {other}"),
         }
         settle(&app);
-        let fired: Vec<_> = step["events"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(|event| EVENTS.contains(&event.as_str().unwrap()))
-            .cloned()
-            .collect();
+        let mut fired: Vec<&str> = Vec::new();
+        for event in step["events"].as_array().unwrap() {
+            let event = event.as_str().unwrap();
+            // Chrome's player for streams reports its first size twice. The
+            // size changes once, and so Div's event comes once.
+            if EVENTS.contains(&event) && !fired.contains(&event) {
+                fired.push(event);
+            }
+        }
         let rect = video.element().bounding_rect().unwrap().unwrap();
         assert_eq!(
             json!({
@@ -142,6 +204,31 @@ fn events_and_state_follow_chromium() {
             "{name}"
         );
     }
+}
+
+#[test]
+fn the_end_of_a_source_is_the_end_of_a_file() {
+    let oracle = oracle();
+    let app = app(&oracle, 1.0);
+    let video = video(&app, &app.document().body());
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let (log, film) = (events.clone(), video.clone());
+    let listener = video.element().on("ended", move |event| {
+        log.borrow_mut().push(json!({
+            "bubbles": event.bubbles(),
+            "cancelable": event.cancelable(),
+            "ended": film.ended(),
+        }));
+    });
+    listener.unwrap();
+    let source = VideoSource::new();
+    video.set_src_object(Some(&source)).unwrap();
+    source.push(frame(&oracle, "wide"));
+    settle(&app);
+    assert!(events.borrow().is_empty());
+    source.end();
+    settle(&app);
+    assert_eq!(json!(*events.borrow()), oracle["file"]);
 }
 
 #[test]
@@ -193,19 +280,19 @@ fn a_canvas_draws_what_chromium_draws() {
         }
         settle(&app);
         let canvas = HtmlCanvasElement::create(app.document()).unwrap();
-        canvas.set_width(1).unwrap();
-        canvas.set_height(1).unwrap();
+        canvas.set_width(16).unwrap();
+        canvas.set_height(9).unwrap();
         let context = canvas
             .get_context_2d(CanvasRenderingContext2dSettings::default())
             .unwrap()
             .unwrap();
         context.set_fill_style("rgb(1, 2, 3)");
-        context.fill_rect(0.0, 0.0, 1.0, 1.0);
+        context.fill_rect(0.0, 0.0, 16.0, 9.0);
         let drawn = context.draw_image(video.element(), 0.0, 0.0);
         let error = drawn.err().map_or("", |error| error.name());
-        let data = context.get_image_data(0, 0, 1, 1).unwrap();
+        let data = context.get_image_data(0, 0, 16, 9).unwrap();
         assert_eq!(
-            json!({"pixel": data.data(), "error": error}),
+            json!({"pixels": data.data(), "error": error}),
             oracle["drawn"][state],
             "{state}"
         );
@@ -219,11 +306,10 @@ fn the_box_has_chromiums_size() {
     let source = VideoSource::new();
     source.push(frame(&oracle, "large"));
     let mut wrong = Vec::new();
+    let mut gaps = Vec::new();
     for state in ["empty", "poster", "frame"] {
-        for (case, size) in cases
-            .iter()
-            .zip(oracle["boxes"]["sizes"][state].as_array().unwrap())
-        {
+        let sizes = oracle["boxes"]["sizes"][state].as_array().unwrap();
+        for (index, (case, size)) in cases.iter().zip(sizes).enumerate() {
             let app = app(&oracle, 1.0);
             let parent = Element::create(app.document(), "div").unwrap();
             let style = case[0].as_str().unwrap();
@@ -249,41 +335,56 @@ fn the_box_has_chromiums_size() {
             let rect = element.bounding_rect().unwrap().unwrap();
             let ours = [f64::from(rect.width), f64::from(rect.height)];
             let theirs = [0, 1].map(|index| size[index].as_f64().unwrap());
-            if ours != theirs {
+            if BOX_GAPS.contains(&(state, index, ours)) {
+                assert_ne!(ours, theirs);
+                gaps.push((state, index, ours));
+            } else if ours != theirs {
                 wrong.push(format!("{state} {case}: {ours:?}, not {theirs:?}"));
             }
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert_eq!(gaps, BOX_GAPS);
 }
 
-/// The number of pixels that differ and the largest difference of a channel.
-fn compare(ours: &Bitmap, path: PathBuf) -> (usize, u8) {
+/// The difference of two pictures by cell of the scene: how many pixels, and
+/// the largest one of a channel. A pixel belongs to the cell its place in the
+/// grid of `scene` in the capture script says.
+fn compare(ours: &Bitmap, path: PathBuf, scale: f64) -> BTreeMap<usize, (usize, u8)> {
     let file = std::io::BufReader::new(std::fs::File::open(path).unwrap());
     let mut reader = png::Decoder::new(file).read_info().unwrap();
     let mut data = vec![0; reader.output_buffer_size().unwrap()];
     let info = reader.next_frame(&mut data).unwrap();
     assert_eq!((info.width, info.height), (ours.width(), ours.height()));
     let channels = info.color_type.samples();
-    let (mut count, mut largest) = (0, 0);
+    let mut cells = BTreeMap::new();
     let rows = ours.pixels().chunks(ours.stride());
-    for (ours, theirs) in rows.zip(data.chunks(info.line_size)) {
-        for (a, b) in ours.chunks_exact(4).zip(theirs.chunks_exact(channels)) {
+    for (y, (ours, theirs)) in rows.zip(data.chunks(info.line_size)).enumerate() {
+        let pixels = ours.chunks_exact(4).zip(theirs.chunks_exact(channels));
+        for (x, (a, b)) in pixels.enumerate() {
             let difference = (0..3).map(|at| a[at].abs_diff(b[at])).max().unwrap();
-            count += usize::from(difference > 0);
-            largest = largest.max(difference);
+            if difference > 0 {
+                // The cells start at 10, every 97 and 96 pixels.
+                let column = ((x as f64 / scale - 6.0) / 97.0) as usize;
+                let row = ((y as f64 / scale - 4.0) / 96.0) as usize;
+                let cell = column.min(3) + 4 * row.min(2);
+                let (count, largest) = cells.entry(cell).or_insert((0, 0));
+                *count += 1;
+                *largest = difference.max(*largest);
+            }
         }
     }
-    (count, largest)
+    cells
 }
 
 #[test]
 fn the_pixels_are_chromiums() {
     let oracle = oracle();
-    let mut found = Vec::new();
+    let mut found = BTreeMap::new();
     for (scene, cells) in oracle["scenes"].as_object().unwrap() {
-        for scale in ["1", "1.25", "1.5", "2"] {
-            let app = app(&oracle, scale.parse().unwrap());
+        for (index, name) in SCALES.into_iter().enumerate() {
+            let scale = name.parse().unwrap();
+            let app = app(&oracle, scale);
             let body = app.document().body();
             body.set_attribute("style", "margin: 0; background: white")
                 .unwrap();
@@ -302,22 +403,26 @@ fn the_pixels_are_chromiums() {
             }
             settle(&app);
             let bitmap = app.render(RenderOptions { time_ms: 100.0 }).unwrap();
-            let name = format!("{scene}-{scale}.png");
+            let name = format!("{scene}-{name}.png");
             if let Some(folder) = std::env::var_os("DIV_KEEP_FRAMES") {
                 let path = PathBuf::from(folder).join(&name);
                 app.render_png_to(100.0, path).unwrap();
             }
             let path = fixture().join("chromium-linux").join(&name);
-            let (count, largest) = compare(&bitmap, path);
-            if count > 0 {
-                println!("{name}: {count} pixels, up to {largest}");
-                found.push((scene.clone(), scale, count, largest));
+            for (cell, difference) in compare(&bitmap, path, scale) {
+                let scales = found.entry((scene.clone(), cell)).or_insert([(0, 0); 4]);
+                scales[index] = difference;
             }
         }
     }
-    let listed: Vec<_> = GAPS
+    let listed: BTreeMap<_, _> = GAPS
         .iter()
-        .map(|(scene, scale, count, largest, _)| ((*scene).to_owned(), *scale, *count, *largest))
+        .map(|(scene, cell, scales, _)| (((*scene).to_owned(), *cell), *scales))
         .collect();
-    assert_eq!(found, listed);
+    for (cell, scales) in &found {
+        if listed.get(cell) != Some(scales) {
+            println!("{cell:?}: {scales:?}, and {:?} is listed", listed.get(cell));
+        }
+    }
+    assert!(found == listed, "the list of differences is out of date");
 }

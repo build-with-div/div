@@ -2810,7 +2810,7 @@ enum PassiveMediaIcon {
 /// Resource objects use the layout-owned content box. Scrollbar gutters are
 /// separate from authored padding and can consume this box even on replaced
 /// elements which do not create a scroll container.
-fn resource_content_rect(fragment: &Fragment, abs_offset: PhysicalOffset) -> Rect {
+pub(crate) fn resource_content_rect(fragment: &Fragment, abs_offset: PhysicalOffset) -> Rect {
     let offset = fragment.content_offset();
     let size = fragment.content_size();
     Rect::from_xywh(
@@ -2839,6 +2839,10 @@ fn paint_media_element(
 ) {
     let node = doc.node(fragment.node_id);
     if node.tag != ElementTag::Video {
+        return;
+    }
+    // The application that makes the frames also draws the buttons.
+    if doc.video_frame(fragment.node_id).is_some() {
         return;
     }
 
@@ -6407,7 +6411,7 @@ fn paint_embedded_canvas(
 
 /// The concrete object's x, y, width and height in a replaced element's
 /// content box, under `object-fit` and `object-position`.
-fn replaced_object_rect(
+pub(crate) fn replaced_object_rect(
     style: &ComputedStyle,
     content_rect: Rect,
     intrinsic_width: f32,
@@ -6737,7 +6741,7 @@ fn paint_image_outline(
 }
 
 /// Whether a scaled image keeps its pixels' edges (CSS Images 3, section 5.3).
-fn keeps_pixels(style: &ComputedStyle) -> bool {
+pub(crate) fn keeps_pixels(style: &ComputedStyle) -> bool {
     style.image_rendering == div_style::ImageRendering::Pixelated
 }
 
@@ -6780,6 +6784,17 @@ fn paint_replaced_content(
         }
         ReplacedResourceKind::InlineSvg => {
             crate::svg::paint_inline_svg(canvas, doc, fragment, abs_offset, opacity_multiplier);
+            return;
+        }
+        ReplacedResourceKind::VideoFrame => {
+            crate::video_frame::paint_video_frame(
+                canvas,
+                fragment,
+                doc,
+                style,
+                abs_offset,
+                opacity_multiplier,
+            );
             return;
         }
         ReplacedResourceKind::Canvas(slot) => {
@@ -11164,7 +11179,7 @@ fn collect_flex_negative_stacking_descendants<'a>(
 /// Prefer final retained policy, including the viewport's propagated
 /// overflow. Authored builders without a retained area use the same layout
 /// policy; anonymous structure never acquires borrowed CSS overflow.
-fn paint_overflow_pair(
+pub(crate) fn paint_overflow_pair(
     fragment: &Fragment,
     style: &ComputedStyle,
     doc: &Document,
@@ -13508,7 +13523,7 @@ fn paint_with_overflow_clip(
 /// Blink starts from the padding-box rounded rect and outsets that contour to
 /// the requested `overflow-clip-margin` visual box, applying the CSS
 /// corner-correction formula while doing so.
-fn build_clip_rrect(
+pub(crate) fn build_clip_rrect(
     clip_rect: &Rect,
     fragment: &Fragment,
     style: &ComputedStyle,

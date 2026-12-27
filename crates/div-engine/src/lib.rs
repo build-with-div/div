@@ -1126,6 +1126,9 @@ impl Engine {
         if tag == ElementTag::Image {
             self.show_missing_image(handle, MissingImage::NoSource)?;
         }
+        if tag == ElementTag::Video {
+            self.finish_video_creation(handle)?;
+        }
         Ok(handle)
     }
 
