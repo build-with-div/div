@@ -26,11 +26,11 @@ Looked at in Chrome 147.0.7727.50 on Linux, headless, from the built site:
   its ends, and text on a plain background has a contrast of at least 4.5:1.
 - 320, 360, 641, 901, 1024 and 2200px: nothing is wider than the page either.
 - Forced colors, reduced motion and scripts turned off.
-- The rules of `/features/` are the same as before; four of them moved to `blueprint.css`.
+- The rules of `/features/` are the same as before; those that both pages use moved to `blueprint.css`.
 
 Named gaps:
 
 - No screen reader was used, and no other browser than Chrome.
 - `flex-grow: 1` labels are checked to be in the source of the scene, their lengths only through the sidebar, the
   padding and the gap next to them.
-- The code next to the card scrolls sideways in windows below 1152px, as before.
+- The code next to the card scrolls sideways in windows below 1152px.
