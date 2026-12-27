@@ -94,7 +94,7 @@ fn list_style_type_is_the_longhand_of_list_style() {
             crate::ListStyleType::None.into()
         )]
     );
-    assert_eq!(expanded("list-style: none").len(), 2);
+    assert_eq!(expanded("list-style: none").len(), 3);
 }
 
 #[test]

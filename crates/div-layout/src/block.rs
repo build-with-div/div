@@ -24,8 +24,8 @@ use div_geometry::{
 use div_style::{
     BoxDecorationBreak, BoxSizing, BreakInside, BreakValue, Clear, ColumnSpan, ComputedStyle,
     ContentPosition, Direction, Display, Float, FontFamily, ItemPosition, ListStylePosition,
-    MarginTrim, Overflow, Position, PositionArea, TextAlign, TextEmphasisMark,
-    VerticalAlign, WebkitBoxOrient, WhiteSpace,
+    MarginTrim, Overflow, Position, PositionArea, TextAlign, TextEmphasisMark, VerticalAlign,
+    WebkitBoxOrient, WhiteSpace,
 };
 
 use crate::block_axis::distance_from_block_start;
@@ -1524,6 +1524,17 @@ pub(crate) fn project_logical_child_to_physical(
     fragment.size = physical_size;
 
     if fragment.node_id.is_none() || fragment.is_inline_box_fragment {
+        // A line cut by `text-overflow` keeps its whole width here.
+        if fragment.kind == FragmentKind::Box && !fragment.is_inline_box_fragment {
+            fragment.overflow_rect = fragment.overflow_rect.map(|rect| {
+                WritingModeConverter::new(writing_direction, physical_size).to_physical_rect(
+                    LogicalRect::new(
+                        LogicalOffset::new(rect.offset.left, rect.offset.top),
+                        LogicalSize::new(rect.size.width, rect.size.height),
+                    ),
+                )
+            });
+        }
         for child in &mut fragment.children {
             project_logical_child_to_physical(child, writing_direction, physical_size);
         }
@@ -2175,13 +2186,12 @@ pub(crate) fn block_layout_contents(
     // A positioned element establishes a CB for absolute descendants.
     // Only the root captures fixed-pos descendants.
     let is_root = node_id == doc.root();
-    // Opacity does not create a geometric abspos containing block, but in this
-    // fragment model we must keep auto-positioned abspos descendants under the
-    // opacity fragment so they composite with the opacity stacking context.
+    // Opacity does not create one: `opacity_groups` puts the descendants of a
+    // translucent box back into its fragment once they are laid out.
     let establishes_cb_for_abspos = style.position.is_positioned()
         || style.has_transform_containing_block()
         || style.has_layout_containment()
-        || style.opacity < 1.0
+        || crate::opacity_groups::hold_in_columns(doc, node_id)
         || doc.anonymous_absolute_container(node_id)
         || is_root;
     let captures_fixed_pos_descendants = is_root
@@ -2315,7 +2325,7 @@ pub(crate) fn block_layout_contents(
         && has_block
         && !has_inline
     {
-        let marker_line = crate::list_marker::line_height(doc.source_document(), style);
+        let marker_line = crate::list_marker::line_height(doc.source_document(), node_id, style);
         block_offset = block_offset + marker_line;
         intrinsic_block_size = intrinsic_block_size + marker_line;
         start_margin_resolved = true;
@@ -5119,11 +5129,43 @@ pub(crate) fn block_layout_contents(
         MarginStrut::new()
     };
 
+    // An outside marker that is taller than the first line of a child, such as
+    // a picture, lowers that child.
+    if style.has_list_marker() && style.list_style_position == ListStylePosition::Outside {
+        let in_flow = child_fragments.iter().position(|child| {
+            child.node_id.is_none() || {
+                let style = &doc.node(child.node_id).style;
+                style.float == Float::None && !style.is_out_of_flow()
+            }
+        });
+        // A line of the item's own has made room for the marker already.
+        if let Some(first) = in_flow.filter(|first| !child_fragments[*first].node_id.is_none()) {
+            let shift = crate::list_marker::block_child_shift(
+                doc.source_document(),
+                node_id,
+                style,
+                &child_fragments[first],
+            );
+            if shift > LayoutUnit::zero() {
+                for child in &mut child_fragments[first..] {
+                    child.offset.top += shift;
+                }
+                intrinsic_block_size += shift;
+                for baseline in [&mut first_baseline_result, &mut last_baseline_result] {
+                    *baseline = baseline.map(|baseline| baseline + shift);
+                }
+            }
+        }
+    }
+
     if style.has_list_marker()
         && height_is_effectively_auto
+        && (style.list_style_position == ListStylePosition::Inside
+            || !crate::list_marker::has_line(doc.source_document(), &child_fragments))
     {
-        intrinsic_block_size = intrinsic_block_size
-            .max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));
+        intrinsic_block_size = intrinsic_block_size.max_of(
+            content_edge + crate::list_marker::line_height(doc.source_document(), node_id, style),
+        );
     }
 
     // HTML editing hosts generate an empty line box even when they have no
@@ -5134,8 +5176,9 @@ pub(crate) fn block_layout_contents(
         && doc.children(node_id).next().is_none()
         && height_is_effectively_auto
     {
-        intrinsic_block_size = intrinsic_block_size
-            .max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));
+        intrinsic_block_size = intrinsic_block_size.max_of(
+            content_edge + crate::list_marker::line_height(doc.source_document(), node_id, style),
+        );
     }
 
     // Add bottom border + padding
@@ -21408,7 +21451,7 @@ fn layout_inline_multicol(
     };
     let captures_oof = style.position.is_positioned()
         || style.has_transform_containing_block()
-        || style.opacity < 1.0;
+        || crate::opacity_groups::hold_in_columns(doc, node_id);
     let cb_size = PhysicalSize::new(
         child_available_inline + padding.left + padding.right,
         content_height + padding.top + padding.bottom,
@@ -35847,7 +35890,7 @@ fn layout_multicol(
             let spanner_visual_offset = if spanner_frag.paint_zero_block_outline
                 && style.list_style_position == ListStylePosition::Inside
             {
-                (crate::list_marker::line_height(doc.source_document(), style)
+                (crate::list_marker::line_height(doc.source_document(), node_id, style)
                     - LayoutUnit::from_i32(1))
                 .clamp_negative_to_zero()
             } else {
@@ -35981,11 +36024,9 @@ fn layout_multicol(
     let container_block_size = explicit_block_size.unwrap_or_else(|| {
         let mut auto_block_size =
             total_block_offset.max_of(extracted_inline_block_extent) + border_padding_block;
-        if style.has_list_marker()
-            && style.list_style_position == ListStylePosition::Inside
-        {
+        if style.has_list_marker() && style.list_style_position == ListStylePosition::Inside {
             auto_block_size = auto_block_size.max_of(
-                crate::list_marker::line_height(doc.source_document(), style)
+                crate::list_marker::line_height(doc.source_document(), node_id, style)
                     + border_padding_block,
             );
         }

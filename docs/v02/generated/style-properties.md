@@ -405,3 +405,4 @@
 | 400 | `scroll-padding-inline-end` | `-` | `LengthValue` | `renderer-initial` | false | layout | discrete |
 | 401 | `overscroll-behavior-inline` | `-` | `OverscrollBehavior` | `renderer-initial` | false | paint | discrete |
 | 402 | `overscroll-behavior-block` | `-` | `OverscrollBehavior` | `renderer-initial` | false | paint | discrete |
+| 403 | `list-style-image` | `list_style_image` | `Option<CssImage>` | `renderer-initial` | true | subtree | discrete |

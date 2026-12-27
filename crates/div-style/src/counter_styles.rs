@@ -6,6 +6,10 @@
 //! as data: runs of digits by their first character, alphabets, and the
 //! place-value systems of section 7.1 by their digits and their markers for
 //! ten, hundred and thousand.
+//!
+//! The specification lets a browser write numbers above the ranges of its
+//! tables. Which ones Chromium 147 writes, and how, is the group `styles` of
+//! `tests/fidelity/fixtures/generated-lists-v1`.
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -32,6 +36,15 @@ enum System {
     Numeric(Vec<Text>),
     /// Weights with their symbols, the largest first.
     Additive(Vec<(u32, Text)>),
+    /// An additive alphabet for the numbers below `base`. How often `base` is
+    /// in the number stands before it in the same letters, with a mark.
+    Marked {
+        base: i64,
+        letters: Vec<(u32, Text)>,
+        mark: &'static str,
+        /// Whether each letter has the mark, or only the last.
+        each: bool,
+    },
     /// Section 7.1.
     PlaceValue(&'static PlaceValue),
     /// Section 7.2.
@@ -48,12 +61,16 @@ struct PlaceValue {
     one: One,
     /// Whether zeros between other digits are said, as one zero.
     zeros: bool,
+    /// The markers for ten thousand and a hundred million, and what stands
+    /// between the parts of the number they divide.
+    myriads: Option<([&'static str; 2], &'static str)>,
 }
 
 #[derive(Debug, PartialEq)]
 enum One {
     Kept,
-    /// Left out before every marker.
+    /// Left out before every marker, and at the end of a part of the number
+    /// that has a marker of its own.
     Dropped,
     /// Left out in the numbers from ten to nineteen.
     DroppedInTeens,
@@ -186,26 +203,30 @@ impl System {
                 }
                 Some(found.iter().rev().copied().collect())
             }
-            Self::Additive(symbols) => {
-                let mut rest = value;
-                if rest == 0 {
-                    let (_, zero) = symbols.iter().find(|(weight, _)| *weight == 0)?;
-                    return Some(zero.to_string());
+            Self::Additive(symbols) => additive_text(symbols, value),
+            Self::Marked {
+                base,
+                letters,
+                mark,
+                each,
+            } => {
+                if value < *base {
+                    return additive_text(letters, value);
                 }
                 let mut text = String::new();
-                for (weight, symbol) in symbols {
-                    let weight = i64::from(*weight);
-                    if weight == 0 || weight > rest {
-                        continue;
+                for letter in additive_text(letters, value / base)?.chars() {
+                    text.push(letter);
+                    if *each {
+                        text.push_str(mark);
                     }
-                    let times = usize::try_from(rest / weight).ok()?;
-                    if times > LONGEST {
-                        return None;
-                    }
-                    text.push_str(&symbol.repeat(times));
-                    rest %= weight;
                 }
-                (rest == 0).then_some(text)
+                if !each {
+                    text.push_str(mark);
+                }
+                if value % base > 0 {
+                    text.push_str(&additive_text(letters, value % base)?);
+                }
+                Some(text)
             }
             Self::PlaceValue(system) => system.write(value),
             Self::Ethiopic => Some(ethiopic(value)),
@@ -213,15 +234,60 @@ impl System {
     }
 }
 
+/// The additive system (section 3.1.6).
+fn additive_text(symbols: &[(u32, Text)], value: i64) -> Option<String> {
+    let mut rest = value;
+    if rest == 0 {
+        let (_, zero) = symbols.iter().find(|(weight, _)| *weight == 0)?;
+        return Some(zero.to_string());
+    }
+    let mut text = String::new();
+    for (weight, symbol) in symbols {
+        let weight = i64::from(*weight);
+        if weight == 0 || weight > rest {
+            continue;
+        }
+        let times = usize::try_from(rest / weight).ok()?;
+        if times > LONGEST {
+            return None;
+        }
+        text.push_str(&symbol.repeat(times));
+        rest %= weight;
+    }
+    (rest == 0).then_some(text)
+}
+
 impl PlaceValue {
-    /// Sections 7.1.1 to 7.1.3, for 0 to 9999.
+    /// Sections 7.1.1 to 7.1.3 for 0 to 9999, and the same for each four
+    /// digits of a larger number.
     fn write(&self, value: i64) -> Option<String> {
         if value == 0 {
             return Some(self.digits[0].to_owned());
         }
-        if !(1..=9999).contains(&value) {
-            return None;
+        if value <= 9999 {
+            return Some(self.part(value, false));
         }
+        let (markers, between) = self.myriads?;
+        let mut text = String::new();
+        for (marker, unit) in [(markers[1], 100_000_000), (markers[0], 10_000), ("", 1)] {
+            let part = value / unit % 10_000;
+            if part == 0 {
+                continue;
+            }
+            if !text.is_empty() {
+                text.push_str(between);
+                if self.zeros && part < 1000 {
+                    text.push_str(self.digits[0]);
+                }
+            }
+            text.push_str(&self.part(part, unit > 1));
+            text.push_str(marker);
+        }
+        Some(text)
+    }
+
+    /// The text for 1 to 9999; `marked` if a marker follows it.
+    fn part(&self, value: i64, marked: bool) -> String {
         let mut text = String::new();
         let mut zero = false;
         for place in (0..4).rev() {
@@ -235,7 +301,7 @@ impl PlaceValue {
             }
             let dropped = match self.one {
                 One::Kept => false,
-                One::Dropped => place > 0 && digit == 1,
+                One::Dropped => (place > 0 || marked) && digit == 1,
                 One::DroppedInTeens => place == 1 && (10..20).contains(&value),
             };
             if !dropped {
@@ -245,7 +311,7 @@ impl PlaceValue {
                 text.push_str(self.places[place as usize - 1]);
             }
         }
-        Some(text)
+        text
     }
 }
 
@@ -289,55 +355,72 @@ fn ethiopic(value: i64) -> String {
 const CHINESE_PLACES: [&str; 3] = ["十", "百", "千"];
 const CHINESE_FORMAL_PLACES: [&str; 3] = ["拾", "佰", "仟"];
 const KOREAN_FORMAL_PLACES: [&str; 3] = ["拾", "百", "仟"];
+const TRADITIONAL_MYRIADS: [&str; 2] = ["萬", "億"];
+const SIMPLIFIED_MYRIADS: [&str; 2] = ["万", "亿"];
 const INFORMAL_DIGITS: [&str; 10] = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
 
-static CHINESE_INFORMAL: PlaceValue = PlaceValue {
+static SIMPLIFIED_INFORMAL: PlaceValue = PlaceValue {
     digits: INFORMAL_DIGITS,
     places: CHINESE_PLACES,
     one: One::DroppedInTeens,
     zeros: true,
+    myriads: Some((SIMPLIFIED_MYRIADS, "")),
+};
+static TRADITIONAL_INFORMAL: PlaceValue = PlaceValue {
+    digits: INFORMAL_DIGITS,
+    places: CHINESE_PLACES,
+    one: One::DroppedInTeens,
+    zeros: true,
+    myriads: Some((TRADITIONAL_MYRIADS, "")),
 };
 static SIMPLIFIED_FORMAL: PlaceValue = PlaceValue {
     digits: ["零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖"],
     places: CHINESE_FORMAL_PLACES,
     one: One::Kept,
     zeros: true,
+    myriads: Some((SIMPLIFIED_MYRIADS, "")),
 };
 static TRADITIONAL_FORMAL: PlaceValue = PlaceValue {
     digits: ["零", "壹", "貳", "參", "肆", "伍", "陸", "柒", "捌", "玖"],
     places: CHINESE_FORMAL_PLACES,
     one: One::Kept,
     zeros: true,
+    myriads: Some((TRADITIONAL_MYRIADS, "")),
 };
 static JAPANESE_INFORMAL: PlaceValue = PlaceValue {
     digits: ["〇", "一", "二", "三", "四", "五", "六", "七", "八", "九"],
     places: CHINESE_PLACES,
     one: One::Dropped,
     zeros: false,
+    myriads: None,
 };
 static JAPANESE_FORMAL: PlaceValue = PlaceValue {
     digits: ["零", "壱", "弐", "参", "四", "伍", "六", "七", "八", "九"],
     places: ["拾", "百", "阡"],
     one: One::Kept,
     zeros: false,
+    myriads: None,
 };
 static KOREAN_HANGUL_FORMAL: PlaceValue = PlaceValue {
     digits: ["영", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"],
     places: ["십", "백", "천"],
     one: One::Kept,
     zeros: false,
+    myriads: Some((["만", "억"], " ")),
 };
 static KOREAN_HANJA_INFORMAL: PlaceValue = PlaceValue {
     digits: INFORMAL_DIGITS,
     places: CHINESE_PLACES,
     one: One::Dropped,
     zeros: false,
+    myriads: Some((TRADITIONAL_MYRIADS, " ")),
 };
 static KOREAN_HANJA_FORMAL: PlaceValue = PlaceValue {
     digits: ["零", "壹", "貳", "參", "四", "五", "六", "七", "八", "九"],
     places: KOREAN_FORMAL_PLACES,
     one: One::Kept,
     zeros: false,
+    myriads: Some((TRADITIONAL_MYRIADS, " ")),
 };
 
 const HIRAGANA: &str = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわゐゑをん";
@@ -351,7 +434,9 @@ const GEORGIAN: &str = "აბგდევზჱთიკლმნჲოპჟ�
 const HEBREW: &str = "אבגדהוזחטיכלמנסעפצקרשת";
 
 fn letters(text: &str) -> Vec<Text> {
-    text.chars().map(|letter| letter.to_string().into()).collect()
+    text.chars()
+        .map(|letter| letter.to_string().into())
+        .collect()
 }
 
 /// `count` characters from `first` on.
@@ -374,18 +459,20 @@ fn weighted(symbols: Vec<Text>) -> Vec<(u32, Text)> {
 }
 
 fn hebrew() -> Vec<(u32, Text)> {
-    let letters: Vec<(u32, Text)> = weighted(letters(HEBREW));
-    let ones: Vec<&(u32, Text)> = letters.iter().filter(|(weight, _)| *weight <= 10).collect();
-    // Thousands are the ones with a geresh.
-    let mut all: Vec<(u32, Text)> = ones
-        .iter()
-        .map(|(weight, letter)| (weight * 1000, format!("{letter}\u{5f3}").into()))
-        .collect();
-    all.extend(letters.iter().filter(|(weight, _)| *weight >= 20).cloned());
+    let mut ones = weighted(letters(HEBREW));
+    let small = ones.iter().position(|(weight, _)| *weight <= 10);
+    let ones_and_ten = ones.split_off(small.unwrap_or(ones.len()));
+    let mut all = ones;
     // Fifteen and sixteen are written with nine, not ten.
     let teens = ["יט", "יח", "יז", "טז", "טו"];
-    all.extend((15..20).rev().zip(teens).map(|(weight, text)| (weight, text.into())));
-    all.extend(ones.into_iter().cloned());
+    all.extend(
+        (15..20)
+            .rev()
+            .zip(teens)
+            .map(|(weight, text)| (weight, text.into())),
+    );
+    all.extend(ones_and_ten);
+    all.push((0, "אפס".into()));
     all
 }
 
@@ -426,10 +513,11 @@ fn katakana(hiragana: &str) -> Vec<Text> {
 static PREDEFINED: LazyLock<HashMap<&'static str, Style>> = LazyLock::new(|| {
     let cyclic = |symbol: &'static str| Style::new(System::Cyclic(vec![symbol.into()])).suffix(" ");
     let alphabetic = |symbols| Style::new(System::Alphabetic(symbols));
-    let place = |system, negative: &'static str, suffix| {
-        let mut style = Style::new(System::PlaceValue(system))
-            .suffix(suffix)
-            .range(-9999, 9999);
+    let place = |system: &'static PlaceValue, negative: &'static str, suffix| {
+        let mut style = Style::new(System::PlaceValue(system)).suffix(suffix);
+        if system.myriads.is_none() {
+            style = style.range(-9999, 9999);
+        }
         style.negative.0 = negative.into();
         style.fallback = "cjk-decimal".into();
         style
@@ -474,15 +562,22 @@ static PREDEFINED: LazyLock<HashMap<&'static str, Style>> = LazyLock::new(|| {
         ),
         (
             "hebrew",
-            Style::new(System::Additive(hebrew())).range(1, 10999),
+            Style::new(System::Marked {
+                base: 1000,
+                letters: hebrew(),
+                mark: "\u{5f3}",
+                each: false,
+            })
+            .range(0, 999_999),
         ),
         (
             "ethiopic-numeric",
-            Style::new(System::Ethiopic)
-                .suffix("/ ")
-                .range(1, i32::MAX),
+            Style::new(System::Ethiopic).suffix("/ ").range(1, i32::MAX),
         ),
-        ("japanese-informal", place(&JAPANESE_INFORMAL, "マイナス", "、")),
+        (
+            "japanese-informal",
+            place(&JAPANESE_INFORMAL, "マイナス", "、"),
+        ),
         ("japanese-formal", place(&JAPANESE_FORMAL, "マイナス", "、")),
         (
             "korean-hangul-formal",
@@ -496,11 +591,20 @@ static PREDEFINED: LazyLock<HashMap<&'static str, Style>> = LazyLock::new(|| {
             "korean-hanja-formal",
             place(&KOREAN_HANJA_FORMAL, "마이너스 ", ", "),
         ),
-        ("simp-chinese-informal", place(&CHINESE_INFORMAL, "负", "、")),
+        (
+            "simp-chinese-informal",
+            place(&SIMPLIFIED_INFORMAL, "负", "、"),
+        ),
         ("simp-chinese-formal", place(&SIMPLIFIED_FORMAL, "负", "、")),
-        ("trad-chinese-informal", place(&CHINESE_INFORMAL, "負", "、")),
-        ("trad-chinese-formal", place(&TRADITIONAL_FORMAL, "負", "、")),
-        ("cjk-ideographic", place(&CHINESE_INFORMAL, "負", "、")),
+        (
+            "trad-chinese-informal",
+            place(&TRADITIONAL_INFORMAL, "負", "、"),
+        ),
+        (
+            "trad-chinese-formal",
+            place(&TRADITIONAL_FORMAL, "負", "、"),
+        ),
+        ("cjk-ideographic", place(&TRADITIONAL_INFORMAL, "負", "、")),
     ]);
     for (names, first) in [
         (&["decimal", "decimal-leading-zero"][..], '0'),
@@ -529,7 +633,7 @@ static PREDEFINED: LazyLock<HashMap<&'static str, Style>> = LazyLock::new(|| {
     if let Some(style) = styles.get_mut("decimal-leading-zero") {
         style.pad = (2, "0".into());
     }
-    let cjk_digits = std::iter::once("〇").chain(CHINESE_INFORMAL.digits[1..].iter().copied());
+    let cjk_digits = std::iter::once("〇").chain(INFORMAL_DIGITS[1..].iter().copied());
     styles.insert(
         "cjk-decimal",
         Style::new(System::Numeric(cjk_digits.map(Text::from).collect()))
@@ -550,7 +654,13 @@ static PREDEFINED: LazyLock<HashMap<&'static str, Style>> = LazyLock::new(|| {
     ] {
         for &name in names {
             let symbols = weighted(run(first, 36));
-            styles.insert(name, Style::new(System::Additive(symbols)).range(1, 9999));
+            let system = System::Marked {
+                base: 10_000,
+                letters: symbols,
+                mark: "\u{302}",
+                each: true,
+            };
+            styles.insert(name, Style::new(system).range(1, 99_999_999));
         }
     }
     styles
@@ -560,7 +670,9 @@ static PREDEFINED: LazyLock<HashMap<&'static str, Style>> = LazyLock::new(|| {
 /// ASCII case-insensitive (section 2).
 pub(crate) fn predefined_name(name: &str) -> Option<&'static str> {
     let name = name.to_ascii_lowercase();
-    PREDEFINED.get_key_value(name.as_str()).map(|(name, _)| *name)
+    PREDEFINED
+        .get_key_value(name.as_str())
+        .map(|(name, _)| *name)
 }
 
 /// An `@counter-style` rule (section 3).

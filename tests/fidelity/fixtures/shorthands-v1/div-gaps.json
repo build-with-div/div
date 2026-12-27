@@ -1,15 +1,6 @@
 {
   "rejected": [
     {
-      "reason": "Div has no `list-style-image`.",
-      "cases": {
-        "list-style": [
-          "url(data:,a)",
-          "url(data:,a) disc"
-        ]
-      }
-    },
-    {
       "reason": "Div has no system fonts.",
       "cases": {
         "font": [

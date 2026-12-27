@@ -49,7 +49,13 @@ fn a_pad_counts_the_sign() {
         "wide",
         &[("system", "extends decimal"), ("pad", "3 '0'")],
     )]);
-    for (value, text) in [(1, "001"), (20, "020"), (300, "300"), (4000, "4000"), (-5, "-05")] {
+    for (value, text) in [
+        (1, "001"),
+        (20, "020"),
+        (300, "300"),
+        (4000, "4000"),
+        (-5, "-05"),
+    ] {
         assert_eq!(styles.representation("wide", value), text);
     }
 }
@@ -75,6 +81,7 @@ fn additive_alphabets() {
     assert_eq!(predefined("lower-roman", 4000), "4000");
     assert_eq!(predefined("armenian", 9999), "ՔՋՂԹ");
     assert_eq!(predefined("lower-armenian", 1), "ա");
+    assert_eq!(predefined("armenian", 10000), "Ա\u{302}");
     assert_eq!(predefined("georgian", 19999), "ჵჰშჟთ");
     assert_eq!(predefined("georgian", 60), "ჲ");
     for (value, text) in [
@@ -86,7 +93,12 @@ fn additive_alphabets() {
         (1000, "א׳"),
         (10000, "י׳"),
         (10999, "י׳תתקצט"),
-        (11000, "11000"),
+        // Above the table of the specification, as Chromium writes them.
+        (0, "אפס"),
+        (11000, "יא׳"),
+        (15016, "טו׳טז"),
+        (999_999, "תתקצט׳תתקצט"),
+        (1_000_000, "1000000"),
     ] {
         assert_eq!(predefined("hebrew", value), text, "{value}");
     }
@@ -117,6 +129,8 @@ fn place_values() {
         ("korean-hangul-formal", -1, "마이너스 일"),
         ("korean-hanja-informal", 1111, "千百十一"),
         ("korean-hanja-formal", 2345, "貳仟參百四拾五"),
+        ("trad-chinese-informal", 110_000, "十一萬"),
+        ("korean-hanja-informal", 110_000, "十萬"),
         // Out of their range they fall back to `cjk-decimal`.
         ("japanese-informal", 10000, "一〇〇〇〇"),
         ("japanese-informal", -10000, "-10000"),
@@ -232,7 +246,10 @@ fn styles_extend_and_fall_back() {
             &[("system", "fixed 2"), ("symbols", "y"), ("fallback", "one")],
         ),
         // A predefined name can be defined again.
-        rule("lower-alpha", &[("system", "extends decimal"), ("suffix", "')'")]),
+        rule(
+            "lower-alpha",
+            &[("system", "extends decimal"), ("suffix", "')'")],
+        ),
     ];
     let styles = CounterStyles::new(&rules);
     // `b` and `c` form a circle: each extends `decimal`. `a` extends `b`.
@@ -251,7 +268,10 @@ fn styles_extend_and_fall_back() {
 fn the_last_rule_of_a_name_counts() {
     let first = rule("x", &[("symbols", "a")]);
     let last = rule("x", &[("symbols", "b")]);
-    assert_eq!(CounterStyles::new([&first, &last]).representation("x", 1), "b");
+    assert_eq!(
+        CounterStyles::new([&first, &last]).representation("x", 1),
+        "b"
+    );
 }
 
 #[test]

@@ -26,6 +26,9 @@ impl Font {
         collection: Arc<FontCollection>,
     ) -> Self {
         let fallback_list = FontFallbackList::new_in_collection(&description, collection);
+        if fallback_list.is_empty() {
+            super::missing::report();
+        }
         // Faces found later for single characters match the same x-height.
         description.resolved_from_font_aspect = fallback_list.resolved_from_font_aspect();
         Self {

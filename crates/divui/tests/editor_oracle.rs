@@ -11,10 +11,10 @@ use serde_json::Value;
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/editor-v1/text-range-linux.json");
 
-/// Chrome lets the space at the end of a `pre-wrap` line hang, so "ab  cd "
-/// fits a line of six characters. Div breaks before "cd". What this box gives
-/// differs until layout does that too.
-const GAP: &str = "pre-wrap";
+/// Chrome gives the space that hangs at the end of a `pre-wrap` line a
+/// rectangle of its own. Div gives one for the text and the space, so this
+/// many of the ranges in this box differ.
+const GAP: (&str, usize) = ("pre-wrap", 11);
 
 struct Page {
     document: Document,
@@ -96,7 +96,7 @@ fn ranges_have_the_rectangles_chrome_gives_them() {
             .collect();
         let expected: Vec<[f64; 4]> = serde_json::from_value(range["rects"].clone()).unwrap();
         if found != expected {
-            if name == GAP {
+            if name == GAP.0 {
                 gaps += 1;
                 continue;
             }
@@ -110,14 +110,14 @@ fn ranges_have_the_rectangles_chrome_gives_them() {
         ranges.len(),
         wrong[..wrong.len().min(40)].join("\n")
     );
-    assert!(gaps > 0, "the gap is closed: remove GAP");
+    assert_eq!(gaps, GAP.1, "ranges of {}", GAP.0);
 }
 
 #[test]
 fn points_have_the_caret_positions_chrome_gives_them() {
     let oracle: Value = serde_json::from_str(ORACLE).unwrap();
     let page = page(&oracle);
-    let (mut wrong, mut gaps) = (Vec::new(), 0);
+    let mut wrong = Vec::new();
     let points = oracle["points"].as_array().unwrap();
     for point in points {
         let coordinate = |key: &str| point[key].as_f64().unwrap() as f32;
@@ -138,10 +138,6 @@ fn points_have_the_caret_positions_chrome_gives_them() {
             serde_json::json!([name, index, found.offset])
         });
         if found.clone().unwrap_or(Value::Null) != point["found"] {
-            if point["found"][0] == GAP {
-                gaps += 1;
-                continue;
-            }
             wrong.push(format!("{point}\n    found {found:?}"));
         }
     }
@@ -152,7 +148,6 @@ fn points_have_the_caret_positions_chrome_gives_them() {
         points.len(),
         wrong[..wrong.len().min(40)].join("\n")
     );
-    assert!(gaps > 0, "the gap is closed: remove GAP");
 }
 
 #[test]

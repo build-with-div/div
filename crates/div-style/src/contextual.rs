@@ -120,7 +120,11 @@ pub(crate) fn parse(property: StyleProperty, text: &str) -> Option<StyleValue> {
     let (mut needs, math) = needs(text);
     if !matches!(
         property,
-        StyleProperty::BackgroundImages | StyleProperty::BorderImage | StyleProperty::MaskImages
+        StyleProperty::BackgroundImages
+            | StyleProperty::BorderImage
+            | StyleProperty::MaskImages
+            | StyleProperty::Content
+            | StyleProperty::ListStyleImage
     ) {
         needs &= !IMAGES;
     }
@@ -160,6 +164,7 @@ pub(crate) fn parse_shorthand(shorthand: Shorthand, text: &str) -> Option<Longha
             | Shorthand::Mask
             | Shorthand::MaskImage
             | Shorthand::BorderImage
+            | Shorthand::ListStyle
     ) {
         needs &= !IMAGES;
     }

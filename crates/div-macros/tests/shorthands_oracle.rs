@@ -144,7 +144,8 @@ fn errors_name_the_longhand_and_the_text() {
         ),
         (
             "list-style: 5",
-            "`5` in `list-style` is not a value for `list-style-position` or `list-style-type`",
+            "`5` in `list-style` is not a value for `list-style-position`, `list-style-image` or \
+             `list-style-type`",
         ),
         (
             "background: red blue",

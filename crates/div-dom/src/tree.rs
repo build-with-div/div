@@ -10,10 +10,10 @@ use std::sync::Arc;
 use div_geometry::RasterConfiguration;
 use div_style::counter_styles::CounterStyles;
 use div_style::{
-    apply_to_computed, Color, ComputedStyle, ContainerCondition, Containment,
-    Display, FontFamily, GeneratedContentItem, GenericFontFamily, ImageResourceId, Overflow,
-    OverflowClipBox, PropertyTypeError, QuotePair, RendererInternalStyleValue, ScrollMarkerGroup,
-    Style, StyleProperty, StyleValue,
+    apply_to_computed, Color, ComputedStyle, ContainerCondition, Containment, Display, FontFamily,
+    GeneratedContentItem, GenericFontFamily, ImageResourceId, Overflow, OverflowClipBox,
+    PropertyTypeError, QuotePair, RendererInternalStyleValue, ScrollMarkerGroup, Style,
+    StyleProperty, StyleValue,
 };
 
 use crate::attributes::Attributes;
@@ -451,9 +451,8 @@ pub struct NodeData {
     /// For text nodes: the text content.
     pub text: Option<String>,
 
-    /// For a list item whose `::marker` has `content`: the text it stands
-    /// for.
-    pub marker_text: Option<String>,
+    /// What stands in a list item's marker in place of the number or bullet.
+    pub marker: Option<MarkerContent>,
 
     /// How a focused text control's caret is shown.
     pub text_caret: TextCaret,
@@ -531,7 +530,7 @@ impl NodeData {
             next_sibling: NodeId::NONE,
             prev_sibling: NodeId::NONE,
             text: None,
-            marker_text: None,
+            marker: None,
             text_caret: TextCaret::default(),
             label: None,
         }
@@ -1347,7 +1346,13 @@ impl Document {
         let mut created = Vec::new();
         for (node, pieces) in self.generated_contents() {
             if self.node(node).pseudo_kind.is_none() {
-                self.set_marker_text(node, Some(text_of_pieces(&pieces)));
+                let texts = pieces.into_iter().filter_map(|piece| match piece {
+                    GeneratedPiece::Text(text) => Some(MarkerPiece::Text(text)),
+                    // Only the engine knows a picture's size.
+                    GeneratedPiece::Image(_) => None,
+                });
+                let content = MarkerContent::Pieces(texts.collect());
+                self.set_marker(node, Some(content));
                 continue;
             }
             for piece in pieces {
@@ -1382,13 +1387,12 @@ impl Document {
         image
     }
 
-    /// Set the text that the `content` of a list item's `::marker` stands
-    /// for. Returns whether it changed.
-    pub fn set_marker_text(&mut self, node: NodeId, text: Option<String>) -> bool {
-        if self.node(node).marker_text == text {
+    /// Set what stands in a list item's marker. Returns whether it changed.
+    pub fn set_marker(&mut self, node: NodeId, content: Option<MarkerContent>) -> bool {
+        if self.node(node).marker == content {
             return false;
         }
-        self.nodes[node.index()].marker_text = text;
+        self.nodes[node.index()].marker = content;
         true
     }
 
@@ -1773,6 +1777,22 @@ impl Default for Document {
 pub enum GeneratedPiece {
     Text(String),
     Image(ImageResourceId),
+}
+
+/// What stands in a list item's marker in place of its number or bullet.
+#[derive(Debug, Clone, PartialEq)]
+pub enum MarkerContent {
+    /// The picture of `list-style-image`.
+    Image(ReplacedContent),
+    /// The `content` of `::marker`.
+    Pieces(Vec<MarkerPiece>),
+}
+
+/// A part of the `content` of a `::marker`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum MarkerPiece {
+    Text(String),
+    Picture(ReplacedContent),
 }
 
 /// The text of `pieces` without the pictures.

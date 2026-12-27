@@ -4,6 +4,7 @@ mod accessibility;
 mod accessibility_tree;
 mod accessible_name;
 mod animation;
+mod animation_event_queue;
 mod animation_store;
 mod animation_timeline;
 mod aria;
@@ -17,8 +18,8 @@ mod compositor_scene;
 mod container_queries;
 mod contextual_values;
 mod control_geometry;
-mod css_animations;
 mod counter_style_sheets;
+mod css_animations;
 mod css_images;
 mod custom_properties;
 mod date_fields;
@@ -37,6 +38,7 @@ mod html_hints;
 mod image;
 mod image_fallback;
 mod image_playback;
+mod initial_color;
 mod subtree_walk;
 pub use css_images::LoadedImage;
 pub use div_paint::data_url::{data_url_bytes, percent_decode, strip_scheme};
@@ -53,6 +55,7 @@ mod cursor_auto;
 mod datalist;
 mod details_summary;
 mod find_text;
+mod fixed_backgrounds;
 mod html_serialize;
 mod inert_attribute;
 mod search_field;
@@ -67,6 +70,7 @@ mod page_selection;
 mod page_text;
 mod popover;
 mod progress_motion;
+mod range_drag;
 mod removed_nodes;
 mod rendered_text;
 mod resize_observation;
@@ -78,6 +82,7 @@ mod scroll_into_view;
 mod scroll_motion;
 mod scroll_notifications;
 mod scroll_overflow;
+mod select_choice;
 mod select_input;
 mod select_keys;
 mod selected_paint;
@@ -133,6 +138,7 @@ pub use animation::{
     AnimationEvent, AnimationEventKind, AnimationId, AnimationState, AnimationTimeline,
     AnimationTimelineSource, ScrollAnimationId,
 };
+pub use animation_event_queue::{AnimationEventQueue, ANIMATION_EVENT_QUEUE_LIMIT};
 pub use css_animations::{CssAnimationEvent, CssAnimationEventKind};
 
 pub use interaction::{
@@ -141,7 +147,9 @@ pub use interaction::{
     RangeSelectionMode, RouteStep, SelectionDirection, TextDirection, TextUnit, MOUSE_POINTER_ID,
 };
 
-pub use page_selection::{HostEditKind, PagePoint, PagePress, PageSelection, SelectionMove};
+pub use page_selection::{
+    HostEditKind, HostMove, HostMovePlan, PagePoint, PagePress, PageSelection, SelectionMove,
+};
 pub use text_caret::CaretMove;
 pub use text_entry::{TextEdit, TextEntry};
 
@@ -296,12 +304,19 @@ impl std::fmt::Display for EngineError {
         match self {
             Self::AllocationFailure => f.write_str("unable to allocate owned Engine data"),
             Self::InvalidViewport => f.write_str("viewport dimensions must be positive"),
-            Self::WrongDocument => f.write_str("node belongs to another document"),
-            Self::StaleHandle => f.write_str("node handle is stale"),
+            Self::WrongDocument => {
+                f.write_str("the node belongs to another document; make it in this one")
+            }
+            Self::StaleHandle => f.write_str(
+                "the node was removed from its document and cannot be used again; `detach` \
+                     takes a node out and keeps it",
+            ),
             Self::RootRemoval => f.write_str("the document root cannot be removed"),
             Self::Cycle => f.write_str("tree mutation would create a cycle"),
             Self::Hierarchy(message) => f.write_str(message),
-            Self::AlreadyAttached => f.write_str("child is already attached"),
+            Self::AlreadyAttached => {
+                f.write_str("the node already has a parent; detach it before inserting it again")
+            }
             Self::DetachedParent => f.write_str("parent is detached"),
             Self::InvalidSibling => f.write_str("reference node is not a child of the parent"),
             Self::PropertyType { property } => {
@@ -1261,6 +1276,7 @@ impl Engine {
         }
         self.validate_child_placement(parent, child)?;
         self.document.append_child(parent_node, child_node);
+        self.settle_placed_option(parent)?;
         self.move_selection_for_insertion(child_node);
         self.note_css_subtree(child_node);
         self.relocate_owned_scroll_buttons()?;
@@ -1463,12 +1479,21 @@ impl Engine {
         }
         self.move_selection_for_removal(child_node);
         let left = self.sibling_gap(child_node);
+        let bereft = if former_parent == parent_node {
+            None
+        } else {
+            self.select_losing_its_choice(child_node)?
+        };
         self.document.detach(child_node);
+        self.settle_bereft_select(bereft)?;
         self.remove_radio_subtree(child_node)?;
         if before.is_none() {
             self.document.append_child(parent_node, child_node);
         } else {
             self.document.insert_before(before, child_node);
+        }
+        if let Some(parent) = self.node_slots.get(&parent_node) {
+            self.settle_placed_option(self.handle_for_slot(*parent))?;
         }
         self.move_selection_for_insertion(child_node);
         self.note_css_subtree(child_node);
@@ -1709,7 +1734,9 @@ impl Engine {
         self.reset_subtree_scroll(node);
         self.move_selection_for_removal(node);
         let left = self.sibling_gap(node);
+        let bereft = self.select_losing_its_choice(node)?;
         self.document.detach(node);
+        self.settle_bereft_select(bereft)?;
         self.text_children_changed(former_parent)?;
         self.relocate_owned_scroll_buttons()?;
         let detached_handles: Vec<_> = descendants
@@ -1823,7 +1850,9 @@ impl Engine {
         let former_place = focus_navigation::NavigationStart::in_place_of(self, node, &descendants);
         self.move_selection_for_removal(node);
         let left = self.sibling_gap(node);
+        let bereft = self.select_losing_its_choice(node)?;
         self.document.detach(node);
+        self.settle_bereft_select(bereft)?;
         let removed_handles: Vec<_> = descendants
             .iter()
             .filter_map(|node| self.node_slots.get(node))
@@ -2585,6 +2614,11 @@ impl Engine {
                     }
                     _ => typed.push(contribution.clone()),
                 }
+            }
+            if substituted.iter().any(initial_color::resets_color)
+                && self.declares_dark(&typed, style.color_scheme)
+            {
+                style.update_derived(|fields| fields.color = div_style::Color::WHITE);
             }
             std::borrow::Cow::Owned(typed)
         } else {
@@ -3368,10 +3402,12 @@ impl Engine {
         let sticky = scroll_box.is_some_and(|box_| contains_sticky(box_, &self.document));
         // The root scroller's contents are one layer; a box fixed to the
         // viewport paints in it with the scroll offset undone, so it repaints.
+        // So does a background fixed to the viewport, in every scroller.
         let holds_viewport_fixed = scroll_box.is_some_and(|box_| {
             box_.children
                 .iter()
                 .any(|child| child.ignores_root_scroll(&self.document))
+                || self.scrolls_under_fixed_background(box_)
         });
         self.dirty.hit_test = true;
         self.mark_dirty_node(

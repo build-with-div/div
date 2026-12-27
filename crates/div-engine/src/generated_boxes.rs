@@ -8,18 +8,18 @@
 
 use std::collections::{HashMap, HashSet};
 
-use div_dom::GeneratedPiece;
+use div_dom::{GeneratedPiece, MarkerContent, MarkerPiece, ReplacedContent, ReplacedResourceKind};
 use div_style::selector::PseudoElement;
 
 use super::*;
-use div_style::{Declaration, ImageResourceId};
+use div_style::{CssImage, Declaration, ImageResourceId};
 
 /// The boxes style rules made, and what to look at before the next layout.
 #[derive(Debug, Default)]
 pub(crate) struct GeneratedBoxes {
     /// Each `::before` or `::after` node, with the nodes of its content.
     boxes: HashMap<NodeId, Vec<Part>>,
-    /// Whether a `::marker` may have `content`.
+    /// Whether a marker may have `content` or a picture.
     markers: bool,
     /// The nodes whose style was resolved since the last look.
     stale: HashSet<NodeId>,
@@ -148,7 +148,8 @@ impl Engine {
     /// Note that `node`'s style was resolved.
     pub(crate) fn note_generated_boxes(&mut self, node: NodeId) {
         self.generated.markers |= self.rule_set.styles_pseudo_element(PseudoElement::Marker)
-            || self.document.node(node).style.marker_content().is_some();
+            || self.document.node(node).style.marker_content().is_some()
+            || self.document.node(node).style.list_style_image.is_some();
         if self.rule_set.styles_pseudo_element(PseudoElement::Before)
             || self.rule_set.styles_pseudo_element(PseudoElement::After)
             || self.generated.markers
@@ -175,6 +176,7 @@ impl Engine {
                 .is_some_and(|marker| marker.content.is_some());
         if is_marked && is_read {
             self.mark_dirty(InvalidationClass::Subtree);
+            self.generated.stale.insert(node);
         }
         for (_, kind) in BOXES {
             if let Some(child) = self.box_of(node, kind) {
@@ -245,13 +247,13 @@ impl Engine {
         let mut markers = HashMap::new();
         for (node, pieces) in self.document.generated_contents() {
             if self.document.node(node).pseudo_kind.is_none() {
-                markers.insert(node, text_of(&pieces));
+                markers.insert(node, self.marker_content(pieces));
             } else if self.generated.boxes.contains_key(&node) {
                 self.fill_generated_box(node, pieces)?;
             }
         }
         if self.generated.markers {
-            self.write_markers(&markers);
+            self.write_markers(markers);
         }
         self.generated.stale.clear();
         Ok(())
@@ -269,7 +271,10 @@ impl Engine {
             pieces.push(GeneratedPiece::Text(String::new()));
         }
         let same = parts.len() == pieces.len()
-            && parts.iter().zip(&pieces).all(|(part, piece)| part.fits(piece));
+            && parts
+                .iter()
+                .zip(&pieces)
+                .all(|(part, piece)| part.fits(piece));
         if same {
             for (at, (part, piece)) in parts.into_iter().zip(pieces).enumerate() {
                 match (part, piece) {
@@ -277,9 +282,7 @@ impl Engine {
                         let handle = self.handle_for_slot(self.node_slots[&text]);
                         self.set_text(handle, generated)?;
                     }
-                    (Part::Picture(picture, old), GeneratedPiece::Image(image))
-                        if old != image =>
-                    {
+                    (Part::Picture(picture, old), GeneratedPiece::Image(image)) if old != image => {
                         if let Some(parts) = self.generated.boxes.get_mut(&node) {
                             parts[at] = Part::Picture(picture, image);
                         }
@@ -317,26 +320,33 @@ impl Engine {
         Ok(())
     }
 
+    /// The picture `image` in its natural size, once it is there.
+    fn natural_picture(&self, image: ImageResourceId) -> Option<ReplacedContent> {
+        let resource = self.document.registered_image(image);
+        let file = self.document.image_resource(resource)?;
+        let file = crate::image::probe_image(&file.bytes).ok()?;
+        Some(ReplacedContent {
+            resource: if file.mime_type == "image/svg+xml" {
+                ReplacedResourceKind::StaticSvg(resource)
+            } else {
+                ReplacedResourceKind::Image(resource)
+            },
+            intrinsic_width: file.width,
+            intrinsic_height: file.height,
+            intrinsic_ratio: file.ratio,
+        })
+    }
+
     /// Show `image` in its natural size, or nothing while it isn't there.
     fn show_content_picture(&mut self, picture: NodeId, image: ImageResourceId) {
-        let resource = self.document.registered_image(image);
-        let file = self
-            .document
-            .image_resource(resource)
-            .and_then(|image| crate::image::probe_image(&image.bytes).ok());
-        self.document.set_replaced_content(
-            picture,
-            file.map(|file| div_dom::ReplacedContent {
-                resource: if file.mime_type == "image/svg+xml" {
-                    div_dom::ReplacedResourceKind::StaticSvg(resource)
-                } else {
-                    div_dom::ReplacedResourceKind::Image(resource)
-                },
-                intrinsic_width: file.width,
-                intrinsic_height: file.height,
-                intrinsic_ratio: file.ratio,
-            }),
-        );
+        // A picture that isn't there is an empty box on its line.
+        let content = self.natural_picture(image).unwrap_or(ReplacedContent {
+            resource: ReplacedResourceKind::TransparentCanvas,
+            intrinsic_width: Some(0.0),
+            intrinsic_height: Some(0.0),
+            intrinsic_ratio: None,
+        });
+        self.document.set_replaced_content(picture, Some(content));
         self.mark_dirty(InvalidationClass::Intrinsic);
     }
 
@@ -352,17 +362,36 @@ impl Engine {
         for picture in pictures {
             self.show_content_picture(picture, image);
         }
+        if self.generated.markers {
+            self.generated.moved = true;
+        }
     }
 
-    /// Give each list item the text of its `::marker`, and take it from those
-    /// whose `::marker` has no `content` any more.
-    fn write_markers(&mut self, markers: &HashMap<NodeId, String>) {
+    /// The `content` of a `::marker`, without the pictures that aren't there.
+    fn marker_content(&self, pieces: Vec<GeneratedPiece>) -> MarkerContent {
+        let pieces = pieces.into_iter().filter_map(|piece| match piece {
+            GeneratedPiece::Text(text) => Some(MarkerPiece::Text(text)),
+            GeneratedPiece::Image(image) => self.natural_picture(image).map(MarkerPiece::Picture),
+        });
+        MarkerContent::Pieces(pieces.collect())
+    }
+
+    /// Give each list item what its marker shows in place of the number or
+    /// bullet, and take it from those that show these again.
+    fn write_markers(&mut self, mut markers: HashMap<NodeId, MarkerContent>) {
         let mut changed = false;
         let nodes: Vec<NodeId> = self.node_slots.keys().copied().collect();
         for node in nodes {
-            changed |= self
-                .document
-                .set_marker_text(node, markers.get(&node).cloned());
+            let content = markers.remove(&node).or_else(|| {
+                let style = &self.document.node(node).style;
+                match &style.list_style_image {
+                    Some(CssImage::Raster(image)) if style.has_list_marker() => {
+                        self.natural_picture(*image).map(MarkerContent::Image)
+                    }
+                    _ => None,
+                }
+            });
+            changed |= self.document.set_marker(node, content);
         }
         if changed {
             self.mark_dirty(InvalidationClass::Subtree);
@@ -397,16 +426,6 @@ impl Engine {
         let folded = self.pseudo_element_declarations(handle, pseudo, base, declared.as_ref())?;
         Ok(folded.or(declared))
     }
-}
-
-fn text_of(pieces: &[GeneratedPiece]) -> String {
-    pieces
-        .iter()
-        .filter_map(|piece| match piece {
-            GeneratedPiece::Text(text) => Some(text.as_str()),
-            GeneratedPiece::Image(_) => None,
-        })
-        .collect()
 }
 
 /// Whether an element has room for `::before` and `::after`: its content is

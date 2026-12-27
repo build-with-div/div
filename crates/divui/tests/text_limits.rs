@@ -358,6 +358,47 @@ fn ellipsis_goes_at_inline_end_in_each_writing_direction() {
     }
 }
 
+/// A box that scrolls shows the ellipsis too, and whatever clips the line, it
+/// still scrolls over all of it.
+#[test]
+fn ellipsis_goes_in_a_scrolling_box() {
+    let capture = oracle();
+    assert_layout(&capture, "dots-overflow-x");
+    let mut wrong = Vec::new();
+    for name in [
+        "dots-overflow-x",
+        "dots-ltr",
+        "dots-clip",
+        "dots-rtl",
+        "dots-vertical-rl-ltr",
+        "dots-vertical-rl-rtl",
+        "dots-vertical-lr-ltr",
+        "dots-vertical-lr-rtl",
+        "dots-sideways-rl-ltr",
+        "dots-sideways-rl-rtl",
+        "dots-sideways-lr-ltr",
+        "dots-sideways-lr-rtl",
+    ] {
+        let document = ahem_document(&capture);
+        let case = &capture["layouts"][name];
+        let mut ids = Ids::new();
+        for node in case["children"].as_array().unwrap() {
+            build(&document, &document.body(), node, &mut ids);
+        }
+        document.update_all().unwrap();
+        let line = &ids["t"];
+        let sizes =
+            serde_json::json!([line.scroll_width().unwrap(), line.scroll_height().unwrap()]);
+        if sizes != case["boxes"]["t"]["scroll"] {
+            wrong.push(format!(
+                "{name}: {sizes}, recorded {}",
+                case["boxes"]["t"]["scroll"]
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
 #[test]
 fn ellipsis_does_not_hide_a_line_start_atomic_inline() {
     assert_layout(&oracle(), "dots-atomic-first");
@@ -422,7 +463,6 @@ fn wrap_balance_and_pretty_use_the_captured_line_breaks() {
         12 | 19 => Some("ordinary wrapping fits one more word on an exact-width line"),
         52 if mode == "pretty" => Some("pretty moves a different word into the tail"),
         56 | 63 if mode == "balance" => Some("different breaks in proportional text"),
-        95 | 98 | 99 if mode == "balance" => Some("balance stops at a forced break"),
         _ => None,
     };
     let mut failures = Vec::new();

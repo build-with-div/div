@@ -15,13 +15,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use div::typed_style::{
-    parse_style_attribute, BackgroundAttachment, BackgroundClip, BorderStyle, Color, ColumnWrap,
-    ContentAlignment, ContentDistribution, ContentPosition, FontFamily, FontKerning,
-    FontLanguageOverride, FontOpticalSizing, FontSizeAdjust, FontStyleEnum, FontVariantAlternates,
-    FontVariantCaps, FontVariantEastAsian, FontVariantEmoji, FontVariantLigatures,
-    FontVariantNumeric, FontVariantPosition, GridLine, ItemAlignment, ItemPosition, Length,
-    LineHeight, ListStylePosition, OverflowAlignment, StyleColor, TextDecorationStyle,
-    TextDecorationThickness,
+    parse_style_attribute, url_of_image, BackgroundAttachment, BackgroundClip, BorderStyle, Color,
+    ColumnWrap, ContentAlignment, ContentDistribution, ContentPosition, CssImage, FontFamily,
+    FontKerning, FontLanguageOverride, FontOpticalSizing, FontSizeAdjust, FontStyleEnum,
+    FontVariantAlternates, FontVariantCaps, FontVariantEastAsian, FontVariantEmoji,
+    FontVariantLigatures, FontVariantNumeric, FontVariantPosition, GridLine, ItemAlignment,
+    ItemPosition, Length, LineHeight, ListStylePosition, OverflowAlignment, StyleColor,
+    TextDecorationStyle, TextDecorationThickness,
 };
 use div::{ComputedStyle, Document, Element};
 
@@ -29,10 +29,6 @@ const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/shorthands-v1/chromium-linux.json");
 const CASES: &str = include_str!("../../../tests/fidelity/fixtures/shorthands-v1/cases.json");
 const GAPS: &str = include_str!("../../../tests/fidelity/fixtures/shorthands-v1/div-gaps.json");
-
-/// Chromium longhands Div has no property for, and their initial values: all
-/// that Div can stand for, so any other value is a gap.
-const MISSING: [(&str, &str); 1] = [("list-style-image", "none")];
 
 /// The lists of a background's layers. Chromium writes one item for each
 /// image; Div keeps a list as it was declared, and an empty one for the
@@ -64,8 +60,7 @@ fn layer_difference(style: &ComputedStyle, name: &str, chromium: &str) -> Option
             .then(|| format!("{name}: Chromium {chromium:?}, Div {div:?}"))
     }
     use div::typed_style::{
-        url_of_image, BackgroundPosition, BackgroundRepeat, BackgroundSize, CssImage,
-        RendererStyleValue as V, StyleValue,
+        BackgroundPosition, BackgroundRepeat, BackgroundSize, RendererStyleValue as V, StyleValue,
     };
     // An image keeps the address it was named by.
     if let Some(url) = chromium.strip_prefix("url(\"") {
@@ -372,9 +367,6 @@ fn value(style: &ComputedStyle, name: &str) -> String {
             Some(image) => format!("{image:?}"),
         };
     }
-    if let Some((_, initial)) = MISSING.iter().find(|(missing, _)| *missing == name) {
-        return (*initial).to_owned();
-    }
     let current = |value: StyleColor| match value {
         StyleColor::CurrentColor => color(style.color),
         StyleColor::Resolved(value) => color(value),
@@ -482,6 +474,14 @@ fn value(style: &ComputedStyle, name: &str) -> String {
         }
         "list-style-position" => debug::<ListStylePosition>(style.list_style_position),
         "list-style-type" => style.list_style_type.to_css(),
+        "list-style-image" => match &style.list_style_image {
+            None => "none".to_owned(),
+            Some(CssImage::Raster(image)) => match url_of_image(*image) {
+                Some(url) => format!("url(\"{url}\")"),
+                None => "no address".to_owned(),
+            },
+            Some(other) => format!("{other:?}"),
+        },
         "grid-row-start" => grid_line(&style.grid_row.start),
         "grid-row-end" => grid_line(&style.grid_row.end),
         "grid-column-start" => grid_line(&style.grid_column.start),

@@ -96,14 +96,23 @@ impl StyleSheet {
 pub fn report(text: &str, errors: Vec<SheetError>) -> DropReport {
     let mut errors = errors;
     errors.sort_by_key(|error| error.source.start);
+    // Each position is counted from the one before it.
+    let (mut at, mut line, mut column) = (0, 1, 1);
     let items = errors
         .into_iter()
         .map(|error| {
-            let before = &text[..error.source.start.min(text.len())];
-            let line_start = before.rfind('\n').map_or(0, |at| at + 1);
+            let start = crate::stylesheet_parser::floor_char_boundary(text, error.source.start);
+            let between = &text[at..start];
+            if let Some(newline) = between.rfind('\n') {
+                line += between.matches('\n').count();
+                column = 1 + between[newline + 1..].chars().count();
+            } else {
+                column += between.chars().count();
+            }
+            at = start;
             SheetProblem {
-                line: before.matches('\n').count() + 1,
-                column: before[line_start..].chars().count() + 1,
+                line,
+                column,
                 text: crate::stylesheet_parser::snippet(text, &error.source),
                 reason: error.message,
                 unsupported: error.unsupported,

@@ -295,7 +295,8 @@ fn an_ordered_list_counts_with_the_preset() {
         (StylePreset::NONE, ListStyleType::Disc),
         (StylePreset::BROWSER, ListStyleType::Decimal),
     ] {
-        let list = make(&app(preset), "ol", &[]);
+        let app = app(preset);
+        let list = make(&app, "ol", &[]);
         assert_eq!(*list.computed_style().unwrap().list_style_type(), marker);
     }
 }
@@ -491,7 +492,7 @@ fn a_closed_select_hides_its_options_with_the_preset_only() {
 
 // elements/details.mdx: what opens it, its event and its triangle.
 #[test]
-fn a_press_on_the_summary_itself_opens_its_details() {
+fn a_press_or_a_key_on_the_summary_opens_its_details() {
     for (preset, marker) in PRESETS.into_iter().zip([Display::Block, Display::ListItem]) {
         let mut app = app(preset);
         let details = make(&app, "details", &[]);
@@ -503,16 +504,18 @@ fn a_press_on_the_summary_itself_opens_its_details() {
         app.advance_frame(16.0);
         assert_eq!(display(&summary), marker);
         let log = heard(&details, &["toggle", "input", "change"]);
-        // Not there yet: a press on an element inside, Enter and Space.
-        app.click(&inside);
-        assert!(!details.is_open().unwrap());
-        app.click(&summary);
-        app.advance_frame(16.0);
-        assert!(details.is_open().unwrap() && summary.has_focus().unwrap());
-        assert_eq!(log.take(), ["toggle"]);
-        for key in [Key::Enter, Key::Space] {
+        for (target, open) in [(&inside, true), (&summary, false)] {
+            app.click(target);
+            app.advance_frame(16.0);
+            assert!(summary.has_focus().unwrap());
+            assert_eq!(details.is_open().unwrap(), open);
+            assert_eq!(log.take(), ["toggle"]);
+        }
+        for (key, open) in [(Key::Enter, true), (Key::Space, false), (Key::Space, true)] {
             app.press(key);
-            assert!(details.is_open().unwrap());
+            app.advance_frame(16.0);
+            assert_eq!(details.is_open().unwrap(), open);
+            assert_eq!(log.take(), ["toggle"]);
         }
         // From code there is no event.
         details.set_open(false).unwrap();

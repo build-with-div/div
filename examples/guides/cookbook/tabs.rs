@@ -1,6 +1,7 @@
 //! Tabs: one signal chooses the panel.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 fn tabs() -> ViewNode {

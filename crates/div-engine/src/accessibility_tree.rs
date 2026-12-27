@@ -14,7 +14,7 @@ use accesskit::{
     SortDirection, Toggled,
 };
 use div_dom::{ElementTag, FormControlRole, Namespace, NodeId as DomNodeId, PseudoElementKind};
-use div_style::ListStyleType;
+use div_style::{CssImage, ListStyleType};
 use std::collections::{HashMap, HashSet};
 
 #[path = "accessibility_editing_value.rs"]
@@ -346,6 +346,12 @@ impl Semantics<'_> {
         let text = match style.list_style_type {
             kind if style.marker_content().is_some() => {
                 self.document.list_marker_text(node, kind)?
+            }
+            // A picture instead of the number: Chromium names neither.
+            _ if self.document.node(node).marker.is_some()
+                || matches!(&style.list_style_image, Some(image) if !matches!(image, CssImage::Raster(_))) =>
+            {
+                return None;
             }
             ListStyleType::Disc => "\u{2022} ".to_owned(),
             ListStyleType::Circle => "\u{25e6} ".to_owned(),

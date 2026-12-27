@@ -146,16 +146,25 @@ impl crate::CounterStyle {
 impl crate::ComputedStyle {
     /// The `content` of the element's `::marker`, or `None` for `normal`.
     pub fn marker_content(&self) -> Option<&[crate::GeneratedContentItem]> {
-        self.marker_style.as_deref()?.content.as_deref()
+        self.marker_content_list().map(Vec::as_slice)
+    }
+
+    #[doc(hidden)]
+    pub fn marker_content_list(&self) -> Option<&Vec<crate::GeneratedContentItem>> {
+        self.marker_style.as_deref()?.content.as_ref()
     }
 
     /// Whether the box is a list item with a marker (CSS Lists 3, section
-    /// 3.2): the `content` of `::marker` decides before `list-style-type`.
+    /// 3.2): the `content` of `::marker` decides, then `list-style-image` and
+    /// `list-style-type`.
     pub fn has_list_marker(&self) -> bool {
         self.display == crate::Display::ListItem
             && match self.marker_content() {
                 Some(items) => !items.is_empty(),
-                None => self.list_style_type != crate::ListStyleType::None,
+                None => {
+                    self.list_style_type != crate::ListStyleType::None
+                        || self.list_style_image.is_some()
+                }
             }
     }
 }
@@ -270,11 +279,13 @@ mod tests {
         };
         assert_eq!(text.as_str(), "- ");
         assert_eq!(parse("\"- \""), parse("'- '"));
-        assert!(
-            matches!(parse("foo"), Some(ListStyleType::Named(name)) if name.as_str() == "foo")
-        );
+        assert!(matches!(parse("foo"), Some(ListStyleType::Named(name)) if name.as_str() == "foo"));
         assert_eq!(parse("lower-greek"), Some(ListStyleType::LowerGreek));
-        assert_eq!(parse("hebrew"), None);
+        // A predefined name has one spelling (CSS Counter Styles 3, section 2).
+        assert_eq!(
+            parse("HEBREW").and_then(ListStyleType::counter_style),
+            Some("hebrew")
+        );
         assert_eq!(parse("foo bar"), None);
         assert_eq!(parse("12px"), None);
     }

@@ -165,6 +165,7 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         P::ContainIntrinsicHeight => intrinsic_size(input).map(R::ContainIntrinsicHeight),
         P::Content => content(input).map(R::Content),
         P::Quotes => quotes(input).map(R::Quotes),
+        P::ListStyleImage => list_style_image(input).map(R::ListStyleImage),
         P::CounterReset => counters(input, 0).map(R::CounterReset),
         P::CounterIncrement => counters(input, 1).map(R::CounterIncrement),
         P::CounterSet => counters(input, 0).map(R::CounterSet),
@@ -623,7 +624,11 @@ fn content(input: &str) -> Option<Option<Vec<GeneratedContentItem>>> {
         ) {
             return Some(quote);
         }
+        // Which picture it is, the element settles, as for a background.
         if let Some(url) = crate::image_url::url(part.text) {
+            if !crate::contextual::resolving() {
+                return None;
+            }
             let image = crate::image_url::image_for_url(&url);
             return Some(GeneratedContentItem::Image(image));
         }
@@ -673,6 +678,14 @@ fn content(input: &str) -> Option<Option<Vec<GeneratedContentItem>>> {
 }
 
 /// `none | [ <string> <string> ]+`. `auto` is the initial value.
+/// `<image> | none` (CSS Lists 3, section 3.3).
+fn list_style_image(input: &str) -> Option<Option<crate::CssImage>> {
+    if input.eq_ignore_ascii_case("none") {
+        return Some(None);
+    }
+    crate::gradient_literal::image(input).map(Some)
+}
+
 fn quotes(input: &str) -> Option<Vec<QuotePair>> {
     match input {
         "none" => return Some(Vec::new()),

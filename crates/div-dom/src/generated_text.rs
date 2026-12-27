@@ -9,6 +9,7 @@
 
 use div_style::{ComputedStyle, CounterOperation, Display};
 
+use crate::list_ordinals::{named, LIST_ITEM};
 use crate::tree::{resolve_generated_items, GeneratedPiece};
 use crate::{Document, ElementTag, NodeId};
 
@@ -19,9 +20,6 @@ pub(crate) struct Counter {
     creator: NodeId,
     pub(crate) value: i32,
 }
-
-/// The counter that lists and their items keep.
-const LIST_ITEM: &str = "list-item";
 
 /// The counters in force at one element, outermost first.
 type Counters = Vec<Counter>;
@@ -61,8 +59,9 @@ impl Document {
         let mut counters = inherited(parent, sibling, last);
         self.count(node, style, &mut counters);
         let content = match data.pseudo_kind {
-            Some(_) => (style.content.as_deref())
-                .map(|items| (items, data.pseudo_origin, &style.quotes)),
+            Some(_) => {
+                (style.content.as_deref()).map(|items| (items, data.pseudo_origin, &style.quotes))
+            }
             None if style.has_list_marker() => (style.marker_style.as_deref())
                 .and_then(|marker| Some((marker.content.as_deref()?, node, &marker.quotes))),
             None => None,
@@ -99,14 +98,19 @@ impl Document {
     }
 
     /// `counter-reset`, then `counter-increment`, then `counter-set`.
+    ///
+    /// The counter `list-item` follows Chromium 147 (the group `numbers` of
+    /// `tests/fidelity/fixtures/generated-lists-v1`): the `value` of an item
+    /// does not reach it, a reversed list without `start` counts from zero,
+    /// and an item outside a list leaves it alone.
     fn count(&self, node: NodeId, style: &ComputedStyle, counters: &mut Counters) {
-        let names_items =
-            |operations: &[CounterOperation]| operations.iter().any(|one| one.name == LIST_ITEM);
         for operation in &style.counter_reset {
             self.instantiate(node, operation, counters);
         }
-        if self.is_list(node) && !names_items(&style.counter_reset) {
-            let (first, step) = self.list_numbering(node);
+        let resets_items = named(&style.counter_reset).is_some();
+        if self.is_list(node) && !resets_items {
+            let step = self.list_step(node);
+            let first = self.list_start(node).unwrap_or(step.max(0));
             let before = CounterOperation {
                 name: LIST_ITEM.to_owned(),
                 value: first.saturating_sub(step),
@@ -128,19 +132,14 @@ impl Document {
             let at = innermost(counters, operation);
             counters[at].value = counters[at].value.saturating_add(operation.value);
         }
-        if style.display == Display::ListItem {
-            let mut item = CounterOperation {
-                name: LIST_ITEM.to_owned(),
-                value: 0,
-            };
-            if !names_items(&style.counter_increment) {
-                let at = innermost(counters, &item);
-                item.value = self.list_step(counters[at].creator);
-                counters[at].value = counters[at].value.saturating_add(item.value);
-            }
-            if let Some(value) = self.own_ordinal(node) {
-                let at = innermost(counters, &item);
-                counters[at].value = value;
+        let counts_itself = resets_items || named(&style.counter_increment).is_some();
+        if style.display == Display::ListItem && !counts_itself {
+            let own = counters
+                .iter_mut()
+                .rfind(|counter| counter.name == LIST_ITEM);
+            if let Some(counter) = own {
+                let step = self.list_step(counter.creator);
+                counter.value = counter.value.saturating_add(step);
             }
         }
         for operation in &style.counter_set {

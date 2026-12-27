@@ -174,7 +174,7 @@ impl Engine {
     }
 
     /// Whether `node` is the first `summary` child of a `details` element.
-    fn is_first_summary_of_details(&self, node: NodeId) -> bool {
+    pub(crate) fn is_first_summary_of_details(&self, node: NodeId) -> bool {
         let parent = self.document.node(node).parent;
         !parent.is_none()
             && self.document.node(parent).tag == ElementTag::Details

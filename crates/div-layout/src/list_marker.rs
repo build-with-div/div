@@ -4,14 +4,23 @@
 //! browser. The numbers here are fitted to pinned Chromium 147: the cases
 //! `marker-*` of `tests/fidelity/fixtures/ua-defaults-v1` give every font size
 //! from 8px to 32px, and the test in `div-paint/src/list_marker.rs` compares
-//! the drawn pixels.
+//! the drawn pixels. How far a picture is from the text, and how a marker makes
+//! its line taller, are the group `markers` of
+//! `tests/fidelity/fixtures/generated-lists-v1`.
 
-use div_dom::{Document, NodeId};
+use div_dom::{
+    Document, MarkerContent, MarkerPiece, NodeId, ReplacedContent, ReplacedResourceKind,
+};
 use div_geometry::LayoutUnit;
-use div_style::{ComputedStyle, Direction, ListStylePosition, ListStyleType};
-use div_text::{Font, ShapeResult, TextDirection, TextShaper};
+use div_style::{
+    ComputedStyle, CssImage, Direction, Float, ImageResourceId, ListStylePosition, ListStyleType,
+};
+use div_text::{
+    used_line_height_metrics, Font, ShapeResult, TextDirection, TextShaper, UsedLineHeightMetrics,
+};
 
 use crate::inline::items_builder::style_to_font_description;
+use crate::{Fragment, FragmentKind};
 
 /// The side of a disclosure triangle, in ems of the marker's font.
 pub const DISCLOSURE_SIDE: f32 = 0.66;
@@ -34,6 +43,57 @@ pub enum MarkerShape {
     Symbol { size: f32, gap: f32, top: f32 },
     /// An equilateral triangle on the baseline.
     Disclosure { side: f32, open: bool },
+    /// The picture of `list-style-image`, on the baseline.
+    Image { width: f32, height: f32 },
+    /// The `content` of `::marker`: texts and pictures one after another.
+    Pieces(Vec<ShapedPiece>),
+}
+
+pub enum ShapedPiece {
+    Text(ShapeResult),
+    /// A picture on the baseline.
+    Picture {
+        image: ImageResourceId,
+        width: f32,
+        height: f32,
+    },
+}
+
+impl ShapedPiece {
+    pub fn width(&self) -> f32 {
+        match self {
+            Self::Text(text) => text.width(),
+            Self::Picture { width, .. } => *width,
+        }
+    }
+}
+
+/// The space between the picture of `list-style-image` and the text.
+pub const IMAGE_GAP: f32 = 7.0;
+
+/// The size of a picture that states only a part of it, or nothing, in a
+/// square of `side` (CSS Images 3, section 4.3).
+fn picture_size(picture: &ReplacedContent, side: f32, zoom: f32) -> (f32, f32) {
+    let width = picture.intrinsic_width.map(|width| width * zoom);
+    let height = picture.intrinsic_height.map(|height| height * zoom);
+    let ratio = (picture.intrinsic_ratio)
+        .filter(|(width, height)| *width > 0.0 && *height > 0.0)
+        .map(|(width, height)| width / height);
+    match (width, height, ratio) {
+        (Some(width), Some(height), _) => (width, height),
+        (Some(width), None, ratio) => (width, ratio.map_or(side, |ratio| width / ratio)),
+        (None, Some(height), ratio) => (ratio.map_or(side, |ratio| height * ratio), height),
+        (None, None, Some(ratio)) if ratio > 1.0 => (side, side / ratio),
+        (None, None, Some(ratio)) => (side * ratio, side),
+        (None, None, None) => (side, side),
+    }
+}
+
+fn resource_of(picture: &ReplacedContent) -> Option<ImageResourceId> {
+    match picture.resource {
+        ReplacedResourceKind::Image(id) | ReplacedResourceKind::StaticSvg(id) => Some(id),
+        _ => None,
+    }
 }
 
 /// The style a marker is drawn with.
@@ -46,16 +106,62 @@ pub fn list_marker(doc: &Document, node: NodeId, style: &ComputedStyle) -> Optio
     if !style.has_list_marker() {
         return None;
     }
-    // The `content` of `::marker` is text, whatever the type.
-    let kind = match style.marker_content() {
-        Some(_) => ListStyleType::None,
-        None => style.list_style_type,
-    };
+    let kind = style.list_style_type;
     let marker = marker_style(style);
     let font: Font = doc.resolve_font(style_to_font_description(marker));
     let metrics = font.font_metrics().copied()?;
     let (ascent, descent) = (metrics.int_ascent(), metrics.int_descent());
     let zoom = doc.zoom() as f32;
+    let direction = match style.direction {
+        Direction::Ltr => TextDirection::Ltr,
+        Direction::Rtl => TextDirection::Rtl,
+    };
+    let shape_text = |text: &str| TextShaper::new().shape(text, &font, direction);
+    if style.marker_content().is_some() {
+        let pieces = match &doc.node(node).marker {
+            Some(MarkerContent::Pieces(pieces)) => pieces
+                .iter()
+                .filter_map(|piece| match piece {
+                    MarkerPiece::Text(text) => Some(ShapedPiece::Text(shape_text(text))),
+                    MarkerPiece::Picture(picture) => {
+                        let (width, height) = picture_size(picture, 0.0, zoom);
+                        Some(ShapedPiece::Picture {
+                            image: resource_of(picture)?,
+                            width,
+                            height,
+                        })
+                    }
+                })
+                .collect(),
+            _ => vec![ShapedPiece::Text(shape_text(
+                &doc.list_marker_text(node, kind)?,
+            ))],
+        };
+        let width = pieces.iter().map(ShapedPiece::width).sum();
+        return Some(ListMarker {
+            shape: MarkerShape::Pieces(pieces),
+            advance: LayoutUnit::from_f32(width),
+            ascent,
+            descent,
+        });
+    }
+    let side = ascent / 2.0;
+    let image = match (&style.list_style_image, &doc.node(node).marker) {
+        (Some(CssImage::Raster(_)), Some(MarkerContent::Image(picture))) => {
+            Some(picture_size(picture, side, zoom))
+        }
+        // Without its picture, the item has its bullet or number.
+        (Some(CssImage::Raster(_)) | None, _) => None,
+        (Some(_), _) => Some((side, side)),
+    };
+    if let Some((width, height)) = image {
+        return Some(ListMarker {
+            shape: MarkerShape::Image { width, height },
+            advance: LayoutUnit::from_f32(width + IMAGE_GAP),
+            ascent,
+            descent,
+        });
+    }
     let (shape, advance) = match kind {
         ListStyleType::Disc | ListStyleType::Circle | ListStyleType::Square => {
             let size = ((ascent + 1.0) / 3.0).floor();
@@ -84,11 +190,7 @@ pub fn list_marker(doc: &Document, node: NodeId, style: &ComputedStyle) -> Optio
             if text.is_empty() {
                 return None;
             }
-            let direction = match style.direction {
-                Direction::Ltr => TextDirection::Ltr,
-                Direction::Rtl => TextDirection::Rtl,
-            };
-            let shaped = TextShaper::new().shape(&text, &font, direction);
+            let shaped = shape_text(&text);
             let advance = LayoutUnit::from_f32(shaped.width());
             (MarkerShape::Text(shaped), advance)
         }
@@ -109,14 +211,130 @@ pub(crate) fn inside_advance(doc: &Document, node: NodeId, style: &ComputedStyle
     list_marker(doc, node, style).map_or(LayoutUnit::zero(), |marker| marker.advance)
 }
 
-/// The height of a line that holds only the marker.
-pub fn line_height(doc: &Document, style: &ComputedStyle) -> LayoutUnit {
-    let marker = marker_style(style);
-    let font = doc.resolve_font(style_to_font_description(marker));
+/// The ascent and descent that `style`'s font gives a line.
+fn strut(doc: &Document, style: &ComputedStyle) -> UsedLineHeightMetrics {
+    let font = doc.resolve_font(style_to_font_description(style));
     let metrics = font.font_metrics().copied().unwrap_or_default();
-    LayoutUnit::from_f32(div_text::used_line_height(
-        &metrics,
-        &marker.line_height,
-        marker.font_size,
-    ))
+    used_line_height_metrics(&metrics, &style.line_height, style.font_size)
+}
+
+/// How far an item's marker reaches over and under the baseline of a line of
+/// the item, if it can be more than the item's own font reaches: for a marker
+/// in a font of its own, and with a picture.
+pub(crate) fn extent(doc: &Document, node: NodeId, style: &ComputedStyle) -> Option<(f32, f32)> {
+    if !style.has_list_marker() {
+        return None;
+    }
+    let marker = marker_style(style);
+    let own_font = marker.font_size != style.font_size
+        || marker.line_height != style.line_height
+        || marker.font_family != style.font_family
+        || marker.font_weight != style.font_weight
+        || marker.font_style != style.font_style;
+    if !own_font && doc.node(node).marker.is_none() && style.list_style_image.is_none() {
+        return None;
+    }
+    reach(doc, node, style)
+}
+
+/// How far an item's marker reaches over and under the baseline.
+fn reach(doc: &Document, node: NodeId, style: &ComputedStyle) -> Option<(f32, f32)> {
+    let mut picture = 0.0_f32;
+    match list_marker(doc, node, style)?.shape {
+        MarkerShape::Image { height, .. } => picture = height,
+        MarkerShape::Pieces(pieces) => {
+            for piece in &pieces {
+                if let ShapedPiece::Picture { height, .. } = piece {
+                    picture = picture.max(*height);
+                }
+            }
+        }
+        _ => {}
+    }
+    let strut = strut(doc, marker_style(style));
+    Some((strut.ascent.max(picture), strut.descent))
+}
+
+/// The ascent and descent of a line that holds only the item's marker.
+pub fn own_line(doc: &Document, node: NodeId, style: &ComputedStyle) -> (f32, f32) {
+    let own = strut(doc, style);
+    match extent(doc, node, style) {
+        Some((ascent, descent)) => (own.ascent.max(ascent), own.descent.max(descent)),
+        None => (own.ascent, own.descent),
+    }
+}
+
+/// The height of a line that holds only the item's marker.
+pub fn line_height(doc: &Document, node: NodeId, style: &ComputedStyle) -> LayoutUnit {
+    let (ascent, descent) = own_line(doc, node, style);
+    LayoutUnit::from_f32(ascent + descent)
+}
+
+/// How far an outside marker lowers the first line of `child`, the item's
+/// first box in the flow: down to where the marker's top is at the box's top.
+pub(crate) fn block_child_shift(
+    doc: &Document,
+    node: NodeId,
+    style: &ComputedStyle,
+    child: &Fragment,
+) -> LayoutUnit {
+    let baseline = || first_line(child, doc, 0.0, 0.0).map(|line| line.baseline);
+    let shift = reach(doc, node, style)
+        .and_then(|(ascent, _)| Some(ascent - baseline()?))
+        .unwrap_or(0.0);
+    LayoutUnit::from_f32(shift.max(0.0))
+}
+
+/// Whether one of an item's boxes is or has a line, beside which an outside
+/// marker stands.
+pub(crate) fn has_line(doc: &Document, children: &[Fragment]) -> bool {
+    children.iter().any(|child| {
+        child.node_id.is_none() && child.kind == FragmentKind::Box && child.baseline_offset > 0.0
+            || first_line(child, doc, 0.0, 0.0).is_some()
+    })
+}
+
+/// The start of a line, relative to a box around it.
+pub struct Line {
+    pub left: f32,
+    pub right: f32,
+    pub baseline: f32,
+}
+
+/// The first line of the box `fragment`, in its own or a descendant's block,
+/// when that box is at (`left`, `top`).
+pub fn first_line(fragment: &Fragment, doc: &Document, left: f32, top: f32) -> Option<Line> {
+    for child in &fragment.children {
+        if !child.node_id.is_none() {
+            let style = &doc.node(child.node_id).style;
+            if style.float != Float::None || style.position.is_absolutely_positioned() {
+                continue;
+            }
+        }
+        let (x, y) = (
+            left + child.offset.left.to_f32(),
+            top + child.offset.top.to_f32(),
+        );
+        if child.node_id.is_none() && child.kind == FragmentKind::Box && child.baseline_offset > 0.0
+        {
+            let (mut start, mut end) = (f32::INFINITY, f32::NEG_INFINITY);
+            for item in &child.children {
+                let item_left = item.offset.left.to_f32();
+                start = start.min(item_left);
+                end = end.max(item_left + item.size.width.to_f32());
+            }
+            if start > end {
+                (start, end) = (0.0, child.size.width.to_f32());
+            }
+            return Some(Line {
+                left: x + start,
+                right: x + end,
+                baseline: y + child.baseline_offset,
+            });
+        }
+        if let Some(line) = first_line(child, doc, x, y) {
+            return Some(line);
+        }
+    }
+    None
 }

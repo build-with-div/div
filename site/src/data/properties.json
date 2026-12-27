@@ -2629,6 +2629,15 @@
       "initial": null
     },
     {
+      "property": "list-style-image",
+      "group": "Lists and generated content",
+      "setter": "set_list_style_image(Option<CssImage>)",
+      "literal": "`none`, `linear-gradient(red, blue)`",
+      "expr": "no: `view!` cannot name `Option<CssImage>`",
+      "inherited": true,
+      "initial": null
+    },
+    {
       "property": "cursor",
       "group": "Interaction",
       "setter": "set_cursor(Cursor)",

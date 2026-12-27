@@ -678,6 +678,10 @@ impl ComputedStyle {
         &self.fields.list_item_is_flow_root
     }
     #[inline]
+    pub fn list_style_image(&self) -> &Option<CssImage> {
+        &self.fields.list_style_image
+    }
+    #[inline]
     pub fn list_style_position(&self) -> &ListStylePosition {
         &self.fields.list_style_position
     }

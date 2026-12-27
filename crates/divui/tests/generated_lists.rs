@@ -20,7 +20,6 @@ stylesheet!(styles {
     @counter-style tall { system: fixed; symbols: "xx" "xxx"; suffix: "x"; }
     @layer below { @counter-style tall { symbols: y; suffix: ""; } }
     @media (min-width: 9000px) { @counter-style tall { symbols: z; suffix: ""; } }
-    ol { list-style-type: tall }
 });
 
 stylesheet!(markers {
@@ -98,13 +97,16 @@ fn a_marker_shows_its_content() {
     assert_eq!(marker_lengths(&document, 3), [3, 0, 5]);
     items[2].set_attribute("data-n", "x").unwrap();
     items[0].set_attribute("value", "100").unwrap();
-    assert_eq!(marker_lengths(&document, 3), [5, 0, 1]);
+    // The `value` is for plain markers (`generated_lists_oracle.rs`).
+    assert_eq!(marker_lengths(&document, 3), [3, 0, 1]);
 }
 
 #[test]
 fn a_counter_style_writes_the_markers_while_its_sheet_is_there() {
     let document = document();
-    let (_list, _items) = list(&document, 3);
+    let (list, _items) = list(&document, 3);
+    list.set_attribute("style", "margin:0;padding:0 0 0 100px;list-style-type:tall")
+        .unwrap();
     let sheet = document.adopt_stylesheet(&styles::SHEET).unwrap();
     // The rule without a layer and with matching media counts. Three is not
     // in the list, so `decimal` writes it, with this style's suffix.
@@ -133,11 +135,12 @@ fn lists_and_items_keep_the_list_item_counter() {
     let nested = child_of(&document, &inner, "li", "");
     let last = child_of(&document, &nested, "b", "");
     let second = child_of(&document, &items[1], "b", "");
-    document.update().unwrap();
-    // Two items count down from 2; the nested list starts at 3.
-    assert_eq!(width(&first), 20.0);
-    assert_eq!(width(&second), 10.0);
-    assert_eq!(width(&last), 50.0);
+    document.update_all().unwrap();
+    // Without `start`, a reversed list counts "0" and "-1"
+    // (`generated_lists_oracle.rs`). The nested list starts at 3.
+    assert_eq!(width(&first), 10.0);
+    assert_eq!(width(&second), 20.0);
+    assert_eq!(width(&last), 40.0);
 }
 
 #[test]
@@ -163,14 +166,14 @@ fn content_shows_pictures_in_their_natural_size() {
     let alone = boxed("alone");
     let between = boxed("between");
     let missing = boxed("missing");
-    document.update().unwrap();
+    document.update_all().unwrap();
     assert_eq!(width(&alone), 30.0);
     assert_eq!(width(&between), 60.0);
     assert_eq!(width(&missing), 0.0);
     // The picture goes with the rule, and comes back.
     alone.set_attribute("class", "").unwrap();
     missing.set_attribute("class", "between").unwrap();
-    document.update().unwrap();
+    document.update_all().unwrap();
     assert_eq!(width(&alone), 0.0);
     assert_eq!(width(&missing), 60.0);
 }
@@ -188,16 +191,16 @@ fn a_sheet_read_at_run_time_loads_its_fonts() {
     before.set_resource_provider(give).unwrap();
     before.adopt_stylesheet(&sheet).unwrap();
     let text = child_of(&before, &before.body(), "b", "iiii");
-    before.update().unwrap();
+    before.update_all().unwrap();
     assert_eq!(width(&text), 40.0);
 
     // Without the font the text has another one, until there is a provider.
     let after = document();
     after.adopt_stylesheet(&sheet).unwrap();
     let text = child_of(&after, &after.body(), "b", "iiii");
-    after.update().unwrap();
+    after.update_all().unwrap();
     assert_ne!(width(&text), 40.0);
     after.set_resource_provider(give).unwrap();
-    after.update().unwrap();
+    after.update_all().unwrap();
     assert_eq!(width(&text), 40.0);
 }

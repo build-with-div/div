@@ -6,9 +6,10 @@
 //! and changed back, is no change. The record is made at the arena itself:
 //! no caller has to report what it did.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::ops::{Index, IndexMut};
 
+use crate::list_ordinals::ItemNumbers;
 use crate::{Attribute, BrowserControl, ControlPart, Document, NodeData, NodeId};
 use div_style::{ComputedStyle, Display, FieldSizing, LineClamp, ListStylePosition, ListStyleType};
 
@@ -39,6 +40,8 @@ pub enum LayoutChange {
 pub(crate) struct NodeArena {
     nodes: Vec<NodeData>,
     journal: Option<Journal>,
+    /// The list items counted since a node was last touched.
+    numbers: RefCell<ItemNumbers>,
 }
 
 /// A copy is a document of its own, whose changes nobody has asked for yet.
@@ -68,6 +71,7 @@ impl NodeArena {
         Self {
             nodes: Vec::new(),
             journal: None,
+            numbers: RefCell::default(),
         }
     }
 
@@ -79,7 +83,12 @@ impl NodeArena {
         self.nodes.iter()
     }
 
+    pub(crate) fn numbers(&self) -> &RefCell<ItemNumbers> {
+        &self.numbers
+    }
+
     pub(crate) fn iter_mut(&mut self) -> std::slice::IterMut<'_, NodeData> {
+        self.numbers.get_mut().forget();
         self.everything_changed();
         self.nodes.iter_mut()
     }
@@ -122,6 +131,7 @@ impl Index<usize> for NodeArena {
 impl IndexMut<usize> for NodeArena {
     #[inline]
     fn index_mut(&mut self, index: usize) -> &mut NodeData {
+        self.numbers.get_mut().forget();
         if let Some(journal) = &mut self.journal {
             if !journal.everything && !journal.touched[index] {
                 journal.touched[index] = true;
@@ -173,7 +183,7 @@ fn layout_copy(node: &NodeData) -> NodeData {
         next_sibling: node.next_sibling,
         prev_sibling: node.prev_sibling,
         text: node.text.clone(),
-        marker_text: node.marker_text.clone(),
+        marker: node.marker.clone(),
         label: None,
     }
 }
@@ -447,7 +457,7 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         next_sibling: _,
         prev_sibling: _,
         text,
-        marker_text,
+        marker,
         label: _,
     } = now;
     let same = before.tag == *tag
@@ -478,7 +488,7 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         && container_query_rules.is_empty()
         && before.parent == *parent
         && before.text == *text
-        && before.marker_text == *marker_text;
+        && before.marker == *marker;
     if !same {
         return Some(LayoutChange::Subtree);
     }
@@ -512,7 +522,9 @@ fn renumbers(before: &NodeData, now: &NodeData) -> bool {
             value.filter(|_| numbers_items(node, name))
         })
     }
-    before.style.display != now.style.display || numbers(before) != numbers(now)
+    before.style.display != now.style.display
+        || crate::list_ordinals::number_differs(&before.style, &now.style)
+        || numbers(before) != numbers(now)
 }
 
 impl Document {
