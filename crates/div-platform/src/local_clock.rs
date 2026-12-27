@@ -7,7 +7,7 @@ pub fn utc_offset_seconds() -> i32 {
     {
         windows_offset()
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -17,7 +17,7 @@ pub fn utc_offset_seconds() -> i32 {
             .and_then(|file| offset_in(&file, now))
             .unwrap_or(0)
     }
-    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
     0
 }
 
@@ -46,7 +46,7 @@ fn windows_offset() -> i32 {
 /// The offset at `now` in a time zone file (RFC 9636), from the 64-bit data
 /// of a file of version 2 or later. A time after the last transition has the
 /// offset of that transition: the rule at the end of the file isn't read.
-#[cfg(any(test, target_os = "linux"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos"))]
 fn offset_in(file: &[u8], now: i64) -> Option<i32> {
     /// The counts of a header, in the file's order.
     struct Header {

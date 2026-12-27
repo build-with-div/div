@@ -58,7 +58,7 @@ impl Drop for Keep {
             kept.keepers -= 1;
             if kept.keepers == 0 {
                 kept.opened.clear();
-                #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+                #[cfg(feature = "dialog")]
                 crate::dialog::forget_headless();
             }
         });
@@ -72,7 +72,8 @@ pub(crate) fn take_kept() -> Vec<Opened> {
 /// Whether this thread keeps `opened`, and does not open it.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
-    all(feature = "windows", target_os = "windows")
+    all(feature = "windows", target_os = "windows"),
+    all(any(feature = "linux", feature = "windows"), target_os = "macos")
 ))]
 fn kept(opened: Opened) -> bool {
     KEPT.with_borrow_mut(|kept| {
@@ -99,7 +100,8 @@ pub(crate) fn keeps_opened() -> bool {
 pub fn open_url(url: &str) -> Result<(), Error> {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows")
+        all(feature = "windows", target_os = "windows"),
+        all(any(feature = "linux", feature = "windows"), target_os = "macos")
     ))]
     {
         let checked = div_platform::shell::checked_url(url).map_err(Error::Platform)?;
@@ -110,7 +112,8 @@ pub fn open_url(url: &str) -> Result<(), Error> {
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows")
+        all(feature = "windows", target_os = "windows"),
+        all(any(feature = "linux", feature = "windows"), target_os = "macos")
     )))]
     {
         let _ = url;
@@ -124,7 +127,8 @@ pub fn reveal(path: impl AsRef<Path>) -> Result<(), Error> {
     let path = path.as_ref();
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows")
+        all(feature = "windows", target_os = "windows"),
+        all(any(feature = "linux", feature = "windows"), target_os = "macos")
     ))]
     {
         path.symlink_metadata().map_err(|error| {
@@ -137,7 +141,8 @@ pub fn reveal(path: impl AsRef<Path>) -> Result<(), Error> {
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows")
+        all(feature = "windows", target_os = "windows"),
+        all(any(feature = "linux", feature = "windows"), target_os = "macos")
     )))]
     {
         let _ = path;
@@ -150,14 +155,16 @@ pub fn reveal(path: impl AsRef<Path>) -> Result<(), Error> {
 pub fn system_time_zone() -> Option<String> {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows")
+        all(feature = "windows", target_os = "windows"),
+        all(any(feature = "linux", feature = "windows"), target_os = "macos")
     ))]
     {
         div_platform::system_time_zone()
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows")
+        all(feature = "windows", target_os = "windows"),
+        all(any(feature = "linux", feature = "windows"), target_os = "macos")
     )))]
     None
 }
@@ -167,14 +174,16 @@ pub fn system_time_zone() -> Option<String> {
 pub(crate) fn utc_offset_seconds() -> i32 {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows")
+        all(feature = "windows", target_os = "windows"),
+        all(any(feature = "linux", feature = "windows"), target_os = "macos")
     ))]
     {
         div_platform::utc_offset_seconds()
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows")
+        all(feature = "windows", target_os = "windows"),
+        all(any(feature = "linux", feature = "windows"), target_os = "macos")
     )))]
     0
 }
@@ -183,7 +192,8 @@ pub(crate) fn utc_offset_seconds() -> i32 {
     test,
     any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows")
+        all(feature = "windows", target_os = "windows"),
+        all(any(feature = "linux", feature = "windows"), target_os = "macos")
     )
 ))]
 mod tests {
