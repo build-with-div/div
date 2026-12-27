@@ -669,7 +669,7 @@ export const areas = [
       { name: 'Measuring and scrolling', works: ['bounding box', 'client, offset and scroll sizes', 'line boxes', 'scroll to and by', 'scroll into view', 'hit testing', 'caret position from a point'] },
       {
         name: 'Watching',
-        works: ['ResizeObserver', 'IntersectionObserver', 'media query listeners', 'page visibility', 'display scale'],
+        works: ['ResizeObserver', ['IntersectionObserver', 'For HTML elements and whole pictures; not for the shapes inside an SVG'], 'media query listeners', 'page visibility', 'display scale'],
         notYet: ['MutationObserver', 'requestIdleCallback'],
       },
       { name: 'Forms', works: ['form data', 'validity and messages', 'custom validity', 'submit and reset'] },

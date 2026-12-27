@@ -199,6 +199,26 @@ fn a_removed_target_and_a_removed_root_do_no_harm() {
     assert_eq!(sizes.take(), [true, false]);
 }
 
+/// A named gap: Chromium measures shapes too.
+#[test]
+fn a_shape_in_an_svg_is_not_measured_yet() {
+    let page = Page::new();
+    let svg = Element::create(&page.document, "svg").unwrap();
+    svg.set_attribute("id", "svg").unwrap();
+    let rect = Element::create(&page.document, "rect").unwrap();
+    for (name, value) in [("id", "rect"), ("width", "50"), ("height", "50")] {
+        rect.set_attribute(name, value).unwrap();
+    }
+    svg.append_child(&rect).unwrap();
+    page.document.body().append_child(&svg).unwrap();
+    let log = Log::default();
+    let observer = page.observer("observer", &log);
+    observer.observe(&svg);
+    observer.observe(&rect);
+    page.turn();
+    assert_eq!(log.take(), ["observer:svg+ rect-"]);
+}
+
 #[test]
 fn a_root_of_another_document_is_refused() {
     let (page, other) = (Page::new(), Page::new());
