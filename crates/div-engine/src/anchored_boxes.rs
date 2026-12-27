@@ -241,6 +241,23 @@ impl Value {
 }
 
 impl Facts {
+    /// The facts with the default anchor where it was at the scroll offset
+    /// that the box was placed at. Any other anchor counts without scrolling.
+    fn with_remembered_scroll(&self, style: &ComputedStyle, (x, y): (f64, f64)) -> Self {
+        let mut facts = self.clone();
+        let default = style.position_anchor.as_deref();
+        let named = facts
+            .named
+            .iter_mut()
+            .filter(|(name, _)| Some(name.as_str()) == default)
+            .map(|(_, anchor)| anchor);
+        for anchor in named.chain([&mut facts.default]).flatten() {
+            let [left, top, right, bottom] = anchor.rect;
+            anchor.rect = [left - x, top - y, right - x, bottom - y];
+        }
+        facts
+    }
+
     fn anchor(&self, name: Option<&str>) -> Option<&Anchor> {
         match name {
             None => self.default.as_ref(),
@@ -366,6 +383,7 @@ impl Engine {
         let Some(facts) = &placement.facts else {
             return Ok(());
         };
+        let facts = &facts.with_remembered_scroll(style, placement.remembered);
         let own = style.direction.writing_direction(style.writing_mode);
         let texts = style
             .anchored
@@ -440,10 +458,7 @@ impl Engine {
             let mut lows = [0.0; 2];
             let remembered = [placement.remembered.0, placement.remembered.1];
             for axis in 0..2 {
-                let (start, end) = (
-                    anchor.rect[axis] - remembered[axis],
-                    anchor.rect[axis + 2] - remembered[axis],
-                );
+                let (start, end) = (anchor.rect[axis], anchor.rect[axis + 2]);
                 let aligned = &mut moved.alignment[axis];
                 if let Some(area) = moved.area {
                     let span = if axis == 0 { area.0 } else { area.1 };
@@ -480,13 +495,12 @@ impl Engine {
                 zeroed[axis] |= aligned.position == ItemPosition::AnchorCenter;
             }
             center = Some([0, 1].map(|axis| {
-                ((anchor.rect[axis] + anchor.rect[axis + 2]) / 2.0 - remembered[axis] - lows[axis])
-                    as f32
+                ((anchor.rect[axis] + anchor.rect[axis + 2]) / 2.0 - lows[axis]) as f32
             }));
             // The box follows its anchor as that scrolls (section 3.4).
             let scrolled = [anchor.scrolled.0, anchor.scrolled.1];
             for axis in 0..2 {
-                if follows(&moved, axis) {
+                if follows(&moved, axis, style.position_anchor.as_deref()) {
                     shift[axis] = (remembered[axis] - scrolled[axis]) as f32;
                 }
             }
@@ -928,10 +942,13 @@ impl Engine {
             let mut all: Option<Edges> = None;
             let mut scrolled = (0.0, 0.0);
             let mut in_view = false;
+            let anchor_shown =
+                self.document.node(*anchor).computed_style().visibility == Visibility::Visible;
             for path in &paths[anchor] {
                 let (rect, by, visible) = self.map_up(path, container, true);
                 scrolled = by;
                 in_view |= visible;
+                in_view &= anchor_shown;
                 all = Some(match all {
                     None => rect,
                     Some(all) => [
@@ -1136,12 +1153,19 @@ fn pick_option(style: &ComputedStyle, index: usize) -> Option<(usize, PositionTr
 
 /// Whether the box moves along with its anchor in an axis: when its area,
 /// `anchor-center` or a function of an inset looks at the default anchor.
-fn follows(moved: &Movable, axis: usize) -> bool {
+fn follows(moved: &Movable, axis: usize, default: Option<&str>) -> bool {
+    let looks_at_default = |text: &str| {
+        let names = div_style::names_in_functions(text);
+        names.is_empty() || names.iter().any(|name| Some(name.as_str()) == default)
+    };
     moved.area.is_some()
         || moved.alignment[axis].position == ItemPosition::AnchorCenter
         || [axis, axis + 2]
             .into_iter()
-            .any(|side| matches!(moved.insets[side], Value::Functions(_)))
+            .any(|side| match &moved.insets[side] {
+                Value::Functions(text) => looks_at_default(text),
+                Value::Computed(_) => false,
+            })
 }
 
 /// The box between a style's insets in its area, in the padding box of the
