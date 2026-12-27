@@ -49,7 +49,8 @@ const FIXED_RULES: &str = "\
         width: auto !important; height: auto !important; min-width: 0 !important; \
         min-height: 0 !important; max-width: none !important; max-height: none !important; \
         display: block !important; float: none !important; transform: none !important }\n\
-    #page { inset: 0 !important; border: none !important; padding: 0 !important }\n\
+    div { min-width: 0 }\n\
+    #page { inset: 0 !important; overflow: hidden !important; border: none !important; padding: 0 !important }\n\
     #page, #border { counter-reset: none !important; \
         counter-increment: none !important; counter-set: none !important }\n\
     #border { background: none !important }\n\
@@ -58,6 +59,7 @@ const FIXED_RULES: &str = "\
     .slot { position: absolute; display: flex }\n\
     .box { display: flex !important; flex-direction: column !important; \
         position: static !important; float: none !important; flex: none !important }\n\
+    .box.fill { flex: 1 1 0px !important }\n\
     .box.wide { flex: 1 1 0px !important; min-width: 0 !important; max-width: none !important }\n\
     .box.high { height: auto !important; min-height: 0 !important; max-height: none !important }\n";
 
@@ -511,7 +513,7 @@ impl Sheet {
                 content,
             });
         }
-        engine.set_attribute(hidden, "style", "visibility: hidden; width: 0; height: 0")?;
+        engine.set_attribute(hidden, "style", "visibility: hidden; width: 0; height: 0; overflow: hidden")?;
         Ok(Self {
             engine,
             page,
@@ -643,7 +645,9 @@ impl Sheet {
         let MarginBoxNode { slot, content, .. } = self.margin_box(name)?;
         // A percentage is of the whole side, not of the box's own part of it.
         let length = self.length_along(content, horizontal, available)?;
-        self.engine.set_attribute(content, "class", "box")?;
+        let fills = !horizontal && self.engine.computed_style(content)?.width.is_auto();
+        let class = if fills { "box fill" } else { "box" };
+        self.engine.set_attribute(content, "class", class)?;
         self.engine.set_attribute(
             content,
             "style",
@@ -758,7 +762,9 @@ impl Sheet {
             let mut class = String::from("box");
             let mut style = format!("justify-content: {text}");
             if auto.0 {
-                class.push_str(" wide");
+                // The limits of its width count across the margin alone.
+                let across = sides.0.is_some();
+                class.push_str(if across { " fill" } else { " wide" });
             } else if sides.0.is_none() {
                 if let Some(length) = self.length_along(content, true, across)? {
                     write!(style, "; width: {length}px !important").expect("a string");
@@ -819,7 +825,7 @@ fn side_lengths(boxes: [Option<ContentSizes>; 3], available: f64) -> [f64; 3] {
     if boxes[1].is_none() {
         return match (first.auto, last.auto) {
             (true, true) => {
-                let (first, last) = flex_fit(first, last, available);
+                let (first, last) = flex_fit(first, last, 0.5, available);
                 [first, 0.0, last]
             }
             (true, false) => [(available - last.max).max(0.0), 0.0, last.max],
@@ -832,12 +838,12 @@ fn side_lengths(boxes: [Option<ContentSizes>; 3], available: f64) -> [f64; 3] {
     let outer = ContentSizes {
         min: 2.0 * first.min.max(last.min),
         max: 2.0 * first.max.max(last.max),
-        auto: true,
+        auto: first.auto || last.auto,
     };
-    let middle = if middle.auto {
-        flex_fit(middle, outer, available).0
-    } else {
-        middle.max
+    let middle = match (middle.auto, outer.auto) {
+        (true, true) => flex_fit(middle, outer, 1.0 / 3.0, available).0,
+        (true, false) => (available - outer.max).max(0.0),
+        (false, _) => middle.max,
     };
     let rest = ((available - middle) / 2.0).max(0.0);
     let outer = |one: ContentSizes| if one.auto { rest } else { one.max };
@@ -847,12 +853,13 @@ fn side_lengths(boxes: [Option<ContentSizes>; 3], available: f64) -> [f64; 3] {
 /// Share `available` between two boxes (section 5.3.2.2): room beyond their
 /// max-content sizes in proportion to those, room beyond their min-content
 /// sizes in proportion to what is missing, and too little room in proportion
-/// to the min-content sizes.
-fn flex_fit(a: ContentSizes, b: ContentSizes, available: f64) -> (f64, f64) {
+/// to the min-content sizes. `a` gets the part `empty` when neither has
+/// anything to go by.
+fn flex_fit(a: ContentSizes, b: ContentSizes, empty: f64, available: f64) -> (f64, f64) {
     let share = |base: (f64, f64), factors: (f64, f64)| {
         let room = available - base.0 - base.1;
         let sum = factors.0 + factors.1;
-        let part = if sum > 0.0 { factors.0 / sum } else { 0.5 };
+        let part = if sum > 0.0 { factors.0 / sum } else { empty };
         (
             (base.0 + room * part).max(0.0),
             (base.1 + room * (1.0 - part)).max(0.0),

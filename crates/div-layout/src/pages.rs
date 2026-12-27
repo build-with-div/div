@@ -258,7 +258,6 @@ impl PagedFlow {
     /// What the page shows, for a page area of `size`.
     pub fn tree(&self, doc: &Document, page: usize, size: PhysicalSize) -> Fragment {
         let page = &self.pages[page];
-        let area = PhysicalRect::new(PhysicalOffset::zero(), size);
         let window = (page.top, page.bottom());
         let mut tree = window_of(doc, &self.root, LayoutUnit::zero(), window);
         for child in tree.children.iter_mut() {
@@ -267,13 +266,8 @@ impl PagedFlow {
         tree.children.extend(self.fixed.iter().cloned());
         tree.size = size;
         tree.overflow_rect = None;
-        if let Some(port) = &mut tree.viewport_scrollport {
-            port.layout_box_rect = area;
-            port.client_rect = area;
-            port.content_rect = area;
-            port.horizontal_scrollbar = false;
-            port.vertical_scrollbar = false;
-        }
+        // Paper does not scroll.
+        tree.viewport_scrollport = None;
         tree
     }
 }
@@ -705,13 +699,22 @@ impl Paginator<'_> {
             } else if at > self.end(on, area)
                 || (at == self.end(on, area) && unit.bottom > unit.top)
             {
-                if previous.is_none() && !must {
+                // The page ends between the two. The margin there is cut off.
+                let before = self.break_before(
+                    fragment, &originals, &units, &repeated, index, first, must,
+                );
+                if index == 0 && must {
+                    on += 1;
+                    at = self.start(on, area);
+                } else if let Some(before) = before {
+                    placed.truncate(before);
+                    beside.retain(|(float, _)| *float < units[before].items[0]);
+                    moved = Some(before);
+                    index = before;
+                    continue;
+                } else {
                     return Fit::Later;
                 }
-                // The margin between the two is cut off by the break.
-                on += 1;
-                at = self.start(on, area);
-                first = index;
             } else if index > 0 && placed[index - 1].goes_on(&self.pages, on) {
                 first = index;
             }
@@ -925,7 +928,8 @@ impl Paginator<'_> {
                         placed.top - origin - unit.top
                     })
                 }
-                (true, false) => grown,
+                // The first page is what the document's own are placed in.
+                (true, false) if fragment.kind != FragmentKind::Viewport => grown,
                 _ => LayoutUnit::zero(),
             };
             let mut positioned = original.clone();

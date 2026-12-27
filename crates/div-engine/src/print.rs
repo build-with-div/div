@@ -477,9 +477,18 @@ impl Engine {
                 ((left + width) * scale).round(),
                 ((top + height) * scale).round(),
             );
-            let text = |fragment: &Fragment, (x, y): (f64, f64)| -> Vec<PrintedText> {
+            let size = device_area(&geometry, scale);
+            let room = size.height.to_f64();
+            // The text around the page is in the tree as well.
+            let is_here = |[_, top, _, height]: [f64; 4]| {
+                let middle = top + height / 2.0;
+                (0.0..room).contains(&middle) || (top <= 0.0 && top + height >= room)
+            };
+            type Shown<'a> = &'a dyn Fn([f64; 4]) -> bool;
+            let text = |fragment: &Fragment, (x, y): (f64, f64), shown: Shown<'_>| {
                 texts(fragment)
                     .into_iter()
+                    .filter(|(_, rect)| shown(*rect))
                     .map(|(text, [left, top, width, height])| PrintedText {
                         text,
                         rect: SceneRect {
@@ -489,9 +498,8 @@ impl Engine {
                             height: (height / scale) as f32,
                         },
                     })
-                    .collect()
+                    .collect::<Vec<_>>()
             };
-            let size = device_area(&geometry, scale);
             let tree = flows[flow].paged.tree(&self.document, flow_page, size);
             let tree = Arc::new(tree);
             let viewport = ViewportMetrics::from_physical_size(
@@ -515,8 +523,8 @@ impl Engine {
                     width: width as f32,
                     height: height as f32,
                 },
-                content: text(&tree, place),
-                margin_content: text(&sheet_layout, (0.0, 0.0)),
+                content: text(&tree, place, &is_here),
+                margin_content: text(&sheet_layout, (0.0, 0.0), &|_| true),
                 sheet,
                 document: (recording, (place.0 as f32, place.1 as f32)),
             });
