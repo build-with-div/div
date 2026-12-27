@@ -18,8 +18,6 @@ use div_style::{
     WhiteSpaceCollapse,
 };
 
-type Place = (NodeId, usize);
-
 impl Engine {
     /// The selection as HTML, or `None` when nothing is selected.
     pub fn page_selection_html(&mut self) -> Result<Option<String>, EngineError> {
