@@ -14,6 +14,9 @@ use crate::ComputedStyle;
 /// Fewer styles than this are kept without asking who else has them.
 const FEW: usize = 64;
 
+/// How many different styles with one fingerprint are kept.
+const SAME: u64 = 4;
+
 /// Styles handed out before, to be handed out again for equal ones.
 ///
 /// A style is copied when it is written to while it is shared
@@ -28,18 +31,29 @@ pub struct SharedStyles {
 impl SharedStyles {
     /// `style`, or the equal one that an earlier call returned.
     pub fn share(&mut self, style: ComputedStyle) -> ComputedStyle {
-        match self.styles.entry(fingerprint(&style)) {
-            Entry::Occupied(mut kept) => {
-                if *kept.get() == style {
-                    return kept.get().clone();
+        // The whole process has one of these.
+        let initial = ComputedStyle::initial();
+        if style == initial {
+            return initial;
+        }
+        let first = fingerprint(&style);
+        for next in 0..SAME {
+            match self.styles.entry(first.wrapping_add(next)) {
+                Entry::Occupied(mut kept) => {
+                    if *kept.get() == style {
+                        return kept.get().clone();
+                    }
+                    if next == SAME - 1 {
+                        kept.insert(style.clone());
+                    }
                 }
-                kept.insert(style.clone());
-            }
-            Entry::Vacant(free) => {
-                free.insert(style.clone());
-                if self.styles.len() > self.limit.max(FEW) {
-                    self.styles.retain(|_, style| style.is_shared());
-                    self.limit = 2 * self.styles.len();
+                Entry::Vacant(free) => {
+                    free.insert(style.clone());
+                    if self.styles.len() > self.limit.max(FEW) {
+                        self.styles.retain(|_, style| style.is_shared());
+                        self.limit = 2 * self.styles.len();
+                    }
+                    break;
                 }
             }
         }
@@ -118,13 +132,25 @@ mod tests {
         assert_eq!(shared.share(row(3)), row(3));
     }
 
+    #[test]
+    fn an_initial_style_is_the_one_of_the_process() {
+        let changed = ComputedStyle::initial().derive(|style| style.order = 1);
+        let same = changed.derive(|style| style.order = 0);
+        let shared = SharedStyles::default().share(same);
+        assert!(shared.shares_with(&ComputedStyle::initial()));
+    }
+
     /// The fingerprint reads a few values only.
     #[test]
     fn styles_that_differ_elsewhere_stay_apart() {
         let mut shared = SharedStyles::default();
         let above = |order| ComputedStyle::initial().derive(|style| style.order = order);
         assert_eq!(fingerprint(&above(1)), fingerprint(&above(2)));
-        for order in [1, 2, 1] {
+        let [one, two] = [1, 2].map(|order| shared.share(above(order)));
+        assert_eq!((one.order, two.order), (1, 2));
+        assert!(shared.share(above(1)).shares_with(&one));
+        assert!(shared.share(above(2)).shares_with(&two));
+        for order in 0..50 {
             assert_eq!(shared.share(above(order)).order, order);
         }
     }

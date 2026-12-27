@@ -164,7 +164,12 @@ mod costs {
             if app.is_animating() || app.needs_redraw() {
                 draw(app, started);
                 frames += 1;
-                until = Some(Instant::now() + FRAME);
+                // The loop turns once more before it sleeps.
+                until = if app.is_animating() || app.needs_redraw() {
+                    Some(Instant::now() + FRAME)
+                } else {
+                    app.next_wakeup()
+                };
             } else if pending {
                 until = Some(Instant::now());
             }

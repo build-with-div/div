@@ -9,6 +9,7 @@ mod animation_store;
 mod animation_timeline;
 mod aria;
 mod authored_source;
+mod box_geometry;
 mod base_sheets;
 mod blockify;
 mod browser_controls;
@@ -176,6 +177,7 @@ pub use div_text::{
     FontStyleRange, FontUnicodeRange, HyphenationDictionaryHandle, HyphenationRegistry,
     HyphenationRegistryError,
 };
+use box_geometry::{BoxRects, NodeTable};
 use hit_geometry::WorldTransform;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::marker::PhantomData;
@@ -592,8 +594,8 @@ pub struct Engine {
     paint_changes: PaintChanges,
     recording_reuse: div_paint::RecordingReuse,
     hit_test: Vec<HitEntry>,
-    fragment_rects: HashMap<NodeId, Vec<SceneRect>>,
-    fragment_box_worlds: HashMap<NodeId, WorldTransform>,
+    fragment_rects: NodeTable<BoxRects>,
+    fragment_box_worlds: NodeTable<WorldTransform>,
     focused: Option<NodeHandle>,
     window_focus: window_focus::WindowFocus,
     /// Active pointer capture: the node each captured pointer's events go
@@ -752,8 +754,8 @@ impl Engine {
             paint_changes: PaintChanges::default(),
             recording_reuse: div_paint::RecordingReuse::default(),
             hit_test: Vec::new(),
-            fragment_rects: HashMap::new(),
-            fragment_box_worlds: HashMap::new(),
+            fragment_rects: NodeTable::default(),
+            fragment_box_worlds: NodeTable::default(),
             focused: None,
             window_focus: Default::default(),
             pointer_capture: HashMap::new(),
@@ -4299,8 +4301,8 @@ impl Engine {
             parent_layer: &hit_order::Layer,
             ranks: &hit_order::SourceRanks,
             out: &mut Vec<HitEntry>,
-            rects: &mut HashMap<NodeId, Vec<SceneRect>>,
-            box_worlds: &mut HashMap<NodeId, WorldTransform>,
+            rects: &mut NodeTable<BoxRects>,
+            box_worlds: &mut NodeTable<WorldTransform>,
         ) {
             // CSS paint placement is snapped before authored matrix/scroll
             // application. It must not be derived from transformed world bounds.
@@ -4357,11 +4359,11 @@ impl Engine {
                 border_box.offset.top.to_f64(),
             ));
             if owns_box {
-                rects
-                    .entry(fragment.node_id)
-                    .or_default()
-                    .push(box_world.map_rect(box_width, box_height));
-                box_worlds.entry(fragment.node_id).or_insert(box_world);
+                BoxRects::add(
+                    rects.place(fragment.node_id),
+                    box_world.map_rect(box_width, box_height),
+                );
+                box_worlds.place(fragment.node_id).get_or_insert(box_world);
             }
             if let Some((node, place)) = fragment.forced_break.as_deref() {
                 let world = world.then(WorldTransform::translate(
@@ -4369,10 +4371,10 @@ impl Engine {
                     place.offset.top.to_f64(),
                 ));
                 let (width, height) = (place.size.width, place.size.height);
-                rects
-                    .entry(*node)
-                    .or_default()
-                    .push(world.map_rect(width.to_f32(), height.to_f32()));
+                BoxRects::add(
+                    rects.place(*node),
+                    world.map_rect(width.to_f32(), height.to_f32()),
+                );
             }
             // Blink rejects the complete CSS transform before plane
             // projection. A flat child must not revive a singular ancestor.
@@ -4571,6 +4573,30 @@ impl Engine {
             } else {
                 child_world
             };
+            if let [child] = fragment.children.as_slice() {
+                // Nothing to put in order.
+                let scene_layer = keeps_depth.then(|| layer.in_scene(out.len()));
+                walk(
+                    document,
+                    html,
+                    svg_html,
+                    child,
+                    if child.ignores_root_scroll(document) {
+                        unscrolled_child_world
+                    } else {
+                        child_world
+                    },
+                    paint_offset,
+                    subtree_hittable,
+                    &own_clips,
+                    scene_layer.as_ref().unwrap_or(&layer),
+                    ranks,
+                    out,
+                    rects,
+                    box_worlds,
+                );
+                return;
+            }
             let mut children: Vec<_> = fragment.children.iter().enumerate().collect();
             children.sort_by_key(|(order, child)| {
                 let z = if !child.owns_element_box() {
@@ -4643,8 +4669,8 @@ impl Engine {
             }
         }
         let mut entries = Vec::with_capacity(self.hit_test.len());
-        let mut rects = HashMap::with_capacity(self.fragment_rects.len());
-        let mut box_worlds = HashMap::with_capacity(self.fragment_box_worlds.len());
+        let mut rects = self.fragment_rects.like();
+        let mut box_worlds = self.fragment_box_worlds.like();
         let svg_html_styles = self.use_svg_html_styles();
         walk(
             &self.document,
@@ -4667,11 +4693,9 @@ impl Engine {
         self.fragment_rects = rects;
         // Client quads use Chromium's source-box/container mapping, while
         // physical hit entries and their clips keep the actual fragment matrix.
-        self.fragment_rects
-            .extend(client_geometry::fragment_client_rects(
-                &self.document,
-                fragment,
-            ));
+        for (node, rects) in client_geometry::fragment_client_rects(&self.document, fragment) {
+            *self.fragment_rects.place(node) = Some(BoxRects::Any(rects));
+        }
         self.fragment_box_worlds = box_worlds;
     }
 }
