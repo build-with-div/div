@@ -79,7 +79,11 @@ pub(super) struct ResetCallbacks {
 
 impl fmt::Debug for ResetCallbacks {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "ResetCallbacks({})", self.registered.borrow().len())
+        write!(
+            formatter,
+            "ResetCallbacks({})",
+            self.registered.borrow().len()
+        )
     }
 }
 
@@ -165,7 +169,12 @@ impl Document {
     /// Tell the controls of `form` that it was reset.
     pub(super) fn run_reset_callbacks(&self, form: NodeHandle) -> Result<(), Error> {
         let callbacks = {
-            let mut registered = self.inner.form_events.reset_callbacks.registered.borrow_mut();
+            let mut registered = self
+                .inner
+                .form_events
+                .reset_callbacks
+                .registered
+                .borrow_mut();
             let mut live = Vec::with_capacity(registered.len());
             for (control, callback) in registered.drain(..) {
                 if self.target_is_live(control)? {
