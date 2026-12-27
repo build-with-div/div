@@ -168,9 +168,7 @@ fn parse_host(input: &str) -> Option<String> {
         return Some(format!("[{}]", serialize_ipv6(address)));
     }
     let domain = String::from_utf8(decode(input)).ok()?;
-    let forbidden = |c: char| {
-        !c.is_ascii() || c.is_ascii_control() || "#/:<>?@[\\]^|%".contains(c)
-    };
+    let forbidden = |c: char| !c.is_ascii() || c.is_ascii_control() || "#/:<>?@[\\]^|%".contains(c);
     if domain.is_empty() || domain.contains(forbidden) {
         return None;
     }
@@ -243,7 +241,10 @@ fn serialize_ipv6(address: Ipv6Addr) -> String {
     let (mut start, mut length) = (0, 1);
     let mut index = 0;
     while index < pieces.len() {
-        let zeros = pieces[index..].iter().take_while(|piece| **piece == 0).count();
+        let zeros = pieces[index..]
+            .iter()
+            .take_while(|piece| **piece == 0)
+            .count();
         if zeros > length {
             (start, length) = (index, zeros);
         }
@@ -259,7 +260,11 @@ fn serialize_ipv6(address: Ipv6Addr) -> String {
     if length < 2 {
         return join(&pieces);
     }
-    format!("{}::{}", join(&pieces[..start]), join(&pieces[start + length..]))
+    format!(
+        "{}::{}",
+        join(&pieces[..start]),
+        join(&pieces[start + length..])
+    )
 }
 
 /// The path with its dot segments resolved, from `/`.
@@ -355,12 +360,18 @@ mod tests {
         for (input, expected) in [
             ("ws://example.com", "ws://example.com/"),
             ("  WSS://Example.COM:443/a b?q=é#", ""),
-            ("WSS://Example.COM:443/a b?q=é", "wss://example.com/a%20b?q=%C3%A9"),
+            (
+                "WSS://Example.COM:443/a b?q=é",
+                "wss://example.com/a%20b?q=%C3%A9",
+            ),
             ("http://example.com:80/x", "ws://example.com/x"),
             ("https://example.com:8443/x", "wss://example.com:8443/x"),
             ("ws:\\\\example.com\\a\\b", "ws://example.com/a/b"),
             ("ws:example.com", "ws://example.com/"),
-            ("ws://example.com/a/./b/../c/%2E%2e/d", "ws://example.com/a/d"),
+            (
+                "ws://example.com/a/./b/../c/%2E%2e/d",
+                "ws://example.com/a/d",
+            ),
             ("ws://example.com/a/..", "ws://example.com/"),
             ("ws://example.com/a/.", "ws://example.com/a/"),
             ("ws://u%40:p w@example.com/", "ws://u%40:p%20w@example.com/"),

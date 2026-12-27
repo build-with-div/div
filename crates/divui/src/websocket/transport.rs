@@ -349,10 +349,7 @@ fn is_https(proxy: &ureq::Proxy) -> bool {
 /// `CONNECT` are used, as in the HTTP client, which has no SOCKS.
 fn proxy_for(url: &Url) -> Option<ureq::Proxy> {
     let proxy = ureq::Proxy::try_from_env()?;
-    if !matches!(
-        proxy.protocol(),
-        ProxyProtocol::Http | ProxyProtocol::Https
-    ) {
+    if !matches!(proxy.protocol(), ProxyProtocol::Http | ProxyProtocol::Https) {
         return None;
     }
     let target: ureq::http::Uri = format!("http://{}/", url.host_and_port()).parse().ok()?;
@@ -361,11 +358,7 @@ fn proxy_for(url: &Url) -> Option<ureq::Proxy> {
 
 /// Ask `proxy` for a connection to `url`'s server (RFC 9110, section 9.3.6).
 /// RFC 6455, section 4.1, does this for `ws:` as well as `wss:`.
-async fn tunnel(
-    transport: &mut Transport,
-    proxy: &ureq::Proxy,
-    url: &Url,
-) -> Result<(), String> {
+async fn tunnel(transport: &mut Transport, proxy: &ureq::Proxy, url: &Url) -> Result<(), String> {
     let host = url.connect_host();
     let target = if host.contains(':') {
         format!("[{host}]:{}", url.connect_port())
@@ -557,14 +550,13 @@ mod tests {
         let verifier =
             rustls::client::WebPkiServerVerifier::builder_with_provider(store.into(), provider)
                 .build();
-        let config = ClientConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
-        ))
-        .with_safe_default_protocol_versions()
-        .unwrap()
-        .dangerous()
-        .with_custom_certificate_verifier(verifier.unwrap())
-        .with_no_client_auth();
+        let config =
+            ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+                .with_safe_default_protocol_versions()
+                .unwrap()
+                .dangerous()
+                .with_custom_certificate_verifier(verifier.unwrap())
+                .with_no_client_auth();
         Arc::new(for_websocket(config))
     }
 
@@ -620,12 +612,13 @@ mod tests {
         let port = listener.local_addr().unwrap().port();
         let server = serve(listener);
         block_on(async {
-            let (_, opening) =
-                open_tls(&format!("wss://localhost:{port}/"), vec![certificate().0]);
+            let (_, opening) = open_tls(&format!("wss://localhost:{port}/"), vec![certificate().0]);
             let mut stream = opening.await.unwrap();
             let (head, mut received) = stream.exchange(b"GET / HTTP/1.1\r\n\r\n").await.unwrap();
             assert_eq!(head.status, 101);
-            let data: Vec<u8> = (0..3_000_000_u32).map(|index| (index % 251) as u8).collect();
+            let data: Vec<u8> = (0..3_000_000_u32)
+                .map(|index| (index % 251) as u8)
+                .collect();
             let mut written = 0;
             let mut buffer = vec![0; 70_000];
             let whole = b"first".len() + data.len();
@@ -705,7 +698,10 @@ mod tests {
     fn the_next_address_is_tried_when_one_refuses() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let good = listener.local_addr().unwrap();
-        let bad = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+        let bad = TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap();
         let socket = block_on(connect_first([bad, good].into())).unwrap();
         assert_eq!(socket.get_ref().peer_addr().unwrap(), good);
         assert!(block_on(connect_first([bad].into())).is_err());

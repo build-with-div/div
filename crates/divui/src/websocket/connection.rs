@@ -543,7 +543,9 @@ impl Connection {
     fn take(&mut self, mut bytes: &[u8]) -> Result<(), Failure> {
         loop {
             if self.received_close.is_some() && !bytes.is_empty() {
-                return Err(Failure::protocol("the server sent more after a Close frame"));
+                return Err(Failure::protocol(
+                    "the server sent more after a Close frame",
+                ));
             }
             let Some(item) = self.decoder.read(&mut bytes)? else {
                 break;
@@ -672,9 +674,7 @@ mod tests {
 
         let mut deflater =
             Deflater::new(super::super::deflate::Parameters::parse("permessage-deflate").unwrap());
-        output
-            .push_message(&text(1000), deflater.as_mut())
-            .unwrap();
+        output.push_message(&text(1000), deflater.as_mut()).unwrap();
         let length = output.waiting().len();
         assert!(length < 100);
         assert_eq!(output.take(length - 1), 0);

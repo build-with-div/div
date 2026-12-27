@@ -330,7 +330,9 @@ fn read_close(payload: &[u8]) -> Result<Incoming, Failure> {
         [high, low, reason @ ..] => (u16::from_be_bytes([*high, *low]), reason),
     };
     if matches!(code, 1005 | 1006 | 1015) {
-        return Err(Failure::protocol("a Close frame's status code is not valid"));
+        return Err(Failure::protocol(
+            "a Close frame's status code is not valid",
+        ));
     }
     let reason = std::str::from_utf8(reason)
         .map_err(|_| Failure::protocol("a Close frame's reason is not UTF-8"))?;
@@ -371,14 +373,8 @@ mod tests {
         let cases: Vec<(Vec<u8>, Incoming)> = vec![
             (b"\x81\x05Hello".to_vec(), text("Hello")),
             (b"\x01\x03Hel\x80\x02lo".to_vec(), text("Hello")),
-            (
-                b"\x89\x05Hello".to_vec(),
-                Incoming::Ping(b"Hello".to_vec()),
-            ),
-            (
-                medium,
-                Incoming::Message(MessageData::Binary(vec![7; 256])),
-            ),
+            (b"\x89\x05Hello".to_vec(), Incoming::Ping(b"Hello".to_vec())),
+            (medium, Incoming::Message(MessageData::Binary(vec![7; 256]))),
             (
                 large,
                 Incoming::Message(MessageData::Binary(vec![9; 65536])),

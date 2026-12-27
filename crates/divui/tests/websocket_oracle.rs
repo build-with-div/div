@@ -424,7 +424,11 @@ fn wrong_arguments_throw_as_in_chromium() {
             list => serde_json::from_value(list.clone()).unwrap(),
         };
         let result = WebSocket::with_protocols(url.clone(), protocols);
-        assert_eq!(name(result.map(|socket| socket.close())), case["error"], "{case}");
+        assert_eq!(
+            name(result.map(|socket| socket.close())),
+            case["error"],
+            "{case}"
+        );
     }
     for case in fixture["closes"].as_array().unwrap() {
         let socket = WebSocket::new(url.clone()).unwrap();

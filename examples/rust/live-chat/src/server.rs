@@ -31,7 +31,7 @@ impl Room {
     }
 }
 
-/// Open a room on a free port of this PC and return its URL.
+/// Open a room at a free local port and return its URL.
 pub fn open() -> io::Result<String> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
     let url = format!("ws://{}/", listener.local_addr()?);

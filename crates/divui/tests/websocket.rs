@@ -269,7 +269,11 @@ fn the_server_can_close() {
     run_until_closed(&mut app, &socket);
     assert_eq!(
         *log.borrow(),
-        ["Open: open", "Open: text last", "Closed: close 4001 \"bye\" true"]
+        [
+            "Open: open",
+            "Open: text last",
+            "Closed: close 4001 \"bye\" true"
+        ]
     );
     let answer = server.join().unwrap();
     assert_eq!(answer.opcode, CLOSE);
@@ -580,8 +584,8 @@ fn the_live_feed_recipe_connects_again_and_closes_with_its_component() {
         again.finish()
     });
     // Returns once the app is idle: connected, and nothing to do.
-    let mut app = div::testing::TestApp::new(div::LogicalSize::new(300.0, 200.0))
-        .mount(move || {
+    let mut app =
+        div::testing::TestApp::new(div::LogicalSize::new(300.0, 200.0)).mount(move || {
             let shown = create_signal(true);
             let feed = Show(
                 move || shown.get(),
@@ -596,9 +600,7 @@ fn the_live_feed_recipe_connects_again_and_closes_with_its_component() {
             }
         });
     for text in ["Online", "one", "Offline", "two", "Online"] {
-        app.wait_for_with(Duration::from_secs(20), |app| {
-            app.find_text(text).is_some()
-        });
+        app.wait_for_with(Duration::from_secs(20), |app| app.find_text(text).is_some());
         // The server may be done with its script.
         let _ = go.send(());
     }

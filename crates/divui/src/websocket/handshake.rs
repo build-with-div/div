@@ -315,7 +315,11 @@ mod tests {
             ("101 Switching Protocols", "200 OK", "answered 200"),
             ("HTTP/1.1", "HTTP/2", "not HTTP/1.1"),
             ("Upgrade: websocket", "Upgrade: h2c", "Upgrade header"),
-            ("Connection: Upgrade", "Connection: close", "Connection header"),
+            (
+                "Connection: Upgrade",
+                "Connection: close",
+                "Connection header",
+            ),
             ("s3pPL", "S3pPL", "Accept header is wrong"),
             ("Sec-WebSocket-Accept", "X-Accept", "Accept header is wrong"),
         ] {
@@ -356,8 +360,12 @@ mod tests {
             let (head, _) = Head::parse(head.as_bytes()).unwrap().unwrap();
             head.asks_for_credentials()
         };
-        assert!(asks("HTTP/1.1 401 No\nWWW-Authenticate: Basic realm=\"a\"\n\n"));
-        assert!(asks("HTTP/1.1 401 No\nWWW-Authenticate: Digest a=b, basic\n\n"));
+        assert!(asks(
+            "HTTP/1.1 401 No\nWWW-Authenticate: Basic realm=\"a\"\n\n"
+        ));
+        assert!(asks(
+            "HTTP/1.1 401 No\nWWW-Authenticate: Digest a=b, basic\n\n"
+        ));
         assert!(!asks("HTTP/1.1 401 No\nWWW-Authenticate: Bearer\n\n"));
         assert!(!asks("HTTP/1.1 403 No\nWWW-Authenticate: Basic\n\n"));
     }

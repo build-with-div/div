@@ -59,7 +59,10 @@ pub fn read_frame(stream: &mut impl Read) -> io::Result<Frame> {
     let mut start = [0; 2];
     stream.read_exact(&mut start)?;
     if start[1] & 0x80 == 0 {
-        return Err(io::Error::new(ErrorKind::InvalidData, "the frame is not masked"));
+        return Err(io::Error::new(
+            ErrorKind::InvalidData,
+            "the frame is not masked",
+        ));
     }
     let length = match start[1] & 0x7f {
         126 => {
@@ -109,7 +112,13 @@ pub fn write_frame(stream: &mut impl Write, opcode: u8, payload: &[u8]) -> io::R
 
 /// SHA-1 (FIPS 180-4). The handshake wants it; it protects nothing.
 fn sha1(message: &[u8]) -> [u8; 20] {
-    let mut hash = [0x67452301_u32, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0];
+    let mut hash = [
+        0x67452301_u32,
+        0xefcdab89,
+        0x98badcfe,
+        0x10325476,
+        0xc3d2e1f0,
+    ];
     let mut padded = message.to_vec();
     padded.push(0x80);
     padded.resize((padded.len() + 8).next_multiple_of(64) - 8, 0);

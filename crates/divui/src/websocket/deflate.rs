@@ -3,8 +3,7 @@
 
 use super::frame::Failure;
 use miniz_oxide::deflate::core::{
-    compress_to_output, create_comp_flags_from_zip_params, CompressorOxide, TDEFLFlush,
-    TDEFLStatus,
+    compress_to_output, create_comp_flags_from_zip_params, CompressorOxide, TDEFLFlush, TDEFLStatus,
 };
 use miniz_oxide::inflate::core::{
     decompress, inflate_flags::TINFL_FLAG_HAS_MORE_INPUT, DecompressorOxide,
@@ -243,7 +242,10 @@ mod tests {
         }
         assert_eq!(inflate(&mut inflater, b"").unwrap(), b"");
         assert_eq!(inflate(&mut inflater, b"\x00").unwrap(), b"");
-        assert_eq!(inflate(&mut inflater, b"\xf2\x00\x11\x00\x00").unwrap(), b"Hello");
+        assert_eq!(
+            inflate(&mut inflater, b"\xf2\x00\x11\x00\x00").unwrap(),
+            b"Hello"
+        );
         assert_eq!(
             inflate(&mut inflater, b"\xff\xff\xff").unwrap_err().code,
             1002
@@ -263,7 +265,15 @@ mod tests {
             .unwrap();
             let mut inflater = Inflater::new();
             let mut sizes = Vec::new();
-            for message in [&b"Hello"[..], b"Hello", b"", &words, b"\0", b"Hello", &words] {
+            for message in [
+                &b"Hello"[..],
+                b"Hello",
+                b"",
+                &words,
+                b"\0",
+                b"Hello",
+                &words,
+            ] {
                 let payload = deflater.deflate(message).unwrap();
                 sizes.push(payload.len());
                 assert!(inflate(&mut inflater, &payload).unwrap() == message);

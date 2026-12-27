@@ -17,9 +17,9 @@
 mod server;
 mod wire;
 
-use div::StylePreset;
 use div::prelude::*;
 use div::websocket::{ReadyState, WebSocket};
+use div::StylePreset;
 
 stylesheet!(styles, "src/chat.css");
 
@@ -220,7 +220,7 @@ fn smoke(url: &str) {
 
 #[cfg(any(feature = "linux", feature = "windows"))]
 fn main() -> Result<(), Error> {
-    let (url, name) = settings().expect("this PC has a free port");
+    let (url, name) = settings().expect("there is a free local port");
     App::builder()
         .title("Live chat")
         .size(LogicalSize::new(SIZE.0, SIZE.1))
@@ -237,7 +237,7 @@ fn main() -> Result<(), Error> {
 /// Without a window, draw the chat as it looks after one line and its answer.
 #[cfg(not(any(feature = "linux", feature = "windows")))]
 fn main() -> Result<(), Error> {
-    let url = server::open().expect("this PC has a free port");
+    let url = server::open().expect("there is a free local port");
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
     app.document().set_style_preset(StylePreset::BROWSER)?;
     app.mount(move || {
@@ -281,7 +281,8 @@ mod tests {
         ui.find_by_text("Is anybody here?");
         assert_eq!(field.control_value().unwrap().as_deref(), Some(""));
         ui.wait_for_with(Duration::from_secs(10), |ui| {
-            ui.find_text("Good question. I'll think about it.").is_some()
+            ui.find_text("Good question. I'll think about it.")
+                .is_some()
         });
         let mine = ui.document().elements_with_class("mine").unwrap();
         assert_eq!(mine.len(), 1);
