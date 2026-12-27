@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-type CheckResult = std::result::Result<String, String>;
+pub type CheckResult = std::result::Result<String, String>;
 
 /// Whether Div builds and runs on this system at all. The program was compiled
 /// by the Rust that will compile the app, so its own target is the app's.
@@ -116,7 +116,7 @@ fn linux_result(missing: &[&(&'static str, &'static str, &'static str)]) -> Chec
 }
 
 /// The standard output of a command that succeeded.
-fn output(program: &str, args: &[&str]) -> Option<String> {
+pub fn output(program: &str, args: &[&str]) -> Option<String> {
     let output = Command::new(program)
         .args(args)
         .stdin(Stdio::null())

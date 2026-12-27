@@ -4,7 +4,8 @@
 //! thread. On Windows it shows the system's common item dialog, on macOS an
 //! open or save panel, for which the event loop must be running. On Linux it
 //! asks the XDG desktop portal's file chooser over D-Bus and, where no
-//! portal is running, falls back to `zenity`.
+//! portal is running, falls back to `zenity`. Other systems have no dialog
+//! yet, and [`show`] answers [`PlatformError::Unavailable`].
 
 use crate::{NativeWindow, PlatformError};
 use std::path::PathBuf;
@@ -68,15 +69,24 @@ pub fn show(
     {
         linux::show(dialog, parent)
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(all(feature = "macos", target_os = "macos"))]
     {
         crate::macos::dialog::show(dialog, parent)
+    }
+    #[cfg(not(any(
+        target_os = "windows",
+        target_os = "linux",
+        all(feature = "macos", target_os = "macos")
+    )))]
+    {
+        let _ = (dialog, parent);
+        Err(PlatformError::Unavailable)
     }
 }
 
 /// The extensions a macOS panel lets the user choose, or `None` for every
 /// file. A panel has no list of filters, so it gets those of all of them.
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(all(feature = "macos", target_os = "macos"), test))]
 pub(crate) fn allowed_extensions(dialog: &FileDialog) -> Option<Vec<String>> {
     if dialog.kind == DialogKind::Folder {
         return None;
@@ -101,7 +111,7 @@ pub(crate) fn allowed_extensions(dialog: &FileDialog) -> Option<Vec<String>> {
 
 /// `*.txt;*.md`-style patterns for a filter's extensions. The extension `*`
 /// stands for every file, also one without an extension.
-#[cfg(any(target_os = "linux", target_os = "windows", test))]
+#[cfg(any(target_os = "windows", target_os = "linux", test))]
 fn patterns(filter: &FileFilter) -> Vec<String> {
     if filter.extensions.is_empty() {
         vec!["*".to_owned()]

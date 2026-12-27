@@ -227,6 +227,20 @@ gh workflow run install-flow.yml --ref main -f commit=<40-digit commit>
 
 The commit must be on GitHub. An empty `commit` means the head of `--ref`.
 
+## macOS
+
+`.github/workflows/macos.yml` is started by hand only and is no required check.
+On an Apple silicon runner it builds the framework and its tests, runs the tests,
+creates an app from the default template, tests it and draws its first frame, and
+draws the `hello` example. No step opens a window. The run's summary lists the
+failed tests by crate (`tools/ci/cargo_test_report.py`); logs and pictures are
+artifacts, kept for 14 days. Skia is compiled from source each time. A red run fails nothing else: which tests can fail, and why, is in
+[Div on macOS](macos.md) and the plan it links to.
+
+```bash
+gh workflow run macos.yml --ref main
+```
+
 ## Scheduled hardening
 
 Weekly/manual jobs use pinned `nightly-2026-09-01` for:

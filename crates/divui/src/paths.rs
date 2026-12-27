@@ -12,11 +12,11 @@
 //! # }
 //! ```
 //!
-//! | | Linux | Windows |
-//! | --- | --- | --- |
-//! | `data` | `$XDG_DATA_HOME/<id>` | `%APPDATA%\<id>\data` |
-//! | `config` | `$XDG_CONFIG_HOME/<id>` | `%APPDATA%\<id>\config` |
-//! | `cache` | `$XDG_CACHE_HOME/<id>` | `%LOCALAPPDATA%\<id>\cache` |
+//! | | Linux | Windows | macOS |
+//! | --- | --- | --- | --- |
+//! | `data` | `$XDG_DATA_HOME/<id>` | `%APPDATA%\<id>\data` | `~/Library/Application Support/<id>/data` |
+//! | `config` | `$XDG_CONFIG_HOME/<id>` | `%APPDATA%\<id>\config` | `~/Library/Application Support/<id>/config` |
+//! | `cache` | `$XDG_CACHE_HOME/<id>` | `%LOCALAPPDATA%\<id>\cache` | `~/Library/Caches/<id>` |
 //!
 //! Linux defaults to `~/.local/share`, `~/.config` and `~/.cache`, as the XDG
 //! Base Directory Specification says. The id is the folder's name unchanged,

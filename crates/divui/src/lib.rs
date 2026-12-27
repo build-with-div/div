@@ -235,10 +235,7 @@ mod app_spec;
 pub mod clipboard;
 #[cfg(feature = "menu")]
 mod context_menu;
-#[cfg(all(
-    feature = "dialog",
-    any(target_os = "linux", target_os = "macos", target_os = "windows")
-))]
+#[cfg(feature = "dialog")]
 pub mod dialog;
 #[cfg(feature = "http")]
 pub mod http;

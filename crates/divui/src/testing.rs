@@ -80,10 +80,7 @@
 mod queries;
 
 pub use crate::lifecycle_counts::LifecycleCounts;
-#[cfg(all(
-    feature = "dialog",
-    any(target_os = "linux", target_os = "macos", target_os = "windows")
-))]
+#[cfg(feature = "dialog")]
 pub use div_platform::dialog::{DialogKind, FileDialog as FileDialogRequest, FileFilter};
 
 use crate::app::{HeadlessApp, LogicalSize};
@@ -649,10 +646,7 @@ impl TestApp {
     ///
     /// A dialog without an answer is an error for the app, and a file input
     /// without one stays as it is.
-    #[cfg(all(
-        feature = "dialog",
-        any(target_os = "linux", target_os = "macos", target_os = "windows")
-    ))]
+    #[cfg(feature = "dialog")]
     pub fn answer_file_dialog<P: Into<PathBuf>>(&mut self, files: impl IntoIterator<Item = P>) {
         let files: Vec<PathBuf> = files.into_iter().map(Into::into).collect();
         assert!(
@@ -663,20 +657,14 @@ impl TestApp {
     }
 
     /// Prepare the answer of the next file dialog: the user cancels it.
-    #[cfg(all(
-        feature = "dialog",
-        any(target_os = "linux", target_os = "macos", target_os = "windows")
-    ))]
+    #[cfg(feature = "dialog")]
     pub fn cancel_file_dialog(&mut self) {
         crate::dialog::prepare_answer(Vec::new());
     }
 
     /// The file dialogs the app asked for since the last call, answered or
     /// not, oldest first: their kind, title, filters and suggested name.
-    #[cfg(all(
-        feature = "dialog",
-        any(target_os = "linux", target_os = "macos", target_os = "windows")
-    ))]
+    #[cfg(feature = "dialog")]
     pub fn take_file_dialogs(&mut self) -> Vec<FileDialogRequest> {
         crate::dialog::take_asked()
     }

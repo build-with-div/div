@@ -58,10 +58,7 @@ impl Drop for Keep {
             kept.keepers -= 1;
             if kept.keepers == 0 {
                 kept.opened.clear();
-                #[cfg(all(
-                    feature = "dialog",
-                    any(target_os = "linux", target_os = "macos", target_os = "windows")
-                ))]
+                #[cfg(feature = "dialog")]
                 crate::dialog::forget_headless();
             }
         });

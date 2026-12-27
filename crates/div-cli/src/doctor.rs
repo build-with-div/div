@@ -96,6 +96,10 @@ fn checks() -> Vec<Check> {
             checks.push(Check::warning("window", window));
         }
     }
+    if cfg!(target_os = "macos") {
+        checks.push(Check::required("xcode", crate::xcode::developer_folder()));
+        checks.push(Check::warning("windows", crate::xcode::windows()));
+    }
     if let Some(disk) = crate::host::free_disk() {
         checks.push(Check::warning("disk", disk));
     }
@@ -188,6 +192,8 @@ fn parse_rust_version(text: &str) -> Option<(u32, u32)> {
 fn libclang() -> std::result::Result<String, String> {
     let file = if cfg!(windows) {
         "libclang.dll"
+    } else if cfg!(target_os = "macos") {
+        crate::xcode::LIBCLANG
     } else {
         "libclang.so"
     };
@@ -197,6 +203,9 @@ fn libclang() -> std::result::Result<String, String> {
         .collect();
     if cfg!(windows) {
         candidates.push(PathBuf::from(r"C:\Program Files\LLVM\bin"));
+    } else if cfg!(target_os = "macos") {
+        let developer = crate::xcode::developer_folder().ok();
+        candidates.extend(crate::xcode::libclang_folders(developer.as_deref()));
     } else {
         candidates.extend(
             (14..=22)

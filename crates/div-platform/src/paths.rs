@@ -1,8 +1,9 @@
 //! Where an application keeps its files.
 //!
 //! Linux follows the XDG Base Directory Specification 0.8. Windows uses the
-//! Known Folders `RoamingAppData` and `LocalAppData`. macOS uses `Application
-//! Support` and `Caches` in the user's `Library`.
+//! Known Folders `RoamingAppData` and `LocalAppData`. macOS uses the folders
+//! of the user's Library that Apple's File System Programming Guide names for
+//! an app's own files and for its caches.
 
 use std::path::PathBuf;
 
@@ -60,13 +61,10 @@ pub fn app_folders(id: &str) -> Result<AppFolders, String> {
     }
     #[cfg(target_os = "macos")]
     {
-        // In a sandboxed app this is the home of its container.
-        let home = std::env::var_os("HOME").map(PathBuf::from);
-        home.filter(|home| home.is_absolute())
-            .map(|home| mac_folders(id, &home))
+        macos_folders(id, std::env::var_os("HOME"))
             .ok_or_else(|| "HOME is not set to an absolute path".to_owned())
     }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         xdg_folders(id, |name| std::env::var_os(name))
             .ok_or_else(|| "neither HOME nor the XDG folders are set to absolute paths".to_owned())
@@ -76,7 +74,7 @@ pub fn app_folders(id: &str) -> Result<AppFolders, String> {
 /// `$XDG_DATA_HOME`, `$XDG_CONFIG_HOME` and `$XDG_CACHE_HOME`, or their
 /// defaults under `$HOME`. "All paths set in these environment variables must
 /// be absolute"; a relative one is invalid and ignored.
-#[cfg(any(test, not(any(target_os = "macos", target_os = "windows"))))]
+#[cfg(any(test, not(any(target_os = "windows", target_os = "macos"))))]
 fn xdg_folders(
     id: &str,
     variable: impl Fn(&str) -> Option<std::ffi::OsString>,
@@ -101,18 +99,23 @@ fn xdg_folders(
     })
 }
 
-/// `Application Support` is for "data files and configuration files", so each
-/// has a folder of its own there; the system may empty `Caches`. `Preferences`
-/// holds only what the user defaults interface writes.
+/// `~/Library/Application Support/<id>` for data and settings, each in a folder
+/// of its own as on Windows, and `~/Library/Caches/<id>`. The settings are not
+/// in `~/Library/Preferences`: files there are the system's to write.
 #[cfg(any(test, target_os = "macos"))]
-fn mac_folders(id: &str, home: &std::path::Path) -> AppFolders {
+fn macos_folders(id: &str, home: Option<std::ffi::OsString>) -> Option<AppFolders> {
+    let home = PathBuf::from(home?);
+    // Both checks, so the test of this rule also runs on Windows.
+    if !home.is_absolute() && !home.to_string_lossy().starts_with('/') {
+        return None;
+    }
     let library = home.join("Library");
     let support = library.join("Application Support").join(id);
-    AppFolders {
+    Some(AppFolders {
         data: support.join("data"),
         config: support.join("config"),
         cache: library.join("Caches").join(id),
-    }
+    })
 }
 
 /// Data and settings follow a user between computers; a cache stays. The
@@ -223,13 +226,19 @@ mod tests {
     }
 
     #[test]
-    fn mac_folders_are_in_the_users_library() {
-        let folders = mac_folders("dev.example.notes", std::path::Path::new("/Users/ada"));
-        let library = PathBuf::from("/Users/ada/Library");
-        let support = library.join("Application Support/dev.example.notes");
-        assert_eq!(folders.data, support.join("data"));
-        assert_eq!(folders.config, support.join("config"));
-        assert_eq!(folders.cache, library.join("Caches/dev.example.notes"));
+    fn macos_folders_are_in_the_users_library() {
+        let folders = |home: &str| macos_folders("dev.example.notes", Some(home.into()));
+        assert_eq!(
+            folders("/Users/ada"),
+            Some(AppFolders {
+                data: "/Users/ada/Library/Application Support/dev.example.notes/data".into(),
+                config: "/Users/ada/Library/Application Support/dev.example.notes/config".into(),
+                cache: "/Users/ada/Library/Caches/dev.example.notes".into(),
+            })
+        );
+        assert_eq!(folders("Users/ada"), None);
+        assert_eq!(folders(""), None);
+        assert_eq!(macos_folders("dev.example.notes", None), None);
     }
 
     #[test]

@@ -47,14 +47,7 @@ pub use window_icon::WindowIcon;
 #[cfg(all(feature = "windows", target_os = "windows"))]
 mod windows_clipboard;
 
-#[cfg(all(
-    feature = "dialog",
-    any(
-        target_os = "linux",
-        all(feature = "macos", target_os = "macos"),
-        target_os = "windows"
-    )
-))]
+#[cfg(feature = "dialog")]
 pub mod dialog;
 
 #[cfg(any(

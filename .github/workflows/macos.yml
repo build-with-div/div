@@ -1,0 +1,138 @@
+name: macOS
+
+# Builds the crates that open no window on an Apple silicon Mac and runs their
+# tests: docs/macos.md. Started by hand only. No check of it is a required one,
+# it makes no release and uploads nothing but this run's own artifacts.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  headless:
+    name: headless
+    runs-on: macos-15
+    timeout-minutes: 240
+    env:
+      CARGO_INCREMENTAL: "0"
+      # No line tables: the runner has little disk space, and a failed test
+      # names its file and line without them.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_TERM_COLOR: never
+      FORCE_SKIA_BUILD: "1"
+      PYTHONUTF8: "1"
+      RUST_MIN_STACK: "4194304"
+      # Linux' flags (ci.yml, rust-parity) without -msse3, which an ARM
+      # compiler does not know. A test in crates/div-cli/src/skia.rs keeps them
+      # equal to the flags `div new` writes for an app on macOS.
+      SKIA_GN_ARGS: >-
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
+        "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
+        "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
+        "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2",
+        "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing",
+        "-O2" ]
+      SKIA_NINJA_COMMAND: ninja
+      # One list for the build and the tests, so that Cargo resolves the same
+      # features for both and compiles Skia once.
+      PACKAGES: >-
+        --package div-geometry --package div-style --package div-dom
+        --package div-text --package div-layout --package div-paint
+        --package div-svg --package div-canvas --package div-compositor
+        --package div-engine --package div-macros --package div-platform
+        --package divui --package div-cli
+        --features divui/desktop,divui/dialog,divui/menu,divui/http,divui/testing
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Rust and Ninja
+        run: |
+          rustup toolchain install 1.94.1 --profile minimal
+          rustup default 1.94.1
+          python -m pip install ninja==1.13.0
+
+      - name: Name the machine and its tools
+        run: |
+          mkdir -p out/macos
+          {
+            sw_vers
+            sysctl -n machdep.cpu.brand_string
+            xcodebuild -version
+            clang --version | head -n 1
+            rustc -vV
+            df -h .
+          } | tee out/macos/machine.txt
+          # An Intel Mac or a translated shell would test another target.
+          grep -qx 'host: aarch64-apple-darwin' out/macos/machine.txt
+
+      - name: Test the report tool
+        run: python -m unittest tools.ci.test_cargo_test_report
+
+      # Everything is compiled before anything runs, and a crate that does not
+      # compile does not hide the errors of the others.
+      - name: Build the crates and their tests
+        run: |
+          set -o pipefail
+          cargo build --locked --keep-going --tests $PACKAGES 2>&1 | tee out/macos/build.log
+
+      - name: Run the tests
+        run: |
+          set -o pipefail
+          cargo test --locked --no-fail-fast $PACKAGES 2>&1 | tee out/macos/test.log
+
+      - name: List the failures by crate
+        if: always() && hashFiles('out/macos/test.log') != ''
+        run: |
+          df -h .
+          python tools/ci/cargo_test_report.py out/macos/test.log \
+            | tee out/macos/failures.md >> "$GITHUB_STEP_SUMMARY"
+
+      # `div new`'s default template uses every one of these features, and an
+      # app that asks for windows must compile where there are none.
+      - name: Test an app from the default template
+        if: always() && hashFiles('out/macos/build.log') != ''
+        run: |
+          cargo build --locked --package div-cli
+          root=$PWD
+          cd "$RUNNER_TEMP"
+          "$root/target/debug/div" new first-app --framework-path "$root"
+          cd first-app
+          export CARGO_TARGET_DIR="$root/target"
+          # A new app has no snapshots yet; the first run records them.
+          DIV_UPDATE_SNAPSHOTS=1 cargo test
+          DIV_RENDER_PNG="$root/out/macos/first-app.png" cargo run
+          test -s "$root/out/macos/first-app.png"
+          cp tests/snapshots/*.macos.png "$root/out/macos/"
+
+      # Without the features `linux` and `windows` the example draws one frame
+      # into hello.png.
+      - name: Draw an example without a window
+        if: always() && hashFiles('out/macos/build.log') != ''
+        run: |
+          cargo build --locked --package hello
+          cd out/macos
+          ../../target/debug/hello
+          test -s hello.png
+
+      - name: Keep the logs and the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-headless
+          path: out/macos
+          if-no-files-found: warn
+          retention-days: 14

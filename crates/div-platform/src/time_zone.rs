@@ -117,6 +117,12 @@ mod tests {
             })
         };
         assert_eq!(zone(None).as_deref(), Some("Europe/Oslo"));
+        // macOS keeps its zones in a folder of their version.
+        let on_macos = || Some("/private/var/db/timezone/tz/2026a.1.0/zoneinfo/Europe/Oslo".into());
+        assert_eq!(
+            unix_time_zone(None, on_macos, |_| true).as_deref(),
+            Some("Europe/Oslo")
+        );
         let zones = ORACLE.split_once("\"zones\"").unwrap().1;
         let mut strings = zones.split('"').skip(1).step_by(2);
         let mut compared = 0;
