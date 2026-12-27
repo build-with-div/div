@@ -1424,9 +1424,9 @@ fn compute_intrinsic_block_sizes_uncached(
         // item reserve all of its pre-fragmentation content below the columns.
         if column_count > 1 && has_multicol_columnar_content && !has_multicol_spanner {
             let divide_ceil = |size: LayoutUnit| {
-                let raw = size.raw();
-                let count = column_count as i32;
-                LayoutUnit::from_raw((raw + count - 1) / count)
+                let raw = i64::from(size.raw());
+                let count = i64::from(column_count);
+                LayoutUnit::from_raw(((raw + count - 1) / count) as i32)
             };
             min_content_block = divide_ceil(min_content_block);
             max_content_block = divide_ceil(max_content_block);
