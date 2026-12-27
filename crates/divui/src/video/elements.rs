@@ -150,9 +150,7 @@ impl VideoElements {
     /// Whether an event or a poster waits for the next turn. The end of a
     /// source whose last frame is still to be drawn does not.
     pub(crate) fn is_pending(&self) -> bool {
-        !self.events.borrow().is_empty()
-            || !self.posters.borrow().is_empty()
-            || self.has_new_end()
+        !self.events.borrow().is_empty() || !self.posters.borrow().is_empty() || self.has_new_end()
     }
 
     fn has_new_end(&self) -> bool {
