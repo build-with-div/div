@@ -31,6 +31,8 @@ pub struct SelectRow {
     pub grouped: bool,
     /// Whether this is an `hr` between options.
     pub separator: bool,
+    /// Whether the row is rendered.
+    pub shown: bool,
 }
 
 /// How the keyboard moves a range (HTML leaves it to the browser).
@@ -68,6 +70,15 @@ impl Steps {
             Some(step) => self.base + round((value - self.base) / step) * step,
             None => value,
         }
+    }
+
+    /// The allowed value nearest to `value`, the higher of two that are as
+    /// near. `None` without limits.
+    fn nearest(&self, value: f64) -> Option<f64> {
+        let (min, max) = (self.min?, self.max?);
+        let (least, most) = self.ends();
+        let nearest = self.aligned(value.clamp(min, max), |steps| (steps + 0.5 + 1e-9).floor());
+        Some(nearest.clamp(least?, most?.max(least?)))
     }
 
     /// The smallest and largest allowed values.
@@ -140,7 +151,7 @@ pub(crate) fn number_text(kind: &str, value: f64) -> Option<String> {
         "week" => {
             let weeks = value.floor() as i64;
             // A week belongs to the year of its Thursday.
-            let (year, _, _) = civil(weeks * 7);
+            let (year, _, _) = civil(weeks.saturating_mul(7));
             (year >= 1).then(|| format!("{year:04}-W{:02}", weeks - first_week(year) + 1))
         }
         "time" => (0.0..86400.0).contains(&value).then(|| time(value)),
@@ -182,41 +193,52 @@ impl Engine {
 
     /// The rows of a select's list, without the ones that aren't rendered.
     pub fn select_rows(&self, select: NodeHandle) -> Result<Vec<SelectRow>, EngineError> {
+        let mut rows = self.select_items(select)?;
+        rows.retain(|row| row.shown);
+        Ok(rows)
+    }
+
+    /// Every row of a select's list, also the ones that aren't rendered. An
+    /// open list counts its places in these.
+    pub fn select_items(&self, select: NodeHandle) -> Result<Vec<SelectRow>, EngineError> {
         let mut rows = Vec::new();
         let mut count = 0;
         for child in self.children(select)? {
+            let shown = self.is_shown_row(child)?;
             if self.document.node(self.resolve(child)?).local_name() == Some("hr") {
-                if self.is_shown_row(child)? {
-                    rows.push(SelectRow {
-                        node: child,
-                        label: String::new(),
-                        index: None,
-                        disabled: true,
-                        grouped: false,
-                        separator: true,
-                    });
-                }
+                rows.push(SelectRow {
+                    node: child,
+                    label: String::new(),
+                    index: None,
+                    disabled: true,
+                    grouped: false,
+                    separator: true,
+                    shown,
+                });
                 continue;
             }
             match self.element_tag(child)? {
-                ElementTag::Option => self.push_option_row(child, false, &mut count, &mut rows)?,
+                ElementTag::Option => {
+                    rows.push(self.option_row(child, false, shown, &mut count)?);
+                }
                 ElementTag::OptGroup => {
-                    if self.is_shown_row(child)? {
-                        rows.push(SelectRow {
-                            node: child,
-                            label: self
-                                .attribute(child, "label")?
-                                .unwrap_or_default()
-                                .to_owned(),
-                            index: None,
-                            disabled: true,
-                            grouped: false,
-                            separator: false,
-                        });
-                    }
+                    rows.push(SelectRow {
+                        node: child,
+                        label: self
+                            .attribute(child, "label")?
+                            .unwrap_or_default()
+                            .to_owned(),
+                        index: None,
+                        disabled: true,
+                        grouped: false,
+                        separator: false,
+                        shown,
+                    });
                     for option in self.children(child)? {
                         if self.element_tag(option)? == ElementTag::Option {
-                            self.push_option_row(option, true, &mut count, &mut rows)?;
+                            // Nothing in a group that isn't rendered is.
+                            let shown = shown && self.is_shown_row(option)?;
+                            rows.push(self.option_row(option, true, shown, &mut count)?);
                         }
                     }
                 }
@@ -226,26 +248,24 @@ impl Engine {
         Ok(rows)
     }
 
-    fn push_option_row(
+    fn option_row(
         &self,
         option: NodeHandle,
         grouped: bool,
+        shown: bool,
         count: &mut usize,
-        rows: &mut Vec<SelectRow>,
-    ) -> Result<(), EngineError> {
+    ) -> Result<SelectRow, EngineError> {
         let index = *count;
         *count += 1;
-        if self.is_shown_row(option)? {
-            rows.push(SelectRow {
-                node: option,
-                label: self.option_text(option)?,
-                index: Some(index),
-                disabled: self.is_effectively_disabled(option)?,
-                grouped,
-                separator: false,
-            });
-        }
-        Ok(())
+        Ok(SelectRow {
+            node: option,
+            label: self.option_text(option)?,
+            index: Some(index),
+            disabled: self.is_effectively_disabled(option)?,
+            grouped,
+            separator: false,
+            shown,
+        })
     }
 
     fn is_shown_row(&self, node: NodeHandle) -> Result<bool, EngineError> {
@@ -285,6 +305,9 @@ impl Engine {
             }
         }
         self.set_control_value(select, value)?;
+        if let Some(control) = self.controls.get_mut(&select.index) {
+            control.settled_option = None;
+        }
         self.note_selector_state_change();
         self.mark_dirty(div_style::InvalidationClass::Paint);
         Ok(self.selected_indices(select)? != before)
@@ -652,9 +675,74 @@ impl Engine {
         let steps = self.steps(handle).ok()??;
         let (min, max) = (steps.min?, steps.max?);
         let value = to_number("number", text).unwrap_or(min + (max - min) / 2.0);
-        let (least, most) = steps.ends();
-        let nearest = steps.aligned(value.clamp(min, max), |steps| (steps + 0.5 + 1e-9).floor());
-        number_text("range", nearest.clamp(least?, most?.max(least?)))
+        number_text("range", steps.nearest(value)?)
+    }
+
+    /// Give a range the value that its attributes leave after one of them
+    /// changed: the authored one or the middle, on a step within the limits,
+    /// in whatever order they came, as for an element in markup. A value that
+    /// the user or the page set stays and is only brought within the limits.
+    pub(crate) fn sanitize_range(&mut self, handle: NodeHandle) {
+        let Some(control) = self
+            .controls
+            .get(&handle.index)
+            .filter(|control| control.role == div_dom::FormControlRole::Range)
+        else {
+            return;
+        };
+        let authored = control.default_value.is_some() && !control.value_dirty;
+        let text = if control.value_dirty {
+            &control.value
+        } else {
+            control.default_value.as_deref().unwrap_or_default()
+        };
+        let (Some(value), Ok(node)) = (self.range_value(handle, text), self.resolve(handle)) else {
+            return;
+        };
+        // What the painter shows for the attribute, which holds the live value
+        // unless it is the authored one.
+        let shown = self.steps(handle).ok().flatten().and_then(|steps| {
+            let (min, max) = (steps.min?, steps.max?);
+            let written = self.document.attribute(node, "value");
+            let number = written.and_then(|text| to_number("number", text));
+            let shown = number.unwrap_or(min + (max - min) / 2.0).clamp(min, max);
+            number_text("range", shown)
+        });
+        if !authored && shown.as_deref() != Some(&value) {
+            self.write_engine_attribute(node, "value", Some(&value));
+        }
+        if let Some(control) = self.controls.get_mut(&handle.index) {
+            control.take_sanitized_value(value);
+        }
+    }
+
+    /// The value of a range at `fraction` of its way from the lowest value to
+    /// the highest. `None` for other controls.
+    pub(crate) fn range_number_at(
+        &self,
+        handle: NodeHandle,
+        fraction: f64,
+    ) -> Result<Option<f64>, EngineError> {
+        Ok(self.steps(handle)?.and_then(|steps| {
+            let (min, max) = (steps.min?, steps.max?);
+            steps.nearest(min + (max - min) * fraction)
+        }))
+    }
+
+    /// How far a range's value is from its lowest value (0) to its highest
+    /// (1), as the painter places the thumb.
+    pub(crate) fn range_position(&self, handle: NodeHandle) -> Result<f64, EngineError> {
+        let Some((min, max)) = self
+            .steps(handle)?
+            .and_then(|steps| Some((steps.min?, steps.max?)))
+            .filter(|(min, max)| max > min)
+        else {
+            return Ok(0.0);
+        };
+        let value = self
+            .field_number(handle)?
+            .unwrap_or(min + (max - min) / 2.0);
+        Ok(((value - min) / (max - min)).clamp(0.0, 1.0))
     }
 
     /// The colour an `<input type="color">` takes for `text`, as `#rrggbb`.
@@ -771,7 +859,7 @@ pub fn day_date(days: i64) -> (i64, i64, i64) {
 
 /// The ISO week number of the week `weeks` after the one of 1970-01-01.
 pub fn week_of_year(weeks: i64) -> i64 {
-    weeks - first_week(civil(weeks * 7).0) + 1
+    weeks - first_week(civil(weeks.saturating_mul(7)).0) + 1
 }
 
 #[cfg(test)]
@@ -791,6 +879,26 @@ mod tests {
         ] {
             let number = to_number(kind, text).unwrap();
             assert_eq!(number_text(kind, number).as_deref(), Some(text), "{kind}");
+        }
+    }
+
+    #[test]
+    fn a_number_outside_the_calendar_has_no_date() {
+        let last = to_number("date", "275760-09-13").unwrap();
+        assert_eq!(number_text("date", last).as_deref(), Some("275760-09-13"));
+        assert_eq!(number_text("date", last + 1.0), None);
+        let first = to_number("date", "0001-01-01").unwrap();
+        assert_eq!(number_text("date", first).as_deref(), Some("0001-01-01"));
+        assert_eq!(number_text("date", first - 1.0), None);
+        for kind in ["date", "week", "datetime-local"] {
+            for number in [f64::INFINITY, 1e300, 1e18, -1e18, -1e300, f64::NEG_INFINITY] {
+                // A text that no field takes counts as none.
+                let text = number_text(kind, number);
+                assert!(
+                    text.is_none_or(|text| to_number(kind, &text).is_none()),
+                    "{kind} {number}"
+                );
+            }
         }
     }
 }

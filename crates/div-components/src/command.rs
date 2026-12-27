@@ -132,7 +132,8 @@ pub fn Command(
 /// dialog's, `command` the command's; `title` (default "Command Palette")
 /// and `description` (default "Search for a command to run...") name the
 /// dialog for assistive technology only; `show_close_button` (default true)
-/// keeps the dialog's X.
+/// keeps the dialog's X. Closing it forgets the search, unless the caller
+/// holds that ([`CommandOptions::search`]).
 #[allow(non_snake_case)]
 #[component]
 pub fn CommandDialog(
@@ -147,18 +148,24 @@ pub fn CommandDialog(
     let description = description.unwrap_or("Search for a command to run...");
     let show_close_button = show_close_button.unwrap_or(true);
     let state = state.unwrap_or_else(|| DialogState::new(Default::default()));
+    let command = command.unwrap_or_else(|| CommandState::new(CommandOptions::default()));
     adopt_once("command-dialog-groups", &dialog_groups::SHEET);
     // Seen by the parts built below, in this component's scope.
     provide_context(InDialog);
     provide_context(crate::dialog::BareContent);
-    view! {
+    let (dialog, again) = (state.clone(), command.clone());
+    let view = view! {
         <Dialog state={state}>
             {sr_only_header(title, description)}
             <DialogContent show_close_button={show_close_button}>
                 {dialog_command(command, children)}
             </DialogContent>
         </Dialog>
-    }
+    };
+    // shadcn's content leaves the page when it has closed, and its command
+    // with the search. This one stays, so it starts again.
+    dialog.on_closed(move || again.start_again());
+    view
 }
 
 /// `<DialogHeader className="sr-only">` with the title and description.
@@ -190,7 +197,7 @@ fn sr_only_header(title: &'static str, description: &'static str) -> ViewNode {
 }
 
 /// The command inside the dialog's content.
-fn dialog_command(command: Option<CommandState>, children: Children) -> ViewNode {
+fn dialog_command(command: CommandState, children: Children) -> ViewNode {
     view! { <Command state={command}>{children}</Command> }
 }
 
@@ -550,6 +557,84 @@ mod tests {
         let mut driver = Driver::new(document);
         driver.frames(400.0);
         (driver, state)
+    }
+
+    /// A closed dialog over Profile and Calendar, with a command that has
+    /// the caller's `search`, or with the dialog's own command.
+    fn closed_dialog(search: Option<Signal<String>>) -> (Driver, DialogState) {
+        let document = Document::new(800, 600).unwrap();
+        let dialog = with_document(&document, || {
+            let command = search.map(|search| {
+                CommandState::new(CommandOptions {
+                    search: Some(search),
+                    ..CommandOptions::default()
+                })
+            });
+            let dialog = DialogState::new(Default::default());
+            let held = dialog.clone();
+            let view = with_theme(Theme::LIGHT, move || {
+                view! {
+                    <CommandDialog state={held} command={command}>
+                        <CommandInput />
+                        <CommandList>
+                            <CommandItem value={"Profile"}>"Profile"</CommandItem>
+                            <CommandItem value={"Calendar"}>"Calendar"</CommandItem>
+                        </CommandList>
+                    </CommandDialog>
+                }
+            });
+            mount_view(&document.body(), view);
+            dialog
+        });
+        document.update_all().unwrap();
+        let mut driver = Driver::new(document);
+        driver.frames(32.0);
+        (driver, dialog)
+    }
+
+    #[test]
+    fn a_command_dialog_opens_again_without_the_last_search() {
+        let (mut driver, dialog) = closed_dialog(None);
+        let body = driver.document.body();
+        let input = slot(&body, "command-input").unwrap();
+        let search = || input.control_value().unwrap().unwrap();
+        for _ in 0..2 {
+            with_document(&driver.document, || dialog.set_open(true));
+            driver.frames(400.0);
+            assert_eq!(search(), "");
+            let (calendar, profile) = (item(&body, "Calendar"), item(&body, "Profile"));
+            assert!(shown(&calendar) && shown(&profile));
+            assert_eq!(
+                profile.get_attribute("data-selected").unwrap().as_deref(),
+                Some("true"),
+                "the first item is active"
+            );
+            input.focus().unwrap();
+            driver.document.dispatch_text_input("cal").unwrap();
+            driver.frames(32.0);
+            assert!(shown(&calendar) && !shown(&profile));
+            with_document(&driver.document, || dialog.set_open(false));
+            driver.frames(32.0);
+            assert_eq!(search(), "cal", "the list stays as it is as it fades");
+            assert!(shown(&calendar) && !shown(&profile));
+            driver.frames(600.0);
+            assert!(!shown(&calendar), "closed");
+        }
+    }
+
+    #[test]
+    fn a_command_dialog_keeps_a_search_that_the_caller_holds() {
+        let search = create_signal("cal".to_owned());
+        let (mut driver, dialog) = closed_dialog(Some(search));
+        for _ in 0..2 {
+            with_document(&driver.document, || dialog.set_open(true));
+            driver.frames(400.0);
+            let body = driver.document.body();
+            assert!(shown(&item(&body, "Calendar")) && !shown(&item(&body, "Profile")));
+            with_document(&driver.document, || dialog.set_open(false));
+            driver.frames(600.0);
+        }
+        assert_eq!(search.get(), "cal");
     }
 
     /// The gap above the first child: the padding-top (and border-top).

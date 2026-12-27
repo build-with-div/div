@@ -21,6 +21,7 @@
 //! (Chromium BSD), and viz's `software_renderer.cc` (Chromium BSD) for the
 //! composited draw.
 
+use crate::fixed_background::{viewport_area, ScrolledContents};
 use crate::theme_zoom::{line_width, ThemeScale};
 use div_dom::{
     Document, ElementTag, FormControlRole, NodeId, PseudoElementKind, ReplacedResourceKind,
@@ -44,9 +45,9 @@ use skia_safe::image::RequiredProperties;
 use skia_safe::rrect::Corner as RRectCorner;
 use skia_safe::{
     color_filters, gradient_shader, image_filters, surfaces, AlphaType, BlendMode, ClipOp, Color4f,
-    ColorSpace, ColorType, Contains, FilterMode, IRect, Image, ImageInfo, Matrix, Paint,
-    PaintStyle, PathBuilder, PathFillType, PathMeasure, PictureRecorder, Point, RRect, Rect,
-    RoundOut, SamplingOptions, TileMode,
+    ColorSpace, ColorType, Contains, FilterMode, IRect, ImageInfo, Matrix, Paint, PaintStyle,
+    PathBuilder, PathFillType, PathMeasure, PictureRecorder, Point, RRect, Rect, RoundOut,
+    SamplingOptions, Shader, TileMode,
 };
 
 use std::cell::RefCell;
@@ -54,6 +55,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 #[path = "text_control_painter.rs"]
 mod text_control_painter;
+
+#[cfg(test)]
+#[path = "picture_tests.rs"]
+mod picture_tests;
 
 #[path = "browser_controls.rs"]
 mod browser_controls;
@@ -851,6 +856,147 @@ fn promoted_transform_backing_bounds(fragment: &Fragment) -> Rect {
     }
 }
 
+/// The most pixels of a promoted box's bitmap that shadows, outlines, filters
+/// and transforms inside the box may ask for, 256 MB of them. A box with more
+/// is drawn directly.
+const PROMOTED_INK_PIXELS: f32 = 67_108_864.0;
+
+/// The part of the page that a promoted box's bitmap holds, relative to the
+/// box: its layout boxes and all shadows, outlines, filtered and transformed
+/// ink around them. `None` if that is too large or not known.
+fn promoted_ink_bounds(doc: &Document, fragment: &Fragment) -> Option<Rect> {
+    let backing = promoted_transform_backing_bounds(fragment);
+    let origin = PhysicalOffset::new(-fragment.offset.left, -fragment.offset.top);
+    let ink = subtree_ink(doc, fragment, origin, true)?;
+    if !ink.beyond_boxes {
+        return Some(backing);
+    }
+    let mut bounds = backing;
+    bounds.join(ink.area);
+    let bounds = Rect::from_ltrb(
+        bounds.left.floor(),
+        bounds.top.floor(),
+        bounds.right.ceil(),
+        bounds.bottom.ceil(),
+    );
+    (bounds.width() * bounds.height() <= PROMOTED_INK_PIXELS).then_some(bounds)
+}
+
+/// How far the filters of a box move or spread its ink. A blur's kernel ends
+/// within three of its standard deviations.
+fn filter_reach(style: &ComputedStyle) -> f32 {
+    let mut reach = 3.0 * style.filter_blur.max(0.0);
+    for operation in &style.filter {
+        reach += match operation {
+            div_style::FilterOperation::Blur(radius) => 3.0 * radius.max(0.0),
+            div_style::FilterOperation::DropShadow { x, y, blur, .. } => {
+                x.abs().max(y.abs()) + 3.0 * blur.max(0.0)
+            }
+            _ => 0.0,
+        };
+    }
+    reach
+}
+
+/// What a fragment and everything in it paints.
+struct SubtreeInk {
+    area: Rect,
+    /// Whether an effect paints outside the untransformed layout boxes.
+    beyond_boxes: bool,
+}
+
+/// The ink of `fragment`, whose parent is at `parent_offset`; `root` leaves
+/// its own transform out. `None` for a transform that is not affine.
+fn subtree_ink(
+    doc: &Document,
+    fragment: &Fragment,
+    parent_offset: PhysicalOffset,
+    root: bool,
+) -> Option<SubtreeInk> {
+    let at = PhysicalOffset::new(
+        parent_offset.left + fragment.offset.left,
+        parent_offset.top + fragment.offset.top,
+    );
+    let own = Rect::from_xywh(
+        at.left.to_f32(),
+        at.top.to_f32(),
+        fragment.size.width.to_f32(),
+        fragment.size.height.to_f32(),
+    );
+    let mut ink = SubtreeInk {
+        area: own,
+        beyond_boxes: false,
+    };
+    let add = |ink: &mut SubtreeInk, area: Rect| {
+        ink.area.join(area);
+        ink.beyond_boxes = true;
+    };
+    // A blur's kernel ends within three of its standard deviations, which are
+    // half of a shadow's blur radius.
+    let shadow_reach = |blur: f32| 1.5 * blur.max(0.0) + 1.0;
+    if fragment.kind == FragmentKind::Text {
+        let style = if fragment.text_style_source.is_none() {
+            fragment.inherited_style.as_deref()
+        } else {
+            Some(&doc.node(fragment.text_style_source).style)
+        };
+        for shadow in style.iter().flat_map(|style| &style.text_shadow) {
+            // A glyph can leave its line box by part of the font size.
+            let reach =
+                shadow_reach(shadow.blur_radius) + style.map_or(0.0, |style| style.font_size);
+            let place = own.with_offset((shadow.offset_x, shadow.offset_y));
+            add(&mut ink, place.with_outset((reach, reach)));
+        }
+    }
+    let style = (!fragment.node_id.is_none() && fragment.owns_element_box())
+        .then(|| &doc.node(fragment.node_id).style);
+    if let Some(style) = style {
+        let border = fragment.border_box_rect();
+        let border = Rect::from_xywh(
+            own.left + border.x().to_f32(),
+            own.top + border.y().to_f32(),
+            border.width().to_f32(),
+            border.height().to_f32(),
+        );
+        for shadow in style.box_shadow.iter().filter(|shadow| !shadow.inset) {
+            let reach = shadow_reach(shadow.blur_radius) + shadow.spread_radius.max(0.0);
+            let place = border.with_offset((shadow.offset_x, shadow.offset_y));
+            add(&mut ink, place.with_outset((reach, reach)));
+        }
+        if should_paint_outline(fragment, doc, style) {
+            // A focus ring draws a little past its width.
+            let reach = (style.outline_width.max(0) + style.outline_offset.max(0)) as f32 + 4.0;
+            add(&mut ink, border.with_outset((reach, reach)));
+        }
+    }
+    for child in &fragment.children {
+        let child = subtree_ink(doc, child, at, false)?;
+        ink.area.join(child.area);
+        ink.beyond_boxes |= child.beyond_boxes;
+    }
+    let Some(style) = style else {
+        return Some(ink);
+    };
+    let filter_reach = filter_reach(style);
+    if filter_reach > 0.0 {
+        let area = ink.area.with_outset((filter_reach, filter_reach));
+        add(&mut ink, area);
+    }
+    if !root && style.has_transform() {
+        let matrix = fragment_transform_matrix(style, fragment, at);
+        if !matrix.is_2d() {
+            return None;
+        }
+        let m = matrix.raster_matrix().0;
+        let matrix = Matrix::new_all(m[0], m[4], m[12], m[1], m[5], m[13], 0.0, 0.0, 1.0);
+        // The box moves by up to half a pixel to a whole one first.
+        let area = matrix.map_rect(ink.area.with_outset((1.0, 1.0))).0;
+        ink.area = area;
+        ink.beyond_boxes = true;
+    }
+    ink.area.is_finite().then_some(ink)
+}
+
 fn has_zero_sized_fragment_block_axis(fragment: &Fragment) -> bool {
     if fragment_block_axis_is_x(fragment) {
         fragment.size.width == LayoutUnit::zero()
@@ -1232,7 +1378,9 @@ pub(crate) fn paint_fragment_tracked(
         VIEWPORT_SCROLL_TRANSLATION.with(|translation| translation.set(None));
         canvas.save();
         canvas.translate((-x, -y));
+        let unscrolled = ScrolledContents::enter((-x, -y));
         paint_fragment_tracked(canvas, fragment, doc, offset);
+        drop(unscrolled);
         canvas.restore();
         VIEWPORT_SCROLL_TRANSLATION.with(|translation| translation.set(Some((x, y))));
         return;
@@ -1868,7 +2016,16 @@ fn paint_fragment_contents(
     );
     let mut css_matrix = CSS_PAINT_MATRIX.with(|current| current.get());
     let mut promoted_transform_saves = 0;
-    for ancestor in &fragment.promoted_transform_ancestors {
+    // The bitmap of a promoted box holds the box without its own transforms,
+    // which are applied when the bitmap is drawn. Taking the mark leaves the
+    // transforms of everything inside the box in place.
+    let suppress_transform = RASTERIZING_PROMOTED_TRANSFORM.with(|active| active.take());
+    let promoted_ancestors = if suppress_transform {
+        &[][..]
+    } else {
+        &fragment.promoted_transform_ancestors[..]
+    };
+    for ancestor in promoted_ancestors {
         if !doc.node(ancestor.node_id).style.has_transform() {
             continue;
         }
@@ -1904,7 +2061,6 @@ fn paint_fragment_contents(
         }
         css_matrix = flatten_inherited_css_transform(canvas, css_matrix);
     }
-    let suppress_transform = RASTERIZING_PROMOTED_TRANSFORM.with(|active| *active.borrow());
     let full_transform = if suppress_transform {
         div_style::TransformMatrix::IDENTITY
     } else {
@@ -1995,53 +2151,57 @@ fn paint_fragment_contents(
         canvas.save();
         canvas.clip_rect(clip, ClipOp::Intersect, false);
     }
-    if has_precomposited_transform {
+    // A box whose ink is too large or not known is drawn directly below.
+    let promoted_backing = has_precomposited_transform
+        .then(|| promoted_ink_bounds(doc, fragment))
+        .flatten()
+        .and_then(|bounds| {
+            let width = bounds.width().ceil().max(1.0) as i32;
+            let height = bounds.height().ceil().max(1.0) as i32;
+            surfaces::raster_n32_premul((width, height)).map(|surface| (bounds, surface))
+        });
+    if let Some((bounds, mut surface)) = promoted_backing {
         crate::paint_program::record_fragment_property(
             canvas.raw_tracking_target(),
             fragment,
             crate::PaintPropertyDecision::Transform,
         );
-        let bounds = promoted_transform_backing_bounds(fragment);
-        let raster_width = bounds.width().ceil().max(1.0) as i32;
-        let raster_height = bounds.height().ceil().max(1.0) as i32;
-        if let Some(mut surface) = surfaces::raster_n32_premul((raster_width, raster_height)) {
-            surface.canvas().clear(skia_safe::Color::TRANSPARENT);
-            RASTERIZING_PROMOTED_TRANSFORM.with(|active| *active.borrow_mut() = true);
-            let raster_parent_offset = PhysicalOffset::new(
-                LayoutUnit::from_f32(-bounds.left) - fragment.offset.left,
-                LayoutUnit::from_f32(-bounds.top) - fragment.offset.top,
-            );
-            paint_fragment_tracked(surface.canvas(), fragment, doc, raster_parent_offset);
-            RASTERIZING_PROMOTED_TRANSFORM.with(|active| *active.borrow_mut() = false);
+        surface.canvas().clear(skia_safe::Color::TRANSPARENT);
+        RASTERIZING_PROMOTED_TRANSFORM.with(|active| *active.borrow_mut() = true);
+        let raster_parent_offset = PhysicalOffset::new(
+            LayoutUnit::from_f32(-bounds.left) - fragment.offset.left,
+            LayoutUnit::from_f32(-bounds.top) - fragment.offset.top,
+        );
+        paint_fragment_tracked(surface.canvas(), fragment, doc, raster_parent_offset);
+        RASTERIZING_PROMOTED_TRANSFORM.with(|active| *active.borrow_mut() = false);
 
-            let image = surface.image_snapshot();
-            let destination = Rect::from_xywh(
-                abs_offset.left.to_f32() + bounds.left,
-                abs_offset.top.to_f32() + bounds.top,
-                bounds.width(),
-                bounds.height(),
-            );
-            let source = Rect::from_xywh(0.0, 0.0, bounds.width(), bounds.height());
-            let mut paint = Paint::default();
-            paint.set_anti_alias(true);
+        let image = surface.image_snapshot();
+        let destination = Rect::from_xywh(
+            abs_offset.left.to_f32() + bounds.left,
+            abs_offset.top.to_f32() + bounds.top,
+            bounds.width(),
+            bounds.height(),
+        );
+        let source = Rect::from_xywh(0.0, 0.0, bounds.width(), bounds.height());
+        let mut paint = Paint::default();
+        paint.set_anti_alias(true);
 
-            canvas.save();
-            concat_transform_matrix(
-                canvas,
-                fragment_transform_matrix(style, fragment, abs_offset),
-            );
-            // SoftwareRenderer composites a promoted picture tile with
-            // drawImageRect rather than replaying it as an image shader. The
-            // two paths have measurably different transformed edge coverage.
-            canvas.draw_image_rect_with_sampling_options(
-                image,
-                Some((&source, SrcRectConstraint::Strict)),
-                destination,
-                SamplingOptions::from(FilterMode::Linear),
-                &paint,
-            );
-            canvas.restore();
-        }
+        canvas.save();
+        concat_transform_matrix(
+            canvas,
+            fragment_transform_matrix(style, fragment, abs_offset),
+        );
+        // SoftwareRenderer composites a promoted picture tile with
+        // drawImageRect rather than replaying it as an image shader. The
+        // two paths have measurably different transformed edge coverage.
+        canvas.draw_image_rect_with_sampling_options(
+            image,
+            Some((&source, SrcRectConstraint::Strict)),
+            destination,
+            SamplingOptions::from(FilterMode::Linear),
+            &paint,
+        );
+        canvas.restore();
         if has_fixed_fragmentation_transform_clip {
             canvas.restore();
         }
@@ -2093,6 +2253,9 @@ fn paint_fragment_contents(
             border.height().to_f32(),
         )
     };
+    let _filter_scope = crate::visible_part::FilterScope::new(
+        fragment.owns_element_box() && (!style.filter.is_empty() || style.filter_blur > 0.0),
+    );
     let effects = crate::effects::begin(
         canvas,
         fragment,
@@ -2396,6 +2559,7 @@ fn paint_fragment_contents(
             },
         );
         canvas.translate(scroll_translation);
+        let _scrolled = ScrolledContents::enter(scroll_translation);
         let content = scrollport.content_rect;
         let bounds = Rect::from_ltrb(
             (abs_offset.left + content.x()).round().to_f32(),
@@ -2405,6 +2569,12 @@ fn paint_fragment_contents(
         );
         let mut recorder = PictureRecorder::new();
         let layer_canvas: &Canvas = recorder.begin_recording(bounds, false);
+        // A picture without a program shows what the window shows of it now;
+        // the program names the whole layer.
+        let layer_view = (!crate::paint_program::is_capturing(canvas.raw_tracking_target()))
+            .then(|| crate::visible_part::local_rect(canvas))
+            .flatten();
+        let _layer_view = crate::visible_part::LayerViewScope::new(layer_canvas, layer_view);
         // Observe the actual nested canvas. The outer stream retains its original
         // Picture operand and never substitutes these child operations into it.
         let program_scope =
@@ -5813,6 +5983,10 @@ fn paint_range_control(
     } else {
         ((value - min) / (max - min)).clamp(0.0, 1.0)
     };
+    // The lowest value is on the right where the text runs from right to left
+    // (HTML Standard, rendering, "The input element as a range control").
+    let mirrored = doc.node(fragment.node_id).style.direction == Direction::Rtl;
+    let from_left = if mirrored { 1.0 - fraction } else { fraction };
     let mut paint = Paint::default();
     paint.set_style(PaintStyle::Fill);
     paint.set_anti_alias(true);
@@ -5837,15 +6011,15 @@ fn paint_range_control(
         );
         canvas.draw_rrect(track_rrect, &paint);
 
-        let thumb_local_x = ((snapped_width - px(16.0)) * fraction).round();
+        let thumb_local_x = ((snapped_width - px(16.0)) * from_left).round();
+        let (filled_left, filled_right) = if mirrored {
+            (snapped_left + thumb_local_x + px(12.0), snapped_right)
+        } else {
+            (snapped_left, snapped_left + thumb_local_x + px(4.0))
+        };
         canvas.save();
         canvas.clip_rect(
-            Rect::from_ltrb(
-                snapped_left,
-                track.top,
-                snapped_left + thumb_local_x + px(4.0),
-                track.bottom,
-            ),
+            Rect::from_ltrb(filled_left, track.top, filled_right, track.bottom),
             ClipOp::Intersect,
             true,
         );
@@ -5875,7 +6049,7 @@ fn paint_range_control(
 
     // The UA thumb is a 16x16 part whose absolute frame is pixel-snapped;
     // NativeTheme paints its 0.5px-inset rounded rectangle with radius 8.
-    let thumb_left = (x + (width - px(16.0)) * fraction).round();
+    let thumb_left = (x + (width - px(16.0)) * from_left).round();
     let thumb_top = (y + (height - px(16.0)) / 2.0).round();
     let thumb_rect = Rect::from_xywh(
         thumb_left + px(0.5),
@@ -6836,7 +7010,6 @@ fn paint_replaced_content(
         (destination.height() * device_scale).round() as i32,
     )
     .unwrap_or_else(|_| image.clone());
-    let mip_decoded = draw_image.width() != image.width() || draw_image.height() != image.height();
     let full_precision_replaced = doc
         .image_resource(image_id)
         .is_some_and(|resource| resource.mime_type == "image/jpeg");
@@ -6847,46 +7020,31 @@ fn paint_replaced_content(
         draw_image.height() as f32,
     );
     if above_scale_one(style) && style.raster_configuration.backend != RasterBackend::GaneshGl {
-        if let Ok((patch, aligned_destination, _analytic_clip)) =
-            crate::image_resource::physical_quantized_image_patch(
+        let rules = crate::image_resource::PatchRules::replaced(
+            device_scale,
+            full_precision_replaced,
+            physical_replaced_coverage_bounds,
+        );
+        let patch = |rules: &crate::image_resource::PatchRules| {
+            crate::image_resource::visible_physical_patch(
                 &draw_image,
                 draw_source,
                 destination,
-                device_scale,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                None,
-                true,
-                mip_decoded,
-                full_precision_replaced,
-                false,
-                false,
-                false,
-                physical_replaced_coverage_bounds,
+                rules,
+                |whole| crate::visible_part::needed(canvas, whole, device_scale),
             )
-        {
-            let local_matrix = Matrix::scale_translate(
-                (
-                    aligned_destination.width() / patch.width() as f32,
-                    aligned_destination.height() / patch.height() as f32,
-                ),
-                (aligned_destination.left, aligned_destination.top),
-            );
-            let skia_rect_fill =
-                crate::image_resource::replaced_image_patch_draws_as_skia_rect_fill(
-                    full_precision_replaced,
-                    physical_replaced_coverage_bounds,
-                );
-            paint.set_shader(patch.to_shader(
-                (TileMode::Clamp, TileMode::Clamp),
-                SamplingOptions::from(FilterMode::Nearest),
-                &local_matrix,
-            ));
-            if skia_rect_fill {
+        };
+        if let Ok(placed) = patch(&rules) {
+            let Some(placed) = placed else {
+                // Nothing of the image shows.
+                canvas.restore();
+                return;
+            };
+            paint.set_shader(placed_patch_shader(&placed));
+            if crate::image_resource::replaced_image_patch_draws_as_skia_rect_fill(
+                full_precision_replaced,
+                physical_replaced_coverage_bounds,
+            ) {
                 // The patch keeps full samples; Skia's antialiased rect fill
                 // applies the edge coverage, as Blink's drawImageRect does.
                 paint.set_anti_alias(true);
@@ -6895,32 +7053,15 @@ fn paint_replaced_content(
                 return;
             }
             paint.set_anti_alias(false);
-            canvas.draw_rect(aligned_destination, &paint);
+            canvas.draw_rect(placed.destination, &paint);
             if draw_image.color_space().is_some() {
-                if let Ok((corner_patch, corner_destination)) =
-                    crate::image_resource::physical_quantized_replaced_profile_corners(
-                        &draw_image,
-                        draw_source,
-                        destination,
-                        device_scale,
-                        mip_decoded,
-                        full_precision_replaced,
-                        physical_replaced_coverage_bounds,
-                    )
-                {
-                    let corner_matrix = Matrix::scale_translate(
-                        (
-                            corner_destination.width() / corner_patch.width() as f32,
-                            corner_destination.height() / corner_patch.height() as f32,
-                        ),
-                        (corner_destination.left, corner_destination.top),
-                    );
-                    paint.set_shader(corner_patch.to_shader(
-                        (TileMode::Clamp, TileMode::Clamp),
-                        SamplingOptions::from(FilterMode::Nearest),
-                        &corner_matrix,
-                    ));
-                    canvas.draw_rect(corner_destination, &paint);
+                let corners = crate::image_resource::PatchRules {
+                    convert_before_coverage: false,
+                    ..rules
+                };
+                if let Ok(Some(corners)) = patch(&corners) {
+                    paint.set_shader(placed_patch_shader(&corners));
+                    canvas.draw_rect(corners.destination, &paint);
                 }
             }
             canvas.restore();
@@ -6932,24 +7073,81 @@ fn paint_replaced_content(
     } else {
         (draw_source, destination)
     };
-    let patch = crate::image_resource::quantized_image_patch(
+    let size = (
+        destination.width().round() as i32,
+        destination.height().round() as i32,
+    );
+    let whole = IRect::from_size(size);
+    // Only whole pixels can be cut out of the patch without moving the rest.
+    let device = IRect::from_xywh(
+        destination.left as i32,
+        destination.top as i32,
+        size.0,
+        size.1,
+    );
+    let needed = if Rect::from(device) == destination {
+        crate::visible_part::needed(canvas, device, 1.0)
+    } else {
+        Some(device)
+    };
+    let Some(needed) = needed else {
+        canvas.restore();
+        return;
+    };
+    let part = needed.with_offset((-device.left, -device.top));
+    match crate::image_resource::visible_replaced_patch(
         &draw_image,
         draw_source,
         destination,
-        destination.width().round() as i32,
-        destination.height().round() as i32,
-        crate::image_resource::ImagePatchPhase::Replaced,
-    )
-    .unwrap_or(draw_image);
-    let patch_source = Rect::from_xywh(0.0, 0.0, patch.width() as f32, patch.height() as f32);
-    canvas.draw_image_rect_with_sampling_options(
-        &patch,
-        Some((&patch_source, SrcRectConstraint::Strict)),
-        destination,
-        SamplingOptions::from(FilterMode::Nearest),
-        &paint,
-    );
+        size,
+        part,
+    ) {
+        Ok(patch) => {
+            let place = if part == whole {
+                destination
+            } else {
+                Rect::from(needed)
+            };
+            let patch_source =
+                Rect::from_xywh(0.0, 0.0, patch.width() as f32, patch.height() as f32);
+            canvas.draw_image_rect_with_sampling_options(
+                &patch,
+                Some((&patch_source, SrcRectConstraint::Strict)),
+                place,
+                SamplingOptions::from(FilterMode::Nearest),
+                &paint,
+            );
+        }
+        Err(_) => {
+            // Skia samples a picture whose patch would be too large.
+            canvas.draw_image_rect_with_sampling_options(
+                &draw_image,
+                Some((&draw_source, SrcRectConstraint::Strict)),
+                destination,
+                SamplingOptions::from(FilterMode::Linear),
+                &paint,
+            );
+        }
+    }
     canvas.restore();
+}
+
+/// A shader that shows each pixel of a patch on the device pixel it was made
+/// for.
+fn placed_patch_shader(placed: &crate::image_resource::PlacedPatch) -> Option<Shader> {
+    let (image, destination) = (&placed.image, placed.destination);
+    let local_matrix = Matrix::scale_translate(
+        (
+            destination.width() / image.width() as f32,
+            destination.height() / image.height() as f32,
+        ),
+        (destination.left, destination.top),
+    );
+    image.to_shader(
+        (TileMode::Clamp, TileMode::Clamp),
+        SamplingOptions::from(FilterMode::Nearest),
+        &local_matrix,
+    )
 }
 
 /// Whether this content is drawn for a display above scale 1: either styled in
@@ -8744,6 +8942,7 @@ fn prepaint_collapsed_table_backgrounds(
     // Return to the fixed clip coordinate space before applying its mask.
     // Preserve the prior nonrounded phase's transform/scope sequence.
     let restore_scroll = rounded && translation.is_some_and(|value| value != (0.0, 0.0));
+    let scrolled = ScrolledContents::enter(translation.unwrap_or_default());
     if restore_scroll {
         canvas.save();
     }
@@ -8761,6 +8960,7 @@ fn prepaint_collapsed_table_backgrounds(
     for child in &fragment.children {
         prepaint_collapsed_table_backgrounds(canvas, child, doc, offset, phase);
     }
+    drop(scrolled);
     if restore_scroll {
         canvas.restore();
     }
@@ -12405,6 +12605,7 @@ fn paint_composited_scroll_contents(
     if translation != (0.0, 0.0) {
         surface.canvas().translate(translation);
     }
+    let scrolled = ScrolledContents::enter(translation);
     paint_children_with_stacking_order(
         surface.canvas(),
         &fragment.children,
@@ -12414,6 +12615,7 @@ fn paint_composited_scroll_contents(
         style.display.is_flex() && fragmented_flex_has_internal_four_way_junction(fragment),
         Some(fragment),
     );
+    drop(scrolled);
     surface.canvas().restore();
 
     let opaque_region = layer_opaque_region(&background_recording.annotations());
@@ -13214,6 +13416,7 @@ fn paint_with_overflow_clip(
             );
             canvas.translate(translation);
         }
+        let _scrolled = ScrolledContents::enter(translation);
         paint_children_with_stacking_order(
             canvas,
             &fragment.children,
@@ -16529,6 +16732,21 @@ fn layer_image_size(doc: &Document, layer: &BackgroundLayer, area: Rect) -> (f32
     }
 }
 
+/// The most steps of one tile that [`axis_tiles`] takes one after another.
+/// The tiles of any usual page are placed this way.
+const STEPPED_TILES: f64 = 65_536.0;
+
+/// The most tiles on one axis. The smallest tile is a layout unit, 1/64 px,
+/// wide, so this many cover 8,192 px.
+const AXIS_TILES: usize = 1 << 19;
+
+/// Where the tiles of one axis start that can show between `clip_start` and
+/// `clip_end`.
+///
+/// `shown` is asked for the part of the axis that is visible only where a
+/// layer has too many tiles to list them all. There are always at least two
+/// starts where the image repeats.
+#[allow(clippy::too_many_arguments)]
 fn axis_tiles(
     repeat: BackgroundRepeat,
     clip_start: f32,
@@ -16537,6 +16755,7 @@ fn axis_tiles(
     area_size: f32,
     positioned_start: f32,
     tile_size: f32,
+    shown: impl FnOnce() -> Option<(f32, f32)>,
 ) -> Vec<f32> {
     if tile_size <= 0.0 || !tile_size.is_finite() {
         return Vec::new();
@@ -16549,40 +16768,106 @@ fn axis_tiles(
                 vec![positioned_start]
             } else {
                 let gap = (area_size - count as f32 * tile_size) / (count - 1) as f32;
-                let period = tile_size + gap;
-                let mut first = area_start;
-                while first > clip_start {
-                    first -= period;
-                }
-                while first + tile_size <= clip_start {
-                    first += period;
-                }
-                let mut result = Vec::new();
-                let mut value = first;
-                while value < clip_end {
-                    result.push(value);
-                    value += period;
-                }
-                result
+                repeated_starts(
+                    area_start,
+                    tile_size + gap,
+                    tile_size,
+                    (clip_start, clip_end),
+                    shown,
+                )
             }
         }
-        BackgroundRepeat::Repeat | BackgroundRepeat::Round => {
-            let mut first = positioned_start;
-            while first > clip_start {
-                first -= tile_size;
-            }
-            while first + tile_size <= clip_start {
-                first += tile_size;
-            }
-            let mut result = Vec::new();
-            let mut value = first;
-            while value < clip_end {
-                result.push(value);
-                value += tile_size;
-            }
-            result
-        }
+        BackgroundRepeat::Repeat | BackgroundRepeat::Round => repeated_starts(
+            positioned_start,
+            tile_size,
+            tile_size,
+            (clip_start, clip_end),
+            shown,
+        ),
     }
+}
+
+/// The starts of the tiles of `tile_size`, one every `period` from `origin`
+/// in both directions, that touch the clip.
+fn repeated_starts(
+    origin: f32,
+    period: f32,
+    tile_size: f32,
+    (clip_start, clip_end): (f32, f32),
+    shown: impl FnOnce() -> Option<(f32, f32)>,
+) -> Vec<f32> {
+    if ![origin, period, clip_start, clip_end]
+        .iter()
+        .all(|v| v.is_finite())
+    {
+        return Vec::new();
+    }
+    let farthest = origin.abs().max(clip_start.abs()).max(clip_end.abs());
+    let steps = (f64::from(origin) - f64::from(clip_start)).abs() / f64::from(period)
+        + (f64::from(clip_end) - f64::from(clip_start)) / f64::from(period);
+    // Far from the origin an f32 cannot hold the sum of a place and a small
+    // tile, and stepping would stand still.
+    if steps > STEPPED_TILES || period <= farthest * f32::EPSILON * 4.0 {
+        return distant_starts(
+            f64::from(origin),
+            f64::from(period),
+            f64::from(tile_size),
+            (f64::from(clip_start), f64::from(clip_end)),
+            shown().map(|(start, end)| (f64::from(start), f64::from(end))),
+        );
+    }
+    let mut first = origin;
+    while first > clip_start {
+        first -= period;
+    }
+    while first + tile_size <= clip_start {
+        first += period;
+    }
+    let mut result = Vec::new();
+    let mut value = first;
+    while value < clip_end {
+        result.push(value);
+        value += period;
+    }
+    result
+}
+
+/// [`repeated_starts`] calculated from the number of each tile, for the tiles
+/// that show, and at least two if there are two in the clip.
+fn distant_starts(
+    origin: f64,
+    period: f64,
+    tile_size: f64,
+    clip: (f64, f64),
+    shown: Option<(f64, f64)>,
+) -> Vec<f32> {
+    // The first tile that ends after `edge`, and the first that starts at or
+    // after it.
+    let ends_after = |edge: f64| {
+        let index = ((edge - origin) / period).floor();
+        if origin + index * period + tile_size <= edge {
+            index + 1.0
+        } else {
+            index
+        }
+    };
+    let starts_from = |edge: f64| ((edge - origin) / period).ceil();
+    let (first, end) = (ends_after(clip.0), starts_from(clip.1));
+    let least = (end - first).clamp(0.0, 2.0);
+    let (from, to) = shown.map_or((first, end), |(shown_start, shown_end)| {
+        let from = ends_after(shown_start).clamp(first, end - least);
+        (from, starts_from(shown_end).clamp(from + least, end))
+    });
+    let count = ((to - from).max(0.0) as usize).min(AXIS_TILES);
+    let mut starts: Vec<f32> = (0..count)
+        .map(|index| (origin + (from + index as f64) * period) as f32)
+        .collect();
+    // Two tiles can round to one place.
+    starts.dedup();
+    if starts.len() == 1 && least > 1.0 {
+        starts.push(starts[0] + starts[0].abs() * 2.0 * f32::EPSILON);
+    }
+    starts
 }
 
 fn background_image_paint_bounds(
@@ -16827,28 +17112,36 @@ fn physical_patch_axis_bands(
 
 fn draw_physical_patch_with_analytic_bounds(
     canvas: &Canvas,
-    patch: &Image,
-    aligned_destination: Rect,
+    placed: &crate::image_resource::PlacedPatch,
     analytic_destination: Rect,
     device_scale: f32,
     opacity_multiplier: f32,
 ) {
+    let (patch, aligned_destination) = (&placed.image, placed.whole);
     let x_bands = physical_patch_axis_bands(
         aligned_destination.left,
         analytic_destination.left,
         analytic_destination.right,
         device_scale,
-        patch.width(),
+        placed.size.0,
     );
     let y_bands = physical_patch_axis_bands(
         aligned_destination.top,
         analytic_destination.top,
         analytic_destination.bottom,
         device_scale,
-        patch.height(),
+        placed.size.1,
     );
+    // The bands count from the whole patch, the image may hold a part of it.
+    let (first_x, first_y) = placed.origin;
+    let (end_x, end_y) = (first_x + patch.width(), first_y + patch.height());
     for (top, bottom, vertical_coverage) in y_bands {
+        let (top, bottom) = (top.max(first_y), bottom.min(end_y));
         for &(left, right, horizontal_coverage) in &x_bands {
+            let (left, right) = (left.max(first_x), right.min(end_x));
+            if left >= right || top >= bottom {
+                continue;
+            }
             let coverage = crate::image_resource::combine_physical_axis_coverage(
                 horizontal_coverage,
                 vertical_coverage,
@@ -16856,7 +17149,12 @@ fn draw_physical_patch_with_analytic_bounds(
             if coverage == 0 {
                 continue;
             }
-            let source = Rect::from_ltrb(left as f32, top as f32, right as f32, bottom as f32);
+            let source = Rect::from_ltrb(
+                (left - first_x) as f32,
+                (top - first_y) as f32,
+                (right - first_x) as f32,
+                (bottom - first_y) as f32,
+            );
             let destination = Rect::from_ltrb(
                 aligned_destination.left + left as f32 / device_scale,
                 aligned_destination.top + top as f32 / device_scale,
@@ -16874,6 +17172,208 @@ fn draw_physical_patch_with_analytic_bounds(
             );
         }
     }
+}
+
+/// How a raster background repeats and where its edges are.
+struct RasterTileRepeat {
+    wrap_x: bool,
+    wrap_y: bool,
+    wrap_at_integral_scale_x: bool,
+    wrap_at_integral_scale_y: bool,
+    origin: Option<Point>,
+    coverage_bounds: Option<Rect>,
+    square_analytic_coverage: bool,
+}
+
+/// How one tile of a raster background samples its picture. `scale` is the
+/// tile's size over the picture's.
+fn raster_tile_rules(
+    doc: &Document,
+    style: &ComputedStyle,
+    id: div_style::ImageResourceId,
+    (scale_x, scale_y): (f32, f32),
+    repeat: &RasterTileRepeat,
+) -> crate::image_resource::PatchRules {
+    let device_scale = style.device_scale_factor.max(f64::EPSILON) as f32;
+    let wrap_x = repeat.wrap_x
+        && (repeat.wrap_at_integral_scale_x || (scale_x - scale_x.round()).abs() > 1.0e-5);
+    let wrap_y = repeat.wrap_y
+        && (repeat.wrap_at_integral_scale_y || (scale_y - scale_y.round()).abs() > 1.0e-5);
+    // Blink keeps the inverse image-to-device transform at full
+    // precision for an ordinary repeating image shader.  Adjusted
+    // `round` tiles and single-tile draws instead take the packed
+    // image path, even when they use the same decoded resource.
+    let has_ordinary_repeat =
+        (wrap_x && repeat.wrap_at_integral_scale_x) || (wrap_y && repeat.wrap_at_integral_scale_y);
+    let has_only_ordinary_repeats = (!wrap_x || repeat.wrap_at_integral_scale_x)
+        && (!wrap_y || repeat.wrap_at_integral_scale_y);
+    // Blink's single-axis bitmap shader keeps its floating-point
+    // inverse transform even for packed indexed sources and
+    // round-adjusted tiles. The legacy packed path is selected when
+    // both axes repeat; non-repeating draws retain the encoded-format
+    // policy below.
+    let has_single_repeated_axis = repeat.wrap_x ^ repeat.wrap_y;
+    let full_precision_sampling = has_single_repeated_axis
+        || (has_ordinary_repeat
+            && has_only_ordinary_repeats
+            && crate::image_resource::retains_full_precision_background_phase(
+                doc,
+                id,
+                scale_x * device_scale,
+                scale_y * device_scale,
+            ));
+    crate::image_resource::PatchRules {
+        device_scale,
+        wrap_x,
+        wrap_y,
+        rebase_repeat_x_across_raster_tiles: repeat.wrap_at_integral_scale_x,
+        rebase_repeat_y_across_raster_tiles: repeat.wrap_at_integral_scale_y,
+        coverage_repeats_x: repeat.wrap_x,
+        coverage_repeats_y: repeat.wrap_y,
+        repeat_origin: repeat.origin.map(|origin| (origin.x, origin.y)),
+        replaced: false,
+        full_precision_sampling,
+        close_exact_phase_to_predecessor: !repeat.square_analytic_coverage,
+        optimize_single_tile: !style.has_border_radius(),
+        floor_color_coverage: false,
+        coverage_bounds: repeat.coverage_bounds,
+        convert_before_coverage: true,
+    }
+}
+
+/// A raster background with more tiles than this is drawn as one picture.
+const MANY_TILES: usize = 256;
+
+/// The starts on one axis without a tile that only rounding put inside the
+/// clip. It would cover the partly covered pixel at the clip's edge a second
+/// time.
+fn without_slivers(starts: &[f32], size: f32, (clip_start, clip_end): (f32, f32)) -> &[f32] {
+    const EDGE: f32 = 1.0e-4;
+    let starts = match starts {
+        [first, rest @ ..] if !rest.is_empty() && (first + size - clip_start).abs() <= EDGE => rest,
+        _ => starts,
+    };
+    match starts {
+        [rest @ .., last] if !rest.is_empty() && (last - clip_end).abs() <= EDGE => rest,
+        _ => starts,
+    }
+}
+
+/// Draws all tiles of a raster background at once, with the pixels that
+/// [`paint_css_image_tile`] gives each of them. Returns whether it did: under
+/// a rotation, a scale or a move by a part of a pixel, the tiles have edges of
+/// their own.
+#[allow(clippy::too_many_arguments)]
+fn paint_many_raster_tiles(
+    canvas: &Canvas,
+    doc: &Document,
+    style: &ComputedStyle,
+    id: div_style::ImageResourceId,
+    grid: &crate::image_resource::TileGrid,
+    repeat: &RasterTileRepeat,
+    clip: Rect,
+    opacity_multiplier: f32,
+) -> bool {
+    let matrix = canvas.local_to_device_as_3x3();
+    let device_scale = style.device_scale_factor.max(f64::EPSILON) as f32;
+    if style.raster_configuration.backend == RasterBackend::GaneshGl
+        || matrix.skew_x().abs() > f32::EPSILON
+        || matrix.skew_y().abs() > f32::EPSILON
+        || turned_out_of_the_page()
+        || !crate::visible_part::keeps_patch_pixels(&matrix, device_scale)
+    {
+        return false;
+    }
+    let Ok(image) = crate::image_resource::decode_image_resource(doc, id) else {
+        return false;
+    };
+    let scale = (
+        grid.tile.0 / image.width() as f32,
+        grid.tile.1 / image.height() as f32,
+    );
+    let mut paint = Paint::default();
+    paint.set_anti_alias(false);
+    paint.set_alpha_f(opacity_multiplier);
+    let is_whole = |value: f32| (value - value.round()).abs() <= 1.0e-4;
+    let texel = (scale.0 * device_scale, scale.1 * device_scale);
+    let pixelated = keeps_pixels(style);
+    if pixelated {
+        // Texels of a whole number of device pixels each, on whole device
+        // pixels, in a pattern that fills all of its clip.
+        let ([left, _, ..], [top, _, ..]) = (grid.lefts, grid.tops) else {
+            return false;
+        };
+        let fills_clip = repeat.wrap_x && repeat.wrap_y && repeat.square_analytic_coverage;
+        // Skia rounds a translucent texel by one level more or less in a tile
+        // that a rounded clip cuts than in one inside of it, and in a shader
+        // that repeats a single row or column.
+        let blends = opacity_multiplier < 1.0 || !image.is_opaque();
+        let single = image.width() == 1 || image.height() == 1;
+        if !fills_clip
+            || (blends && (single || !canvas.raw_tracking_target().is_clip_rect()))
+            || ![texel.0, texel.1, left * device_scale, top * device_scale]
+                .into_iter()
+                .all(is_whole)
+            || texel.0 < 0.5
+            || texel.1 < 0.5
+        {
+            return false;
+        }
+        if texel.0 > 1.5 || texel.1 > 1.5 {
+            // A repeating shader picks the texels that each tile's draw does.
+            paint.set_shader(image.to_shader(
+                (TileMode::Repeat, TileMode::Repeat),
+                SamplingOptions::from(FilterMode::Nearest),
+                &Matrix::scale_translate(scale, (*left, *top)),
+            ));
+            // The canvas is clipped to the pixels the background may fill,
+            // but not for tiles rounded on both axes, which end at its edges.
+            let clipped = repeat.wrap_at_integral_scale_x || repeat.wrap_at_integral_scale_y;
+            let room = if clipped { 1.0 } else { 0.0 };
+            canvas.draw_rect(clip.with_outset((room, room)), &paint);
+            return true;
+        }
+    }
+    let whole = Rect::from_ltrb(
+        clip.left * device_scale,
+        clip.top * device_scale,
+        clip.right * device_scale,
+        clip.bottom * device_scale,
+    )
+    .round_out();
+    let Some(needed) = crate::visible_part::needed(canvas, whole, device_scale) else {
+        return true;
+    };
+    let patch = if pixelated {
+        // Skia copies texels of one pixel without a shader, which blends
+        // translucent ones by another rounding, so the pattern is copied too.
+        let first = |starts: &[f32]| (starts[0] * device_scale).round() as i32;
+        crate::image_resource::repeated_texels(
+            &image,
+            (first(grid.lefts), first(grid.tops)),
+            needed,
+        )
+    } else {
+        let rules = raster_tile_rules(doc, style, id, scale, repeat);
+        crate::image_resource::tiled_patch(&image, grid, &rules, needed)
+    };
+    let Ok(patch) = patch else {
+        return false;
+    };
+    let patch_source = Rect::from_xywh(0.0, 0.0, patch.width() as f32, patch.height() as f32);
+    canvas.draw_image_rect_with_sampling_options(
+        patch,
+        Some((&patch_source, SrcRectConstraint::Strict)),
+        Rect::from_ltrb(
+            needed.left as f32 / device_scale,
+            needed.top as f32 / device_scale,
+            needed.right as f32 / device_scale,
+            needed.bottom as f32 / device_scale,
+        ),
+        SamplingOptions::from(FilterMode::Nearest),
+        &paint,
+    );
+    true
 }
 
 fn paint_css_image_tile(
@@ -17121,35 +17621,22 @@ fn paint_css_image_tile(
             let image_height = image.height() as f32;
             let scale_x = tile.width() / image_width;
             let scale_y = tile.height() / image_height;
-            let coverage_repeats_x = wrap_x;
-            let coverage_repeats_y = wrap_y;
-            let wrap_x =
-                wrap_x && (wrap_at_integral_scale_x || (scale_x - scale_x.round()).abs() > 1.0e-5);
-            let wrap_y =
-                wrap_y && (wrap_at_integral_scale_y || (scale_y - scale_y.round()).abs() > 1.0e-5);
-            // Blink keeps the inverse image-to-device transform at full
-            // precision for an ordinary repeating image shader.  Adjusted
-            // `round` tiles and single-tile draws instead take the packed
-            // image path, even when they use the same decoded resource.
-            let has_ordinary_repeat =
-                (wrap_x && wrap_at_integral_scale_x) || (wrap_y && wrap_at_integral_scale_y);
-            let has_only_ordinary_repeats =
-                (!wrap_x || wrap_at_integral_scale_x) && (!wrap_y || wrap_at_integral_scale_y);
-            // Blink's single-axis bitmap shader keeps its floating-point
-            // inverse transform even for packed indexed sources and
-            // round-adjusted tiles. The legacy packed path is selected when
-            // both axes repeat; non-repeating draws retain the encoded-format
-            // policy below.
-            let has_single_repeated_axis = coverage_repeats_x ^ coverage_repeats_y;
-            let full_precision_background = has_single_repeated_axis
-                || (has_ordinary_repeat
-                    && has_only_ordinary_repeats
-                    && crate::image_resource::retains_full_precision_background_phase(
-                        doc,
-                        *id,
-                        scale_x * device_scale,
-                        scale_y * device_scale,
-                    ));
+            let rules = raster_tile_rules(
+                doc,
+                style,
+                *id,
+                (scale_x, scale_y),
+                &RasterTileRepeat {
+                    wrap_x,
+                    wrap_y,
+                    wrap_at_integral_scale_x,
+                    wrap_at_integral_scale_y,
+                    origin: repeat_origin,
+                    coverage_bounds: analytic_coverage_bounds,
+                    square_analytic_coverage,
+                },
+            );
+            let (wrap_x, wrap_y) = (rules.wrap_x, rules.wrap_y);
             let mut paint = Paint::default();
             paint.set_anti_alias(antialias_tile_edge);
             paint.set_alpha_f(opacity_multiplier);
@@ -17166,32 +17653,24 @@ fn paint_css_image_tile(
             if style.raster_configuration.backend != RasterBackend::GaneshGl && !antialias_tile_edge
             {
                 let source = Rect::from_xywh(0.0, 0.0, image_width, image_height);
-                let device_scale = style.device_scale_factor.max(f64::EPSILON) as f32;
-                if let Ok((patch, aligned_destination, analytic_clip)) =
-                    crate::image_resource::physical_quantized_image_patch(
-                        &image,
-                        source,
-                        tile,
-                        device_scale,
-                        wrap_x,
-                        wrap_y,
-                        wrap_at_integral_scale_x,
-                        wrap_at_integral_scale_y,
-                        coverage_repeats_x,
-                        coverage_repeats_y,
-                        repeat_origin.map(|origin| (origin.x, origin.y)),
-                        false,
-                        false,
-                        full_precision_background,
-                        !square_analytic_coverage,
-                        !style.has_border_radius(),
-                        false,
-                        analytic_coverage_bounds,
-                    )
-                {
+                if let Ok(placed) = crate::image_resource::visible_physical_patch(
+                    &image,
+                    source,
+                    tile,
+                    &rules,
+                    |whole| crate::visible_part::needed(canvas, whole, device_scale),
+                ) {
+                    let Some(placed) = placed else {
+                        // Nothing of the tile shows.
+                        return;
+                    };
+                    let patch = &placed.image;
+                    let aligned_destination = placed.whole;
                     let patch_source =
                         Rect::from_xywh(0.0, 0.0, patch.width() as f32, patch.height() as f32);
-                    if let Some((_single_tile_source, single_tile_destination)) = analytic_clip {
+                    if let Some((_single_tile_source, single_tile_destination)) =
+                        placed.analytic_clip
+                    {
                         // The retained patch already contains Chromium's
                         // packed bilinear result. Apply its destination edge
                         // as a global AA mask so Skia uses SkPMLerp (the same
@@ -17199,8 +17678,7 @@ fn paint_css_image_tile(
                         // DrawImage) rather than premultiplying the patch.
                         draw_physical_patch_with_analytic_bounds(
                             canvas,
-                            &patch,
-                            aligned_destination,
+                            &placed,
                             single_tile_destination,
                             device_scale,
                             opacity_multiplier,
@@ -17228,7 +17706,7 @@ fn paint_css_image_tile(
                     canvas.draw_image_rect_with_sampling_options(
                         patch,
                         Some((&patch_source, SrcRectConstraint::Strict)),
-                        aligned_destination,
+                        placed.destination,
                         SamplingOptions::from(FilterMode::Nearest),
                         &paint,
                     );
@@ -17755,8 +18233,7 @@ pub(crate) fn paint_background_layers(
     for layer in style.background_layers.iter().rev() {
         let mut area = background_box_rect(layer.origin, border_rect, fragment);
         if layer.attachment == BackgroundAttachment::Fixed && !fixed_is_local_to_transform {
-            let (width, height) = VIEWPORT_SIZE.with(|size| *size.borrow());
-            area = Rect::from_xywh(0.0, 0.0, width, height);
+            area = viewport_area(VIEWPORT_SIZE.with(|size| *size.borrow()));
         }
         let mut clip =
             clip_override.unwrap_or_else(|| background_box_rect(layer.clip, border_rect, fragment));
@@ -17896,6 +18373,7 @@ pub(crate) fn paint_background_layers(
             area.width(),
             image_left,
             tile_width,
+            || crate::visible_part::local_rect(canvas).map(|shown| (shown.left, shown.right)),
         );
         let ys = axis_tiles(
             layer.repeat_y,
@@ -17905,6 +18383,7 @@ pub(crate) fn paint_background_layers(
             area.height(),
             image_top,
             tile_height,
+            || crate::visible_part::local_rect(canvas).map(|shown| (shown.top, shown.bottom)),
         );
         // The concrete-tile fallback rasterizes at the final (including
         // `round`-adjusted) tile size. The recorded linear-gradient path below
@@ -18466,9 +18945,62 @@ pub(crate) fn paint_background_layers(
             xs.len(),
             ys.len(),
         );
-        for (y_index, top) in ys.iter().enumerate() {
-            for (x_index, left) in xs.iter().enumerate() {
-                if repeated_generated_shader && (x_index > 0 || y_index > 0) {
+        let many_tiles =
+            !repeated_generated_shader && xs.len().saturating_mul(ys.len()) > MANY_TILES;
+        let (mut lefts, mut tops) = (&xs[..], &ys[..]);
+        if repeated_generated_shader {
+            // The first tile's shader paints all of them.
+            lefts = &lefts[..lefts.len().min(1)];
+            tops = &tops[..tops.len().min(1)];
+        }
+        if let CssImage::Raster(id) = layer.image {
+            if many_tiles {
+                lefts = without_slivers(&xs, tile_width, (clip.left, clip.right));
+                tops = without_slivers(&ys, tile_height, (clip.top, clip.bottom));
+            }
+            #[cfg(test)]
+            let many_tiles = many_tiles && !picture_tests::EACH_TILE.get();
+            let repeats = |repeat, count: usize| {
+                matches!(repeat, BackgroundRepeat::Repeat | BackgroundRepeat::Round) && count > 1
+            };
+            if many_tiles
+                && paint_many_raster_tiles(
+                    canvas,
+                    doc,
+                    style,
+                    id,
+                    &crate::image_resource::TileGrid {
+                        lefts,
+                        tops,
+                        tile: (tile_width, tile_height),
+                    },
+                    &RasterTileRepeat {
+                        wrap_x: repeats(layer.repeat_x, xs.len()),
+                        wrap_y: repeats(layer.repeat_y, ys.len()),
+                        wrap_at_integral_scale_x: layer.repeat_x == BackgroundRepeat::Repeat,
+                        wrap_at_integral_scale_y: layer.repeat_y == BackgroundRepeat::Repeat,
+                        origin: Some(Point::new(image_left, image_top)),
+                        coverage_bounds: Some(clip),
+                        square_analytic_coverage: !square_opaque_border_bleed_clip,
+                    },
+                    clip,
+                    opacity_multiplier,
+                )
+            {
+                canvas.restore();
+                continue;
+            }
+        }
+        // Of many tiles, those that cannot show are left out.
+        let shown = many_tiles
+            .then(|| crate::visible_part::local_rect(canvas))
+            .flatten();
+        for top in tops {
+            if shown.is_some_and(|at| *top >= at.bottom || *top + tile_height <= at.top) {
+                continue;
+            }
+            for left in lefts {
+                if shown.is_some_and(|at| *left >= at.right || *left + tile_width <= at.left) {
                     continue;
                 }
                 let tile_rect = Rect::from_xywh(*left, *top, tile_width, tile_height);
@@ -18938,28 +19470,36 @@ fn draw_border_image_patch(
             canvas.save();
             canvas.clip_rect(tile_clip, ClipOp::Intersect, false);
             if source_scale == 1.0 && image.color_type() != ColorType::RGBAF16 {
-                if let Ok((patch, aligned_destination, _analytic_clip)) =
-                    crate::image_resource::physical_quantized_image_patch(
-                        image,
-                        source,
-                        tile_destination,
-                        device_scale,
-                        wrap_x,
-                        wrap_y,
-                        false,
-                        false,
-                        wrap_x,
-                        wrap_y,
-                        repeat_origin,
-                        false,
-                        false,
-                        false,
-                        true,
-                        false,
-                        false,
-                        None,
-                    )
-                {
+                let rules = crate::image_resource::PatchRules {
+                    device_scale,
+                    wrap_x,
+                    wrap_y,
+                    rebase_repeat_x_across_raster_tiles: false,
+                    rebase_repeat_y_across_raster_tiles: false,
+                    coverage_repeats_x: wrap_x,
+                    coverage_repeats_y: wrap_y,
+                    repeat_origin,
+                    replaced: false,
+                    full_precision_sampling: false,
+                    close_exact_phase_to_predecessor: true,
+                    optimize_single_tile: false,
+                    floor_color_coverage: false,
+                    coverage_bounds: None,
+                    convert_before_coverage: true,
+                };
+                if let Ok(placed) = crate::image_resource::visible_physical_patch(
+                    image,
+                    source,
+                    tile_destination,
+                    &rules,
+                    |whole| crate::visible_part::needed(canvas, whole, device_scale),
+                ) {
+                    let Some(placed) = placed else {
+                        // Nothing of the tile shows.
+                        canvas.restore();
+                        continue;
+                    };
+                    let patch = &placed.image;
                     let patch_source =
                         Rect::from_xywh(0.0, 0.0, patch.width() as f32, patch.height() as f32);
                     canvas.save();
@@ -18967,7 +19507,7 @@ fn draw_border_image_patch(
                     canvas.draw_image_rect_with_sampling_options(
                         patch,
                         Some((&patch_source, SrcRectConstraint::Strict)),
-                        aligned_destination,
+                        placed.destination,
                         SamplingOptions::from(FilterMode::Nearest),
                         &paint,
                     );
@@ -29247,16 +29787,35 @@ mod tests {
                 0.0,
                 100.0,
                 10.0,
-                30.0
+                30.0,
+                || None
             ),
             vec![10.0]
         );
         assert_eq!(
-            axis_tiles(BackgroundRepeat::Repeat, 0.0, 100.0, 0.0, 100.0, 10.0, 30.0),
+            axis_tiles(
+                BackgroundRepeat::Repeat,
+                0.0,
+                100.0,
+                0.0,
+                100.0,
+                10.0,
+                30.0,
+                || None
+            ),
             vec![-20.0, 10.0, 40.0, 70.0]
         );
         assert_eq!(
-            axis_tiles(BackgroundRepeat::Space, 0.0, 100.0, 0.0, 100.0, 0.0, 30.0),
+            axis_tiles(
+                BackgroundRepeat::Space,
+                0.0,
+                100.0,
+                0.0,
+                100.0,
+                0.0,
+                30.0,
+                || None
+            ),
             vec![0.0, 35.0, 70.0]
         );
         assert_eq!(

@@ -221,6 +221,16 @@ impl Piece {
             .map_rect(width, height)
     }
 
+    /// Whether a character is in text that runs from right to left.
+    pub fn is_rtl_at(&self, glyph: usize) -> bool {
+        let run =
+            self.shape.runs.iter().find(|run| {
+                (run.start_index..run.start_index + run.num_characters).contains(&glyph)
+            });
+        run.map_or(self.shape.direction, |run| run.direction)
+            .is_rtl()
+    }
+
     /// The distance of a character's edge from the fragment's left or top.
     fn edge(&self, glyph: usize) -> f32 {
         let at = if glyph >= self.characters {

@@ -34,11 +34,7 @@ impl Engine {
                 .find(|contribution| contribution.fields().contains(field))
                 .map(AuthoredStyleContribution::value)
         };
-        let scheme = match winner(CanonicalStyleField::ColorScheme) {
-            Some(StyleValue::Renderer(RendererStyleValue::ColorScheme(scheme))) => *scheme,
-            _ => style.color_scheme,
-        };
-        let dark = scheme.is_dark(self.used_color_scheme() == div_style::media_query::ColorScheme::Dark);
+        let dark = self.declares_dark(declarations, style.color_scheme);
         let forced = self.document.forced_colors.as_ref();
         let current = match winner(CanonicalStyleField::Color) {
             Some(StyleValue::Color(color)) => *color,
