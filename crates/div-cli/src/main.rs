@@ -14,6 +14,7 @@ mod release;
 mod skia;
 mod template;
 mod watch;
+mod xcode;
 
 use std::process::ExitCode;
 

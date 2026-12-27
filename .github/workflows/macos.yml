@@ -21,7 +21,9 @@ jobs:
     timeout-minutes: 240
     env:
       CARGO_INCREMENTAL: "0"
-      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      # No line tables: the runner has little disk space, and a failed test
+      # names its file and line without them.
+      CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_TERM_COLOR: never
       FORCE_SKIA_BUILD: "1"
       PYTHONUTF8: "1"
@@ -71,6 +73,7 @@ jobs:
             xcodebuild -version
             clang --version | head -n 1
             rustc -vV
+            df -h .
           } | tee out/macos/machine.txt
           # An Intel Mac or a translated shell would test another target.
           grep -qx 'host: aarch64-apple-darwin' out/macos/machine.txt
@@ -93,6 +96,7 @@ jobs:
       - name: List the failures by crate
         if: always() && hashFiles('out/macos/test.log') != ''
         run: |
+          df -h .
           python tools/ci/cargo_test_report.py out/macos/test.log \
             | tee out/macos/failures.md >> "$GITHUB_STEP_SUMMARY"
 

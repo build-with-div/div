@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-type CheckResult = std::result::Result<String, String>;
+pub type CheckResult = std::result::Result<String, String>;
 
 /// `(pkg-config name, Debian package, Fedora package)`.
 const LINUX_LIBRARIES: &[(&str, &str, &str)] = &[
@@ -53,7 +53,7 @@ fn linux_result(missing: &[&(&'static str, &'static str, &'static str)]) -> Chec
 }
 
 /// The standard output of a command that succeeded.
-fn output(program: &str, args: &[&str]) -> Option<String> {
+pub fn output(program: &str, args: &[&str]) -> Option<String> {
     let output = Command::new(program)
         .args(args)
         .stdin(Stdio::null())

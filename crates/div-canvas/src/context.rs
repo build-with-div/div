@@ -22,7 +22,7 @@ use skia_safe::{
 
 use std::sync::Arc;
 
-use div_geometry::{RasterConfiguration, TextHinting};
+use div_geometry::RasterConfiguration;
 use div_text::{FontCollection, TextShaper};
 
 use crate::affine::AffineTransform;

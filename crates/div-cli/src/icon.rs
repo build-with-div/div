@@ -37,6 +37,14 @@ pub fn apply(app: &App, folder: &Path, executable: &Path) -> Result<()> {
     if cfg!(target_os = "windows") {
         let images = images(&bytes).map_err(named)?;
         write_to_executable(executable, &images).map_err(named)
+    } else if cfg!(target_os = "macos") {
+        // The icon belongs to an `.app` folder, which `div build` does not
+        // make yet; a `.desktop` file means nothing there.
+        eprintln!(
+            "div: warning: an app has no icon on macOS yet, so {} is not used",
+            icon.display()
+        );
+        Ok(())
     } else {
         write_desktop_entry(app, folder, executable, &bytes).map_err(named)
     }
