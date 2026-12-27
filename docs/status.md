@@ -27,20 +27,18 @@ by pixel, with no tolerance. Above scale 1 Chrome runs at real zoom
 
 | What | Last published measurement | For alpha.1 |
 | --- | --- | --- |
-| Census: 5,932 pages in ten CSS areas | Commit `0302d842`, 10 December 2026: 5,893 exact at 1x, 2,183 at 1.25x, 3,065 at 1.5x and 5,159 at 2x; 16,300 of 23,728 together | **Waiting** for the final measurement |
-| CSS Grid coverage: 1,051 pages | Same commit: 585, 185, 222 and 500 exact; 1,492 of 4,204 together | **Waiting** |
-| Components against shadcn/ui: 84 pages | Commit `5c227193`, 26 November 2026: 61 of 336 exact ([per component](progress/tracks/components.md#results)) | **Waiting** |
+| Census: 5,932 pages in ten CSS areas | Commit `0302d842`, 10 December 2026: 5,893 exact at 1x, 2,183 at 1.25x, 3,065 at 1.5x and 5,159 at 2x; 16,300 of 23,728 together | Commit `a29554cf`, 26 December 2026: 5,867, 5,567, 5,676 and 5,750 exact; **22,860 of 23,728** together ([record](progress/2026-12-26-final-comparison.md)) |
+| CSS Grid coverage: 1,051 pages | Same commit: 585, 185, 222 and 500 exact; 1,492 of 4,204 together | Same commit: 929, 899, 917 and 926 exact; **3,671 of 4,204** together |
+| Components against shadcn/ui: 84 pages | Commit `5c227193`, 26 November 2026: 61 of 336 exact ([per component](progress/tracks/components.md#results)) | Commit `245909e0`, 26 December 2026: **251 of 336** exact |
 
-The per-area numbers are on the site's support page, from
-[`support.json`](../site/src/data/support.json). They are older than most of
-the work this page describes, above all layout in device pixels, which was
-written for the scales above 1. Until the final measurement runs, this page
-makes no claim about the difference.
+The per-area numbers on the site's support page, from
+[`support.json`](../site/src/data/support.json), are older than most of the
+work this page describes, above all layout in device pixels, which was written
+for the scales above 1. 95 pictures on 35 pages were exact on 10 December and
+are not now; the record names them.
 
-The whole test suites last ran on 26 December 2026. On Linux, at `63c94cce`,
-11,594 tests passed and none failed. On Windows, at `299a3eb0`, 11,561 passed
-and one failed: `multi_run_widths_match_chromium`, some widths of canvas text
-after a change to how fonts are chosen.
+The whole test suites last ran on 26 December 2026, at `0bf85917`: 11,591
+tests passed on Linux and 11,554 on Windows, and none failed.
 
 ## Known limits
 

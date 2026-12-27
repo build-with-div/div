@@ -5413,11 +5413,15 @@ facts = [
     "pressing the lower arrow of a number field steps the value down with input at the press; the release fires change, then click",
     "in a range field the arrow keys step by 1, Page Up and Page Down by 10, End and Home go to the maximum and minimum, each with input then change",
     "a date field whose picker is opened with Alt+ArrowDown changes its value with input as the picker moves; the first Escape restores the old value with input and the second does nothing",
+    "when the options of an open list change, the choice stays at its place in the list, counting group labels, lines and hidden options; where no option is at the place any more Enter fires only click, the next arrow key goes on from the place the list opened at, and Escape leaves nothing chosen",
+    "the first enabled option of a drop-down stays selected when options are placed before it, when its group is disabled and when the select gets size or multiple; when it is removed the first enabled option of those left is selected",
 ]
-basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_native_popups_oracle.py, cases `controls` and `pickers`)."
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_native_popups_oracle.py, cases `controls`, `pickers` and `lists`)."
 used_by = [
     "crates/div-engine/src/native_pickers.rs",
+    "crates/div-engine/src/select_choice.rs",
     "crates/divui/src/native_popup.rs",
+    "crates/divui/src/native_popup/options.rs",
     "tests/fidelity/fixtures/native-popups-v1",
     "tools/qualification/capture_native_popups_oracle.py",
 ]
@@ -5522,11 +5526,27 @@ facts = [
     "undo and redo send cancelable `historyUndo` and `historyRedo`",
     "composition sends non-cancelable `beforeinput` and `input` of type `insertCompositionText`",
     "a `plaintext-only` host computes `white-space: pre-wrap` (`carets-linux.json`)",
+    "arrows, Home, End, Page Up and Page Down move the caret only inside the host; without Shift, a range collapses to the end on that side with Left and Right and moves from its focus with the other keys (`moves-linux.json`, cases `caret-*`, `collapse-*`)",
+    "End on a line that wraps puts the caret after the space that the wrap took, and the caret stays on that line (case `caret-wrap`)",
+    "deleting the boundary between two lines keeps the first line's block and moves the second line into it; a blank line before a list item goes instead, and so does the text beside a block when the range covers it whole and ends in a blank block (cases `join-*`, `mixed-*`, `all-blank-end-*`)",
+    "text after a block that such a deletion removes stays on its own line, behind a new `<br>` (cases `bare-between`, `mixed-bare-blank`)",
+    "a deletion that empties a `<div>` without attributes which is all of the host removes the `<div>` and leaves a `<br>` in the host; a `<p>`, `<h1>` or `<div>` with a class stays (cases `single-*`)",
+    "Ctrl+A in a focused host selects the host's content only (cases `all-*`)",
+    "a drag that began in a host ends at the nearest place in the host while the pointer is outside it: at the line beside the pointer, at the start above the host and at the end below it; over an element that can't be edited it ends at that element's near edge (cases `drag-*`)",
+    "Backspace, Delete and their word forms do nothing at the edge of a table cell; a range over several cells empties them, and only rows after the first one that it empties and tables that it covers whole go away (cases `table-*`, `cells-*`, `rows-*`)",
+    "a deletion from a cell to the text after its table moves the rest of that text into the cell (cases `table-out-*`); Enter in a cell adds a `<br>` (cases `table-enter-*`)",
+    "Backspace on a blank line after a table removes the line and leaves the caret behind the table (cases `table-blank-*-after`)",
+    "text that joins a block inside an inline element moves without that element, except that `b`, `strong`, `i`, `em`, `u` and `s` are repeated around it (cases `inline-*`)",
+    "a caret that a script puts into a `<br>` counts as before it (cases `in-break-*`)",
 ]
-basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_editing_host_keys_oracle.py), in tests/fidelity/fixtures/editing-host-keys-v1 (chromium-linux.json, carets-linux.json)."
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_editing_host_keys_oracle.py), in tests/fidelity/fixtures/editing-host-keys-v1 (chromium-linux.json, carets-linux.json, moves-linux.json)."
 used_by = [
+    "crates/div-engine/src/editing_cells.rs",
     "crates/div-engine/src/editing_history.rs",
     "crates/div-engine/src/editing_host.rs",
+    "crates/div-engine/src/editing_joins.rs",
+    "crates/div-engine/src/editing_moves.rs",
+    "crates/div-engine/src/page_selection.rs",
     "crates/divui/src/text_editing.rs",
     "crates/divui/src/user_agent/html.css",
     "crates/divui/tests/editing_host_keys_oracle.rs",

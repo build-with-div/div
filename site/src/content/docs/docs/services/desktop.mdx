@@ -15,6 +15,9 @@ It opens the user's browser, or the mail program for `mailto:`. Only `http`,
 `https` and `mailto` links open. A file, a program or any other scheme is an
 error, so it is safe to pass a link that came from elsewhere.
 
+`open_url`, `reveal` and the folders below need the `desktop` feature. Without it
+they return an error.
+
 ## Files
 
 ```rust
@@ -39,7 +42,8 @@ std::fs::write(folders.data.join("notes.json"), text)?;
 
 `<id>` is the id you give `App::new`. `XDG_DATA_HOME`, `XDG_CONFIG_HOME` and
 `XDG_CACHE_HOME` replace the Linux defaults. Asking creates nothing; `create`
-does. Before the app runs, use `div::paths::of("dev.example.notes")`.
+does. Before the app runs, or in one made with `App::builder()`, which has no id,
+use `div::paths::of("dev.example.notes")`.
 
 An id is 1 to 128 ASCII letters, digits, `-`, `_` and `.`; one that could name
 another folder is an error.
@@ -51,5 +55,6 @@ another folder is an error.
 
 ## In tests
 
-A headless app opens nothing. `app.take_opened()` returns the links and files it
-would have opened.
+A headless app opens nothing. `HeadlessApp::take_opened` returns the links and
+files it would have opened; from a `TestApp`, call `app.headless().take_opened()`.
+The [link recipe](/docs/cookbook/#open-a-link) tests a link this way.

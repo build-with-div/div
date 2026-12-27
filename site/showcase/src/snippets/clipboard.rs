@@ -5,7 +5,11 @@ fn share_link() -> ViewNode {
     let pasted = create_signal(String::new());
     view! {
         <div>
-            <button on:click={move |_| clipboard::write_text("https://example.com/invite/42")}>
+            <button on:click={move |_| {
+                if let Err(error) = clipboard::write_text("https://example.com/invite/42") {
+                    pasted.set(error.to_string());
+                }
+            }}>
                 "Copy invite link"
             </button>
             <button on:click={move |_| {

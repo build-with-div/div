@@ -3,6 +3,7 @@
 use div::dialog;
 use div::prelude::*;
 use div::task::{spawn_blocking, spawn_local};
+#[cfg(test)]
 use div::testing::TestApp;
 
 /// A button that saves `text` to a file the user picks.

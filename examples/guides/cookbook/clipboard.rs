@@ -8,8 +8,8 @@ pub fn copy_button(text: String) -> ViewNode {
     let copied = create_signal(false);
     view! {
         <button on:click={move |_| {
-            clipboard::write_text(text.clone());
-            copied.set(true);
+            // Fails while another program keeps the clipboard in use.
+            copied.set(clipboard::write_text(text.clone()).is_ok());
         }}>
             {if copied.get() { "Copied" } else { "Copy" }}
         </button>
