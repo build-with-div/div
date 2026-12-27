@@ -2480,6 +2480,7 @@
       "classification": "public-typed",
       "consumers": [
         "crates/div-layout/src/abspos_alignment.rs",
+        "crates/div-layout/src/anonymous_cells.rs",
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/browser_control.rs",
@@ -3409,6 +3410,7 @@
         "crates/div-paint/src/svg/text.rs",
         "crates/div-paint/src/top_layer.rs",
         "crates/div-engine/src/animation.rs",
+        "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/compositor_scene.rs",
         "crates/div-engine/src/svg_html.rs"
       ],
@@ -3902,6 +3904,7 @@
         "crates/div-paint/src/svg/sheet.rs",
         "crates/div-paint/src/svg/text/layout.rs",
         "crates/div-engine/src/animation.rs",
+        "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/blockify.rs",
         "crates/div-engine/src/canvas_element.rs",
         "crates/div-engine/src/container_queries.rs",
@@ -5574,6 +5577,7 @@
       "classification": "public-typed",
       "consumers": [
         "crates/div-layout/src/abspos_alignment.rs",
+        "crates/div-layout/src/anonymous_cells.rs",
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/block_axis.rs",
