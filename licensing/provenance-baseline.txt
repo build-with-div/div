@@ -15,14 +15,11 @@ P crates/div-layout/src/intrinsic_sizing.rs
 P crates/div-layout/src/lib.rs
 P crates/div-layout/src/scroll_area.rs
 P crates/div-paint/src/lib.rs
-P crates/div-style/src/inline_style.rs
 P crates/div-style/src/math.rs
 P crates/div-style/src/media_query.rs
 P crates/div-style/src/media_query_tests.rs
 P crates/div-style/src/selector.rs
 P crates/div-style/src/selector_parser.rs
-P crates/div-style/src/stylesheet.rs
-P crates/div-style/src/stylesheet_parser.rs
 P crates/div-style/src/transform_composition.rs
 P crates/div-svg/src/lib.rs
 P crates/div-text/src/font/mod.rs

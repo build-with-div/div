@@ -86,12 +86,6 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
-path = "crates/div-style/src/inline_style.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
 path = "crates/div-style/src/math.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -119,18 +113,6 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 
 [[file]]
 path = "crates/div-style/src/selector_parser.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/stylesheet.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/stylesheet_parser.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]

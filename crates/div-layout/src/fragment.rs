@@ -698,7 +698,7 @@ pub struct Fragment {
     /// gets inline-end MBP (or all fragments when
     /// `box-decoration-break: clone`).
     ///
-    /// Blink: `PhysicalBoxFragment::IsLastForNode()`.
+    /// The inline-end counterpart of [`Self::is_first_for_node`].
     pub is_last_for_node: bool,
 
     /// Whether this is a per-line fragment of a non-atomic inline box.
