@@ -1251,8 +1251,7 @@ fn block_size_limits(style: &div_style::ComputedStyle, space: &ConstraintSpace) 
         } else {
             crate::length_resolver::resolve_min_size(min, base)
         },
-        max: limited
-            .then(|| resolve_length(max, base, LayoutUnit::zero(), LayoutUnit::zero())),
+        max: limited.then(|| resolve_length(max, base, LayoutUnit::zero(), LayoutUnit::zero())),
     }
 }
 

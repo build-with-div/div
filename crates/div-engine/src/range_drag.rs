@@ -66,9 +66,14 @@ impl Engine {
                 }
                 let value = self.control_value(range)?.unwrap_or_default();
                 let point = self.range_point(range, x, y)?;
-                self.pointers
-                    .range_drags
-                    .insert(pointer_id, RangeDrag { range, value, captures: false });
+                self.pointers.range_drags.insert(
+                    pointer_id,
+                    RangeDrag {
+                        range,
+                        value,
+                        captures: false,
+                    },
+                );
                 update.range_value = point
                     .filter(|point| !point.on_thumb)
                     .map(|point| (range, point.fraction));

@@ -627,7 +627,11 @@ impl div_platform::PlatformApplication for App {
                     })
                 }
             }
-            PlatformEvent::MouseReleaseMissed { x, y, modifiers: keys } => {
+            PlatformEvent::MouseReleaseMissed {
+                x,
+                y,
+                modifiers: keys,
+            } => {
                 let input = PointerInput::mouse(PointerInputKind::ReleaseMissed, *x, *y)
                     .with_modifiers(platform_modifiers(*keys));
                 self.document.dispatch_pointer_input(input)

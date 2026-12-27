@@ -638,8 +638,7 @@ impl Engine {
             }
             PointerEventKind::Move => false,
         };
-        let stays =
-            kind != PointerEventKind::Move || self.pointers.pressing.contains(&pointer_id);
+        let stays = kind != PointerEventKind::Move || self.pointers.pressing.contains(&pointer_id);
         let capture_changes = self.process_pending_capture(pointer_id);
         // A cancelled mouse is forgotten here. Another pointer leaves its
         // hover path after `pointercancel`, as a lifted touch does.

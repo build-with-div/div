@@ -92,7 +92,9 @@ fn page(scenario: &Value, id: &Rc<Cell<PointerId>>) -> (Document, Elements, Log)
         }
         r#"<input id="inner" value="some words in a field">"# => {
             let field = Element::create(&document, "input").unwrap();
-            field.set_attribute("value", "some words in a field").unwrap();
+            field
+                .set_attribute("value", "some words in a field")
+                .unwrap();
             field
         }
         other => panic!("unknown element {other}"),
@@ -103,9 +105,8 @@ fn page(scenario: &Value, id: &Rc<Cell<PointerId>>) -> (Document, Elements, Log)
         "#outer { width: 900px }" => ("margin: 0", 900),
         other => panic!("unknown style {other}"),
     };
-    let outer_style = format!(
-        "position: absolute; left: 20px; top: 20px; width: {outer_width}px; height: 160px"
-    );
+    let outer_style =
+        format!("position: absolute; left: 20px; top: 20px; width: {outer_width}px; height: 160px");
     for (element, style) in [
         (&html, html_style),
         (&body, "margin: 0; height: 250px"),
