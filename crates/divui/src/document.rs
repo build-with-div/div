@@ -2465,14 +2465,20 @@ impl Document {
             return Ok(KeyDefault::Handled);
         }
         if is_space {
-            if (matches!(
-                role,
-                Some(FormControlRole::Button | FormControlRole::Checkbox | FormControlRole::Radio)
-            ) || self
-                .with_engine(|engine| engine.details_key_target(target))??
-                .is_some())
-                && self.with_engine(Engine::focused)? == Some(target)
+            // First whether it still has the focus: a listener can have
+            // removed it.
+            if self.with_engine(Engine::focused)? == Some(target)
                 && self.with_engine(|engine| engine.can_focus(target))??
+                && (matches!(
+                    role,
+                    Some(
+                        FormControlRole::Button
+                            | FormControlRole::Checkbox
+                            | FormControlRole::Radio
+                    )
+                ) || self
+                    .with_engine(|engine| engine.details_key_target(target))??
+                    .is_some())
             {
                 let generation = self
                     .inner
