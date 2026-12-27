@@ -188,7 +188,10 @@ mod linux {
                 filters,
                 [(
                     "Text".to_owned(),
-                    vec![(0, "*.txt".to_owned()), (0, "*.md".to_owned())]
+                    vec![
+                        (0, "*.[tT][xX][tT]".to_owned()),
+                        (0, "*.[mM][dD]".to_owned())
+                    ]
                 )]
             );
         }

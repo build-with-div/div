@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::byte_lru::ByteLru;
+use crate::image_memory::{check_size, PixelMemory};
 use div_dom::{Document, EncodedImageResource};
 use div_style::{Color, ImageResourceId};
 use skia_safe::image::CachingHint;
@@ -192,23 +193,15 @@ pub(crate) fn make_mip(image: &Image, (width, height): (i32, i32)) -> Result<Ima
     let source_info =
         ImageInfo::new_n32_premul((source_width, source_height), resource_color_space.clone());
     let source_row_bytes = source_width as usize * 4;
-    let mut source_pixels = vec![0_u8; source_row_bytes * source_height as usize];
-    if !image.read_pixels(
-        &source_info,
-        &mut source_pixels,
-        source_row_bytes,
-        (0, 0),
-        CachingHint::Allow,
-    ) {
-        return Err("failed to read the pixels".into());
-    }
-    let source_pixmap = skia_safe::Pixmap::new(&source_info, &mut source_pixels, source_row_bytes)
-        .ok_or_else(|| "failed to create raster source pixmap".to_string())?;
+    let mut source_memory = PixelMemory::read(image, &source_info, CachingHint::Allow)?;
+    let source_pixmap =
+        skia_safe::Pixmap::new(&source_info, source_memory.bytes(), source_row_bytes)
+            .ok_or_else(|| "failed to create raster source pixmap".to_string())?;
 
     let info = ImageInfo::new_n32_premul((width, height), resource_color_space.clone());
     let row_bytes = width as usize * 4;
-    let mut pixels = vec![0_u8; row_bytes * height as usize];
-    let mut pixmap = skia_safe::Pixmap::new(&info, &mut pixels, row_bytes)
+    let mut memory = PixelMemory::new(&info)?;
+    let mut pixmap = skia_safe::Pixmap::new(&info, memory.bytes(), row_bytes)
         .ok_or_else(|| "failed to allocate raster decode pixmap".to_string())?;
     let scale =
         ((width as f32 / source_width as f32) * (height as f32 / source_height as f32)).sqrt();
@@ -226,8 +219,8 @@ pub(crate) fn make_mip(image: &Image, (width, height): (i32, i32)) -> Result<Ima
         let mip_height = (source_height >> selected_level).max(1);
         let mip_info = ImageInfo::new_n32_premul((mip_width, mip_height), resource_color_space);
         let mip_row_bytes = mip_width as usize * 4;
-        let mut mip_pixels = vec![0_u8; mip_row_bytes * mip_height as usize];
-        let mut mip_pixmap = skia_safe::Pixmap::new(&mip_info, &mut mip_pixels, mip_row_bytes)
+        let mut mip_memory = PixelMemory::new(&mip_info)?;
+        let mut mip_pixmap = skia_safe::Pixmap::new(&mip_info, mip_memory.bytes(), mip_row_bytes)
             .ok_or_else(|| "failed to allocate raster mip pixmap".to_string())?;
         if !source_pixmap.scale_pixels(
             &mut mip_pixmap,
@@ -249,7 +242,8 @@ pub(crate) fn make_mip(image: &Image, (width, height): (i32, i32)) -> Result<Ima
     if !scaled {
         return Err("failed to scale".into());
     }
-    skia_safe::images::raster_from_data(&info, Data::new_copy(&pixels), row_bytes)
+    memory
+        .into_image()
         .ok_or_else(|| "failed to retain the scaled pixels".to_string())
 }
 
@@ -307,6 +301,7 @@ pub fn decode_image_resource(doc: &Document, id: ImageResourceId) -> Result<Imag
 pub(crate) fn encoded_image(mime_type: &str, source: &str, bytes: &[u8]) -> Result<Image, String> {
     let mut image = Image::from_encoded(Data::new_copy(bytes))
         .ok_or_else(|| format!("failed to decode raster resource {source}"))?;
+    check_size(image.width(), image.height()).map_err(|error| format!("{source}: {error}"))?;
     // Chromium's SkPngRustCodec omits a custom profile when gAMA is neutral
     // and no higher-precedence profile or chromaticity is present. Blink then
     // tags those decoded source samples as sRGB. The libpng codec used by
@@ -779,16 +774,9 @@ pub fn quantized_repeated_image(
     let source_height = source.height();
     let source_info = ImageInfo::new_n32_premul((source_width, source_height), None);
     let source_row_bytes = source_width as usize * 4;
-    let mut source_pixels = vec![0_u8; source_row_bytes * source_height as usize];
-    if !source.read_pixels(
-        &source_info,
-        &mut source_pixels,
-        source_row_bytes,
-        (0, 0),
-        CachingHint::Allow,
-    ) {
-        return Err(format!("failed to read image resource {}", id.0));
-    }
+    let mut source_memory = PixelMemory::read(&source, &source_info, CachingHint::Allow)
+        .map_err(|error| format!("{error} of image resource {}", id.0))?;
+    let source_pixels = source_memory.bytes();
 
     let target_info = ImageInfo::new_n32_premul((width, height), None);
     let target_row_bytes = width as usize * 4;
@@ -1327,16 +1315,8 @@ pub fn quantized_image_patch(
     let source_info =
         ImageInfo::new_n32_premul((image_width, image_height), patch_color_space.clone());
     let source_row_bytes = image_width as usize * 4;
-    let mut source_pixels = vec![0_u8; source_row_bytes * image_height as usize];
-    if !image.read_pixels(
-        &source_info,
-        &mut source_pixels,
-        source_row_bytes,
-        (0, 0),
-        CachingHint::Allow,
-    ) {
-        return Err("failed to read image patch".to_string());
-    }
+    let mut source_memory = PixelMemory::read(image, &source_info, CachingHint::Allow)?;
+    let source_pixels = source_memory.bytes();
 
     let min_x = source.left.floor().max(0.0) as i32;
     let max_x = (source.right.ceil() as i32 - 1).min(image_width - 1);
@@ -1706,16 +1686,8 @@ fn physical_quantized_image_patch_with_color_order(
     let patch_color_space = source_color_space.clone();
     let source_info = ImageInfo::new_n32_premul((image_width, image_height), source_color_space);
     let source_row_bytes = image_width as usize * 4;
-    let mut source_pixels = vec![0_u8; source_row_bytes * image_height as usize];
-    if !image.read_pixels(
-        &source_info,
-        &mut source_pixels,
-        source_row_bytes,
-        (0, 0),
-        CachingHint::Allow,
-    ) {
-        return Err("failed to read physical image patch".to_string());
-    }
+    let mut source_memory = PixelMemory::read(image, &source_info, CachingHint::Allow)?;
+    let source_pixels = source_memory.bytes();
 
     // A clipped replaced image uses strict source-rectangle sampling. Without
     // shrinking the clamp domain together with the destination clip, the
