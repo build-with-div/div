@@ -268,8 +268,14 @@ fn a_pointer_outside_the_window_does_what_it_does_in_chromium() {
                 .iter()
                 .map(recorded)
                 .collect();
+            // The capture is from Windows, where `contextmenu` follows the
+            // secondary button's release. On Linux it follows the press
+            // (click-count-v1).
+            let here = |event: &Value| cfg!(windows) || event[0] != "contextmenu";
             events += expected.len();
-            let actual = log.borrow_mut().split_off(0);
+            let expected: Vec<Value> = expected.into_iter().filter(here).collect();
+            let mut actual = log.borrow_mut().split_off(0);
+            actual.retain(here);
             for (what, expected, actual) in [
                 ("events", json!(expected), json!(actual)),
                 (
