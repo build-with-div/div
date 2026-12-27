@@ -1,6 +1,7 @@
 //! A modal dialog around a form: the form's submit closes it.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 fn rename() -> ViewNode {

@@ -25,7 +25,6 @@ use div_text::hyphenation::{self, Hyphenation};
 use div_text::{Font, TextShaper};
 use unicode_segmentation::UnicodeSegmentation;
 
-use super::break_window::{end_of_piece, FIRST_PIECE, GROWTH};
 use super::items::{CollapseType, InlineItem, InlineItemResult, InlineItemType};
 use super::items_builder::{style_to_font_description, InlineItemsData};
 use super::line_info::LineInfo;
@@ -901,16 +900,6 @@ impl<'a> LineBreaker<'a> {
         }
 
         // Text doesn't fit — find best break point.
-        // Shape the actual hyphen to get exact advance width.
-        let hyphen_advance = {
-            let shaper = TextShaper::new();
-            let font_desc = style_to_font_description(style);
-            let font =
-                Font::new_in_collection(font_desc, Arc::clone(&self.items_data.font_collection));
-            let marker = style.hyphenate_character.as_deref().unwrap_or("-");
-            let sr = shaper.shape(marker, &font, div_text::TextDirection::Ltr);
-            LayoutUnit::from_f32_ceil(sr.width)
-        };
         let SoftBreaks {
             best,
             first_overflow: first_overflow_break,
@@ -919,7 +908,6 @@ impl<'a> LineBreaker<'a> {
             text_start,
             text_end,
             remaining + quantization_slack,
-            Some(hyphen_advance),
         );
 
         if let Some(best) = best {
@@ -938,29 +926,7 @@ impl<'a> LineBreaker<'a> {
                 return;
             }
 
-            let break_byte = text_start + break_at;
-            line.items.push(InlineItemResult {
-                item_index,
-                text_range: text_start..break_byte,
-                inline_size: best.width,
-                shape_result: item.shape_result.clone(),
-                has_forced_break: false,
-                item_type: InlineItemType::Text,
-            });
-            line.used_width = line.used_width + best.width;
-            if best.inserts_hyphen {
-                self.current_text_offset = if best.skips_soft_hyphen {
-                    // A discretionary soft-hyphen character is not part of
-                    // the resumed text. Automatic dictionary hyphenation has
-                    // no source character to skip.
-                    break_byte + '\u{00AD}'.len_utf8()
-                } else {
-                    break_byte
-                };
-                line.has_forced_hyphen = true;
-            } else {
-                self.current_text_offset = break_byte;
-            }
+            self.place_soft_break(item_index, text_start, &best, line);
             *state = LineState::Done;
         } else {
             // No normal break opportunity found — try hyphenation
@@ -1016,6 +982,106 @@ impl<'a> LineBreaker<'a> {
                 }
             }
         }
+    }
+
+    /// The break opportunities of `text`, the rest of a text item, in order:
+    /// byte offsets, and whether a hyphen has to be inserted there. They are
+    /// searched only as far as they are asked for, because a line needs those
+    /// up to its end and not those of all the text behind it.
+    fn break_opportunities<'s>(
+        &'s self,
+        item_index: usize,
+        text: &'s str,
+    ) -> impl Iterator<Item = (usize, bool)> + 's {
+        let mut searched = 0;
+        let mut next = 0;
+        let (mut breaks, mut hyphens) = (Vec::new(), Vec::new());
+        std::iter::from_fn(move || loop {
+            if let Some(&offset) = breaks.get(next) {
+                next += 1;
+                return Some((offset, hyphens.contains(&offset)));
+            }
+            if searched == text.len() {
+                return None;
+            }
+            // A longer search finds the same opportunities first.
+            searched = (2 * searched).max(FIRST_BREAK_SEARCH).min(text.len());
+            while !text.is_char_boundary(searched) {
+                searched += 1;
+            }
+            (breaks, hyphens) = self.break_opportunities_before(item_index, text, searched);
+        })
+    }
+
+    /// The break opportunities of `text`, the rest of a text item, before the
+    /// byte `limit`, and those of them that insert a hyphen.
+    fn break_opportunities_before(
+        &self,
+        item_index: usize,
+        text: &str,
+        limit: usize,
+    ) -> (Vec<usize>, Vec<usize>) {
+        let style = &self.items_data.styles[self.items_data.items[item_index].style_index];
+        let mut break_opps = find_break_opportunities_before(
+            text,
+            limit,
+            style.word_break,
+            style.overflow_wrap,
+            style.line_break,
+        );
+        let mut automatic_hyphen_breaks = Vec::new();
+        if self.hyphens == Hyphens::Auto {
+            if let Some(hyphenation) = &self.hyphenation {
+                for (word_start, word) in text
+                    .unicode_word_indices()
+                    .take_while(|(word_start, _)| *word_start < limit)
+                {
+                    if !hyphenation.should_hyphenate(word) {
+                        continue;
+                    }
+                    let word_end = word_start + word.len();
+                    if word_end == text.trim_end().len()
+                        && self.has_attached_nonbreaking_suffix(item_index)
+                    {
+                        // A following pre/nowrap run without leading
+                        // whitespace extends this word's unbreakable unit
+                        // across the inline boundary. Rewind to the prior
+                        // opportunity instead of inventing a hyphen inside
+                        // only the first half of that unit.
+                        continue;
+                    }
+                    for point in hyphenation.hyphen_byte_locations(word) {
+                        let offset = word_start + point;
+                        if offset >= limit {
+                            continue;
+                        }
+                        automatic_hyphen_breaks.push(offset);
+                        if !break_opps.contains(&offset) {
+                            break_opps.push(offset);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Add soft hyphen break opportunities if hyphens != none.
+        // Soft hyphens (U+00AD) are valid break points in manual and auto modes.
+        if self.hyphens != Hyphens::None {
+            let soft_breaks = hyphenation::find_soft_hyphens(&text[..limit]);
+            for sb in &soft_breaks {
+                // UAX #14 reports the boundary after U+00AD, while the
+                // discretionary-break machinery stores the boundary at the
+                // character so the invisible source code point is excluded
+                // from this line and skipped exactly once on resume.
+                break_opps.retain(|offset| *offset != *sb + '\u{00AD}'.len_utf8());
+                if !break_opps.contains(sb) {
+                    break_opps.push(*sb);
+                }
+            }
+            break_opps.sort_unstable();
+            break_opps.dedup();
+        }
+        (break_opps, automatic_hyphen_breaks)
     }
 
     fn has_attached_nonbreaking_suffix(&self, item_index: usize) -> bool {
@@ -1171,21 +1237,29 @@ impl<'a> LineBreaker<'a> {
     }
 
     /// Where a line can wrap in the text of `item_index` from `start` to
-    /// `end`, with `limit` left for it. `hyphen_advance` is the width of a
-    /// hyphen, where words can be divided.
+    /// `end`, with `limit` left for it.
     fn soft_breaks(
         &self,
         item_index: usize,
         start: usize,
         end: usize,
         limit: LayoutUnit,
-        hyphen_advance: Option<LayoutUnit>,
     ) -> SoftBreaks {
         let item = &self.items_data.items[item_index];
         let style = &self.items_data.styles[item.style_index];
         let mut found = SoftBreaks::default();
         let Some(sr) = &item.shape_result else {
             return found;
+        };
+        // Shape the actual hyphen to get exact advance width.
+        let hyphen_advance = {
+            let shaper = TextShaper::new();
+            let font_desc = style_to_font_description(style);
+            let font =
+                Font::new_in_collection(font_desc, Arc::clone(&self.items_data.font_collection));
+            let marker = style.hyphenate_character.as_deref().unwrap_or("-");
+            let sr = shaper.shape(marker, &font, div_text::TextDirection::Ltr);
+            LayoutUnit::from_f32_ceil(sr.width)
         };
         let text = &self.items_data.text[start..end];
         let item_char_start = self.char_map.get(item.text_range.start);
@@ -1195,113 +1269,68 @@ impl<'a> LineBreaker<'a> {
                 sr.width_for_range(local_start, self.char_map.get(byte) - item_char_start),
             )
         };
-        let mut piece = end_of_piece(text, FIRST_PIECE);
-        loop {
-            #[cfg(test)]
-            tests::LOOKED_THROUGH.set(tests::LOOKED_THROUGH.get() + piece);
-            let mut opportunities = find_break_opportunities(
-                &text[..piece],
-                style.word_break,
-                style.overflow_wrap,
-                style.line_break,
-            );
-            let hyphen_breaks = if hyphen_advance.is_some() {
-                self.add_hyphen_breaks(item_index, text, piece, &mut opportunities)
+        for (at, is_auto_hyphen) in self.break_opportunities(item_index, text) {
+            let break_byte = start + at;
+            // White space before a wrap is no reason to wrap earlier. It
+            // stays in the advance: `strip_trailing_spaces` takes it off
+            // the line, or lets it hang.
+            let fit_end = self.end_of_fit(start, break_byte, style.white_space);
+            let width = width_to(fit_end);
+            let raw_width = width_to(break_byte);
+            let is_shy = text[at..].starts_with('\u{00AD}');
+            // A break inside a word shows a hyphen, which has to fit too.
+            let effective_width = if is_shy || is_auto_hyphen {
+                width + hyphen_advance
             } else {
-                Vec::new()
+                width
             };
-            for at in opportunities {
-                let break_byte = start + at;
-                // White space before a wrap is no reason to wrap earlier. It
-                // stays in the advance: `strip_trailing_spaces` takes it off
-                // the line, or lets it hang.
-                let fit_end = self.end_of_fit(start, break_byte, style.white_space);
-                let width = width_to(fit_end);
-                let raw_width = width_to(break_byte);
-                let is_shy = hyphen_advance.is_some() && text[at..].starts_with('\u{00AD}');
-                let is_auto_hyphen = hyphen_breaks.contains(&at);
-                // A break inside a word shows a hyphen, which has to fit too.
-                let effective_width = match hyphen_advance {
-                    Some(advance) if is_shy || is_auto_hyphen => width + advance,
-                    _ => width,
-                };
-                let hangs = style.white_space == WhiteSpace::PreWrap && fit_end == start && at > 0;
-                if effective_width <= limit || hangs {
-                    found.best = Some(SoftBreak {
-                        at,
-                        width: raw_width,
-                        inserts_hyphen: is_shy || is_auto_hyphen,
-                        skips_soft_hyphen: is_shy,
-                    });
-                } else {
-                    if at > 0 && !is_shy {
-                        found.first_overflow = Some((at, raw_width));
-                    }
-                    return found;
+            let hangs = style.white_space == WhiteSpace::PreWrap && fit_end == start && at > 0;
+            if effective_width <= limit || hangs {
+                found.best = Some(SoftBreak {
+                    at,
+                    width: raw_width,
+                    inserts_hyphen: is_shy || is_auto_hyphen,
+                    skips_soft_hyphen: is_shy,
+                });
+            } else {
+                if at > 0 && !is_shy {
+                    found.first_overflow = Some((at, raw_width));
                 }
+                break;
             }
-            if piece == text.len() {
-                return found;
-            }
-            piece = end_of_piece(text, piece.saturating_mul(GROWTH));
         }
+        found
     }
 
-    /// Adds the places where a hyphen can divide a word in the first `piece`
-    /// bytes of `text`, and returns those that a dictionary gave.
-    fn add_hyphen_breaks(
-        &self,
+    /// Puts the text from `start` to the soft wrap at `found` on `line`. The
+    /// next line goes on after it.
+    fn place_soft_break(
+        &mut self,
         item_index: usize,
-        text: &str,
-        piece: usize,
-        opportunities: &mut Vec<usize>,
-    ) -> Vec<usize> {
-        let mut automatic = Vec::new();
-        if self.hyphens == Hyphens::Auto {
-            if let Some(hyphenation) = &self.hyphenation {
-                for (word_start, word) in text[..piece].unicode_word_indices() {
-                    if !hyphenation.should_hyphenate(word) {
-                        continue;
-                    }
-                    let word_end = word_start + word.len();
-                    if word_end == text.trim_end().len()
-                        && self.has_attached_nonbreaking_suffix(item_index)
-                    {
-                        // A following pre/nowrap run without leading
-                        // whitespace extends this word's unbreakable unit
-                        // across the inline boundary. Rewind to the prior
-                        // opportunity instead of inventing a hyphen inside
-                        // only the first half of that unit.
-                        continue;
-                    }
-                    for point in hyphenation.hyphen_byte_locations(word) {
-                        let offset = word_start + point;
-                        automatic.push(offset);
-                        if !opportunities.contains(&offset) {
-                            opportunities.push(offset);
-                        }
-                    }
-                }
-            }
+        start: usize,
+        found: &SoftBreak,
+        line: &mut LineInfo,
+    ) {
+        let break_byte = start + found.at;
+        line.items.push(InlineItemResult {
+            item_index,
+            text_range: start..break_byte,
+            inline_size: found.width,
+            shape_result: self.items_data.items[item_index].shape_result.clone(),
+            has_forced_break: false,
+            item_type: InlineItemType::Text,
+        });
+        line.used_width = line.used_width + found.width;
+        self.current_text_offset = break_byte;
+        if found.inserts_hyphen {
+            line.has_forced_hyphen = true;
         }
-
-        // Add soft hyphen break opportunities if hyphens != none.
-        // Soft hyphens (U+00AD) are valid break points in manual and auto modes.
-        if self.hyphens != Hyphens::None {
-            for sb in hyphenation::find_soft_hyphens(&text[..piece]) {
-                // UAX #14 reports the boundary after U+00AD, while the
-                // discretionary-break machinery stores the boundary at the
-                // character so the invisible source code point is excluded
-                // from this line and skipped exactly once on resume.
-                opportunities.retain(|offset| *offset != sb + '\u{00AD}'.len_utf8());
-                if !opportunities.contains(&sb) {
-                    opportunities.push(sb);
-                }
-            }
-            opportunities.sort_unstable();
-            opportunities.dedup();
+        if found.skips_soft_hyphen {
+            // A discretionary soft-hyphen character is not part of the
+            // resumed text. Automatic dictionary hyphenation has no source
+            // character to skip.
+            self.current_text_offset += '\u{00AD}'.len_utf8();
         }
-        automatic
     }
 
     /// Handle text up to a forced newline at `newline`, under a white space
@@ -1343,10 +1372,9 @@ impl<'a> LineBreaker<'a> {
             let fits = fit_end == text_start
                 || self.measure_text_range(item_index, text_start, fit_end) <= remaining;
             if wrappable && !fits {
-                let found = self.soft_breaks(item_index, text_start, newline, remaining, None);
-                if let Some(best) = found.best {
-                    place(line, text_start + best.at, best.width);
-                    self.current_text_offset = text_start + best.at;
+                let found = self.soft_breaks(item_index, text_start, newline, remaining);
+                if let Some(best) = found.best.filter(|best| best.at > 0) {
+                    self.place_soft_break(item_index, text_start, &best, line);
                     *state = LineState::Done;
                     return;
                 }
@@ -2092,39 +2120,64 @@ pub fn find_break_opportunities(
     overflow_wrap: OverflowWrap,
     line_break: LineBreak,
 ) -> Vec<usize> {
+    find_break_opportunities_before(text, text.len(), word_break, overflow_wrap, line_break)
+}
+
+/// How many bytes of a text are searched first for a line's end.
+const FIRST_BREAK_SEARCH: usize = 256;
+
+#[cfg(test)]
+thread_local! {
+    /// The bytes searched for break opportunities on this thread.
+    static SEARCHED_BYTES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The offsets of [`find_break_opportunities`] that are less than `limit`,
+/// without a search of the text behind it.
+fn find_break_opportunities_before(
+    text: &str,
+    limit: usize,
+    word_break: WordBreak,
+    overflow_wrap: OverflowWrap,
+    line_break: LineBreak,
+) -> Vec<usize> {
+    #[cfg(test)]
+    SEARCHED_BYTES.with(|searched| searched.set(searched.get() + limit));
     // line-break: anywhere overrides everything — break at every grapheme cluster.
     if line_break == LineBreak::Anywhere {
         return text
             .grapheme_indices(true)
             .map(|(i, _)| i)
             .skip(1)
+            .take_while(|&offset| offset < limit)
             .collect();
     }
 
     let base_breaks = match word_break {
         WordBreak::Normal | WordBreak::AutoPhrase => {
             // UAX#14 line break opportunities
-            find_uax14_breaks(text)
+            find_uax14_breaks_before(text, limit)
         }
         WordBreak::BreakWord => {
             // word-break: break-word is a legacy alias for overflow-wrap: break-word
             // with word-break: normal. Use UAX#14 breaks as the base; the caller
             // handles character-level fallback via overflow-wrap.
             let _ = overflow_wrap;
-            find_uax14_breaks(text)
+            find_uax14_breaks_before(text, limit)
         }
         WordBreak::BreakAll => {
             // Break between grapheme clusters (not raw Unicode characters).
             text.grapheme_indices(true)
                 .map(|(i, _)| i)
                 .skip(1)
+                .take_while(|&offset| offset < limit)
                 .collect()
         }
         WordBreak::KeepAll => {
             // Start from normal UAX#14 breaks, but suppress CJK-specific
             // break opportunities (breaks between two CJK characters).
             // Non-CJK breaks (hyphens, after-punctuation, etc.) are kept.
-            let all_breaks = find_uax14_breaks(text);
+            let all_breaks = find_uax14_breaks_before(text, limit);
             all_breaks
                 .into_iter()
                 .filter(|&pos| !is_cjk_break(text, pos))
@@ -2135,7 +2188,7 @@ pub fn find_break_opportunities(
     // Apply line-break strictness filtering to the base break set.
     match line_break {
         LineBreak::Strict => apply_strict_line_break(text, base_breaks),
-        LineBreak::Loose => apply_loose_line_break(text, base_breaks),
+        LineBreak::Loose => apply_loose_line_break(text, limit, base_breaks),
         // Auto and Normal use standard UAX#14 behavior unchanged.
         LineBreak::Auto | LineBreak::Normal | LineBreak::Anywhere => base_breaks,
         LineBreak::AfterWhiteSpace => base_breaks
@@ -2150,15 +2203,15 @@ pub fn find_break_opportunities(
     }
 }
 
-/// Find UAX#14 line break opportunities.
+/// Find the UAX#14 line break opportunities before the byte `limit`.
 ///
 /// Uses the `unicode-linebreak` crate for full Unicode Line Breaking Algorithm
 /// coverage, including CJK ideographic break opportunities that the previous
 /// manual implementation could not detect.
-fn find_uax14_breaks(text: &str) -> Vec<usize> {
+fn find_uax14_breaks_before(text: &str, limit: usize) -> Vec<usize> {
     use unicode_linebreak::{linebreaks, BreakOpportunity};
     let mut breaks = Vec::new();
-    for (byte_offset, break_opp) in linebreaks(text) {
+    for (byte_offset, break_opp) in linebreaks(text).take_while(|(offset, _)| *offset < limit) {
         match break_opp {
             BreakOpportunity::Mandatory | BreakOpportunity::Allowed => {
                 // Don't include break at position 0 or at the very end (after last char)
@@ -2177,12 +2230,15 @@ fn find_uax14_breaks(text: &str) -> Vec<usize> {
     // character is closing punctuation (for example `word )`). Chromium can
     // wrap before that punctuation after discarding the intervening space.
     // Keep these CSS whitespace opportunities alongside the Unicode set.
-    let chars: Vec<(usize, char)> = text.char_indices().collect();
-    for index in 1..chars.len() {
-        let (byte_offset, _) = chars[index];
-        if matches!(chars[index - 1].1, ' ' | '\t') {
+    let mut after_space = false;
+    for (byte_offset, character) in text
+        .char_indices()
+        .take_while(|(offset, _)| *offset < limit)
+    {
+        if after_space {
             breaks.push(byte_offset);
         }
+        after_space = matches!(character, ' ' | '\t');
     }
     breaks.sort_unstable();
     breaks.dedup();
@@ -2236,6 +2292,12 @@ fn break_splits_apostrophe_word(text: &str, byte_offset: usize) -> bool {
             .is_some_and(char::is_alphanumeric);
     }
     false
+}
+
+/// All UAX#14 line break opportunities (used by tests).
+#[cfg(test)]
+fn find_uax14_breaks(text: &str) -> Vec<usize> {
+    find_uax14_breaks_before(text, text.len())
 }
 
 /// Find break opportunities only at spaces (used by tests).
@@ -2402,11 +2464,14 @@ fn apply_strict_line_break(text: &str, breaks: Vec<usize>) -> Vec<usize> {
 /// Adds break opportunities before CJK comma/period characters that normal
 /// mode does not provide. The base UAX#14 breaks are preserved; additional
 /// breaks are inserted at character boundaries preceding loose-extra characters.
-fn apply_loose_line_break(text: &str, mut breaks: Vec<usize>) -> Vec<usize> {
+fn apply_loose_line_break(text: &str, limit: usize, mut breaks: Vec<usize>) -> Vec<usize> {
     use std::collections::HashSet;
     let break_set: HashSet<usize> = breaks.iter().copied().collect();
 
-    for (byte_pos, ch) in text.char_indices() {
+    for (byte_pos, ch) in text
+        .char_indices()
+        .take_while(|(offset, _)| *offset < limit)
+    {
         if byte_pos > 0 && is_cjk_loose_break_before(ch) {
             if !break_set.contains(&byte_pos) {
                 breaks.push(byte_pos);
@@ -2835,12 +2900,6 @@ pub fn byte_to_char_offset(text: &str, byte_offset: usize) -> usize {
 mod tests {
     use super::*;
 
-    thread_local! {
-        /// The bytes of text in which `soft_breaks` looked for opportunities.
-        pub(super) static LOOKED_THROUGH: std::cell::Cell<usize> =
-            const { std::cell::Cell::new(0) };
-    }
-
     /// What is on each line of `text` in 10px Ahem.
     fn ahem_lines(
         text: &str,
@@ -2914,6 +2973,20 @@ mod tests {
         );
     }
 
+    /// CSS Text 3, section 5.2: a word divided at a soft hyphen shows a
+    /// hyphen, which has to fit, whether or not a preserved newline follows.
+    #[test]
+    fn a_soft_hyphen_divides_a_word_before_a_newline_too() {
+        for after in ["", "\nx"] {
+            let text = format!("aa bbb\u{ad}ccc{after}");
+            for (width, first) in [(75, "aa bbb"), (65, "aa ")] {
+                let lines = ahem_lines(&text, width, WhiteSpace::PreWrap, OverflowWrap::Normal);
+                assert_eq!(lines[0], first, "{width}, {after:?}");
+                assert_eq!(lines.len(), 2 + usize::from(!after.is_empty()), "{lines:?}");
+            }
+        }
+    }
+
     /// CSS Text 3, section 4.1.3: preserved white space at the end of a line
     /// hangs under `pre-wrap`. Chromium 147 puts "ab  cd " on a 60px line of
     /// 10px Ahem (`tests/fidelity/fixtures/editor-v1`, box `pre-wrap`).
@@ -2950,8 +3023,8 @@ mod tests {
         );
     }
 
-    /// Each line looks through a piece of the text, not through all that is
-    /// left of it.
+    /// Each line searches the start of the text that is left, also before a
+    /// preserved newline.
     #[test]
     fn a_long_text_is_not_looked_through_for_every_line() {
         let words = "word ".repeat(4000);
@@ -2963,27 +3036,31 @@ mod tests {
             (&words, 45, WhiteSpace::PreWrap),
             (&segment, 45, WhiteSpace::PreWrap),
         ] {
-            LOOKED_THROUGH.set(0);
+            let before = SEARCHED_BYTES.get();
             let lines = ahem_lines(text, width, white_space, OverflowWrap::Normal).len();
             assert!(lines >= 4000, "{lines} lines, {white_space:?}");
-            let looked_through = LOOKED_THROUGH.get();
+            let searched = SEARCHED_BYTES.get() - before;
             assert!(
-                looked_through > 0 && looked_through <= lines * (FIRST_PIECE + 8),
-                "{looked_through} bytes for {lines} lines, {white_space:?}"
+                searched > 0 && searched <= lines * (FIRST_BREAK_SEARCH + 8),
+                "{searched} bytes for {lines} lines, {white_space:?}"
             );
         }
     }
 
-    /// A line longer than the first piece is filled all the same.
+    /// A line longer than the first search is filled all the same.
     #[test]
-    fn a_line_can_be_longer_than_the_first_piece() {
-        for words in [FIRST_PIECE / 5, FIRST_PIECE, FIRST_PIECE * GROWTH] {
+    fn a_line_can_be_longer_than_the_first_search() {
+        for words in [
+            FIRST_BREAK_SEARCH / 5,
+            FIRST_BREAK_SEARCH,
+            4 * FIRST_BREAK_SEARCH,
+        ] {
             let text = "word ".repeat(words + 1);
             let width = i32::try_from(words * 50).unwrap();
             let lines = ahem_lines(&text, width, WhiteSpace::Normal, OverflowWrap::Normal);
             assert_eq!(lines, [text[..words * 5 - 1].to_owned(), "word".to_owned()]);
         }
-        let word = "w".repeat(FIRST_PIECE * 2);
+        let word = "w".repeat(2 * FIRST_BREAK_SEARCH);
         assert_eq!(
             ahem_lines(
                 &format!("{word} next"),
@@ -2999,6 +3076,133 @@ mod tests {
     fn test_find_uax14_breaks_simple() {
         let breaks = find_uax14_breaks("hello world");
         assert_eq!(breaks, vec![6]); // break after space
+    }
+
+    /// A search up to a limit finds what a search of the whole text finds
+    /// before that limit.
+    #[test]
+    fn a_limited_break_search_finds_the_first_opportunities() {
+        let texts = [
+            "the quick (brown) fox's well-known",
+            "see https://example.com/a/b-c?d or a/b, l\u{2019}eau ",
+            "\u{4f60}\u{597d}\u{3001}\u{4e16}\u{754c}\u{3002}\u{30ab}\u{30c3}\u{30fc} abc",
+            "\u{1f1eb}\u{1f1f7}\u{1f1e9}\u{1f1ea} \u{1f469}\u{1f3fd}\u{200d}\u{1f4bb}e\u{301}!",
+        ];
+        for text in texts {
+            for word_break in [
+                WordBreak::Normal,
+                WordBreak::BreakAll,
+                WordBreak::KeepAll,
+                WordBreak::BreakWord,
+            ] {
+                for line_break in [
+                    LineBreak::Auto,
+                    LineBreak::Strict,
+                    LineBreak::Loose,
+                    LineBreak::Anywhere,
+                    LineBreak::AfterWhiteSpace,
+                ] {
+                    let wrap = OverflowWrap::Normal;
+                    let all = find_break_opportunities(text, word_break, wrap, line_break);
+                    for (limit, _) in text.char_indices() {
+                        let first: Vec<usize> =
+                            all.iter().copied().filter(|&at| at < limit).collect();
+                        assert_eq!(
+                            find_break_opportunities_before(
+                                text, limit, word_break, wrap, line_break
+                            ),
+                            first,
+                            "{text} before {limit}, {word_break:?}, {line_break:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /// Searching further when a line asks for more gives the same
+    /// opportunities as one search of the whole text, also where a soft or an
+    /// automatic hyphen is next to the end of a search.
+    #[test]
+    fn opportunities_found_step_by_step_are_those_of_the_whole_text() {
+        for before in FIRST_BREAK_SEARCH - 16..=FIRST_BREAK_SEARCH + 2 {
+            let mut text = "a ".repeat(before / 2) + &"b".repeat(before % 2);
+            for _ in 0..40 {
+                text.push_str("hyphenation\u{ad}s \u{4f60}\u{ad}\u{597d} well-known\u{ad} ");
+            }
+            let data = InlineItemsData {
+                font_collection: div_text::FontCollection::system(),
+                items: vec![InlineItem {
+                    item_type: InlineItemType::Text,
+                    text_range: 0..text.len(),
+                    node_id: div_dom::NodeId::NONE,
+                    shape_result: None,
+                    style_index: 0,
+                    end_collapse_type: CollapseType::NotCollapsible,
+                    is_end_collapsible_newline: false,
+                    bidi_level: 0,
+                    intrinsic_inline_size: None,
+                }],
+                text,
+                styles: vec![Arc::new(ComputedStyle::default())],
+                oof_children: Vec::new(),
+                block_in_inline: Vec::new(),
+            };
+            for hyphens in [Hyphens::None, Hyphens::Manual, Hyphens::Auto] {
+                let mut breaker = LineBreaker::new(&data, LayoutUnit::from_i32(200));
+                breaker.set_hyphens(hyphens, (5, 2, 2));
+                let (all, automatic) =
+                    breaker.break_opportunities_before(0, &data.text, data.text.len());
+                assert_eq!(automatic.is_empty(), hyphens != Hyphens::Auto);
+                let all: Vec<(usize, bool)> = all
+                    .into_iter()
+                    .map(|offset| (offset, automatic.contains(&offset)))
+                    .collect();
+                let found: Vec<_> = breaker.break_opportunities(0, &data.text).collect();
+                assert_eq!(found, all, "{before} bytes before, {hyphens:?}");
+            }
+        }
+    }
+
+    /// Four times the text has four times the lines. Each of them searches
+    /// its own text, not all the text behind it.
+    #[test]
+    fn breaking_a_long_text_searches_bytes_in_proportion_to_it() {
+        let searched = |pattern: &str, length: usize| {
+            let text: String = pattern.chars().cycle().take(length).collect();
+            let font = div_text::Font::new(div_text::FontDescription::default());
+            let shape = TextShaper::new().shape(&text, &font, div_text::TextDirection::Ltr);
+            let data = InlineItemsData {
+                font_collection: Arc::clone(font.collection()),
+                items: vec![InlineItem {
+                    item_type: InlineItemType::Text,
+                    text_range: 0..text.len(),
+                    node_id: div_dom::NodeId::NONE,
+                    shape_result: Some(Arc::new(shape)),
+                    style_index: 0,
+                    end_collapse_type: CollapseType::NotCollapsible,
+                    is_end_collapsible_newline: false,
+                    bidi_level: 0,
+                    intrinsic_inline_size: None,
+                }],
+                text,
+                styles: vec![Arc::new(ComputedStyle::default())],
+                oof_children: Vec::new(),
+                block_in_inline: Vec::new(),
+            };
+            let before = SEARCHED_BYTES.with(|searched| searched.get());
+            let mut breaker = LineBreaker::new(&data, LayoutUnit::from_i32(200));
+            let mut lines = 0;
+            while breaker.next_line(LayoutUnit::from_i32(200)).is_some() {
+                lines += 1;
+            }
+            assert!(lines > length / 100, "{lines} lines");
+            SEARCHED_BYTES.with(|searched| searched.get()) - before
+        };
+        for pattern in ["A line of a log. ", "\u{4f60}\u{597d}\u{4e16}\u{754c}"] {
+            let (short, long) = (searched(pattern, 2_000), searched(pattern, 8_000));
+            assert!(long <= 5 * short, "{pattern}: {short} and {long} bytes");
+        }
     }
 
     #[test]

@@ -2,6 +2,7 @@
 //! context hands them to components further down.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 #[derive(Clone, Copy)]
