@@ -57,6 +57,9 @@ pub fn run(options: &BuildOptions) -> Result<()> {
         }
         eprintln!("div: warning: {file} lacks the licence text of {names}; add it before you ship");
     }
+    if let Some(note) = crate::runtime::note(&packaged)? {
+        eprintln!("div: note: {note}");
+    }
     println!("{}", folder.display());
     Ok(())
 }
