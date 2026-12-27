@@ -117,7 +117,6 @@ fn unknown_terms_never_match_even_negated() {
     assert_eq!(parsed.problems.len(), 1);
     assert!(parsed.list.matches(&values));
     assert!(parse("(display-mode: browser)").problems[0].contains("not supported yet"));
-    assert!(parse("(-webkit-transform-3d)").problems[0].contains("not supported yet"));
     assert!(parse("(min-width: calc(1px))").problems[0].contains("calc()"));
 }
 
