@@ -1058,10 +1058,20 @@ DivUiStatus divui_document_focused_element_v1(DivUiDocument* document, DivUiElem
  */
 DivUiStatus divui_document_dispatch_key_input_v1(DivUiDocument* document, const DivUiEvent* key, DivUiUtf8 committed_text);
 DivUiStatus divui_document_dispatch_text_input_v1(DivUiDocument* document, DivUiUtf8 text);
+/*
+ * Down, up, move or cancel at the event's point. The event's target is null
+ * where the element at that point has no live handle; listeners on its
+ * ancestors still run.
+ */
 DivUiStatus divui_document_dispatch_pointer_event(DivUiDocument* document, DivUiEvent* event);
+/*
+ * The borrowed handle of the element at the point, or of its nearest ancestor
+ * that has a live handle; null when there is none.
+ */
 DivUiStatus divui_document_hit_test(DivUiDocument* document, float x, float y, DivUiElement** out_element);
 /* Found elements return owned handles; destroy them with divui_element_destroy. */
 DivUiStatus divui_document_element_by_id(DivUiDocument* document, DivUiUtf8 id, DivUiElement** out_element);
+/* The borrowed handle of the newly focused element; null when none is focused or it has no live handle. */
 DivUiStatus divui_document_advance_focus(DivUiDocument* document, int32_t direction, DivUiElement** out_element);
 DivUiStatus divui_document_set_modal_root(DivUiDocument* document, DivUiElement* root);
 DivUiStatus divui_document_accessibility_update(DivUiDocument* document, DivUiAccessibilityUpdate* out_update);
@@ -1088,6 +1098,12 @@ DivUiStatus divui_document_animation_set_playback_rate(DivUiDocument* document, 
 DivUiStatus divui_document_animation_finish(DivUiDocument* document, uint64_t animation_id);
 DivUiStatus divui_document_animation_cancel(DivUiDocument* document, uint64_t animation_id);
 DivUiStatus divui_document_animation_get_state(DivUiDocument* document, uint64_t animation_id, DivUiAnimationState* out_state);
+/*
+ * Take the oldest animation event nobody has taken. Listeners get every
+ * animation event without this call. A program that polls has to take events
+ * until out_has_event is 0 at least once per frame or event-loop turn: only
+ * the newest 65536 events are kept.
+ */
 DivUiStatus divui_document_take_animation_event(DivUiDocument* document, DivUiAnimationEvent* out_event, uint8_t* out_has_event);
 
 DivUiStatus divui_document_register_font(DivUiDocument* document, const uint8_t* bytes, size_t byte_length, const DivUiFontFaceDescriptor* descriptor, DivUiFontFace** out_face);

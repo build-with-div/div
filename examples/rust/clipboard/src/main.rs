@@ -16,10 +16,12 @@ fn app_view() -> ViewNode {
 
     if std::env::var_os("DIV_SMOKE_EXIT").is_some() {
         let previous = clipboard::read_text().ok();
-        clipboard::write_text("Div clipboard example");
-        let read = clipboard::read_text();
+        let read =
+            clipboard::write_text("Div clipboard example").and_then(|()| clipboard::read_text());
         if let Some(previous) = previous {
-            clipboard::write_text(previous);
+            if let Err(error) = clipboard::write_text(previous) {
+                eprintln!("clipboard: the previous text is not restored: {error}");
+            }
         }
         println!("clipboard: read back {read:?}");
         div::app::exit();
@@ -28,8 +30,11 @@ fn app_view() -> ViewNode {
     view! {
         <div style:font-family="sans-serif" style:padding="16px">
             <button style:padding="6px 14px" style:margin="4px" on:click={move |_| {
-                copies.update(|count| *count += 1);
-                clipboard::write_text(format!("Hello from Div ({})", copies.get()));
+                let copy = copies.get() + 1;
+                match clipboard::write_text(format!("Hello from Div ({copy})")) {
+                    Ok(()) => copies.set(copy),
+                    Err(error) => shown.set(error.to_string()),
+                }
             }}>"Copy greeting"</button>
             <button style:padding="6px 14px" style:margin="4px" on:click={move |_| {
                 shown.set(clipboard::read_text().unwrap_or_else(|error| error.to_string()));

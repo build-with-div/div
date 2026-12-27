@@ -11,7 +11,7 @@ use crate::panics::{self, PanicPolicy, Payload};
 use crate::region::{Content, Region};
 use crate::reported_error::ReportedError;
 use crate::runtime::{current_scope, ScopeId};
-use crate::scope::{create_kept_scope, dispose_scope};
+use crate::scope::create_kept_scope;
 use crate::signal::{create_signal, Signal};
 use crate::view_node::{IntoView, ViewNode};
 use std::cell::{Cell, RefCell};
@@ -185,8 +185,10 @@ where
         let Some(document) = region.document() else {
             return;
         };
-        end_scope(&document, content.take());
-        region.clear();
+        // A cleanup that panics must not keep the new content from being shown.
+        if let Err(payload) = panics::catch(|| region.end(content.take())) {
+            panics::report(Some(&document), &panics::describe(payload, "a cleanup"));
+        }
         let failed = boundary.inner.error.borrow().is_some();
         if !failed {
             let built = panics::catch(|| {
@@ -223,16 +225,6 @@ where
         }
     });
     ViewNode::Region(shown)
-}
-
-/// End the scope of what a boundary shows. A cleanup that panics must not
-/// keep the new content from being shown.
-fn end_scope(document: &Document, scope: Option<ScopeId>) {
-    if let Some(scope) = scope {
-        if let Err(payload) = panics::catch(|| dispose_scope(scope)) {
-            panics::report(Some(document), &panics::describe(payload, "a cleanup"));
-        }
-    }
 }
 
 /// Build a view in a scope that `scope` makes.

@@ -174,6 +174,7 @@ impl<'a> Painter<'a> {
         viewport: Viewport,
         point: Point,
     ) -> Option<NodeId> {
+        let _visit = self.limits.visit()?;
         let node = element.node;
         let ctm = parent.then_apply(&self.local_transform(node, viewport));
         let kind = self.kind(node);
@@ -265,7 +266,7 @@ impl<'a> Painter<'a> {
         if *props.visibility != Visibility::Visible || style.pointer_events == PointerEvents::None {
             return false;
         }
-        let shape = self.source.shape(element.node, viewport);
+        let shape = self.geometry(element.node, viewport);
         if shape.empty {
             return false;
         }
@@ -277,5 +278,52 @@ impl<'a> Painter<'a> {
                     point,
                     &stroke_style(props, &self.source.context(element.node, viewport)),
                 ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::image::SvgImage;
+    use super::*;
+
+    /// Ten levels that each show the one before ten times, and a chain longer
+    /// than a stack is deep: a hit test ends, and finds what lies above and
+    /// below them.
+    #[test]
+    fn hit_tests_end_in_references_that_multiply() {
+        let mut content = String::from("<rect id='below' width='20' height='20'/><defs>");
+        content += "<g id='g0' clip-path='url(#c)'><rect width='1' height='1'/></g>";
+        content += "<clipPath id='c'><rect width='1' height='1'/></clipPath>";
+        for level in 0..10 {
+            let uses = format!("<use href='#g{level}'/>").repeat(10);
+            content += &format!("<g id='g{}'>{uses}</g>", level + 1);
+        }
+        for link in 0..20_000 {
+            content += &format!("<use id='u{link}' href='#u{}'/>", link + 1);
+        }
+        content += "</defs><use href='#g10'/><use href='#u0'/>\
+                    <rect id='above' y='10' width='20' height='10'/>";
+        let text = format!("<svg xmlns='http://www.w3.org/2000/svg'>{content}</svg>");
+        let file = SvgImage::read(text.as_bytes()).unwrap();
+        let source = Source {
+            doc: file.document(),
+        };
+        let root = source.children(file.document().root()).next().unwrap();
+        let hit = |y| {
+            let element = Element {
+                node: root,
+                props: Props::own(source.style(root)),
+                instance: false,
+            };
+            let viewport = Viewport {
+                width: 20.0,
+                height: 20.0,
+            };
+            Painter::new(source)
+                .child_at(&element, &Matrix::IDENTITY, viewport, Point::new(10.0, y))
+                .and_then(|node| source.attribute(node, "id"))
+        };
+        assert_eq!(hit(15.0), Some("above"));
+        assert_eq!(hit(5.0), Some("below"));
     }
 }

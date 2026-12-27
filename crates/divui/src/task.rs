@@ -48,6 +48,9 @@ enum Inner<T> {
     /// A UI task bound to a reactive scope; `None` means the scope was
     /// disposed first.
     Scoped(async_task::FallibleTask<Option<T>>),
+    /// A scoped task whose `None` was read. It has no further output, and
+    /// whoever waits for it may poll again, as a timeout beside it does.
+    Cancelled,
 }
 
 impl<T> Task<T> {
@@ -56,6 +59,7 @@ impl<T> Task<T> {
         match self.0 {
             Inner::Plain(task) => task.detach(),
             Inner::Scoped(task) => task.detach(),
+            Inner::Cancelled => {}
         }
     }
 
@@ -64,6 +68,7 @@ impl<T> Task<T> {
         match &self.0 {
             Inner::Plain(task) => task.is_finished(),
             Inner::Scoped(task) => task.is_finished(),
+            Inner::Cancelled => true,
         }
     }
 }
@@ -72,7 +77,8 @@ impl<T> Future for Task<T> {
     type Output = T;
 
     /// A UI task whose scope was disposed never completes; whoever awaits it
-    /// normally belongs to that scope too and is cancelled with it.
+    /// normally belongs to that scope too and is cancelled with it. Code that
+    /// outlives the scope can wait with a timeout beside it.
     ///
     /// # Panics
     ///
@@ -84,10 +90,14 @@ impl<T> Future for Task<T> {
             Inner::Scoped(task) => match Pin::new(task).poll(cx) {
                 Poll::Ready(value) => match value.expect(FAILED) {
                     Some(value) => Poll::Ready(value),
-                    None => Poll::Pending,
+                    None => {
+                        self.0 = Inner::Cancelled;
+                        Poll::Pending
+                    }
                 },
                 Poll::Pending => Poll::Pending,
             },
+            Inner::Cancelled => Poll::Pending,
         }
     }
 }
