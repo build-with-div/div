@@ -18,6 +18,13 @@ pub(crate) struct AnimationFrameCallbacks {
     callbacks: BTreeMap<u64, Box<dyn FnOnce(f64)>>,
 }
 
+impl AnimationFrameCallbacks {
+    /// Take the callbacks that wait, for the caller to drop.
+    pub(crate) fn take_callbacks(&mut self) -> BTreeMap<u64, Box<dyn FnOnce(f64)>> {
+        std::mem::take(&mut self.callbacks)
+    }
+}
+
 impl Document {
     /// Run `callback` once at the start of the document's next frame, before
     /// style and layout, as the web's `requestAnimationFrame` does.

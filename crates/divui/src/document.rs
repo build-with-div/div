@@ -181,6 +181,7 @@ pub(crate) struct DocumentInner {
     style_preset: Cell<crate::StylePreset>,
     /// The classes of the `css!` blocks this document has adopted.
     pub(crate) scoped_styles: RefCell<HashSet<&'static str>>,
+    pub(crate) lifetimes: crate::teardown::Lifetimes,
     #[cfg(feature = "ffi-integration")]
     foreign_event_handler: RefCell<Option<Rc<ForeignEventHandler>>>,
 }
@@ -327,6 +328,7 @@ impl Document {
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
                 scoped_styles: RefCell::default(),
+                lifetimes: Default::default(),
                 #[cfg(feature = "ffi-integration")]
                 foreign_event_handler: RefCell::new(None),
             }),
@@ -391,6 +393,7 @@ impl Document {
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
                 scoped_styles: RefCell::default(),
+                lifetimes: Default::default(),
                 foreign_event_handler: RefCell::new(None),
             }),
         };
@@ -961,9 +964,13 @@ impl Document {
         self.with_engine(|engine| engine.focused().unwrap_or(body))
     }
 
+    /// Take a node out of its parent for its caller to use again, so the end
+    /// of the scope that built it does not remove it.
     pub(crate) fn detach_node(&self, target: NodeHandle) -> Result<(), Error> {
         self.validate_document_root_move(target)?;
         self.with_engine(|engine| engine.validate_detach(target))??;
+        // Before the events: a listener may end that scope.
+        self.note_detached(target);
         self.popup_owner_leaves(target)?;
         self.blur_subtree_before_move(target)?;
         self.with_engine_mut(|engine| engine.detach(target))?;

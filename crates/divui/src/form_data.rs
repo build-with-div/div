@@ -116,6 +116,20 @@ impl ResetCallbacks {
             .collect()
     }
 
+    /// Every callback, taken out for the caller to drop.
+    fn take(&self) -> Vec<ResetCallback> {
+        let callbacks = self
+            .of_controls
+            .try_borrow_mut()
+            .map(|mut callbacks| std::mem::take(&mut *callbacks))
+            .unwrap_or_default();
+        callbacks
+            .into_values()
+            .flatten()
+            .map(|(_, callback)| callback)
+            .collect()
+    }
+
     /// Let go of the callbacks of removed nodes.
     fn forget(&self, nodes: &[NodeHandle]) {
         let gone: Vec<_> = {
@@ -196,6 +210,11 @@ impl Document {
             }
         }
         Ok(())
+    }
+
+    /// Take every callback, for the caller to drop: the document ends.
+    pub(crate) fn take_reset_callbacks(&self) -> Vec<Rc<dyn Fn()>> {
+        self.inner.form_events.reset_callbacks.take()
     }
 
     /// Let go of the reset callbacks of removed nodes, as of their listeners.
