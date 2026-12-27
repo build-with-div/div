@@ -90,12 +90,7 @@ pub(super) fn layout_parallel_child(
         };
         // A replaced item with a natural ratio alone fills its area (CSS 2.2,
         // section 10.3.2), although its intrinsic contributions are zero.
-        let ratio_only = doc.node(child_id).replaced.is_some_and(|content| {
-            content.intrinsic_ratio.is_some()
-                && content.intrinsic_width.is_none()
-                && content.intrinsic_height.is_none()
-        });
-        if !ratio_only {
+        if !crate::natural_sizes::has_only_a_ratio(doc, child_id) {
             available_inline = crate::intrinsic_sizing::shrink_to_fit_inline_size(
                 intrinsic.0,
                 intrinsic.1,

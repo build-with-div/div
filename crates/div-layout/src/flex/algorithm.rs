@@ -2333,7 +2333,8 @@ fn resolve_content_based_size(
                     && !max_cross.is_auto()
                     && !crate::length_resolver::max_size_is_indefinite(max_cross, cross_pct)
                 {
-                    let natural_cross = doc.node(child_id).replaced.and_then(|replaced| {
+                    let natural = crate::natural_sizes::natural_content(doc, child_id);
+                    let natural_cross = natural.and_then(|replaced| {
                         let explicit = if is_main_axis_horizontal {
                             replaced.intrinsic_height
                         } else {
@@ -2507,7 +2508,7 @@ fn resolve_content_based_size(
     // min-width into the base before free-space distribution. Definite cross
     // sizes and stretch transfers were handled above; the remaining
     // content-based basis is the resource's natural main-axis dimension.
-    if let Some(replaced) = doc.node(child_id).replaced {
+    if let Some(replaced) = crate::natural_sizes::natural_content(doc, child_id) {
         let natural_main = if is_main_axis_horizontal {
             replaced.intrinsic_width
         } else {
@@ -2531,6 +2532,20 @@ fn resolve_content_based_size(
                 let margins = resolve_margins(child_style, container_main_percentage).inline_sum();
                 return (container_main_percentage - margins - main_axis_border_padding)
                     .clamp_negative_to_zero();
+            }
+            // In a column that doesn't stretch it, it takes the whole width too,
+            // and its height follows (`inline-svg-sizes-v1`, `column-start`).
+            if !is_main_axis_horizontal
+                && !child_percentage_inline.is_indefinite()
+                && crate::natural_sizes::fills_its_container(doc, child_id)
+            {
+                let laid_out = crate::natural_sizes::filling_box(
+                    doc,
+                    child_id,
+                    child_percentage_inline,
+                    child_percentage_block,
+                );
+                return (laid_out.size.height - main_axis_border_padding).clamp_negative_to_zero();
             }
             return LayoutUnit::zero();
         }
@@ -3591,13 +3606,14 @@ fn resolve_main_axis_min_max(
             });
             // An image that is not there yet has no natural size, only what
             // its ratio makes of a definite cross size.
+            let natural = crate::natural_sizes::natural_content(doc, child_id);
             let no_picture = doc.node(child_id).replaced.is_some_and(|replaced| {
                 (replaced.intrinsic_width, replaced.intrinsic_height) == (Some(0.0), Some(0.0))
             });
             let content_size = transferred_suggestion
                 .filter(|_| no_picture)
                 .unwrap_or(content_size);
-            let ratio_only_replaced_main = doc.node(child_id).replaced.is_some_and(|replaced| {
+            let ratio_only_replaced_main = natural.is_some_and(|replaced| {
                 let natural_main = if is_main_axis_horizontal {
                     replaced.intrinsic_width
                 } else {

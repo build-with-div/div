@@ -39,7 +39,7 @@ fn top_at(
         return None;
     }
     let root = root(source, fragment, offset)?;
-    if painter.clips(fragment.node_id) && !contains(root.clip, Point::new(x, y)) {
+    if !root.clip.contains(Point::new(x, y)) {
         return None;
     }
     let element = Element {

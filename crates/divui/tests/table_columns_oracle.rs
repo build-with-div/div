@@ -2,7 +2,8 @@
 //! where pinned Chromium 147 puts them, for column widths from lengths,
 //! percentages, contents, `<col>`s, spans and both table layouts. The
 //! percent-images-v1 oracle: so are replaced boxes with percentage sizes and
-//! the boxes that take their size from them.
+//! the boxes that take their size from them. The float-lines-v1 oracle: so are
+//! the lines beside floats that have no height, or one pixel.
 //!
 //! `tools/qualification/capture_everyday_css_boxes_oracle.py --fixtures NAME`
 //! recorded the rectangles. The gaps name the cases that differ; a test fails
@@ -22,6 +23,8 @@ const TABLE_GAPS: &[(&str, &str)] = &[(
     "flex-column-start-percent",
     "the cross size of a table in a column flexbox leaves out its percentages",
 )];
+
+const FLOAT_GAPS: &[(&str, &str)] = &[];
 
 const IMAGE_GAPS: &[(&str, &str)] = &[(
     "grid-item-minimum-percent",
@@ -117,4 +120,9 @@ fn percentage_images_are_as_wide_as_in_chromium() {
 #[test]
 fn columns_that_no_cell_starts_in_are_as_wide_as_in_chromium() {
     compare("table-empty-columns-v1", &[]);
+}
+
+#[test]
+fn lines_beside_flat_floats_are_where_chromium_puts_them() {
+    compare("float-lines-v1", FLOAT_GAPS);
 }

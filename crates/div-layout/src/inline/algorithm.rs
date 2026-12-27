@@ -1879,6 +1879,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
         filtered.block_in_inline = Vec::new(); // already handled by caller
         Cow::Owned(filtered)
     };
+    let working_items_data = super::filled_items::fill_line(doc, working_items_data, space);
     let working_items_data: &InlineItemsData = &working_items_data;
     // Ordinary vertical RTL lines cross the logical-to-physical boundary in
     // their owning block. Keep the established positioned-inline path when
@@ -3535,7 +3536,9 @@ pub(crate) fn inline_layout_for_children_with_layout(
 
     // Collect inline items only from the specified children.
     let collected = collected_items::collect(doc, node_id, Some(children));
-    let items_data = collected.shaped(doc, node_id);
+    let shaped = collected.shaped(doc, node_id);
+    let items_data = super::filled_items::fill_line(doc, Cow::Borrowed(&*shaped), space);
+    let items_data: &InlineItemsData = &items_data;
     let inline_float_placeholders = &collected.floats;
     let normalize_vertical_rtl = normalize_positioned_vertical_rtl
         || (!space.writing_direction.is_horizontal()

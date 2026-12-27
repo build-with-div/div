@@ -3590,7 +3590,7 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
     used_border: Option<BoxStrut>,
 ) -> IntrinsicSizes {
     let node = doc.node(node_id);
-    let replaced = node.replaced;
+    let replaced = crate::natural_sizes::natural_content(doc, node_id);
     let missing_image = node.tag == ElementTag::Image && replaced.is_none();
     let source_less_alt_width = missing_image
         .then(|| doc.attribute(node_id, "alt"))
@@ -3621,12 +3621,7 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         });
     let svg_ratio_only = is_svg
         && replaced.is_some_and(|content| {
-            !content
-                .intrinsic_width
-                .is_some_and(|dimension| dimension > 0.0)
-                && !content
-                    .intrinsic_height
-                    .is_some_and(|dimension| dimension > 0.0)
+            content.intrinsic_width.is_none() && content.intrinsic_height.is_none()
         })
         && (node.style.width.is_stretch()
             || (node.style.width.is_auto()
@@ -3650,12 +3645,7 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
     let block_edges = border.block_sum() + padding.block_sum();
     let svg_cyclic_percentage = node.tag == ElementTag::Svg
         && replaced.is_some_and(|content| {
-            !content
-                .intrinsic_width
-                .is_some_and(|dimension| dimension > 0.0)
-                && !content
-                    .intrinsic_height
-                    .is_some_and(|dimension| dimension > 0.0)
+            content.intrinsic_width.is_none() && content.intrinsic_height.is_none()
         })
         && (node.style.width.is_percent()
             || node.style.width.length_type() == LengthType::Calculated

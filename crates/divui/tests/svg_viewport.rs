@@ -1,0 +1,157 @@
+//! What an outer `svg` clips, compared with pinned Chromium (Linux) at three
+//! device scales: the pixels, and what a pointer hits.
+//!
+//! The cases are `svg-viewport-v1/cases.json`; the pictures are Chromium's
+//! (`tools/qualification/capture_svg_embedded_oracle.py --fixtures
+//! svg-viewport-v1`). They hold no text. `PIXEL_OUT=DIR` writes Div's pictures
+//! there.
+
+use div::{
+    Document, Element, EngineOptions, HeadlessApp, Namespace, RasterConfiguration, ViewportMetrics,
+};
+use div_style::stylesheet::StyleSheet;
+use serde_json::{json, Value};
+use std::path::PathBuf;
+
+const SCALES: [&str; 3] = ["1", "1.25", "2"];
+
+/// What differs in pixels: case, scale, count.
+const PIXEL_GAPS: &[(&str, &str, usize)] = &[];
+
+fn fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fidelity/fixtures/svg-viewport-v1")
+        .join(name)
+}
+
+fn read_json(name: &str) -> Value {
+    serde_json::from_slice(&std::fs::read(fixture(name)).unwrap()).unwrap()
+}
+
+fn page(cases: &Value, case: &str, scale: f64) -> (HeadlessApp, Document) {
+    let size = |index: usize| cases["viewport"][index].as_f64().unwrap();
+    let mut app = HeadlessApp::with_options(
+        ViewportMetrics::from_logical_size(size(0), size(1), scale).unwrap(),
+        EngineOptions {
+            raster_configuration: RasterConfiguration::chromium_linux_lcd(),
+        },
+    )
+    .unwrap();
+    let document = app.document().clone();
+    document
+        .adopt_stylesheet(&StyleSheet::parse(cases["style"].as_str().unwrap()).unwrap())
+        .unwrap();
+    append(&document, cases["cases"][case].as_str().unwrap());
+    app.run_until_idle().unwrap();
+    (app, document)
+}
+
+/// Append the elements of a case, whose attributes are in double quotes, to
+/// the body.
+fn append(document: &Document, markup: &str) {
+    let mut open = vec![(document.body(), Namespace::Html)];
+    for chunk in markup.split('<').skip(1) {
+        let (tag, _) = chunk.split_once('>').unwrap();
+        if tag.starts_with('/') {
+            open.pop();
+            continue;
+        }
+        let (tag, empty) = tag.strip_suffix('/').map_or((tag, false), |tag| (tag, true));
+        let (name, mut rest) = tag.split_once(' ').unwrap_or((tag, ""));
+        let (parent, outer) = open.last().unwrap().clone();
+        let namespace = if name == "svg" { Namespace::Svg } else { outer };
+        let element = Element::create_ns(document, namespace, name).unwrap();
+        while !rest.trim_start().is_empty() {
+            let (name, after) = rest.trim_start().split_once("=\"").unwrap();
+            let (value, after) = after.split_once('"').unwrap();
+            element.set_attribute(name, value).unwrap();
+            rest = after;
+        }
+        parent.append_child(&element).unwrap();
+        if !empty {
+            open.push((element, namespace));
+        }
+    }
+}
+
+fn decode(data: &[u8]) -> (u32, u32, Vec<[u8; 3]>) {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(data));
+    decoder.set_transformations(png::Transformations::normalize_to_color8());
+    let mut reader = decoder.read_info().unwrap();
+    let mut buffer = vec![0; reader.output_buffer_size().unwrap()];
+    let info = reader.next_frame(&mut buffer).unwrap();
+    let pixels = buffer[..info.buffer_size()]
+        .chunks(info.color_type.samples())
+        .map(|p| [p[0], p[1], p[2]])
+        .collect();
+    (info.width, info.height, pixels)
+}
+
+#[test]
+fn an_outer_svg_clips_as_in_pinned_chromium() {
+    let cases = read_json("cases.json");
+    let mut found = Vec::new();
+    let mut report = String::new();
+    for scale in SCALES {
+        for case in cases["cases"].as_object().unwrap().keys() {
+            let (_app, document) = page(&cases, case, scale.parse().unwrap());
+            let png = document.render_to_png_buffer().unwrap();
+            if let Some(directory) = std::env::var_os("PIXEL_OUT") {
+                let file = PathBuf::from(directory).join(format!("{case}@{scale}.png"));
+                std::fs::write(file, &png).unwrap();
+            }
+            let expected = decode(&std::fs::read(fixture(&format!("{case}@{scale}.png"))).unwrap());
+            let actual = decode(&png);
+            assert_eq!((actual.0, actual.1), (expected.0, expected.1), "{case}");
+            let mut largest = 0;
+            let mut differing = 0;
+            for (a, b) in actual.2.iter().zip(&expected.2) {
+                let by = (0..3).map(|i| a[i].abs_diff(b[i])).max().unwrap();
+                largest = largest.max(by);
+                differing += usize::from(by > 0);
+            }
+            if differing > 0 {
+                found.push((case.as_str(), scale, differing));
+                report +=
+                    &format!("(\"{case}\", \"{scale}\", {differing}), // at most {largest}\n");
+            }
+        }
+    }
+    assert!(found == PIXEL_GAPS, "differing pixels:\n{report}");
+}
+
+#[test]
+fn a_pointer_hits_what_an_outer_svg_leaves_as_in_pinned_chromium() {
+    let cases = read_json("cases.json");
+    let oracle = read_json("chromium-linux.json");
+    assert_eq!(oracle["chromium"], "147.0.7727.50");
+    let mut differences = Vec::new();
+    for case in cases["cases"].as_object().unwrap().keys() {
+        let (_app, document) = page(&cases, case, 1.0);
+        for (row, expected) in oracle["records"][case]["hits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+        {
+            let y = (row * 10 + 5) as f32;
+            let hits: Vec<_> = (0..expected.as_array().unwrap().len())
+                .map(|column| {
+                    let x = (column * 10 + 5) as f32;
+                    let mut hit = document.hit_test(x, y).unwrap();
+                    while let Some(element) = hit {
+                        if let Some(id) = element.get_attribute("id").unwrap() {
+                            return id;
+                        }
+                        hit = element.parent().unwrap();
+                    }
+                    String::new()
+                })
+                .collect();
+            if json!(hits) != *expected {
+                differences.push(format!("{case} at y={y}:\n  {}\n  {expected}", json!(hits)));
+            }
+        }
+    }
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
