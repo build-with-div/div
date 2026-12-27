@@ -32,8 +32,15 @@ const MAX_FILE_NESTING: usize = 8;
 /// The work one painting, or one hit test, may do for references. An element
 /// shown through one is a unit.
 const MAX_WORK: i64 = 1 << 20;
-/// The work each element that is painted in its own place adds to that.
+/// The work each element that is visited in its own place adds to that.
 const WORK_PER_ELEMENT: i64 = 64;
+/// How much all elements add at that rate. The walks that measure a group visit
+/// what is in it once more for each group around it, so a file can have far
+/// more visits than elements.
+const MAX_ADDED_WORK: i64 = 4 * MAX_WORK;
+/// The work each element adds after that: what the references of a plain shape
+/// take, such as its gradients.
+const LATER_WORK_PER_ELEMENT: i64 = 4;
 /// The work of an effect that is drawn in a layer or a picture of its own.
 const LAYER_WORK: usize = 64;
 /// How many bytes of a `path`'s or a polygon's data are a unit of work.
@@ -50,6 +57,8 @@ pub(super) struct Limits {
     /// The pictures of files being painted, each inside the one before.
     files: Cell<usize>,
     work_left: Cell<i64>,
+    /// What elements may still add to it at the full rate.
+    added_work_left: Cell<i64>,
 }
 
 thread_local! {
@@ -76,11 +85,6 @@ impl Drop for Level<'_> {
     }
 }
 
-pub(crate) fn off(what: &str) -> bool {
-    static OFF: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    OFF.get_or_init(|| std::env::var("DIV_SVG_OFF").unwrap_or_default()) == what
-}
-
 impl Limits {
     fn new() -> Self {
         Self {
@@ -88,6 +92,7 @@ impl Limits {
             references: Cell::new(0),
             files: Cell::new(0),
             work_left: Cell::new(MAX_WORK),
+            added_work_left: Cell::new(MAX_ADDED_WORK),
         }
     }
 
@@ -102,21 +107,34 @@ impl Limits {
     /// references have led too far to.
     pub fn visit(&self) -> Option<Level<'_>> {
         let is_shown_again = self.references.get() > 0;
-        if (is_shown_again || self.files.get() > 0) && self.nesting.get() >= MAX_NESTING && !off("nest") {
+        if (is_shown_again || self.files.get() > 0) && self.nesting.get() >= MAX_NESTING {
             return None;
         }
         if !is_shown_again {
-            self.work_left.set(self.work_left.get() + if off("credit") { 0 } else { WORK_PER_ELEMENT });
-        } else if self.work_left.get() <= 0 && !off("work") {
+            self.add_work();
+        } else if self.work_left.get() <= 0 {
             return None;
         }
         Some(Level::of(&self.nesting))
     }
 
+    /// Make room for what the references of one more element take.
+    fn add_work(&self) {
+        let work = if self.added_work_left.get() > 0 {
+            self.added_work_left
+                .set(self.added_work_left.get() - WORK_PER_ELEMENT);
+            WORK_PER_ELEMENT
+        } else {
+            LATER_WORK_PER_ELEMENT
+        };
+        self.work_left
+            .set(self.work_left.get().saturating_add(work));
+    }
+
     /// Follow a reference, which takes `work` itself, for as long as the
     /// result lives. `None` for one that is not followed.
     pub fn follow(&self, work: usize) -> Option<Level<'_>> {
-        if self.nesting.get() >= MAX_NESTING && !off("nest") || self.work_left.get() <= 0 && !off("work") {
+        if self.nesting.get() >= MAX_NESTING || self.work_left.get() <= 0 {
             return None;
         }
         let level = Level::of(&self.references);
@@ -141,7 +159,7 @@ impl Limits {
     /// Paint a file that is a picture in the SVG, within the same limits. One
     /// that is too deep in others is left out.
     pub fn paint_picture(self: &Rc<Self>, paint: impl FnOnce()) {
-        if self.files.get() < MAX_FILE_NESTING || off("nest") {
+        if self.files.get() < MAX_FILE_NESTING {
             let _file = Level::of(&self.files);
             self.within(paint);
         }
@@ -165,7 +183,7 @@ impl Limits {
 /// inside each other already.
 pub(super) fn read_picture<R>(read: impl FnOnce() -> R) -> Option<R> {
     READING.with(|reading| {
-        if reading.get() >= MAX_FILE_NESTING && !off("nest") {
+        if reading.get() >= MAX_FILE_NESTING {
             return None;
         }
         let _file = Level::of(reading);
@@ -228,7 +246,7 @@ impl<'a> Painter<'a> {
     /// that are being painted.
     pub(super) fn may_nest(&self, node: NodeId) -> bool {
         let active = self.active.borrow();
-        (active.len() < MAX_EFFECT_NESTING || off("nest")) && !active.contains(&node)
+        active.len() < MAX_EFFECT_NESTING && !active.contains(&node)
     }
 
     /// A shape in its own user space.
@@ -575,6 +593,20 @@ mod tests {
         assert_eq!(limits.nesting.get(), 0);
     }
 
+    #[test]
+    fn many_visits_add_less_work() {
+        let limits = Limits::new();
+        let added_by = |visits| {
+            let before = limits.work_left.get();
+            for _ in 0..visits {
+                drop(limits.visit().unwrap());
+            }
+            limits.work_left.get() - before
+        };
+        assert_eq!(added_by(MAX_ADDED_WORK / WORK_PER_ELEMENT), MAX_ADDED_WORK);
+        assert_eq!(added_by(10), 10 * LATER_WORK_PER_ELEMENT);
+    }
+
     /// SVG 2 has no bound on user coordinates: a drawing far from the origin
     /// looks like the one at it.
     #[test]
@@ -622,85 +654,5 @@ mod tests {
         assert_eq!(name(""), None);
         assert_eq!(name("d"), None);
         assert_eq!(name("a"), Some("g"));
-    }
-}
-
-#[cfg(test)]
-mod temporary {
-    use super::super::image::SvgImage;
-
-    #[test]
-    fn stack() {
-        let Ok(case) = std::env::var("DIV_SVG_CASE") else {
-            return;
-        };
-        let kib: usize = std::env::var("DIV_SVG_KIB").unwrap().parse().unwrap();
-        let n = 1000;
-        let mut c = String::from("<defs>");
-        let area = "width='20' height='10'";
-        for i in 0..n {
-            let next = format!("e{}", i + 1);
-            c += &match case.as_str() {
-                "use" => format!("<use id='e{i}' href='#{next}'/>"),
-                "opacity" => format!("<use id='e{i}' href='#{next}' opacity='.99'/>"),
-                "g" => format!("<g id='e{i}'><g><g><g><use href='#{next}'/></g></g></g></g>"),
-                "mask" => format!("<mask id='e{i}'><rect {area} fill='white' mask='url(#{next})'/></mask>"),
-                "clip" => format!("<clipPath id='e{i}'><rect {area} clip-path='url(#{next})'/></clipPath>"),
-                "clipown" => format!("<clipPath id='e{i}' clip-path='url(#{next})'><rect {area}/></clipPath>"),
-                "pattern" => format!("<pattern id='e{i}' {area} patternUnits='userSpaceOnUse'><rect {area} fill='url(#{next})'/></pattern>"),
-                "marker" => format!("<marker id='e{i}' overflow='visible'><path d='M0 0h1' style='marker-start:url(#{next})'/></marker>"),
-                "gradient" => format!("<linearGradient id='e{i}' href='#{next}'/>"),
-                "plain" | "big" => String::new(),
-                _ => panic!(),
-            };
-        }
-        let case_is_big = case == "big";
-        for i in 0..5 {
-            let what = if i == 0 {
-                format!("<rect {area}/>")
-            } else {
-                format!("<use href='#b{}'/>", i - 1)
-            };
-            c += &format!(
-                "<g id='b{i}'>{}</g>",
-                what.repeat(if i == 0 { 1000 } else { 10 })
-            );
-        }
-        c += "</defs>";
-        c += &match case.as_str() {
-            "big" => "<use href='#b4'/>".to_owned(),
-            "use" | "opacity" | "g" => "<use href='#e0'/>".to_owned(),
-            "mask" => format!("<rect {area} mask='url(#e0)'/>"),
-            "clip" | "clipown" => format!("<rect {area} clip-path='url(#e0)'/>"),
-            "marker" => "<path d='M0 0h1' style='marker-start:url(#e0)'/>".to_owned(),
-            "plain" => format!("{}<rect {area}/>{}", "<g>".repeat(250), "</g>".repeat(250)),
-            _ => format!("<rect {area} fill='url(#e0)'/>"),
-        };
-        let text = format!("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'>{c}</svg>");
-        std::thread::Builder::new()
-            .stack_size(kib * 1024)
-            .spawn(move || {
-                let file = SvgImage::read(text.as_bytes()).unwrap();
-                if case_is_big {
-                    let mut recorder = skia_safe::PictureRecorder::new();
-                    let bounds = skia_safe::Rect::from_wh(20.0, 20.0);
-                    let start = std::time::Instant::now();
-                    file.paint(recorder.begin_recording(bounds, false), 20.0, 20.0, 1.0);
-                    let picture = recorder.finish_recording_as_picture(None).unwrap();
-                    eprintln!(
-                        "{:?} {} bytes {} ops",
-                        start.elapsed(),
-                        picture.approximate_bytes_used(),
-                        picture.approximate_op_count()
-                    );
-                    return;
-                }
-                let mut surface = skia_safe::surfaces::raster_n32_premul((20, 20)).unwrap();
-                file.paint(surface.canvas(), 20.0, 20.0, 1.0);
-            })
-            .unwrap()
-            .join()
-            .unwrap();
-        eprintln!("{case} fits {kib}");
     }
 }

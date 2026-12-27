@@ -132,7 +132,7 @@ impl<'a> Painter<'a> {
     ) -> (NodeId, impl Iterator<Item = NodeId>) {
         let mut last = node;
         let mut before = Vec::new();
-        while before.len() < MAX_NESTING || super::limits::off("nest") {
+        while before.len() < MAX_NESTING {
             let target = self
                 .source
                 .href(last)
@@ -234,7 +234,7 @@ impl<'a> Painter<'a> {
     /// recording then knows the picture's draws.
     fn record(&self, outer: Option<&Canvas>, node: NodeId, viewport: Viewport) -> Picture {
         let mut recorder = PictureRecorder::new();
-        let canvas: &Canvas = recorder.begin_recording(if super::limits::off("far") { SkRect::new(-1e5, -1e5, 1e5, 1e5) } else { ANYWHERE }, false);
+        let canvas: &Canvas = recorder.begin_recording(ANYWHERE, false);
         let chunks = outer.and_then(|outer| {
             ChunkScope::nested(outer.raw_tracking_target(), canvas.raw_tracking_target())
         });
@@ -310,7 +310,7 @@ impl<'a> Painter<'a> {
         chain: &mut Vec<NodeId>,
     ) -> Option<ClipPath> {
         let node = self.referenced(reference, "clipPath")?;
-        if chain.len() >= MAX_EFFECT_NESTING && !super::limits::off("nest") || chain.contains(&node) {
+        if chain.len() >= MAX_EFFECT_NESTING || chain.contains(&node) {
             return None;
         }
         if !chain.is_empty() {
