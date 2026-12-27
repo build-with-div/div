@@ -44,7 +44,8 @@ Ubuntu-family setup:
 ```bash
 sudo apt-get install build-essential clang libclang-dev ninja-build pkg-config \
   python3 libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl-dev \
-  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+  libxcursor1 libxi6
 ```
 
 Windows needs other tools: see [Windows x64 MSVC](#windows-x64-msvc).
