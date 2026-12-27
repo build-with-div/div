@@ -1094,10 +1094,27 @@ impl Drop for App {
     fn drop(&mut self) {
         let mut panics = crate::runtime::FirstPanic::default();
         if let Some(scope) = self.root_scope.take() {
-            panics.run(|| with_document(&self.document, || dispose_scope(scope)));
+            // The other windows go on when a cleanup of this one panics.
+            panics.run(|| {
+                with_document(&self.document, || {
+                    crate::panics::guard(
+                        Some(&self.document),
+                        || "a cleanup of the closing window".into(),
+                        || dispose_scope(scope),
+                    );
+                });
+            });
         }
         if self.owns_document && !crate::context::thread_is_ending() {
-            panics.run(|| with_document(&self.document, || self.document.tear_down()));
+            panics.run(|| {
+                with_document(&self.document, || {
+                    crate::panics::guard(
+                        Some(&self.document),
+                        || "a value the closing window dropped".into(),
+                        || self.document.tear_down(),
+                    );
+                });
+            });
         }
         // A second panic while one unwinds would end the process.
         if !std::thread::panicking() {

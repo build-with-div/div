@@ -218,7 +218,9 @@ impl Document {
         })?;
         self.dispatch_capture_changes(&step, &update.capture_changes)?;
         self.dispatch_boundaries(&step, &update, true, step.mouse_like())?;
-        let Some(target) = update.target else {
+        // A boundary or capture listener can destroy the target. As outside
+        // the page, there is then no element to send the rest of the step to.
+        let Some(target) = self.live_target(update.target)? else {
             // Outside the page a held button still selects and scrolls.
             match input.kind {
                 PointerInputKind::Move => {
@@ -226,12 +228,7 @@ impl Document {
                     self.drag_page_text(step.x, step.y)?;
                     self.drag_list_box(step.y)?;
                 }
-                PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
-                    self.release_text()?;
-                    self.release_native_control()?;
-                    self.release_page_text()?;
-                }
-                _ => {}
+                kind => self.end_press(&step, kind)?,
             }
             self.apply_range_drag(&update, step.modifiers)?;
             return self.finish_pointer(&step, input.kind, None, &update);
@@ -252,6 +249,7 @@ impl Document {
         if name == "pointerdown" || name == "pointerup" {
             self.light_dismiss_popovers(target, name == "pointerdown")?;
             if !self.target_is_live(target)? {
+                self.end_press(&step, input.kind)?;
                 return self.finish_pointer(&step, input.kind, None, &update);
             }
         }
@@ -337,18 +335,7 @@ impl Document {
                 self.drag_page_text(step.x, step.y)?;
                 self.drag_list_box(step.y)?;
             }
-            PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
-                self.disarm_drag();
-                self.release_text()?;
-                self.release_native_control()?;
-                self.release_page_text()?;
-            }
-            PointerInputKind::Cancel => {
-                self.disarm_drag();
-                self.release_text()?;
-                self.release_page_text()?;
-            }
-            _ => {}
+            kind => self.end_press(&step, kind)?,
         }
         if CONTEXTMENU_ON_PRESS
             && step.mouse_like()
@@ -371,6 +358,21 @@ impl Document {
         }
         let target = self.surviving_target(&path)?;
         self.finish_pointer(&step, input.kind, Some(target), &update)
+    }
+
+    /// The main button's release, or a cancel, ends what its press began, also
+    /// where no element is left to get the event.
+    fn end_press(&self, step: &Step, kind: PointerInputKind) -> Result<(), Error> {
+        let released = kind == PointerInputKind::Up && step.changed == Some(MouseButton::Main);
+        if !released && kind != PointerInputKind::Cancel {
+            return Ok(());
+        }
+        self.disarm_drag();
+        self.release_text()?;
+        if released {
+            self.release_native_control()?;
+        }
+        self.release_page_text()
     }
 
     /// A mouse input while a drag runs: a move is a drag step, the last
@@ -416,8 +418,11 @@ impl Document {
             detail: 0,
             pointless: false,
         };
-        let cancel = self.pointer_event(&step, "pointercancel", source, None, true)?;
-        self.dispatch_to(source, &cancel)?;
+        // A `dragstart` listener can destroy the element it starts at.
+        if self.target_is_live(source)? {
+            let cancel = self.pointer_event(&step, "pointercancel", source, None, true)?;
+            self.dispatch_to(source, &cancel)?;
+        }
         self.with_engine_mut(|engine| {
             engine.forget_pointer(PointerId::MOUSE.engine());
             Ok(())
@@ -441,6 +446,14 @@ impl Document {
     /// Whether `node` is live and connected. A removed node's handle is stale.
     fn is_in_document(&self, node: NodeHandle) -> Result<bool, Error> {
         self.with_engine(|engine| engine.is_connected(node).unwrap_or(false))
+    }
+
+    /// `target`, unless a listener destroyed it since it was found.
+    fn live_target(&self, target: Option<NodeHandle>) -> Result<Option<NodeHandle>, Error> {
+        Ok(match target {
+            Some(target) if self.target_is_live(target)? => Some(target),
+            _ => None,
+        })
     }
 
     /// `target` and its ancestors, innermost first.
@@ -673,10 +686,15 @@ impl Document {
                     // common inclusive ancestor of the press and release
                     // targets (UI Events, `click`).
                     let click_target = match update.activation {
-                        Some(activation) => activation,
-                        None => self.common_ancestor(pressed, target)?,
+                        Some(activation) => Some(activation),
+                        None => match self.live_target(Some(target))? {
+                            Some(target) => Some(self.common_ancestor(pressed, target)?),
+                            None => None,
+                        },
                     };
-                    self.dispatch_release_clicks(step, button, click_target)?;
+                    if let Some(click_target) = click_target {
+                        self.dispatch_release_clicks(step, button, click_target)?;
+                    }
                 }
             }
             if step.changed == Some(MouseButton::Secondary) && !CONTEXTMENU_ON_PRESS {
@@ -852,7 +870,7 @@ impl Document {
                 engine.pointer_event_with_buttons(mouse, PointerEventKind::Move, step.x, step.y, 0)
             })?;
             self.dispatch_boundaries(&mouse_step, &update, false, true)?;
-            if let Some(target) = update.target {
+            if let Some(target) = self.live_target(update.target)? {
                 let event = self.mouse_event(&mouse_step, "mousemove", target, None)?;
                 self.dispatch_to(target, &event)?;
             }
@@ -884,7 +902,7 @@ impl Document {
                 self.dispatch_to(target, &event)?;
             }
         }
-        if let Some(target) = activation {
+        if let Some(target) = self.live_target(activation)? {
             let tap = Step {
                 buttons: Buttons::NONE,
                 ..*step
@@ -900,7 +918,8 @@ impl Document {
     /// `dblclick` after a main-button `click` whose count is 2, at the
     /// click's target, as Chromium follows such a trusted click.
     fn dispatch_double_click(&self, step: &Step, target: NodeHandle) -> Result<(), Error> {
-        if step.detail != 2 || !self.with_engine(|engine| engine.is_connected(target))?? {
+        // The `click` listener can remove its target.
+        if step.detail != 2 || !self.is_in_document(target)? {
             return Ok(());
         }
         let event = self.mouse_event(step, "dblclick", target, Some(MouseButton::Main))?;
@@ -997,6 +1016,9 @@ impl Document {
                 CaptureChange::Lost(node) => ("lostpointercapture", node),
                 CaptureChange::Got(node) => ("gotpointercapture", node),
             };
+            if !self.target_is_live(node)? {
+                continue;
+            }
             let event = self.pointer_event(step, name, node, step.changed, step.is_primary)?;
             self.dispatch_to(node, &event)?;
         }
@@ -1004,7 +1026,8 @@ impl Document {
     }
 
     /// `out`, `leave`, `over` and `enter` for the pointer and, when asked,
-    /// for the mouse.
+    /// for the mouse. An element that a listener destroys on the way gets no
+    /// further event; the others still do.
     fn dispatch_boundaries(
         &self,
         step: &Step,
@@ -1027,22 +1050,28 @@ impl Document {
             };
             if changed {
                 if let Some(previous) = update.previous_target {
-                    if self.with_engine(|engine| engine.is_connected(previous))?? {
+                    if self.is_in_document(previous)? {
                         self.dispatch_to(previous, &event("out", previous)?)?;
                     }
                 }
             }
             for &node in &update.left {
+                if !self.target_is_live(node)? {
+                    continue;
+                }
                 let leave = event("leave", node)?;
                 leave.set_phase(EventPhase::Target);
                 self.invoke(node, node, &leave, None)?;
             }
             if changed {
-                if let Some(target) = update.target {
+                if let Some(target) = self.live_target(update.target)? {
                     self.dispatch_to(target, &event("over", target)?)?;
                 }
             }
             for &node in &update.entered {
+                if !self.target_is_live(node)? {
+                    continue;
+                }
                 let enter = event("enter", node)?;
                 enter.set_phase(EventPhase::Target);
                 self.invoke(node, node, &enter, None)?;

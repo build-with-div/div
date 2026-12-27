@@ -2018,6 +2018,33 @@ mod tests {
     }
 
     #[test]
+    fn animation_events_that_nobody_takes_are_bounded() {
+        let document = Document::new(100, 100).unwrap();
+        let element = Element::create(&document, "div").unwrap();
+        document.body().append_child(&element).unwrap();
+        element
+            .animate(
+                StyleProperty::Opacity,
+                Keyframes::from_values(0.0_f32, 1.0_f32),
+                AnimationOptions {
+                    duration_ms: 1.0,
+                    iterations: div_style::IterationCount::Infinite,
+                    ..AnimationOptions::default()
+                },
+            )
+            .unwrap();
+        document.advance_time(1.0).unwrap();
+        let events = document.drain_animation_events().unwrap();
+        // As if the app had run for hours: one event for each frame.
+        let earlier = events.iter().cycle().take(200_000).copied();
+        document.inner.animation_events.borrow_mut().extend(earlier);
+        document.advance_time(2.0).unwrap();
+        let kept = document.drain_animation_events().unwrap();
+        assert_eq!(kept.len(), div_engine::ANIMATION_EVENT_QUEUE_LIMIT);
+        assert_eq!(kept.last().unwrap().iteration, 2);
+    }
+
+    #[test]
     fn stale_weak_and_cross_document_handles_are_safe() {
         let a = Document::new(100, 100).unwrap();
         let b = Document::new(100, 100).unwrap();

@@ -4,6 +4,7 @@ mod accessibility;
 mod accessibility_tree;
 mod accessible_name;
 mod animation;
+mod animation_event_queue;
 mod animation_store;
 mod animation_timeline;
 mod aria;
@@ -136,6 +137,7 @@ pub use animation::{
     AnimationEvent, AnimationEventKind, AnimationId, AnimationState, AnimationTimeline,
     AnimationTimelineSource, ScrollAnimationId,
 };
+pub use animation_event_queue::{AnimationEventQueue, ANIMATION_EVENT_QUEUE_LIMIT};
 pub use css_animations::{CssAnimationEvent, CssAnimationEventKind};
 
 pub use interaction::{
