@@ -16,24 +16,25 @@ use crate::stylesheet_macro::{line_column, rule_tokens};
 
 /// `source` is the macro call's source text, when the compiler has it.
 pub(crate) fn expand(input: TokenStream, source: Option<String>) -> TokenStream {
-    let (text, span) = match css_text(&input, source, "css!") {
+    let (text, place) = match css_text(&input, source, "css!") {
         Ok(found) => found,
         Err(error) => return error.to_compile_error(),
     };
     let class = class_name(&text);
     let open = format!(".{class} {{");
     let sheet = format!("{open}{text}\n}}");
-    let error = |message: String| syn::Error::new(span, message).to_compile_error();
+    let error = |message: String| syn::Error::new(place.span, message).to_compile_error();
     let items = match parse_stylesheet(&sheet) {
         Ok(items) => items,
         Err(errors) => {
             let errors = errors.into_iter().map(|one| {
-                let offset = one.source.start.saturating_sub(open.len());
-                let (line, column) = line_column(&text, offset);
-                error(format!(
-                    "css!, line {line}, column {column}: {}",
-                    one.message
-                ))
+                let start = one.source.start.saturating_sub(open.len());
+                let end = one.source.end.saturating_sub(open.len());
+                let (line, column) = line_column(&text, start);
+                let position = format!("css!, line {line}, column {column}: ");
+                place
+                    .error(&text, start..end, &position, &one.message)
+                    .to_compile_error()
             });
             return quote!({ #(#errors)* ::div::ScopedStyle::__new("", || ::core::unreachable!()) });
         }

@@ -24,7 +24,8 @@ shown.
 
 Each returns a `Task<T>`, which is a future of the result. **Dropping a
 `Task` cancels it**, so either keep it, `.await` it, or call `.detach()`
-to let it run on its own.
+to let it run on its own. A `spawn_blocking` function that has already started
+runs to its end; only its result is dropped.
 
 To get a result from a background thread to the screen, `.await` the
 background task inside `spawn_local` and set a signal, as the example
@@ -47,10 +48,10 @@ them.
 
 ## Resources
 
-`create_resource(source, fetch)` (import it from `divui`) runs an async
+`create_resource(source, fetch)` (`use div::create_resource;`) runs an async
 fetch when it is created and again whenever `source` changes, cancelling
 the previous fetch. `resource.get()` is `None` until the first result,
-then `Some(Result<T, E>)`; `loading()` tells whether a fetch is running,
+then `Some(Result<T, E>)`, and keeps it during the next fetch; `loading()` tells whether a fetch is running,
 and `refetch()` runs it again.
 
 <Aside type="note">
@@ -59,4 +60,5 @@ UI tasks run in turns of at most 8 ms between input and frames, so a
 CPU-heavy loops in `spawn`.
 </Aside>
 
-There is no Tokio integration yet.
+There is no Tokio integration yet: a library that needs a Tokio runtime has to
+run in one that you start on a thread of your own.

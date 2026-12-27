@@ -198,11 +198,11 @@ impl<'a> Painter<'a> {
         let (path, path_length) = if let Some(d) = source.attribute(node, "path") {
             (path_from_data(&PathData::parse(d)), None)
         } else {
-            let target = source.by_id(source.href(node)?)?;
+            let target = self.by_id(source.href(node)?)?;
             if !source.is_shape(target) {
                 return None;
             }
-            let path = source.shape(target, viewport).path;
+            let path = self.geometry(target, viewport).path;
             let transform = super::super::to_sk_matrix(&source.transform(target, viewport));
             let path_length = source
                 .attribute(target, "pathLength")
@@ -325,6 +325,7 @@ impl<'a> Painter<'a> {
             opacity: Rc::default(),
         };
         self.text_characters(&mut collect, root, viewport, None, false);
+        self.limits.spend(collect.chars.len());
         if collect.chars.last().is_some_and(|c| c.collapsible) {
             collect.chars.pop();
         }

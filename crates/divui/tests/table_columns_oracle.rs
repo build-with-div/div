@@ -18,16 +18,10 @@ use div::{Document, Element};
 
 const FIXTURES: &str = "../../tests/fidelity/fixtures";
 
-const TABLE_GAPS: &[(&str, &str)] = &[
-    (
-        "column-empty-spacing-between",
-        "a `<col>` without a cell or a width keeps its border spacing between two others",
-    ),
-    (
-        "flex-column-start-percent",
-        "the cross size of a table in a column flexbox leaves out its percentages",
-    ),
-];
+const TABLE_GAPS: &[(&str, &str)] = &[(
+    "flex-column-start-percent",
+    "the cross size of a table in a column flexbox leaves out its percentages",
+)];
 
 const IMAGE_GAPS: &[(&str, &str)] = &[(
     "grid-item-minimum-percent",
@@ -118,4 +112,9 @@ fn columns_are_as_wide_as_in_chromium() {
 #[test]
 fn percentage_images_are_as_wide_as_in_chromium() {
     compare("percent-images-v1", IMAGE_GAPS);
+}
+
+#[test]
+fn columns_that_no_cell_starts_in_are_as_wide_as_in_chromium() {
+    compare("table-empty-columns-v1", &[]);
 }

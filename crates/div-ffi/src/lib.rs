@@ -31,6 +31,8 @@ mod generated;
 mod input_events;
 #[cfg(test)]
 mod listener_lifetime_tests;
+#[cfg(test)]
+mod missing_handle_tests;
 mod named_timeline;
 #[cfg(test)]
 mod named_timeline_tests;
@@ -216,6 +218,20 @@ fn element_address(state: &DocumentState, node: NodeHandle) -> Result<usize, Api
         .ok_or_else(|| ApiError::new(DivUiStatus::InvalidHandle, "node has no live C handle"))
 }
 
+/// The address of a node's C handle, or 0 (a null handle) for a node that has
+/// none: nobody asked for one, or it was destroyed and the node stayed.
+fn element_address_or_null(state: &DocumentState, node: NodeHandle) -> Result<usize, ApiError> {
+    match element_address(state, node) {
+        Err(error) if error.status == DivUiStatus::InvalidHandle => Ok(0),
+        address => address,
+    }
+}
+
+/// Whether `node` still exists. A callback can destroy it.
+fn node_is_live(state: &DocumentState, node: NodeHandle) -> Result<bool, ApiError> {
+    Ok(borrow_engine(state)?.is_connected(node).is_ok())
+}
+
 fn new_document(config: &DivUiDocumentConfig) -> Result<Rc<DocumentState>, ApiError> {
     check_header(
         config.struct_size,
@@ -232,7 +248,7 @@ fn new_document(config: &DivUiDocumentConfig) -> Result<Rc<DocumentState>, ApiEr
         listeners: RefCell::new(Vec::new()),
         next_listener: Cell::new(1),
         element_handles: RefCell::new(std::collections::HashMap::new()),
-        animation_events: RefCell::new(Vec::new()),
+        animation_events: RefCell::default(),
     });
     Ok(state)
 }
@@ -695,9 +711,11 @@ fn animation_timeline(
 fn flush_animation_events(state: &Rc<DocumentState>) -> Result<(), ApiError> {
     let events = borrow_engine_mut(state)?.drain_animation_events();
     for animation_event in &events {
-        let Ok(address) = element_address(state, animation_event.target) else {
+        if !node_is_live(state, animation_event.target)? {
             continue;
-        };
+        }
+        // The event bubbles, so an ancestor may listen for it.
+        let address = element_address_or_null(state, animation_event.target)?;
         let event_type = match animation_event.kind {
             AnimationEventKind::Start => 20,
             AnimationEventKind::Iteration => 21,
@@ -1254,11 +1272,7 @@ pub extern "C" fn divui_document_take_animation_event(
             let mut events = state.animation_events.try_borrow_mut().map_err(|_| {
                 ApiError::new(DivUiStatus::Reentrant, "animation event queue is borrowed")
             })?;
-            if events.is_empty() {
-                None
-            } else {
-                Some(events.remove(0))
-            }
+            events.pop()
         };
         if let Some(event) = event {
             let output = DivUiAnimationEvent {
@@ -2304,7 +2318,7 @@ fn dispatch_event_to(
     let public_target_address = if public_target == target {
         target_address
     } else {
-        element_address(state, public_target)?
+        element_address_or_null(state, public_target)?
     };
     if apply_default && event.event_type == 4 {
         let mut native = div::Event::click_for_native_facade(event.timestamp_ns);
@@ -2518,6 +2532,73 @@ pub extern "C" fn divui_document_dispatch_text_input_v1(
     })
 }
 
+/// Dispatch what a pointer input left and entered, then the input itself.
+/// Returns its target, or `None` where there is none.
+fn dispatch_pointer_update(
+    state: &Rc<DocumentState>,
+    update: &div_engine::PointerUpdate,
+    event: &mut DivUiEvent,
+) -> Result<Option<NodeHandle>, ApiError> {
+    for (nodes, event_type) in [
+        (update.left.as_slice(), 15),
+        (update.entered.as_slice(), 14),
+    ] {
+        for node in nodes {
+            // These do not bubble, and a node without a handle has no
+            // listener.
+            let Ok(address) = element_address(state, *node) else {
+                continue;
+            };
+            if !node_is_live(state, *node)? {
+                continue;
+            }
+            let mut boundary_event = *event;
+            boundary_event.event_type = event_type;
+            dispatch_event_to(state, *node, address, &mut boundary_event, false)?;
+        }
+    }
+    let target = match update.target {
+        Some(target) if node_is_live(state, target)? => target,
+        _ => {
+            event.target = ptr::null_mut();
+            event.current_target = ptr::null_mut();
+            return Ok(None);
+        }
+    };
+    let address = element_address_or_null(state, target)?;
+    dispatch_event_to(state, target, address, event, false)?;
+    Ok(Some(target))
+}
+
+/// Give a range the value the pointer dragged it to: `input` (16) for a new
+/// value, and `change` (17) at the end of a drag that changed it. Nothing
+/// where a callback destroyed the range.
+fn apply_range_drag(
+    state: &Rc<DocumentState>,
+    event: &DivUiEvent,
+    update: &div_engine::PointerUpdate,
+) -> Result<(), ApiError> {
+    let mut changed = Vec::new();
+    if let Some((range, fraction)) = update.range_value {
+        if node_is_live(state, range)?
+            && borrow_engine_mut(state)?.set_range_fraction(range, fraction)?
+        {
+            changed.push((range, 16));
+        }
+    }
+    changed.extend(update.range_change.map(|range| (range, 17)));
+    for (range, event_type) in changed {
+        if !node_is_live(state, range)? {
+            continue;
+        }
+        let mut sent = *event;
+        sent.event_type = event_type;
+        let address = element_address_or_null(state, range)?;
+        dispatch_event_to(state, range, address, &mut sent, false)?;
+    }
+    Ok(())
+}
+
 // SAFETY CONTRACT: `document` is live and `event` is readable/writable for its
 // declared size through all synchronous callbacks. The event type is pointer
 // down, up, or move; hit testing supplies the target.
@@ -2549,63 +2630,38 @@ pub extern "C" fn divui_document_dispatch_pointer_event(
             event.x,
             event.y,
         )?;
-        for (nodes, event_type) in [
-            (update.left.as_slice(), 15),
-            (update.entered.as_slice(), 14),
-        ] {
-            for node in nodes {
-                let Ok(address) = element_address(&state, *node) else {
-                    continue;
-                };
-                let mut boundary_event = *event;
-                boundary_event.event_type = event_type;
-                dispatch_event_to(&state, *node, address, &mut boundary_event, false)?;
-            }
-        }
+        let pointer = event.pointer_id as u64;
+        let dispatched = dispatch_pointer_update(&state, &update, event);
         // Capture ends after the up or cancel is dispatched (RFC 0007
         // section 4). The frozen C ABI has no capture events to report it.
-        let ends_capture = matches!(kind, PointerEventKind::Up | PointerEventKind::Cancel);
-        let Some(target) = update.target else {
-            if ends_capture {
-                borrow_engine_mut(&state)?.end_pointer_capture(event.pointer_id as u64);
-            }
-            event.target = ptr::null_mut();
-            event.current_target = ptr::null_mut();
+        if matches!(kind, PointerEventKind::Up | PointerEventKind::Cancel) {
+            borrow_engine_mut(&state)?.end_pointer_capture(pointer);
+        }
+        let Some(target) = dispatched? else {
+            apply_range_drag(&state, event, &update)?;
             return Ok(());
         };
-        let address = element_address(&state, target)?;
-        dispatch_event_to(&state, target, address, event, false)?;
-        if ends_capture {
-            borrow_engine_mut(&state)?.end_pointer_capture(event.pointer_id as u64);
-        }
         if event.flags & DIVUI_EVENT_FLAG_DEFAULT_PREVENTED != 0 {
+            if kind == PointerEventKind::Down {
+                borrow_engine_mut(&state)?.forget_range_drag(event.pointer_id as u64);
+            }
             return Ok(());
         }
-        if kind == PointerEventKind::Down {
+        // A callback can destroy the elements that the defaults are for.
+        if kind == PointerEventKind::Down && node_is_live(&state, target)? {
             state
                 .native
                 .focus_pointer_element_for_native_facade(target)
                 .map_err(native_app::native_error)?;
         }
-        if let Some((changed, fraction)) = update.range_value {
-            let did_change = borrow_engine_mut(&state)?.set_range_fraction(changed, fraction)?;
-            let changed_address = element_address(&state, changed)?;
-            if did_change {
-                let mut input = *event;
-                input.event_type = 16;
-                dispatch_event_to(&state, changed, changed_address, &mut input, false)?;
-            }
-            if kind == PointerEventKind::Up {
-                let mut change = *event;
-                change.event_type = 17;
-                dispatch_event_to(&state, changed, changed_address, &mut change, false)?;
-            }
-        }
+        apply_range_drag(&state, event, &update)?;
         if let Some(activation) = update.activation {
-            let activation_address = element_address(&state, activation)?;
-            let mut click = *event;
-            click.event_type = 4;
-            dispatch_event_to(&state, activation, activation_address, &mut click, true)?;
+            if node_is_live(&state, activation)? {
+                let mut click = *event;
+                click.event_type = 4;
+                let address = element_address_or_null(&state, activation)?;
+                dispatch_event_to(&state, activation, address, &mut click, true)?;
+            }
         }
         Ok(())
     })
@@ -2613,7 +2669,8 @@ pub extern "C" fn divui_document_dispatch_pointer_event(
 
 // SAFETY CONTRACT: `document` is live, coordinates are finite, and
 // `out_element` is writable. The returned pointer is a borrowed existing
-// element handle and must not outlive that handle.
+// element handle and must not outlive that handle. It is the handle of the
+// nearest element at the point that has one, or null.
 #[no_mangle]
 pub extern "C" fn divui_document_hit_test(
     document_handle: *mut DivUiDocument,
@@ -2628,17 +2685,23 @@ pub extern "C" fn divui_document_hit_test(
         // SAFETY: the caller guarantees storage for one output pointer.
         unsafe { ptr::write(out_element, ptr::null_mut()) };
         let state = document(document_handle as usize)?;
-        if let Some(node) = borrow_engine_mut(&state)?.hit_test(x, y)? {
-            let address = element_address(&state, node)?;
-            // SAFETY: output storage was validated above.
-            unsafe { ptr::write(out_element, address as *mut DivUiElement) };
+        let mut node = borrow_engine_mut(&state)?.hit_test(x, y)?;
+        while let Some(current) = node {
+            let address = element_address_or_null(&state, current)?;
+            if address != 0 {
+                // SAFETY: output storage was validated above.
+                unsafe { ptr::write(out_element, address as *mut DivUiElement) };
+                break;
+            }
+            node = borrow_engine(&state)?.parent(current)?;
         }
         Ok(())
     })
 }
 
 // SAFETY CONTRACT: `document` is live, direction is -1 or 1, and
-// `out_element` is writable. The returned pointer is borrowed.
+// `out_element` is writable. The returned pointer is borrowed, and null when
+// the element that has the focus now has no handle.
 #[no_mangle]
 pub extern "C" fn divui_document_advance_focus(
     document_handle: *mut DivUiDocument,
@@ -2663,7 +2726,7 @@ pub extern "C" fn divui_document_advance_focus(
                 .map(|node| engine.public_event_target(node))
         };
         if let Some(node) = focused {
-            let address = element_address(&state, node)?;
+            let address = element_address_or_null(&state, node)?;
             // SAFETY: output storage was validated above.
             unsafe { ptr::write(out_element, address as *mut DivUiElement) };
         }

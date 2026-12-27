@@ -2,6 +2,8 @@
 
 pub use div_compositor::SceneRect as Rect;
 
+use crate::error_text;
+
 /// Owned premultiplied RGBA8888 bitmap produced by the software compositor.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Bitmap {
@@ -40,7 +42,6 @@ impl Bitmap {
 }
 
 /// An error from a Div UI operation.
-#[derive(Debug)]
 pub enum Error {
     /// An error raised by the underlying document engine.
     Engine(div_engine::EngineError),
@@ -78,22 +79,43 @@ pub enum Error {
     InvalidImage(String),
 }
 
+/// The variant and the message. `fn main() -> Result<(), Error>` prints this
+/// text, so it says what went wrong and not only the variant.
+impl std::fmt::Debug for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let variant = match self {
+            Self::Engine(_) => "Engine",
+            Self::Compositor(_) => "Compositor",
+            Self::Animation(_) => "Animation",
+            Self::UnknownTag(_) => "UnknownTag",
+            Self::ReentrantMutation => "ReentrantMutation",
+            Self::InvalidArgument(_) => "InvalidArgument",
+            Self::Io(_) => "Io",
+            Self::PlatformUnavailable => "PlatformUnavailable",
+            Self::Platform(_) => "Platform",
+            Self::TasksStillRunning(_) => "TasksStillRunning",
+            Self::StyleSheet(_) => "StyleSheet",
+            Self::InvalidState(_) => "InvalidState",
+            Self::NotAllowed(_) => "NotAllowed",
+            Self::InvalidStyle(_) => "InvalidStyle",
+            Self::InvalidImage(_) => "InvalidImage",
+        };
+        write!(f, "{variant}: {self}")
+    }
+}
+
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Engine(error) => error.fmt(f),
             Self::Compositor(error) => error.fmt(f),
             Self::Animation(error) => error.fmt(f),
-            Self::UnknownTag(tag) => write!(f, "unknown element tag `{tag}`"),
-            Self::ReentrantMutation => {
-                f.write_str("a callback attempted a reentrant document mutation")
-            }
+            Self::UnknownTag(tag) => f.write_str(&error_text::unknown_tag(tag)),
+            Self::ReentrantMutation => f.write_str(error_text::REENTRANT_MUTATION),
             Self::InvalidArgument(message) => f.write_str(message),
             Self::Io(error) => error.fmt(f),
-            Self::PlatformUnavailable => {
-                f.write_str("the native platform runtime is not enabled in this build")
-            }
-            Self::Platform(message) => write!(f, "platform runtime failed: {message}"),
+            Self::PlatformUnavailable => f.write_str(error_text::PLATFORM_UNAVAILABLE),
+            Self::Platform(message) => f.write_str(message),
             Self::TasksStillRunning(count) => {
                 write!(f, "{count} UI task(s) were still running")
             }

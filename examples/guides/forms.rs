@@ -1,6 +1,7 @@
 //! Forms: labels, live control values, validation in Rust and `submit`.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 fn signup() -> ViewNode {

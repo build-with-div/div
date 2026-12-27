@@ -86,20 +86,35 @@ impl<K: Clone + Eq + Hash, V: Clone> ByteLru<K, V> {
         self.drop_unused();
     }
 
+    /// Store a value of `bytes` bytes if it fits the budget next to the values
+    /// that recent paints used. The values never take more than the budget.
+    pub(crate) fn insert_within_budget(&mut self, key: K, value: V, bytes: usize) {
+        self.remove(&key);
+        if bytes > self.budget {
+            return;
+        }
+        while self.bytes.saturating_add(bytes) > self.budget {
+            let Some(oldest) = self.oldest_unused() else {
+                return;
+            };
+            self.remove(&oldest);
+        }
+        self.insert(key, value, bytes);
+    }
+
+    /// The least recently used key, unless a recent paint used it.
+    fn oldest_unused(&self) -> Option<K> {
+        let (_, oldest) = self.uses.first_key_value()?;
+        let entry = self.entries.get(oldest)?;
+        (entry.last_paint + KEPT_PAINTS < self.paint).then(|| oldest.clone())
+    }
+
     fn drop_unused(&mut self) {
         while self.bytes > self.budget {
-            let Some((_, oldest)) = self.uses.first_key_value() else {
+            // Every value after one in use was used later still.
+            let Some(oldest) = self.oldest_unused() else {
                 break;
             };
-            let oldest = oldest.clone();
-            let in_use = self
-                .entries
-                .get(&oldest)
-                .is_some_and(|entry| entry.last_paint + KEPT_PAINTS >= self.paint);
-            if in_use {
-                // Every other value was used later still.
-                break;
-            }
             self.remove(&oldest);
         }
     }
@@ -200,5 +215,27 @@ mod tests {
         cache.begin_paint();
         assert_eq!((cache.bytes(), cache.len(), cache.uses.len()), (60, 1, 1));
         assert_eq!(cache.reuse(&"c"), Some(1));
+    }
+
+    #[test]
+    fn a_value_that_must_fit_never_takes_more_than_the_budget() {
+        let mut cache = ByteLru::new(100);
+        cache.insert_within_budget("a", 1, 60);
+        cache.insert_within_budget("b", 2, 40);
+        assert_eq!(cache.bytes(), 100);
+        // Both are in use, so there is no room for another one.
+        cache.insert_within_budget("c", 3, 1);
+        assert_eq!(cache.reuse(&"c"), None);
+        pass_paints(&mut cache);
+        assert_eq!(cache.reuse(&"b"), Some(2));
+        cache.insert_within_budget("c", 3, 60);
+        assert_eq!(cache.reuse(&"a"), None);
+        assert_eq!(cache.reuse(&"b"), Some(2));
+        assert_eq!(cache.reuse(&"c"), Some(3));
+        // A value that never fits makes no other one go.
+        pass_paints(&mut cache);
+        cache.insert_within_budget("d", 4, 101);
+        assert_eq!(cache.reuse(&"d"), None);
+        assert_eq!(cache.bytes(), 100);
     }
 }

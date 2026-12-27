@@ -6,7 +6,8 @@ Each scenario builds a tree, runs steps against it and records, after every
 step, the events the page saw since the last one (`type`, `target id`, and
 `oldState>newState` for toggle events), the open popovers, the element with
 the focus and each control's value. `call` steps also record what the call
-returned or threw. Two more parts have no steps:
+returned or threw. `lists` changes the options of an open list. Two more parts
+have no steps:
 
 - `values`: what a control's `value` becomes after setting it, per type;
 - `boxes`: border boxes of controls in Ahem, and for the date and time types
@@ -409,6 +410,152 @@ PICKERS = {
     "color_open_mouse": scenario([field("color", value="#336699"), OUT], ("click", "i"), ("key", "ArrowLeft"), ("press", "out"), ("release", "out")),
 }
 
+# What an open list does when its options change under it. The list hears of a
+# change after the page does, so each change has time to arrive.
+SOON = ("wait", 300)
+AVOCADO = el("option", "o0", "Avocado", value="v")
+FRUIT = el("optgroup", "g", el("option", "n1", "Fig", value="f"), el("option", "n2", "Grape", value="g"), label="More")
+REBUILT = [el("option", f"{option[1]['id']}n", *option[2:], **{k: v for k, v in option[1].items() if k != "id"}) for option in OPTIONS]
+
+
+def changed(before: list, change: tuple, *after, tree=None) -> dict:
+    """An open list with the keys `before`, a change and then the keys `after`."""
+    changes = change if isinstance(change, list) else [change]
+    return scenario([select(*(tree or [])), OUT], ("focus", "s"), *keys(" ", *before),
+                    *(step for one in changes for step in (one, SOON)), *keys(*after))
+
+
+def together(*steps) -> tuple:
+    return ("together", *(list(step) for step in steps))
+
+
+FIRST = ("insert", "s", "o1", AVOCADO)
+LAST = ("insert", "s", None, AVOCADO)
+NONE = together(*(("remove", option[1]["id"]) for option in OPTIONS))
+AGAIN = together(*(("remove", option[1]["id"]) for option in OPTIONS), *(("insert", "s", None, option) for option in REBUILT))
+MANY = [el("option", f"m{i}", f"Item {i}", value=f"m{i}") for i in range(40)]
+LISTS = {
+    "added_before": changed(["ArrowDown"], FIRST, "Enter"),
+    "added_before_down": changed(["ArrowDown"], FIRST, "ArrowDown", "Enter"),
+    "added_before_up": changed(["ArrowDown"], FIRST, "ArrowUp", "Enter"),
+    "added_before_escape": changed(["ArrowDown"], FIRST, "Escape"),
+    "added_before_tab": changed(["ArrowDown"], FIRST, "Tab"),
+    "added_before_no_key": changed([], FIRST, "Enter"),
+    "added_before_no_key_down": changed([], FIRST, "ArrowDown", "Enter"),
+    "added_before_no_key_escape": changed([], FIRST, "Escape"),
+    "added_before_twice": changed(["ArrowDown"], [FIRST, ("insert", "s", "o0", el("option", "o9", "Almond", value="m"))], "Enter"),
+    "added_before_at_once": scenario([select(), OUT], ("focus", "s"), *keys(" ", "ArrowDown"), FIRST, *keys("Enter")),
+    "added_before_blur": scenario([select(), OUT], ("focus", "s"), *keys(" ", "ArrowDown"), FIRST, SOON, ("focus", "out")),
+    "added_after": changed(["ArrowDown"], LAST, "End", "Enter"),
+    "added_after_letter": changed(["ArrowDown"], LAST, "a", "v", "Enter"),
+    "added_group": changed(["ArrowDown"], ("insert", "s", "o1", FRUIT), "Enter"),
+    "added_group_no_key": changed([], ("insert", "s", "o1", FRUIT), "Enter"),
+    "added_group_down": changed(["ArrowDown"], ("insert", "s", "o1", FRUIT), "ArrowDown", "Enter"),
+    "added_line": changed(["ArrowDown"], ("insert", "s", "o2", el("hr", "h")), "Enter"),
+    "added_line_down": changed(["ArrowDown"], ("insert", "s", "o2", el("hr", "h")), "ArrowDown", "Enter"),
+    "removed_before": changed(["ArrowDown"], ("remove", "o1"), "Enter"),
+    "removed_before_down": changed(["ArrowDown"], ("remove", "o1"), "ArrowDown", "Enter"),
+    "removed_before_up": changed(["ArrowDown"], ("remove", "o1"), "ArrowUp", "Enter"),
+    "removed_before_escape": changed(["ArrowDown"], ("remove", "o1"), "Escape"),
+    "removed_marked": changed(["End"], ("remove", "o4"), "Enter"),
+    "removed_chosen": changed([], ("remove", "o1"), "Enter"),
+    "removed_last": changed(["End"], ("remove", "o5"), "Enter"),
+    "removed_last_down": changed(["End"], ("remove", "o5"), "ArrowDown", "Enter"),
+    "removed_last_up": changed(["End"], ("remove", "o5"), "ArrowUp", "Enter"),
+    "removed_last_escape": changed(["End"], ("remove", "o5"), "Escape"),
+    "removed_last_back": changed(["End"], [("remove", "o5"), LAST], "Enter"),
+    "removed_all": changed(["ArrowDown"], NONE, "Enter"),
+    "removed_all_escape": changed(["ArrowDown"], NONE, "Escape"),
+    "removed_all_filled": changed(["ArrowDown"], [NONE, together(("insert", "s", None, AVOCADO), ("insert", "s", None, FRUIT))], "Enter"),
+    "removed_all_filled_down": changed(["ArrowDown"], [NONE, together(("insert", "s", None, AVOCADO), ("insert", "s", None, FRUIT))],
+                                       "ArrowDown", "Enter"),
+    "rebuilt": changed(["End"], AGAIN, "Enter"),
+    "rebuilt_escape": changed(["End"], AGAIN, "Escape"),
+    "rebuilt_no_key": changed([], AGAIN, "Escape"),
+    "reordered": changed(["ArrowDown"], ("insert", "s", None, "o1"), "Enter"),
+    "reordered_marked": changed(["ArrowDown"], ("insert", "s", None, "o2"), "ArrowDown", "Enter"),
+    "text": changed([], ("text", "o4", "Damson"), "d", "Enter"),
+    "text_old": changed([], ("text", "o4", "Damson"), "c", "Enter"),
+    "text_marked": changed(["ArrowDown"], ("text", "o2", "Damson"), "Enter"),
+    "label": changed([], ("attr", "o4", "label", "Damson"), "d", "Enter"),
+    "value": changed(["ArrowDown"], ("attr", "o2", "value", "z"), "Enter"),
+    "letters_go_on": changed(["c"], LAST, "i", "Enter"),
+    "disabled_marked": changed(["ArrowDown"], ("attr", "o2", "disabled", ""), "Enter"),
+    "disabled_marked_escape": changed(["ArrowDown"], ("attr", "o2", "disabled", ""), "Escape"),
+    "disabled_marked_down": changed(["ArrowDown"], ("attr", "o2", "disabled", ""), "ArrowDown", "Enter"),
+    "disabled_marked_up": changed(["ArrowDown"], ("attr", "o2", "disabled", ""), "ArrowUp", "Enter"),
+    "disabled_next": changed([], ("attr", "o2", "disabled", ""), "ArrowDown", "Enter"),
+    "enabled_next": changed(["ArrowDown"], ("attr", "o3", "disabled", None), "ArrowDown", "Enter"),
+    "group_disabled": changed([], ("attr", "g1", "disabled", ""), "Enter", tree=GROUPED),
+    "group_disabled_down": changed([], ("attr", "g1", "disabled", ""), "ArrowDown", "Enter", tree=GROUPED),
+    "group_enabled_down": changed([], ("attr", "g2", "disabled", None), "ArrowDown", "Enter", tree=GROUPED),
+    "group_removed": changed(["ArrowDown"], ("remove", "g1"), "Enter", tree=GROUPED),
+    "group_label": changed(["ArrowDown"], ("attr", "g1", "label", "Hot"), "Enter", tree=GROUPED),
+    "not_shown": changed(["ArrowDown"], ("attr", "o2", "style", "display: none"), "Enter"),
+    "not_shown_down": changed([], ("attr", "o2", "style", "display: none"), "ArrowDown", "Enter"),
+    "not_shown_escape": changed(["ArrowDown"], ("attr", "o2", "style", "display: none"), "Escape"),
+    "not_shown_marked_down": changed(["ArrowDown"], ("attr", "o2", "style", "display: none"), "ArrowDown", "Enter"),
+    "not_shown_marked_up": changed(["End"], ("attr", "o5", "style", "display: none"), "ArrowUp", "Enter"),
+    "not_shown_marked_letter": changed(["ArrowDown"], ("attr", "o2", "style", "display: none"), "c", "Enter"),
+    "not_shown_before": changed(["ArrowDown"], ("attr", "o1", "style", "display: none"), "Enter"),
+    "not_shown_group": changed(["ArrowDown"], ("attr", "g1", "style", "display: none"), "Enter", tree=GROUPED),
+    "not_shown_group_up": changed(["ArrowDown"], ("attr", "g1", "style", "display: none"), "ArrowUp", "Enter", tree=GROUPED),
+    "shown_again": changed(["ArrowDown"], [("attr", "o2", "style", "display: none"), ("attr", "o2", "style", None)], "ArrowDown", "Enter"),
+    "lost_to_label_escape": changed(["ArrowDown"], ("insert", "s", "o2", FRUIT), "Escape"),
+    "lost_to_label_down": changed(["ArrowDown"], ("insert", "s", "o2", FRUIT), "ArrowDown", "Enter"),
+    "lost_to_line_escape": changed(["ArrowDown"], ("insert", "s", "o2", el("hr", "h")), "Escape"),
+    "lost_blur": scenario([select(), OUT], ("focus", "s"), *keys(" ", "End"), ("remove", "o5"), SOON, ("focus", "out")),
+    "lost_key_escape": changed(["End"], ("remove", "o5"), "ArrowDown", "Escape"),
+    "lost_letter": changed(["End"], ("remove", "o5"), "b", "Enter"),
+    "lost_back_escape": changed(["End"], [("remove", "o5"), LAST], "Escape"),
+    "lost_filled_escape": changed(["ArrowDown"], [NONE, together(("insert", "s", None, AVOCADO), ("insert", "s", None, FRUIT))], "Escape"),
+    "lost_chosen_later": changed(["End"], together(("set", "s", "value", "d"), ("remove", "o5")), "Enter"),
+    "lost_chosen_before": scenario([select()], ("set", "s", "value", "b"), ("focus", "s"), *keys(" ", "End"), ("remove", "o5"), SOON,
+                                   *keys("ArrowDown", "Enter")),
+    "lost_nothing_chosen": changed(["End"], together(("remove", "o5"), ("set", "s", "selectedIndex", -1)), "Enter"),
+    "lost_nothing_chosen_down": changed(["End"], together(("remove", "o5"), ("set", "s", "selectedIndex", -1)), "ArrowDown", "Enter"),
+    "lost_nothing_chosen_up": changed(["End"], together(("remove", "o5"), ("set", "s", "selectedIndex", -1)), "ArrowUp", "Enter"),
+    "lost_no_key_down": changed([], ("insert", "s", "o1", FRUIT), "ArrowDown", "Enter"),
+    "lost_no_key_up": changed([], ("insert", "s", "o1", FRUIT), "ArrowUp", "Enter"),
+    "lost_no_key_removed_down": scenario([select()], ("set", "s", "value", "d"), ("focus", "s"), *keys(" "),
+                                         together(("remove", "o4"), ("remove", "o5")), SOON, *keys("ArrowDown", "Enter")),
+    "lost_no_key_filled_down": changed([], [NONE, together(("insert", "s", None, AVOCADO), ("insert", "s", None, FRUIT))],
+                                       "ArrowDown", "Enter"),
+    "lost_then_added": changed(["End"], [("remove", "o5"), FIRST], "Enter"),
+    "lost_then_added_down": changed(["End"], [("remove", "o5"), FIRST], "ArrowDown", "Enter"),
+    "lost_then_chosen": changed(["End"], [("remove", "o5"), ("set", "s", "value", "d")], "Enter"),
+    "lost_then_chosen_up": changed(["End"], [("remove", "o5"), ("set", "s", "value", "d")], "ArrowUp", "Enter"),
+    "lost_two_keys_down": changed(["ArrowDown", "End"], ("remove", "o5"), "ArrowDown", "Enter"),
+    "lost_twice_down": scenario([select()], ("focus", "s"), *keys(" ", "End"), ("remove", "o5"), SOON, *keys("End"), ("remove", "o4"),
+                                SOON, *keys("ArrowDown", "Enter")),
+    "lost_and_chosen_down": changed(["End"], together(("set", "s", "value", "d"), ("remove", "o5")), "ArrowDown", "Enter"),
+    "lost_home": changed(["End"], together(("set", "s", "value", "d"), ("remove", "o5")), "Home", "Enter"),
+    "lost_letter_next": changed(["End"], ("remove", "m39"), "i", "Enter", tree=MANY),
+    "lost_page_down": changed([], ("insert", "s", "m0", el("hr", "h")), "PageDown", "Enter", tree=MANY),
+    "lost_page_up": changed([], ("insert", "s", "m0", el("hr", "h")), "PageUp", "Enter", tree=MANY),
+    "kept_place_escape": changed(["ArrowUp"], FIRST, "Escape"),
+    "empty_filled_up": scenario([el("select", "s", style=at(10, 10))], ("focus", "s"), *keys(" "),
+                                together(*(("insert", "s", None, option) for option in OPTIONS)), SOON, *keys("ArrowUp", "Enter")),
+    "empty_filled_twice": scenario([el("select", "s", style=at(10, 10))], ("focus", "s"), *keys(" "),
+                                   together(*(("insert", "s", None, option) for option in OPTIONS)), SOON, FIRST, SOON,
+                                   *keys("ArrowDown", "Enter")),
+    "empty_filled": scenario([el("select", "s", style=at(10, 10))], ("focus", "s"), *keys(" "),
+                             together(*(("insert", "s", None, option) for option in OPTIONS)), SOON, *keys("Enter")),
+    "empty_filled_down": scenario([el("select", "s", style=at(10, 10))], ("focus", "s"), *keys(" "),
+                                  together(*(("insert", "s", None, option) for option in OPTIONS)), SOON, *keys("ArrowDown", "Enter")),
+    "long_page": changed(["ArrowDown", "ArrowDown"], together(*(("remove", f"m{i}") for i in range(5))), "PageDown", "Enter", tree=MANY),
+    "long_page_added": changed(["End"], together(*(("insert", "s", "m0", el("option", f"k{i}", f"New {i}", value=f"k{i}")) for i in range(4))),
+                               "PageUp", "Enter", tree=MANY),
+    "chosen_by_page": changed([], ("set", "s", "value", "d"), "Enter"),
+    "chosen_by_page_escape": changed([], ("set", "s", "value", "d"), "Escape"),
+    "chosen_by_page_down": changed([], ("set", "s", "value", "d"), "ArrowDown", "Enter"),
+    "chosen_by_page_marked": changed(["ArrowDown"], ("set", "s", "value", "d"), "Enter"),
+    "chosen_and_added": changed(["ArrowDown"], together(("set", "s", "value", "d"), FIRST), "Enter"),
+    "moved": changed(["ArrowDown"], ("attr", "s", "style", at(60, 40)), "ArrowDown", "Enter"),
+    "sized": changed(["ArrowDown"], ("attr", "s", "size", "4"), "ArrowDown"),
+    "multiple": changed(["ArrowDown"], ("attr", "s", "multiple", ""), "ArrowDown"),
+}
+
 VALUES = {
     "number": ["", "1", "-1", "+1", "1.5", ".5", "5.", "1e3", "1E3", "1e", "abc", " 1", "1 ", "0x10", "Infinity", "-0", "1e999", "01"],
     "range": ["", "0", "7", "7.4", "-5", "105", "abc", "50.5"],
@@ -510,6 +657,9 @@ window.div = (() => {
         case "attr": args[2] === null ? get(args[0]).removeAttribute(args[1]) : get(args[0]).setAttribute(args[1], args[2]); return null;
         case "set": return attempt(() => { get(args[0])[args[1]] = args[2]; });
         case "remove": get(args[0]).remove(); return null;
+        case "insert": get(args[0]).insertBefore(typeof args[2] === "string" ? get(args[2]) : build(args[2]), args[1] && get(args[1])); return null;
+        case "text": get(args[0]).textContent = args[1]; return null;
+        case "together": args.forEach(([operation, ...rest]) => div.run([operation, ...rest])); return null;
         case "read_number": return get(args[0]).valueAsNumber;
         case "read": return null;
       }
@@ -805,7 +955,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=FIXTURES)
-    parser.add_argument("--only", choices=["popovers", "controls", "pickers", "values", "boxes", "spins"])
+    parser.add_argument("--only", choices=["popovers", "controls", "pickers", "lists", "values", "boxes", "spins"])
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="div-native-popups-") as name:
@@ -815,11 +965,11 @@ def main() -> int:
         with offsets.LinuxChrome(args.chrome) as browser:
             browser.load(empty)
             viewport = browser.evaluate("[innerWidth, innerHeight]")
-        for part, specs in [("popovers", POPOVERS), ("controls", CONTROLS), ("pickers", PICKERS), ("values", None), ("boxes", BOXES),
+        for part, specs in [("popovers", POPOVERS), ("controls", CONTROLS), ("pickers", PICKERS), ("lists", LISTS), ("values", None), ("boxes", BOXES),
                             ("spins", None)]:
             if args.only not in (None, part):
                 continue
-            if part in ("popovers", "controls", "pickers"):
+            if part in ("popovers", "controls", "pickers", "lists"):
                 records = twice(lambda: scenarios(args.chrome, directory, specs))
                 content = {key: {**spec, "records": records[key]} for key, spec in specs.items()}
             else:
