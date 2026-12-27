@@ -45,6 +45,7 @@ mod svg;
 pub mod text_painter;
 mod theme_zoom;
 mod top_layer;
+mod visible_part;
 
 pub use canvas_frame::{canvas_frame, opaque_black_canvas_frame};
 pub use content_layer::RecordedContentLayer;

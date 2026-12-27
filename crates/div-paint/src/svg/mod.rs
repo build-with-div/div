@@ -582,6 +582,7 @@ impl<'a> Painter<'a> {
         let paint = |canvas: &Canvas| match filter {
             None => paint(canvas),
             Some(filter) => {
+                let _filter_scope = crate::visible_part::FilterScope::new(true);
                 let mut layer = Paint::default();
                 layer.set_image_filter(filter);
                 canvas.save();
