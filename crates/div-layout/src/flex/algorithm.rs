@@ -1159,6 +1159,39 @@ fn resolve_container_block_size_for_flex(
         return (space.available_block_size - border_padding_block).clamp_negative_to_zero();
     }
 
+    // The limits apply to the size that lines break at and items flex in,
+    // and the minimum wins (CSS Sizing 3, section 5.2; the
+    // intrinsic-limits-v1 capture).
+    let content_size = |border_or_content: LayoutUnit| {
+        if style.box_sizing == div_style::BoxSizing::BorderBox {
+            (border_or_content - border_padding_block).clamp_negative_to_zero()
+        } else {
+            border_or_content
+        }
+    };
+    let percentage_base = space.percentage_resolution_block_size;
+    let min = if min_block_size.is_auto() {
+        LayoutUnit::zero()
+    } else {
+        content_size(crate::length_resolver::resolve_min_size(
+            min_block_size,
+            percentage_base,
+        ))
+    };
+    let has_max = !max_block_size.is_auto()
+        && !max_block_size.is_none()
+        && !max_block_size.is_content_or_intrinsic()
+        && !crate::length_resolver::max_size_is_indefinite(max_block_size, percentage_base);
+    let max = has_max.then(|| {
+        content_size(resolve_length(
+            max_block_size,
+            percentage_base,
+            LayoutUnit::zero(),
+            LayoutUnit::zero(),
+        ))
+    });
+    let limited = |size: LayoutUnit| max.map_or(size, |max| size.min_of(max)).max_of(min);
+
     if block_size.is_auto() {
         // CSS Sizing L4 §5.1: When a box has a preferred aspect ratio and
         // auto height but a definite width, the height is computed from the
@@ -1177,42 +1210,7 @@ fn resolve_container_block_size_for_flex(
                     let height_from_ar =
                         (border_box_height - border_padding_block).clamp_negative_to_zero();
 
-                    // Apply min-height / max-height clamping
-                    let min_h = if !min_block_size.is_auto() {
-                        let raw = crate::length_resolver::resolve_min_size(
-                            min_block_size,
-                            space.percentage_resolution_block_size,
-                        );
-                        if style.box_sizing == div_style::BoxSizing::BorderBox {
-                            (raw - border_padding_block).clamp_negative_to_zero()
-                        } else {
-                            raw
-                        }
-                    } else {
-                        LayoutUnit::zero()
-                    };
-                    let max_h = if !max_block_size.is_auto()
-                        && !max_block_size.is_none()
-                        && !crate::length_resolver::max_size_is_indefinite(
-                            max_block_size,
-                            space.percentage_resolution_block_size,
-                        ) {
-                        let raw = resolve_length(
-                            max_block_size,
-                            space.percentage_resolution_block_size,
-                            LayoutUnit::zero(),
-                            LayoutUnit::zero(),
-                        );
-                        if style.box_sizing == div_style::BoxSizing::BorderBox {
-                            (raw - border_padding_block).clamp_negative_to_zero()
-                        } else {
-                            raw
-                        }
-                    } else {
-                        LayoutUnit::from_raw(i32::MAX / 2)
-                    };
-
-                    return height_from_ar.max_of(min_h).min_of(max_h);
+                    return limited(height_from_ar);
                 }
             }
         }
@@ -1220,21 +1218,8 @@ fn resolve_container_block_size_for_flex(
         // size (max-height for column), use it as the available space for the
         // flex algorithm so that flex-shrink can produce negative free space.
         // Blink: FlexLayoutAlgorithm::ComputeMainAxisAutoFallbackSize().
-        if !max_block_size.is_auto() && !max_block_size.is_none() {
-            let raw = resolve_length(
-                max_block_size,
-                space.percentage_resolution_block_size,
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-            );
-            let content_max = if style.box_sizing == div_style::BoxSizing::BorderBox {
-                (raw - border_padding_block).clamp_negative_to_zero()
-            } else {
-                raw
-            };
-            if content_max.raw() > 0 {
-                return content_max;
-            }
+        if let Some(max) = max {
+            return max.max_of(min);
         }
         // Auto height with no max-height → indefinite main axis.
         // Items stay at hypothetical sizes; container shrink-wraps.
@@ -1251,7 +1236,7 @@ fn resolve_container_block_size_for_flex(
         } else {
             raw
         };
-        content.clamp_negative_to_zero()
+        limited(content.clamp_negative_to_zero())
     }
 }
 
@@ -1408,7 +1393,8 @@ fn resolve_total_block_size(
         LayoutUnit::from_i32(33554431)
     };
 
-    resolved.clamp(min, max)
+    // Border and padding fit in every size of the border box.
+    resolved.clamp(min, max).max_of(border_padding_block)
 }
 
 /// Resolve a gap value (row-gap or column-gap).

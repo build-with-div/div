@@ -848,6 +848,9 @@ impl Engine {
     /// other than the boundary events is dispatched. The pressed target and
     /// pointer capture are kept: a leave is not a cancel, and a later
     /// pointer-up still ends the press.
+    /// The pointer-leave-v1 capture records the leave. It has no leave with a
+    /// button held: the mouse then stays with the page outside the window,
+    /// and the press and the capture are kept.
     pub fn pointer_leave(&mut self, pointer_id: u64) -> PointerUpdate {
         self.note_selector_state_change();
         let left = self.hover_paths.remove(&pointer_id).unwrap_or_default();

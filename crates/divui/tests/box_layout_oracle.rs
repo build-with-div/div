@@ -3,8 +3,9 @@
 //!
 //! The JSON under `tests/fidelity/fixtures/grid-abspos-v1` and
 //! `atomic-inline-sizes-v1` comes from
-//! `tools/qualification/capture_box_layout_oracle.py`. Each test builds each
-//! case's markup in Div and compares every element's rectangle exactly.
+//! `tools/qualification/capture_box_layout_oracle.py`, and `intrinsic-limits-v1`
+//! from `capture_intrinsic_limits_oracle.py`. Each test builds each case's
+//! markup in Div and compares every element's rectangle exactly.
 
 #[path = "support/recorded_fonts.rs"]
 mod recorded_fonts;
@@ -56,6 +57,12 @@ fn build(document: &Document, stage: &str, markup: &str) -> BTreeMap<String, Ele
 }
 
 fn compare(oracle: &str) {
+    compare_except(oracle, |_| &[]);
+}
+
+/// Compares every box of every case. `gap` names the boxes of a case that are
+/// known to differ. They must differ, so a gap that closes leaves the list.
+fn compare_except(oracle: &str, gap: impl Fn(&str) -> &'static [&'static str]) {
     let oracle: Value = serde_json::from_str(oracle).unwrap();
     assert_eq!(oracle["chromium"], "147.0.7727.50");
     let stage = oracle["stage"].as_str().unwrap();
@@ -77,6 +84,7 @@ fn compare(oracle: &str) {
             "{name}: ids"
         );
         let before = failures.len();
+        let gap = gap(name);
         for (id, expected) in expected {
             let Some(rect) = ids[id].bounding_rect().unwrap() else {
                 failures.push(format!("{name}/{id}: Div has no box"));
@@ -89,8 +97,11 @@ fn compare(oracle: &str) {
                 .iter()
                 .map(|value| value.as_f64().unwrap())
                 .collect::<Vec<_>>());
-            if actual != expected {
+            let differs = actual != expected;
+            if differs && !gap.contains(&id.as_str()) {
                 failures.push(format!("{name}/{id}: Chromium {expected}, Div {actual}"));
+            } else if !differs && gap.contains(&id.as_str()) {
+                failures.push(format!("{name}/{id}: a named gap that no longer differs"));
             }
         }
         failed += usize::from(failures.len() > before);
@@ -115,4 +126,43 @@ fn boxes_sized_by_atomic_inlines_are_as_wide_as_in_chromium() {
     compare(include_str!(
         "../../../tests/fidelity/fixtures/atomic-inline-sizes-v1/chromium-linux.json"
     ));
+}
+
+/// The boxes of `intrinsic-limits-v1` that differ in Div.
+fn intrinsic_limits_gap(case: &str) -> &'static [&'static str] {
+    let (name, width) = case.split_once('/').unwrap();
+    match name {
+        // The content-based width of a wrapping column ignores a percentage
+        // `height` or `max-height`, also where it is definite.
+        "column-h-percent" | "column-maxh-percent" if width != "min" => &["w"],
+        // An item shrinks from its base size limited by `max-width`; in
+        // Chromium it shrinks from the unlimited one.
+        "item-row-maxw50" | "item-row-maxw50-negative-margin" if width == "min" => &["a", "b"],
+        // The automatic minimum height of an item in a wrapping column is
+        // that of its content on one line, also where the item's width puts
+        // the content on two.
+        "item-column-wrap-maxw10-border-box" => &["a", "b"],
+        "item-column-wrap-maxw100" if width == "min" => &["a"],
+        "item-column-wrap-maxw50"
+        | "item-column-wrap-w80-maxw50"
+        | "item-column-wrap-w50-maxw80"
+        | "item-column-wrap-maxw30"
+        | "item-column-wrap-maxw0"
+        | "item-column-wrap-w80-maxw50-padding"
+        | "item-column-wrap-w80-maxw50-border-box"
+        | "item-column-wrap-w80-maxw50-margin"
+        | "item-column-wrap-maxw50-negative-margin"
+        | "item-column-wrap-w80-maxw-percent"
+        | "item-column-wrap-w-max-maxw50" => &["a"],
+        _ => &[],
+    }
+}
+
+/// The sizes and limits of `capture_intrinsic_limits_oracle.py`.
+#[test]
+fn sizes_and_limits_change_content_based_widths_as_in_chromium() {
+    compare_except(
+        include_str!("../../../tests/fidelity/fixtures/intrinsic-limits-v1/chromium-windows.json"),
+        intrinsic_limits_gap,
+    );
 }

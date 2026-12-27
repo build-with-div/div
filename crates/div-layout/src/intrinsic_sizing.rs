@@ -2355,6 +2355,17 @@ fn compute_flex_intrinsic_sizes(
                 };
                 c = c.min_of(cmh);
             }
+            // A minimum doesn't make the size definite, but it limits one
+            // that is, and it wins over a maximum (intrinsic-limits-v1).
+            let min_main_size = axes.min_main_size(style, true);
+            if min_main_size.is_fixed() && c < LayoutUnit::from_i32(33554431) {
+                let min = LayoutUnit::from_f32(min_main_size.value());
+                c = c.max_of(if style.box_sizing == BoxSizing::BorderBox {
+                    (min - bp_block).clamp_negative_to_zero()
+                } else {
+                    min
+                });
+            }
             c
         };
 
