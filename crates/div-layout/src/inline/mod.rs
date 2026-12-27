@@ -1,7 +1,8 @@
 //! Inline formatting context — inline item collection and line breaking.
 //!
-//! Extracted from Blink's inline layout engine:
-//! `third_party/blink/renderer/core/layout/inline/`
+//! Parts are ported from or follow Blink's inline layout engine
+//! (`third_party/blink/renderer/core/layout/inline/`); each such file names
+//! its sources, and the crate's `THIRD_PARTY.md` lists them with their notices.
 //!
 //! This module implements:
 //! - Inline item collection (flattening the DOM into a linear sequence)
