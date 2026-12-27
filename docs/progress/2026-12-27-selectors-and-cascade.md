@@ -32,7 +32,7 @@ Windows, 27 December:
 - `divui` with `async,http,testing`, 31 test files about style sheets, forms, dialogs, dates, popups, animations and guides: 168 passed, `selectors_cascade_oracle` (4) and `stylesheet_macro` with them.
 - `div-engine`: `rule_cascade`, `selector_matching`, `form_state_pseudo_classes` and `match_media` 37 passed; 49 unit tests about forms, animations, selectors, dialogs and editing passed.
 
-Linux: @LINUX@
+Linux: not run yet.
 
 ## Named gaps
 
