@@ -1648,11 +1648,17 @@ impl<C: WindowController> Runtime<C> {
     fn exit(&self, event_loop: &ActiveEventLoop) {
         if !event_loop.exiting() {
             event_loop.exit();
-            #[cfg(all(feature = "tray", target_os = "windows"))]
-            if let Some(trays) = &self.trays {
-                trays.close_menu();
-            }
+            self.close_tray_menu();
             let _ = self.proxy.send_event(UserEvent::Wake);
+        }
+    }
+
+    /// Close the open menu of a tray icon. It runs a message loop of its own,
+    /// and this one cannot end before.
+    fn close_tray_menu(&self) {
+        #[cfg(all(feature = "tray", target_os = "windows"))]
+        if let Some(trays) = &self.trays {
+            trays.close_menu();
         }
     }
 
@@ -1890,7 +1896,9 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
                     self.exit_if_requested(event_loop);
                 }
             }
-            UserEvent::Wake if event_loop.exiting() => {}
+            // A tray menu takes the focus before it opens. An app that ends
+            // when it loses the focus had no menu to close yet.
+            UserEvent::Wake if event_loop.exiting() => self.close_tray_menu(),
             UserEvent::Wake => {
                 // Clear first, so a wake from a task that runs now posts
                 // another event.
