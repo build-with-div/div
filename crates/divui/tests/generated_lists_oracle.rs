@@ -405,7 +405,14 @@ fn compare_markers(group: &str, scale: f64, gaps: &[(&str, &str)]) {
 
 #[test]
 fn markers_stand_where_chromium_puts_them() {
-    compare_markers("markers", 1.0, &MARKER_GAPS);
+    let mut gaps = MARKER_GAPS.to_vec();
+    // A text's sides are compared on Linux only.
+    if cfg!(target_os = "linux") {
+        let halves = "Chromium rounds the number and its full stop up to sixty-fourths apart, \
+                      where they run in two directions";
+        gaps.push(("missing-image-inside-rtl-16px", halves));
+    }
+    compare_markers("markers", 1.0, &gaps);
 }
 
 #[test]

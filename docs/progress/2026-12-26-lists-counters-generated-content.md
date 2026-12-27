@@ -82,6 +82,9 @@ Two runs gave the same bytes. The result is
 - An item that has a `counter-reset: list-item` of its own: the counter then
   goes on for the next items in Div (CSS Lists 3, section 4.4.1), but not in
   Chromium.
+- An inside number in a right-to-left list: Chromium rounds the number and its
+  full stop up to sixty-fourths of a pixel apart, Div together, so the text can
+  be 1/64px off.
 - Screen readers: Chromium leaves the name of a marker empty when its `content`
   has a counter or a picture; Div gives the text. Chromium has a marker of two
   spaces for a `list-style-image`, Div none.
