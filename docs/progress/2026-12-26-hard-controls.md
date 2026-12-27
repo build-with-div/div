@@ -5,7 +5,8 @@
 - **`<input type="range">`.** The middle of the thumb follows the pointer, so the thumb's 16 pixels are no part of the way. Only the main button moves it, a
   press on the thumb changes nothing until the pointer moves, a cancelled `mousedown` doesn't take hold of it, and `change` comes only when the value at the
   release isn't the one at the press. Right to left, the lowest value is on the right, for the pointer and in the picture. A value above the last step goes
-  to that step. The C interface does the same.
+  to that step. The C interface does the same, but its events name no button, so any
+  press counts as the main one there.
 - **`<summary>`.** Enter, Space and a click on an element inside it open and close the `<details>`. A link, a form control or a label with a control inside
   it keeps its click. A second `<summary>` opens nothing.
 - **`text-overflow: ellipsis`** also draws with `overflow: auto` and `scroll`.

@@ -359,7 +359,10 @@ impl Document {
         }
         if !prevented {
             self.apply_range_drag(&update, step.modifiers)?;
-        } else if input.kind == PointerInputKind::Down && step.mouse_like() {
+        } else if input.kind == PointerInputKind::Down
+            && step.changed == Some(MouseButton::Main)
+            && step.mouse_like()
+        {
             // Taking hold of a slider's thumb is `mousedown`'s default action.
             self.with_engine_mut(|engine| {
                 engine.forget_range_drag(step.id.engine());

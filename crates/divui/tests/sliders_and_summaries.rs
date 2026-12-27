@@ -150,6 +150,23 @@ fn a_cancelled_press_does_not_take_hold_of_the_thumb() {
     assert_eq!((value(&range), taken(&log)), ("5".into(), vec![]));
 }
 
+/// Another button in the middle of a drag ends nothing, cancelled or not.
+#[test]
+fn a_cancelled_second_button_does_not_end_a_drag() {
+    let mut app = app();
+    let (range, log) = slider(&mut app, &[]);
+    app.pointer_down(at(68.0), MouseButton::Main, Modifiers::NONE);
+    range
+        .on("mousedown", |event| event.prevent_default())
+        .unwrap();
+    app.pointer_down(at(68.0), MouseButton::Secondary, Modifiers::NONE);
+    app.pointer_up(at(68.0), MouseButton::Secondary, Modifiers::NONE);
+    app.pointer_move(at(98.0), Modifiers::NONE);
+    app.pointer_up(at(98.0), MouseButton::Main, Modifiers::NONE);
+    assert_eq!(value(&range), "8");
+    assert_eq!(taken(&log), ["input", "change"]);
+}
+
 /// `<details><summary>` with these children, and content.
 fn details(app: &mut TestApp, inside: &[(&str, &[(&str, &str)])]) -> (Element, Element, Log) {
     let document = app.document().clone();
