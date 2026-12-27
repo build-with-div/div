@@ -38,9 +38,9 @@ fn libraries(folder: &Path) -> Vec<PathBuf> {
     found.into_iter().map(|(_, path)| path).collect()
 }
 
-/// Whether `file` compiles against `library`, and what the compiler prints,
-/// one line for each error.
-fn compile(file: &Path, library: &Path) -> (bool, String) {
+/// Whether `file` compiles against `library`, and what the compiler prints:
+/// one line for each error in the `short` form, with the notes in `human`.
+fn compile(file: &Path, library: &Path, form: &str) -> (bool, String) {
     let mut library_argument = std::ffi::OsString::from("div=");
     library_argument.push(library);
     let mut dependencies = std::ffi::OsString::from("dependency=");
@@ -53,7 +53,8 @@ fn compile(file: &Path, library: &Path) -> (bool, String) {
     let result = Command::new(rustc)
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .args(["--edition=2021", "--crate-type=bin", "--emit=metadata"])
-        .args(["--error-format=short", "--color=never", "-Awarnings"])
+        .args(["--color=never", "-Awarnings"])
+        .arg(format!("--error-format={form}"))
         .arg("--extern")
         .arg(library_argument)
         .arg("-L")
@@ -86,7 +87,7 @@ fn common_mistakes_have_clear_messages() {
     let library = libraries(folder)
         .into_iter()
         .find(|library| {
-            let (compiles, text) = compile(&cases.join("right.rs"), library);
+            let (compiles, text) = compile(&cases.join("right.rs"), library, "short");
             printed.push_str(&text);
             compiles
         })
@@ -96,7 +97,7 @@ fn common_mistakes_have_clear_messages() {
     for name in ["view", "css", "components", "names"] {
         let file = cases.join(format!("{name}.rs"));
         let source = std::fs::read_to_string(&file).expect("the case");
-        let (compiles, printed) = compile(&file, &library);
+        let (compiles, printed) = compile(&file, &library, "short");
         if std::env::var_os("DIV_PRINT_MESSAGES").is_some() {
             println!("{printed}");
         }
@@ -126,4 +127,14 @@ fn common_mistakes_have_clear_messages() {
         }
     }
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+
+    // What to write instead of a signal, a closure or a value without text.
+    let (_, printed) = compile(&cases.join("components.rs"), &library, "human");
+    let printed = printed.split_whitespace().collect::<Vec<_>>().join(" ");
+    for advice in ["as in `{count.get()}`", r#"as in `{format!("{value:?}")}`"#] {
+        assert!(
+            printed.contains(advice),
+            "no note says: {advice}\n{printed}"
+        );
+    }
 }

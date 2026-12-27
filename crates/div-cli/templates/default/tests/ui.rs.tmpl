@@ -42,7 +42,14 @@ fn the_button_shows_the_pointer_and_the_keyboard_focus() {
     ui.pointer_move(ui.center_of(&button), Modifiers::NONE);
     let hovered = button.computed_style().unwrap();
     assert_ne!(at_rest.background_color, hovered.background_color);
-    ui.press(Key::Tab);
+    // Tab goes on until the button has the focus, whatever the page has before it.
+    for _ in 0..20 {
+        if button.has_focus().unwrap() {
+            break;
+        }
+        ui.press(Key::Tab);
+    }
+    assert!(button.has_focus().unwrap(), "Tab never reached the button");
     let focused = button.computed_style().unwrap();
     assert_ne!(at_rest.outline_width, focused.outline_width);
 }
