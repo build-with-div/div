@@ -47,13 +47,10 @@ fn taken(log: &Log) -> Vec<String> {
 fn slider(app: &mut TestApp, attributes: &[(&str, &str)]) -> (Element, Log) {
     let document = app.document().clone();
     let style = "position: absolute; left: 10px; top: 10px; width: 116px; height: 20px; margin: 0";
-    let mut all = vec![
-        ("type", "range"),
-        ("min", "0"),
-        ("max", "10"),
-        ("style", style),
-    ];
+    let mut all = vec![("min", "0"), ("max", "10"), ("style", style)];
     all.extend(attributes);
+    // The middle is taken once it is a range, so its limits come first.
+    all.push(("type", "range"));
     let range = child(&document, &document.body(), "input", &all);
     let log = listen(&range, &["input", "change"]);
     app.advance_frame(16.0);
@@ -77,6 +74,26 @@ fn a_click_on_the_thumb_changes_nothing() {
         app.pointer_up(at(x), MouseButton::Main, Modifiers::NONE);
         assert_eq!((value(&range), taken(&log)), ("5".into(), vec![]), "{x}");
     }
+}
+
+/// With the type first each limit moves the value, 50, as in the recorded
+/// `range_coarse`; the thumb is painted and held where the value is.
+#[test]
+fn a_limit_set_after_the_type_moves_the_value_and_the_thumb() {
+    let mut app = app();
+    let (range, log) = slider(&mut app, &[]);
+    assert_eq!(value(&range), "5");
+    range.set_attribute("min", "7").unwrap();
+    assert_eq!(value(&range), "7");
+    range.set_attribute("min", "0").unwrap();
+    range.set_attribute("max", "4").unwrap();
+    range.set_attribute("max", "10").unwrap();
+    assert_eq!(value(&range), "4");
+    app.advance_frame(16.0);
+    // The thumb's middle is at 18 + 40.
+    app.pointer_down(at(52.0), MouseButton::Main, Modifiers::NONE);
+    app.pointer_up(at(52.0), MouseButton::Main, Modifiers::NONE);
+    assert_eq!((value(&range), taken(&log)), ("4".into(), vec![]));
 }
 
 #[test]
@@ -113,14 +130,20 @@ fn other_buttons_leave_a_slider_alone() {
 #[test]
 fn a_right_to_left_slider_starts_on_the_right() {
     let mut app = app();
-    let (range, _) = slider(&mut app, &[("dir", "rtl")]);
+    // Without the browser look `dir` sets no direction.
+    let (range, _) = slider(&mut app, &[]);
+    let style = range.get_attribute("style").unwrap().unwrap();
+    range
+        .set_attribute("style", &format!("{style}; direction: rtl"))
+        .unwrap();
+    app.advance_frame(16.0);
     app.pointer_down(at(38.0), MouseButton::Main, Modifiers::NONE);
     assert_eq!(value(&range), "8");
     app.pointer_move(at(98.0), Modifiers::NONE);
     assert_eq!(value(&range), "2");
     app.pointer_up(at(98.0), MouseButton::Main, Modifiers::NONE);
     assert_eq!(filled(&app), [false, true]);
-    range.set_attribute("dir", "ltr").unwrap();
+    range.set_attribute("style", &style).unwrap();
     assert_eq!(filled(&app), [true, false]);
 }
 
@@ -230,13 +253,15 @@ fn a_cancelled_key_does_not_open_a_summary() {
 // element around it with an activation behavior.
 #[test]
 fn a_press_inside_a_summary_opens_it_unless_a_control_takes_it() {
+    // An `input` has no size of its own without the browser look.
+    const BOX: &str = "display: inline-block; width: 20px; height: 20px";
     let cases: [(&str, &[(&str, &str)], bool); 6] = [
         ("span", &[], true),
         ("h3", &[], true),
         ("a", &[], true),
         ("a", &[("href", "#x")], false),
         ("button", &[("type", "button")], false),
-        ("input", &[("type", "checkbox")], false),
+        ("input", &[("type", "checkbox"), ("style", BOX)], false),
     ];
     for (tag, attributes, opens) in cases {
         let mut app = app();

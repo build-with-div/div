@@ -1524,6 +1524,17 @@ pub(crate) fn project_logical_child_to_physical(
     fragment.size = physical_size;
 
     if fragment.node_id.is_none() || fragment.is_inline_box_fragment {
+        // A line cut by `text-overflow` keeps its whole width here.
+        if fragment.kind == FragmentKind::Box && !fragment.is_inline_box_fragment {
+            fragment.overflow_rect = fragment.overflow_rect.map(|rect| {
+                WritingModeConverter::new(writing_direction, physical_size).to_physical_rect(
+                    LogicalRect::new(
+                        LogicalOffset::new(rect.offset.left, rect.offset.top),
+                        LogicalSize::new(rect.size.width, rect.size.height),
+                    ),
+                )
+            });
+        }
         for child in &mut fragment.children {
             project_logical_child_to_physical(child, writing_direction, physical_size);
         }

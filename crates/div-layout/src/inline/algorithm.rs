@@ -5791,6 +5791,26 @@ fn create_line_box(
     line_fragment.offset = PhysicalOffset::new(LayoutUnit::zero(), block_offset);
     line_fragment.baseline_offset = baseline.to_f32();
     line_fragment.children = children;
+    // A vertical line counts from its start once it is normalized below.
+    let from_start = !space.writing_direction.is_horizontal();
+    let is_rtl = block_style.direction == Direction::Rtl;
+    if let Some(uncut) = line_info
+        .uncut_width
+        .filter(|_| !from_start || !is_rtl || normalize_vertical_rtl)
+    {
+        let width = (uncut + text_indent).max_of(available_width);
+        let left = if is_rtl && !from_start {
+            available_width - width
+        } else {
+            LayoutUnit::zero()
+        };
+        line_fragment.overflow_rect = Some(PhysicalRect::from_xywh(
+            left,
+            LayoutUnit::zero(),
+            width,
+            line_height,
+        ));
+    }
     line_fragment.forced_break = line_forced_break.map(Box::new);
     line_fragment.oof_candidates = line_oof_candidates;
     if !space.writing_direction.is_horizontal()
@@ -5984,6 +6004,7 @@ fn apply_text_overflow_ellipsis(
     items_data: &InlineItemsData,
     block_style: &ComputedStyle,
 ) {
+    let uncut = line_info.used_width;
     apply_ellipsis_marker(
         line_info,
         available_width,
@@ -5994,6 +6015,7 @@ fn apply_text_overflow_ellipsis(
         false,
         false,
     );
+    line_info.uncut_width = line_info.has_ellipsis.then_some(uncut);
 }
 
 fn ellipsis_item_advance(

@@ -25,10 +25,6 @@ const PICKERS: &str =
 /// Steps where Div differs, as `case/step`, or whole cases, and why.
 const GAPS: &[(&str, &str)] = &[
     (
-        "range_coarse",
-        "Chromium clamps the value again after each attribute; Div takes the middle once",
-    ),
-    (
         "range_drag/4",
         "the button comes up outside the window, where Chromium's `change` waits",
     ),
@@ -103,7 +99,10 @@ struct Page {
 fn build(document: &Document, node: &Value) -> Element {
     let parts = node.as_array().unwrap();
     let element = Element::create(document, parts[0].as_str().unwrap()).unwrap();
-    for (name, value) in parts[1].as_object().unwrap() {
+    // The capture sets the type before the limits, which move a range's value.
+    let attributes = parts[1].as_object().unwrap();
+    let (first, rest): (Vec<_>, Vec<_>) = attributes.iter().partition(|(name, _)| *name == "type");
+    for (name, value) in first.into_iter().chain(rest) {
         element
             .set_attribute(name, value.as_str().unwrap())
             .unwrap();

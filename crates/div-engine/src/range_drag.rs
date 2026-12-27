@@ -197,13 +197,14 @@ mod tests {
         let root = engine.root();
         let range = engine.create_native_element(ElementTag::Input).unwrap();
         engine.append_child(root, range).unwrap();
-        engine.set_attribute(range, "type", "range").unwrap();
         for (name, value) in [("min", "0"), ("max", "10"), ("style", SIZE)]
             .iter()
             .chain(attributes)
         {
-            engine.set_attribute(range, name, *value).unwrap();
+            engine.set_attribute(range, *name, *value).unwrap();
         }
+        // The middle is taken once it is a range, so its limits come first.
+        engine.set_attribute(range, "type", "range").unwrap();
         (engine, range)
     }
 

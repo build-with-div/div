@@ -664,6 +664,40 @@ impl Engine {
         number_text("range", steps.nearest(value)?)
     }
 
+    /// Bring a range's value within its limits and onto one of its steps after
+    /// an attribute changed. Chromium does so after each of them
+    /// (native-popups-v1, `range_coarse`).
+    pub(crate) fn sanitize_range(&mut self, handle: NodeHandle) {
+        let Some(control) = self
+            .controls
+            .get(&handle.index)
+            .filter(|control| control.role == div_dom::FormControlRole::Range)
+        else {
+            return;
+        };
+        let (Some(value), Ok(node)) = (
+            self.range_value(handle, &control.value),
+            self.resolve(handle),
+        ) else {
+            return;
+        };
+        if let Some(control) = self.controls.get_mut(&handle.index) {
+            control.take_sanitized_value(&value);
+        }
+        // What the painter shows for the attribute: a value within the limits,
+        // or the middle without one.
+        let shown = self.steps(handle).ok().flatten().and_then(|steps| {
+            let (min, max) = (steps.min?, steps.max?);
+            let written = self.document.attribute(node, "value");
+            let number = written.and_then(|text| to_number("number", text));
+            let shown = number.unwrap_or(min + (max - min) / 2.0).clamp(min, max);
+            number_text("range", shown)
+        });
+        if shown.as_deref() != Some(&value) {
+            self.write_engine_attribute(node, "value", Some(&value));
+        }
+    }
+
     /// The value of a range at `fraction` of its way from the lowest value to
     /// the highest. `None` for other controls.
     pub(crate) fn range_number_at(

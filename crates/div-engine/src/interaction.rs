@@ -346,8 +346,17 @@ impl ControlState {
     }
 
     /// A range's value when nothing sets one.
-    fn middle_value(&self) -> String {
+    pub(crate) fn middle_value(&self) -> String {
         format_control_number(self.min + (self.max - self.min) / 2.0)
+    }
+
+    /// Take the value that a changed limit or step leaves. It stays the user's
+    /// or the page's own, as it was.
+    pub(crate) fn take_sanitized_value(&mut self, value: &str) {
+        if self.value != value {
+            self.value = value.to_owned();
+            self.note_programmatic_value();
+        }
     }
 
     fn note_programmatic_value(&mut self) {
@@ -1939,9 +1948,6 @@ impl Engine {
                 ) {
                     control.intrinsic_capture_scrollbar_width = None;
                 }
-                if control.role == FormControlRole::Range && control.value.is_empty() {
-                    control.value = control.middle_value();
-                }
                 control.password = value.eq_ignore_ascii_case("password");
                 if let Some(node) = self.slots[handle.index as usize].node {
                     self.document.node_mut(node).form_control = Some(control.role);
@@ -1953,6 +1959,9 @@ impl Engine {
             self.document.node_mut(node).form_control_disabled = control.disabled;
         }
         let clean_checked = name == "checked" && !control.checked_dirty;
+        if matches!(name, "type" | "min" | "max" | "step") {
+            self.sanitize_range(handle);
+        }
         self.sync_live_checkable_paint_state(handle);
         if clean_checked {
             self.change_checked_state(handle, true, false)
@@ -2006,6 +2015,9 @@ impl Engine {
             self.document.node_mut(node).form_control_disabled = control.disabled;
         }
         let clean_checked = name == "checked" && !control.checked_dirty;
+        if matches!(name, "min" | "max" | "step") {
+            self.sanitize_range(handle);
+        }
         self.sync_live_checkable_paint_state(handle);
         if clean_checked {
             self.change_checked_state(handle, false, false)
