@@ -205,8 +205,9 @@ objdump -T dist/app/notes | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1
 
 The desktop connects a window with its menu entry by the window's class, which
 in a Div app is the id. The packager's own entry does not have that line. To add
-it, save this as `packaging/notes.desktop`. It is a short form of the packager's
-default text, with `StartupWMClass` added:
+it, save this as `packaging/notes.desktop`. It is the entry that `div build`
+writes on Linux, with categories and with the packager's placeholders in double
+braces:
 
 ```text
 [Desktop Entry]
@@ -314,7 +315,7 @@ the file. Then check the setup program and the installed program with
 [SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool):
 
 ```bash
-signtool verify /pa /v "Notes setup.exe"
+signtool verify /pa /v "dist/installers/<name of the setup program>.exe"
 ```
 
 More: [Windows settings](https://docs.rs/cargo-packager/0.11.8/cargo_packager/config/struct.WindowsConfig.html).

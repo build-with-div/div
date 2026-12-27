@@ -158,4 +158,13 @@ fn a_packager_finds_each_release_in_the_same_folder() {
     let message = String::from_utf8_lossy(&refused.stderr);
     assert!(message.contains("choose another --folder"), "{message}");
     assert_eq!(files(&other), BTreeSet::from(["mine.txt".to_owned()]));
+
+    // Neither is one that merely has the program too, such as Cargo's own.
+    let compiled = project.0.join("target/debug");
+    let before = files(&compiled);
+    let refused = project.build(&["--out", "target", "--folder", "debug"]);
+    assert!(!refused.status.success());
+    let message = String::from_utf8_lossy(&refused.stderr);
+    assert!(message.contains("choose another --folder"), "{message}");
+    assert_eq!(files(&compiled), before);
 }

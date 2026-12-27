@@ -92,8 +92,8 @@ Builds a release binary and copies it, with the assets folder, into
 same name. On Windows, first close an app you started from that folder.
 
 `--folder app` writes to `dist/app/` instead, the same place for every version,
-for a tool that packs the folder. If that folder has files in it but not your
-program, `build` leaves it alone and stops.
+for a tool that packs the folder. If that folder has files in it but is not an
+earlier build of your app, `build` leaves it alone and stops.
 
 The folder also gets `THIRD-PARTY-NOTICES.txt`: the crates compiled into the
 app, the libraries inside Skia and Rust's standard library, each with the

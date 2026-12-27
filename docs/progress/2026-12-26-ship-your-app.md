@@ -1,7 +1,7 @@
 # Guide "Ship your app" (26 December 2026)
 
 - New page `site/src/content/docs/docs/guides/ship-your-app.mdx`: from a finished app to NSIS, MSI, deb and AppImage with cargo-packager, then files read at run time, licences, signing, updates and a checklist.
-- `div build --folder <name>` writes to a folder whose name stays the same, so that a packager can be pointed at it. It takes one name, not a path, and replaces only a folder that is empty or has the app's program in it.
+- `div build --folder <name>` writes to a folder whose name stays the same, so that a packager can be pointed at it. It takes one name, not a path, and replaces only a folder that is empty or that an earlier build made, which has the app's program and the notices in it. The program alone is not enough: `target/release` has it too.
 - `div build` on Windows also writes `<id>.ico` beside the program. NSIS takes only ICO files for the installer's icon.
 - The `default` template has the packager's settings as comments. New apps get an id without `_` (`com.example.my-app`), because cargo-packager allows only letters, digits, `-` and `.` in an identifier.
 - `crates/div-cli/src/packager.rs` (tests only) turns the template's block on, reads it with `cargo metadata`, and compares every key and value type with the documentation of cargo-packager 0.11.8. It does the same for each example on the page, and holds the deb package lists of both equal to the libraries that `tools/release/package_demos.py` knows.

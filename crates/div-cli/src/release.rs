@@ -42,14 +42,17 @@ pub fn run(options: &BuildOptions) -> Result<()> {
         .ok_or_else(|| format!("{} has no file name", built.executable.display()))?;
     if options.folder.is_some() && !replaceable(&folder, file_name)? {
         return Err(format!(
-            "{} has files in it and not this app's program, so `div build` does not replace it; \
-             choose another --folder or empty it yourself",
+            "{} has files in it and is not an earlier `div build` of this app, so it is not \
+             replaced; choose another --folder or empty it yourself",
             folder.display()
         ));
     }
     remove_old(&folder, file_name)?;
     fs::create_dir_all(&folder)
         .map_err(|error| format!("cannot create {}: {error}", folder.display()))?;
+    // The notices go first: with them and the program, `replaceable` knows the
+    // folder again, also when a later step fails.
+    let unresolved = crate::notices::write(&app, &built, options.locked, &folder)?;
     let packaged = folder.join(file_name);
     copy_file(&built.executable, &packaged)?;
     crate::icon::apply(&app, &folder, &packaged)?;
@@ -58,10 +61,9 @@ pub fn run(options: &BuildOptions) -> Result<()> {
         copy_tree(&assets, &folder.join(&app.assets))?;
     }
     let file = crate::notices::FILE;
-    let (pending, missing): (Vec<_>, Vec<_>) =
-        crate::notices::write(&app, &built, options.locked, &folder)?
-            .into_iter()
-            .partition(|name| crate::notices::pending(name).is_some());
+    let (pending, missing): (Vec<_>, Vec<_>) = unresolved
+        .into_iter()
+        .partition(|name| crate::notices::pending(name).is_some());
     for pending in pending
         .iter()
         .filter_map(|name| crate::notices::pending(name))
@@ -130,9 +132,12 @@ fn check_folder_name(name: &str) -> Result<()> {
 }
 
 /// Whether `folder`, which the author named, can be deleted and made again:
-/// it is missing or empty, or an earlier build put `program` into it.
+/// it is missing or empty, or an earlier build made it and so put `program`
+/// and the notices into it. The program alone does not say that: Cargo's own
+/// output folder and a folder of installed programs have it too.
 fn replaceable(folder: &Path, program: &OsStr) -> Result<bool> {
-    if !folder.exists() || folder.join(program).is_file() {
+    let has = |name: &OsStr| folder.join(name).is_file();
+    if !folder.exists() || (has(program) && has(OsStr::new(crate::notices::FILE))) {
         return Ok(true);
     }
     let mut entries = fs::read_dir(folder)
@@ -233,10 +238,13 @@ mod tests {
         assert!(replaceable(&folder, program).unwrap());
         fs::create_dir_all(&folder).unwrap();
         assert!(replaceable(&folder, program).unwrap());
-        fs::write(folder.join("main.rs"), "fn main() {}").unwrap();
-        assert!(!replaceable(&folder, program).unwrap());
+        // Neither file alone says that `div build` made the folder.
         fs::write(folder.join(program), "program").unwrap();
+        assert!(!replaceable(&folder, program).unwrap());
+        fs::write(folder.join(crate::notices::FILE), "notices").unwrap();
         assert!(replaceable(&folder, program).unwrap());
+        fs::remove_file(folder.join(program)).unwrap();
+        assert!(!replaceable(&folder, program).unwrap());
         fs::remove_dir_all(&root).unwrap();
     }
 

@@ -10,9 +10,12 @@ fn asset_folders(program: &Path, app_dir: Option<&Path>) -> Vec<PathBuf> {
     let mut folders = Vec::new();
     // What `div build` makes, and the Windows installers: beside the program.
     folders.extend(program.parent().map(|folder| folder.join("assets")));
-    // The AppImage and the deb package.
-    folders.extend(app_dir.map(|folder| folder.join(installed)));
-    folders.push(Path::new("/").join(installed));
+    // The AppImage and the deb package. Not on Windows, where `/usr` would be
+    // a folder on the current drive that any user of the PC can make.
+    if !cfg!(windows) {
+        folders.extend(app_dir.map(|folder| folder.join(installed)));
+        folders.push(Path::new("/").join(installed));
+    }
     // `div dev` and `cargo run`: the project's own folder.
     if cfg!(debug_assertions) {
         folders.push(Path::new(env!("CARGO_MANIFEST_DIR")).join("assets"));
@@ -33,9 +36,11 @@ pub fn assets() -> Option<PathBuf> {
 fn files_beside_the_program_come_first() {
     let folders = asset_folders(Path::new("/opt/notes/notes"), None);
     assert_eq!(folders[0], Path::new("/opt/notes/assets"));
-    assert_eq!(folders[1], Path::new("/usr/lib/notes/assets"));
+    let system = folders.iter().position(|folder| folder.starts_with("/usr"));
+    assert_eq!(system, if cfg!(windows) { None } else { Some(1) });
 }
 
+#[cfg(not(windows))]
 #[test]
 fn an_appimage_reads_its_own_files_before_the_systems() {
     let mounted = Path::new("/tmp/.mount_notes");
