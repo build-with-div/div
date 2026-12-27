@@ -39,8 +39,10 @@ Owner: engine layout (`div-layout`). Faults found by reading the code.
 Evidence: the recordings `oof-layout-v1`, whose four listed gaps close,
 `editor-v1` (box `pre-wrap`: all caret positions, and all but 11 of the ranges)
 and `padded-line-scroll-v1`; `table-columns-v1`, whose spacing gap closes, and
-the new `table-empty-columns-v1`, all 81 cases of which match; and the named specification sections. The tests
-of the two quadratic paths count the work, not the time.
+the new `table-empty-columns-v1`, all 81 cases of which match;
+`multicol-sizes-v1`, where two vertical tables match now; and the named
+specification sections. The tests of the two quadratic paths count the work,
+not the time.
 
 Verify: `cargo test -p div-layout` and
 `cargo test -p divui --test layout_groups_and_runs --test oof_layout_oracle --test editor_oracle --test padded_line_scroll --test table_columns_oracle`.
