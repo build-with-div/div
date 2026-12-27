@@ -26,7 +26,7 @@ use crate::declaration_block::{
 use crate::font_face_rule::FontFaceRule;
 use crate::media_query::{parse_media_query_list, MediaQueryListData};
 use crate::registered_property::PropertyRegistration;
-use crate::selector::{PseudoClass, RelativeSelector, Selector, SimpleSelector};
+use crate::selector::{PseudoClass, RelativeSelector, Selector, SelectorList, SimpleSelector};
 use crate::selector_parser::{parse_selector_list, parse_selector_list_forgiving};
 use crate::page_rule::{parse_page_selectors, MarginBox, MarginBoxRule, PageRule, PageSize};
 use crate::stylesheet::{LayeredFontFace, LayeredPage, LayeredProperty};
@@ -117,6 +117,8 @@ fn parse(text: &str, browser: bool) -> (Vec<SheetItem>, Vec<SheetError>) {
         errors: Vec::new(),
         layers: Vec::new(),
         anonymous: 0,
+        depth: 0,
+        expanded: 0,
     };
     parser.top_level(0..text.len(), &Scope::default());
     (parser.items, parser.errors)
@@ -215,7 +217,21 @@ struct SheetParser<'a> {
     /// The layers declared so far, each with the media queries around it.
     layers: Vec<(String, Vec<MediaQueryListData>)>,
     anonymous: u32,
+    /// The blocks around the one being read.
+    depth: usize,
+    /// The simple selectors the rules read so far stand for.
+    expanded: usize,
 }
+
+/// How deep rules may be nested, as conditional groups, layers and style
+/// rules. More than any real sheet has; the parser recurses once for each.
+const MAX_RULE_NESTING: usize = 32;
+
+/// How many simple selectors the rules of a sheet may stand for beyond the
+/// number of its bytes, with the parent's in place of each `&`. Matching and
+/// indexing a rule goes through them all, and a few nested lines can stand
+/// for billions. Ten selectors in each of five nested rules are 100,000.
+const MAX_NESTED_SELECTORS: usize = 1 << 21;
 
 impl SheetParser<'_> {
     /// The text is not CSS, or CSS gives it no meaning: a browser drops it.
@@ -270,11 +286,16 @@ impl SheetParser<'_> {
 
     /// The contents of a conditional group or layer block: rules, or inside
     /// a style rule also declarations of `selectors`.
-    fn group(&mut self, block: Range<usize>, scope: &Scope, selectors: Option<&[Selector]>) {
+    fn group(&mut self, block: Range<usize>, scope: &Scope, selectors: Option<&SelectorList>) {
+        if self.depth == MAX_RULE_NESTING {
+            return self.unsupported("the rules are nested too deeply", block);
+        }
+        self.depth += 1;
         match selectors {
             Some(selectors) => self.style_block(block, selectors, scope),
             None => self.top_level(block, scope),
         }
+        self.depth -= 1;
     }
 
     /// An at-rule; `selectors` are those of the style rule it is nested in.
@@ -285,7 +306,7 @@ impl SheetParser<'_> {
         prelude: Range<usize>,
         block: Option<Range<usize>>,
         scope: &Scope,
-        selectors: Option<&[Selector]>,
+        selectors: Option<&SelectorList>,
     ) {
         let lowercase = name.to_ascii_lowercase();
         let group = matches!(
@@ -406,7 +427,7 @@ impl SheetParser<'_> {
         block: Option<Range<usize>>,
 
         scope: &Scope,
-        selectors: Option<&[Selector]>,
+        selectors: Option<&SelectorList>,
     ) {
         let names = self.text[prelude].trim().to_owned();
         let full = |name: &str| match &scope.layer {
@@ -751,7 +772,7 @@ impl SheetParser<'_> {
     ///
     /// A conditional group rule or layer block nested in it is a block of the
     /// same kind, with the same selectors, under one more condition.
-    fn style_block(&mut self, range: Range<usize>, selectors: &[Selector], scope: &Scope) {
+    fn style_block(&mut self, range: Range<usize>, selectors: &SelectorList, scope: &Scope) {
         let mut declarations = Vec::new();
         for item in self.items_in(range, false) {
             match item {
@@ -761,7 +782,7 @@ impl SheetParser<'_> {
                     let Some(nested) = self.selectors(prelude, Some(selectors)) else {
                         continue;
                     };
-                    self.style_block(block, &nested, scope);
+                    self.group(block, scope, Some(&nested));
                 }
                 Item::AtRule {
                     name,
@@ -779,13 +800,22 @@ impl SheetParser<'_> {
 
     fn push_rule(
         &mut self,
-        selectors: &[Selector],
+        selectors: &SelectorList,
         declarations: Vec<BlockDeclaration>,
         scope: &Scope,
     ) {
         if declarations.is_empty() || selectors.is_empty() {
             return;
         }
+        // Without nesting there are never more selectors than text.
+        let size = self.expanded.saturating_add(selectors.size());
+        if size > self.text.len() + MAX_NESTED_SELECTORS {
+            return self.unsupported(
+                "the selectors of the nested rules stand for too many selectors",
+                declarations[0].source.clone(),
+            );
+        }
+        self.expanded = size;
         self.items.push(SheetItem::Rule(SheetRule {
             selectors: selectors.to_vec(),
             declarations,
@@ -798,8 +828,8 @@ impl SheetParser<'_> {
     fn selectors(
         &mut self,
         prelude: Range<usize>,
-        parent: Option<&[Selector]>,
-    ) -> Option<Vec<Selector>> {
+        parent: Option<&SelectorList>,
+    ) -> Option<SelectorList> {
         let text = &self.text[prelude.clone()];
         let parsed = if self.browser {
             parse_selector_list_forgiving(text, parent)
@@ -819,7 +849,7 @@ impl SheetParser<'_> {
                 unsupported: error.unsupported,
             });
         }
-        selectors
+        selectors.map(SelectorList::new)
     }
 
     /// Split `range` into items. An unbalanced closing bracket, or a block
@@ -1001,9 +1031,12 @@ enum Stops {
     Brace,
 }
 
-/// The first line of `range`, cut to 60 bytes.
+/// The first line of `range`, cut to 60 bytes. The ends move outwards to
+/// whole characters.
 pub(crate) fn snippet(text: &str, range: &Range<usize>) -> String {
-    let text = text[range.clone()].trim();
+    let start = floor_char_boundary(text, range.start);
+    let end = (range.end..text.len()).find(|&end| text.is_char_boundary(end));
+    let text = text[start..end.unwrap_or(text.len()).max(start)].trim();
     let first_line = text.lines().next().unwrap_or_default();
     if first_line.len() > 60 {
         format!("{}...", &first_line[..floor_char_boundary(first_line, 60)])
@@ -1069,7 +1102,7 @@ fn byte_char(byte: u8) -> char {
     byte as char
 }
 
-fn floor_char_boundary(text: &str, index: usize) -> usize {
+pub(crate) fn floor_char_boundary(text: &str, index: usize) -> usize {
     (0..=index.min(text.len()))
         .rev()
         .find(|&index| text.is_char_boundary(index))
@@ -1159,11 +1192,11 @@ mod tests {
         assert_eq!(rule(&items[0]).selectors, parent);
         assert_eq!(
             rule(&items[1]).selectors,
-            parse_selector_list("&:hover", Some(&parent)).unwrap()
+            parse_selector_list("&:hover", Some(&parent.clone().into())).unwrap()
         );
         assert_eq!(
             rule(&items[2]).selectors,
-            parse_selector_list(".title", Some(&parent)).unwrap()
+            parse_selector_list(".title", Some(&parent.clone().into())).unwrap()
         );
         // Declarations after a nested rule form their own rule, after it.
         assert_eq!(rule(&items[3]).selectors, parent);
@@ -1240,7 +1273,7 @@ mod tests {
         );
         assert_eq!(
             rule(&items[6]).selectors,
-            parse_selector_list(".e", Some(&parent)).unwrap()
+            parse_selector_list(".e", Some(&parent.clone().into())).unwrap()
         );
         assert_eq!(rule(&items[6]).media, vec![hover]);
         assert_eq!(rule(&items[7]).selectors, parent);

@@ -12,6 +12,8 @@ use unicode_bidi::{BidiDataSource, HardcodedBidiData};
 use unicode_script::{Script, UnicodeScript};
 use unicode_segmentation::UnicodeSegmentation;
 
+use super::steps;
+
 /// What the text around a shaped piece decides about its spacing.
 #[derive(Clone, Copy)]
 pub(super) struct SpacingContext<'a> {
@@ -46,9 +48,7 @@ impl SpacingContext<'_> {
             .char_indices()
             .zip(starts)
             .map(|((byte, character), &starts)| {
-                starts
-                    && !is_invisible(character)
-                    && !cursive.iter().any(|range| range.contains(&byte))
+                starts && !is_invisible(character) && !in_ranges(cursive, byte)
             })
             .collect();
         // A mark that the font keeps apart from its letter still belongs to
@@ -110,6 +110,15 @@ pub fn cursive_ranges(text: &str) -> Vec<Range<usize>> {
         }
     }
     ranges
+}
+
+/// Whether one of the ranges, which are in order, contains the byte.
+fn in_ranges(ranges: &[Range<usize>], byte: usize) -> bool {
+    let next = ranges.partition_point(|range| {
+        steps::add(1);
+        range.end <= byte
+    });
+    ranges.get(next).is_some_and(|range| range.contains(&byte))
 }
 
 fn own_script(character: char) -> Option<Script> {

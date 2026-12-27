@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 /// In an app, take the folder from `div::paths::of("your.app.id")`, create

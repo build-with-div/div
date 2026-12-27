@@ -79,8 +79,13 @@ impl MenubarState {
     pub fn menu(&self, options: MenuOptions) -> MenuState {
         let menu = MenuState::new(options);
         menu.set_modal(false);
-        let (bar, own) = (self.clone(), menu.clone());
-        menu.on_across(move |right| bar.move_across(&own, right));
+        // The bar keeps its menus, so a menu must not keep the bar.
+        let bar = Rc::downgrade(&self.bar);
+        menu.on_across(move |own, right| {
+            if let Some(bar) = bar.upgrade() {
+                MenubarState { bar }.move_across(own, right);
+            }
+        });
         menu
     }
 

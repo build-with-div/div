@@ -21,6 +21,7 @@ mod item;
 mod line;
 mod line_breaker;
 mod line_flexer;
+pub(crate) mod text_run;
 
 pub use algorithm::flex_layout;
 pub(crate) use algorithm::{flex_layout_contents, is_blank_text_run};

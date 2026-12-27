@@ -64,6 +64,15 @@ impl<T> Arena<T> {
             .map(|(_, value)| value)
     }
 
+    /// The values that are alive, with their keys, in no particular order.
+    pub(super) fn iter(&self) -> impl Iterator<Item = (Key, &T)> {
+        self.slots.iter().zip(0..).filter_map(|(slot, index)| {
+            let (serial, value) = slot.as_ref()?;
+            let serial = *serial;
+            Some((Key { serial, index }, value))
+        })
+    }
+
     /// How many values are alive.
     pub(super) fn len(&self) -> usize {
         self.slots.len() - self.free.len()

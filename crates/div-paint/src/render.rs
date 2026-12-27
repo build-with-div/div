@@ -16,6 +16,8 @@ use skia_safe::{
 };
 use std::sync::Arc;
 
+use crate::backdrop_raster::Patches;
+
 // Chromium 147's cc::LayerTreeSettings::max_untiled_layer_size.
 const MAX_UNTILED_LAYER_SIZE: i32 = 512;
 pub(crate) const RASTER_TILE_SIZE_PX: i32 = 256;
@@ -841,7 +843,7 @@ pub fn rasterize_picture(recording: &RecordedPicture) -> Result<Surface, String>
             .draw_picture(&recording.picture, None, None);
         return Ok(surface);
     }
-    replay_tiles(recording, &mut surface, &|visible| vec![visible], false)?;
+    Patches::of(recording)?.raster_content(recording, &mut surface)?;
     compose_viewport_overlay(recording, &mut surface);
     Ok(surface)
 }
@@ -884,19 +886,21 @@ pub(crate) fn viewport_surface(recording: &RecordedPicture) -> Result<Surface, S
     Ok(surface)
 }
 
+/// Which tile across, or down, shows a physical pixel: the first shows pixels
+/// 0 to 254, each later one 254 more.
+pub(crate) fn raster_tile_index(pixel: i32) -> i32 {
+    if pixel < RASTER_TILE_STEP_PX + 1 {
+        0
+    } else {
+        (pixel - 1) / RASTER_TILE_STEP_PX
+    }
+}
+
 /// Whether more than one raster tile shows part of `rect`, which is in
 /// logical pixels.
 fn cut_by_tiles(rect: &Rect, scale: f32) -> bool {
-    // The first tile shows pixels 0 to 254, each later one 254 more.
-    let tile = |pixel: i32| {
-        if pixel < RASTER_TILE_STEP_PX + 1 {
-            0
-        } else {
-            (pixel - 1) / RASTER_TILE_STEP_PX
-        }
-    };
-    let first = |edge: f32| tile((edge * scale).floor() as i32);
-    let last = |edge: f32| tile((edge * scale).ceil() as i32 - 1);
+    let first = |edge: f32| raster_tile_index((edge * scale).floor() as i32);
+    let last = |edge: f32| raster_tile_index((edge * scale).ceil() as i32 - 1);
     first(rect.left) != last(rect.right) || first(rect.top) != last(rect.bottom)
 }
 
@@ -1108,7 +1112,7 @@ pub fn raster_surface_properties(
     ))
 }
 
-fn create_raster_surface(
+pub(crate) fn create_raster_surface(
     width: i32,
     height: i32,
     configuration: RasterConfiguration,

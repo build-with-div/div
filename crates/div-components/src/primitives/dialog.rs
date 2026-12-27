@@ -48,6 +48,7 @@ use div::prelude::{create_effect, current_document, Element, Signal, WeakElement
 use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
 use super::keys::Key;
+use super::popup::close_popups_within;
 use super::roving_focus::{is_target, listen, set_attribute};
 
 mod parts;
@@ -291,6 +292,21 @@ impl DialogState {
         button
     }
 
+    /// Run `then` each time the content has closed, which a styled content
+    /// does after its exit animation. For a content that is built already.
+    pub(crate) fn on_closed(&self, then: impl Fn() + 'static) {
+        let Some(content) = self.content_element() else {
+            return;
+        };
+        let weak = content.downgrade();
+        listen(&content, "close", move |_| {
+            // As above, the event may come after the dialog opened again.
+            if weak.upgrade().is_some_and(|content| !is_showing(&content)) {
+                then();
+            }
+        });
+    }
+
     fn content_element(&self) -> Option<Element> {
         self.dialog
             .content
@@ -327,6 +343,7 @@ impl DialogState {
                 });
             }
         } else if !open && showing {
+            close_popups_within(&content);
             // A styled content may animate out (its `data-state` is
             // `closed` now): it stays in the top layer until that ends.
             let state = self.clone();

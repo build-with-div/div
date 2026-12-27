@@ -3,6 +3,7 @@
 //! The property tables are generated from `property-schema.csv` and its
 //! companion files by `tools/style/generate_properties.py`.
 
+pub mod advice;
 mod animation;
 mod animation_value;
 mod authored_boxes;

@@ -363,6 +363,9 @@ pub fn longhand(name: &str) -> Option<StyleProperty> {
 /// value with `var()` serializes. `None` when Div has no such property.
 #[doc(hidden)]
 pub fn expand(name: &str, raw: &str) -> Option<Result<Longhands, String>> {
+    if crate::css_tokens::nests_too_deeply(raw) {
+        return Some(Err(crate::property::TOO_DEEP.to_owned()));
+    }
     let name = name.to_ascii_lowercase();
     let name = unprefixed(&name);
     if let Some(shorthand) = Shorthand::from_css_name(&name) {

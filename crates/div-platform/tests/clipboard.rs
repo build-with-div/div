@@ -18,9 +18,9 @@ mod native {
         fn clipboard(&mut self, clipboard: Clipboard) {
             let previous = clipboard.read_text().ok();
             let marker = format!("divui clipboard test {} ✓ ü 中", std::process::id());
-            clipboard.write_text(marker.clone());
             let read = clipboard
-                .read_text()
+                .write_text(marker.clone())
+                .and_then(|()| clipboard.read_text())
                 .map_err(|error| error.to_string())
                 .and_then(|text| {
                     if text == marker {
@@ -30,7 +30,9 @@ mod native {
                     }
                 });
             if let Some(previous) = previous {
-                clipboard.write_text(previous);
+                clipboard
+                    .write_text(previous)
+                    .expect("the previous text is restored");
             }
             *self.0.borrow_mut() = Some(read);
         }
