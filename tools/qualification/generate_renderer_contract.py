@@ -435,8 +435,10 @@ def style_inventory() -> dict[str, object]:
     # accent and text stroke, `appearance`, `field-sizing`, `zoom`, the
     # scroll and touch behaviours, `user-select`, `image-rendering`,
     # `background-blend-mode`, `container-name` and the legacy box display.
-    if public_count != 292:
-        raise ValueError(f"expected 292 consumed author fields, found {public_count}")
+    # `position-area`, `position-try-fallbacks`, `position-try-order`,
+    # `position-visibility` and `anchor-scope` make five more.
+    if public_count != 297:
+        raise ValueError(f"expected 297 consumed author fields, found {public_count}")
     return {
         "schema_version": 1,
         "source": COMPUTED.relative_to(ROOT).as_posix(),

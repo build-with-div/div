@@ -46,7 +46,10 @@ fn append(document: &Document, parent: &Element, tree: &Value, boxes: &mut Vec<E
 
 /// The boxes in a tree.
 fn count(tree: &Value) -> usize {
-    1 + tree.as_array().unwrap()[1..].iter().map(count).sum::<usize>()
+    1 + tree.as_array().unwrap()[1..]
+        .iter()
+        .map(count)
+        .sum::<usize>()
 }
 
 struct Page {
@@ -131,7 +134,9 @@ fn hits(page: &Page) -> Vec<Option<usize>> {
             let hit = document
                 .hit_test((x + width / 2.0) as f32, (y + height / 2.0) as f32)
                 .unwrap()?;
-            page.boxes.iter().position(|one| one.is_same_node(&hit).unwrap())
+            page.boxes
+                .iter()
+                .position(|one| one.is_same_node(&hit).unwrap())
         })
         .collect()
 }
@@ -149,7 +154,10 @@ fn differing(recording: &Value, sheet: Option<&str>) -> Vec<String> {
     let shown = std::env::var("ANCHOR_CASE").ok();
     let mut failed = Vec::new();
     for (name, case) in recording["cases"].as_object().unwrap() {
-        if shown.as_ref().is_some_and(|shown| !name.starts_with(shown.as_str())) {
+        if shown
+            .as_ref()
+            .is_some_and(|shown| !name.starts_with(shown.as_str()))
+        {
             continue;
         }
         let compared = std::panic::catch_unwind(|| {
@@ -179,9 +187,17 @@ fn differing(recording: &Value, sheet: Option<&str>) -> Vec<String> {
             .flatten()
             .flatten()
             .map(|side| (side * 64.0).round())
-            .eq(wanted.iter().flatten().flatten().map(|side| (side * 64.0).round()));
+            .eq(wanted
+                .iter()
+                .flatten()
+                .flatten()
+                .map(|side| (side * 64.0).round()));
         if shown.is_some() {
-            println!("{name} {}\n  tree {}\n  chromium {wanted:?}\n  div      {found:?}", if same { "same" } else { "DIFFERS" }, case["tree"]);
+            println!(
+                "{name} {}\n  tree {}\n  chromium {wanted:?}\n  div      {found:?}",
+                if same { "same" } else { "DIFFERS" },
+                case["tree"]
+            );
         }
         if !same {
             failed.push(name.clone());

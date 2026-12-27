@@ -166,7 +166,12 @@ impl Engine {
                 .iter()
                 .filter(|(node, axes)| old_axes.get(node) != Some(axes))
                 .map(|(node, _)| *node)
-                .chain(old_axes.keys().filter(|node| !new_axes.contains_key(node)).copied());
+                .chain(
+                    old_axes
+                        .keys()
+                        .filter(|node| !new_axes.contains_key(node))
+                        .copied(),
+                );
             let new = &self.rule_set.containers.answers;
             let changed: Vec<_> = new
                 .iter()
@@ -258,7 +263,10 @@ impl Engine {
             let high = both || !style.writing_mode.is_horizontal();
             out.insert(
                 node,
-                [wide.then_some(content.width as f32), high.then_some(content.height as f32)],
+                [
+                    wide.then_some(content.width as f32),
+                    high.then_some(content.height as f32),
+                ],
             );
         }
         out

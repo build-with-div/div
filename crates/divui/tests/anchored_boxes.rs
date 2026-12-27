@@ -79,8 +79,12 @@ fn a_menu_hangs_on_its_button_and_changes_sides_at_the_edge() {
 #[test]
 fn a_menu_without_its_button_keeps_the_fallback_values() {
     let page = page(1.0);
-    page.element("menu").set_style("position-try-fallbacks", "none").unwrap();
-    page.element("menu").set_style("left", "anchor(--gone left, 7px)").unwrap();
+    page.element("menu")
+        .set_style("position-try-fallbacks", "none")
+        .unwrap();
+    page.element("menu")
+        .set_style("left", "anchor(--gone left, 7px)")
+        .unwrap();
     assert_eq!(page.rect("menu")[0], 7.0);
     page.element("button").remove().unwrap();
     // `top: anchor(bottom)` is invalid without an anchor, so it is `auto`.
@@ -96,7 +100,9 @@ fn a_container_query_length_follows_its_container() {
         page.element("card").set_style("width", "300px").unwrap();
         assert_eq!(page.rect("half")[2], 150.0);
         // Without the container it is the viewport's width that counts.
-        page.element("card").set_style("container-type", "normal").unwrap();
+        page.element("card")
+            .set_style("container-type", "normal")
+            .unwrap();
         assert_eq!(page.rect("half")[2], 200.0);
     }
 }
@@ -110,6 +116,9 @@ fn a_faulty_position_try_rule_is_reported() {
         "@position-try --below;",
     ] {
         let (_, report) = StyleSheet::from_css(sheet);
-        assert!(report.to_string().contains("position-try"), "{sheet}: {report}");
+        assert!(
+            report.to_string().contains("position-try"),
+            "{sheet}: {report}"
+        );
     }
 }

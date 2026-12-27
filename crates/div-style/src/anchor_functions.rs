@@ -58,10 +58,7 @@ pub(crate) struct Malformed;
 
 fn is_inset(property: StyleProperty) -> bool {
     use StyleProperty as P;
-    matches!(
-        property.typed_as(),
-        P::Top | P::Right | P::Bottom | P::Left
-    )
+    matches!(property.typed_as(), P::Top | P::Right | P::Bottom | P::Left)
 }
 
 fn takes_sizes(property: StyleProperty) -> bool {
@@ -147,9 +144,7 @@ fn query(size: bool, text: &str) -> Result<(Option<String>, AnchorQuery), Malfor
                 }
                 continue;
             }
-            Some(word) if size => {
-                dimension(&word.to_ascii_lowercase()).map(AnchorQuery::Size)
-            }
+            Some(word) if size => dimension(&word.to_ascii_lowercase()).map(AnchorQuery::Size),
             Some(word) => side(&word.to_ascii_lowercase()).map(AnchorQuery::Side),
             None if size => None,
             None => percentage(std::slice::from_ref(value))
@@ -185,11 +180,17 @@ pub(crate) fn substitute(
         if let Token::Function(name) = token {
             if is_anchor_function(name) {
                 let size = name.eq_ignore_ascii_case("anchor-size");
-                if !(if size { takes_sizes(property) } else { is_inset(property) }) {
+                if !(if size {
+                    takes_sizes(property)
+                } else {
+                    is_inset(property)
+                }) {
                     return Err(Malformed);
                 }
                 let close = matching_close(&tokens, index);
-                let inside_end = tokens.get(close).map_or(text.len(), |(_, close)| close.start);
+                let inside_end = tokens
+                    .get(close)
+                    .map_or(text.len(), |(_, close)| close.start);
                 let end = tokens.get(close).map_or(text.len(), |(_, close)| close.end);
                 let mut depth = 0;
                 let comma = tokens[index + 1..close.min(tokens.len())]
@@ -203,7 +204,8 @@ pub(crate) fn substitute(
                         depth == 0 && *token == Token::Comma
                     })
                     .map(|(_, range)| range.clone());
-                let question = &text[span.end..comma.as_ref().map_or(inside_end, |comma| comma.start)];
+                let question =
+                    &text[span.end..comma.as_ref().map_or(inside_end, |comma| comma.start)];
                 let (name, asked) = query(size, question)?;
                 let fallback = match comma {
                     Some(comma) => {
@@ -276,9 +278,7 @@ pub fn flip_anchor_functions(text: &str, reversed: bool, transposed: bool) -> St
             Token::CloseParen => {
                 inside.pop();
             }
-            Token::Percentage(value)
-                if reversed && inside.last() == Some(&Some(false)) =>
-            {
+            Token::Percentage(value) if reversed && inside.last() == Some(&Some(false)) => {
                 out.push_str(&text[copied..span.start]);
                 out.push_str(&format!("{}%", 100.0 - value));
                 copied = span.end;
@@ -341,16 +341,26 @@ fn transposed_word(word: &str, size: bool) -> &str {
 mod tests {
     use super::*;
 
-    fn at(property: StyleProperty, text: &str, found: Option<f64>) -> Result<Option<String>, Malformed> {
+    fn at(
+        property: StyleProperty,
+        text: &str,
+        found: Option<f64>,
+    ) -> Result<Option<String>, Malformed> {
         substitute(property, text, &|_, _| found)
     }
 
     #[test]
     fn a_function_becomes_a_length_or_its_fallback() {
         let top = StyleProperty::Top;
-        assert_eq!(at(top, "anchor(bottom)", Some(12.5)), Ok(Some("12.5px".into())));
+        assert_eq!(
+            at(top, "anchor(bottom)", Some(12.5)),
+            Ok(Some("12.5px".into()))
+        );
         assert_eq!(at(top, "anchor(bottom)", None), Ok(None));
-        assert_eq!(at(top, "anchor(--x bottom, 3px)", None), Ok(Some("3px".into())));
+        assert_eq!(
+            at(top, "anchor(--x bottom, 3px)", None),
+            Ok(Some("3px".into()))
+        );
         assert_eq!(
             at(top, "calc(anchor(bottom --x) + 4px)", Some(1.0)),
             Ok(Some("calc(1px + 4px)".into()))
@@ -363,12 +373,32 @@ mod tests {
 
     #[test]
     fn a_function_belongs_to_its_properties() {
-        assert_eq!(at(StyleProperty::Width, "anchor(top)", Some(1.0)), Err(Malformed));
-        assert_eq!(at(StyleProperty::PaddingLeft, "anchor-size(width)", Some(1.0)), Err(Malformed));
-        for text in ["anchor()", "anchor(top, )", "anchor(10px)", "anchor(--x)", "anchor(top top)", "anchor-size(top)"] {
-            assert_eq!(at(StyleProperty::Top, text, Some(1.0)), Err(Malformed), "{text}");
+        assert_eq!(
+            at(StyleProperty::Width, "anchor(top)", Some(1.0)),
+            Err(Malformed)
+        );
+        assert_eq!(
+            at(StyleProperty::PaddingLeft, "anchor-size(width)", Some(1.0)),
+            Err(Malformed)
+        );
+        for text in [
+            "anchor()",
+            "anchor(top, )",
+            "anchor(10px)",
+            "anchor(--x)",
+            "anchor(top top)",
+            "anchor-size(top)",
+        ] {
+            assert_eq!(
+                at(StyleProperty::Top, text, Some(1.0)),
+                Err(Malformed),
+                "{text}"
+            );
         }
-        assert_eq!(at(StyleProperty::Left, "anchor-size()", Some(7.0)), Ok(Some("7px".into())));
+        assert_eq!(
+            at(StyleProperty::Left, "anchor-size()", Some(7.0)),
+            Ok(Some("7px".into()))
+        );
     }
 
     #[test]
@@ -377,8 +407,17 @@ mod tests {
             flip_anchor_functions("calc(anchor(--top top) + 25%)", true, false),
             "calc(anchor(--top bottom) + 25%)"
         );
-        assert_eq!(flip_anchor_functions("anchor(25%)", true, false), "anchor(75%)");
-        assert_eq!(flip_anchor_functions("anchor(bottom, 4px)", false, true), "anchor(right, 4px)");
-        assert_eq!(flip_anchor_functions("anchor-size(self-block)", false, true), "anchor-size(self-inline)");
+        assert_eq!(
+            flip_anchor_functions("anchor(25%)", true, false),
+            "anchor(75%)"
+        );
+        assert_eq!(
+            flip_anchor_functions("anchor(bottom, 4px)", false, true),
+            "anchor(right, 4px)"
+        );
+        assert_eq!(
+            flip_anchor_functions("anchor-size(self-block)", false, true),
+            "anchor-size(self-inline)"
+        );
     }
 }

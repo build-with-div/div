@@ -322,7 +322,9 @@ pub(crate) fn parse_fallbacks(text: &str) -> Option<Vec<PositionTry>> {
     if text.trim().eq_ignore_ascii_case("none") {
         return Some(Vec::new());
     }
-    text.split(',').map(|entry| parse_fallback(entry.trim())).collect()
+    text.split(',')
+        .map(|entry| parse_fallback(entry.trim()))
+        .collect()
 }
 
 fn parse_fallback(entry: &str) -> Option<PositionTry> {
@@ -478,7 +480,11 @@ fn is_dashed(word: &str) -> bool {
 /// A comma-separated list of dashed names.
 pub(crate) fn dashed_names(text: &str) -> Option<Vec<String>> {
     text.split(',')
-        .map(|name| Some(name.trim()).filter(|name| is_dashed(name)).map(str::to_owned))
+        .map(|name| {
+            Some(name.trim())
+                .filter(|name| is_dashed(name))
+                .map(str::to_owned)
+        })
         .collect()
 }
 
@@ -516,36 +522,71 @@ pub struct AnchoredBox {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use div_geometry::{Direction, WritingMode};
+    use crate::{Direction, WritingMode};
 
     #[test]
     fn two_keywords_have_to_name_two_axes() {
-        for text in ["top top", "left right", "top start", "block-start block-end", "x-start inline-end", "auto", ""] {
+        for text in [
+            "top top",
+            "left right",
+            "top start",
+            "block-start block-end",
+            "x-start inline-end",
+            "auto",
+            "",
+        ] {
             assert_eq!(PositionArea::parse(text), None, "{text}");
         }
-        assert_eq!(PositionArea::parse("left top"), PositionArea::parse("top left"));
-        assert_eq!(PositionArea::parse("span-all top"), PositionArea::parse("top"));
+        assert_eq!(
+            PositionArea::parse("left top"),
+            PositionArea::parse("top left")
+        );
+        assert_eq!(
+            PositionArea::parse("span-all top"),
+            PositionArea::parse("top")
+        );
         assert_eq!(PositionArea::parse("top"), Some(PositionArea::Top));
         assert_eq!(PositionArea::parse("center"), Some(PositionArea::Center));
-        assert_eq!(PositionArea::parse("start"), PositionArea::parse("start start"));
+        assert_eq!(
+            PositionArea::parse("start"),
+            PositionArea::parse("start start")
+        );
     }
 
     #[test]
     fn flow_relative_keywords_follow_their_writing_mode() {
-        let ltr = WritingDirectionMode::new(WritingMode::HorizontalTb, Direction::Ltr);
-        let rtl = WritingDirectionMode::new(WritingMode::HorizontalTb, Direction::Rtl);
+        let ltr = Direction::Ltr.writing_direction(WritingMode::HorizontalTb);
+        let rtl = Direction::Rtl.writing_direction(WritingMode::HorizontalTb);
         let tracks = |text: &str, block, own| PositionArea::parse(text).unwrap().tracks(block, own);
-        assert_eq!(tracks("start end", ltr, ltr), Some((AreaSpan::End, AreaSpan::Start)));
-        assert_eq!(tracks("start end", rtl, ltr), Some((AreaSpan::Start, AreaSpan::Start)));
-        assert_eq!(tracks("self-inline-end", rtl, ltr), Some((AreaSpan::End, AreaSpan::All)));
+        assert_eq!(
+            tracks("start end", ltr, ltr),
+            Some((AreaSpan::End, AreaSpan::Start))
+        );
+        assert_eq!(
+            tracks("start end", rtl, ltr),
+            Some((AreaSpan::Start, AreaSpan::Start))
+        );
+        assert_eq!(
+            tracks("self-inline-end", rtl, ltr),
+            Some((AreaSpan::End, AreaSpan::All))
+        );
     }
 
     #[test]
     fn a_fallback_is_an_area_or_a_rule_with_tactics() {
-        for text in ["flip-block flip-block", "--x --y", "top flip-block", "none, --x", ""] {
+        for text in [
+            "flip-block flip-block",
+            "--x --y",
+            "top flip-block",
+            "none, --x",
+            "",
+        ] {
             assert_eq!(parse_fallbacks(text), None, "{text}");
         }
         assert_eq!(parse_fallbacks("none"), Some(Vec::new()));
-        assert_eq!(parse_fallbacks("top, --x flip-start, flip-block").map(|list| list.len()), Some(3));
+        assert_eq!(
+            parse_fallbacks("top, --x flip-start, flip-block").map(|list| list.len()),
+            Some(3)
+        );
     }
 }

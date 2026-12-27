@@ -145,7 +145,10 @@ impl Engine {
                     let declarations = cascaded.declarations.to_mut();
                     for contribution in rule.contributions() {
                         declarations
-                            .try_set_validated(contribution.property(), contribution.value().clone())
+                            .try_set_validated(
+                                contribution.property(),
+                                contribution.value().clone(),
+                            )
                             .map_err(|_| EngineError::AllocationFailure)?;
                     }
                 }

@@ -259,9 +259,7 @@ pub fn resolve_align_self(
     match effective_alignment {
         ItemPosition::FlexStart | ItemPosition::Start | ItemPosition::SelfStart => zero,
         ItemPosition::FlexEnd | ItemPosition::End | ItemPosition::SelfEnd => space,
-        ItemPosition::Center | ItemPosition::AnchorCenter => {
-            LayoutUnit::from_raw(space.raw() / 2)
-        }
+        ItemPosition::Center | ItemPosition::AnchorCenter => LayoutUnit::from_raw(space.raw() / 2),
         ItemPosition::Stretch => {
             // Stretch: item at start, size expanded (handled elsewhere)
             if is_wrap_reverse {

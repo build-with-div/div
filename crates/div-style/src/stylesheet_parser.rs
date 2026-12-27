@@ -1350,13 +1350,28 @@ fn fits_position_try(target: &BlockTarget) -> bool {
         || name.starts_with("inset")
         || matches!(
             property,
-            P::Top | P::Right | P::Bottom | P::Left | P::Width | P::Height
-                | P::MinWidth | P::MinHeight | P::MaxWidth | P::MaxHeight
-                | P::AlignSelf | P::JustifySelf | P::PositionAnchor | P::PositionArea
+            P::Top
+                | P::Right
+                | P::Bottom
+                | P::Left
+                | P::Width
+                | P::Height
+                | P::MinWidth
+                | P::MinHeight
+                | P::MaxWidth
+                | P::MaxHeight
+                | P::AlignSelf
+                | P::JustifySelf
+                | P::PositionAnchor
+                | P::PositionArea
         )
         || matches!(
             name,
-            "inline-size" | "block-size" | "min-inline-size" | "min-block-size"
-                | "max-inline-size" | "max-block-size"
+            "inline-size"
+                | "block-size"
+                | "min-inline-size"
+                | "min-block-size"
+                | "max-inline-size"
+                | "max-block-size"
         )
 }

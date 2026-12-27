@@ -89,6 +89,14 @@ mod ui_properties;
 mod value_parts;
 mod zoom;
 
+pub use anchor_functions::{
+    flip_anchor_functions, names_in_functions, AnchorDimension, AnchorQuery, AnchorSide,
+};
+pub use anchor_positioning::{
+    anchor_names, position_try_rule_name, starts_low, AnchorScope, AnchoredBox, AreaAxis,
+    AreaKeyword, AreaSpan, PositionArea, PositionTry, PositionTryOrder, PositionVisibility,
+    TryTactic,
+};
 pub use animation::*;
 pub use animation_value::*;
 pub use authored_boxes::any_style_blends;
@@ -102,15 +110,7 @@ pub use computed::{
     ComputedStyleBuilder, ComputedStyleFields, ConicGradient, CounterOperation, CounterStyle,
     CssImage, CssLinearGradient, GeneratedContentItem, GradientColorSpace, GradientStop,
     GradientStopPosition, ImageResourceId, LineClamp, LinearGradient, LinearGradientStop,
-    QuotePair, RadialGradient, RadialGradientShape, RadialGradientSize,
-    WebkitBoxOrient,
-};
-pub use anchor_functions::{
-    flip_anchor_functions, names_in_functions, AnchorDimension, AnchorQuery, AnchorSide,
-};
-pub use anchor_positioning::{
-    anchor_names, position_try_rule_name, starts_low, AnchorScope, AnchoredBox, AreaAxis, AreaKeyword, AreaSpan,
-    PositionArea, PositionTry, PositionTryOrder, PositionVisibility, TryTactic,
+    QuotePair, RadialGradient, RadialGradientShape, RadialGradientSize, WebkitBoxOrient,
 };
 pub use contextual::{ContextualValue, LengthContext};
 pub use css_animations::*;

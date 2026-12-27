@@ -441,7 +441,10 @@ impl ContextualValue {
             needs: 0,
             shorthand: None,
         }
-        .resolve(property, &LengthContext::without_font(16.0, 16.0, (0.0, 0.0)))
+        .resolve(
+            property,
+            &LengthContext::without_font(16.0, 16.0, (0.0, 0.0)),
+        )
     }
 
     /// The typed value for an element. Colours still in the text count as

@@ -24,8 +24,8 @@ use div_geometry::{
 use div_style::{
     BoxDecorationBreak, BoxSizing, BreakInside, BreakValue, Clear, ColumnSpan, ComputedStyle,
     ContentPosition, Direction, Display, Float, FontFamily, ItemPosition, ListStylePosition,
-    ListStyleType, MarginTrim, Overflow, Position, TextAlign, TextEmphasisMark,
-    VerticalAlign, WebkitBoxOrient, WhiteSpace,
+    ListStyleType, MarginTrim, Overflow, Position, TextAlign, TextEmphasisMark, VerticalAlign,
+    WebkitBoxOrient, WhiteSpace,
 };
 
 use crate::block_axis::distance_from_block_start;

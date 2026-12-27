@@ -146,20 +146,19 @@ export const areas = [
         // their own.
         name: 'In Chrome, not in Div',
         absent: words`
-          alignment-baseline anchor-scope animation-range animation-range-end animation-range-start animation-timeline
+          alignment-baseline animation-range animation-range-end animation-range-start animation-timeline
           animation-trigger app-region baseline-shift baseline-source border-image-outset border-image-repeat
           border-image-slice border-image-source border-image-width border-shape buffered-rendering caret-animation
-          caret-shape clip color-interpolation color-interpolation-filters color-rendering contain-intrinsic-block-size
-          contain-intrinsic-inline-size corner-shape corner-top-shape corner-right-shape corner-bottom-shape
+          caret-shape clip color-interpolation color-interpolation-filters color-rendering
+          corner-shape corner-top-shape corner-right-shape corner-bottom-shape
           corner-left-shape corner-block-start-shape corner-block-end-shape corner-inline-start-shape
           corner-inline-end-shape corner-top-left-shape corner-top-right-shape corner-bottom-right-shape
           corner-bottom-left-shape corner-start-start-shape corner-start-end-shape corner-end-start-shape
           corner-end-end-shape d dynamic-range-limit flood-color flood-opacity forced-color-adjust image-orientation
           interactivity interest-delay interest-delay-start interest-delay-end interpolate-size lighting-color
           list-style-image mask-mode math-depth math-shift math-style object-view-box offset offset-anchor
-          offset-distance offset-path offset-position offset-rotate overflow-anchor overflow-block overflow-inline
-          overlay page page-break-after page-break-before page-break-inside page-orientation position-try
-          position-try-fallbacks position-try-order position-visibility reading-flow reading-order
+          offset-distance offset-path offset-position offset-rotate overflow-anchor
+          overlay page page-break-after page-break-before page-break-inside page-orientation reading-flow reading-order
           scroll-initial-target scroll-timeline scroll-timeline-axis scroll-timeline-name size speak timeline-scope
           timeline-trigger timeline-trigger-activation-range timeline-trigger-activation-range-start
           timeline-trigger-activation-range-end timeline-trigger-active-range timeline-trigger-active-range-start
@@ -191,6 +190,8 @@ export const areas = [
       contain: 'Size, layout and paint; style has no effect, so counters are not kept inside the box',
       'contain-intrinsic-width': 'Lengths work; auto does not remember the last size',
       'contain-intrinsic-height': 'Lengths work; auto does not remember the last size',
+      'contain-intrinsic-inline-size': 'Lengths work; auto does not remember the last size',
+      'contain-intrinsic-block-size': 'Lengths work; auto does not remember the last size',
       'contain-intrinsic-size': 'Lengths work; auto does not remember the last size',
       zoom: 'Scales boxes and text; pictures and canvases without a set size, and SVG without a viewBox, keep their size',
       mask: 'Pictures, gradients and boxes; luminance masks are missing',
@@ -226,9 +227,7 @@ export const areas = [
       cursor: 'Named shapes; a picture from url() is not shown, and on Windows some shapes show the arrow',
       'pointer-events': 'auto and none; the values for SVG shapes, such as all, fill and stroke, are missing',
       'content-visibility': 'hidden keeps the box from growing, but its contents are still drawn',
-      'anchor-name': 'Anchor positioning as a whole is unfinished',
-      'position-anchor': 'Anchor positioning as a whole is unfinished',
-      'position-area': 'From Rust code only; a style sheet cannot set it yet',
+      'position-anchor': 'A name; auto finds no anchor yet, not even the button that opened a popover',
       'margin-trim': 'From Rust code only; a style sheet cannot set it yet',
       'scroll-marker-group': 'From Rust code only, and the markers cannot be styled',
       appearance: 'base-select is missing',
@@ -291,14 +290,14 @@ export const areas = [
       },
       {
         name: 'Rules',
-        works: words`@layer @property @keyframes`,
+        works: words`@layer @property @keyframes @position-try`,
         partly: [
           ['@media', 'Size, resolution, color scheme, reduced motion, pointer and forced colors; not prefers-contrast, display-mode, color-gamut and others'],
           ['@supports', 'Properties, selectors and font formats; font-tech() is missing'],
           ['@container', 'Size and style queries work; scroll-state queries do not'],
           ['@font-face', 'A sheet that is read while the app runs cannot load font files by url()'],
         ],
-        notYet: words`@import @scope @starting-style @counter-style @namespace @page @position-try @view-transition @font-feature-values @font-palette-values @function`,
+        notYet: words`@import @scope @starting-style @counter-style @namespace @page @view-transition @font-feature-values @font-palette-values @function`,
       },
     ],
   },
@@ -338,22 +337,22 @@ export const areas = [
       },
       {
         name: 'Other functions',
-        works: ['var()', 'custom properties', ...words`minmax() repeat() fit-content() cubic-bezier() steps() linear()`],
+        works: ['var()', 'custom properties', ...words`minmax() repeat() fit-content() anchor() anchor-size() cubic-bezier() steps() linear()`],
         partly: [
           ['attr()', 'In generated text'],
           ['counter()', 'Numbers, letters and Roman numerals'],
           ['counters()', 'Numbers, letters and Roman numerals'],
         ],
-        notYet: words`env() anchor() anchor-size() calc-size() if() sibling-index() sibling-count()`,
+        notYet: words`env() calc-size() if() sibling-index() sibling-count()`,
       },
       {
         name: 'Units',
-        works: words`px cm mm in pt pc Q em rem ex rex ch rch ic ric lh rlh vw vh vmin vmax svw svh lvw lvh dvw dvh % fr deg rad grad turn s ms dpi dppx`,
+        works: words`px cm mm in pt pc Q em rem ex rex ch rch ic ric lh rlh vw vh vmin vmax svw svh lvw lvh dvw dvh cqw cqh cqi cqb cqmin cqmax % fr deg rad grad turn s ms dpi dppx`,
         partly: [
           ['vi', 'Always the width, also in vertical writing'],
           ['vb', 'Always the height, also in vertical writing'],
         ],
-        notYet: words`cqw cqh cqi cqb cqmin cqmax cap rcap`,
+        notYet: words`cap rcap`,
       },
     ],
   },
@@ -382,7 +381,7 @@ export const areas = [
       {
         name: 'Positioning',
         works: ['relative', 'absolute', 'fixed', 'sticky', 'z-index and stacking', 'top layer for dialogs and popovers'],
-        partly: [['anchor positioning', 'Enough for menus and tooltips; no fallback positions']],
+        partly: [['anchor positioning', 'With areas, functions and fallback positions; a popover does not find its button by itself, and a box with a grid area of its own is placed in the whole grid']],
       },
       {
         name: 'Sizing and scale',

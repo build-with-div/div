@@ -17,10 +17,9 @@ use div_geometry::WritingDirectionMode;
 use div_layout::Fragment;
 use div_style::{
     anchor_names, apply_to_computed, starts_low, value_from_computed, AnchorDimension, AnchorQuery,
-    AnchorSide, AnchoredBox, AreaSpan, ComputedStyle, ComputedStyleFields, ContextualValue, ItemAlignment,
-    ItemPosition, Length,
-    Position, PositionArea, PositionTry, PositionTryOrder, StyleProperty,
-    TryTactic, Visibility,
+    AnchorSide, AnchoredBox, AreaSpan, ComputedStyle, ComputedStyleFields, ContextualValue,
+    ItemAlignment, ItemPosition, Length, Position, PositionArea, PositionTry, PositionTryOrder,
+    StyleProperty, TryTactic, Visibility,
 };
 
 use crate::rule_cascade::RestyleScope;
@@ -148,7 +147,10 @@ fn uses_anchor(style: &ComputedStyle) -> bool {
 }
 
 fn functions(style: &ComputedStyle) -> impl Iterator<Item = &(StyleProperty, Arc<str>)> {
-    style.anchored.iter().flat_map(|anchored| &anchored.functions)
+    style
+        .anchored
+        .iter()
+        .flat_map(|anchored| &anchored.functions)
 }
 
 /// One of the values that a fallback can move to another side.
@@ -305,7 +307,11 @@ impl Facts {
             AnchorQuery::Side(side) => {
                 let inset = inset?;
                 let far = inset >= 2;
-                let (low, high) = if horizontal { (left, right) } else { (top, bottom) };
+                let (low, high) = if horizontal {
+                    (left, right)
+                } else {
+                    (top, bottom)
+                };
                 let from_start = |mode, percent: f64| {
                     if starts_low(mode, horizontal) {
                         percent
@@ -391,12 +397,11 @@ impl Engine {
             .map(|anchored| anchored.functions.clone())
             .unwrap_or_default();
         let mut computed = style.clone();
-        let mut value = |property: StyleProperty| {
-            match texts.iter().find(|(other, _)| *other == property) {
+        let mut value =
+            |property: StyleProperty| match texts.iter().find(|(other, _)| *other == property) {
                 Some((_, text)) => Value::Functions(text.clone()),
                 None => Value::Computed(length_in(&mut computed, property)),
-            }
-        };
+            };
         // `justify-self` is the inline axis of the containing block.
         let aligns_inline = usize::from(!facts.writing.is_horizontal());
         let mut alignment = [style.justify_self, style.align_self];
@@ -418,9 +423,8 @@ impl Engine {
             None => {}
         }
         let viewport = self.css_viewport();
-        let find = |property| {
-            move |name: Option<&str>, query| facts.answer(property, own, name, query)
-        };
+        let find =
+            |property| move |name: Option<&str>, query| facts.answer(property, own, name, query);
         let mut set = |property: StyleProperty, value: &Value| {
             let value = match value {
                 Value::Computed(length) => {
@@ -655,7 +659,11 @@ impl Engine {
                 // (section 3.4.1).
                 new.remembered = new.scrolled();
             }
-            let visibility = self.document.node(node).computed_style().position_visibility;
+            let visibility = self
+                .document
+                .node(node)
+                .computed_style()
+                .position_visibility;
             let settled = !matches!(new.trial, Trial::Running(..));
             let default = new.facts.as_ref().and_then(|facts| facts.default);
             new.hidden = settled
@@ -747,9 +755,9 @@ impl Engine {
             .filter(|index| {
                 index.checked_sub(1).is_none_or(|index| {
                     match &style.position_try_fallbacks[index] {
-                        PositionTry::Options { rule: Some(rule), .. } => {
-                            self.position_try_declarations(rule).is_some()
-                        }
+                        PositionTry::Options {
+                            rule: Some(rule), ..
+                        } => self.position_try_declarations(rule).is_some(),
                         _ => true,
                     }
                 })
@@ -837,8 +845,8 @@ impl Engine {
         let space = inset_area(style, facts, Some(rect));
         // Both come from layout units, a 64th of a device pixel.
         let unit = 1.0 / 64.0 / scale;
-        let has_room = (0..2)
-            .all(|axis| rect[axis + 2] - rect[axis] <= space[axis + 2] - space[axis] + unit);
+        let has_room =
+            (0..2).all(|axis| rect[axis + 2] - rect[axis] <= space[axis + 2] - space[axis] + unit);
         let in_place = (0..2).all(|axis| {
             rect[axis] >= space[axis] - unit && rect[axis + 2] <= space[axis + 2] + unit
         });
@@ -1100,8 +1108,7 @@ impl Engine {
             }
             if let Some(data) = data.filter(|_| transforms && owns) {
                 if data.style.has_transform_containing_block() {
-                    let transform =
-                        div_layout::resolved_fragment_transform(fragment, &data.style);
+                    let transform = div_layout::resolved_fragment_transform(fragment, &data.style);
                     let (left, top) = transform.origin;
                     rect = map_rect(rect, |x, y| {
                         let [x, y, _] = transform.matrix.map_point(x - left, y - top, 0.0)?;
@@ -1176,10 +1183,7 @@ fn inset_area(style: &ComputedStyle, facts: &Facts, rect: Option<Edges>) -> Edge
     let [top, right, bottom, left] = area.map(f64::from);
     let size = [facts.size.0, facts.size.1];
     let (low, high) = ([left, top], [size[0] - right, size[1] - bottom]);
-    let insets = [
-        (&style.left, &style.right),
-        (&style.top, &style.bottom),
-    ];
+    let insets = [(&style.left, &style.right), (&style.top, &style.bottom)];
     let mut result = [0.0; 4];
     for axis in 0..2 {
         let space = high[axis] - low[axis];
@@ -1187,7 +1191,10 @@ fn inset_area(style: &ComputedStyle, facts: &Facts, rect: Option<Edges>) -> Edge
             if length.is_auto() {
                 0.0
             } else {
-                f64::from(div_style::transform_length_for_reference_box(*length, space as f32))
+                f64::from(div_style::transform_length_for_reference_box(
+                    *length,
+                    space as f32,
+                ))
             }
         };
         let (first, last) = insets[axis];

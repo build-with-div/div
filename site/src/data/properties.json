@@ -424,6 +424,24 @@
       "initial": null
     },
     {
+      "property": "contain-intrinsic-inline-size",
+      "group": "Layout and box model",
+      "setter": "set_contain_intrinsic_inline_size(ContainIntrinsicLength)",
+      "literal": "`0`, `10px`, `none`",
+      "expr": "no: `ContainIntrinsicLength` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "contain-intrinsic-block-size",
+      "group": "Layout and box model",
+      "setter": "set_contain_intrinsic_block_size(ContainIntrinsicLength)",
+      "literal": "`0`, `10px`, `none`",
+      "expr": "no: `ContainIntrinsicLength` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
       "property": "flex-direction",
       "group": "Flexbox",
       "setter": "set_flex_direction(FlexDirection)",
@@ -535,7 +553,7 @@
       "property": "align-self",
       "group": "Box alignment (flex and grid)",
       "setter": "set_align_self(ItemAlignment)",
-      "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`",
+      "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`, `anchor-center`",
       "expr": "yes, `ItemAlignment`",
       "inherited": false,
       "initial": "auto"
@@ -544,7 +562,7 @@
       "property": "justify-items",
       "group": "Box alignment (flex and grid)",
       "setter": "set_justify_items(ItemAlignment)",
-      "literal": "`normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`, `left`, `right`, \u2026 (+1)",
+      "literal": "`normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`, `left`, `right`, \u2026 (+2)",
       "expr": "yes, `ItemAlignment`",
       "inherited": false,
       "initial": "normal"
@@ -553,7 +571,7 @@
       "property": "justify-self",
       "group": "Box alignment (flex and grid)",
       "setter": "set_justify_self(ItemAlignment)",
-      "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`, `left`, \u2026 (+1)",
+      "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`, `left`, \u2026 (+2)",
       "expr": "yes, `ItemAlignment`",
       "inherited": false,
       "initial": "auto"
@@ -706,7 +724,7 @@
       "property": "position-anchor",
       "group": "Positioning",
       "setter": "set_position_anchor(Option<String>)",
-      "literal": "`auto`",
+      "literal": "`auto`, `none`",
       "expr": "no: `view!` cannot name `Option<String>`",
       "inherited": false,
       "initial": null
@@ -715,7 +733,7 @@
       "property": "position-area",
       "group": "Positioning",
       "setter": "set_position_area(PositionArea)",
-      "literal": null,
+      "literal": "`none`, `center`, `start`, `start center`",
       "expr": "no: `PositionArea` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
@@ -744,6 +762,42 @@
       "setter": "set_anchor_name(Option<String>)",
       "literal": "`none`",
       "expr": "no: `view!` cannot name `Option<String>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "position-try-fallbacks",
+      "group": "Positioning",
+      "setter": "set_position_try_fallbacks(Vec<PositionTry>)",
+      "literal": "`none`, `center`, `start`, `start center`",
+      "expr": "no: `view!` cannot name `Vec<PositionTry>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "position-try-order",
+      "group": "Positioning",
+      "setter": "set_position_try_order(PositionTryOrder)",
+      "literal": "`normal`",
+      "expr": "no: `PositionTryOrder` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "position-visibility",
+      "group": "Positioning",
+      "setter": "set_position_visibility(PositionVisibility)",
+      "literal": null,
+      "expr": "no: `PositionVisibility` has no `Into<StyleValue>`",
+      "inherited": false,
+      "initial": null
+    },
+    {
+      "property": "anchor-scope",
+      "group": "Positioning",
+      "setter": "set_anchor_scope(AnchorScope)",
+      "literal": "`none`",
+      "expr": "no: `AnchorScope` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
     },
@@ -2573,6 +2627,24 @@
       "expr": "yes, `LengthValue`",
       "inherited": false,
       "initial": null
+    },
+    {
+      "property": "overflow-inline",
+      "group": "Overflow and scrolling",
+      "setter": "set_overflow_inline(Overflow)",
+      "literal": "`auto`, `hidden`",
+      "expr": "yes, `Overflow`",
+      "inherited": false,
+      "initial": "visible"
+    },
+    {
+      "property": "overflow-block",
+      "group": "Overflow and scrolling",
+      "setter": "set_overflow_block(Overflow)",
+      "literal": "`auto`, `hidden`",
+      "expr": "yes, `Overflow`",
+      "inherited": false,
+      "initial": "visible"
     },
     {
       "property": "list-style",
