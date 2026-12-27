@@ -26,7 +26,13 @@ cargo test -p div-engine --lib form_pseudo_classes
 cargo test -p divui --features async,http,testing --test selectors_cascade_oracle --test match_media_oracle
 ```
 
-@RESULTS@
+Windows, 27 December:
+
+- `div-style` unit tests: 274 passed. `div-macros`: 84 passed.
+- `divui` with `async,http,testing`, 31 test files about style sheets, forms, dialogs, dates, popups, animations and guides: 168 passed, `selectors_cascade_oracle` (4) and `stylesheet_macro` with them.
+- `div-engine`: `rule_cascade`, `selector_matching`, `form_state_pseudo_classes` and `match_media` 37 passed; 49 unit tests about forms, animations, selectors, dialogs and editing passed.
+
+Linux: @LINUX@
 
 ## Named gaps
 
@@ -36,7 +42,7 @@ cargo test -p divui --features async,http,testing --test selectors_cascade_oracl
 - `&` outside a style rule and `@scope` is an error, and `:scope` in Chrome.
 - `@import`, `@counter-style`, `@namespace`, `@page`, `@position-try`, `@view-transition`, `@font-feature-values`, `@font-palette-values`, `@function`, `:fullscreen` and `:target` are missing.
 
-**Needs census:** yes. A page whose sheet has `@scope`, `@starting-style` or one of the new pseudo-classes or media features is drawn differently now. Others don't change, except a form with `:invalid` rules that gets a control later.
+**Needs census:** yes. A page whose sheet has `@scope`, `@starting-style` or one of the new pseudo-classes or media features is drawn differently now. So is one that uses `:read-only` or `:read-write` in an editing host, or `:invalid` on a form that gets a control later. Others don't change.
 
 ## Sources
 

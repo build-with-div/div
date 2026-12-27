@@ -56,7 +56,11 @@ fn scopes_and_starting_styles_are_as_read_at_run_time() {
     let text = include_str!("stylesheet/scopes.css");
     let read = div::typed_style::stylesheet::StyleSheet::parse(text).unwrap();
     assert_eq!(scopes::SHEET.rules(), read.rules());
-    let depths: Vec<_> = read.rules().iter().map(|rule| rule.scopes().len()).collect();
+    let depths: Vec<_> = read
+        .rules()
+        .iter()
+        .map(|rule| rule.scopes().len())
+        .collect();
     assert_eq!(depths, [1, 1, 1, 0, 0, 1]);
     let starting: Vec<_> = read.rules().iter().map(|rule| rule.is_starting()).collect();
     assert_eq!(starting, [false, false, false, false, true, false]);
