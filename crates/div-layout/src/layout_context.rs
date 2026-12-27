@@ -144,7 +144,7 @@ impl LayoutDocument for Document {
 /// gives the result it has in the document. A box can read the box it is a
 /// child of; from further up it reads only the column properties of its
 /// ancestors, besides the space it is given.
-pub(crate) fn is_below_override(
+fn is_below_override(
     source: &dyn LayoutDocument,
     overridden: NodeId,
     data: &NodeData,

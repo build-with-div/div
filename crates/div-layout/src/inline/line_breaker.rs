@@ -2900,7 +2900,8 @@ pub fn byte_to_char_offset(text: &str, byte_offset: usize) -> usize {
 mod tests {
     use super::*;
 
-    /// What is on each line of `text` in 10px Ahem.
+    /// What is on each line of `text` in 10px Ahem, with the hyphen that a
+    /// divided word shows.
     fn ahem_lines(
         text: &str,
         width: i32,
@@ -2927,7 +2928,8 @@ mod tests {
                 .items
                 .iter()
                 .map(|item| &data.text[item.text_range.clone()]);
-            lines.push(texts.collect());
+            let hyphen = line.has_forced_hyphen.then_some("-");
+            lines.push(texts.chain(hyphen).collect());
         }
         lines
     }
@@ -2979,7 +2981,7 @@ mod tests {
     fn a_soft_hyphen_divides_a_word_before_a_newline_too() {
         for after in ["", "\nx"] {
             let text = format!("aa bbb\u{ad}ccc{after}");
-            for (width, first) in [(75, "aa bbb"), (65, "aa ")] {
+            for (width, first) in [(75, "aa bbb-"), (65, "aa ")] {
                 let lines = ahem_lines(&text, width, WhiteSpace::PreWrap, OverflowWrap::Normal);
                 assert_eq!(lines[0], first, "{width}, {after:?}");
                 assert_eq!(lines.len(), 2 + usize::from(!after.is_empty()), "{lines:?}");

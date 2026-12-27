@@ -146,6 +146,32 @@ fn a_translucent_box_draws_the_positioned_boxes_in_it() {
     }
 }
 
+#[test]
+fn a_fade_takes_the_positioned_boxes_along_from_its_first_step() {
+    let steps = |style: &str| {
+        let document = document();
+        let holder = child(&document, &document.body(), "div", "position:relative");
+        let fade = "transition:opacity 100ms linear;opacity";
+        let group = child(&document, &holder, "div", &format!("{fade}:1"));
+        let style = format!("width:40px;height:40px;background:rgb(0,0,0);{style}");
+        child(&document, &group, "div", &style);
+        document.advance_time(0.0).unwrap();
+        let mut steps = vec![pixel(&document, 10, 10)];
+        for opacity in ["0", "1"] {
+            let style = format!("{fade}:{opacity}");
+            group.set_attribute("style", &style).unwrap();
+            for _ in 0..5 {
+                steps.push(pixel(&document, 10, 10));
+                document.advance_time_by(25.0).unwrap();
+            }
+        }
+        steps
+    };
+    let in_flow = steps("");
+    assert!((120..=135).contains(&in_flow[3][0]), "{in_flow:?}");
+    assert_eq!(steps("position:absolute;top:0"), in_flow);
+}
+
 /// A box around one of a fixed size.
 fn block(document: &Document, parent: &Element, width: u32, height: u32) -> Element {
     let outer = child(document, parent, "div", "");

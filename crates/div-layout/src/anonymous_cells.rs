@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use div_dom::{Document, ElementTag, NodeData, NodeId};
 use div_style::{ComputedStyle, Display, Overflow};
 
-use crate::layout_context::{is_below_override, next_context_id, LayoutBoxRole, LayoutDocument};
+use crate::layout_context::{next_context_id, LayoutBoxRole, LayoutDocument};
 use crate::table::{group_is_one_cell, is_space_between_parts, row_is_one_cell};
 use crate::{Fragment, FragmentBoxOwnership};
 
@@ -34,6 +34,8 @@ struct AnonymousCell {
 impl<'a> AnonymousCellsContext<'a> {
     /// The context `table` needs, or none if it has no such run.
     pub(crate) fn new(source: &'a dyn LayoutDocument, table: NodeId) -> Option<Self> {
+        #[cfg(test)]
+        tests::TABLES.set(tests::TABLES.get() + 1);
         let mut context = Self {
             source,
             table,
@@ -181,8 +183,13 @@ impl LayoutDocument for AnonymousCellsContext<'_> {
         self.id
     }
     fn lays_out_like_document(&self, node: NodeId) -> bool {
-        self.cell(node).is_none()
-            && is_below_override(self.source, self.table, self.source.node(self.table), node)
+        // Only lists of children differ here, and a box reads its own list and
+        // the style of its parent. Without the results of the document, each
+        // table inside another one would double the work.
+        node != self.table
+            && self.cell(node).is_none()
+            && !self.children.contains_key(&node)
+            && self.source.lays_out_like_document(node)
     }
     fn node(&self, node: NodeId) -> &NodeData {
         match self.cell(node) {
@@ -219,5 +226,52 @@ impl LayoutDocument for AnonymousCellsContext<'_> {
             Some(_) => LayoutBoxRole::Authored,
             None => self.source.layout_box_role(node),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ConstraintSpace;
+    use div_geometry::LayoutUnit;
+    use div_style::Length;
+
+    thread_local! {
+        /// How often a table was looked over for children without a cell.
+        pub(super) static TABLES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    #[test]
+    fn tables_inside_each_other_cost_linear_work() {
+        let looked_at = |depth: usize| {
+            let mut doc = Document::new();
+            let mut parent = doc.root();
+            for _ in 0..depth {
+                let table = doc.create_node(ElementTag::Div);
+                doc.append_child(parent, table);
+                doc.update_resolved_style(table, |style| style.display = Display::Table);
+                let block = doc.create_node(ElementTag::Div);
+                doc.append_child(table, block);
+                doc.update_resolved_style(block, |style| {
+                    style.display = Display::Block;
+                    style.width = Length::px(10.0);
+                    style.height = Length::px(3.0);
+                });
+                parent = table;
+            }
+            let last = doc.create_node(ElementTag::Div);
+            doc.append_child(parent, last);
+            doc.update_resolved_style(last, |style| style.display = Display::Block);
+            let size = LayoutUnit::from_i32(400);
+            let space = ConstraintSpace::for_root(size, size);
+            TABLES.set(0);
+            crate::block::block_layout(&doc, doc.root(), &space);
+            TABLES.get()
+        };
+        let (four, twelve) = (looked_at(4), looked_at(12));
+        assert!(
+            four > 0 && twelve <= 4 * four,
+            "{four} for 4, {twelve} for 12"
+        );
     }
 }
