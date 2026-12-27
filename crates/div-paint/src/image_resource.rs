@@ -621,8 +621,10 @@ pub(crate) fn paint_svg_resource_patch_tracked(
             .flatten()
             .map(|edge| (edge, device_scale))
     });
-    // Beyond every coordinate the picture may have in the drawing it is in.
-    let unbounded = 1_000_000_000.0_f32;
+    let has_seams = legacy_right.is_some() || legacy_bottom.is_some();
+    // Larger numbers would move a seam that is not parallel to the pixels: its
+    // ends are rounded to single precision.
+    let unbounded = 1_000_000.0_f32;
     let x_segments = if let Some((edge, device_scale)) = legacy_right {
         vec![
             (-unbounded, edge - 1.0 / device_scale, 1.0),
@@ -642,11 +644,16 @@ pub(crate) fn paint_svg_resource_patch_tracked(
     for (left, right, horizontal_coverage) in x_segments {
         for &(top, bottom, vertical_coverage) in &y_segments {
             canvas.save();
-            canvas.clip_rect(
-                Rect::from_ltrb(left, top, right, bottom),
-                ClipOp::Intersect,
-                false,
-            );
+            // Without a seam there is nothing to cut. A clip that is meant to
+            // hold everything cuts pictures far from the origin, and with
+            // larger bounds those in perspective.
+            if has_seams {
+                canvas.clip_rect(
+                    Rect::from_ltrb(left, top, right, bottom),
+                    ClipOp::Intersect,
+                    false,
+                );
+            }
             let segment_opacity = opacity * horizontal_coverage * vertical_coverage;
             if segment_opacity < 1.0 {
                 canvas.save_layer_alpha_f(destination, segment_opacity);
@@ -2304,6 +2311,8 @@ pub(crate) fn svg_natural_size(
 
 #[cfg(test)]
 mod tests {
+    use skia_safe::{M44, V3};
+
     use super::*;
 
     fn image_pixels(image: &Image) -> Vec<u8> {
@@ -2312,6 +2321,48 @@ mod tests {
         let mut pixels = vec![0; row * image.height() as usize];
         assert!(image.read_pixels(&info, &mut pixels, row, (0, 0), CachingHint::Disallow));
         pixels
+    }
+
+    #[test]
+    fn a_picture_is_whole_in_perspective() {
+        const SVG: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="lime"/></svg>"##;
+        let mut doc = Document::new();
+        let id = doc.register_image_resource("turned.svg", "image/svg+xml", "turned", SVG.to_vec());
+        for depth in [100.0_f32, 800.0] {
+            for degrees in [10.0_f32, 45.0, 80.0] {
+                let mut matrix = M44::translate(50.0, 50.0, 0.0);
+                let mut perspective = M44::new_identity();
+                perspective.set_rc(3, 2, -1.0 / depth);
+                matrix.pre_concat(&perspective);
+                matrix.pre_concat(&M44::rotate(V3::new(1.0, 1.0, 0.3), degrees.to_radians()));
+                let mut surface = skia_safe::surfaces::raster_n32_premul((100, 100)).unwrap();
+                surface.canvas().concat_44(&matrix);
+                let size = Rect::from_wh(80.0, 80.0);
+                let place = Rect::from_xywh(-40.0, -40.0, 80.0, 80.0);
+                paint_svg_resource_patch(
+                    surface.canvas(),
+                    &doc,
+                    id,
+                    80.0,
+                    80.0,
+                    size,
+                    place,
+                    1.0,
+                    None,
+                )
+                .unwrap();
+                let image = surface.image_snapshot();
+                let pixels = image.peek_pixels().unwrap();
+                for (x, y) in [(0.0, 0.0), (-30.0, 0.0), (30.0, 0.0), (0.0, -30.0), (0.0, 30.0)] {
+                    let at = matrix.map(x, y, 0.0, 1.0);
+                    let (x, y) = ((at.x / at.w) as i32, (at.y / at.w) as i32);
+                    if (0..100).contains(&x) && (0..100).contains(&y) {
+                        let color = pixels.get_color((x, y));
+                        assert_eq!(color, skia_safe::Color::GREEN, "{depth} {degrees} at {x}, {y}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]

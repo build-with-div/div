@@ -196,7 +196,7 @@ impl<'a> Painter<'a> {
                 let marker = self.marker(element, position.kind)?;
                 let attributes = self.marker_attributes(marker.node);
                 let placement = attributes.place(position, stroke_width, &context)?;
-                let _reference = self.limits.follow(1)?;
+                let _reference = self.limits.follow_from_vertex()?;
                 let rect = if self.clips(marker.node) {
                     placement.viewport
                 } else {

@@ -118,7 +118,7 @@ impl Limits {
         Some(Level::of(&self.nesting))
     }
 
-    /// Make room for what the references of one more element take.
+    /// Make room for what the references of one more element or vertex take.
     fn add_work(&self) {
         let work = if self.added_work_left.get() > 0 {
             self.added_work_left
@@ -140,6 +140,16 @@ impl Limits {
         let level = Level::of(&self.references);
         self.spend(work);
         Some(level)
+    }
+
+    /// Follow the reference a vertex of a shape has to its marker. A document
+    /// writes out its vertices like its elements, so each one of a shape in its
+    /// own place allows for more work.
+    pub fn follow_from_vertex(&self) -> Option<Level<'_>> {
+        if self.references.get() == 0 {
+            self.add_work();
+        }
+        self.follow(1)
     }
 
     /// Count work, if it is done for a reference.
@@ -443,7 +453,7 @@ mod tests {
         assert_eq!(gradients(ENDLESS), [Color::TRANSPARENT, Color::BLUE]);
     }
 
-    /// SVG 2, section 14.2.4: what is not specified is taken from the
+    /// SVG 2, chapter 14: what is not specified is taken from the
     /// referenced gradient, with what that one takes itself. The lengths of a
     /// linear gradient do not pass through a radial one.
     #[test]
@@ -567,6 +577,18 @@ mod tests {
         content += "<use href='#g'/><rect y='10' width='20' height='10' fill='red'/>\
                     <use href='#g' y='10'/>";
         assert_eq!(halves("0 0 20 20", &content), [Color::GREEN; 2]);
+    }
+
+    /// A line of many points has a marker at the last one, too.
+    #[test]
+    fn a_long_line_has_all_its_markers() {
+        let line = "0 0 ".repeat(20_000);
+        let content = format!(
+            "<marker id='m' overflow='visible' markerUnits='userSpaceOnUse'>\
+             <g opacity='.5'><circle r='1'/><circle r='1'/></g></marker>\
+             <polyline points='{line} 10 5 10 5' fill='none' marker-mid='url(#m)'/>"
+        );
+        assert_ne!(halves("0 0 20 20", &content)[0], Color::TRANSPARENT);
     }
 
     #[test]

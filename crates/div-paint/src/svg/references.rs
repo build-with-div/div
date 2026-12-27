@@ -516,7 +516,7 @@ impl<'a> Painter<'a> {
         ctm: &Matrix,
         space: Space,
     ) {
-        let Some(_reference) = self.limits.follow(1) else {
+        let Some(_reference) = self.limits.follow_from_vertex() else {
             return;
         };
         let attributes = self.marker_attributes(marker.node);
