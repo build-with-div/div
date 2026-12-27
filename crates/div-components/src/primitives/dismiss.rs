@@ -8,9 +8,10 @@
 //! styled content animates out first ([`super::presence`]).
 //!
 //! - A `pointerdown` outside the content and its trigger dismisses it. A
-//!   part shown inside the content's subtree (a select's list or a menu,
-//!   which [`super::popup::Popup`] mounts in the trigger's top-layer
-//!   element) counts as inside.
+//!   part shown inside the content's subtree (a select's list, a menu or a
+//!   tooltip, which [`super::popup::mount_above`] mounts in the top-layer
+//!   element they open from) counts as inside. While such a list or menu is
+//!   modal, a press outside it closes it alone.
 //! - Escape dismisses only the topmost open layer, and only if nothing
 //!   inside handled it first (a select or menu calls `preventDefault` when
 //!   its Escape closes it). Handling it calls `preventDefault`, so the
@@ -24,6 +25,7 @@ use div::prelude::{current_document, Element, WeakElement};
 use div::ListenerHandle;
 
 use super::keys::Key;
+use super::popup::has_modal_popup_within;
 
 thread_local! {
     /// The open layers' ids and contents, the topmost last.
@@ -69,7 +71,7 @@ impl Layer {
                     .as_ref()
                     .and_then(WeakElement::upgrade)
                     .is_some_and(|trigger| within(&trigger));
-                if !within(&content) && !on_trigger {
+                if !within(&content) && !on_trigger && !has_modal_popup_within(&content) {
                     on_press();
                 }
             })

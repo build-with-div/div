@@ -92,6 +92,7 @@ impl FileDialog {
     /// Offer a file type: a name and its extensions, such as
     /// `filter("Images", &["png", "jpg"])`. The first filter is selected
     /// first, and when saving its first extension is added to a bare name.
+    /// Without extensions it shows every file.
     /// Folder dialogs ignore filters.
     pub fn filter(mut self, name: impl Into<String>, extensions: &[&str]) -> Self {
         self.request.filters.push(FileFilter {

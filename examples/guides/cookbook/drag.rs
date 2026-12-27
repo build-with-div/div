@@ -1,6 +1,7 @@
 //! Drag a box with the pointer.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 fn board() -> ViewNode {

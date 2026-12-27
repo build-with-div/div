@@ -298,19 +298,19 @@ per profile is published. The numbers below are from
 [`reference-v1.json`](../../tests/fidelity/components/evidence/reference-v1.json),
 measured at `5c227193` on 26 November 2026 at real zoom, before layout in
 device pixels and most of the later component work. The numbers for alpha.1
-are **waiting** for the final measurement.
+were measured at `245909e0` on 26 December 2026.
 
 | Component | Owner | State | Exact on 26 November | alpha.1 |
 | --- | --- | --- | --- | --- |
-| separator | components | Done, open-ui#91 | 8 of 16 | Waiting |
-| button | components | Done, open-ui#102, [record](../progress/2026-12-25-component-props.md) | 19 of 80 | Waiting; the new icon sizes have no reference page |
-| badge | components | Done, open-ui#102 | 10 of 48 | Waiting |
-| card | components | Done, open-ui#102 | 0 of 16 | Waiting |
-| label | components | Done, open-ui#102 | 2 of 8 | Waiting |
-| tabs | components | Done, [#23](https://github.com/build-with-div/div/pull/23) | 3 of 24; 4 of 5 behavior traces the same as Radix | Waiting |
-| switch | components | Done, [#56](https://github.com/build-with-div/div/pull/56) | 1 of 48; 3 of 3 traces | Waiting |
-| input | components | Done, [#60](https://github.com/build-with-div/div/pull/60) | 0 of 32; 3 of 3 traces | Waiting |
-| checkbox | components | Done, [#81](https://github.com/build-with-div/div/pull/81) | 12 of 40; 3 of 3 traces | Waiting |
+| separator | components | Done, open-ui#91 | 8 of 16 | 16 of 16 |
+| button | components | Done, open-ui#102, [record](../progress/2026-12-25-component-props.md) | 19 of 80 | 78 of 80; the new icon sizes have no reference page |
+| badge | components | Done, open-ui#102 | 10 of 48 | 20 of 48 |
+| card | components | Done, open-ui#102 | 0 of 16 | 16 of 16 |
+| label | components | Done, open-ui#102 | 2 of 8 | 8 of 8 |
+| tabs | components | Done, [#23](https://github.com/build-with-div/div/pull/23) | 3 of 24; 4 of 5 behavior traces the same as Radix | 24 of 24 |
+| switch | components | Done, [#56](https://github.com/build-with-div/div/pull/56) | 1 of 48; 3 of 3 traces | 1 of 48 |
+| input | components | Done, [#60](https://github.com/build-with-div/div/pull/60) | 0 of 32; 3 of 3 traces | 24 of 32 |
+| checkbox | components | Done, [#81](https://github.com/build-with-div/div/pull/81) | 12 of 40; 3 of 3 traces | 40 of 40 |
 | dialog | components, on the engine's A3 top layer | Done: [#190](https://github.com/build-with-div/div/pull/190), [record](../progress/dialog-2026-12-25.md); top layer, modal dialog and focus in `dialog_oracle.rs`, `dialog_wpt.rs` and `top_layer_paint.rs` | Not in the comparison | Not in the comparison yet: it needs a new reference page |
 
 `crates/div-components/tests/component_states.rs` compares the hover, focus,
@@ -324,10 +324,10 @@ no pixel comparison with shadcn/ui.
 | Item | Owner | State | Behind it |
 | --- | --- | --- | --- |
 | Real-zoom oracle above scale 1 (RFC 0010) | fidelity | Done | [#55](https://github.com/build-with-div/div/pull/55), [#59](https://github.com/build-with-div/div/pull/59) |
-| A published real-zoom baseline per CSS area: the census and CSS Grid coverage at the four profiles | fidelity, engine | Done for 10 December 2026: 16,300 of 23,728 and 1,492 of 4,204 exact. **Waiting** for alpha.1 | [`support.json`](../../site/src/data/support.json), [status](../status.md#measured-against-chrome) |
+| A published real-zoom baseline per CSS area: the census and CSS Grid coverage at the four profiles | fidelity, engine | Done: 22,860 of 23,728 and 3,671 of 4,204 exact on 26 December 2026 (16,300 and 1,492 on 10 December) | [record](../progress/2026-12-26-final-comparison.md), [`support.json`](../../site/src/data/support.json), [status](../status.md#measured-against-chrome) |
 | Layout in device pixels (RFC 0011), brought forward from alpha.2 | engine | Done | [record](../progress/2026-12-24-device-pixel-layout.md) |
 | Each owner's non-1x oracles recaptured at real zoom ([the RFC 0010 inventory](rfcs/0010-real-zoom-oracle.md#affected-tracks)) | each oracle's owner | Partly: text, web fonts, the showcase and the components. The rest of the inventory is open | [#62](https://github.com/build-with-div/div/pull/62), [#64](https://github.com/build-with-div/div/pull/64), [#65](https://github.com/build-with-div/div/pull/65), [#73](https://github.com/build-with-div/div/pull/73) |
-| No census or coverage regression on any engine change (D4), measured from the real-zoom baseline | every engine change | Gate in force. **Waiting**: the final measurement names each page that got worse than the baseline | [regressions record](../progress/regressions-2026-12-25.md) |
+| No census or coverage regression on any engine change (D4), measured from the real-zoom baseline | every engine change | Gate in force. The final measurement names the 35 pages that were exact in the baseline and are not now | [record](../progress/2026-12-26-final-comparison.md), [regressions record](../progress/regressions-2026-12-25.md) |
 
 Exactness is the target, not the release condition. alpha.1 publishes
 the measured exact counts; it does not require them to reach a number.

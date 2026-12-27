@@ -2147,10 +2147,15 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
     Some(StyleValue::Typography(value))
 }
 
+pub(crate) const TOO_DEEP: &str = "the value is nested too deeply";
+
 pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue, LiteralError> {
     use StyleProperty as P;
     // A flow-relative property reads as its physical one.
     let property = property.typed_as();
+    if crate::css_tokens::nests_too_deeply(input) {
+        return Err(LiteralError(TOO_DEEP.to_owned()));
+    }
     if let Some(keyword) = crate::FontKeyword::parse(property, input) {
         return Ok(StyleValue::FontKeyword(keyword));
     }
@@ -2247,7 +2252,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
                 None
             }
         }
-        P::ZIndex => input.parse().ok().map(StyleValue::Integer),
+        P::ZIndex | P::Order => crate::literals_misc::integer(input).map(StyleValue::Integer),
         P::FlexDirection => match input {
             "row" => Some(FlexDirection::Row),
             "row-reverse" => Some(FlexDirection::RowReverse),

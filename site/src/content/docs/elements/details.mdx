@@ -34,10 +34,10 @@ A press on the summary changes `open` and then fires `toggle` **on the
 }}>
 ```
 
-The summary takes the focus, but Enter and Space do not open it yet; a press
-does, and so does the accessibility Expand or Collapse action. A `<details>`
-without a `<summary>` shows a line "Details" of its own with the browser
-preset, and Enter opens that one.
+The summary takes the focus, and Enter or Space opens and closes it, as a press
+and the accessibility Expand and Collapse actions do. A `<details>` without a
+`<summary>` shows a line "Details" of its own with the browser preset, which
+works the same way.
 
 ## Styling
 
@@ -45,8 +45,8 @@ With `StylePreset::BROWSER` the summary is a list item whose marker is the
 triangle: `list-style: none` removes it, and `::marker` styles it. Without a
 preset both are plain blocks and there is no triangle.
 
-Keep the summary's content as text. A press on an element inside the summary,
-such as a `<span>`, does not open the `<details>` yet.
+A press on an element inside the summary, such as a `<span>`, opens it too. A
+link, a form control or a label with a control inside it keeps its press.
 
 ## Accessibility
 
@@ -60,6 +60,4 @@ is not in the tree.
 | HTML | Div |
 | --- | --- |
 | A triangle marker before the summary | With `StylePreset::BROWSER` |
-| Enter and Space open and close it | Not yet: a press only |
-| A press on an element inside the summary opens it | Not yet |
 | `toggle` also after a change of `open` from code | Only after the user's press |
