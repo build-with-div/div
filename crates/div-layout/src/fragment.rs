@@ -470,7 +470,7 @@ pub struct Fragment {
     /// `text-combine-upright: all` is active. The paint system uses this to
     /// apply horizontal scaling and centering transforms.
     ///
-    /// Chromium 147 keeps the same data with the combined text.
+    /// Blink: `LayoutTextCombine` holds the scale (`scale_x_`).
     pub text_combine: Option<TextCombineLayout>,
 
     /// Ink overflow rectangle — the area that child content extends beyond

@@ -30,7 +30,6 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0303 | `ui/gfx/geometry/quaternion.cc` (defines Quaternion::Slerp and Quaternion::Lerp) | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/transform_composition.rs` |
 | L0304 | `ui/gfx/geometry/transform_util.cc` (defines BlendDecomposedTransforms, which Transform::Blend calls) | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/transform_composition.rs` |
 | L0305 | `ui/gfx/geometry/decomposed_transform.h` (defines the DecomposedTransform components) | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/transform_composition.rs` |
-| L0332 | `third_party/blink/renderer/core/css/media_values.cc` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/media_query.rs` |
 | L0333 | `third_party/blink/renderer/platform/geometry/blend.h` | 147.0.7727.50 | Copyright 2018 The Chromium Authors | `src/color_function.rs` |
 | L0334 | `ui/gfx/animation/keyframe/timing_function.cc` | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/animation.rs` |
 | L0335 | `ui/gfx/geometry/cubic_bezier.cc` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/animation.rs` |
@@ -291,42 +290,6 @@ met:
   * Neither the name of the copyright holder nor the names of its
     contributors may be used to endorse or promote products derived
     from this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-```
-
-### `third_party/blink/renderer/core/css/style_color.h` (L0330)
-
-Revision 147.0.7727.50. Ported to `src/color.rs`.
-
-The header of `third_party/blink/renderer/core/css/style_color.h` at 147.0.7727.50.
-
-```text
-Copyright (C) 2013 Google Inc. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-    * Redistributions of source code must retain the above copyright
-notice, this list of conditions and the following disclaimer.
-    * Redistributions in binary form must reproduce the above
-copyright notice, this list of conditions and the following disclaimer
-in the documentation and/or other materials provided with the
-distribution.
-    * Neither the name of Google Inc. nor the names of its
-contributors may be used to endorse or promote products derived from
-this software without specific prior written permission.
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
 "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT

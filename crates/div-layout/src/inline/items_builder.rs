@@ -1087,7 +1087,7 @@ impl<'a> InlineItemsBuilder<'a> {
         }
 
         // Inline replaced boxes are atomic even when their specified display
-        // is `inline`. As in Chromium 147, they are tested before inline traversal:
+        // is `inline`. Blink's `inline_node.cc` tests them before inline traversal:
         // the retained resource box occupies the line, not its fallback DOM.
         // Use the shared layout class so ordinary inline wrappers and failed
         // image fallback remain on their existing child-traversal path.

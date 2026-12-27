@@ -604,7 +604,7 @@ impl ShapeResult {
 
     /// Check if it's safe to break before a character offset.
     ///
-    /// As in Chromium 147, from the safe-to-break flag of the glyph data.
+    /// Blink: `HarfBuzzRunGlyphData::IsSafeToBreakBefore` (`glyph_data.h`).
     pub fn safe_to_break_before(&self, offset: usize) -> bool {
         if offset == 0 {
             return true;

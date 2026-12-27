@@ -100,7 +100,10 @@ impl RunSegmenter {
     ///
     /// RTL scripts are those whose characters are written right-to-left
     /// (Arabic, Hebrew, Syriac, Thaana, etc.). All others default to LTR.
-    /// This matches Chromium 147's behaviour.
+    /// Every script listed has letters of Unicode bidi class R or AL. Nine such
+    /// scripts are not listed yet (Cypriot, Kharoshthi, Lydian, Manichaean,
+    /// Meroitic Cursive, Meroitic Hieroglyphs, Nabataean, Old North Arabian,
+    /// Palmyrene).
     fn script_direction(script: Script) -> TextDirection {
         match script {
             Script::Arabic

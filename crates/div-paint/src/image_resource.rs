@@ -1744,8 +1744,9 @@ fn physical_quantized_image_patch_with_color_order(
                     * sampling_source.height(),
         )
     });
-    // As in Chromium 147, a single background tile is drawn clamped to its
-    // source rectangle, so sampling stays inside the visible subset.
+    // Blink draws a single background tile with `GraphicsContext::DrawImage`,
+    // whose default `Image::kClampImageToSourceRect` keeps sampling inside the
+    // visible subset.
     let strict_source_domain =
         strict_source_domain.or(single_tile_subset.then_some(sampling_source));
     let min_x = strict_source_domain

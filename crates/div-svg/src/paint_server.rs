@@ -599,8 +599,8 @@ impl fmt::Debug for PaintServer {
 }
 
 impl PaintServer {
-    /// The gradient's or the pattern's shader, as in Chromium 147: `None`
-    /// when the server does not apply to this element.
+    /// The gradient's or the pattern's shader: `None` when the server does
+    /// not apply to this element.
     pub fn shader(
         &self,
         reference_box: Option<Rect>,

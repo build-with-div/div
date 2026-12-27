@@ -341,8 +341,8 @@ impl Engine {
         }
         let style = &self.document.node(node).style;
         let mut dimensions = dimensions_for_boxes(&boxes, style);
-        // As in Chromium 147, a fieldset's scroll width and height come from
-        // its content box. CSSOM client dimensions still read the wrapper.
+        // `LayoutFieldset::ScrollWidth()`/`ScrollHeight()` take the content
+        // box's. CSSOM client dimensions still read the wrapper.
         if self.document.node(node).tag == div_dom::ElementTag::Fieldset {
             fn content_boxes<'a>(
                 fragment: &'a Fragment,

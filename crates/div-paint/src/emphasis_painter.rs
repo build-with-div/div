@@ -24,8 +24,8 @@
 //! - **left**: marks are placed to the left of the text
 //!
 //! Characters that are whitespace, control, or format characters (except
-//! soft hyphen) do not receive emphasis marks, per the CSS spec and
-//! Blink's `Character::CanReceiveTextEmphasis()`.
+//! soft hyphen) do not receive emphasis marks; the rule is
+//! `div_text::emphasis::should_draw_emphasis_mark`.
 
 use skia_safe::{Canvas, ColorSpace, Font as SkFont, Paint, PaintStyle, Point};
 
@@ -40,7 +40,7 @@ use crate::text_painter::to_sk_color4f;
 ///
 /// Blink renders emphasis marks at 50% of the text font size.
 /// Reference: `kEmphasisMarkFontSizeMultiplier` in
-/// `core/paint/text_decoration_info.cc`.
+/// `platform/fonts/simple_font_data.cc`.
 pub const EMPHASIS_FONT_SIZE_RATIO: f32 = 0.5;
 
 /// Gap between emphasis mark and text as a fraction of the emphasis font size.

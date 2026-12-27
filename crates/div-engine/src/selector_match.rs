@@ -867,13 +867,13 @@ pub(crate) fn is_html_space(c: char) -> bool {
 }
 
 /// The attributes whose values attribute selectors compare ASCII
-/// case-insensitively in HTML documents: the HTML Standard's list (§4.16.2,
-/// "Case-sensitivity of selectors"), which Chromium 147 applies too.
+/// case-insensitively in HTML documents: the HTML Standard's list, in its
+/// order (§4.16.2, "Case-sensitivity of selectors").
 fn is_legacy_case_insensitive_attribute(name: &str) -> bool {
     matches!(
         name,
-        "accept-charset"
-            | "accept"
+        "accept"
+            | "accept-charset"
             | "align"
             | "alink"
             | "axis"

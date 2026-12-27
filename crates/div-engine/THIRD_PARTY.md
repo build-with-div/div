@@ -25,6 +25,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0206 | `third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.cc` | 147.0.7727.50 | Copyright The Chromium Authors | `src/canvas_element.rs` |
 | L0216 | `third_party/blink/renderer/core/css/resolver/style_cascade.cc` (The revert/revert-layer rollback in crates/div-engine/src/rule_cascade.rs also draws on this file. That file is not listed, so that its other, unrelated port claims stay in the provenance baseline.) | 147.0.7727.50 | Copyright 2019 The Chromium Authors | `src/authored_source.rs` and `src/custom_properties.rs` |
 | L0217 | `third_party/blink/renderer/core/css/resolver/style_cascade.h` | 147.0.7727.50 | Copyright 2019 The Chromium Authors | `src/custom_properties.rs` |
+| L0301 | `ui/gfx/geometry/matrix44.cc` (defines Matrix44::Flatten, Matrix44::Decompose and Matrix44::Zoom) | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/hit_geometry.rs` |
 | L0302 | `ui/gfx/geometry/transform.cc` (defines Transform::Scale3d, Decompose, Compose, Blend and Accumulate; the zero-box matrix decomposition that the Div file names for a mismatched suffix is not placed in the files read) | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/hit_geometry.rs` |
 | L0320 | `third_party/blink/renderer/core/events/pointer_event_factory.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/interaction.rs` |
 | L0367 | `third_party/blink/renderer/core/resize_observer/resize_observation.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/resize_observation.rs` |
@@ -34,7 +35,9 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0427 | `third_party/blink/renderer/core/animation/scroll_snapshot_timeline.h` | 147.0.7727.50 | Copyright 2023 The Chromium Authors | `src/animation_timeline.rs` |
 | L0428 | `third_party/blink/renderer/core/animation/scroll_timeline.cc` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/animation_timeline.rs` |
 | L0429 | `third_party/blink/renderer/core/animation/timeline_range.cc` | 147.0.7727.50 | Copyright 2023 The Chromium Authors | `src/animation_timeline.rs` |
+| L0430 | `third_party/blink/renderer/core/layout/forms/layout_fieldset.cc` | 147.0.7727.50 | Copyright 2018 The Chromium Authors | `src/element_dimensions.rs` |
 | L0433 | `third_party/blink/renderer/core/scroll/scroll_into_view_util.cc` | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/scroll_into_view.rs` |
+| L0482 | `ui/gfx/geometry/axis_transform2d.h` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/hit_geometry.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

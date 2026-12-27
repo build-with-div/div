@@ -308,10 +308,10 @@ impl Hyphenation {
         }
     }
 
-    /// Create a hyphenation engine for English (en-US) with Blink defaults.
+    /// Create a hyphenation engine for English (en-US): at least 2 characters
+    /// before and 2 after a hyphen, in words of at least 5 (no recording backs this yet).
     ///
-    /// Uses built-in English patterns from the AOSP hyphenation pattern set
-    /// (same patterns Chromium uses via `hyph-en-us.hyb`).
+    /// Uses the built-in patterns of `hyph-en-us.tex` (see `patterns.rs`).
     pub fn english() -> Self {
         Self::english_with_limits(2, 2, 5)
     }

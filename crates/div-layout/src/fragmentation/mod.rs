@@ -112,7 +112,7 @@ impl InlineBreakToken {
 
 /// A break token variant — block-level or inline-level.
 ///
-/// As in Chromium 147, a break token is either block-level or inline-level.
+/// Source: Blink's `BreakToken` (`break_token.h`), block-level or inline-level.
 #[derive(Debug, Clone)]
 pub enum BreakToken {
     /// Break token from a block-level element.

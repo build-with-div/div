@@ -35,11 +35,10 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0352 | `cc/paint/scoped_raster_flags.h` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/paint_record.rs` |
 | L0353 | `cc/paint/solid_color_analyzer.cc` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/paint_record.rs` |
 | L0354 | `cc/trees/layer_tree_settings.cc` | 147.0.7727.50 | Copyright 2011 The Chromium Authors | `src/render.rs` |
-| L0357 | `third_party/blink/renderer/platform/graphics/paint/paint_controller.cc` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/damage.rs` |
 | L0358 | `third_party/blink/renderer/platform/graphics/paint/raster_invalidator.cc` | 147.0.7727.50 | Copyright 2015 The Chromium Authors | `src/damage.rs` |
 | L0384 | `cc/tiles/tile_manager.cc` | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/paint_record.rs` |
 | L0454 | `cc/base/tiling_data.cc` | 147.0.7727.50 | Copyright 2010 The Chromium Authors | `src/content_layer.rs` |
-| L0455 | `cc/paint/clear_for_opaque_raster.cc` | 147.0.7727.50 | Copyright 2020 The Chromium Authors | `src/source_layer_program.rs` |
+| L0455 | `cc/paint/clear_for_opaque_raster.cc` | 147.0.7727.50 | Copyright 2020 The Chromium Authors | `src/content_layer.rs` and `src/source_layer_program.rs` |
 | L0456 | `cc/paint/paint_op.h` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/painter.rs` |
 | L0457 | `cc/paint/paint_op_buffer.h` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/painter.rs` |
 | L0458 | `cc/raster/raster_source.cc` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/content_layer.rs` |
@@ -47,7 +46,6 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0460 | `third_party/blink/renderer/core/layout/table/layout_table_column.h` | 147.0.7727.50 | Copyright 2020 The Chromium Authors | `src/painter.rs` |
 | L0461 | `third_party/blink/renderer/core/paint/background_image_geometry.cc` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/painter.rs` |
 | L0462 | `third_party/blink/renderer/core/paint/box_background_paint_context.cc` | 147.0.7727.50 | Copyright 2023 The Chromium Authors | `src/painter.rs` |
-| L0463 | `third_party/blink/renderer/core/paint/decoration_line_painter.cc` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/decoration_painter.rs` |
 | L0464 | `third_party/blink/renderer/core/paint/nine_piece_image_grid.cc` | 147.0.7727.50 | Copyright 2015 The Chromium Authors | `src/painter.rs` |
 | L0465 | `third_party/blink/renderer/core/paint/nine_piece_image_grid.h` | 147.0.7727.50 | Copyright 2015 The Chromium Authors | `src/painter.rs` |
 | L0466 | `third_party/blink/renderer/core/paint/nine_piece_image_painter.cc` | 147.0.7727.50 | Copyright 2015 The Chromium Authors | `src/painter.rs` |
@@ -225,7 +223,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### `third_party/blink/renderer/platform/text/character.cc` (L0152)
 
-Revision 147.0.7727.50. Ported to `src/decoration_painter.rs` and `src/emphasis_painter.rs`.
+Revision 147.0.7727.50. Ported to `src/decoration_painter.rs`.
 
 The header of `third_party/blink/renderer/platform/text/character.cc` at 147.0.7727.50.
 

@@ -5811,7 +5811,7 @@ fn create_line_box(
 /// After the line breaker produces a line in logical order, this function
 /// reorders items so RTL runs are visually reversed.
 ///
-/// This reorders the line's items as Chromium 147 does.
+/// Blink: `LogicalLineBuilder::BidiReorder` in `logical_line_builder.cc`.
 fn bidi_reorder_line(items: &mut Vec<InlineItemResult>, items_data: &InlineItemsData) {
     if items.is_empty() {
         return;
@@ -5977,7 +5977,7 @@ fn bidi_reorder_line(items: &mut Vec<InlineItemResult>, items_data: &InlineItems
 /// partially fits, it is trimmed instead of fully removed. The caller
 /// is responsible for actually painting the ellipsis character.
 ///
-/// The ellipsis is placed as in Chromium 147.
+/// Blink: `LineTruncator::TruncateLine` in `line_truncator.cc`.
 fn apply_text_overflow_ellipsis(
     line_info: &mut LineInfo,
     available_width: LayoutUnit,

@@ -12476,7 +12476,7 @@ fn paint_composited_scroll_contents(
 
 /// Apply overflow clipping, paint children, then restore the canvas.
 ///
-/// As in Chromium 147:
+/// Steps:
 ///   1. `canvas.save()`
 ///   2. Clip to padding box (with rounded corners when border-radius is set)
 ///   3. Translate for scroll offset (overflow: scroll/auto — currently 0,0)

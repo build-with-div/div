@@ -236,8 +236,8 @@ fn length_pixels(length: Length, reference: f32) -> f32 {
 }
 
 fn layout_length_pixels(length: Length, reference: f32) -> f32 {
-    // As in Chromium 147, scroll margin lengths resolve through a truncating
-    // LayoutUnit conversion.
+    // Scroll margin lengths resolve through a truncating LayoutUnit
+    // conversion, as in Chromium 147; no recording backs this yet.
     LayoutUnit::from_f32(length_pixels(length, reference)).to_f32()
 }
 
@@ -1418,8 +1418,8 @@ impl Engine {
             }
             let data = self.document.node(child.node_id);
             let owns = child.owns_element_box();
-            // As in Chromium 147, ignoring scroll offsets does not ignore sticky
-            // offsets: a pinned box keeps its current sticky translation.
+            // Ignoring scroll offsets does not ignore sticky offsets: a pinned
+            // box keeps its sticky translation, as in Chromium 147; no recording backs this yet.
             let unsupported = unsupported.or_else(|| {
                 owns.then(|| unsupported_snap_transform(&data.style))
                     .flatten()

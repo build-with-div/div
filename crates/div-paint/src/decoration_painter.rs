@@ -207,7 +207,8 @@ pub(crate) fn paint_text_decorations_tracked(
 // `core/paint/text_decoration_painter.cc` and Firefox's rendering engine.
 
 /// Horizontal padding added on each side of a glyph ink intercept gap.
-/// Blink: hardcoded 1.0px in `TextPainter::ClipDecorationLine`.
+/// Blink's `TextPainter::ClipDecorationLine` outsets the clip by 1.0px
+/// vertically and by min(thickness, 13) horizontally; Div swaps the two axes.
 const SKIP_INK_HORIZONTAL_PADDING: f32 = 1.0;
 
 /// Maximum vertical dilation applied to the decoration stripe when querying
@@ -318,8 +319,8 @@ fn draw_decoration_line_with_skip_ink(
 /// Returns pairs of `(start_x, end_x)` positions (in device pixels, relative
 /// to the canvas) where glyph ink intersects the decoration stripe.
 ///
-/// Blink: `TextPainter::ClipDecorationLine()` calls
-/// `SkTextBlob::getIntercepts()` with dilated bounds.
+/// Blink: `TextPainter::ClipDecorationLine()` shrinks the bounds by 0.5px
+/// before `SkTextBlob::getIntercepts()`; Div passes them unchanged.
 ///
 /// The decoration stripe is vertically dilated by `min(thickness, 13px)` on
 /// each side to ensure intercepts are detected even for thin lines near glyph
@@ -388,8 +389,9 @@ pub(crate) fn compute_skip_ink_intercepts(
 ///
 /// In Auto mode, CJK ideographs and related scripts are excluded from
 /// skip-ink because their complex strokes create excessive gaps that harm
-/// readability. This matches Blink's `ShapeResultBloberizer::IsSkipInkException()`
-/// which checks `Character::IsCJKIdeographOrSymbol()`.
+/// readability. Blink's `ShapeResultBloberizer::IsSkipInkException()` uses
+/// `Character::CanTextDecorationSkipInk()`, which also excludes solidus, reverse
+/// solidus, low line and the Hangul blocks; Div checks CJK ideographs only.
 fn filter_non_cjk_intercepts(
     intercepts: &[(f32, f32)],
     shape_result: &ShapeResult,
@@ -672,8 +674,10 @@ fn draw_dashed_line(
 
 /// Wavy decoration: a sinusoidal wave using cubic Bézier curves.
 ///
-/// Blink: `MakeWave` in `decoration_line_painter.cc`.
-/// Uses `step = thickness + 1.0` for both amplitude and half-wavelength step.
+/// Uses `step = thickness + 1.0` for both amplitude and half-wavelength step,
+/// the wavy offset of Blink's `TextDecorationInfo::ComputeLineData`. Blink's
+/// `MakeWave` (`decoration_line_painter.cc`) uses another wavelength and
+/// control distance; Div does not follow it.
 /// The wave is offset away from text for underline/overline (by `step`).
 fn draw_wavy_line(
     canvas: &dyn crate::paint_record::PaintCanvas,

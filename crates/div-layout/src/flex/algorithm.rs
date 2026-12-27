@@ -684,7 +684,8 @@ pub(crate) fn flex_layout_contents(
     // total_block_size may be larger than intrinsic_block_size (due to
     // min-height, stretch from parent, etc.). Recalculate so that
     // justify-content and column-reverse positioning use the real free space.
-    // As in Chromium 147, the offsets are recalculated using the resolved size.
+    // Blink's `FlexLayoutAlgorithm::PlaceFlexItems` flexes column lines to the
+    // size `MainAxisContentExtent` resolves.
     if is_column && effective_main_axis_inner_size.is_indefinite() {
         let resolved_main =
             (total_block_size - border_scrollbar_padding_block).clamp_negative_to_zero();
