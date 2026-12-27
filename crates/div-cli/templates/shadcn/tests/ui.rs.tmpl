@@ -2,13 +2,15 @@
 //! does.
 //!
 //! The snapshot test compares the rendered frame, pixel for pixel, with
-//! `tests/snapshots/<name>.<os>.png`. A new project has none yet: record
-//! them with `DIV_UPDATE_SNAPSHOTS=1 cargo test`, look at the images and
-//! commit them.
+//! `tests/snapshots/<name>.<os>.png`. A new project has none yet. Record
+//! them, look at the images and commit them:
+//!
+//! - in PowerShell or cmd: `cmd /c "set DIV_UPDATE_SNAPSHOTS=1&& cargo test"`
+//! - in any other shell: `DIV_UPDATE_SNAPSHOTS=1 cargo test`
 
 use div::prelude::*;
 use div::testing::TestApp;
-use {{crate_name}}::{app, State};
+use ::{{crate_name}}::{app, State};
 
 fn ui(state: State) -> TestApp {
     TestApp::new(LogicalSize::new(720.0, 600.0))
