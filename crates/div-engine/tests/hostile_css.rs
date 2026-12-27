@@ -63,6 +63,21 @@ fn a_calculated_z_index_keeps_every_digit() {
 }
 
 #[test]
+fn an_endless_number_of_columns_is_laid_out() {
+    for value in ["calc(infinity)", "calc(1e30 * 1e30)", "4294967295"] {
+        let mut engine = engine();
+        adopt(&mut engine, &format!(".a {{ column-count: {value} }}"));
+        let root = engine.root();
+        let element = child(&mut engine, root, ElementTag::Div, "a");
+        let text = engine.create_text("some words in columns").unwrap();
+        engine.append_child(element, text).unwrap();
+        engine.update().unwrap();
+        let count = engine.computed_style(element).unwrap().column_count;
+        assert!(count >= Some(i32::MAX as u32), "{value}: {count:?}");
+    }
+}
+
+#[test]
 fn a_selector_that_fails_looks_at_each_ancestor_once() {
     let mut engine = engine();
     let mut parent = chain(&mut engine, 60);

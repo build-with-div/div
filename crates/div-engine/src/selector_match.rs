@@ -510,50 +510,77 @@ impl Engine {
         known: &Known,
     ) -> MatchResult {
         for relative in list {
-            // The combinator is the one before the leftmost compound; more
-            // compounds after it can take the subject further down.
-            let alone = relative.selector.ancestors.is_empty();
-            let candidates = match relative.combinator {
-                Combinator::Child if alone => self.child_elements(anchor)?,
-                Combinator::Descendant | Combinator::Child => self.descendant_elements(anchor)?,
-                Combinator::NextSibling | Combinator::SubsequentSibling => {
-                    let mut siblings = self.next_element_siblings(anchor)?;
-                    if !alone {
-                        for sibling in siblings.clone() {
-                            siblings.extend(self.descendant_elements(sibling)?);
-                        }
-                    } else if relative.combinator == Combinator::NextSibling {
-                        siblings.truncate(1);
-                    }
-                    siblings
-                }
-            };
-            for candidate in candidates {
-                if self.match_relative(anchor, candidate, relative, known)? {
-                    return Ok(true);
-                }
+            if self.match_relative(anchor, relative, known)? {
+                return Ok(true);
             }
         }
         Ok(false)
     }
 
-    /// Whether `candidate` matches the relative selector with its leftmost
-    /// compound in the right relation to `anchor`.
+    /// Whether an element that `relative` can reach from `anchor` matches it.
+    ///
+    /// Its combinators, read from the anchor on, say where to look: those of
+    /// siblings before the first of a child or descendant lead to siblings of
+    /// the anchor, and the rest stays below these. Looking further would take
+    /// a list of rows the square of its length.
     fn match_relative(
         &self,
         anchor: NodeHandle,
-        candidate: NodeHandle,
         relative: &RelativeSelector,
         known: &Known,
     ) -> MatchResult {
-        let selector = &relative.selector;
-        if !self.match_compound(candidate, &selector.subject, known)? {
-            return Ok(false);
+        let of_siblings = |combinator: &Combinator| {
+            matches!(
+                combinator,
+                Combinator::NextSibling | Combinator::SubsequentSibling
+            )
+        };
+        let combinators: Vec<Combinator> = std::iter::once(relative.combinator)
+            .chain(relative.selector.ancestors.iter().rev().map(|one| one.0))
+            .collect();
+        let down = combinators
+            .iter()
+            .position(|combinator| !of_siblings(combinator))
+            .unwrap_or(combinators.len());
+        let (across, down) = combinators.split_at(down);
+        let starts = if across.is_empty() {
+            vec![anchor]
+        } else {
+            let place = self.sibling_place(anchor)?;
+            let after = place.after().skip(across.len() - 1);
+            if across.contains(&Combinator::SubsequentSibling) {
+                after.collect()
+            } else {
+                after.take(1).collect()
+            }
+        };
+        // Children alone, when nothing leads further down.
+        let children =
+            down.first() == Some(&Combinator::Child) && down[1..].iter().all(of_siblings);
+        for start in starts {
+            let candidates = if down.is_empty() {
+                vec![start]
+            } else if children {
+                self.child_elements(start)?
+            } else {
+                self.descendant_elements(start)?
+            };
+            for candidate in candidates {
+                // The anchor is one more compound on the left, which only
+                // itself matches.
+                if self.match_compound(candidate, &relative.selector.subject, known)?
+                    && self.match_leftwards(
+                        candidate,
+                        &relative.selector.ancestors,
+                        Some((anchor, relative.combinator)),
+                        known,
+                    )?
+                {
+                    return Ok(true);
+                }
+            }
         }
-        // Extend the selector with the anchor as its leftmost compound: the
-        // anchor matches only itself.
-        let anchor = Some((anchor, relative.combinator));
-        self.match_leftwards(candidate, &selector.ancestors, anchor, known)
+        Ok(false)
     }
 
     /// Whether `element` stands in `combinator`'s relation to `anchor`.
@@ -566,12 +593,11 @@ impl Engine {
         Ok(match combinator {
             Combinator::Child => self.parent_element(element)? == Some(anchor),
             Combinator::Descendant => self.ancestor_elements(element)?.contains(&anchor),
-            Combinator::NextSibling => {
-                self.previous_element_siblings(element)?.first() == Some(&anchor)
-            }
-            Combinator::SubsequentSibling => {
-                self.previous_element_siblings(element)?.contains(&anchor)
-            }
+            Combinator::NextSibling => self.sibling_place(element)?.before().next() == Some(anchor),
+            Combinator::SubsequentSibling => self
+                .sibling_place(element)?
+                .before()
+                .any(|sibling| sibling == anchor),
         })
     }
 
@@ -616,36 +642,6 @@ impl Engine {
             stack.extend(children);
         }
         Ok(descendants)
-    }
-
-    /// The element siblings before `element`, nearest first.
-    fn previous_element_siblings(
-        &self,
-        element: NodeHandle,
-    ) -> Result<Vec<NodeHandle>, EngineError> {
-        let Some(parent) = self.parent(element)? else {
-            return Ok(Vec::new());
-        };
-        let siblings = self.child_elements(parent)?;
-        let mut before: Vec<NodeHandle> = siblings
-            .into_iter()
-            .take_while(|&sibling| sibling != element)
-            .collect();
-        before.reverse();
-        Ok(before)
-    }
-
-    /// The element siblings after `element`, nearest first.
-    fn next_element_siblings(&self, element: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
-        let Some(parent) = self.parent(element)? else {
-            return Ok(Vec::new());
-        };
-        Ok(self
-            .child_elements(parent)?
-            .into_iter()
-            .skip_while(|&sibling| sibling != element)
-            .skip(1)
-            .collect())
     }
 
     /// `:empty`: no element children and no text, as Blink, which counts a

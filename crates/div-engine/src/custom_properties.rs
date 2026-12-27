@@ -313,16 +313,35 @@ impl<'a> Resolver<'a> {
     }
 
     fn substituted(&mut self, value: &UnparsedValue) -> Option<CustomValue> {
-        let substituted = value.substitute(&mut |reference| self.known(reference))?;
-        if !value.has_references() {
-            return Some(substituted);
+        if value.has_references() {
+            // Before anything is copied: a sheet can hold tens of thousands
+            // of values that are too long, each a copy of megabytes.
+            let length = self.length(value)?;
+            if length > div_style::MAX_SUBSTITUTED_BYTES || self.bytes + length > MAX_ELEMENT_BYTES
+            {
+                return None;
+            }
+            self.bytes += length;
         }
-        let bytes = self.bytes + substituted.as_str().len();
-        if bytes > MAX_ELEMENT_BYTES {
-            return None;
-        }
-        self.bytes = bytes;
-        Some(substituted)
+        value.substitute(&mut |reference| self.known(reference))
+    }
+
+    /// The length of the text `value` gives, without the comments that keep
+    /// tokens apart. `None` when a reference has neither value nor fallback.
+    fn length(&self, value: &UnparsedValue) -> Option<usize> {
+        value
+            .segments()
+            .iter()
+            .try_fold(0, |length: usize, segment| {
+                let more = match segment {
+                    UnparsedSegment::Text { start, end, .. } => (end - start) as usize,
+                    UnparsedSegment::Var { name, fallback } => match self.known(name.as_str()) {
+                        Some(value) => value.as_str().len(),
+                        None => self.length(fallback.as_ref()?)?,
+                    },
+                };
+                Some(length.saturating_add(more))
+            })
     }
 }
 

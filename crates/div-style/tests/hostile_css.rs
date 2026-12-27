@@ -200,24 +200,78 @@ fn deep_brackets_are_invalid_everywhere() {
 }
 
 #[test]
+fn values_as_deep_as_the_limit_fit_a_small_stack() {
+    on_small_stack(|| {
+        for (properties, inner, open) in [
+            ("width", "1px", "calc(1px + "),
+            ("width", "1px", "calc(("),
+            ("width", "1px", "min(1px, "),
+            ("width", "1px", "var(--a, "),
+            ("z-index", "1", "calc(1 + "),
+            ("color background box-shadow", "red", "rgb(from "),
+            (
+                "color background box-shadow",
+                "red",
+                "color-mix(in srgb, red, ",
+            ),
+            ("color background box-shadow", "red", "light-dark(red, "),
+            (
+                "background background-image",
+                "red",
+                "linear-gradient(red, ",
+            ),
+            ("background background-image", "red", "image-set("),
+            ("grid-template-columns grid-template", "1px", "repeat(2, "),
+            ("grid-template-columns grid-template", "1px", "minmax(1px, "),
+            ("transform filter clip-path", "1px", "translate("),
+            ("--custom content font", "1px", "[({"),
+        ] {
+            let brackets: String = open
+                .chars()
+                .rev()
+                .filter_map(|c| match c {
+                    '(' => Some(')'),
+                    '[' => Some(']'),
+                    '{' => Some('}'),
+                    _ => None,
+                })
+                .collect();
+            for limit in [32, 64, 100] {
+                let text = nested(open, inner, &brackets, limit / brackets.len());
+                for property in properties.split(' ') {
+                    parse_style_attribute(&format!("{property}: {text}"));
+                    read(&format!("a {{ {property}: {text} }}"));
+                    read(&format!(
+                        "@supports ({property}: {text}) {{ a {{ top: 0 }} }}"
+                    ));
+                }
+                let _ = expand_substituted(Shorthand::Background, &text);
+                read(&format!("@container (width > {text}) {{ a {{ top: 0 }} }}"));
+                parse_media_query_list(&format!("(width > {text})"));
+            }
+        }
+    });
+}
+
+#[test]
 fn brackets_nest_up_to_the_limit() {
     on_small_stack(|| {
         let width = |depth| {
             let text = nested("calc(", "1px + 1em", ")", depth);
             parse_value(StyleProperty::Width, &text).is_ok()
         };
-        assert!(width(30));
-        assert!(!width(65));
+        assert!(width(100));
+        assert!(!width(101));
         let supports = |depth| {
             let condition = nested("(", "color: red", ")", depth);
             read(&format!("@supports {condition} {{ a {{ color: red }} }}")).0
         };
-        assert_eq!((supports(64), supports(65)), (1, 0));
+        assert_eq!((supports(100), supports(101)), (1, 0));
         let media = |depth| {
             let condition = nested("(", "min-width: 1px", ")", depth);
             parse_media_query_list(&condition).problems.len()
         };
-        assert_eq!((media(64), media(65)), (0, 1));
+        assert_eq!((media(100), media(101)), (0, 1));
         let fallbacks = |depth| {
             let text = nested("var(--a, ", "1px", ")", depth);
             UnparsedValue::parse(&text).is_ok()

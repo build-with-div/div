@@ -7,9 +7,10 @@
 //! tokenizer computes, and whether they were written as integers.
 
 /// How many brackets a value or condition may have open at once. More than
-/// any real sheet has, and few enough for the parsers to recurse once for
-/// each: text past it is invalid.
-pub(crate) const MAX_NESTING: usize = 64;
+/// any real sheet has, no fewer than a calculation may have (`math.rs`), and
+/// few enough for the parsers to recurse once for each: text past it is
+/// invalid.
+pub(crate) const MAX_NESTING: usize = 100;
 
 /// Whether `text` has more than [`MAX_NESTING`] brackets open at once. A
 /// closing bracket that closes nothing counts for nothing.
