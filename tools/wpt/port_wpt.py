@@ -5672,7 +5672,9 @@ def _has_inline_svg(node) -> bool:
     return node.tag == 'svg' or any(_has_inline_svg(child) for child in node.children)
 
 
-def _resource_dimensions(path: Path, data: bytes, mime: str) -> tuple[float, float] | None:
+def _resource_dimensions(
+    path: Path, data: bytes, mime: str,
+) -> tuple[float | None, float | None] | None:
     width = height = None
     if mime == 'image/png' and len(data) >= 24:
         width = float(int.from_bytes(data[16:20], 'big'))
@@ -5718,6 +5720,8 @@ def _resource_dimensions(path: Path, data: bytes, mime: str) -> tuple[float, flo
                     height = width * view_height / view_width
             except (IndexError, ValueError, ZeroDivisionError):
                 pass
+        # An SVG file can have one natural size without the other.
+        return (width, height) if width is not None or height is not None else None
     elif mime.startswith('video/'):
         named = re.search(r'(?:^|[^0-9])(\d+)x(\d+)(?:[^0-9]|$)', path.name)
         if named:
@@ -11563,7 +11567,10 @@ def generate_rust_fn(
             resource = _node_resource(poster) if poster else None
             if resource is not None:
                 source_label, mime, sha, dimensions, intrinsic_ratio, byte_expr = resource
-                intrinsic_width, intrinsic_height = dimensions or (300.0, 150.0)
+                intrinsic_width, intrinsic_height = (
+                    default if size is None else size
+                    for size, default in zip(dimensions or (None, None), (300.0, 150.0))
+                )
                 lines.append(
                     f'{ws}let {var}_poster = doc.register_image_resource('
                     f'{json.dumps(source_label)}, {json.dumps(mime)}, {json.dumps(sha)}, {byte_expr});'

@@ -217857,7 +217857,7 @@ fn css_sizing_aspect_ratio_replaced_element_034(
         n1,
         RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
             resource: div_dom::ReplacedResourceKind::StaticSvg(n1_image),
-            intrinsic_width: None,
+            intrinsic_width: Some(50.0),
             intrinsic_height: None,
             intrinsic_ratio: None,
         })),
