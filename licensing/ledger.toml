@@ -375,12 +375,6 @@ file = "licensing/notices/chromium-style-color-h.txt"
 description = "The header of `third_party/blink/renderer/core/css/style_color.h` at 147.0.7727.50."
 
 [[notice]]
-id = "chromium-timing-calculations-h"
-spdx = "BSD-3-Clause"
-file = "licensing/notices/chromium-timing-calculations-h.txt"
-description = "The header of `third_party/blink/renderer/core/animation/timing_calculations.h` at 147.0.7727.50."
-
-[[notice]]
 id = "skia-skbitmapprocshader-cpp"
 spdx = "BSD-3-Clause"
 file = "licensing/notices/skia-skbitmapprocshader-cpp.txt"
