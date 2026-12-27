@@ -700,6 +700,8 @@ pub(crate) struct ScrollAnimationInstance {
     pub(crate) by_script: bool,
     /// Its time starts with the next frame, not with the last one.
     awaits_frame: bool,
+    /// Whether it has an end to report: not if it goes nowhere.
+    has_end: bool,
 }
 
 impl Engine {
@@ -738,6 +740,7 @@ impl Engine {
         let to = (clamped.0 as f64, clamped.1 as f64);
         // A scroll that another one replaces has no end of its own.
         let replaced = self.stop_scroll_animation(target);
+        let has_end = from != to || replaced;
         let id = ScrollAnimationId(self.next_scroll_animation_id);
         self.next_scroll_animation_id = self.next_scroll_animation_id.wrapping_add(1).max(1);
         if self.reduced_motion || duration_ms == 0.0 {
@@ -747,7 +750,7 @@ impl Engine {
                 data.scroll_top = to.1 as f32;
                 self.invalidate_scroll(node);
             }
-            if from != to || replaced {
+            if has_end {
                 self.end_scroll(target);
             }
             return Ok(id);
@@ -763,6 +766,7 @@ impl Engine {
                 easing,
                 by_script: false,
                 awaits_frame: false,
+                has_end,
             },
         );
         Ok(id)
@@ -812,7 +816,9 @@ impl Engine {
             .scroll_animations
             .remove(&animation)
             .ok_or(EngineError::InvalidInput("unknown smooth-scroll animation"))?;
-        self.end_scroll(canceled.target);
+        if canceled.has_end {
+            self.end_scroll(canceled.target);
+        }
         Ok(())
     }
 
@@ -2153,8 +2159,10 @@ impl Engine {
                 self.invalidate_scroll(node);
             }
             if finished {
-                self.scroll_animations.remove(&id);
-                self.end_scroll(target);
+                let ended = self.scroll_animations.remove(&id);
+                if ended.is_some_and(|animation| animation.has_end) {
+                    self.end_scroll(target);
+                }
             }
         }
         Ok(())

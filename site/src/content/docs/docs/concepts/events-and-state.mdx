@@ -157,8 +157,9 @@ visible share passes one of the `thresholds`. An element that keeps showing
 makes no new report, so load enough rows to push the end out of view. Keep the
 observer: it stops when its last handle is dropped.
 
-`scroll` follows an offset while it changes; `scrollend` comes once when the
-scroll is over, whether a script, a wheel or a finger made it.
+`scroll` follows an offset while it changes; `scrollend` comes when the scroll
+is over: after a script's scroll, when a finger's pan or fling has come to rest,
+and after each turn of the wheel, which is a scroll of its own.
 
 ## Your own events
 

@@ -98,6 +98,62 @@ fn observers_report_in_their_order_and_each_on_its_own() {
     assert_eq!(log.take(), ["first:seen-"]);
 }
 
+/// The observers are measured together, so each must get its own answers.
+#[test]
+fn observers_with_other_roots_and_margins_get_their_own_answers() {
+    let page = Page::new();
+    let port = page.add("port", "height:100px;overflow:hidden");
+    let rows = [10.0, 110.0, 310.0].map(|top| {
+        let row = page.add("row", "");
+        row.set_attribute("id", &format!("at{top}")).unwrap();
+        row.set_attribute(
+            "style",
+            &format!("position:absolute;height:10px;width:10px;top:{top}px"),
+        )
+        .unwrap();
+        row
+    });
+    port.set_attribute("style", "height:100px;overflow:hidden;position:relative")
+        .unwrap();
+    for row in &rows {
+        port.append_child(row).unwrap();
+    }
+    let log = Log::default();
+    let watch = |name: &'static str, root_margin: &str, targets: &[Element]| {
+        let log = log.clone();
+        let observer = IntersectionObserver::new(
+            &page.document,
+            IntersectionObserverInit {
+                root: Some(port.clone()),
+                root_margin: root_margin.into(),
+                ..Default::default()
+            },
+            move |entries, _| {
+                log.borrow_mut()
+                    .push(format!("{name}:{}", summary(entries)))
+            },
+        )
+        .unwrap();
+        for target in targets {
+            observer.observe(target);
+        }
+        observer
+    };
+    let _tight = watch("tight", "", &rows);
+    let _idle = watch("idle", "", &[]);
+    let _wide = watch("wide", "50px", &rows[1..]);
+    let _widest = watch("widest", "500px", &rows[2..]);
+    page.turn();
+    assert_eq!(
+        log.take(),
+        [
+            "tight:at10+ at110- at310-",
+            "wide:at110+ at310-",
+            "widest:at310+"
+        ]
+    );
+}
+
 #[test]
 fn waiting_reports_are_taken_or_still_delivered() {
     let page = Page::new();

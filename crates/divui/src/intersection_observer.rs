@@ -246,7 +246,7 @@ impl IntersectionObserver {
     /// Observe `target`. Its first report comes with the next frame, whether
     /// it shows or not. Observing it again does nothing. A target that is
     /// [detached](Element::detach) is reported as not showing; one that is
-    /// removed for good is no longer observed.
+    /// removed for good, or is of another document, is not observed.
     pub fn observe(&self, target: &Element) {
         let mut observations = self.inner.observations.borrow_mut();
         if observations
@@ -398,13 +398,27 @@ impl Document {
         if last == Some(stamp) && !added {
             return Ok(());
         }
-        for observer in &observers {
-            let queries = self.with_engine(|engine| observer.queries(engine))?;
-            if queries.is_empty() {
-                continue;
+        // The questions of all observers go together: the engine answers them
+        // with one walk over the layout, and a list may have an observer for
+        // each of its rows.
+        let mut queries = Vec::new();
+        let mut counts = Vec::with_capacity(observers.len());
+        self.with_engine(|engine| {
+            for observer in &observers {
+                let own = observer.queries(engine);
+                counts.push(own.len());
+                queries.extend(own);
             }
-            let answers = self.with_engine_mut(|engine| engine.intersections(&queries))?;
-            observer.record(&answers, time);
+        })?;
+        if queries.is_empty() {
+            return Ok(());
+        }
+        let answers = self.with_engine_mut(|engine| engine.intersections(&queries))?;
+        let mut rest = answers.as_slice();
+        for (observer, count) in observers.iter().zip(counts) {
+            let (own, others) = rest.split_at(count);
+            observer.record(own, time);
+            rest = others;
         }
         Ok(())
     }

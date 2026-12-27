@@ -87,6 +87,7 @@ mod select_input;
 mod select_keys;
 mod selected_paint;
 mod selector_match;
+mod selector_search;
 mod sibling_index;
 mod sibling_rules;
 mod svg_html;

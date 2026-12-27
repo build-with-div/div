@@ -325,6 +325,52 @@ INTERSECTIONS = {
                     "svg", {}]]]],
         "steps": [["scroll", "box", 0, 40]],
     },
+    # The margins of a zoomed box are zoomed too, and kept in 64ths of a pixel.
+    "zoomed_root": {
+        "tree": [["root", SCROLLER + "zoom:2", TALL]],
+        "root": "root", "root_margin": "10px", "scroll_margin": "7px",
+        "steps": [["scroll", "root", 0, 35], ["scroll", "root", 0, 45]],
+    },
+    "zoomed_root_fractions": {
+        "tree": [["root", SCROLLER + "zoom:1.3671875", TALL]],
+        "root": "root", "root_margin": "-7px 9px 11px -3px", "scroll_margin": "3px",
+        "steps": [["scroll", "root", 0, 90]],
+    },
+    "zoomed_scroller_between": {
+        "tree": [["outer", "zoom:1.5", [["middle", SCROLLER + "zoom:2", TALL]]]],
+        "root_margin": "10px", "scroll_margin": "10px",
+        "steps": [["scroll", "middle", 0, 45], ["scroll", "middle", 0, 60]],
+    },
+    "zoomed_target": {
+        "tree": [["before", "height:350px", []], ["target", "width:80px;height:40px;zoom:1.5", []],
+                 ["after", "height:600px", []]],
+        "thresholds": [0, 0.5, 1],
+        "steps": [["scroll", "", 0, 60], ["scroll", "", 0, 84], ["scroll", "", 0, 120]],
+    },
+    # The document element is a box as any other, not the viewport.
+    "document_element_root": {
+        "tree": [["before", "height:350px", []], ["target", "width:80px;height:40px", []],
+                 ["after", "height:600px", []]],
+        "root": "", "root_margin": "20px",
+        "steps": [["scroll", "", 0, 60], ["scroll", "", 0, 500]],
+    },
+    "sticky_target": {
+        "tree": [["root", SCROLLER, [["before", "height:160px", []],
+                                     ["target", "position:sticky;top:10px;height:40px", []],
+                                     ["after", "height:400px", []]]]],
+        "root": "root",
+        "steps": [["scroll", "root", 0, 100], ["scroll", "root", 0, 300]],
+    },
+    "perspective": {
+        "tree": [["stage", "perspective:200px;width:200px;height:200px",
+                  [["target", "width:100px;height:100px;transform:rotateY(45deg)", []]]]],
+        "steps": [],
+    },
+    "fixed_target_in_a_scroller": {
+        "tree": [["root", SCROLLER, [["target", "position:fixed;top:0;left:0;width:20px;height:20px", []],
+                                     ["after", "height:300px", []]]]],
+        "root": "root", "steps": [["scroll", "root", 0, 10]],
+    },
     "removed": {
         "tree": [["target", "width:50px;height:50px", []]],
         "steps": [["remove", "target"]],
@@ -434,7 +480,7 @@ async function intersections(test) {
     id: entry.target.id, intersecting: entry.isIntersecting, ratio: entry.intersectionRatio,
     target: rect(entry.boundingClientRect), shown: rect(entry.intersectionRect),
     root: rect(entry.rootBounds)}))), {
-    root: test.root ? box(test.root) : null, rootMargin: test.root_margin ?? '0px',
+    root: test.root === undefined ? null : box(test.root), rootMargin: test.root_margin ?? '0px',
     scrollMargin: test.scroll_margin ?? '0px', threshold: test.thresholds ?? 0});
   for (const id of test.targets ?? ['target']) observer.observe(box(id));
   await settle();

@@ -152,6 +152,32 @@ mod tests {
         }
     }
 
+    /// `smooth_nowhere` of `observer-events-v1`, for a scroll with a time of
+    /// its own.
+    #[test]
+    fn a_timed_scroll_that_goes_nowhere_has_no_end() {
+        let (mut engine, port) = scroller();
+        let scroll = |engine: &mut Engine, to: f64| {
+            engine
+                .smooth_scroll_to(port, 0.0, to, 100.0, Default::default())
+                .unwrap()
+        };
+        scroll(&mut engine, 0.0);
+        engine.set_animation_time(200.0).unwrap();
+        let nowhere = scroll(&mut engine, 0.0);
+        engine.cancel_smooth_scroll(nowhere).unwrap();
+        assert!(!engine.has_pending_scroll_events());
+
+        // It takes over the end of a scroll that it stops.
+        scroll(&mut engine, 50.0);
+        engine.set_animation_time(250.0).unwrap();
+        assert_eq!(engine.drain_scroll_notifications(), [(port, Moved)]);
+        let (_, here) = engine.scroll_offset(port).unwrap();
+        scroll(&mut engine, here);
+        engine.set_animation_time(400.0).unwrap();
+        assert_eq!(engine.drain_scroll_notifications(), [(port, Ended)]);
+    }
+
     /// `scroll_inputs`: each turn of the wheel is a scroll of its own.
     #[test]
     fn each_turn_of_the_wheel_ends() {

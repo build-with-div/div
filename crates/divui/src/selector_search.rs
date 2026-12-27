@@ -19,6 +19,13 @@ fn parse(text: &str) -> Result<Vec<Selector>, Error> {
     Ok(list)
 }
 
+fn failed(error: SelectorMatchError) -> Error {
+    match error {
+        SelectorMatchError::Engine(error) => error.into(),
+        SelectorMatchError::UnsupportedPseudoClass(_) => INVALID,
+    }
+}
+
 fn matched(
     engine: &Engine,
     node: NodeHandle,
@@ -27,33 +34,7 @@ fn matched(
 ) -> Result<bool, Error> {
     engine
         .matches_scoped_selector_list(node, list, scope)
-        .map_err(|error| match error {
-            SelectorMatchError::Engine(error) => error.into(),
-            SelectorMatchError::UnsupportedPseudoClass(_) => INVALID,
-        })
-}
-
-/// The first `limit` descendants of `root` that match, in tree order.
-fn search(
-    engine: &Engine,
-    root: NodeHandle,
-    list: &[Selector],
-    scope: Option<NodeHandle>,
-    limit: usize,
-) -> Result<Vec<NodeHandle>, Error> {
-    let mut found = Vec::new();
-    let mut pending = engine.children(root)?;
-    pending.reverse();
-    while let Some(node) = pending.pop() {
-        if matched(engine, node, list, scope)? {
-            found.push(node);
-            if found.len() == limit {
-                break;
-            }
-        }
-        pending.extend(engine.children(node)?.into_iter().rev());
-    }
-    Ok(found)
+        .map_err(failed)
 }
 
 impl Element {
@@ -142,7 +123,9 @@ impl Document {
         let found = self.with_engine(|engine| {
             // A stale handle is an error, not an empty tree.
             engine.is_connected(root)?;
-            search(engine, root, list, scope, limit)
+            engine
+                .find_matching(root, list, scope, limit)
+                .map_err(failed)
         })??;
         Ok(found
             .into_iter()

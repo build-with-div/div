@@ -12,7 +12,7 @@ use crate::hit_geometry::WorldTransform;
 use crate::{Engine, EngineError, NodeHandle};
 use div_compositor::SceneRect;
 use div_dom::{ElementTag, Namespace, NodeId};
-use div_geometry::{PhysicalOffset, PhysicalRect};
+use div_geometry::{LayoutUnit, PhysicalOffset, PhysicalRect};
 use div_layout::Fragment;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -81,14 +81,17 @@ impl Default for IntersectionGeometry {
 }
 
 /// Grow `rect` by each of `margins`, whose percentages are of `rect`; a pixel
-/// is `scale` units of the rectangle. A percentage gives whole units, without
-/// their fraction (`root_margin_fractions` in `observer-events-v1`).
-fn grown(rect: SceneRect, margins: &[&IntersectionMargins], scale: f64) -> SceneRect {
+/// is `scale` units of the rectangle, kept in 64ths as every length is
+/// (`zoomed_root_fractions` in `observer-events-v1`). A percentage gives whole
+/// units, without their fraction (`root_margin_fractions`).
+fn grown(rect: SceneRect, margins: &[&IntersectionMargins], scale: f32) -> SceneRect {
     let side = |index: usize, size: f32| {
         margins
             .iter()
             .map(|margins| match margins[index] {
-                IntersectionMargin::Px(value) => (value * scale) as f32,
+                IntersectionMargin::Px(value) => {
+                    LayoutUnit::from_f32(value as f32 * scale).to_f32()
+                }
                 IntersectionMargin::Percent(value) => {
                     (f64::from(size) * value / 100.0).trunc() as f32
                 }
@@ -155,6 +158,12 @@ struct Around<'a> {
 }
 
 impl Around<'_> {
+    /// How many device pixels a CSS pixel of its margins is: its CSS `zoom`
+    /// makes them larger (`zoomed_root` in `observer-events-v1`).
+    fn margin_scale(&self, engine: &Engine) -> f32 {
+        engine.device_px(engine.document.element_zoom(self.fragment.node_id)) as f32
+    }
+
     /// Whether it is a scroller, and not a box that only clips.
     fn scrolls(&self) -> bool {
         self.fragment
@@ -489,14 +498,14 @@ impl Engine {
         };
         let own_box = last.fragment.node_id == node;
         let path = if own_box { before } else { path };
-        let scale = self.device_px(1.0);
-        let (from, root_rect, scrolls, space) = match query.root {
+        let (from, root_rect, scrolls, space, scale) = match query.root {
             // The layout root's own clip is the viewport.
             None => (
                 1.min(path.len()),
                 self.intersection_viewport(),
                 true,
                 WorldTransform::IDENTITY,
+                self.device_px(1.0) as f32,
             ),
             Some(root) => {
                 let Ok(root) = self.resolve(root) else {
@@ -511,7 +520,8 @@ impl Engine {
                 let rect = root
                     .overflow_clip(self)
                     .unwrap_or_else(|| root.border_box());
-                (index + 1, rect, root.scrolls(), root.world)
+                let scale = root.margin_scale(self);
+                (index + 1, rect, root.scrolls(), root.world, scale)
             }
         };
         let Some(bounds) = self.node_bounds(node) else {
@@ -545,7 +555,7 @@ impl Engine {
         for around in path[from..].iter().rev() {
             let overflow = around.overflow_clip(self).map(|rect| {
                 if around.scrolls() {
-                    grown(rect, &[&query.scroll_margin], scale)
+                    grown(rect, &[&query.scroll_margin], around.margin_scale(self))
                 } else {
                     rect
                 }
