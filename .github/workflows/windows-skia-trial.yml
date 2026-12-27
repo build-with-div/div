@@ -1,0 +1,131 @@
+name: Windows Skia trial
+
+# Temporary, with its branch: compiles the Skia of this branch for Windows,
+# tests the text crates with it and keeps the archives for seven days. The
+# environment is that of ci.yml, windows-msvc.
+
+on:
+  push:
+    branches: [ci/trial-skia-without-icu]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-skia-trial
+  cancel-in-progress: true
+
+jobs:
+  windows-skia:
+    name: windows-skia
+    runs-on: windows-2025
+    timeout-minutes: 240
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}\out\cargo-win
+      # Cheaper compiles; docs/CI.md, "Compile settings".
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      FORCE_SKIA_BUILD: "1"
+      LIBCLANG_PATH: C:\Program Files\LLVM\bin
+      PYTHONUTF8: "1"
+      RUST_MIN_STACK: "4194304"
+      # Linux's flags plus Chromium's /clang:-ffp-contract=off
+      # (build/config/compiler/BUILD.gn at 147.0.7727.50): clang-cl otherwise
+      # fuses multiply-adds in Skia's AVX2 code, and Skia's own GN turns
+      # contraction off for clang on non-Windows only.
+      SKIA_GN_ARGS: >-
+        skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
+        "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
+        "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
+        "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2",
+        "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3",
+        "/clang:-ffp-contract=off" ]
+      SKIA_NINJA_COMMAND: ninja
+      # One MSVC toolset for every compiler and linker, whatever toolsets the
+      # runner image adds: the image's Clang 20 meets the 14.44 STL, and local
+      # Windows builds use VS 2022 Build Tools' 14.44.35207 too. cc-rs and
+      # rustc read VCToolsVersion, clang VCToolsInstallDir, and
+      # tools/skia_prebuilt.py hands the version to Skia's GN build.
+      VCToolsVersion: "14.44.35207"
+      VCToolsInstallDir: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.44.35207\
+      # Runs cargo with Skia installed from out/skia-prebuilt, a byte copy of
+      # a FORCE_SKIA_BUILD compile with these exact inputs; a Skia feature set
+      # without an archive is compiled from source once and packed. Each
+      # cargo command otherwise recompiles Skia for its feature set.
+      SKIA_CARGO: python tools/skia_prebuilt.py --cache-dir out/skia-prebuilt cargo --new-archives out/skia-new-archives.txt --
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Enable long paths before checkout
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Rust and Ninja
+        run: |
+          rustup toolchain install 1.94.1 --profile minimal
+          rustup default 1.94.1
+          python -m pip install ninja==1.13.0
+
+      - name: Verify the pinned MSVC toolset
+        run: |
+          python tools/ci/msvc_toolset.py list
+          python tools/ci/msvc_toolset.py verify
+
+      # One command for each choice of packages and features that ci.yml
+      # (windows-msvc), components.yml's packages and demo-package.yml build.
+      # `check` runs rust-skia's build script as `build` and `test` do. A Skia
+      # feature set without an archive is compiled from source and packed.
+      - name: Compile Skia for every feature set
+        run: |
+          check() { $SKIA_CARGO check --locked "$@"; }
+          check --workspace
+          check --package div-ffi
+          check --package div-ffi --package hello --package multi-window --package tasks --package clipboard \
+            --package dialogs --package menus --package fetch \
+            --features "div-platform/windows divui/windows div-ffi/windows hello/windows multi-window/windows tasks/windows clipboard/windows dialogs/windows menus/windows fetch/windows"
+          check --tests --package div-platform --package divui --package div-ffi \
+            --features "div-platform/windows div-platform/dialog div-platform/menu divui/windows divui/async divui/dialog divui/menu divui/http divui/testing div-ffi/windows"
+          check --package accessibility --features windows
+          check --tests --package div-platform --lib --features div-platform/windows
+          check --tests --package div-geometry --package div-dom --package div-style --package div-text \
+            --package div-canvas --package div-layout --package div-paint --package div-svg \
+            --package div-compositor --package div-engine --package div-macros --package divui \
+            --package div-ffi --package div-cli --package div-wpt-script --features divui/async
+          check --tests --package div-components --package div-components-render
+          check --features windows --package components-gallery --package chart-dashboard --package markdown \
+            --package canvas-board --package signup --package motion --package canvas-game --package todo
+
+      - name: List the archives, which must not contain ICU
+        run: |
+          id="$(python tools/skia_prebuilt.py --cache-dir out/skia-prebuilt id)"
+          list=out/skia-prebuilt/archives.txt
+          echo "inputs $id" > "$list"
+          for archive in "out/skia-prebuilt/$id"/*/*.tar.gz; do
+            sha256sum "$archive" >> "$list"
+            if tar -tzf "$archive" | grep -i -E 'icu|skunicode|skparagraph|skshaper'; then
+              echo "$archive contains ICU or a module that needs it"
+              exit 1
+            fi
+          done
+          cat "$list" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-skia-without-icu
+          path: out/skia-prebuilt/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Test the text crates
+        run: $SKIA_CARGO test --locked --no-fail-fast --package div-text --package div-canvas
