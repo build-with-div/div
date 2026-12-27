@@ -152,6 +152,8 @@ def check_fresh_lockfile(app: Path, env: dict[str, str]) -> dict:
 def check_snapshots(app: Path, env: dict[str, str]) -> dict:
     """Run the app's tests without, while recording, and against snapshots."""
     env = {key: value for key, value in env.items() if key != UPDATE_SNAPSHOTS}
+    # `tests_reuse_skia` reads what Cargo prints, which colours would break up.
+    env.update(CARGO_TERM_COLOR="never", CARGO_TERM_QUIET="false")
     print("+ cargo test (no snapshot yet, so it must fail)", flush=True)
     started = time.monotonic()
     first = subprocess.run(["cargo", "test"], cwd=app, env=env, capture_output=True, text=True)

@@ -11,7 +11,8 @@ const VISUAL_CPP: &[u8] = b"vcruntime140.dll";
 const VISUAL_CPP_NOTE: &str = "\
 on a PC without the Microsoft Visual C++ Redistributable (x64) this app does not start. Windows does \
 not come with it; many PCs have it from another program. Let your installer install it, or tell your \
-users where it is: https://aka.ms/vs/17/release/vc_redist.x64.exe";
+users where it is. An older version than your C++ build tools can be too old, so take the latest: \
+https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist";
 
 /// What to say to the author of the app in `program`, if anything.
 pub fn note(program: &Path) -> Result<Option<&'static str>> {
@@ -36,17 +37,26 @@ mod tests {
 
     #[test]
     fn only_a_windows_program_that_loads_the_runtime_gets_the_note() {
-        assert!(needs_visual_cpp(b"MZ..KERNEL32.dll\0VCRUNTIME140.dll\0"));
+        let runtime = VISUAL_CPP.to_ascii_uppercase();
+        assert!(needs_visual_cpp(
+            &[b"MZ..KERNEL32.dll\0", &runtime[..]].concat()
+        ));
         assert!(!needs_visual_cpp(b"MZ..KERNEL32.dll\0"));
-        assert!(!needs_visual_cpp(b"\x7fELF..VCRUNTIME140.dll\0"));
+        assert!(!needs_visual_cpp(&[b"\x7fELF..", &runtime[..]].concat()));
         assert!(!needs_visual_cpp(b""));
     }
 
-    /// This test program is linked the way an app is.
+    /// This test program is linked the way an app is. It also holds
+    /// `VISUAL_CPP` itself, in small letters, which must not decide the result.
     #[test]
     fn the_note_fits_how_rust_links_on_this_system() {
-        let note = note(&std::env::current_exe().unwrap()).unwrap();
+        let mut program = std::fs::read(std::env::current_exe().unwrap()).unwrap();
+        for start in 0..program.len() {
+            if program[start..].starts_with(VISUAL_CPP) {
+                program[start] = b'?';
+            }
+        }
         let expected = cfg!(all(target_env = "msvc", not(target_feature = "crt-static")));
-        assert_eq!(note.is_some(), expected);
+        assert_eq!(needs_visual_cpp(&program), expected);
     }
 }
