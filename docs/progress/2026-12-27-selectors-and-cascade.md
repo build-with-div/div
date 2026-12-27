@@ -34,8 +34,9 @@ cargo test -p divui --features async,http,testing --test selectors_cascade_oracl
 Windows, 27 December:
 
 - `div-style` unit tests: 275 passed. `div-macros`: 84 passed.
-- `divui` with `async,http,testing`, on the last state: 9 test files about style sheets, media queries, forms, dialogs, animations and the browser's controls, 36 passed. Before the last corrections, 31 test files: 168 passed.
-- `div-engine`: `rule_cascade`, `selector_matching`, `form_state_pseudo_classes` and `match_media` 37 passed.
+- `divui` with `async,http,testing`: 17 test files about style sheets, media queries, forms, dialogs, popups, animations and the browser's controls, 73 passed, `selectors_cascade_oracle` (4) and `stylesheet_macro` (8) with them.
+- `div-engine`: `rule_cascade`, `selector_matching`, `form_state_pseudo_classes` and `match_media` 37 passed; 5 unit tests of the new and touched modules passed.
+- The site's tests: 19 passed.
 
 Linux: not run yet.
 
