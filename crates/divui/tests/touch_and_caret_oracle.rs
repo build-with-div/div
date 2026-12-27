@@ -37,28 +37,6 @@ const GAPS: &[(Option<&str>, &str, &str, usize, &str)] = &[
     // come before the pan's cancels. Div's input is one finger at a time, as
     // the platform's is: the first finger's movement starts the pan.
     (None, "touch", "two_fingers", 2, "touch-frame (framework)"),
-    // The pointer sets a range's value as if its thumb had no width.
-    (
-        None,
-        "touch",
-        "range_horizontal",
-        1,
-        "range-thumb-width (form controls)",
-    ),
-    (
-        None,
-        "touch",
-        "range_horizontal",
-        2,
-        "range-thumb-width (form controls)",
-    ),
-    (
-        None,
-        "touch",
-        "range_horizontal",
-        3,
-        "range-thumb-width (form controls)",
-    ),
     // The scroller can go 0.5 device pixels further than its offset shows, so
     // Chromium pans it; Div's scroll range has whole device pixels.
     (

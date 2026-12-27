@@ -1,4 +1,5 @@
-//! Compare a frame against a reviewed PNG in `tests/snapshots`.
+//! Compare a frame against a reviewed PNG in `tests/snapshots`. This file goes
+//! in your project's `tests` folder.
 //! To accept an intentional change, rerun with `DIV_UPDATE_SNAPSHOTS=1`.
 
 use div::prelude::*;

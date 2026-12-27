@@ -18,6 +18,13 @@ pub(crate) struct AnimationFrameCallbacks {
     callbacks: BTreeMap<u64, Box<dyn FnOnce(f64)>>,
 }
 
+impl AnimationFrameCallbacks {
+    /// Take the callbacks that wait, for the caller to drop.
+    pub(crate) fn take_callbacks(&mut self) -> BTreeMap<u64, Box<dyn FnOnce(f64)>> {
+        std::mem::take(&mut self.callbacks)
+    }
+}
+
 impl Document {
     /// Run `callback` once at the start of the document's next frame, before
     /// style and layout, as the web's `requestAnimationFrame` does.
@@ -60,11 +67,13 @@ impl Document {
     /// running. A handle that already ran, was cancelled or came from
     /// another document is ignored.
     pub fn cancel_animation_frame(&self, handle: AnimationFrameHandle) {
-        self.inner
-            .animation_frames
-            .borrow_mut()
-            .callbacks
-            .remove(&handle.0.get());
+        let cancelled = {
+            let mut frames = self.inner.animation_frames.borrow_mut();
+            frames.callbacks.remove(&handle.0.get())
+        };
+        // What the callback captured may request or cancel callbacks in its
+        // `Drop`, so it goes after the borrow.
+        drop(cancelled);
     }
 
     /// Whether a callback waits for the next frame.

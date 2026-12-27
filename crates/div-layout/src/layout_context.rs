@@ -108,7 +108,10 @@ pub(crate) trait LayoutDocument {
         self.source_document().body_overflow_is_propagated()
     }
     fn fieldset_rendered_legend(&self, node: NodeId) -> Option<NodeId> {
-        if self.layout_box_role(node) == LayoutBoxRole::FieldsetContent {
+        // An anonymous box is no fieldset, and no node of the document.
+        if self.layout_box_role(node) == LayoutBoxRole::FieldsetContent
+            || self.node(node).tag != ElementTag::Fieldset
+        {
             None
         } else {
             self.source_document().fieldset_rendered_legend(node)
@@ -156,7 +159,7 @@ fn is_below_override(
 }
 
 /// A number no other context made on any thread has.
-fn next_context_id() -> u64 {
+pub(crate) fn next_context_id() -> u64 {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     NEXT.fetch_add(1, Ordering::Relaxed)
 }

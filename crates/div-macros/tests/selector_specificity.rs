@@ -7,7 +7,7 @@
 //! selector must parse to the same specificities, and every dropped one must
 //! be an error.
 
-use div_style::selector::Selector;
+use div_style::selector::SelectorList;
 use div_style::selector_parser::parse_selector_list;
 
 const ORACLE: &str =
@@ -33,13 +33,13 @@ fn accepted_selectors_have_chromium_specificity() {
     assert!(cases.len() >= 90, "{} cases", cases.len());
     for case in cases {
         let selector = case["selector"].as_str().expect("selector");
-        let mut parent: Option<Vec<Selector>> = None;
+        let mut parent: Option<SelectorList> = None;
         for text in strings(&case["parents"]) {
-            let list = parse_selector_list(&text, parent.as_deref())
+            let list = parse_selector_list(&text, parent.as_ref())
                 .unwrap_or_else(|error| panic!("parent `{text}`: {error:?}"));
-            parent = Some(list);
+            parent = Some(list.into());
         }
-        let list = parse_selector_list(selector, parent.as_deref())
+        let list = parse_selector_list(selector, parent.as_ref())
             .unwrap_or_else(|error| panic!("`{selector}`: {error:?}"));
         let actual: Vec<[u8; 3]> = list
             .iter()

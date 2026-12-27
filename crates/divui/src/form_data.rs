@@ -13,7 +13,8 @@ use crate::events::Event;
 use crate::style::Error;
 use div_dom::ElementTag;
 use div_engine::{NodeHandle, Validity};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -71,11 +72,79 @@ type ResetCallback = Rc<dyn Fn()>;
 
 /// The controls that asked to hear of their form's reset.
 #[derive(Default)]
-pub(super) struct ResetCallbacks(RefCell<Vec<(NodeHandle, ResetCallback)>>);
+pub(super) struct ResetCallbacks {
+    /// Each control's callbacks, with their place among all of them.
+    of_controls: RefCell<HashMap<NodeHandle, Vec<(u64, ResetCallback)>>>,
+    next: Cell<u64>,
+}
 
 impl fmt::Debug for ResetCallbacks {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "ResetCallbacks({})", self.0.borrow().len())
+        write!(
+            formatter,
+            "ResetCallbacks({})",
+            self.of_controls.borrow().len()
+        )
+    }
+}
+
+impl ResetCallbacks {
+    fn add(&self, control: NodeHandle, callback: ResetCallback) {
+        let place = self.next.replace(self.next.get() + 1);
+        self.of_controls
+            .borrow_mut()
+            .entry(control)
+            .or_default()
+            .push((place, callback));
+    }
+
+    /// All callbacks in the order they were added.
+    fn in_order(&self) -> Vec<(NodeHandle, ResetCallback)> {
+        let mut all: Vec<_> = self
+            .of_controls
+            .borrow()
+            .iter()
+            .flat_map(|(control, callbacks)| {
+                callbacks
+                    .iter()
+                    .map(move |(place, callback)| (*place, *control, callback.clone()))
+            })
+            .collect();
+        all.sort_by_key(|(place, ..)| *place);
+        all.into_iter()
+            .map(|(_, control, callback)| (control, callback))
+            .collect()
+    }
+
+    /// Every callback, taken out for the caller to drop.
+    fn take(&self) -> Vec<ResetCallback> {
+        let callbacks = self
+            .of_controls
+            .try_borrow_mut()
+            .map(|mut callbacks| std::mem::take(&mut *callbacks))
+            .unwrap_or_default();
+        callbacks
+            .into_values()
+            .flatten()
+            .map(|(_, callback)| callback)
+            .collect()
+    }
+
+    /// Let go of the callbacks of removed nodes.
+    fn forget(&self, nodes: &[NodeHandle]) {
+        let gone: Vec<_> = {
+            let mut callbacks = self.of_controls.borrow_mut();
+            if callbacks.is_empty() {
+                return;
+            }
+            nodes
+                .iter()
+                .filter_map(|node| callbacks.remove(node))
+                .collect()
+        };
+        // What a callback captured can run code of the application's as it is
+        // dropped, so no borrow is held here.
+        drop(gone);
     }
 }
 
@@ -133,18 +202,7 @@ impl Document {
 
     /// Tell the controls of `form` that it was reset.
     pub(super) fn run_reset_callbacks(&self, form: NodeHandle) -> Result<(), Error> {
-        let callbacks = {
-            let mut registered = self.inner.form_events.reset_callbacks.0.borrow_mut();
-            let mut live = Vec::with_capacity(registered.len());
-            for (control, callback) in registered.drain(..) {
-                if self.target_is_live(control)? {
-                    live.push((control, callback));
-                }
-            }
-            *registered = live;
-            registered.clone()
-        };
-        for (control, callback) in callbacks {
+        for (control, callback) in self.inner.form_events.reset_callbacks.in_order() {
             if self.target_is_live(control)?
                 && self.with_engine(|engine| engine.associated_form(control))?? == Some(form)
             {
@@ -152,6 +210,16 @@ impl Document {
             }
         }
         Ok(())
+    }
+
+    /// Take every callback, for the caller to drop: the document ends.
+    pub(crate) fn take_reset_callbacks(&self) -> Vec<Rc<dyn Fn()>> {
+        self.inner.form_events.reset_callbacks.take()
+    }
+
+    /// Let go of the reset callbacks of removed nodes, as of their listeners.
+    pub(crate) fn forget_reset_callbacks(&self, nodes: &[NodeHandle]) {
+        self.inner.form_events.reset_callbacks.forget(nodes);
     }
 }
 
@@ -250,9 +318,7 @@ impl Element {
             .inner
             .form_events
             .reset_callbacks
-            .0
-            .borrow_mut()
-            .push((self.handle, Rc::new(callback)));
+            .add(self.handle, Rc::new(callback));
         Ok(())
     }
 }
