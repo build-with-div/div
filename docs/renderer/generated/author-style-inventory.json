@@ -3915,6 +3915,7 @@
         "crates/div-engine/src/rule_cascade.rs",
         "crates/div-engine/src/scroll_into_view.rs",
         "crates/div-engine/src/select_keys.rs",
+        "crates/div-engine/src/selector_match.rs",
         "crates/div-engine/src/sibling_index.rs",
         "crates/div-engine/src/svg_html.rs",
         "crates/div-engine/src/text_runs.rs",
