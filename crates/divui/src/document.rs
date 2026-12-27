@@ -258,6 +258,10 @@ fn legacy_pointer_input(
 /// the program with a stack overflow, which [`PanicPolicy`](crate::PanicPolicy)
 /// cannot catch. Limit the depth where it follows from data, as in a comment
 /// thread or a tree view.
+///
+/// Multi-column boxes directly in each other, and `display: table-cell` boxes
+/// in each other without a table, take about twice as long to lay out with
+/// each level. Keep those below ten levels.
 #[derive(Clone)]
 pub struct Document {
     pub(crate) inner: Rc<DocumentInner>,

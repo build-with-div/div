@@ -13,11 +13,21 @@ const STACK: usize = 8 * 1024 * 1024;
 /// The depth the documentation promises: see `Document`, "Nesting".
 const DEPTH: usize = if cfg!(debug_assertions) { 32 } else { 128 };
 
+/// A name, the tags of the levels in turn, and their style.
 const KINDS: &[(&str, &str, &str)] = &[
     ("blocks", "div", "padding: 1px"),
     ("columns", "div", "display: flex; flex-direction: column"),
     ("rows", "div", "display: flex"),
     ("grids", "div", "display: grid"),
+    ("tables", "div", "display: table"),
+    ("inline flex", "div", "display: inline-flex"),
+    ("inline grids", "div", "display: inline-grid"),
+    ("table elements", "table tbody tr td", "padding: 0"),
+    (
+        "list items",
+        "div",
+        "display: list-item; list-style: decimal inside",
+    ),
     ("inline blocks", "div", "display: inline-block"),
     ("floats", "div", "float: left"),
     ("positioned", "div", "position: absolute"),
@@ -26,16 +36,18 @@ const KINDS: &[(&str, &str, &str)] = &[
 ];
 
 fn draw(kind: &str, depth: usize) {
-    let (_, tag, style) = *KINDS.iter().find(|(name, ..)| *name == kind).unwrap();
+    let (_, tags, style) = *KINDS.iter().find(|(name, ..)| *name == kind).unwrap();
+    let mut tags = tags.split(' ').cycle();
+    let mut create = |document| Element::create(document, tags.next().unwrap()).unwrap();
     let app =
         HeadlessApp::new(ViewportMetrics::from_logical_size(200.0, 100.0, 1.0).unwrap()).unwrap();
     let document = app.document().clone();
     // Built detached: only drawing the whole is measured.
-    let root = Element::create(&document, tag).unwrap();
+    let root = create(&document);
     let mut last = root.clone();
     last.set_attribute("style", style).unwrap();
     for _ in 1..depth {
-        let next = Element::create(&document, tag).unwrap();
+        let next = create(&document);
         next.set_attribute("style", style).unwrap();
         last.append_child(&next).unwrap();
         last = next;
