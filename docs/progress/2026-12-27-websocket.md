@@ -14,6 +14,7 @@
   - the handshake's answer is read leniently (HTTP/1.0, line feeds alone, lines that are no header).
 - **Example:** `examples/rust/live-chat`, a chat with a server of its own. Recipe `live_feed` connects again after a loss.
 - **Verify:** `cargo test -p divui --features websocket,testing --test websocket --test websocket_oracle --test websocket_proxy --test guides`, the same with `--lib websocket::`, and `cargo test -p live-chat`.
+- **Run so far on Windows only:** 15 tests in `websocket`, 2 in `websocket_oracle`, 1 in `websocket_proxy`, 28 unit tests, 2 in `live-chat`. Not run: any of them on Linux, the smoke runs with a window that CI now has, and a public `wss:` server; TLS is tested against a server in the test with a certificate of its own.
 - **Differences from Chrome that remain:**
   - Host names outside ASCII are refused; Chrome turns them into their `xn--` form. The HTTP client refuses them too.
   - `ws://[::01.2.3.4]/` is refused, as the standard says; Chrome takes it.
