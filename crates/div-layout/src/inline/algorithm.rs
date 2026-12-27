@@ -37,7 +37,9 @@ use crate::out_of_flow::OutOfFlowCandidate;
 use super::collected_items;
 use super::items::{InlineItemResult, InlineItemType};
 use super::items_builder::{style_to_font_description, FloatPlaceholder, InlineItemsData};
-use super::line_breaker::{byte_to_char_offset, find_break_opportunities, LineBreaker};
+use super::line_breaker::{
+    byte_to_char_offset, find_break_opportunities, ByteToCharMap, LineBreaker,
+};
 use super::line_extent::LineExtent;
 use super::line_info::LineInfo;
 
@@ -306,7 +308,6 @@ pub(crate) fn inline_float_source_positions(
         &mut breaker,
         style,
         space,
-        None,
         effective_locale(doc, node_id, style),
     );
     let reservations = float_line_break_reservations(doc, floats, available_inline_size, space);
@@ -1437,7 +1438,7 @@ fn text_line_metrics(
     style: &ComputedStyle,
     item: &super::items::InlineItem,
     item_result: &super::items::InlineItemResult,
-    items_data: &InlineItemsData,
+    char_map: &ByteToCharMap,
 ) -> FontMetrics {
     if !matches!(style.line_height, LineHeight::Normal) {
         return primary;
@@ -1445,11 +1446,9 @@ fn text_line_metrics(
     let Some(shape_result) = item_result.shape_result.as_ref() else {
         return primary;
     };
-    let item_char_start = byte_to_char_offset(&items_data.text, item.text_range.start);
-    let line_char_start =
-        byte_to_char_offset(&items_data.text, item_result.text_range.start) - item_char_start;
-    let line_char_end =
-        byte_to_char_offset(&items_data.text, item_result.text_range.end) - item_char_start;
+    let item_char_start = char_map.get(item.text_range.start);
+    let line_char_start = char_map.get(item_result.text_range.start) - item_char_start;
+    let line_char_end = char_map.get(item_result.text_range.end) - item_char_start;
     unite_text_run_metrics(
         primary,
         shape_result
@@ -2079,6 +2078,10 @@ pub(crate) fn inline_layout_from_items_with_layout(
                     consumed_inline_floats.insert(float.node_id);
                 }
             }
+            let char_map = match &first_line_breaker {
+                Some(breaker) if is_first_line => breaker.char_map(),
+                _ => line_breaker.char_map(),
+            };
             let line_items_data = if is_first_line {
                 first_line_items_data.as_ref().unwrap_or(working_items_data)
             } else {
@@ -2158,6 +2161,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
                 node_id,
                 space,
                 line_items_data,
+                &char_map,
                 &line_info,
                 line_avail.available_inline_size,
                 block_offset,
@@ -2299,6 +2303,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
                         node_id,
                         space,
                         line_items_data,
+                        &char_map,
                         &marked_line,
                         line_avail.available_inline_size,
                         block_offset,
@@ -2360,6 +2365,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
                     node_id,
                     space,
                     line_items_data,
+                    &char_map,
                     &line_info,
                     line_avail.available_inline_size,
                     block_offset,
@@ -3459,6 +3465,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
             && items_data.oof_children.is_empty());
 
     let mut line_breaker = LineBreaker::new(&items_data, available_inline_size);
+    let char_map = line_breaker.char_map();
     line_breaker.set_writing_direction(space.writing_direction);
     line_breaker.set_text_align(style.text_align);
     line_breaker.set_container_white_space(style.white_space);
@@ -3610,6 +3617,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
                 node_id,
                 space,
                 &items_data,
+                &char_map,
                 &line_info,
                 line_avail.available_inline_size,
                 block_offset,
@@ -3727,6 +3735,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
                         node_id,
                         space,
                         &items_data,
+                        &char_map,
                         &marked_line,
                         line_avail.available_inline_size,
                         block_offset,
@@ -3788,6 +3797,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
                     node_id,
                     space,
                     &items_data,
+                    &char_map,
                     &line_info,
                     line_avail.available_inline_size,
                     block_offset,
@@ -3990,6 +4000,7 @@ fn create_line_box(
     block_node_id: NodeId,
     space: &ConstraintSpace,
     items_data: &InlineItemsData,
+    char_map: &ByteToCharMap,
     line_info: &LineInfo,
     available_width: LayoutUnit,
     block_offset: LayoutUnit,
@@ -4189,7 +4200,7 @@ fn create_line_box(
                 let style = &items_data.styles[item.style_index];
                 let primary_metrics = collected_items::primary_font_metrics(doc, style);
                 let metrics =
-                    text_line_metrics(primary_metrics, style, item, item_result, items_data)
+                    text_line_metrics(primary_metrics, style, item, item_result, char_map)
                         .relative_to_baseline(ifc_baseline);
                 let item_lh =
                     compute_line_height_metrics(&metrics, &style.line_height, style.font_size);
@@ -4966,7 +4977,7 @@ fn create_line_box(
                 let style = &items_data.styles[item.style_index];
                 let primary_metrics = collected_items::primary_font_metrics(doc, style);
                 let alphabetic_metrics =
-                    text_line_metrics(primary_metrics, style, item, item_result, items_data);
+                    text_line_metrics(primary_metrics, style, item, item_result, char_map);
                 let metrics = alphabetic_metrics.relative_to_baseline(ifc_baseline);
 
                 let element_line_height =
@@ -5020,11 +5031,8 @@ fn create_line_box(
                     let item_byte_start = item.text_range.start;
                     let line_byte_start = item_result.text_range.start;
                     let line_byte_end = item_result.text_range.end;
-                    let full_text = &items_data.text;
-                    let char_start = byte_to_char_offset(full_text, line_byte_start)
-                        - byte_to_char_offset(full_text, item_byte_start);
-                    let char_end = byte_to_char_offset(full_text, line_byte_end)
-                        - byte_to_char_offset(full_text, item_byte_start);
+                    let char_start = char_map.get(line_byte_start) - char_map.get(item_byte_start);
+                    let char_end = char_map.get(line_byte_end) - char_map.get(item_byte_start);
                     if char_start == 0 && char_end == sr.num_characters {
                         item_result.shape_result.clone()
                     } else {
@@ -5729,6 +5737,26 @@ fn create_line_box(
     line_fragment.offset = PhysicalOffset::new(LayoutUnit::zero(), block_offset);
     line_fragment.baseline_offset = baseline.to_f32();
     line_fragment.children = children;
+    // A vertical line counts from its start once it is normalized below.
+    let from_start = !space.writing_direction.is_horizontal();
+    let is_rtl = block_style.direction == Direction::Rtl;
+    if let Some(uncut) = line_info
+        .uncut_width
+        .filter(|_| !from_start || !is_rtl || normalize_vertical_rtl)
+    {
+        let width = (uncut + text_indent).max_of(available_width);
+        let left = if is_rtl && !from_start {
+            available_width - width
+        } else {
+            LayoutUnit::zero()
+        };
+        line_fragment.overflow_rect = Some(PhysicalRect::from_xywh(
+            left,
+            LayoutUnit::zero(),
+            width,
+            line_height,
+        ));
+    }
     line_fragment.forced_break = line_forced_break.map(Box::new);
     line_fragment.oof_candidates = line_oof_candidates;
     if !space.writing_direction.is_horizontal()
@@ -5922,6 +5950,7 @@ fn apply_text_overflow_ellipsis(
     items_data: &InlineItemsData,
     block_style: &ComputedStyle,
 ) {
+    let uncut = line_info.used_width;
     apply_ellipsis_marker(
         line_info,
         available_width,
@@ -5932,6 +5961,7 @@ fn apply_text_overflow_ellipsis(
         false,
         false,
     );
+    line_info.uncut_width = line_info.has_ellipsis.then_some(uncut);
 }
 
 fn ellipsis_item_advance(
@@ -6673,7 +6703,10 @@ fn last_text(fragment: &Fragment) -> Option<&Fragment> {
 /// [`Fragment::text_style_source`] of a text with `style`, which `node` may
 /// have.
 fn text_style_source(doc: &dyn LayoutDocument, node: NodeId, style: &ComputedStyle) -> NodeId {
-    if !node.is_none() && doc.source_document().node(node).style == *style {
+    let document = doc.source_document();
+    // An anonymous box is no node of the document.
+    let is_known = !node.is_none() && node.index() < document.node_count();
+    if is_known && document.node(node).style == *style {
         node
     } else {
         NodeId::NONE

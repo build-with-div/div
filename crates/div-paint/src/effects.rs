@@ -290,7 +290,7 @@ pub(crate) fn begin(
         if let Some(backdrop) = &backdrop {
             paint.set_alpha_f(style.opacity);
             effects.owns_opacity = true;
-            canvas.save_layer_backdrop(&paint, backdrop);
+            canvas.save_layer_backdrop(&paint, backdrop, border_box);
             clear_outside(canvas, RRect::new_rect_radii(border_box, radii));
         } else {
             canvas.save_layer_owned(None, Some(&paint), SaveLayerFlags::empty());
@@ -339,7 +339,7 @@ pub(crate) fn begin_backdrop_box(canvas: &Canvas, style: &ComputedStyle, area: R
     };
     let mut paint = Paint::default();
     paint.set_alpha_f(style.opacity);
-    canvas.save_layer_backdrop(&paint, &filter);
+    canvas.save_layer_backdrop(&paint, &filter, area);
     clear_outside(canvas, RRect::new_rect(area));
     true
 }

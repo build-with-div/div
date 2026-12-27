@@ -35,6 +35,10 @@ pub struct LineInfo {
     /// Whether this line has been truncated with an ellipsis.
     pub has_ellipsis: bool,
 
+    /// The line's width before `text-overflow` cut it, which its scroller
+    /// still scrolls over (text-limits-v1, `dots-overflow-x`).
+    pub uncut_width: Option<LayoutUnit>,
+
     /// Whether the ellipsis should appear at the start (left) of the line (RTL).
     pub ellipsis_at_start: bool,
 
@@ -80,6 +84,7 @@ impl LineInfo {
             is_last_line: false,
             text_align: TextAlign::Start,
             has_ellipsis: false,
+            uncut_width: None,
             ellipsis_at_start: false,
             ellipsis_text: None,
             ellipsis_is_line_clamp: false,

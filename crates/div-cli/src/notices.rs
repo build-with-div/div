@@ -392,6 +392,7 @@ struct NativeLibrary {
 /// The rust-skia revision whose Skia source holds the files that
 /// `licences/skia` reproduces. A test holds it equal to the revision the
 /// workspace pins, so that an update of Skia cannot leave old texts behind.
+#[cfg(test)]
 const COPIES_REVISION: &str = "a31b86ba3b767344d39af3b8c30043003d8fc991";
 
 /// A library whose licence text `div build` does not carry yet: a build that

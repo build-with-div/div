@@ -66,9 +66,28 @@ pub struct LineBreaker<'a> {
     /// retain the correct inline-box geometry.
     preserve_leading_inline_fragment: bool,
     /// Pre-computed byte-to-char mapping for O(1) lookups.
-    char_map: ByteToCharMap,
+    char_map: Arc<ByteToCharMap>,
     /// Unicode break opportunities for complete, immutable logical text groups.
     logical_break_opportunities: std::collections::HashMap<usize, Vec<usize>>,
+}
+
+/// A place where a line can wrap inside a text item.
+struct SoftBreak {
+    /// Bytes from the start of the text that was looked at.
+    at: usize,
+    /// The advance of the text before it, with the spaces at its end.
+    width: LayoutUnit,
+    inserts_hyphen: bool,
+    skips_soft_hyphen: bool,
+}
+
+/// Where a text that is too wide for its line can wrap.
+#[derive(Default)]
+struct SoftBreaks {
+    /// The last opportunity whose text fits.
+    best: Option<SoftBreak>,
+    /// The first one whose text doesn't, for a word wider than the line.
+    first_overflow: Option<(usize, LayoutUnit)>,
 }
 
 /// Internal state for line-building loop.
@@ -173,7 +192,7 @@ impl<'a> LineBreaker<'a> {
 
     /// Create a new line breaker for the given inline items.
     pub fn new(items_data: &'a InlineItemsData, containing_block_width: LayoutUnit) -> Self {
-        let char_map = ByteToCharMap::new(&items_data.text);
+        let char_map = Arc::new(ByteToCharMap::new(&items_data.text));
         Self {
             items_data,
             current_item: 0,
@@ -189,6 +208,11 @@ impl<'a> LineBreaker<'a> {
             char_map,
             logical_break_opportunities: std::collections::HashMap::new(),
         }
+    }
+
+    /// The character offsets in the text of the items this breaks.
+    pub(crate) fn char_map(&self) -> Arc<ByteToCharMap> {
+        Arc::clone(&self.char_map)
     }
 
     /// Set text alignment for produced lines.
@@ -432,6 +456,7 @@ impl<'a> LineBreaker<'a> {
             &mut line,
             &self.items_data.items,
             &self.items_data.text,
+            &self.char_map,
             &self.items_data.styles,
         );
 
@@ -672,6 +697,8 @@ impl<'a> LineBreaker<'a> {
                                 WhiteSpace::Normal | WhiteSpace::Nowrap | WhiteSpace::PreLine
                             ) {
                                 segment.trim_matches([' ', '\t', '\n', '\r'])
+                            } else if style.white_space == WhiteSpace::PreWrap {
+                                segment.trim_end_matches([' ', '\t', '\n', '\r'])
                             } else {
                                 segment
                             };
@@ -741,8 +768,15 @@ impl<'a> LineBreaker<'a> {
         let text_slice = &self.items_data.text[text_start..text_end];
 
         // Check for forced breaks in pre/pre-line modes
-        if has_forced_newline(text_slice, style.white_space) {
-            self.handle_text_with_newlines(item_index, text_start, text_end, line, state);
+        if let Some(newline) = forced_newline(text_slice, style.white_space) {
+            self.handle_text_with_newlines(
+                item_index,
+                text_start,
+                text_start + newline,
+                text_end,
+                line,
+                state,
+            );
             return;
         }
 
@@ -764,9 +798,18 @@ impl<'a> LineBreaker<'a> {
         let fit_width =
             if item.end_collapse_type == CollapseType::Collapsible && text_slice.ends_with(' ') {
                 self.measure_text_range(item_index, text_start, text_end - 1)
+            } else if style.white_space == WhiteSpace::PreWrap {
+                // Preserved spaces at the end of a line hang.
+                match self.end_of_fit(text_start, text_end, style.white_space) {
+                    end if end == text_end => text_width,
+                    end => self.measure_text_range(item_index, text_start, end),
+                }
             } else {
                 text_width
             };
+        // White space that follows a line's text hangs with nothing before it.
+        let hangs = style.white_space == WhiteSpace::PreWrap
+            && self.end_of_fit(text_start, text_end, style.white_space) == text_start;
         let next_is_forced_break = self
             .items_data
             .items
@@ -791,7 +834,7 @@ impl<'a> LineBreaker<'a> {
             i32::try_from(line.items.len().saturating_add(1)).unwrap_or(i32::MAX),
         );
         let fits_after_run_quantization = fit_width <= remaining + quantization_slack;
-        if fits_after_run_quantization || discardable_space || !allows_wrap {
+        if fits_after_run_quantization || discardable_space || hangs || !allows_wrap {
             // Entire text fits (or we're in nowrap mode)
             line.items.push(InlineItemResult {
                 item_index,
@@ -807,137 +850,19 @@ impl<'a> LineBreaker<'a> {
             return;
         }
 
-        // Text doesn't fit — find best break point
-        let mut break_opps = find_break_opportunities(
-            text_slice,
-            style.word_break,
-            style.overflow_wrap,
-            style.line_break,
+        // Text doesn't fit — find best break point.
+        let SoftBreaks {
+            best,
+            first_overflow: first_overflow_break,
+        } = self.soft_breaks(
+            item_index,
+            text_start,
+            text_end,
+            remaining + quantization_slack,
         );
-        let mut automatic_hyphen_breaks = Vec::new();
-        if self.hyphens == Hyphens::Auto {
-            if let Some(hyphenation) = &self.hyphenation {
-                for (word_start, word) in text_slice.unicode_word_indices() {
-                    if !hyphenation.should_hyphenate(word) {
-                        continue;
-                    }
-                    let word_end = word_start + word.len();
-                    if word_end == text_slice.trim_end().len()
-                        && self.has_attached_nonbreaking_suffix(item_index)
-                    {
-                        // A following pre/nowrap run without leading
-                        // whitespace extends this word's unbreakable unit
-                        // across the inline boundary. Rewind to the prior
-                        // opportunity instead of inventing a hyphen inside
-                        // only the first half of that unit.
-                        continue;
-                    }
-                    for point in hyphenation.hyphen_byte_locations(word) {
-                        let offset = word_start + point;
-                        automatic_hyphen_breaks.push(offset);
-                        if !break_opps.contains(&offset) {
-                            break_opps.push(offset);
-                        }
-                    }
-                }
-            }
-        }
 
-        // Add soft hyphen break opportunities if hyphens != none.
-        // Soft hyphens (U+00AD) are valid break points in manual and auto modes.
-        if self.hyphens != Hyphens::None {
-            let soft_breaks = hyphenation::find_soft_hyphens(text_slice);
-            for sb in &soft_breaks {
-                // UAX #14 reports the boundary after U+00AD, while the
-                // discretionary-break machinery stores the boundary at the
-                // character so the invisible source code point is excluded
-                // from this line and skipped exactly once on resume.
-                break_opps.retain(|offset| *offset != *sb + '\u{00AD}'.len_utf8());
-                if !break_opps.contains(sb) {
-                    break_opps.push(*sb);
-                }
-            }
-            break_opps.sort_unstable();
-            break_opps.dedup();
-        }
-
-        let mut best_break: Option<usize> = None;
-        let mut best_width = LayoutUnit::zero();
-        let mut best_inserts_hyphen = false;
-        let mut best_skips_soft_hyphen = false;
-        let mut first_overflow_break: Option<(usize, LayoutUnit)> = None;
-
-        // Shape the actual hyphen to get exact advance width.
-        let hyphen_advance = {
-            let shaper = TextShaper::new();
-            let font_desc = style_to_font_description(style);
-            let font =
-                Font::new_in_collection(font_desc, Arc::clone(&self.items_data.font_collection));
-            let marker = style.hyphenate_character.as_deref().unwrap_or("-");
-            let sr = shaper.shape(marker, &font, div_text::TextDirection::Ltr);
-            LayoutUnit::from_f32_ceil(sr.width)
-        };
-
-        if let Some(ref sr) = item.shape_result {
-            let item_char_start = self.char_map.get(item.text_range.start);
-            let char_start = self.char_map.get(text_start);
-
-            for &brk in &break_opps {
-                // brk is a byte offset into text_slice
-                let break_byte = text_start + brk;
-                // A collapsible space immediately before a soft wrap is
-                // removed from the line (CSS Text 3 §4.1.3).  It therefore
-                // must not make an otherwise exact-fit break look too wide.
-                // Measuring through that space made e.g. five 20px Ahem
-                // glyphs plus a space overflow a 100px column, after which
-                // the last-resort path placed the entire text item on one
-                // unbreakable line.
-                let measured_break_byte = if matches!(
-                    style.white_space,
-                    WhiteSpace::Normal | WhiteSpace::Nowrap | WhiteSpace::PreLine
-                ) {
-                    let prefix = &self.items_data.text[text_start..break_byte];
-                    let trimmed = prefix.trim_end_matches([' ', '\t']);
-                    text_start + trimmed.len()
-                } else {
-                    break_byte
-                };
-                let break_char = self.char_map.get(measured_break_byte);
-                let local_start = char_start - item_char_start;
-                let local_end = break_char - item_char_start;
-                let width = LayoutUnit::from_f32_ceil(sr.width_for_range(local_start, local_end));
-                // Keep the collapsible trailing space in the line item's
-                // stored advance. `strip_trailing_spaces` removes it after
-                // construction. Storing the already-trimmed fit width here
-                // made that pass subtract the space twice (turning `AA ` into
-                // one A for geometry even though both glyphs were painted).
-                let raw_break_char = self.char_map.get(break_byte);
-                let raw_width = LayoutUnit::from_f32_ceil(
-                    sr.width_for_range(local_start, raw_break_char - item_char_start),
-                );
-                let is_shy = brk < text_slice.len() && text_slice[brk..].starts_with('\u{00AD}');
-                let is_auto_hyphen = automatic_hyphen_breaks.contains(&brk);
-                // Soft-hyphen breaks insert a visible hyphen glyph — account for its width.
-                let effective_width = if is_shy || is_auto_hyphen {
-                    width + hyphen_advance
-                } else {
-                    width
-                };
-                if effective_width <= remaining + quantization_slack {
-                    best_break = Some(brk);
-                    best_width = raw_width;
-                    best_inserts_hyphen = is_shy || is_auto_hyphen;
-                    best_skips_soft_hyphen = is_shy;
-                } else {
-                    if brk > 0 && !is_shy && first_overflow_break.is_none() {
-                        first_overflow_break = Some((brk, raw_width));
-                    }
-                    break;
-                }
-            }
-        }
-
-        if let Some(break_at) = best_break {
+        if let Some(best) = best {
+            let break_at = best.at;
             if break_at == 0 {
                 // Can't fit anything — if line is empty, force overflow
                 if !line.has_content() {
@@ -952,29 +877,7 @@ impl<'a> LineBreaker<'a> {
                 return;
             }
 
-            let break_byte = text_start + break_at;
-            line.items.push(InlineItemResult {
-                item_index,
-                text_range: text_start..break_byte,
-                inline_size: best_width,
-                shape_result: item.shape_result.clone(),
-                has_forced_break: false,
-                item_type: InlineItemType::Text,
-            });
-            line.used_width = line.used_width + best_width;
-            if best_inserts_hyphen {
-                self.current_text_offset = if best_skips_soft_hyphen {
-                    // A discretionary soft-hyphen character is not part of
-                    // the resumed text. Automatic dictionary hyphenation has
-                    // no source character to skip.
-                    break_byte + '\u{00AD}'.len_utf8()
-                } else {
-                    break_byte
-                };
-                line.has_forced_hyphen = true;
-            } else {
-                self.current_text_offset = break_byte;
-            }
+            self.place_soft_break(item_index, text_start, &best, line);
             *state = LineState::Done;
         } else {
             // No normal break opportunity found — try hyphenation
@@ -1030,6 +933,106 @@ impl<'a> LineBreaker<'a> {
                 }
             }
         }
+    }
+
+    /// The break opportunities of `text`, the rest of a text item, in order:
+    /// byte offsets, and whether a hyphen has to be inserted there. They are
+    /// searched only as far as they are asked for, because a line needs those
+    /// up to its end and not those of all the text behind it.
+    fn break_opportunities<'s>(
+        &'s self,
+        item_index: usize,
+        text: &'s str,
+    ) -> impl Iterator<Item = (usize, bool)> + 's {
+        let mut searched = 0;
+        let mut next = 0;
+        let (mut breaks, mut hyphens) = (Vec::new(), Vec::new());
+        std::iter::from_fn(move || loop {
+            if let Some(&offset) = breaks.get(next) {
+                next += 1;
+                return Some((offset, hyphens.contains(&offset)));
+            }
+            if searched == text.len() {
+                return None;
+            }
+            // A longer search finds the same opportunities first.
+            searched = (2 * searched).max(FIRST_BREAK_SEARCH).min(text.len());
+            while !text.is_char_boundary(searched) {
+                searched += 1;
+            }
+            (breaks, hyphens) = self.break_opportunities_before(item_index, text, searched);
+        })
+    }
+
+    /// The break opportunities of `text`, the rest of a text item, before the
+    /// byte `limit`, and those of them that insert a hyphen.
+    fn break_opportunities_before(
+        &self,
+        item_index: usize,
+        text: &str,
+        limit: usize,
+    ) -> (Vec<usize>, Vec<usize>) {
+        let style = &self.items_data.styles[self.items_data.items[item_index].style_index];
+        let mut break_opps = find_break_opportunities_before(
+            text,
+            limit,
+            style.word_break,
+            style.overflow_wrap,
+            style.line_break,
+        );
+        let mut automatic_hyphen_breaks = Vec::new();
+        if self.hyphens == Hyphens::Auto {
+            if let Some(hyphenation) = &self.hyphenation {
+                for (word_start, word) in text
+                    .unicode_word_indices()
+                    .take_while(|(word_start, _)| *word_start < limit)
+                {
+                    if !hyphenation.should_hyphenate(word) {
+                        continue;
+                    }
+                    let word_end = word_start + word.len();
+                    if word_end == text.trim_end().len()
+                        && self.has_attached_nonbreaking_suffix(item_index)
+                    {
+                        // A following pre/nowrap run without leading
+                        // whitespace extends this word's unbreakable unit
+                        // across the inline boundary. Rewind to the prior
+                        // opportunity instead of inventing a hyphen inside
+                        // only the first half of that unit.
+                        continue;
+                    }
+                    for point in hyphenation.hyphen_byte_locations(word) {
+                        let offset = word_start + point;
+                        if offset >= limit {
+                            continue;
+                        }
+                        automatic_hyphen_breaks.push(offset);
+                        if !break_opps.contains(&offset) {
+                            break_opps.push(offset);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Add soft hyphen break opportunities if hyphens != none.
+        // Soft hyphens (U+00AD) are valid break points in manual and auto modes.
+        if self.hyphens != Hyphens::None {
+            let soft_breaks = hyphenation::find_soft_hyphens(&text[..limit]);
+            for sb in &soft_breaks {
+                // UAX #14 reports the boundary after U+00AD, while the
+                // discretionary-break machinery stores the boundary at the
+                // character so the invisible source code point is excluded
+                // from this line and skipped exactly once on resume.
+                break_opps.retain(|offset| *offset != *sb + '\u{00AD}'.len_utf8());
+                if !break_opps.contains(sb) {
+                    break_opps.push(*sb);
+                }
+            }
+            break_opps.sort_unstable();
+            break_opps.dedup();
+        }
+        (break_opps, automatic_hyphen_breaks)
     }
 
     fn has_attached_nonbreaking_suffix(&self, item_index: usize) -> bool {
@@ -1168,255 +1171,203 @@ impl<'a> LineBreaker<'a> {
         false
     }
 
-    /// Handle text that contains forced newlines (in pre or pre-line modes).
+    /// The end of what has to fit on a line that ends at `end`, for a text
+    /// from `start` on.
+    ///
+    /// White space at the end of a line is removed, or hangs past the edge
+    /// under `pre-wrap` (CSS Text 3, section 4.1.3), so no word wraps because
+    /// of the space after it. That of `break-spaces` and `pre` does neither.
+    fn end_of_fit(&self, start: usize, end: usize, white_space: WhiteSpace) -> usize {
+        if matches!(white_space, WhiteSpace::BreakSpaces | WhiteSpace::Pre) {
+            return end;
+        }
+        start
+            + self.items_data.text[start..end]
+                .trim_end_matches([' ', '\t'])
+                .len()
+    }
+
+    /// Where a line can wrap in the text of `item_index` from `start` to
+    /// `end`, with `limit` left for it.
+    fn soft_breaks(
+        &self,
+        item_index: usize,
+        start: usize,
+        end: usize,
+        limit: LayoutUnit,
+    ) -> SoftBreaks {
+        let item = &self.items_data.items[item_index];
+        let style = &self.items_data.styles[item.style_index];
+        let mut found = SoftBreaks::default();
+        let Some(sr) = &item.shape_result else {
+            return found;
+        };
+        // Shape the actual hyphen to get exact advance width.
+        let hyphen_advance = {
+            let shaper = TextShaper::new();
+            let font_desc = style_to_font_description(style);
+            let font =
+                Font::new_in_collection(font_desc, Arc::clone(&self.items_data.font_collection));
+            let marker = style.hyphenate_character.as_deref().unwrap_or("-");
+            let sr = shaper.shape(marker, &font, div_text::TextDirection::Ltr);
+            LayoutUnit::from_f32_ceil(sr.width)
+        };
+        let text = &self.items_data.text[start..end];
+        let item_char_start = self.char_map.get(item.text_range.start);
+        let local_start = self.char_map.get(start) - item_char_start;
+        let width_to = |byte: usize| {
+            LayoutUnit::from_f32_ceil(
+                sr.width_for_range(local_start, self.char_map.get(byte) - item_char_start),
+            )
+        };
+        for (at, is_auto_hyphen) in self.break_opportunities(item_index, text) {
+            let break_byte = start + at;
+            // White space before a wrap is no reason to wrap earlier. It
+            // stays in the advance: `strip_trailing_spaces` takes it off
+            // the line, or lets it hang.
+            let fit_end = self.end_of_fit(start, break_byte, style.white_space);
+            let width = width_to(fit_end);
+            let raw_width = width_to(break_byte);
+            let is_shy = text[at..].starts_with('\u{00AD}');
+            // A break inside a word shows a hyphen, which has to fit too.
+            let effective_width = if is_shy || is_auto_hyphen {
+                width + hyphen_advance
+            } else {
+                width
+            };
+            let hangs = style.white_space == WhiteSpace::PreWrap && fit_end == start && at > 0;
+            if effective_width <= limit || hangs {
+                found.best = Some(SoftBreak {
+                    at,
+                    width: raw_width,
+                    inserts_hyphen: is_shy || is_auto_hyphen,
+                    skips_soft_hyphen: is_shy,
+                });
+            } else {
+                if at > 0 && !is_shy {
+                    found.first_overflow = Some((at, raw_width));
+                }
+                break;
+            }
+        }
+        found
+    }
+
+    /// Puts the text from `start` to the soft wrap at `found` on `line`. The
+    /// next line goes on after it.
+    fn place_soft_break(
+        &mut self,
+        item_index: usize,
+        start: usize,
+        found: &SoftBreak,
+        line: &mut LineInfo,
+    ) {
+        let break_byte = start + found.at;
+        line.items.push(InlineItemResult {
+            item_index,
+            text_range: start..break_byte,
+            inline_size: found.width,
+            shape_result: self.items_data.items[item_index].shape_result.clone(),
+            has_forced_break: false,
+            item_type: InlineItemType::Text,
+        });
+        line.used_width = line.used_width + found.width;
+        self.current_text_offset = break_byte;
+        if found.inserts_hyphen {
+            line.has_forced_hyphen = true;
+        }
+        if found.skips_soft_hyphen {
+            // A discretionary soft-hyphen character is not part of the
+            // resumed text. Automatic dictionary hyphenation has no source
+            // character to skip.
+            self.current_text_offset += '\u{00AD}'.len_utf8();
+        }
+    }
+
+    /// Handle text up to a forced newline at `newline`, under a white space
+    /// value that preserves it.
     ///
     /// For `white-space: pre` (no wrapping), text before the newline is placed
     /// unconditionally. For wrappable modes (`pre-wrap`, `pre-line`,
-    /// `break-spaces`), the segment before the newline is processed through
-    /// normal wrapping logic before the forced break.
+    /// `break-spaces`), it wraps as other text does, and the forced break
+    /// comes after what is left of it.
     fn handle_text_with_newlines(
         &mut self,
         item_index: usize,
         text_start: usize,
+        newline: usize,
         text_end: usize,
         line: &mut LineInfo,
         state: &mut LineState,
     ) {
         let item = &self.items_data.items[item_index];
         let style = &self.items_data.styles[item.style_index];
-        let text_slice = &self.items_data.text[text_start..text_end];
         let wrappable =
             allows_line_wrap(style.white_space) && allows_line_wrap(self.container_white_space);
-
-        // Find the first newline
-        if let Some(nl_pos) = text_slice.find('\n') {
-            let break_byte = text_start + nl_pos;
-
-            // Text before the newline
-            if nl_pos > 0 {
-                if wrappable {
-                    // Wrappable mode: the pre-newline segment may need soft
-                    // wrapping. Measure and find break opportunities just like
-                    // handle_text does for normal text.
-                    let seg_start = text_start;
-                    let seg_end = break_byte;
-                    let seg_width = self.measure_text_range(item_index, seg_start, seg_end);
-                    let remaining = line.remaining_width();
-
-                    if seg_width <= remaining {
-                        // Fits — place it all
-                        line.items.push(InlineItemResult {
-                            item_index,
-                            text_range: seg_start..seg_end,
-                            inline_size: seg_width,
-                            shape_result: item.shape_result.clone(),
-                            has_forced_break: false,
-                            item_type: InlineItemType::Text,
-                        });
-                        line.used_width = line.used_width + seg_width;
-                    } else {
-                        // Doesn't fit — find a break opportunity within the
-                        // pre-newline segment and break the line there. The
-                        // newline (and remainder) will be handled on the next
-                        // line via the normal loop.
-                        let seg_text = &self.items_data.text[seg_start..seg_end];
-                        let break_opps = find_break_opportunities(
-                            seg_text,
-                            style.word_break,
-                            style.overflow_wrap,
-                            style.line_break,
-                        );
-
-                        let mut best_break: Option<usize> = None;
-                        let mut best_width = LayoutUnit::zero();
-
-                        if let Some(ref sr) = item.shape_result {
-                            let item_char_start = self.char_map.get(item.text_range.start);
-                            let char_start = self.char_map.get(seg_start);
-                            for &brk in &break_opps {
-                                let brk_byte = seg_start + brk;
-                                let brk_char = self.char_map.get(brk_byte);
-                                let local_start = char_start - item_char_start;
-                                let local_end = brk_char - item_char_start;
-                                let width = LayoutUnit::from_f32_ceil(
-                                    sr.width_for_range(local_start, local_end),
-                                );
-                                if width <= remaining {
-                                    best_break = Some(brk);
-                                    best_width = width;
-                                } else {
-                                    break;
-                                }
-                            }
-                        }
-
-                        if let Some(brk_at) = best_break {
-                            if brk_at > 0 {
-                                let brk_byte = seg_start + brk_at;
-                                line.items.push(InlineItemResult {
-                                    item_index,
-                                    text_range: seg_start..brk_byte,
-                                    inline_size: best_width,
-                                    shape_result: item.shape_result.clone(),
-                                    has_forced_break: false,
-                                    item_type: InlineItemType::Text,
-                                });
-                                line.used_width = line.used_width + best_width;
-                                self.current_text_offset = brk_byte;
-                                *state = LineState::Done;
-                                return;
-                            }
-                        }
-
-                        // No break opportunity found or break at 0: check
-                        // overflow-wrap before forcing content on the line.
-                        match style.overflow_wrap {
-                            OverflowWrap::BreakWord | OverflowWrap::Anywhere => {
-                                // Character-level break for the pre-newline segment.
-                                self.handle_character_break(
-                                    item_index, seg_start, seg_end, remaining, line, state,
-                                );
-                                if *state == LineState::Done {
-                                    return;
-                                }
-                            }
-                            OverflowWrap::Normal => {
-                                if !line.has_content() {
-                                    self.force_text_on_line(
-                                        item_index, seg_start, seg_end, seg_width, line,
-                                    );
-                                    // Also consume the newline character so the next
-                                    // call doesn't see it at offset 0 and emit an
-                                    // extra blank forced-break line.
-                                    line.has_forced_break = true;
-                                    let after_nl = break_byte + 1;
-                                    if after_nl >= text_end {
-                                        // force_text_on_line already advanced
-                                        // current_item and reset offset — correct.
-                                    } else {
-                                        self.current_text_offset = after_nl;
-                                        self.current_item -= 1; // undo force_text_on_line's increment
-                                    }
-                                }
-                            }
-                        }
-                        *state = LineState::Done;
-                        return;
-                    }
-                } else {
-                    // Non-wrappable (pre): place unconditionally
-                    let pre_nl_width = self.measure_text_range(item_index, text_start, break_byte);
-                    line.items.push(InlineItemResult {
-                        item_index,
-                        text_range: text_start..break_byte,
-                        inline_size: pre_nl_width,
-                        shape_result: item.shape_result.clone(),
-                        has_forced_break: false,
-                        item_type: InlineItemType::Text,
-                    });
-                    line.used_width = line.used_width + pre_nl_width;
-                }
-            }
-
-            line.has_forced_break = true;
-            // Skip past the newline character
-            let after_nl = break_byte + 1;
-            if after_nl >= text_end {
-                self.current_item += 1;
-                self.current_text_offset = 0;
-            } else {
-                self.current_text_offset = after_nl;
-            }
-            *state = LineState::Done;
-        } else {
-            // No newline found in remaining text — treat normally
-            let text_width = self.measure_text_range(item_index, text_start, text_end);
-            if wrappable {
-                let remaining = line.remaining_width();
-                if text_width > remaining {
-                    // Doesn't fit — process through normal wrapping.
-                    // Re-enter handle_text which won't see a newline
-                    // since there's none in this segment.
-                    // Temporarily adjust text bounds and delegate.
-                    let seg_text = &self.items_data.text[text_start..text_end];
-                    let break_opps = find_break_opportunities(
-                        seg_text,
-                        style.word_break,
-                        style.overflow_wrap,
-                        style.line_break,
-                    );
-                    let mut best_break: Option<usize> = None;
-                    let mut best_width = LayoutUnit::zero();
-
-                    if let Some(ref sr) = item.shape_result {
-                        let item_char_start = self.char_map.get(item.text_range.start);
-                        let char_start = self.char_map.get(text_start);
-                        for &brk in &break_opps {
-                            let brk_byte = text_start + brk;
-                            let brk_char = self.char_map.get(brk_byte);
-                            let local_start = char_start - item_char_start;
-                            let local_end = brk_char - item_char_start;
-                            let width = LayoutUnit::from_f32_ceil(
-                                sr.width_for_range(local_start, local_end),
-                            );
-                            if width <= remaining {
-                                best_break = Some(brk);
-                                best_width = width;
-                            } else {
-                                break;
-                            }
-                        }
-                    }
-
-                    if let Some(brk_at) = best_break {
-                        if brk_at > 0 {
-                            let brk_byte = text_start + brk_at;
-                            line.items.push(InlineItemResult {
-                                item_index,
-                                text_range: text_start..brk_byte,
-                                inline_size: best_width,
-                                shape_result: item.shape_result.clone(),
-                                has_forced_break: false,
-                                item_type: InlineItemType::Text,
-                            });
-                            line.used_width = line.used_width + best_width;
-                            self.current_text_offset = brk_byte;
-                            *state = LineState::Done;
-                            return;
-                        }
-                    }
-
-                    match style.overflow_wrap {
-                        OverflowWrap::BreakWord | OverflowWrap::Anywhere => {
-                            let remaining = line.remaining_width();
-                            self.handle_character_break(
-                                item_index, text_start, text_end, remaining, line, state,
-                            );
-                        }
-                        OverflowWrap::Normal => {
-                            if !line.has_content() {
-                                self.force_text_on_line(
-                                    item_index, text_start, text_end, text_width, line,
-                                );
-                            }
-                            *state = LineState::Done;
-                        }
-                    }
-                    return;
-                }
-            }
-
+        let place = |line: &mut LineInfo, end: usize, width: LayoutUnit| {
             line.items.push(InlineItemResult {
                 item_index,
-                text_range: text_start..text_end,
-                inline_size: text_width,
+                text_range: text_start..end,
+                inline_size: width,
                 shape_result: item.shape_result.clone(),
                 has_forced_break: false,
                 item_type: InlineItemType::Text,
             });
-            line.used_width = line.used_width + text_width;
+            line.used_width = line.used_width + width;
+        };
+
+        if newline > text_start {
+            let width = self.measure_text_range(item_index, text_start, newline);
+            let fit_end = self.end_of_fit(text_start, newline, style.white_space);
+            let remaining = line.remaining_width();
+            let fits = fit_end == text_start
+                || self.measure_text_range(item_index, text_start, fit_end) <= remaining;
+            if wrappable && !fits {
+                let found = self.soft_breaks(item_index, text_start, newline, remaining);
+                if let Some(best) = found.best.filter(|best| best.at > 0) {
+                    self.place_soft_break(item_index, text_start, &best, line);
+                    *state = LineState::Done;
+                    return;
+                }
+                match style.overflow_wrap {
+                    OverflowWrap::BreakWord | OverflowWrap::Anywhere => {
+                        self.handle_character_break(
+                            item_index, text_start, newline, remaining, line, state,
+                        );
+                    }
+                    // The next line starts with this text.
+                    OverflowWrap::Normal if line.has_content() => {}
+                    OverflowWrap::Normal => {
+                        if let Some((at, width)) = found.first_overflow {
+                            // Only the word that is wider than the line
+                            // overflows; the text after it wraps below.
+                            place(line, text_start + at, width);
+                            self.current_text_offset = text_start + at;
+                        } else {
+                            place(line, newline, width);
+                            self.end_line_at_newline(newline, text_end, line);
+                        }
+                    }
+                }
+                *state = LineState::Done;
+                return;
+            }
+            place(line, newline, width);
+        }
+
+        self.end_line_at_newline(newline, text_end, line);
+        *state = LineState::Done;
+    }
+
+    /// End the line at a preserved newline, and go on after it.
+    fn end_line_at_newline(&mut self, newline: usize, text_end: usize, line: &mut LineInfo) {
+        line.has_forced_break = true;
+        let after = newline + 1;
+        if after >= text_end {
             self.current_item += 1;
             self.current_text_offset = 0;
+        } else {
+            self.current_text_offset = after;
         }
     }
 
@@ -1783,15 +1734,7 @@ impl<'a> LineBreaker<'a> {
             // Emergency grapheme breaking is permitted for a logical unit
             // that cannot fit on an otherwise empty line. An item boundary
             // cannot turn a fitting word into an emergency break.
-            let unit_end = if matches!(style.white_space, WhiteSpace::Normal | WhiteSpace::PreLine)
-            {
-                previous
-                    + self.items_data.text[previous..following]
-                        .trim_end_matches([' ', '\t'])
-                        .len()
-            } else {
-                following
-            };
+            let unit_end = self.end_of_fit(previous, following, style.white_space);
             let width = (begin..=end).fold(LayoutUnit::zero(), |width, index| {
                 let range = &self.items_data.items[index].text_range;
                 let start = range.start.max(previous);
@@ -1931,6 +1874,7 @@ fn strip_trailing_spaces(
     line: &mut LineInfo,
     items: &[InlineItem],
     text: &str,
+    char_map: &ByteToCharMap,
     styles: &[Arc<ComputedStyle>],
 ) {
     // Walk items from the end; skip close/open tags; find last text item index.
@@ -2046,9 +1990,8 @@ fn strip_trailing_spaces(
                 let trimmed = line_text.trim_end_matches(is_hangable_space);
                 let num_trimmed_chars = line_text[trimmed.len()..].chars().count();
                 if num_trimmed_chars > 0 {
-                    let item_text = &text[item.text_range.clone()];
-                    let offset_in_item = line_text_end - item.text_range.start;
-                    let local_end = item_text[..offset_in_item].chars().count();
+                    let local_end =
+                        char_map.get(line_text_end) - char_map.get(item.text_range.start);
                     if local_end >= num_trimmed_chars && local_end <= sr.num_characters {
                         let kept_end = local_end - num_trimmed_chars;
                         let space_lu = if ws == WhiteSpace::PreWrap {
@@ -2106,39 +2049,64 @@ pub fn find_break_opportunities(
     overflow_wrap: OverflowWrap,
     line_break: LineBreak,
 ) -> Vec<usize> {
+    find_break_opportunities_before(text, text.len(), word_break, overflow_wrap, line_break)
+}
+
+/// How many bytes of a text are searched first for a line's end.
+const FIRST_BREAK_SEARCH: usize = 256;
+
+#[cfg(test)]
+thread_local! {
+    /// The bytes searched for break opportunities on this thread.
+    static SEARCHED_BYTES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The offsets of [`find_break_opportunities`] that are less than `limit`,
+/// without a search of the text behind it.
+fn find_break_opportunities_before(
+    text: &str,
+    limit: usize,
+    word_break: WordBreak,
+    overflow_wrap: OverflowWrap,
+    line_break: LineBreak,
+) -> Vec<usize> {
+    #[cfg(test)]
+    SEARCHED_BYTES.with(|searched| searched.set(searched.get() + limit));
     // line-break: anywhere overrides everything — break at every grapheme cluster.
     if line_break == LineBreak::Anywhere {
         return text
             .grapheme_indices(true)
             .map(|(i, _)| i)
             .skip(1)
+            .take_while(|&offset| offset < limit)
             .collect();
     }
 
     let base_breaks = match word_break {
         WordBreak::Normal | WordBreak::AutoPhrase => {
             // UAX#14 line break opportunities
-            find_uax14_breaks(text)
+            find_uax14_breaks_before(text, limit)
         }
         WordBreak::BreakWord => {
             // word-break: break-word is a legacy alias for overflow-wrap: break-word
             // with word-break: normal. Use UAX#14 breaks as the base; the caller
             // handles character-level fallback via overflow-wrap.
             let _ = overflow_wrap;
-            find_uax14_breaks(text)
+            find_uax14_breaks_before(text, limit)
         }
         WordBreak::BreakAll => {
             // Break between grapheme clusters (not raw Unicode characters).
             text.grapheme_indices(true)
                 .map(|(i, _)| i)
                 .skip(1)
+                .take_while(|&offset| offset < limit)
                 .collect()
         }
         WordBreak::KeepAll => {
             // Start from normal UAX#14 breaks, but suppress CJK-specific
             // break opportunities (breaks between two CJK characters).
             // Non-CJK breaks (hyphens, after-punctuation, etc.) are kept.
-            let all_breaks = find_uax14_breaks(text);
+            let all_breaks = find_uax14_breaks_before(text, limit);
             all_breaks
                 .into_iter()
                 .filter(|&pos| !is_cjk_break(text, pos))
@@ -2149,7 +2117,7 @@ pub fn find_break_opportunities(
     // Apply line-break strictness filtering to the base break set.
     match line_break {
         LineBreak::Strict => apply_strict_line_break(text, base_breaks),
-        LineBreak::Loose => apply_loose_line_break(text, base_breaks),
+        LineBreak::Loose => apply_loose_line_break(text, limit, base_breaks),
         // Auto and Normal use standard UAX#14 behavior unchanged.
         LineBreak::Auto | LineBreak::Normal | LineBreak::Anywhere => base_breaks,
         LineBreak::AfterWhiteSpace => base_breaks
@@ -2164,15 +2132,15 @@ pub fn find_break_opportunities(
     }
 }
 
-/// Find UAX#14 line break opportunities.
+/// Find the UAX#14 line break opportunities before the byte `limit`.
 ///
 /// Uses the `unicode-linebreak` crate for full Unicode Line Breaking Algorithm
 /// coverage, including CJK ideographic break opportunities that the previous
 /// manual implementation could not detect.
-fn find_uax14_breaks(text: &str) -> Vec<usize> {
+fn find_uax14_breaks_before(text: &str, limit: usize) -> Vec<usize> {
     use unicode_linebreak::{linebreaks, BreakOpportunity};
     let mut breaks = Vec::new();
-    for (byte_offset, break_opp) in linebreaks(text) {
+    for (byte_offset, break_opp) in linebreaks(text).take_while(|(offset, _)| *offset < limit) {
         match break_opp {
             BreakOpportunity::Mandatory | BreakOpportunity::Allowed => {
                 // Don't include break at position 0 or at the very end (after last char)
@@ -2191,12 +2159,15 @@ fn find_uax14_breaks(text: &str) -> Vec<usize> {
     // character is closing punctuation (for example `word )`). Chromium can
     // wrap before that punctuation after discarding the intervening space.
     // Keep these CSS whitespace opportunities alongside the Unicode set.
-    let chars: Vec<(usize, char)> = text.char_indices().collect();
-    for index in 1..chars.len() {
-        let (byte_offset, _) = chars[index];
-        if matches!(chars[index - 1].1, ' ' | '\t') {
+    let mut after_space = false;
+    for (byte_offset, character) in text
+        .char_indices()
+        .take_while(|(offset, _)| *offset < limit)
+    {
+        if after_space {
             breaks.push(byte_offset);
         }
+        after_space = matches!(character, ' ' | '\t');
     }
     breaks.sort_unstable();
     breaks.dedup();
@@ -2250,6 +2221,12 @@ fn break_splits_apostrophe_word(text: &str, byte_offset: usize) -> bool {
             .is_some_and(char::is_alphanumeric);
     }
     false
+}
+
+/// All UAX#14 line break opportunities (used by tests).
+#[cfg(test)]
+fn find_uax14_breaks(text: &str) -> Vec<usize> {
+    find_uax14_breaks_before(text, text.len())
 }
 
 /// Find break opportunities only at spaces (used by tests).
@@ -2416,11 +2393,14 @@ fn apply_strict_line_break(text: &str, breaks: Vec<usize>) -> Vec<usize> {
 /// Adds break opportunities before CJK comma/period characters that normal
 /// mode does not provide. The base UAX#14 breaks are preserved; additional
 /// breaks are inserted at character boundaries preceding loose-extra characters.
-fn apply_loose_line_break(text: &str, mut breaks: Vec<usize>) -> Vec<usize> {
+fn apply_loose_line_break(text: &str, limit: usize, mut breaks: Vec<usize>) -> Vec<usize> {
     use std::collections::HashSet;
     let break_set: HashSet<usize> = breaks.iter().copied().collect();
 
-    for (byte_pos, ch) in text.char_indices() {
+    for (byte_pos, ch) in text
+        .char_indices()
+        .take_while(|(offset, _)| *offset < limit)
+    {
         if byte_pos > 0 && is_cjk_loose_break_before(ch) {
             if !break_set.contains(&byte_pos) {
                 breaks.push(byte_pos);
@@ -2432,13 +2412,13 @@ fn apply_loose_line_break(text: &str, mut breaks: Vec<usize>) -> Vec<usize> {
     breaks
 }
 
-/// Check if text contains forced newlines that should be treated as line breaks.
-fn has_forced_newline(text: &str, white_space: WhiteSpace) -> bool {
+/// The first newline in `text` that `white_space` keeps as a line break.
+fn forced_newline(text: &str, white_space: WhiteSpace) -> Option<usize> {
     match white_space {
         WhiteSpace::Pre | WhiteSpace::PreWrap | WhiteSpace::PreLine | WhiteSpace::BreakSpaces => {
-            text.contains('\n')
+            text.find('\n')
         }
-        WhiteSpace::Normal | WhiteSpace::Nowrap => false,
+        WhiteSpace::Normal | WhiteSpace::Nowrap => None,
     }
 }
 
@@ -2849,10 +2829,311 @@ pub fn byte_to_char_offset(text: &str, byte_offset: usize) -> usize {
 mod tests {
     use super::*;
 
+    /// What is on each line of `text` in 10px Ahem, with the hyphen that a
+    /// divided word shows.
+    fn ahem_lines(
+        text: &str,
+        width: i32,
+        white_space: WhiteSpace,
+        overflow_wrap: OverflowWrap,
+    ) -> Vec<String> {
+        let style = ComputedStyle::default().derive(|style| {
+            style.font_family.families = vec![div_style::FontFamily::Named("Ahem".into())];
+            style.font_size = 10.0;
+            style.white_space = white_space;
+            style.overflow_wrap = overflow_wrap;
+        });
+        let data = InlineItemsData::shape_preprocessed_text(
+            text,
+            &style,
+            div_text::FontCollection::deterministic_test(),
+        );
+        let width = LayoutUnit::from_i32(width);
+        let mut breaker = LineBreaker::new(&data, width);
+        breaker.set_container_white_space(white_space);
+        let mut lines = Vec::new();
+        while let Some(line) = breaker.next_line(width) {
+            let texts = line
+                .items
+                .iter()
+                .map(|item| &data.text[item.text_range.clone()]);
+            let hyphen = line.has_forced_hyphen.then_some("-");
+            lines.push(texts.chain(hyphen).collect());
+        }
+        lines
+    }
+
+    /// CSS Text 3, section 5: a word without a soft wrap opportunity
+    /// overflows, and the text after it wraps, whether or not a preserved
+    /// newline follows.
+    #[test]
+    fn only_a_word_wider_than_the_line_overflows_before_a_newline() {
+        let text = "Donaudampfschiff ist ein langes Wort\nzweite Zeile";
+        for white_space in [
+            WhiteSpace::PreWrap,
+            WhiteSpace::PreLine,
+            WhiteSpace::BreakSpaces,
+        ] {
+            let lines = ahem_lines(text, 125, white_space, OverflowWrap::Normal);
+            let lines: Vec<&str> = lines.iter().map(|line| line.trim_end()).collect();
+            assert_eq!(
+                lines,
+                ["Donaudampfschiff", "ist ein", "langes Wort", "zweite Zeile"],
+                "{white_space:?}"
+            );
+        }
+        // The word on its own takes the newline along, as it did.
+        assert_eq!(
+            ahem_lines(
+                "Donaudampfschiff\nist",
+                125,
+                WhiteSpace::PreWrap,
+                OverflowWrap::Normal
+            ),
+            ["Donaudampfschiff", "ist"]
+        );
+        // `break-word` divides the word instead.
+        assert_eq!(
+            ahem_lines(
+                "Donaudampfschiff ist\nx",
+                105,
+                WhiteSpace::PreWrap,
+                OverflowWrap::BreakWord
+            ),
+            ["Donaudampf", "schiff ist", "x"]
+        );
+    }
+
+    /// CSS Text 3, section 5.2: a word divided at a soft hyphen shows a
+    /// hyphen, which has to fit, whether or not a preserved newline follows.
+    #[test]
+    fn a_soft_hyphen_divides_a_word_before_a_newline_too() {
+        for after in ["", "\nx"] {
+            let text = format!("aa bbb\u{ad}ccc{after}");
+            for (width, first) in [(75, "aa bbb-"), (65, "aa ")] {
+                let lines = ahem_lines(&text, width, WhiteSpace::PreWrap, OverflowWrap::Normal);
+                assert_eq!(lines[0], first, "{width}, {after:?}");
+                assert_eq!(lines.len(), 2 + usize::from(!after.is_empty()), "{lines:?}");
+            }
+        }
+    }
+
+    /// CSS Text 3, section 4.1.3: preserved white space at the end of a line
+    /// hangs under `pre-wrap`. Chromium 147 puts "ab  cd " on a 60px line of
+    /// 10px Ahem (`tests/fidelity/fixtures/editor-v1`, box `pre-wrap`).
+    #[test]
+    fn a_pre_wrap_line_does_not_count_the_spaces_at_its_end() {
+        let pre_wrap =
+            |text, width| ahem_lines(text, width, WhiteSpace::PreWrap, OverflowWrap::Normal);
+        assert_eq!(pre_wrap("ab  cd ef", 60), ["ab  cd ", "ef"]);
+        assert_eq!(pre_wrap("aaa bb cc", 65), ["aaa bb ", "cc"]);
+        assert_eq!(pre_wrap("aaa bb cc\ndd", 65), ["aaa bb ", "cc", "dd"]);
+        assert_eq!(pre_wrap("aaa bb ", 65), ["aaa bb "]);
+        assert_eq!(pre_wrap("aaa bb \ncc", 65), ["aaa bb ", "cc"]);
+        assert_eq!(pre_wrap("aaa      bb", 35), ["aaa      ", "bb"]);
+        assert_eq!(pre_wrap("aaa      bb\n", 35)[..2], ["aaa      ", "bb"]);
+        // A word that doesn't fit still wraps, with or without the space.
+        assert_eq!(pre_wrap("aaa bb cc", 55), ["aaa ", "bb cc"]);
+        assert_eq!(pre_wrap("aaa bb cc\ndd", 55), ["aaa ", "bb cc", "dd"]);
+
+        // The spaces of `break-spaces` take up room, and can go to a line of
+        // their own.
+        let break_spaces =
+            |text| ahem_lines(text, 65, WhiteSpace::BreakSpaces, OverflowWrap::Normal);
+        assert_eq!(break_spaces("aaa bb cc"), ["aaa ", "bb cc"]);
+        assert_eq!(break_spaces("aaa bb cc\ndd"), ["aaa ", "bb cc", "dd"]);
+        // Those of `pre-line` go.
+        assert_eq!(
+            ahem_lines(
+                "aaa bb cc\ndd",
+                65,
+                WhiteSpace::PreLine,
+                OverflowWrap::Normal
+            ),
+            ["aaa bb", "cc", "dd"]
+        );
+    }
+
+    /// Each line searches the start of the text that is left, also before a
+    /// preserved newline.
+    #[test]
+    fn a_long_text_is_not_looked_through_for_every_line() {
+        let words = "word ".repeat(4000);
+        let ideographs = "\u{6f22}\u{5b57}".repeat(4000);
+        let segment = format!("{words}\nend");
+        for (text, width, white_space) in [
+            (&words, 45, WhiteSpace::Normal),
+            (&ideographs, 25, WhiteSpace::Normal),
+            (&words, 45, WhiteSpace::PreWrap),
+            (&segment, 45, WhiteSpace::PreWrap),
+        ] {
+            let before = SEARCHED_BYTES.get();
+            let lines = ahem_lines(text, width, white_space, OverflowWrap::Normal).len();
+            assert!(lines >= 4000, "{lines} lines, {white_space:?}");
+            let searched = SEARCHED_BYTES.get() - before;
+            assert!(
+                searched > 0 && searched <= lines * (FIRST_BREAK_SEARCH + 8),
+                "{searched} bytes for {lines} lines, {white_space:?}"
+            );
+        }
+    }
+
+    /// A line longer than the first search is filled all the same.
+    #[test]
+    fn a_line_can_be_longer_than_the_first_search() {
+        for words in [
+            FIRST_BREAK_SEARCH / 5,
+            FIRST_BREAK_SEARCH,
+            4 * FIRST_BREAK_SEARCH,
+        ] {
+            let text = "word ".repeat(words + 1);
+            let width = i32::try_from(words * 50).unwrap();
+            let lines = ahem_lines(&text, width, WhiteSpace::Normal, OverflowWrap::Normal);
+            assert_eq!(lines, [text[..words * 5 - 1].to_owned(), "word".to_owned()]);
+        }
+        let word = "w".repeat(2 * FIRST_BREAK_SEARCH);
+        assert_eq!(
+            ahem_lines(
+                &format!("{word} next"),
+                50,
+                WhiteSpace::Normal,
+                OverflowWrap::Normal
+            ),
+            [word.as_str(), "next"]
+        );
+    }
+
     #[test]
     fn test_find_uax14_breaks_simple() {
         let breaks = find_uax14_breaks("hello world");
         assert_eq!(breaks, vec![6]); // break after space
+    }
+
+    /// A search up to a limit finds what a search of the whole text finds
+    /// before that limit.
+    #[test]
+    fn a_limited_break_search_finds_the_first_opportunities() {
+        let texts = [
+            "the quick (brown) fox's well-known",
+            "see https://example.com/a/b-c?d or a/b, l\u{2019}eau ",
+            "\u{4f60}\u{597d}\u{3001}\u{4e16}\u{754c}\u{3002}\u{30ab}\u{30c3}\u{30fc} abc",
+            "\u{1f1eb}\u{1f1f7}\u{1f1e9}\u{1f1ea} \u{1f469}\u{1f3fd}\u{200d}\u{1f4bb}e\u{301}!",
+        ];
+        for text in texts {
+            for word_break in [
+                WordBreak::Normal,
+                WordBreak::BreakAll,
+                WordBreak::KeepAll,
+                WordBreak::BreakWord,
+            ] {
+                for line_break in [
+                    LineBreak::Auto,
+                    LineBreak::Strict,
+                    LineBreak::Loose,
+                    LineBreak::Anywhere,
+                    LineBreak::AfterWhiteSpace,
+                ] {
+                    let wrap = OverflowWrap::Normal;
+                    let all = find_break_opportunities(text, word_break, wrap, line_break);
+                    for (limit, _) in text.char_indices() {
+                        let first: Vec<usize> =
+                            all.iter().copied().filter(|&at| at < limit).collect();
+                        assert_eq!(
+                            find_break_opportunities_before(
+                                text, limit, word_break, wrap, line_break
+                            ),
+                            first,
+                            "{text} before {limit}, {word_break:?}, {line_break:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /// Searching further when a line asks for more gives the same
+    /// opportunities as one search of the whole text, also where a soft or an
+    /// automatic hyphen is next to the end of a search.
+    #[test]
+    fn opportunities_found_step_by_step_are_those_of_the_whole_text() {
+        for before in FIRST_BREAK_SEARCH - 16..=FIRST_BREAK_SEARCH + 2 {
+            let mut text = "a ".repeat(before / 2) + &"b".repeat(before % 2);
+            for _ in 0..40 {
+                text.push_str("hyphenation\u{ad}s \u{4f60}\u{ad}\u{597d} well-known\u{ad} ");
+            }
+            let data = InlineItemsData {
+                font_collection: div_text::FontCollection::system(),
+                items: vec![InlineItem {
+                    item_type: InlineItemType::Text,
+                    text_range: 0..text.len(),
+                    node_id: div_dom::NodeId::NONE,
+                    shape_result: None,
+                    style_index: 0,
+                    end_collapse_type: CollapseType::NotCollapsible,
+                    is_end_collapsible_newline: false,
+                    bidi_level: 0,
+                    intrinsic_inline_size: None,
+                }],
+                text,
+                styles: vec![Arc::new(ComputedStyle::default())],
+                oof_children: Vec::new(),
+                block_in_inline: Vec::new(),
+            };
+            for hyphens in [Hyphens::None, Hyphens::Manual, Hyphens::Auto] {
+                let mut breaker = LineBreaker::new(&data, LayoutUnit::from_i32(200));
+                breaker.set_hyphens(hyphens, (5, 2, 2));
+                let (all, automatic) =
+                    breaker.break_opportunities_before(0, &data.text, data.text.len());
+                assert_eq!(automatic.is_empty(), hyphens != Hyphens::Auto);
+                let all: Vec<(usize, bool)> = all
+                    .into_iter()
+                    .map(|offset| (offset, automatic.contains(&offset)))
+                    .collect();
+                let found: Vec<_> = breaker.break_opportunities(0, &data.text).collect();
+                assert_eq!(found, all, "{before} bytes before, {hyphens:?}");
+            }
+        }
+    }
+
+    /// Four times the text has four times the lines. Each of them searches
+    /// its own text, not all the text behind it.
+    #[test]
+    fn breaking_a_long_text_searches_bytes_in_proportion_to_it() {
+        let searched = |pattern: &str, length: usize| {
+            let text: String = pattern.chars().cycle().take(length).collect();
+            let font = div_text::Font::new(div_text::FontDescription::default());
+            let shape = TextShaper::new().shape(&text, &font, div_text::TextDirection::Ltr);
+            let data = InlineItemsData {
+                font_collection: Arc::clone(font.collection()),
+                items: vec![InlineItem {
+                    item_type: InlineItemType::Text,
+                    text_range: 0..text.len(),
+                    node_id: div_dom::NodeId::NONE,
+                    shape_result: Some(Arc::new(shape)),
+                    style_index: 0,
+                    end_collapse_type: CollapseType::NotCollapsible,
+                    is_end_collapsible_newline: false,
+                    bidi_level: 0,
+                    intrinsic_inline_size: None,
+                }],
+                text,
+                styles: vec![Arc::new(ComputedStyle::default())],
+                oof_children: Vec::new(),
+                block_in_inline: Vec::new(),
+            };
+            let before = SEARCHED_BYTES.with(|searched| searched.get());
+            let mut breaker = LineBreaker::new(&data, LayoutUnit::from_i32(200));
+            let mut lines = 0;
+            while breaker.next_line(LayoutUnit::from_i32(200)).is_some() {
+                lines += 1;
+            }
+            assert!(lines > length / 100, "{lines} lines");
+            SEARCHED_BYTES.with(|searched| searched.get()) - before
+        };
+        for pattern in ["A line of a log. ", "\u{4f60}\u{597d}\u{4e16}\u{754c}"] {
+            let (short, long) = (searched(pattern, 2_000), searched(pattern, 8_000));
+            assert!(long <= 5 * short, "{pattern}: {short} and {long} bytes");
+        }
     }
 
     #[test]
@@ -2938,12 +3219,12 @@ mod tests {
     }
 
     #[test]
-    fn test_has_forced_newline() {
-        assert!(!has_forced_newline("hello", WhiteSpace::Normal));
-        assert!(!has_forced_newline("hello\nworld", WhiteSpace::Normal));
-        assert!(has_forced_newline("hello\nworld", WhiteSpace::Pre));
-        assert!(has_forced_newline("hello\nworld", WhiteSpace::PreLine));
-        assert!(has_forced_newline("hello\nworld", WhiteSpace::PreWrap));
+    fn test_forced_newline() {
+        assert_eq!(forced_newline("hello", WhiteSpace::Normal), None);
+        assert_eq!(forced_newline("hello\nworld", WhiteSpace::Normal), None);
+        assert_eq!(forced_newline("hello\nworld", WhiteSpace::Pre), Some(5));
+        assert_eq!(forced_newline("hello\nworld", WhiteSpace::PreLine), Some(5));
+        assert_eq!(forced_newline("hello\nworld", WhiteSpace::PreWrap), Some(5));
     }
 
     #[test]
@@ -2986,6 +3267,7 @@ mod tests {
             &mut line,
             &[item],
             text,
+            &ByteToCharMap::new(text),
             &[Arc::new(ComputedStyle::default())],
         );
 
@@ -3037,6 +3319,7 @@ mod tests {
             &mut line,
             &[item],
             text,
+            &ByteToCharMap::new(text),
             &[Arc::new(ComputedStyle::default())],
         );
 
@@ -3092,6 +3375,7 @@ mod tests {
             &mut line,
             &[item],
             text,
+            &ByteToCharMap::new(text),
             &[Arc::new(ComputedStyle::default())],
         );
 
@@ -3150,6 +3434,7 @@ mod tests {
             &mut line,
             &[item],
             text,
+            &ByteToCharMap::new(text),
             &[Arc::new(ComputedStyle::default())],
         );
 
@@ -3212,6 +3497,7 @@ mod tests {
             &mut line,
             &[item],
             text,
+            &ByteToCharMap::new(text),
             &[Arc::new(ComputedStyle::default())],
         );
 
@@ -3448,7 +3734,13 @@ mod tests {
         line.used_width = original_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], text, &[Arc::new(pre_style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &[item],
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(pre_style)],
+        );
 
         // For pre mode, text_range and used_width must be unchanged.
         assert_eq!(
@@ -3506,7 +3798,13 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], text, &[Arc::new(pre_wrap_style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &[item],
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(pre_wrap_style)],
+        );
 
         // For pre-wrap, text_range should NOT be trimmed (spaces still render / "hang").
         assert_eq!(
@@ -3670,7 +3968,13 @@ mod tests {
         });
         line.used_width = original_width;
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(prewrap_style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(prewrap_style)],
+        );
 
         // Width should be reduced (spaces subtracted for alignment).
         assert!(
@@ -3733,7 +4037,13 @@ mod tests {
         });
         line.used_width = original_width;
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         // Width should be reduced.
         assert!(
@@ -3976,7 +4286,13 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         assert_eq!(
             line.hang_width,
@@ -4000,7 +4316,13 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4024,7 +4346,13 @@ mod tests {
         line.used_width = LayoutUnit::from_f32(40.0);
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4049,7 +4377,13 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         assert_eq!(
             line.hang_width,
@@ -4073,7 +4407,13 @@ mod tests {
         line.used_width = initial_used;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         assert_eq!(
             line.hang_width,
@@ -4096,7 +4436,13 @@ mod tests {
         line.used_width = item_result.inline_size;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         assert_eq!(
             line.hang_width,
@@ -4115,7 +4461,13 @@ mod tests {
         line.used_width = item_result.inline_size;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         assert_eq!(
             line.hang_width,
@@ -4135,7 +4487,13 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4159,7 +4517,13 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         assert_eq!(
             line.hang_width,
@@ -4183,7 +4547,13 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         assert_eq!(
             line.hang_width, initial_width,
@@ -4207,7 +4577,13 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4232,7 +4608,13 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4256,7 +4638,13 @@ mod tests {
         line.used_width = item_result.inline_size;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         assert_eq!(
             line.hang_width,
@@ -4282,7 +4670,13 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
+        strip_trailing_spaces(
+            &mut line,
+            &items,
+            text,
+            &ByteToCharMap::new(text),
+            &[Arc::new(style)],
+        );
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4301,7 +4695,7 @@ mod tests {
         let mut line = LineInfo::new(LayoutUnit::from_f32(200.0));
         let items: Vec<InlineItem> = vec![];
         let styles: Vec<Arc<ComputedStyle>> = vec![];
-        strip_trailing_spaces(&mut line, &items, "", &styles);
+        strip_trailing_spaces(&mut line, &items, "", &ByteToCharMap::new(""), &styles);
 
         assert_eq!(line.hang_width, LayoutUnit::zero());
         assert_eq!(line.used_width, LayoutUnit::zero());
@@ -4341,6 +4735,7 @@ mod tests {
             &mut line,
             &[item],
             "",
+            &ByteToCharMap::new(""),
             &[Arc::new(ComputedStyle::default())],
         );
 

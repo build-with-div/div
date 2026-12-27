@@ -6,13 +6,18 @@ description: Name, identify and build an app into a folder you can ship.
 import Guide from '../../../../components/Guide.astro';
 
 Start with `div new notes --template minimal` and replace `src/main.rs`
-with this file. To run its headless test, add `"testing"` to Div's feature
-list alongside `"desktop"`.
+with this file, which is
+[`examples/guides/packaging.rs`](https://github.com/build-with-div/div/blob/main/examples/guides/packaging.rs)
+in Div's repository. Its headless test needs the `testing` feature, which `minimal`
+does not have: copy the `divui` line of `[dependencies]` to a new
+`[dev-dependencies]` table and change its features to `["testing"]`.
 
 <Guide name="packaging" />
 
 Add these fields to the existing `[package.metadata.div]` table in
-`Cargo.toml`. Only set `icon` if you supply that file.
+`Cargo.toml`. Only set `icon` if you supply that file. `minimal` has no
+`assets` folder; make one when you have files to ship, and find them at run
+time with [this recipe](/docs/cookbook/#shipped-files).
 
 ```toml
 [package.metadata.div]
@@ -28,6 +33,25 @@ div build
 
 writes a release build to `dist/<name>-<version>-<os>-<arch>/`. Build on each
 system you ship for. `THIRD-PARTY-NOTICES.txt` in it holds the licences of
-the code in your app; keep it with the app. There is no installer, code signing or app bundle yet:
+the code in your app; keep it with the app. `div build` stops when it cannot
+find one, or warns that you have to add it: see
+[`div build`](/docs/services/cli/#div-build). There is no installer, code signing or app bundle yet:
 zip the folder, or hand it to the installer tool you use. More:
 [The CLI](/docs/services/cli/).
+
+## What your users need
+
+An app that runs on your PC can still fail to start on another one:
+
+- **Windows:** the
+  [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)
+  for x64. Take the latest: one that is older than the C++ build tools you
+  develop with can be too old. Many PCs have it from another program, and the
+  build tools bring it, so a missing one shows first at a user's: Windows says
+  that `VCRUNTIME140.dll` or `MSVCP140.dll` was not found. `div build` reminds
+  you.
+- **Linux:** fontconfig, FreeType, the C++ standard library and, for a window,
+  the X11 libraries `libX11`, `libX11-xcb`, `libXcursor`, `libXi`,
+  `libxkbcommon` and `libxkbcommon-x11`. Linux desktops usually have them. The
+  program also needs a C library at least as new as the one of the system you
+  build on, so build on the oldest system you support.

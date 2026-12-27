@@ -115,11 +115,12 @@ fn popover_user_agent_selectors() -> [Selector; 3] {
         compound(vec![attribute("popover")]),
         compound(vec![
             attribute("popover"),
-            SimpleSelector::PseudoClass(PseudoClass::Not(vec![compound(vec![popover_open()])])),
-            SimpleSelector::PseudoClass(PseudoClass::Not(vec![compound(vec![
-                dialog(),
-                attribute("open"),
-            ])])),
+            SimpleSelector::PseudoClass(PseudoClass::Not(
+                vec![compound(vec![popover_open()])].into(),
+            )),
+            SimpleSelector::PseudoClass(PseudoClass::Not(
+                vec![compound(vec![dialog(), attribute("open")])].into(),
+            )),
         ]),
         compound(vec![dialog(), popover_open()]),
     ]

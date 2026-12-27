@@ -282,7 +282,10 @@ mod tests {
         for capture in 1..=4 {
             for cell in cells(capture) {
                 // Line breaks are laid out, not shaped with their lines.
-                if cell.text.chars().count() < 2 || cell.text.contains('\n') || cell.text == lone_mark {
+                if cell.text.chars().count() < 2
+                    || cell.text.contains('\n')
+                    || cell.text == lone_mark
+                {
                     continue;
                 }
                 checked += 1;
@@ -293,7 +296,10 @@ mod tests {
                         .zip(&cell.marks)
                         .all(|(&x, &(first, last))| first <= x && x <= last + 1.0);
                 if !matches {
-                    wrong.push(format!("{:X?}: {centres:?}, Chrome {:?}", cell.text, cell.marks));
+                    wrong.push(format!(
+                        "{:X?}: {centres:?}, Chrome {:?}",
+                        cell.text, cell.marks
+                    ));
                 }
             }
         }

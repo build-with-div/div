@@ -9,16 +9,20 @@
 //! - `ShapeResult` holds the output: glyph IDs, positions, and metadata.
 
 mod bidi_runs;
+mod clusters;
 mod compatible_typefaces;
 mod glyph_typefaces;
 mod harfbuzz;
 #[cfg(test)]
 mod lifetime_tests;
+#[cfg(test)]
+mod long_text_tests;
 mod segmenter;
 mod shape_cache;
 mod shape_result;
 mod shaper;
 mod spacing;
+pub(crate) mod steps;
 mod web_font_outlines;
 
 pub(crate) use compatible_typefaces::release_compatible_typefaces;

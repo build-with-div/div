@@ -43,11 +43,26 @@ Ubuntu-family setup:
 
 ```bash
 sudo apt-get install build-essential clang libclang-dev ninja-build pkg-config \
-  libfontconfig1-dev libfreetype-dev libgl1-mesa-dev \
-  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+  python3 libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl-dev \
+  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+  libxcursor1 libxi6
 ```
 
+Windows needs other tools: see [Windows x64 MSVC](#windows-x64-msvc).
+
 ## Build and test
+
+How Skia is compiled decides pixels. Before the first build on Linux, set what
+CI sets, or tests that compare with Chrome can fail; an app made by
+`div new` has the same settings in its `.cargo/config.toml`:
+
+```bash
+export CC=clang CXX=clang++ CLANGCC=clang CLANGCXX=clang++
+export FORCE_SKIA_BUILD=1 SKIA_NINJA_COMMAND=ninja RUST_MIN_STACK=4194304
+export SKIA_GN_ARGS='extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE", "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING", "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2", "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3", "-O2" ]'
+```
+
+The settings for Windows are [below](#windows-x64-msvc). Then:
 
 ```bash
 cargo build --workspace --locked
@@ -66,6 +81,8 @@ and use no other font of the machine; a test says so when they are missing.
 `text_raster_oracle` also depends on the machine's FreeType: its lists were
 checked with 2.14.2, and it fails on the hosted Ubuntu 24.04 runner, which has
 2.13.2 ([CI](CI.md#fonts-of-the-recordings)).
+The whole workspace includes the comparison tools, which need much memory: while
+you work on one crate, name it, for example `cargo test --locked -p div-layout`.
 The workspace test command uses the same 4 MiB libtest worker-thread stack as
 CI; a fragmented multicol integration case exceeds libtest's 2 MiB default.
 

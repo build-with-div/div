@@ -266,30 +266,6 @@ impl<'a> Source<'a> {
         self.link(node)?.trim().strip_prefix('#')
     }
 
-    /// The first element of the document with this `id`.
-    pub fn by_id(self, id: &str) -> Option<NodeId> {
-        if id.is_empty() {
-            return None;
-        }
-        let mut pending = vec![self.doc.root()];
-        while let Some(node) = pending.pop() {
-            let data = self.doc.node(node);
-            if data.plain_attribute("id") == Some(id) {
-                return Some(node);
-            }
-            let start = pending.len();
-            pending.extend(self.doc.children(node));
-            pending[start..].reverse();
-        }
-        None
-    }
-
-    /// The SVG element of this name a reference is to.
-    pub fn reference(self, reference: &SvgReference, name: &str) -> Option<NodeId> {
-        self.by_id(reference.fragment()?)
-            .filter(|node| self.name(*node) == name)
-    }
-
     /// Whether `node` is `ancestor` or inside it.
     pub fn contains(self, ancestor: NodeId, node: NodeId) -> bool {
         let mut current = node;

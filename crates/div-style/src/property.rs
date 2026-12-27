@@ -2143,10 +2143,15 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
     Some(StyleValue::Typography(value))
 }
 
+pub(crate) const TOO_DEEP: &str = "the value is nested too deeply";
+
 pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue, LiteralError> {
     use StyleProperty as P;
     // A flow-relative property reads as its physical one.
     let property = property.typed_as();
+    if crate::css_tokens::nests_too_deeply(input) {
+        return Err(LiteralError(TOO_DEEP.to_owned()));
+    }
     if let Some(keyword) = crate::FontKeyword::parse(property, input) {
         return Ok(StyleValue::FontKeyword(keyword));
     }
@@ -2242,7 +2247,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
                 None
             }
         }
-        P::ZIndex => input.parse().ok().map(StyleValue::Integer),
+        P::ZIndex | P::Order => crate::literals_misc::integer(input).map(StyleValue::Integer),
         P::FlexDirection => match input {
             "row" => Some(FlexDirection::Row),
             "row-reverse" => Some(FlexDirection::RowReverse),
@@ -4084,6 +4089,26 @@ mod tests {
                 .unwrap_or_else(|_| panic!("failed to apply {name}"));
             let _ = value_from_computed(&style, property);
         }
+    }
+
+    /// `text-transform-v1` records which values pinned Chrome 147 takes. It
+    /// refuses `full-width` and `full-size-kana` (CSS Text 3, section 2.1).
+    #[test]
+    fn text_transform_takes_the_keywords_that_chrome_takes() {
+        let recorded = include_str!(
+            "../../../tests/fidelity/fixtures/text-transform-v1/chromium-linux.json"
+        );
+        let end = recorded.find("\"results\"").unwrap();
+        let mut keywords = 0;
+        for entry in recorded[..end].split("\"supports\": ").collect::<Vec<_>>().windows(2) {
+            // The keyword is the last name before the answer.
+            let name = entry[0].trim_end().trim_end_matches(['{', ':', ' ', '\n', '"']);
+            let name = &name[name.rfind('"').unwrap() + 1..];
+            let taken = parse_literal(StyleProperty::TextTransform, name).is_ok();
+            assert_eq!(taken, entry[1].starts_with("true"), "{name}");
+            keywords += 1;
+        }
+        assert_eq!(keywords, 9);
     }
 
     #[test]

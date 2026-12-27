@@ -181,3 +181,26 @@ fn test_app_steps_frames_and_renders_at_the_last_frame() {
     );
     assert_eq!(at_frame, app.render_png());
 }
+
+#[test]
+fn cancelling_a_callback_may_cancel_and_request_others() {
+    /// A component's frame, cancelled when the component goes.
+    struct Frame(Document, AnimationFrameHandle);
+    impl Drop for Frame {
+        fn drop(&mut self) {
+            assert!(self.0.has_animation_frame_callbacks());
+            self.0.cancel_animation_frame(self.1);
+            self.0.request_animation_frame(|_| {});
+        }
+    }
+    let document = document();
+    let log = log();
+    let inner = Frame(document.clone(), request(&document, &log, "inner"));
+    let outer = document.request_animation_frame(move |_| drop(inner));
+    document.cancel_animation_frame(outer);
+    // The one that the guard asked for in its `Drop`.
+    assert!(document.has_animation_frame_callbacks());
+    document.begin_frame(16.0).unwrap();
+    assert!(!document.has_animation_frame_callbacks());
+    assert_eq!(*log.borrow(), [""; 0]);
+}
