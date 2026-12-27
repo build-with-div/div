@@ -87,7 +87,9 @@ fn append(document: &Document, markup: &str) {
             open.pop();
             continue;
         }
-        let (tag, empty) = tag.strip_suffix('/').map_or((tag, false), |tag| (tag, true));
+        let (tag, empty) = tag
+            .strip_suffix('/')
+            .map_or((tag, false), |tag| (tag, true));
         let (name, mut rest) = tag.split_once(' ').unwrap_or((tag, ""));
         let (parent, outer) = open.last().unwrap().clone();
         let namespace = if name == "svg" { Namespace::Svg } else { outer };
@@ -192,4 +194,28 @@ fn a_pointer_hits_what_an_outer_svg_leaves_as_in_pinned_chromium() {
         "{}",
         differences.join("\n")
     );
+}
+
+#[test]
+fn elements_with_display_contents_have_no_box_in_an_outer_svg() {
+    let cases = read_json("cases.json");
+    let oracle = read_json("chromium-linux.json");
+    let mut compared = 0;
+    for case in cases["cases"].as_object().unwrap().keys() {
+        if !case.starts_with("contents-") {
+            continue;
+        }
+        let (_app, document) = page(&cases, case, 1.0);
+        for (id, expected) in oracle["records"][case]["rects"].as_object().unwrap() {
+            let element = document.element_by_id(id).unwrap().unwrap();
+            let rect = element
+                .bounding_rect()
+                .unwrap()
+                .map_or([0.0; 4], |rect| [rect.x, rect.y, rect.width, rect.height]);
+            let expected: [f32; 4] = serde_json::from_value(expected.clone()).unwrap();
+            assert_eq!(rect, expected, "{case}: {id}");
+            compared += 1;
+        }
+    }
+    assert_eq!(compared, 35);
 }

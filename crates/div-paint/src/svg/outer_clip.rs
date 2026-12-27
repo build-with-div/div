@@ -148,7 +148,12 @@ pub(super) fn in_rounded_box(
         clip_box(fragment, offset, OverflowClipBox::BorderBox, 0.0, false);
     let rect = SkRect::from_ltrb(left, top, right, bottom);
     let rounded = crate::painter::build_clip_rrect(
-        &rect, fragment, style, OverflowClipBox::BorderBox, 0.0, 0.0,
+        &rect,
+        fragment,
+        style,
+        OverflowClipBox::BorderBox,
+        0.0,
+        0.0,
     );
     holds(&rounded, point)
 }

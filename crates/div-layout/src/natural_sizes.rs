@@ -18,7 +18,10 @@ use crate::{ConstraintSpace, Fragment};
 /// An `svg` with a `width` or `height` of zero has the ratio of its `viewBox`.
 /// Its natural size in the inline axis then decides the other one, and a size
 /// it has in the block axis alone is that of both (`zero-height` and the like).
-pub(crate) fn natural_content(doc: &dyn LayoutDocument, node_id: NodeId) -> Option<ReplacedContent> {
+pub(crate) fn natural_content(
+    doc: &dyn LayoutDocument,
+    node_id: NodeId,
+) -> Option<ReplacedContent> {
     let node = doc.node(node_id);
     let mut content = node.replaced?;
     let ratio = content
@@ -39,7 +42,8 @@ pub(crate) fn natural_content(doc: &dyn LayoutDocument, node_id: NodeId) -> Opti
         }
     }
     if crate::containment::physical_width_is_contained(&node.style) {
-        content.intrinsic_width = Some(crate::containment::physical_width_fallback(&node.style).to_f32());
+        content.intrinsic_width =
+            Some(crate::containment::physical_width_fallback(&node.style).to_f32());
     }
     if crate::containment::physical_height_is_contained(&node.style) {
         content.intrinsic_height =

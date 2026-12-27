@@ -3,7 +3,8 @@
 //! percentages, contents, `<col>`s, spans and both table layouts. The
 //! percent-images-v1 oracle: so are replaced boxes with percentage sizes and
 //! the boxes that take their size from them. The float-lines-v1 oracle: so are
-//! the lines beside floats that have no height, or one pixel.
+//! the lines beside floats that have no height, or one pixel. The
+//! marquee-box-v1 oracle: so are `marquee` elements.
 //!
 //! `tools/qualification/capture_everyday_css_boxes_oracle.py --fixtures NAME`
 //! recorded the rectangles. The gaps name the cases that differ; a test fails
@@ -15,13 +16,18 @@ mod recorded_fonts;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use div::{Document, Element};
+use div::{Document, Element, StylePreset};
 
 const FIXTURES: &str = "../../tests/fidelity/fixtures";
 
 const TABLE_GAPS: &[(&str, &str)] = &[(
     "flex-column-start-percent",
     "the cross size of a table in a column flexbox leaves out its percentages",
+)];
+
+const MARQUEE_GAPS: &[(&str, &str)] = &[(
+    "in-columns",
+    "columns break three lines of boxes one by one, not two and one",
 )];
 
 const FLOAT_GAPS: &[(&str, &str)] = &[];
@@ -53,6 +59,9 @@ fn build(document: &Document, parent: &Element, node: &serde_json::Value, all: &
 /// The boxes that Div puts elsewhere than Chromium.
 fn differences(case: &serde_json::Value, expected: &serde_json::Value) -> Vec<String> {
     let document = Document::new(640, 360).unwrap();
+    if case["browser_style"] == true {
+        document.set_style_preset(StylePreset::BROWSER).unwrap();
+    }
     let body = document.body();
     body.set_attribute("style", "margin: 0").unwrap();
     let mut all = Vec::new();
@@ -125,4 +134,9 @@ fn columns_that_no_cell_starts_in_are_as_wide_as_in_chromium() {
 #[test]
 fn lines_beside_flat_floats_are_where_chromium_puts_them() {
     compare("float-lines-v1", FLOAT_GAPS);
+}
+
+#[test]
+fn a_marquee_is_as_wide_as_in_chromium() {
+    compare("marquee-box-v1", MARQUEE_GAPS);
 }

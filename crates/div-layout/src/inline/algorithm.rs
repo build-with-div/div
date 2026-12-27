@@ -2468,14 +2468,15 @@ pub(crate) fn inline_layout_from_items_with_layout(
             }
             if physical_clamp_after_this_line || clamp_after_this_line {
                 if let Some(ink_end) = under_ruby_ink_end {
-                    let integer_clamp_rounding = (clamp_after_this_line
+                    let ink_end = ink_end - ruby_padding_allowance;
+                    let to_whole_line = clamp_after_this_line
                         && !physical_clamp_after_this_line
-                        && ruby_padding_allowance == LayoutUnit::zero())
-                    .then_some(LayoutUnit::from_i32(1))
-                    .unwrap_or(LayoutUnit::zero());
-                    next_block_offset = next_block_offset.max_of(
-                        (ink_end - ruby_padding_allowance).floor() + integer_clamp_rounding,
-                    );
+                        && ruby_padding_allowance == LayoutUnit::zero();
+                    next_block_offset = next_block_offset.max_of(if to_whole_line {
+                        ink_end.ceil()
+                    } else {
+                        ink_end.floor()
+                    });
                 }
             }
             block_offset = next_block_offset;
@@ -3888,14 +3889,15 @@ pub(crate) fn inline_layout_for_children_with_layout(
             }
             if physical_clamp_after_this_line || clamp_after_this_line {
                 if let Some(ink_end) = under_ruby_ink_end {
-                    let integer_clamp_rounding = (clamp_after_this_line
+                    let ink_end = ink_end - ruby_padding_allowance;
+                    let to_whole_line = clamp_after_this_line
                         && !physical_clamp_after_this_line
-                        && ruby_padding_allowance == LayoutUnit::zero())
-                    .then_some(LayoutUnit::from_i32(1))
-                    .unwrap_or(LayoutUnit::zero());
-                    next_block_offset = next_block_offset.max_of(
-                        (ink_end - ruby_padding_allowance).floor() + integer_clamp_rounding,
-                    );
+                        && ruby_padding_allowance == LayoutUnit::zero();
+                    next_block_offset = next_block_offset.max_of(if to_whole_line {
+                        ink_end.ceil()
+                    } else {
+                        ink_end.floor()
+                    });
                 }
             }
             block_offset = next_block_offset;

@@ -214,8 +214,7 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     let has_natural_height = replaced.intrinsic_height.is_some();
     // The box's own inline axis, which is sized first.
     let own_horizontal = style.writing_mode.is_horizontal();
-    let natural_width =
-        LayoutUnit::from_f32(replaced.intrinsic_width.unwrap_or(doc.zoomed(300.0)));
+    let natural_width = LayoutUnit::from_f32(replaced.intrinsic_width.unwrap_or(doc.zoomed(300.0)));
     let natural_height =
         LayoutUnit::from_f32(replaced.intrinsic_height.unwrap_or(doc.zoomed(150.0)));
     let intrinsic_ratio = style

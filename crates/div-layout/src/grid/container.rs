@@ -120,14 +120,10 @@ pub(super) fn layout_parallel_child(
     {
         // As wide as its area makes it, unless its limits in either axis make
         // it narrower (`inline-svg-sizes-v1`, `grid-start`).
-        available_inline = crate::natural_sizes::filling_box(
-            doc,
-            child_id,
-            percentage_inline,
-            percentage_block,
-        )
-        .size
-        .width;
+        available_inline =
+            crate::natural_sizes::filling_box(doc, child_id, percentage_inline, percentage_block)
+                .size
+                .width;
     }
     let child_direction = child_style
         .direction
