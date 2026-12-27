@@ -414,7 +414,12 @@ mod tests {
     fn cargo_reads_the_manifests_of_a_checkout_in_any_folder() {
         let work = scratch("manifest");
         let checkout = work.join("O'Brien's é/div");
-        write(&checkout.join("crates/divui/Cargo.toml"), "").unwrap();
+        for name in ["divui", "div-components"] {
+            let package = checkout.join("crates").join(name);
+            let manifest = format!("[package]\nname = \"{name}\"\nversion = \"0.0.0\"\n");
+            write(&package.join("Cargo.toml"), &manifest).unwrap();
+            write(&package.join("src/lib.rs"), "").unwrap();
+        }
         for template in template::TEMPLATES {
             let directory = work.join(template.name);
             create(&NewOptions {
