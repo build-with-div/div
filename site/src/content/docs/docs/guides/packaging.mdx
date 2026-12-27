@@ -6,7 +6,9 @@ description: Name, identify and build an app into a folder you can ship.
 import Guide from '../../../../components/Guide.astro';
 
 Start with `div new notes --template minimal` and replace `src/main.rs`
-with this file. Its headless test needs the `testing` feature, which `minimal`
+with this file, which is
+[`examples/guides/packaging.rs`](https://github.com/build-with-div/div/blob/main/examples/guides/packaging.rs)
+in Div's repository. Its headless test needs the `testing` feature, which `minimal`
 does not have: copy the `divui` line of `[dependencies]` to a new
 `[dev-dependencies]` table and change its features to `["testing"]`.
 
@@ -36,3 +38,19 @@ find one, or warns that you have to add it: see
 [`div build`](/docs/services/cli/#div-build). There is no installer, code signing or app bundle yet:
 zip the folder, or hand it to the installer tool you use. More:
 [The CLI](/docs/services/cli/).
+
+## What your users need
+
+An app that runs on your PC can still fail to start on another one:
+
+- **Windows:** the
+  [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe)
+  for x64. Many PCs have it from another program, and the C++ build tools you
+  develop with bring it, so a missing one shows first at a user's: Windows says
+  that `VCRUNTIME140.dll` or `MSVCP140.dll` was not found. `div build` reminds
+  you.
+- **Linux:** fontconfig, FreeType, the C++ standard library and, for a window,
+  the X11 libraries `libX11`, `libX11-xcb`, `libXcursor`, `libXi`,
+  `libxkbcommon` and `libxkbcommon-x11`. Linux desktops usually have them. The
+  program also needs a C library at least as new as the one of the system you
+  build on, so build on the oldest system you support.

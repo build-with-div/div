@@ -11,9 +11,16 @@ imports it as `div`.
 
 ## Before you start
 
-You need [Rust](https://rustup.rs) 1.85 or later, Git, Python 3, Ninja and
-clang, and about 15 GB of free disk space. Rust and the C++ tools have to be
-there before step 1; `div doctor` checks the rest for you after it.
+You need a PC with a 64-bit x86 processor and Windows or Linux. There is no
+version for macOS or for ARM processors yet. On it you need
+[Rust](https://rustup.rs) 1.85 or later, Git, Python 3, Ninja and clang, and
+about 15 GB of free disk space. Rust and the C++ tools have to be there before
+step 1; `div doctor` checks the rest for you after it.
+
+Installing, creating an app and its first build need the internet. Besides
+GitHub and crates.io, the build of the Skia graphics library fetches its tools
+and libraries from Google's servers (`googlesource.com` and
+`chrome-infra-packages.appspot.com`), which a company network may block.
 
 ### Windows
 
@@ -40,12 +47,13 @@ git config --global core.longpaths true
 ### Linux
 
 Install Rust from [rustup.rs](https://rustup.rs). On Debian or Ubuntu, install
-Git and these packages:
+these packages:
 
 ```sh
-sudo apt install build-essential clang libclang-dev ninja-build pkg-config python3 \
+sudo apt install git build-essential clang libclang-dev ninja-build pkg-config python3 \
   libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl-dev \
-  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+  libxcursor1 libxi6
 ```
 
 On Fedora, `div doctor` prints the `dnf` command for the libraries that are
@@ -60,6 +68,11 @@ XWayland; if yours does not have it, install the `xwayland` package.
 cargo install --locked --git https://github.com/build-with-div/div div-cli
 div doctor
 ```
+
+This takes a few minutes and downloads about 2 GB, nearly all of it the
+sources of Skia, which your first app uses too. Cargo warns that several
+patches were `not used in the crate graph`. That is expected: they are for apps,
+not for the command.
 
 `div doctor` lists what a first build needs and how to get what is missing.
 A warning does not stop a build. It changes nothing on your system. If the
@@ -121,6 +134,23 @@ Linux and 14 to 16 minutes on Windows. Later builds are much shorter.
 
 `div dev` keeps running when you close the window, and opens it again at your
 next change. Press Ctrl+C in the terminal to end it.
+
+### Without a screen
+
+On a server, in a container or over SSH no window can open. Let the app draw
+its first frame into a picture instead. No window opens then, and the app ends:
+
+```sh
+DIV_RENDER_PNG=first-frame.png cargo run
+```
+
+In PowerShell on Windows:
+
+```powershell
+$env:DIV_RENDER_PNG = "first-frame.png"; cargo run; Remove-Item Env:DIV_RENDER_PNG
+```
+
+The tests in step 5 need no screen either.
 
 ## 4. Change it
 
@@ -212,11 +242,18 @@ Look at the pictures in `tests/snapshots` and keep them in Git. From then on
 div build
 ```
 
+The first `div build` compiles Skia once more, for the release profile, so it
+takes about as long as the first `div dev`.
+
 You get a release binary with your `assets/` beside it in
 `dist/my_app-<version>-<os>-<arch>/`, for example
 `dist/my_app-0.1.0-windows-x86_64/`. It is one native executable: no
 browser runtime and no bundled webview. `THIRD-PARTY-NOTICES.txt` beside it
 holds the licences of the code in it; ship it with the app.
+
+A PC that runs the app needs a little more: on Windows Microsoft's Visual C++
+runtime, on Linux some common system libraries. See
+[What your users need](/docs/guides/packaging/#what-your-users-need).
 
 ## Stack size on Windows
 
