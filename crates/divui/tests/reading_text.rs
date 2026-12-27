@@ -134,6 +134,38 @@ fn characters_have_places() {
     assert_eq!(first.x1, second.x0);
 }
 
+/// Hebrew is read from the right: the narrow first letter, vav, is right of
+/// the wide shin. What is typed into a field has places as well.
+#[test]
+fn right_to_left_text_and_fields_have_places() {
+    let document = document();
+    let text = add(&document, &document.body(), "p", &[("dir", "rtl")]);
+    text.append_text_node("\u{5d5}\u{5e9}").unwrap();
+    let field = add(&document, &document.body(), "input", &[("value", "ab")]);
+    field.set_attribute("aria-label", "name").unwrap();
+    let tree = tree(&document);
+    let letters = |role| {
+        let node = find(&tree, |node| node.role() == role);
+        let start = node.document_range().start();
+        let middle = start.forward_to_character_start();
+        let place = |from: accesskit_consumer::TextPosition<'_>, to| {
+            let mut range = from.to_degenerate_range();
+            range.set_end(to);
+            range.bounding_boxes()[0]
+        };
+        (
+            place(start, middle),
+            place(middle, middle.forward_to_character_start()),
+        )
+    };
+    let (first, second) = letters(Role::Label);
+    assert!(first.width() > 0.0 && first.width() < second.width());
+    assert_eq!((first.x1, first.x0), (392.0, second.x1));
+    let (first, second) = letters(Role::TextInput);
+    assert!(first.width() > 0.0);
+    assert_eq!(first.x1, second.x0);
+}
+
 /// Keeps what an adapter announces.
 #[derive(Default)]
 struct Said(Vec<(Live, String)>);
@@ -226,12 +258,13 @@ fn a_focus_drawn_on_a_canvas_has_the_place_of_its_path() {
         .get_context_2d(CanvasRenderingContext2dSettings::default())
         .unwrap()
         .unwrap();
-    let path = Path2D::new();
-    path.rect(10.0, 5.0, 30.0, 20.0);
+    let mut path = Path2D::new();
+    path.path().rect(10.0, 5.0, 30.0, 20.0);
     context.draw_focus_if_needed_path2d(&path, &bar);
     let place = |id: &str| {
-        let update = document.accessibility_snapshot().unwrap();
+        let update = document.accessibility_update().unwrap();
         let (_, node) = update
+            .nodes
             .iter()
             .find(|(_, node)| node.html_id() == Some(id))
             .unwrap();

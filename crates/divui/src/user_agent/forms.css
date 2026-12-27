@@ -217,11 +217,3 @@ label { cursor: default; }
 input:is([type="checkbox" i], [type="radio" i]):focus-visible {
   outline-offset: 2px;
 }
-
-/* A contrast theme has one colour for the text of what can't be used and
- * one for that of buttons (CSS Color 4, section 6.2). */
-@media (forced-colors: active) {
-  button, input:is([type=submit i], [type=reset i], [type=button i]) { color: ButtonText; }
-  button:disabled, input:disabled, select:disabled, textarea:disabled,
-  option:disabled, optgroup:disabled { color: GrayText; }
-}

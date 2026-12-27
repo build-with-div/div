@@ -130,6 +130,6 @@ pub use stylesheet_ingest::{DropReport, SheetProblem};
 pub use svg_style::*;
 pub use transform_composition::*;
 pub use typography::*;
-pub use forced_colors::{force_colors, ForcedColors};
+pub use forced_colors::{force_colors, forced_color_adjust, ForcedColors};
 pub use ui_properties::*;
 pub use zoom::zoomed_length;

@@ -8,16 +8,37 @@
 #[path = "support/recorded_fonts.rs"]
 mod recorded_fonts;
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use div::prelude::*;
-use div::{Color, ColorScheme, ForcedColors, Namespace, StyleColor, StylePreset};
+use div::typed_style::{Color, StyleColor};
+use div::{ColorScheme, FocusOptions, ForcedColors, Namespace, StylePreset, StyleSheet};
 use serde_json::Value;
 
 const CASES: &str = include_str!("../../../tests/fidelity/fixtures/forced-colors-v1/cases.json");
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/forced-colors-v1/chromium-linux.json");
 
+const MEDIA: &str = "Chromium's emulation of `forced-colors` leaves `prefers-contrast` alone, which \
+    CSS Color Adjustment 1, section 3.1, ties to the colours";
+
 /// Environment, element, property and why Div differs.
-const KNOWN: &[(&str, &str, &str, &str)] = &[];
+const KNOWN: &[(&str, &str, &str, &str)] = &[
+    ("forced, light", "(prefers-contrast)", "matches", MEDIA),
+    ("forced, light", "(prefers-contrast: more)", "matches", MEDIA),
+    ("forced, light", "(prefers-contrast: no-preference)", "matches", MEDIA),
+    ("forced, dark", "(prefers-contrast)", "matches", MEDIA),
+    ("forced, dark", "(prefers-contrast: more)", "matches", MEDIA),
+    ("forced, dark", "(prefers-contrast: no-preference)", "matches", MEDIA),
+];
+
+const KNOWN_PICTURES: &[(&str, &str, &str, &str)] = &[];
+const KNOWN_TEXTS: &[(&str, &str, &str, &str)] = &[];
+
+/// The size of a picture's cell, and how many pixels of a colour in a cell with
+/// text can't be the edges of its glyphs, as in the capture tool.
+const CELL: (usize, usize) = (200, 120);
+const SOLID: usize = 150;
 
 fn append(document: &Document, parent: &Element, node: &Value, in_svg: bool) {
     if let Some(text) = node.as_str() {
@@ -60,66 +81,119 @@ fn color(color: Color) -> [u8; 4] {
     [color.r, color.g, color.b, color.a].map(|channel| (channel * 255.0).round() as u8)
 }
 
-#[test]
-fn elements_take_the_users_colours_where_chromium_does() {
+/// Give the document an environment's settings. Chromium gives `Highlight` as
+/// it is over nothing; the theme's colour is the one of a checked box, which
+/// has 114 pixels of it.
+fn enter(document: &Document, environment: &Value) {
+    let system = |name: &str| {
+        let [red, green, blue, _] = bytes(environment["system"][name].as_str().unwrap()).unwrap();
+        [red, green, blue]
+    };
+    let accent = || {
+        let colors = environment["pictures"]["checked checkbox"].as_object().unwrap();
+        let (color, _) = colors.iter().find(|(_, count)| **count == 114).unwrap();
+        let [red, green, blue, _] = bytes(color).unwrap();
+        [red, green, blue]
+    };
+    let dark = environment["prefers-color-scheme"] == "dark";
+    document
+        .set_color_scheme(if dark { ColorScheme::Dark } else { ColorScheme::Light })
+        .unwrap();
+    let forced = environment["forced-colors"] == "active";
+    document
+        .set_forced_colors(forced.then(|| ForcedColors {
+            canvas: system("Canvas"),
+            canvas_text: system("CanvasText"),
+            link_text: system("LinkText"),
+            gray_text: system("GrayText"),
+            highlight: accent(),
+            highlight_text: system("HighlightText"),
+            button_face: system("ButtonFace"),
+            button_text: system("ButtonText"),
+        }))
+        .unwrap();
+}
+
+/// The differences found, less those that are known.
+struct Report {
+    known: &'static [(&'static str, &'static str, &'static str, &'static str)],
+    used: Vec<bool>,
+    compared: usize,
+    failures: Vec<String>,
+}
+
+impl Report {
+    fn new(known: &'static [(&'static str, &'static str, &'static str, &'static str)]) -> Self {
+        Self {
+            known,
+            used: vec![false; known.len()],
+            compared: 0,
+            failures: Vec::new(),
+        }
+    }
+
+    fn check(&mut self, at: &str, id: &str, what: &str, ours: &str, theirs: &str) {
+        self.compared += 1;
+        if ours == theirs {
+            return;
+        }
+        let known = self
+            .known
+            .iter()
+            .position(|known| (known.0, known.1, known.2) == (at, id, what));
+        match known {
+            Some(index) => self.used[index] = true,
+            None => self
+                .failures
+                .push(format!("{at}: {id} {what}: Chromium {theirs}, Div {ours}")),
+        }
+    }
+
+    fn finish(mut self, least: usize) {
+        for (index, used) in self.used.iter().enumerate() {
+            if !used {
+                self.failures
+                    .push(format!("{:?} no longer differs", self.known[index]));
+            }
+        }
+        assert!(self.compared >= least, "{} compared", self.compared);
+        assert!(self.failures.is_empty(), "{}", self.failures.join("\n"));
+    }
+}
+
+fn load() -> (Value, Value) {
     let cases: Value = serde_json::from_str(CASES).unwrap();
     let oracle: Value = serde_json::from_str(ORACLE).unwrap();
     assert_eq!(oracle["chromium"], "147.0.7727.50");
+    (cases, oracle)
+}
+
+/// Chromium answers `text-decoration-color` and `column-rule-color` with the
+/// colour the page gives, though it draws them in the user's; the pictures
+/// have those two.
+#[test]
+fn elements_take_the_users_colours_where_chromium_does() {
+    let (cases, oracle) = load();
     let document = Document::new(800, 600).unwrap();
     document.set_style_preset(StylePreset::BROWSER).unwrap();
     for node in cases["body"].as_array().unwrap() {
         append(&document, &document.body(), node, false);
     }
-    let mut failures = Vec::new();
-    let mut used = vec![false; KNOWN.len()];
-    let mut compared = 0;
+    let mut report = Report::new(KNOWN);
     for environment in oracle["environments"].as_array().unwrap() {
         let name = environment["name"].as_str().unwrap();
-        let system = |name: &str| {
-            let [red, green, blue, _] = bytes(environment["system"][name].as_str().unwrap()).unwrap();
-            [red, green, blue]
-        };
-        document
-            .set_color_scheme(if environment["prefers-color-scheme"] == "dark" {
-                ColorScheme::Dark
-            } else {
-                ColorScheme::Light
-            })
-            .unwrap();
-        document
-            .set_forced_colors((environment["forced-colors"] == "active").then(|| ForcedColors {
-                canvas: system("Canvas"),
-                canvas_text: system("CanvasText"),
-                link_text: system("LinkText"),
-                gray_text: system("GrayText"),
-                highlight: system("Highlight"),
-                highlight_text: system("HighlightText"),
-                button_face: system("ButtonFace"),
-                button_text: system("ButtonText"),
-            }))
-            .unwrap();
-        let mut check = |id: &str, property: &str, ours: String, theirs: String| {
-            compared += 1;
-            let known = KNOWN
-                .iter()
-                .position(|(at, element, what, _)| (*at, *element, *what) == (name, id, property));
-            if ours == theirs {
-                return;
-            }
-            match known {
-                Some(index) => used[index] = true,
-                None => failures.push(format!("{name}: {id} {property}: Chromium {theirs}, Div {ours}")),
-            }
-        };
+        // Chromium for Windows has some colours of its own in controls, which
+        // the user's take the place of.
+        if name == "own colours" && cfg!(target_os = "windows") {
+            continue;
+        }
+        enter(&document, environment);
         let matching = environment["matches"].as_array().unwrap();
         for query in cases["queries"].as_array().unwrap() {
-            let matches = document.match_media(query.as_str().unwrap()).unwrap().matches();
-            check(
-                query.as_str().unwrap(),
-                "matches",
-                matches.to_string(),
-                matching.contains(query).to_string(),
-            );
+            let text = query.as_str().unwrap();
+            let ours = document.match_media(text).unwrap().matches().unwrap();
+            let theirs = matching.contains(query);
+            report.check(name, text, "matches", &ours.to_string(), &theirs.to_string());
         }
         for (id, expected) in environment["elements"].as_object().unwrap() {
             let element = document.element_by_id(id).unwrap().unwrap();
@@ -131,26 +205,156 @@ fn elements_take_the_users_colours_where_chromium_does() {
                 ("background-color", color(*style.background_color())),
                 ("border-top-color", resolved(style.border_top_color())),
                 ("border-left-color", resolved(style.border_left_color())),
-                ("column-rule-color", resolved(style.column_rule_color())),
-                ("text-decoration-color", resolved(style.text_decoration_color())),
             ] {
                 let theirs = bytes(expected[property].as_str().unwrap()).unwrap();
-                check(id, property, format!("{ours:?}"), format!("{theirs:?}"));
+                // Nothing has no colour.
+                let shown = |color: [u8; 4]| match color {
+                    [_, _, _, 0] => "transparent".to_owned(),
+                    color => format!("{color:?}"),
+                };
+                report.check(name, id, property, &shown(ours), &shown(theirs));
             }
             for (property, ours) in [
                 ("box-shadow", style.box_shadow().is_empty()),
-                ("background-image", style.background_images().iter().all(Option::is_none)),
+                ("text-shadow", style.text_shadow().is_empty()),
+                (
+                    "background-image",
+                    style.background_images().iter().all(Option::is_none),
+                ),
             ] {
                 let theirs = expected[property] == "none";
-                check(id, property, ours.to_string(), theirs.to_string());
+                report.check(name, id, property, &ours.to_string(), &theirs.to_string());
             }
         }
     }
-    for (index, used) in used.iter().enumerate() {
-        if !used {
-            failures.push(format!("{:?} no longer differs", KNOWN[index]));
+    report.finish(800);
+}
+
+/// How many pixels of each picture's cell have which colour. An element whose
+/// ID starts with `select` has its text selected.
+fn paint(
+    environment: &Value,
+    pictures: &serde_json::Map<String, Value>,
+    style: &str,
+    font: &str,
+) -> Vec<BTreeMap<[u8; 3], usize>> {
+    let (width, height) = CELL;
+    let size = (400, (height * pictures.len()) as i32);
+    let document = Document::new(size.0, size.1).unwrap();
+    document.set_style_preset(StylePreset::BROWSER).unwrap();
+    document
+        .adopt_stylesheet(&StyleSheet::parse(style).unwrap())
+        .unwrap();
+    enter(&document, environment);
+    document.body().set_attribute("style", "margin: 0").unwrap();
+    for (index, node) in pictures.values().enumerate() {
+        let cell = Element::create(&document, "div").unwrap();
+        let place = format!(
+            "position: absolute; left: 0; top: {}px; width: {width}px; height: {height}px; {font}",
+            index * height
+        );
+        cell.set_attribute("style", &place).unwrap();
+        document.body().append_child(&cell).unwrap();
+        append(&document, &cell, node, false);
+    }
+    if let Some(element) = document.element_by_id("focus").unwrap() {
+        let visible = FocusOptions {
+            focus_visible: Some(true),
+            ..FocusOptions::default()
+        };
+        element.focus_with(visible).unwrap();
+    }
+    let mut bitmap = document.render_to_bitmap().unwrap();
+    let mut counts = Vec::new();
+    for (index, node) in pictures.values().enumerate() {
+        let id = node[1]["id"].as_str().unwrap_or_default();
+        if id.starts_with("select") {
+            let element = document.element_by_id(id).unwrap().unwrap();
+            document.selection().select_all_children(&element).unwrap();
+            bitmap = document.render_to_bitmap().unwrap();
+        }
+        let mut colors = BTreeMap::new();
+        for y in index * height..(index + 1) * height {
+            for x in 0..width {
+                let at = y * bitmap.stride() + x * 4;
+                let color = <[u8; 3]>::try_from(&bitmap.pixels()[at..at + 3]).unwrap();
+                *colors.entry(color).or_default() += 1;
+            }
+        }
+        counts.push(colors);
+    }
+    counts
+}
+
+fn listed<'a>(colors: impl Iterator<Item = (&'a [u8; 3], &'a usize)>) -> String {
+    let mut colors: Vec<_> = colors.collect();
+    colors.sort_by_key(|(color, count)| (std::cmp::Reverse(**count), **color));
+    colors
+        .iter()
+        .take(8)
+        .map(|(color, count)| format!("{color:?} {count}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Each control, scroll bar, border and picture has as many pixels of each
+/// colour as in Chromium.
+#[test]
+#[cfg_attr(not(target_os = "linux"), ignore = "linux-oracle: the controls of Linux")]
+fn controls_and_boxes_are_drawn_in_the_users_colours() {
+    let (cases, oracle) = load();
+    let pictures = cases["pictures"].as_object().unwrap();
+    let mut report = Report::new(KNOWN_PICTURES);
+    for environment in oracle["environments"].as_array().unwrap() {
+        let name = environment["name"].as_str().unwrap();
+        for (picture, ours) in pictures.keys().zip(paint(environment, pictures, "", "")) {
+            let theirs: BTreeMap<[u8; 3], usize> = environment["pictures"][picture]
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(color, count)| {
+                    let [red, green, blue, _] = bytes(color).unwrap();
+                    ([red, green, blue], count.as_u64().unwrap() as usize)
+                })
+                .collect();
+            let changed = |mine: &BTreeMap<[u8; 3], usize>, other: &BTreeMap<[u8; 3], usize>| {
+                listed(mine.iter().filter(|(color, count)| other.get(*color) != Some(count)))
+            };
+            let (left, right) = (changed(&ours, &theirs), changed(&theirs, &ours));
+            report.check(name, picture, "pixels", &left, &right);
         }
     }
-    assert!(compared > 900, "{compared} compared");
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    report.finish(100);
+}
+
+/// Text, its lines and its selection have the colours they have in Chromium.
+#[test]
+#[cfg_attr(not(target_os = "linux"), ignore = "linux-oracle: the fonts of Linux")]
+fn text_is_drawn_in_the_users_colours() {
+    let (cases, oracle) = load();
+    let texts = cases["texts"].as_object().unwrap();
+    let sheet = cases["style"].as_str().unwrap();
+    let font = "font: bold 60px Arial; line-height: 80px";
+    let mut report = Report::new(KNOWN_TEXTS);
+    for environment in oracle["environments"].as_array().unwrap() {
+        let name = environment["name"].as_str().unwrap();
+        for (text, ours) in texts.keys().zip(paint(environment, texts, sheet, font)) {
+            let ours: BTreeSet<_> = ours
+                .into_iter()
+                .filter(|(_, count)| *count >= SOLID)
+                .map(|(color, _)| color)
+                .collect();
+            let theirs: BTreeSet<_> = environment["texts"][text]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|color| {
+                    let [red, green, blue, _] = bytes(color.as_str().unwrap()).unwrap();
+                    [red, green, blue]
+                })
+                .collect();
+            report.check(name, text, "colours", &format!("{ours:?}"), &format!("{theirs:?}"));
+        }
+    }
+    report.finish(40);
 }

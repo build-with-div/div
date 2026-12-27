@@ -1,0 +1,34 @@
+/*
+ * What differs in Chromium while the user's own colours are in use, on top of
+ * the system colours the other sheets name. Recorded in
+ * `tests/fidelity/fixtures/forced-colors-v1`; CSS Color 4, section 6.2, says
+ * what each system colour is for.
+ *
+ * The text of a disabled `<input>` keeps the colour of a field: Chromium's
+ * does too.
+ */
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+
+  button, input:is([type=submit i], [type=reset i], [type=button i]) {
+    color: ButtonText;
+    background-color: ButtonFace;
+  }
+  button:disabled, input:is([type=submit i], [type=reset i], [type=button i]):disabled,
+  select:disabled, textarea:disabled, option:disabled, option:disabled:not(:checked),
+  optgroup:disabled { color: GrayText; }
+  textarea:disabled, option:disabled { background-color: Field; }
+  select { background-color: Field; }
+  fieldset { border-color: ButtonFace; }
+
+  select:is([multiple], [size]:not([size="0"], [size="1"])) option:checked {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+  select:is([multiple], [size]:not([size="0"], [size="1"])) option:checked:disabled,
+  select:is([multiple], [size]:not([size="0"], [size="1"])):disabled option:checked {
+    background-color: GrayText;
+    color: Canvas;
+  }
+}

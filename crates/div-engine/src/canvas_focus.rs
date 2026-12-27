@@ -57,12 +57,13 @@ impl Engine {
         // The bitmap fills the content box.
         let style = &self.document.node(canvas).style;
         let bounds = self.node_bounds(canvas)?;
-        let width = bounds.width;
-        let percent = |length: &div_geometry::Length| length.calculated(width);
-        let left = style.effective_border_left() as f32 + percent(&style.padding_left);
-        let right = style.effective_border_right() as f32 + percent(&style.padding_right);
-        let top = style.effective_border_top() as f32 + percent(&style.padding_top);
-        let bottom = style.effective_border_bottom() as f32 + percent(&style.padding_bottom);
+        let parent = self.document.node(canvas).parent;
+        let width = self.node_bounds(parent).map_or(0.0, |parent| parent.width);
+        let padding = |length| crate::scroll_button::length_pixels(length, width);
+        let left = style.effective_border_left() as f32 + padding(style.padding_left);
+        let right = style.effective_border_right() as f32 + padding(style.padding_right);
+        let top = style.effective_border_top() as f32 + padding(style.padding_top);
+        let bottom = style.effective_border_bottom() as f32 + padding(style.padding_bottom);
         let content = self.css_rect(div_compositor::SceneRect {
             x: bounds.x + left,
             y: bounds.y + top,

@@ -350,7 +350,7 @@ impl Semantics<'_> {
         Ok(children)
     }
 
-    fn shows_text(&self, text: DomNodeId) -> bool {
+    pub(crate) fn shows_text(&self, text: DomNodeId) -> bool {
         // The words in an SVG `title` or `desc` are not on the page.
         let in_svg = self.parent(text).is_some_and(|parent| {
             let data = self.document.node(parent);

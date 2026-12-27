@@ -60,15 +60,16 @@ impl ForcedColors {
     };
 
     /// The system colour called `name`, which is one of the current names in
-    /// lower case.
+    /// lower case. `Mark`, `SelectedItem` and their texts stay as they are
+    /// (Chromium, `forced-colors-v1`).
     pub(crate) fn system_color(&self, name: &str) -> Option<Color> {
         let [red, green, blue] = match name {
             "canvas" | "field" => self.canvas,
             "canvastext" | "fieldtext" => self.canvas_text,
             "linktext" | "visitedtext" | "activetext" => self.link_text,
             "graytext" => self.gray_text,
-            "highlight" | "selecteditem" | "mark" => self.highlight,
-            "highlighttext" | "selecteditemtext" | "marktext" => self.highlight_text,
+            "highlight" => return Some(self.highlight_color()),
+            "highlighttext" => self.highlight_text,
             "buttonface" => self.button_face,
             "buttontext" | "buttonborder" => self.button_text,
             _ => return None,
@@ -88,8 +89,32 @@ impl ForcedColors {
 
     /// `Canvas`.
     pub fn canvas_color(&self) -> Color {
-        let [red, green, blue] = self.canvas;
-        Color::from_rgba8(red, green, blue, 255)
+        opaque(self.canvas)
+    }
+
+    /// `CanvasText`.
+    pub fn canvas_text_color(&self) -> Color {
+        opaque(self.canvas_text)
+    }
+
+    /// `GrayText`.
+    pub fn gray_text_color(&self) -> Color {
+        opaque(self.gray_text)
+    }
+
+    /// `HighlightText`.
+    pub fn highlight_text_color(&self) -> Color {
+        opaque(self.highlight_text)
+    }
+
+    /// `Highlight`, which lets a fifth of what is behind it show: over white
+    /// it is the theme's colour, as far as that can be. So Chromium gives it
+    /// for the two palettes of `forced-colors-v1` and for its own blue.
+    pub fn highlight_color(&self) -> Color {
+        let [red, green, blue] = self
+            .highlight
+            .map(|channel| ((f32::from(channel) - 51.0) / 0.8).max(0.0) as u8);
+        Color::from_rgba8(red, green, blue, 204)
     }
 
     /// What `prefers-contrast` says while these colours are in use.
@@ -130,6 +155,10 @@ impl ForcedColors {
     }
 }
 
+fn opaque([red, green, blue]: [u8; 3]) -> Color {
+    Color::from_rgba8(red, green, blue, 255)
+}
+
 /// The relative luminance of an sRGB colour (WCAG 2).
 fn luminance(color: [u8; 3]) -> f64 {
     let [red, green, blue] = color.map(|channel| {
@@ -163,58 +192,98 @@ const COLORS: [StyleProperty; 16] = [
     StyleProperty::WebkitTextStrokeColor,
 ];
 
-/// Properties that go back to their initial value: shadows, and pictures
-/// that are drawn from colours.
-const DROPPED: [StyleProperty; 3] = [
+/// Properties that go back to their initial value: shadows, pictures that are
+/// drawn from colours, and the colours of scroll bars.
+const DROPPED: [StyleProperty; 5] = [
     StyleProperty::BoxShadow,
     StyleProperty::TextShadow,
     StyleProperty::BackgroundImages,
+    StyleProperty::ScrollbarTrackColor,
+    StyleProperty::ScrollbarThumbColor,
 ];
 
-/// `declarations` with the author's colours taken out, or `None` when there
-/// is nothing to take out.
+/// The `forced-color-adjust` of an element with these winning declarations.
+#[doc(hidden)]
+pub fn forced_color_adjust(
+    declarations: &[AuthoredStyleContribution],
+    inherited: ForcedColorAdjust,
+) -> ForcedColorAdjust {
+    match winner(declarations, StyleProperty::ForcedColorAdjust) {
+        Some(StyleValue::Renderer(RendererStyleValue::ForcedColorAdjust(value))) => *value,
+        _ => inherited,
+    }
+}
+
+/// The last value declared for `property`.
+fn winner(
+    declarations: &[AuthoredStyleContribution],
+    property: StyleProperty,
+) -> Option<&StyleValue> {
+    let fields = CanonicalStyleFields::for_property(property);
+    declarations
+        .iter()
+        .rev()
+        .find(|contribution| contribution.fields().intersects(fields))
+        .map(AuthoredStyleContribution::value)
+}
+
+/// `declarations` with every colour that isn't the user's taken out, or `None`
+/// when there is nothing to take out.
 ///
 /// `declarations` are an element's winning values, with `var()` written in
-/// and logical properties made physical; `user_agent` are the ones its
-/// colours go back to. `inherited` is the parent's `forced-color-adjust`.
+/// and logical properties made physical. A property goes back to the system
+/// colour the user agent alone gives it, or else to its initial value.
 #[doc(hidden)]
 pub fn force_colors(
     declarations: &[AuthoredStyleContribution],
-    user_agent: &AuthoredStyleDeclarations,
+    user_agent: Option<&AuthoredStyleDeclarations>,
     palette: &ForcedColors,
-    inherited: ForcedColorAdjust,
 ) -> Option<Vec<AuthoredStyleContribution>> {
-    let winner = |property: StyleProperty| {
-        let fields = CanonicalStyleFields::for_property(property);
-        declarations
-            .iter()
-            .rev()
-            .find(|contribution| contribution.fields().intersects(fields))
-            .map(AuthoredStyleContribution::value)
-    };
-    let adjust = match winner(StyleProperty::ForcedColorAdjust) {
-        Some(StyleValue::Renderer(RendererStyleValue::ForcedColorAdjust(value))) => *value,
-        _ => inherited,
-    };
-    if adjust != ForcedColorAdjust::Auto {
-        return None;
-    }
     let mut removed = CanonicalStyleFields::EMPTY;
-    let mut background = None;
+    let mut given = Vec::new();
+    let own = |property| {
+        user_agent
+            .and_then(|own| winner(own.contributions(), property))
+            .filter(|value| keeps_color(property, value))
+    };
     for property in COLORS {
-        let Some(value) = winner(property) else {
+        let Some(value) = winner(declarations, property) else {
             continue;
         };
-        if keeps_color(value) {
+        if keeps_color(property, value) {
             continue;
         }
         removed = removed.union(CanonicalStyleFields::for_property(property));
-        if property == StyleProperty::BackgroundColor {
-            background = Some(alpha(value));
+        let used = match property {
+            // A colour a box has hides what is behind it, and still does as
+            // much of that in the user's colour.
+            StyleProperty::BackgroundColor => {
+                let base = own(property)
+                    .and_then(|value| palette.named(value))
+                    .unwrap_or_else(|| palette.canvas_color());
+                Some(StyleValue::Color(Color {
+                    a: alpha(value),
+                    ..base
+                }))
+            }
+            StyleProperty::Color => Some(match own(property) {
+                Some(value) => value.clone(),
+                None => StyleValue::Color(palette.canvas_text_color()),
+            }),
+            StyleProperty::Fill => Some(StyleValue::Renderer(RendererStyleValue::Fill(
+                SvgPaintValue::Color(StyleColor::Resolved(palette.canvas_text_color())),
+            ))),
+            StyleProperty::Stroke => Some(StyleValue::Renderer(RendererStyleValue::Stroke(
+                SvgPaintValue::Color(StyleColor::Resolved(palette.canvas_text_color())),
+            ))),
+            _ => own(property).cloned(),
+        };
+        if let Some(value) = used {
+            given.push(AuthoredStyleContribution::new(property, value));
         }
     }
     for property in DROPPED {
-        if winner(property).is_some_and(|value| !has_only_pictures(value)) {
+        if winner(declarations, property).is_some_and(|value| !stays(value)) {
             removed = removed.union(CanonicalStyleFields::for_property(property));
         }
     }
@@ -225,40 +294,19 @@ pub fn force_colors(
         .iter()
         .filter_map(|contribution| contribution.without(removed))
         .collect();
-    let own = |property| {
-        let fields = CanonicalStyleFields::for_property(property);
-        removed.intersects(fields)
-    };
-    for contribution in user_agent.contributions() {
-        if let Some(contribution) = contribution.only(removed) {
-            result.push(contribution);
-        }
-    }
-    if let Some(alpha) = background.filter(|_| own(StyleProperty::BackgroundColor)) {
-        // A colour the author gives a box hides what is behind it, and still
-        // does as much of that in the user's colour.
-        let fields = CanonicalStyleFields::for_property(StyleProperty::BackgroundColor);
-        let base = user_agent
-            .contributions()
-            .iter()
-            .rev()
-            .find(|contribution| contribution.fields().intersects(fields))
-            .and_then(|contribution| palette.named(contribution.value()))
-            .unwrap_or_else(|| palette.canvas_color());
-        result.push(AuthoredStyleContribution::new(
-            StyleProperty::BackgroundColor,
-            StyleValue::Color(Color { a: alpha, ..base }),
-        ));
-    }
+    result.append(&mut given);
     Some(result)
 }
 
 /// Whether a value's colour stays: a system colour is the user's already, and
-/// `currentcolor` and the CSS-wide keywords follow a colour that is.
-fn keeps_color(value: &StyleValue) -> bool {
+/// `currentcolor` follows a colour that is. A background in it would hide the
+/// text.
+fn keeps_color(property: StyleProperty, value: &StyleValue) -> bool {
     match value {
         StyleValue::Wide(_) => true,
-        StyleValue::Contextual(value) => value.names_system_color(),
+        StyleValue::Contextual(value) => {
+            value.names_system_color(property != StyleProperty::BackgroundColor)
+        }
         StyleValue::Renderer(value) => matches!(
             value,
             RendererStyleValue::TextDecorationColor(StyleColor::CurrentColor)
@@ -284,13 +332,18 @@ fn keeps_color(value: &StyleValue) -> bool {
     }
 }
 
-/// Whether a value of a dropped property may stay: pictures from files do.
-fn has_only_pictures(value: &StyleValue) -> bool {
+/// Whether the value of a dropped property may stay: a list of pictures does
+/// when one of them is from a file.
+fn stays(value: &StyleValue) -> bool {
     match value {
         StyleValue::Wide(_) => true,
-        StyleValue::Renderer(RendererStyleValue::BackgroundImages(images)) => images
-            .iter()
-            .all(|image| matches!(image, None | Some(CssImage::Raster(_)))),
+        StyleValue::Contextual(value) => value.as_str().to_ascii_lowercase().contains("url("),
+        StyleValue::Renderer(RendererStyleValue::BackgroundImages(images)) => {
+            images.iter().all(Option::is_none)
+                || images
+                    .iter()
+                    .any(|image| matches!(image, Some(CssImage::Raster(_))))
+        }
         _ => false,
     }
 }
@@ -306,7 +359,8 @@ fn alpha(value: &StyleValue) -> f32 {
                 .resolve(StyleProperty::BackgroundColor, &context)
             {
                 Some(StyleValue::Color(color)) => color.a,
-                _ => 1.0,
+                // `background` without a colour.
+                _ => 0.0,
             }
         }
         _ => 1.0,

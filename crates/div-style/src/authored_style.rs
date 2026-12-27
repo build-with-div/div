@@ -144,16 +144,6 @@ impl AuthoredStyleContribution {
         })
     }
 
-    /// The contribution to `kept` alone, if it has any.
-    pub(crate) fn only(&self, kept: CanonicalStyleFields) -> Option<Self> {
-        let fields = self.fields.intersection(kept);
-        (!fields.is_empty()).then(|| Self {
-            property: self.property,
-            value: self.value.clone(),
-            fields,
-        })
-    }
-
     /// Apply a CSS-wide keyword to the live fields. `inherit` copies the
     /// parent's value, `initial` the initial one, and `unset` whichever the
     /// property's inheritance calls for. `revert` and `revert-layer` leave

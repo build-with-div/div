@@ -55,11 +55,11 @@ fn gray(level: u8, alpha: u8) -> Color {
     Color::from_rgba8(level, level, level, alpha)
 }
 
-/// The user's own colours, if the control takes them.
-fn forced(doc: &Document, node: NodeId) -> Option<div_style::ForcedColors> {
-    doc.forced_colors.filter(|_| {
-        doc.node(node).style.forced_color_adjust == div_style::ForcedColorAdjust::Auto
-    })
+/// The user's own colours. A control has them whatever its
+/// `forced-color-adjust` says, but for an accent of the page's own
+/// (`forced-colors-v1`).
+fn forced(doc: &Document) -> Option<div_style::ForcedColors> {
+    doc.forced_colors
 }
 
 fn rgb([red, green, blue]: [u8; 3]) -> Color {
@@ -68,7 +68,7 @@ fn rgb([red, green, blue]: [u8; 3]) -> Color {
 
 /// The colour of a control's one-pixel edge.
 pub(super) fn edge_color(doc: &Document, node: NodeId) -> Color {
-    if let Some(forced) = forced(doc, node) {
+    if let Some(forced) = forced(doc) {
         return if state(doc, node) == State::Disabled {
             rgb(forced.gray_text)
         } else {
@@ -93,7 +93,7 @@ fn edge_in(dark: bool, state: State) -> Color {
 
 /// The colour of the edge of a slider's or progress bar's track.
 pub(super) fn track_edge_color(doc: &Document, node: NodeId) -> Color {
-    if forced(doc, node).is_some() {
+    if forced(doc).is_some() {
         return edge_color(doc, node);
     }
     let state = state(doc, node);
@@ -110,7 +110,7 @@ pub(super) fn track_edge_color(doc: &Document, node: NodeId) -> Color {
 
 /// The colour of a button's face.
 pub(super) fn button_color(doc: &Document, node: NodeId) -> Color {
-    if let Some(forced) = forced(doc, node) {
+    if let Some(forced) = forced(doc) {
         return rgb(forced.button_face);
     }
     match (state(doc, node), dark(doc, node)) {
@@ -133,7 +133,7 @@ fn light_face(state: State) -> Color {
 
 /// The colour of a slider's or progress bar's track.
 pub(super) fn track_color(doc: &Document, node: NodeId) -> Color {
-    if let Some(forced) = forced(doc, node) {
+    if let Some(forced) = forced(doc) {
         return rgb(forced.canvas);
     }
     match state(doc, node) {
@@ -145,7 +145,7 @@ pub(super) fn track_color(doc: &Document, node: NodeId) -> Color {
 
 /// The colour inside a field, a drop-down, a checkbox or a radio button.
 pub(super) fn field_color(doc: &Document, node: NodeId) -> Color {
-    if let Some(forced) = forced(doc, node) {
+    if let Some(forced) = forced(doc) {
         return rgb(forced.canvas);
     }
     match (dark(doc, node), state(doc, node)) {
@@ -158,7 +158,7 @@ pub(super) fn field_color(doc: &Document, node: NodeId) -> Color {
 /// The colour inside a checkbox or a radio button. One that shows its accent
 /// has the colours that go with the accent, inside as well.
 pub(super) fn box_color(doc: &Document, node: NodeId, checked: bool) -> Color {
-    if let Some(forced) = forced(doc, node) {
+    if let Some(forced) = forced(doc) {
         return rgb(forced.canvas);
     }
     if !checked || control(doc, node).is_none() || state(doc, node) == State::Disabled {
@@ -173,7 +173,7 @@ pub(super) fn box_color(doc: &Document, node: NodeId, checked: bool) -> Color {
 /// What a disabled checkbox or radio button has below its field: a grey veil,
 /// or the dark field's colour once more, which shows in the round edge.
 pub(super) fn disabled_ground(doc: &Document, node: NodeId) -> Color {
-    if let Some(forced) = forced(doc, node) {
+    if let Some(forced) = forced(doc) {
         return rgb(forced.canvas);
     }
     if dark(doc, node) {
@@ -185,7 +185,7 @@ pub(super) fn disabled_ground(doc: &Document, node: NodeId) -> Color {
 
 /// The colour of a check mark: light, or dark on a light accent.
 pub(super) fn mark_color(doc: &Document, node: NodeId) -> Color {
-    if let Some(forced) = forced(doc, node) {
+    if let Some(forced) = forced(doc) {
         return if state(doc, node) == State::Disabled {
             rgb(forced.canvas)
         } else {
@@ -274,7 +274,7 @@ fn rest_accent(doc: &Document, node: NodeId) -> Color {
 
 /// The fill of a checked box or button that is disabled.
 pub(super) fn disabled_accent(doc: &Document, node: NodeId) -> Color {
-    if let Some(forced) = forced(doc, node) {
+    if let Some(forced) = forced(doc) {
         return rgb(forced.gray_text);
     }
     if dark(doc, node) {
@@ -286,7 +286,7 @@ pub(super) fn disabled_accent(doc: &Document, node: NodeId) -> Color {
 
 /// The accent of a control in its state.
 pub(super) fn accent_color(doc: &Document, node: NodeId) -> Color {
-    if let Some(forced) = forced(doc, node) {
+    if let Some(forced) = forced(doc) {
         return if state(doc, node) == State::Disabled {
             rgb(forced.gray_text)
         } else {
@@ -395,7 +395,7 @@ fn button_frame(doc: &Document, node: NodeId) -> Frame {
         zoom: doc.element_zoom(node) as f32,
         face,
         // A dark button has no edge of its own colour.
-        edge: if dark(doc, node) && forced(doc, node).is_none() {
+        edge: if dark(doc, node) && forced(doc).is_none() {
             face
         } else {
             edge_color(doc, node)
@@ -403,7 +403,7 @@ fn button_frame(doc: &Document, node: NodeId) -> Frame {
         smooth: true,
         disabled: state(doc, node) == State::Disabled
             && !dark(doc, node)
-            && forced(doc, node).is_none(),
+            && forced(doc).is_none(),
     }
 }
 

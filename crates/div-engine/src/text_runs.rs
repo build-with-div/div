@@ -4,7 +4,7 @@
 
 use crate::accessibility::{node_id, text_node_id};
 use crate::{ControlState, Engine, NodeHandle};
-use accesskit::{Node, NodeId, Rect, Role, TextPosition, TextSelection};
+use accesskit::{Node, NodeId, Rect, Role, TextDirection, TextPosition, TextSelection};
 use div_dom::NodeId as DomNodeId;
 use std::ops::Range;
 use unicode_segmentation::UnicodeSegmentation;
@@ -214,6 +214,8 @@ pub(crate) fn text_runs(
             match engine.run_place(node, &shown, range, &lengths) {
                 Some((place, positions, widths)) => {
                     run.set_bounds(place);
+                    // Without a direction an adapter gives no places.
+                    run.set_text_direction(TextDirection::LeftToRight);
                     run.set_character_positions(positions);
                     run.set_character_widths(widths);
                 }

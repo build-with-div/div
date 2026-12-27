@@ -2293,6 +2293,7 @@ pub enum RendererInternalStyleValue {
     OutlineAuto(bool),
     NativeFrame(bool),
     LineWidthFractions([Option<f32>; 6]),
+    PageColor(Color),
 }
 
 impl RendererInternalStyleValue {
@@ -2326,6 +2327,7 @@ impl RendererInternalStyleValue {
             Self::OutlineAuto(value) => style.outline_auto = value,
             Self::NativeFrame(value) => style.native_frame = value,
             Self::LineWidthFractions(value) => style.line_width_fractions = value,
+            Self::PageColor(value) => style.page_color = value,
         });
     }
 }

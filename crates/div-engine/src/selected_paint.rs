@@ -162,6 +162,9 @@ impl Engine {
             let Some(index) = self.node_slots.get(&node) else {
                 continue;
             };
+            if self.forces_selection(node) {
+                continue;
+            }
             let handle = self.handle_for_slot(*index);
             let Some(declarations) = self.pseudo_element_declarations(
                 handle,
@@ -196,7 +199,7 @@ impl Engine {
             }
             found = Some((style.background_color, color));
         }
-        let initial = SelectionColors::initial();
+        let initial = self.initial_selection_colors();
         Ok(found.unwrap_or((initial.background, initial.color)))
     }
 }

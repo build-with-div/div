@@ -1744,14 +1744,6 @@ impl Engine {
         }
     }
 
-    /// Whether this is an outermost `<svg>` element.
-    fn is_svg_root(&self, node: NodeId) -> bool {
-        let data = self.document.node(node);
-        data.namespace == Namespace::Svg
-            && data.local_name() == Some("svg")
-            && self.document.node(data.parent).namespace != Namespace::Svg
-    }
-
     /// The color scheme media queries see as `prefers-color-scheme`.
     pub fn color_scheme(&self) -> ColorScheme {
         self.color_scheme
@@ -2287,14 +2279,11 @@ impl Engine {
             fold(&rule(m).normal, &mut out, &none, &none)?;
         }
         let forced = self.document.forced_colors.is_some();
-        if forced && slot.node.is_some_and(|node| self.is_svg_root(node)) {
-            // A picture keeps its colours; its text and what is in its
-            // `foreignObject` don't (CSS Color Adjustment 1, section 3.2).
+        let adjust = slot.node.filter(|_| forced);
+        if let Some(adjust) = adjust.and_then(|node| self.svg_color_adjust(node)) {
             out.try_set_validated(
                 StyleProperty::ForcedColorAdjust,
-                StyleValue::Renderer(RendererStyleValue::ForcedColorAdjust(
-                    div_style::ForcedColorAdjust::PreserveParentColor,
-                )),
+                StyleValue::Renderer(RendererStyleValue::ForcedColorAdjust(adjust)),
             )
             .map_err(|_| EngineError::AllocationFailure)?;
         }

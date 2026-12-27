@@ -135,7 +135,7 @@ pub(crate) fn parse(property: StyleProperty, text: &str) -> Option<StyleValue> {
     };
     let sample = LengthContext::without_font(16.0, 16.0, (800.0, 600.0));
     let probe = value
-        .bind_colors(Color::BLACK, false)
+        .bind_colors(Color::BLACK, false, None)
         .resolve(property, &sample)?;
     // A calculation of absolute values is the same for every element.
     let has_tree = ["min(", "max(", "clamp("]
@@ -173,7 +173,7 @@ pub(crate) fn parse_shorthand(shorthand: Shorthand, text: &str) -> Option<Longha
         shorthand: Some(shorthand),
     };
     let sample = LengthContext::without_font(16.0, 16.0, (800.0, 600.0));
-    let probe = value.bind_colors(Color::BLACK, false);
+    let probe = value.bind_colors(Color::BLACK, false, None);
     shorthand
         .longhands()
         .iter()
@@ -268,9 +268,9 @@ impl ContextualValue {
         self.needs & COLORS != 0
     }
 
-    /// Whether the value's colour is a system colour or `currentcolor`
-    /// itself, not one made from it in a function.
-    pub(crate) fn names_system_color(&self) -> bool {
+    /// Whether the value's colour is a system colour itself, not one made
+    /// from it in a function. `current` says whether `currentcolor` counts.
+    pub(crate) fn names_system_color(&self, current: bool) -> bool {
         let mut depth = 0;
         tokenize_spans(&self.text).iter().any(|(token, _)| {
             match token {
@@ -280,7 +280,7 @@ impl ContextualValue {
             }
             depth == 0
                 && matches!(token, Token::Ident(name)
-                    if name.eq_ignore_ascii_case("currentcolor")
+                    if current && name.eq_ignore_ascii_case("currentcolor")
                         || system_color(name, false).is_some())
         })
     }
@@ -367,7 +367,7 @@ impl ContextualValue {
     pub fn resolve(&self, property: StyleProperty, context: &LengthContext) -> Option<StyleValue> {
         let bound;
         let text = if self.depends_on_colors() {
-            bound = self.bind_colors(Color::BLACK, false);
+            bound = self.bind_colors(Color::BLACK, false, None);
             &bound.text
         } else {
             &self.text

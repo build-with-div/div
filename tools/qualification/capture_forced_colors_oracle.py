@@ -6,7 +6,11 @@ of media queries. A node is a string (text) or `[tag, {attribute: value}, child,
 The tool emulates `forced-colors` and `prefers-color-scheme` through CDP
 (`Emulation.setEmulatedMedia`), and records for each environment the system
 colours, the queries that match, and the colours of every element with an ID.
-The palette is the one Chromium emulates, not that of a Windows theme. The
+The palette is the one Chromium emulates, not that of a Windows theme. It also
+paints each of `pictures` alone in a cell and records how many pixels have which
+colour; the element with the ID `focus` has the keyboard's focus. `texts` are
+painted the same way in a large bold font, and only the colours of many pixels
+are recorded; those whose ID starts with `select` have their text selected. The
 whole capture runs twice and must match. `crates/divui/tests/forced_colors_oracle.rs`
 compares Div with it.
 """
@@ -14,11 +18,16 @@ compares Div with it.
 from __future__ import annotations
 
 import argparse
+import base64
+from collections import Counter
 import hashlib
+import io
 import json
 from pathlib import Path
 import sys
 import tempfile
+
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.dont_write_bytecode = True
@@ -73,6 +82,35 @@ READ = """(input) => {
   return {system, matches, elements};
 }"""
 
+CELL = (200, 120)
+# Fewer pixels than this in a cell with text may be the edges of its glyphs.
+SOLID = 150
+FONT = "font: bold 60px Arial; line-height: 80px"
+PAINT = """(input) => {
+  const SVG = 'http://www.w3.org/2000/svg';
+  const make = (node, inSvg) => {
+    if (typeof node === 'string') return document.createTextNode(node);
+    const [tag, attributes, ...children] = node;
+    const svg = inSvg || tag === 'svg';
+    const element = svg ? document.createElementNS(SVG, tag) : document.createElement(tag);
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    for (const child of children) element.appendChild(make(child, svg));
+    return element;
+  };
+  const style = document.createElement('style');
+  style.textContent = input.style;
+  document.head.append(style);
+  document.body.replaceChildren(...input.pictures.map((node, index) => {
+    const cell = document.createElement('div');
+    cell.style = `position: absolute; left: 0; top: ${index * input.cell[1]}px;`
+      + `width: ${input.cell[0]}px; height: ${input.cell[1]}px; ${input.font}`;
+    cell.append(make(node, false));
+    return cell;
+  }));
+  document.getElementById('focus')?.focus({focusVisible: true});
+}"""
+SELECT = "getSelection().selectAllChildren(document.getElementById(%s))"
+
 
 def load(client, url: str) -> None:
     client.command("Page.navigate", {"url": url})
@@ -87,7 +125,8 @@ def load(client, url: str) -> None:
 
 
 def capture(client, url: str, cases: dict) -> list[dict]:
-    argument = json.dumps({**cases, "colors": COLORS, "properties": PROPERTIES})
+    read = {"queries": cases["queries"], "body": cases["body"]}
+    argument = json.dumps({**read, "colors": COLORS, "properties": PROPERTIES})
     results = []
     for environment in ENVIRONMENTS:
         features = [
@@ -100,8 +139,61 @@ def capture(client, url: str, cases: dict) -> list[dict]:
         )
         if "exceptionDetails" in result:
             raise SystemExit(f"page error: {result['exceptionDetails']}")
-        results.append({**environment, **result["result"]["value"]})
+        results.append(
+            {
+                **environment,
+                **result["result"]["value"],
+                "pictures": {
+                    name: printed(colors, 1)
+                    for name, colors in paint(client, url, cases["pictures"], "", "").items()
+                },
+                "texts": {
+                    name: list(printed(colors, SOLID))
+                    for name, colors in paint(client, url, cases["texts"], cases["style"], FONT).items()
+                },
+            }
+        )
     return results
+
+
+def evaluate(client, expression: str) -> dict:
+    result = client.command("Runtime.evaluate", {"expression": expression, "returnByValue": True})
+    if "exceptionDetails" in result:
+        raise SystemExit(f"page error: {result['exceptionDetails']}")
+    return result["result"].get("value")
+
+
+def paint(client, url: str, pictures: dict, style: str, font: str) -> dict[str, Counter]:
+    """How many pixels of each picture's cell have which colour."""
+    load(client, url)
+    width, height = CELL
+    argument = {"pictures": list(pictures.values()), "cell": CELL, "style": style, "font": font}
+    screen = {"width": 400, "height": height * len(pictures), "deviceScaleFactor": 1, "mobile": False}
+    client.command("Emulation.setDeviceMetricsOverride", screen)
+    client.command("Emulation.setFocusEmulationEnabled", {"enabled": True})
+    evaluate(client, f"({PAINT})({json.dumps(argument)})")
+    counts = {}
+    for index, (name, node) in enumerate(pictures.items()):
+        selected = node[1].get("id", "").startswith("select")
+        if selected:
+            evaluate(client, SELECT % json.dumps(node[1]["id"]))
+        if selected or index == 0:
+            png = client.command("Page.captureScreenshot", {"format": "png"})["data"]
+            image = Image.open(io.BytesIO(base64.b64decode(png))).convert("RGB")
+        cell = image.crop((0, index * height, width, (index + 1) * height))
+        data = cell.tobytes()
+        counts[name] = Counter(zip(data[::3], data[1::3], data[2::3]))
+    client.command("Emulation.clearDeviceMetricsOverride")
+    return counts
+
+
+def printed(colors: Counter, least: int) -> dict[str, int]:
+    """The colours of at least so many pixels, the most frequent ones first."""
+    return {
+        "rgb({}, {}, {})".format(*color): count
+        for color, count in sorted(colors.items(), key=lambda item: (-item[1], item[0]))
+        if count >= least
+    }
 
 
 def main() -> int:

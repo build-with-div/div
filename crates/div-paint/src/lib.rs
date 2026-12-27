@@ -21,6 +21,7 @@ mod effects;
 pub mod emphasis_painter;
 mod fixed_background;
 mod focus_ring;
+mod forced_scrollbar;
 pub mod image_decoding;
 mod image_memory;
 pub mod image_probe;

@@ -9,7 +9,7 @@ use crate::accessibility::text_node_id;
 use crate::aria::Semantics;
 use crate::page_layout::{Collector, Found};
 use crate::text_runs::{character_lengths, run_id, split, word_starts};
-use accesskit::{Node, NodeId, Rect, Role};
+use accesskit::{Node, NodeId, Rect, Role, TextDirection};
 use div_dom::{ElementTag, NodeId as DomNodeId};
 use std::collections::HashMap;
 use std::ops::Range;
@@ -74,10 +74,15 @@ pub(crate) fn static_text_runs(semantics: &Semantics<'_>) -> StaticRuns {
             let mut run = Node::new(Role::TextRun);
             run.set_value(value);
             run.set_word_starts(word_starts(value, &lengths));
-            if let Some((bounds, edges)) =
+            if let Some((bounds, edges, backwards)) =
                 line.and_then(|(line, before)| place(semantics, line, before, value, &lengths))
             {
                 run.set_bounds(bounds);
+                run.set_text_direction(if backwards {
+                    TextDirection::RightToLeft
+                } else {
+                    TextDirection::LeftToRight
+                });
                 run.set_character_widths(
                     edges
                         .windows(2)
@@ -215,15 +220,16 @@ fn lines<'a>(text: &str, found: &[&'a Found]) -> Option<Vec<Line<'a>>> {
     Some(lines)
 }
 
-/// The box of `value`, which starts `before` characters into the line, and the
-/// edges of its characters from the box's left side, in CSS pixels.
+/// The box of `value`, which starts `before` characters into the line, the
+/// edges of its characters from the side the text starts at, in CSS pixels,
+/// and whether that is the right side.
 fn place(
     semantics: &Semantics<'_>,
     line: &Line<'_>,
     before: usize,
     value: &str,
     lengths: &[u8],
-) -> Option<(Rect, Vec<f32>)> {
+) -> Option<(Rect, Vec<f32>, bool)> {
     let mut offset = 0;
     let mut characters = Vec::with_capacity(lengths.len() + 1);
     let shift = before as isize - line.shift;
@@ -235,7 +241,7 @@ fn place(
         characters.push((shift + count).max(0) as usize);
         offset = next;
     }
-    let (bounds, edges) = line.found.piece.reading_box(&characters)?;
+    let (bounds, edges, backwards) = line.found.piece.reading_box(&characters)?;
     let bounds = semantics.engine.css_rect(bounds);
     let css = |value: f32| semantics.engine.css_px(f64::from(value)) as f32;
     Some((
@@ -246,5 +252,6 @@ fn place(
             f64::from(bounds.y + bounds.height),
         ),
         edges.into_iter().map(css).collect(),
+        backwards,
     ))
 }

@@ -74,7 +74,7 @@ use crate::paint_order::{
 
 type Canvas = dyn crate::paint_record::PaintCanvas;
 
-fn set_paint_css_color(paint: &mut Paint, color: &Color) {
+pub(crate) fn set_paint_css_color(paint: &mut Paint, color: &Color) {
     set_paint_css_color_with_alpha(paint, color, 1.0);
 }
 
@@ -14827,6 +14827,9 @@ fn paint_element_scrollbars(
 /// The gray of a scroller's track and that of its thumb and arrows, in its
 /// used `color-scheme` (pinned Chromium, measured).
 fn native_scrollbar_grays(doc: &Document, style: &ComputedStyle) -> (Color, Color) {
+    if let Some(forced) = &doc.forced_colors {
+        return (forced.canvas_color(), forced.canvas_text_color());
+    }
     let (track, thumb) = if style.color_scheme.is_dark(doc.prefers_dark) {
         (0x2c, 0x9f)
     } else {
@@ -14949,6 +14952,11 @@ fn paint_native_scrollbars(
     if let Some(color) = style.scrollbar_thumb_color {
         set_paint_css_color(&mut thumb, &color);
     }
+    let forced = crate::forced_scrollbar::ForcedScrollbar::of(doc, style);
+    let arrows = |usable| match &forced {
+        Some(forced) => forced.arrows(&thumb, usable),
+        None => [&thumb, &thumb],
+    };
     canvas.save();
     canvas.translate((
         (offset.left + scrollport.client_rect.x()).to_f32(),
@@ -14980,7 +14988,14 @@ fn paint_native_scrollbars(
                 vertical_on_left,
             );
             paint_fluent_scrollbar_picture(
-                canvas, outer, horizontal, corner, proportion, &track, &thumb,
+                canvas,
+                outer,
+                horizontal,
+                corner,
+                proportion,
+                &track,
+                arrows([false; 2]),
+                forced.as_ref(),
             );
         }
         canvas.restore();
@@ -15023,7 +15038,8 @@ fn paint_native_scrollbars(
                 scrollport.horizontal_scrollbar && scrollport.vertical_scrollbar,
                 proportion,
                 &track,
-                &thumb,
+                arrows([false; 2]),
+                forced.as_ref(),
             );
             continue;
         }
@@ -15062,7 +15078,8 @@ fn paint_native_scrollbars(
             button,
             style.device_scale_factor as f32,
             &track,
-            &thumb,
+            arrows([scroll > 0.0, scroll < maximum]),
+            forced.as_ref(),
         );
         // The thumb is placed in its scrollbar frame, which for an element
         // scroller is Blink's integer frame.
@@ -15141,7 +15158,8 @@ fn paint_fluent_scrollbar_picture(
     corner: bool,
     proportion: f32,
     track: &Paint,
-    thumb: &Paint,
+    arrows: [&Paint; 2],
+    forced: Option<&crate::forced_scrollbar::ForcedScrollbar>,
 ) {
     let thickness = if horizontal {
         outer.height()
@@ -15166,6 +15184,10 @@ fn paint_fluent_scrollbar_picture(
     fill.set_anti_alias(false);
     canvas.draw_rect(Rect::from_xywh(0.0, 0.0, width, height), &fill);
     let button = (18.0 * proportion).round().min((length / 2.0).floor());
+    if let Some(forced) = forced {
+        let bar = Rect::from_wh(outer.width(), outer.height());
+        forced.paint_frame(canvas, bar, horizontal, button);
+    }
     for forward in [false, true] {
         let start = if forward { length - button } else { 0.0 };
         let rect = if horizontal {
@@ -15173,7 +15195,8 @@ fn paint_fluent_scrollbar_picture(
         } else {
             Rect::from_xywh(0.0, start, thickness, button)
         };
-        paint_fluent_scrollbar_arrow(canvas, rect, horizontal, forward, thumb);
+        let arrow = arrows[usize::from(forward)];
+        paint_fluent_scrollbar_arrow(canvas, rect, horizontal, forward, arrow);
     }
     canvas.restore();
 }
@@ -15185,7 +15208,8 @@ fn paint_fluent_scrollbar_track(
     button: f32,
     scale: f32,
     track: &Paint,
-    thumb: &Paint,
+    arrows: [&Paint; 2],
+    forced: Option<&crate::forced_scrollbar::ForcedScrollbar>,
 ) {
     // Chromium stores the track and buttons in a compact N32 nine-patch.
     // The across-axis resource size floors while its length ceils. Keeping
@@ -15227,6 +15251,14 @@ fn paint_fluent_scrollbar_track(
         ),
         track,
     );
+    if let Some(forced) = forced {
+        let bar = if horizontal {
+            Rect::from_wh(skin_length, thickness)
+        } else {
+            Rect::from_wh(thickness, skin_length)
+        };
+        forced.paint_frame(painter, bar, horizontal, button);
+    }
     for forward in [false, true] {
         let start = if forward { skin_length - button } else { 0.0 };
         let rect = if horizontal {
@@ -15234,7 +15266,8 @@ fn paint_fluent_scrollbar_track(
         } else {
             Rect::from_xywh(0.0, start, thickness, button)
         };
-        paint_fluent_scrollbar_arrow(painter, rect, horizontal, forward, thumb);
+        let arrow = arrows[usize::from(forward)];
+        paint_fluent_scrollbar_arrow(painter, rect, horizontal, forward, arrow);
     }
     let image = surface.image_snapshot();
     let aperture_size = 2 - along % 2;

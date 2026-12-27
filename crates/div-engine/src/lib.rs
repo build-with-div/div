@@ -27,6 +27,7 @@ mod date_fields;
 mod dialog;
 mod element_dimensions;
 mod focus_navigation;
+mod forced_style;
 mod font_face_sheet;
 mod font_size_defaults;
 mod foreign_elements;
@@ -2615,6 +2616,7 @@ impl Engine {
             Some(settled) => std::borrow::Cow::Owned(settled),
             None => substituted,
         };
+        let initial_color = substituted.iter().any(initial_color::resets_color);
         let substituted = if substituted
             .iter()
             .any(|contribution| matches!(contribution.value(), StyleValue::Wide(_)))
@@ -2628,7 +2630,7 @@ impl Engine {
                     _ => typed.push(contribution.clone()),
                 }
             }
-            if substituted.iter().any(initial_color::resets_color)
+            if initial_color
                 && self.declares_dark(&typed, style.color_scheme)
             {
                 style.update_derived(|fields| fields.color = div_style::Color::WHITE);
@@ -2637,20 +2639,9 @@ impl Engine {
         } else {
             substituted
         };
-        let substituted = match (&self.document.forced_colors, declarations.user_agent()) {
-            (Some(palette), Some(user_agent)) => {
-                match div_style::force_colors(
-                    &substituted,
-                    user_agent,
-                    palette,
-                    style.forced_color_adjust,
-                ) {
-                    Some(forced) => std::borrow::Cow::Owned(forced),
-                    None => substituted,
-                }
-            }
-            _ => substituted,
-        };
+        let user_agent = declarations.user_agent();
+        let substituted =
+            self.force_colors(substituted, user_agent, &mut style, parent, initial_color);
         let bound = self.bind_contextual_values(&substituted, &style, parent, root_font, is_root);
         let declarations: &[AuthoredStyleContribution] = bound.as_deref().unwrap_or(&substituted);
         let parent_font = parent.font_size;

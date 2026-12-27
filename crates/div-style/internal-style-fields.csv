@@ -26,3 +26,4 @@ decorations,"The text decorations that ancestors and the element itself draw on 
 outline_auto,"Marks `outline-style: auto`, which borders cannot have, beside the solid style the outline's width is computed with."
 native_frame,"Marks a form control whose frame the browser draws, because its cascade has no author background or border."
 line_width_fractions,Retains line widths before they are rounded to whole CSS pixels so that the root zoom rounds them once in device pixels.
+page_color,"The `color` the page gives an element while the user's own colours are in use, which `forced-color-adjust: none` descendants inherit."
