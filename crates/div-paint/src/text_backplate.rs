@@ -25,7 +25,7 @@ pub(crate) fn areas(block: &Fragment, doc: &Document, offset: PhysicalOffset) ->
     for child in block.children.iter() {
         if is_line(child) {
             for piece in child.children.iter() {
-                text.join(piece, at(child, offset));
+                text.join(doc, piece, at(child, offset));
             }
         } else if ends_lines(child, block, doc) {
             areas.extend(text.area.take());
@@ -108,6 +108,34 @@ fn around_text(doc: &Document, node: NodeId) -> Option<NodeId> {
     None
 }
 
+/// The top and height of a text's box, as `getClientRects()` answers it: the
+/// font's ascent and descent, each rounded to a whole pixel, around the
+/// baseline. The fragment keeps the fractions.
+fn text_box(doc: &Document, fragment: &Fragment) -> (f32, f32) {
+    let whole = (0.0, fragment.size.height.to_f32());
+    let node = [fragment.node_id, fragment.text_style_source]
+        .into_iter()
+        .find(|node| !node.is_none());
+    let style = match node {
+        Some(node) => &doc.node(node).style,
+        None => match fragment.inherited_style.as_deref() {
+            Some(style) => style,
+            None => return whole,
+        },
+    };
+    if fragment.kind != FragmentKind::Text || !style.writing_mode.is_horizontal() {
+        return whole;
+    }
+    let font = doc.resolve_font(crate::text_painter::style_to_font_description(style));
+    font.font_metrics().map_or(whole, |metrics| {
+        let ascent = metrics.int_ascent();
+        (
+            fragment.baseline_offset - ascent,
+            ascent + metrics.int_descent(),
+        )
+    })
+}
+
 #[derive(Default)]
 struct Text {
     area: Option<Rect>,
@@ -115,19 +143,20 @@ struct Text {
 }
 
 impl Text {
-    fn join(&mut self, fragment: &Fragment, parent: PhysicalOffset) {
+    fn join(&mut self, doc: &Document, fragment: &Fragment, parent: PhysicalOffset) {
         let place = at(fragment, parent);
         if fragment.is_inline_box_fragment {
             for child in fragment.children.iter() {
-                self.join(child, place);
+                self.join(doc, child, place);
             }
             return;
         }
+        let (top, height) = text_box(doc, fragment);
         let piece = Rect::from_xywh(
             place.left.to_f32(),
-            place.top.to_f32(),
+            place.top.to_f32() + top,
             fragment.size.width.to_f32(),
-            fragment.size.height.to_f32(),
+            height,
         );
         if fragment.kind != FragmentKind::Text || piece.is_empty() {
             return;

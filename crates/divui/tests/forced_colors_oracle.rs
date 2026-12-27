@@ -51,6 +51,37 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
 const KNOWN_PICTURES: &[(&str, &str, &str, &str)] = &[];
 const KNOWN_TEXTS: &[(&str, &str, &str, &str)] = &[];
 
+/// Controls with round corners, or drawn through an opacity. Div's raster gives
+/// some pixels of their edges another coverage and rounds some colours to the
+/// next level, in the page's own colours as well as in the user's. Their
+/// colours of [`EDGE`] pixels and more are compared, with one level and
+/// [`CORNERS`] pixels of play; all the other pictures are compared exactly.
+const ROUND: &[&str] = &[
+    "button",
+    "button that keeps its colours",
+    "colour field",
+    "disabled button",
+    "disabled drop-down",
+    "disabled slider",
+    "low meter",
+    "meter",
+];
+const EDGE: usize = 30;
+const CORNERS: usize = 8;
+
+/// Whether two pictures of a control in [`ROUND`] have the same colours.
+fn alike(ours: &BTreeMap<[u8; 3], usize>, theirs: &BTreeMap<[u8; 3], usize>) -> bool {
+    let near = |a: &[u8; 3], b: &[u8; 3]| a.iter().zip(b).all(|(a, b)| a.abs_diff(*b) <= 1);
+    let around = |colors: &BTreeMap<[u8; 3], usize>, at: &[u8; 3]| -> usize {
+        let near = colors.iter().filter(|(color, _)| near(color, at));
+        near.map(|(_, count)| count).sum()
+    };
+    ours.iter()
+        .chain(theirs)
+        .filter(|(_, count)| **count >= EDGE)
+        .all(|(color, _)| around(ours, color).abs_diff(around(theirs, color)) <= CORNERS)
+}
+
 /// The size of a picture's cell, and how many pixels of a colour in a cell with
 /// text can't be the edges of its glyphs, as in the capture tool.
 const CELL: (usize, usize) = (200, 120);
@@ -80,8 +111,17 @@ fn append(document: &Document, parent: &Element, node: &Value, in_svg: bool) {
     parent.append_child(&element).unwrap();
 }
 
-/// `rgb(1, 2, 3)` or `rgba(1, 2, 3, 0.5)` in bytes.
+/// `rgb(1, 2, 3)`, `rgba(1, 2, 3, 0.5)` or `color(srgb 0.1 0.2 0.3)` in bytes.
 fn bytes(css: &str) -> Option<[u8; 4]> {
+    if let Some(numbers) = css.strip_prefix("color(srgb ") {
+        let channels: Vec<f32> = numbers
+            .trim_end_matches(')')
+            .split(' ')
+            .map(|number| number.parse().unwrap())
+            .collect();
+        let [red, green, blue] = <[f32; 3]>::try_from(channels).ok()?;
+        return Some([red, green, blue, 1.0].map(|channel| (channel * 255.0).round() as u8));
+    }
     let numbers = css.strip_prefix("rgba(").or(css.strip_prefix("rgb("))?;
     let mut channels = numbers
         .trim_end_matches(')')
@@ -341,6 +381,7 @@ fn controls_and_boxes_are_drawn_in_the_users_colours() {
     let (cases, oracle) = load();
     let pictures = cases["pictures"].as_object().unwrap();
     let mut report = Report::new(KNOWN_PICTURES);
+    let mut played = BTreeSet::new();
     for environment in oracle["environments"].as_array().unwrap() {
         let name = environment["name"].as_str().unwrap();
         for (picture, ours) in pictures.keys().zip(paint(environment, pictures, "", "")) {
@@ -359,10 +400,16 @@ fn controls_and_boxes_are_drawn_in_the_users_colours() {
                         .filter(|(color, count)| other.get(*color) != Some(count)),
                 )
             };
+            if ROUND.contains(&picture.as_str()) && ours != theirs && alike(&ours, &theirs) {
+                played.insert(picture.as_str());
+                continue;
+            }
             let (left, right) = (changed(&ours, &theirs), changed(&theirs, &ours));
             report.check(name, picture, "pixels", &left, &right);
         }
     }
+    // One that is the same after all belongs with the pictures compared exactly.
+    assert_eq!(played, ROUND.iter().copied().collect());
     report.finish(100);
 }
 
