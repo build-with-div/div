@@ -6,7 +6,7 @@
 // CSS Break 3 §3: Line boxes are class-B break points.
 // CSS Break 3 §4.1: Orphans and widows constraints.
 //
-// Blink: InlineLayoutAlgorithm::BreakLine(), BreakBeforeLine()
+// Blink: BlockLayoutAlgorithm::BreakBeforeChildIfNeeded()
 
 use div_geometry::{LayoutUnit, PhysicalSize};
 use div_layout::fragmentation::{BreakToken, InlineBreakToken};

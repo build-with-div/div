@@ -81,7 +81,7 @@ impl RunSegmenter {
 
     /// Resolve Common/Inherited scripts to the current run script.
     ///
-    /// Blink: `ResolveCurrentScript` in `run_segmenter.cc`.
+    /// Blink: `ResolveCurrentScript` in `script_run_iterator.cc`.
     fn resolve_script(char_script: Script, current_script: Script) -> Script {
         match char_script {
             Script::Common | Script::Inherited => {
@@ -100,7 +100,7 @@ impl RunSegmenter {
     ///
     /// RTL scripts are those whose characters are written right-to-left
     /// (Arabic, Hebrew, Syriac, Thaana, etc.). All others default to LTR.
-    /// This matches Blink's `IsRtlScript` in `run_segmenter.cc`.
+    /// This matches Chromium 147's behaviour.
     fn script_direction(script: Script) -> TextDirection {
         match script {
             Script::Arabic

@@ -3195,8 +3195,8 @@ fn find_static_inline_for_item_index(
 /// between any two line boxes. Orphans/widows constraints (§4.1) may shift
 /// the break point to satisfy minimum line counts.
 ///
-/// Blink: `InlineLayoutAlgorithm::BreakLine()` and `BreakBeforeLine()` in
-/// `inline_layout_algorithm.cc`.
+/// Blink: `BlockLayoutAlgorithm::BreakBeforeChildIfNeeded()` in
+/// `block_layout_algorithm.cc`.
 ///
 /// # Parameters
 /// - `fragment`: The fully laid-out inline fragment (all lines).
@@ -5811,7 +5811,7 @@ fn create_line_box(
 /// After the line breaker produces a line in logical order, this function
 /// reorders items so RTL runs are visually reversed.
 ///
-/// Blink: `InlineLayoutAlgorithm::BidiReorder` / `ReorderInlineItems`.
+/// This reorders the line's items as Chromium 147 does.
 fn bidi_reorder_line(items: &mut Vec<InlineItemResult>, items_data: &InlineItemsData) {
     if items.is_empty() {
         return;
@@ -5977,7 +5977,7 @@ fn bidi_reorder_line(items: &mut Vec<InlineItemResult>, items_data: &InlineItems
 /// partially fits, it is trimmed instead of fully removed. The caller
 /// is responsible for actually painting the ellipsis character.
 ///
-/// Blink: `NGLineInfo::SetHasEllipsis` / `NGLineTruncator`.
+/// The ellipsis is placed as in Chromium 147.
 fn apply_text_overflow_ellipsis(
     line_info: &mut LineInfo,
     available_width: LayoutUnit,

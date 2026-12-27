@@ -684,7 +684,7 @@ pub(crate) fn flex_layout_contents(
     // total_block_size may be larger than intrinsic_block_size (due to
     // min-height, stretch from parent, etc.). Recalculate so that
     // justify-content and column-reverse positioning use the real free space.
-    // Blink: LayoutColumnReverse() recalculates offsets using the resolved size.
+    // As in Chromium 147, the offsets are recalculated using the resolved size.
     if is_column && effective_main_axis_inner_size.is_indefinite() {
         let resolved_main =
             (total_block_size - border_scrollbar_padding_block).clamp_negative_to_zero();
@@ -1219,7 +1219,7 @@ fn resolve_container_block_size_for_flex(
         // CSS Flexbox §9.7: When the flex container has a definite max main
         // size (max-height for column), use it as the available space for the
         // flex algorithm so that flex-shrink can produce negative free space.
-        // Blink: FlexLayoutAlgorithm::ComputeMainAxisAutoFallbackSize().
+        // Blink: FlexLayoutAlgorithm::MainAxisContentExtent().
         if !max_block_size.is_auto() && !max_block_size.is_none() {
             let raw = resolve_length(
                 max_block_size,

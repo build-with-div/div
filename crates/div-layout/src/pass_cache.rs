@@ -3,7 +3,7 @@
 //! A column flex container lays each item out once to find its
 //! content-based flex basis and again at its final size, and its intrinsic
 //! sizing asks for each item's intrinsic block sizes more than once. Chromium
-//! keeps layout results on the box (`LayoutBox::CachedLayoutResult`), and it
+//! keeps layout results on the box, and it
 //! measures block sizes by layout, so a nested item whose constraints are
 //! unchanged is laid out once. Div kept no such results, so each level of
 //! nested column containers doubled the work below it: six nested columns

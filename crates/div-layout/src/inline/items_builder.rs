@@ -349,7 +349,7 @@ impl InlineItemsData {
     /// FSI, PDF, PDI) are injected around inline element boundaries before
     /// bidi analysis, then mapped back to the original text positions.
     ///
-    /// Blink: `InlineItemsBuilder::SetBidiLevel` / `BidiParagraph::SetParagraph`.
+    /// Blink: `InlineNode::SegmentBidiRuns` / `BidiParagraph::SetParagraph`.
     pub fn apply_bidi(&mut self, base_direction: impl Into<Option<TextDirection>>) {
         if self.text.is_empty() {
             return;
@@ -1087,7 +1087,7 @@ impl<'a> InlineItemsBuilder<'a> {
         }
 
         // Inline replaced boxes are atomic even when their specified display
-        // is `inline`. Blink tests IsAtomicInline before LayoutInline traversal:
+        // is `inline`. As in Chromium 147, they are tested before inline traversal:
         // the retained resource box occupies the line, not its fallback DOM.
         // Use the shared layout class so ordinary inline wrappers and failed
         // image fallback remain on their existing child-traversal path.

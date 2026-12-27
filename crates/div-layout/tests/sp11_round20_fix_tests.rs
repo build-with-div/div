@@ -1,6 +1,6 @@
 //! Tests for SP11 Round 20 fixes.
 //!
-//! Issue 1: Half-leading uses rounded integer metrics (Blink FixedAscent/FixedDescent).
+//! Issue 1: Half-leading uses rounded integer ascent and descent, as in Chromium 147.
 //! Issue 2: Justification excludes trailing spaces from ShapeResult expansion.
 //! Issue 3: Tab expansion uses actual glyph advance, not space_advance for all chars.
 //! Issue 4: BiDi reorder early-returns when no odd levels exist.

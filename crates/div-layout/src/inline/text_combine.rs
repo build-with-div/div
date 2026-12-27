@@ -56,7 +56,7 @@ pub struct TextCombineLayout {
 
 /// Compute layout parameters for a text-combine-upright run.
 ///
-/// Mirrors Blink's `LayoutTextCombine::ComputeTextCombine()` which
+/// Mirrors Blink's `InlineNode::AdjustFontForTextCombineUprightAll()`, which
 /// calculates whether compression is needed and the resulting scale.
 ///
 /// # Arguments
@@ -149,7 +149,7 @@ pub fn is_text_combine_active(text_combine: TextCombineUpright, writing_mode: Wr
 /// A tate-chū-yoko run always occupies exactly one em regardless of the
 /// number of characters, matching the width of a single ideographic glyph.
 ///
-/// Blink: `LayoutTextCombine::InlineAdvance()`.
+/// As in Chromium 147, a combined run advances by one em.
 #[inline]
 pub fn combined_inline_advance(font_size: f32) -> f32 {
     font_size

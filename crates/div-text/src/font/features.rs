@@ -1,6 +1,7 @@
 //! OpenType feature collection from CSS font-variant-* properties.
 //!
-//! Mirrors Blink's `FontFeatures` helper (`platform/fonts/font_features.cc`).
+//! Mirrors Blink's `FontFeatureRange::FromFontDescription`
+//! (`platform/fonts/shaping/font_features.cc`).
 //! Each CSS `font-variant-*` property is mapped to one or more OpenType feature
 //! tags following the CSS Fonts Level 4 specification.
 //!
@@ -116,7 +117,7 @@ pub fn collect_font_features(desc: &FontDescription) -> Vec<FontFeature> {
 
 /// Map `font-variant-ligatures` sub-properties to OpenType features.
 ///
-/// Blink: `FontFeatures::Initialize()` in `font_features.cc`, the ligature
+/// Blink: `FontFeatureRange::FromFontDescription()` in `font_features.cc`, the ligature
 /// section that checks `common_ligatures_state_`, etc.
 ///
 /// - `common-ligatures` → `"liga"` on, `no-common-ligatures` → `"liga"` off + `"clig"` off
@@ -159,7 +160,7 @@ fn add_ligature_features(lig: &FontVariantLigatures, out: &mut Vec<FontFeature>)
 
 /// Map `font-variant-caps` to OpenType features.
 ///
-/// Blink: `FontFeatures::Initialize()` in `font_features.cc`, caps section.
+/// Blink: `FontFeatureRange::FromFontDescription()` in `font_features.cc`, caps section.
 ///
 /// - `small-caps` → `"smcp"`
 /// - `all-small-caps` → `"smcp"` + `"c2sc"`
@@ -197,7 +198,7 @@ fn add_caps_features(caps: FontVariantCaps, out: &mut Vec<FontFeature>) {
 
 /// Map `font-variant-numeric` sub-properties to OpenType features.
 ///
-/// Blink: `FontFeatures::Initialize()` in `font_features.cc`, numeric section.
+/// Blink: `FontFeatureRange::FromFontDescription()` in `font_features.cc`, numeric section.
 ///
 /// - `lining-nums` → `"lnum"`, `oldstyle-nums` → `"onum"`
 /// - `proportional-nums` → `"pnum"`, `tabular-nums` → `"tnum"`
@@ -236,7 +237,7 @@ fn add_numeric_features(num: &FontVariantNumeric, out: &mut Vec<FontFeature>) {
 
 /// Map `font-variant-east-asian` sub-properties to OpenType features.
 ///
-/// Blink: `FontFeatures::Initialize()` in `font_features.cc`, East Asian section.
+/// Blink: `FontFeatureRange::FromFontDescription()` in `font_features.cc`, East Asian section.
 ///
 /// - `jis78` → `"jp78"`, `jis83` → `"jp83"`, `jis90` → `"jp90"`, `jis04` → `"jp04"`
 /// - `simplified` → `"smpl"`, `traditional` → `"trad"`
@@ -268,7 +269,7 @@ fn add_east_asian_features(ea: &FontVariantEastAsian, out: &mut Vec<FontFeature>
 
 /// Map `font-variant-position` to OpenType features.
 ///
-/// Blink: `FontFeatures::Initialize()` in `font_features.cc`, position section.
+/// Blink: `FontFeatureRange::FromFontDescription()` in `font_features.cc`, position section.
 ///
 /// - `sub` → `"subs"`
 /// - `super` → `"sups"`

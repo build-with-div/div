@@ -27,7 +27,7 @@ impl MinMaxSizes {
         }
     }
 
-    /// Clamp a value to [min, max]. Matches Blink's `Encompass` + `ShrinkTo` pattern.
+    /// Clamp a value to [min, max]. Matches Blink's `Encompass` + `ShrinkToFit` pattern.
     #[inline]
     pub fn clamp(&self, value: LayoutUnit) -> LayoutUnit {
         value.clamp(self.min, self.max)

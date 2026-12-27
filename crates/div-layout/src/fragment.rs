@@ -470,7 +470,7 @@ pub struct Fragment {
     /// `text-combine-upright: all` is active. The paint system uses this to
     /// apply horizontal scaling and centering transforms.
     ///
-    /// Blink: `LayoutTextCombine` attached to the `LayoutText` object.
+    /// Chromium 147 keeps the same data with the combined text.
     pub text_combine: Option<TextCombineLayout>,
 
     /// Ink overflow rectangle — the area that child content extends beyond
@@ -715,13 +715,13 @@ pub struct Fragment {
     /// `Some(token)` means content was split and the next fragmentainer should
     /// use this token to resume layout.
     ///
-    /// Blink: `PhysicalBoxFragment::BreakToken()`.
+    /// Blink: `PhysicalBoxFragment::GetBreakToken()`.
     pub break_token: Option<crate::fragmentation::BreakToken>,
 
     /// Whether a descendant float forced BFC offset resolution during layout.
     ///
     /// CSS 2.1 §9.5: When a float is encountered, the BFC block offset must
-    /// be resolved immediately (Chromium: `ResolveBFCBlockOffset()`). This
+    /// be resolved immediately (Chromium: `ResolveBfcBlockOffset()`). This
     /// resolution must cascade up to the BFC root. This flag signals to the
     /// parent that it should also resolve its own pending margin strut to
     /// prevent incorrect margin-collapse propagation past the float.
