@@ -7,15 +7,20 @@
 
 ## Evidence
 
-`tools/qualification/capture_selectors_cascade_oracle.py` records `tests/fidelity/fixtures/selectors-cascade-v1` in the pinned Linux Chrome 147.0.7727.50 (sha256 `0ba87684...6f08848`) with only loopback: whether 36 `@scope` preludes are valid, computed `opacity` of 53 style sheets with their steps, 86 media queries, and what matches `:user-valid` and `:user-invalid` through 34 steps of real mouse and key input. Two captures were identical.
+`tools/qualification/capture_selectors_cascade_oracle.py` records `tests/fidelity/fixtures/selectors-cascade-v1` in the pinned Linux Chrome 147.0.7727.50 (sha256 `0ba87684...6f08848`) with only loopback: whether 39 `@scope` preludes are valid, computed `opacity` of 68 style sheets with their steps, 89 media queries, and what matches `:user-valid` and `:user-invalid` through 42 steps of real mouse and key input. Two captures were identical.
 
 Where Chrome differs from the text of a standard, Div follows Chrome, and the code says so:
 
 - An adopted sheet has no implicit scoping root, so `@scope { }` matches nothing. Div reports it as an error instead.
 - A declaration directly in a group in `@scope` is dropped; `@scope (.a) { @media … { & { … } } }` works.
+- In a style rule in `@scope`, `&` in the root of another `@scope` is the outer root, not the style rule.
 - A time range over midnight is `:out-of-range` for every time.
-- Moving a slider and `click()` from code don't make a control `:user-valid`, and a form reset leaves a checkbox or radio button `:user-invalid`.
+- Moving a slider, stepping a number with the arrow keys or its buttons, and `click()` from code don't make a control `:user-valid`, and a form reset leaves a checkbox or radio button `:user-invalid`.
 - `(dynamic-range)` without a value, `inverted-colors` and `video-dynamic-range` are unknown.
+
+## Cost
+
+A pass over many elements finds the default button of every form in one walk of the document, and the direction under each `dir="auto"` once (`tree_answers.rs`). With 400 submit buttons in 2,800 elements and a rule with `:default`, one state change took 2.7 s before that and 37 ms after, in a debug build; 20 to 23 ms without such a rule.
 
 ## Verify
 
@@ -28,17 +33,19 @@ cargo test -p divui --features async,http,testing --test selectors_cascade_oracl
 
 Windows, 27 December:
 
-- `div-style` unit tests: 274 passed. `div-macros`: 84 passed.
-- `divui` with `async,http,testing`, 31 test files about style sheets, forms, dialogs, dates, popups, animations and guides: 168 passed, `selectors_cascade_oracle` (4) and `stylesheet_macro` with them.
-- `div-engine`: `rule_cascade`, `selector_matching`, `form_state_pseudo_classes` and `match_media` 37 passed; 49 unit tests about forms, animations, selectors, dialogs and editing passed.
+- `div-style` unit tests: 275 passed. `div-macros`: 84 passed.
+- `divui` with `async,http,testing`, on the last state: 9 test files about style sheets, media queries, forms, dialogs, animations and the browser's controls, 36 passed. Before the last corrections, 31 test files: 168 passed.
+- `div-engine`: `rule_cascade`, `selector_matching`, `form_state_pseudo_classes` and `match_media` 37 passed.
 
 Linux: not run yet.
 
 ## Named gaps
 
-- `prefers-contrast`, `prefers-reduced-transparency`, `display-mode`, `device-width`, `device-height`, `device-aspect-ratio` and `scan` are still unknown.
+- `prefers-contrast`, `prefers-reduced-transparency`, `display-mode`, `device-width`, `device-height`, `device-aspect-ratio`, `-webkit-transform-3d` and `scan` are still unknown.
 - `@starting-style` for `::backdrop`, `::before` and `::after` has no recording and no test.
-- `:user-valid` after a date or color popup follows HTML, not a recording.
+- `:user-valid` after a date or color popup follows HTML, not a recording. Typing and stepping in a date field are recorded.
+- In a sheet read at run time, an `@scope` rule with a limit that Div can't read yet, such as `:fullscreen`, is left out whole: without the limit it would reach too far.
+- `display 100s allow-discrete` does not keep an element or a popover rendered while it leaves, with or without `@starting-style`: Chrome shows it until the transition ends.
 - `&` outside a style rule and `@scope` is an error, and `:scope` in Chrome.
 - `@import`, `@counter-style`, `@namespace`, `@page`, `@position-try`, `@view-transition`, `@font-feature-values`, `@font-palette-values`, `@function`, `:fullscreen` and `:target` are missing.
 

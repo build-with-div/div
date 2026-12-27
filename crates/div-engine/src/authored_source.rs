@@ -95,6 +95,7 @@ impl Engine {
         descend: bool,
     ) -> Result<Vec<CascadeUpdate>, EngineError> {
         let _places = self.sibling_index.keep();
+        let _answers = self.tree_answers.keep();
         let initial = ComputedStyle::initial();
         let viewport = self.css_viewport();
         let mut pending: Vec<_> = roots.iter().rev().copied().collect();
@@ -307,6 +308,7 @@ impl Engine {
     }
 
     pub(crate) fn publish_prepared_native_cascade(&mut self, updates: Vec<CascadeUpdate>) {
+        let _answers = self.tree_answers.keep();
         for update in updates {
             self.note_resolved_selector_state(update.index);
             self.note_generated_boxes(update.node);

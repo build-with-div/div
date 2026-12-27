@@ -13,13 +13,25 @@ use crate::{Engine, EngineError, NodeHandle};
 /// without one, so a right-to-left mark at the end tells the two apart.
 /// HTML's search goes into isolates, which a paragraph's passes over.
 fn first_strong_direction(text: &str) -> Option<Direction> {
+    let isolate = |one: &char| matches!(one, '\u{2066}'..='\u{2069}');
+    let mut rest = text.chars().filter(|one| !isolate(one)).peekable();
+    // The start says it for nearly every text, however long.
+    while rest.peek().is_some() {
+        let found = strong_direction(rest.by_ref().take(64).collect());
+        if found.is_some() {
+            return found;
+        }
+    }
+    None
+}
+
+/// [`first_strong_direction`] of a text without isolates.
+fn strong_direction(mut text: String) -> Option<Direction> {
     // Most text says it with its first letter.
     let may_have = |one: &char| one.is_ascii_alphabetic() || !one.is_ascii();
     if text.chars().find(may_have)?.is_ascii() {
         return Some(Direction::Ltr);
     }
-    let isolate = |one: &char| matches!(one, '\u{2066}'..='\u{2069}');
-    let mut text: String = text.chars().filter(|one| !isolate(one)).collect();
     if BidiParagraph::new(&text, None).base_direction() == TextDirection::Rtl {
         return Some(Direction::Rtl);
     }
@@ -42,9 +54,10 @@ impl Engine {
     /// selection: from now on it is `:user-valid` or `:user-invalid`. Call it
     /// before the `change` event.
     pub fn note_user_change(&mut self, control: NodeHandle) -> Result<(), EngineError> {
-        // Moving a slider doesn't count in Chrome 147
-        // (`selectors-cascade-v1`).
-        if self.input_type(control)? != Some("range") {
+        // Moving a slider and stepping a number don't count in Chrome 147
+        // (`selectors-cascade-v1`). A number that the user types does, once
+        // [`commit_text_edit`](Self::commit_text_edit) takes it.
+        if !matches!(self.input_type(control)?, Some("range" | "number")) {
             self.set_user_validity(control, true);
         }
         Ok(())
@@ -126,12 +139,7 @@ impl Engine {
         let Some(form) = self.associated_form(element)? else {
             return Ok(false);
         };
-        for control in self.form_controls(form)? {
-            if self.is_submit_button(control)? {
-                return Ok(control == element);
-            }
-        }
-        Ok(false)
+        Ok(self.default_button(form)? == Some(element))
     }
 
     fn dir_state(&self, node: NodeId) -> Option<DirState> {
@@ -175,6 +183,9 @@ impl Engine {
     /// `dir=auto`: the direction of a field's value, or of the element's
     /// text; left to right when neither has one.
     fn auto_direction(&self, element: NodeHandle) -> Result<Direction, EngineError> {
+        if let Some(known) = self.tree_answers.direction(element) {
+            return Ok(known);
+        }
         let is_field = match self.input_type(element)? {
             Some(kind) => matches!(
                 kind,
@@ -196,7 +207,9 @@ impl Engine {
         } else {
             self.text_direction(self.resolve(element)?)
         };
-        Ok(found.unwrap_or(Direction::Ltr))
+        let found = found.unwrap_or(Direction::Ltr);
+        self.tree_answers.keep_direction(element, found);
+        Ok(found)
     }
 
     /// The direction of the first text in `parent` that has one. `dir=auto`
@@ -254,5 +267,7 @@ mod tests {
             Some(Direction::Ltr)
         );
         assert_eq!(first_strong_direction("\u{200F}abc"), Some(Direction::Rtl));
+        let late = format!("{}\u{5D0} abc", "1 \u{2013} ".repeat(100));
+        assert_eq!(first_strong_direction(&late), Some(Direction::Rtl));
     }
 }

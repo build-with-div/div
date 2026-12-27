@@ -104,74 +104,73 @@ impl Engine {
         selector: &Selector,
         scopes: &[StyleScope],
     ) -> Result<Option<u32>, SelectorMatchError> {
-        if scopes.is_empty() {
+        let Some((innermost, around)) = scopes.split_last() else {
             let matches = self.matches_selector(element, selector)?;
             return Ok(matches.then_some(u32::MAX));
-        }
+        };
         if !self.is_selector_element(element)? {
             return Ok(None);
         }
-        for (root, distance) in self.scoping_roots(element, scopes)? {
-            if self.match_complex(element, selector, &Known::in_scope(root))? {
-                return Ok(Some(distance));
+        let mut path = vec![element];
+        path.extend(self.ancestor_elements(element)?);
+        let mut outer: Option<Vec<usize>> = None;
+        for scope in around {
+            let mut roots = Vec::new();
+            for place in 0..path.len() {
+                if self.starts_scope(&path, place, scope, outer.as_deref())?
+                    && !self.is_past_limit(&path, place, scope)?
+                {
+                    roots.push(place);
+                }
+            }
+            if roots.is_empty() {
+                return Ok(None);
+            }
+            outer = Some(roots);
+        }
+        for (place, root) in path.iter().copied().enumerate() {
+            if self.starts_scope(&path, place, innermost, outer.as_deref())?
+                && self.match_complex(element, selector, &Known::in_scope(root))?
+                && !self.is_past_limit(&path, place, innermost)?
+            {
+                return Ok(Some(place as u32));
             }
         }
         Ok(None)
     }
 
-    /// The roots of the innermost of `scopes` that have `element` in scope,
-    /// nearest first, with their distances from it. A root is in scope of the
-    /// `@scope` rule around its own, and so is `element`.
-    fn scoping_roots(
+    /// Whether the element in `place` of `path`, which goes up from the one
+    /// that is matched, is a root of `scope`. It is in scope of the `@scope`
+    /// rule around, whose roots are in the places `outer`.
+    fn starts_scope(
         &self,
-        element: NodeHandle,
-        scopes: &[StyleScope],
-    ) -> Result<Vec<(NodeHandle, u32)>, SelectorMatchError> {
-        let mut path = vec![element];
-        path.extend(self.ancestor_elements(element)?);
-        let mut outer: Option<Vec<(NodeHandle, u32)>> = None;
-        for scope in scopes {
-            let mut roots = Vec::new();
-            for (distance, root) in path.iter().copied().enumerate() {
-                let starts = match &outer {
-                    None => self.match_any_complex(root, &scope.start, &Known::default())?,
-                    Some(outer) => {
-                        let mut starts = false;
-                        for (outer, above) in outer {
-                            starts = *above as usize >= distance
-                                && self.match_any_complex(
-                                    root,
-                                    &scope.start,
-                                    &Known::in_scope(*outer),
-                                )?;
-                            if starts {
-                                break;
-                            }
-                        }
-                        starts
-                    }
-                };
-                if !starts {
-                    continue;
-                }
-                let known = Known::in_scope(root);
-                let mut limited = false;
-                for between in &path[..=distance] {
-                    if self.match_any_complex(*between, &scope.end, &known)? {
-                        limited = true;
-                        break;
-                    }
-                }
-                if !limited {
-                    roots.push((root, distance as u32));
-                }
+        path: &[NodeHandle],
+        place: usize,
+        scope: &StyleScope,
+        outer: Option<&[usize]>,
+    ) -> MatchResult {
+        let Some(outer) = outer else {
+            return self.match_any_complex(path[place], &scope.start, &Known::default());
+        };
+        for above in outer.iter().filter(|above| **above >= place) {
+            let known = Known::in_scope(path[*above]);
+            if self.match_any_complex(path[place], &scope.start, &known)? {
+                return Ok(true);
             }
-            if roots.is_empty() {
-                return Ok(roots);
-            }
-            outer = Some(roots);
         }
-        Ok(outer.unwrap_or_default())
+        Ok(false)
+    }
+
+    /// Whether a limit of `scope` is between the root in `place` and the
+    /// first element of `path`, or is one of the two.
+    fn is_past_limit(&self, path: &[NodeHandle], place: usize, scope: &StyleScope) -> MatchResult {
+        let known = Known::in_scope(path[place]);
+        for between in &path[..=place] {
+            if self.match_any_complex(*between, &scope.end, &known)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// Whether `element` matches any selector of `list`.
@@ -747,8 +746,6 @@ impl Engine {
         Ok(descendants)
     }
 
-    /// `:empty`: no element children and no text, as Blink, which counts a
-    /// text node of any length, whitespace included, except an empty one.
     fn is_root_element(&self, element: NodeHandle) -> Result<bool, EngineError> {
         Ok(match self.parent(element)? {
             Some(parent) => self.element_tag(parent)? == ElementTag::Viewport,
@@ -756,6 +753,8 @@ impl Engine {
         })
     }
 
+    /// `:empty`: no element children and no text, as Blink, which counts a
+    /// text node of any length, whitespace included, except an empty one.
     fn is_empty_element(&self, element: NodeHandle) -> Result<bool, EngineError> {
         for child in self.children(element)? {
             if !self.is_authored_element(child)? {

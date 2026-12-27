@@ -247,6 +247,7 @@ const UNSUPPORTED_FEATURES: &[&str] = &[
     "device-width",
     "device-height",
     "device-aspect-ratio",
+    "-webkit-transform-3d",
     "display-mode",
     "scan",
     "prefers-contrast",
@@ -1049,8 +1050,8 @@ fn consume_value(
         (FeatureValue::Number { value, .. }, F::Width | F::Height) => *value == 0.0,
         (FeatureValue::Resolution { value, .. }, F::Resolution) => *value >= 0.0,
         (FeatureValue::Number { .. }, F::WebkitDevicePixelRatio) => true,
-        (FeatureValue::Number { value, integer }, F::Color | F::ColorIndex | F::Monochrome) => {
-            *integer && *value >= 0.0
+        (FeatureValue::Number { integer, .. }, F::Color | F::ColorIndex | F::Monochrome) => {
+            *integer
         }
         (FeatureValue::Number { value, integer }, F::Grid) => {
             *integer && matches!(*value, 0.0 | 1.0)

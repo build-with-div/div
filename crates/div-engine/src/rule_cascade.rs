@@ -1820,6 +1820,7 @@ impl Engine {
     /// Interaction or form state changed. Elements whose state bits changed
     /// restyle at the next `update()`.
     pub(crate) fn note_selector_state_change(&mut self) {
+        self.tree_answers.forget();
         if self.rule_set.state_mask != 0 {
             self.selector_restyle_pending = true;
             self.dirty.ink = true;
@@ -1881,6 +1882,7 @@ impl Engine {
         if !self.selector_restyle_pending {
             return Ok(());
         }
+        let _answers = self.tree_answers.keep();
         let mut candidates = std::mem::take(&mut self.rule_set.pending);
         let mut current = Vec::new();
         let mask = self.rule_set.state_mask;

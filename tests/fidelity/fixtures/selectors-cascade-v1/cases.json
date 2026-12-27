@@ -582,6 +582,240 @@
     [1, "p", {}, "a"]
    ],
    "actions": [["open", 0, ""], ["open", 0, null], ["open", 0, ""]]
+  },
+  {
+   "name": "scope: a root that :has what comes and goes",
+   "css": "@scope (.a:has(.x)) { p { opacity: .2 } }",
+   "tree": [
+    [0, "div", {"class": "a"}, ""],
+    [1, "p", {}, ""],
+    [1, "i", {}, ""],
+    [2, "b", {}, ""]
+   ],
+   "actions": [
+    ["class", 2, "x"],
+    ["class", 2, null],
+    ["class", 3, "x"],
+    ["remove", 3]
+   ]
+  },
+  {
+   "name": "scope: a limit by its sibling",
+   "css": "@scope (.a) to (.c + .d) { i { opacity: .2 } }",
+   "tree": [
+    [0, "div", {"class": "a"}, ""],
+    [1, "b", {}, ""],
+    [1, "div", {"class": "d"}, ""],
+    [2, "i", {}, ""]
+   ],
+   "actions": [
+    ["class", 1, "c"],
+    ["class", 1, null],
+    ["class", 1, "c"],
+    ["remove", 1]
+   ]
+  },
+  {
+   "name": "scope: a child of & as the root in a style rule in a scope",
+   "css": "@scope (.a) { .x { @scope (& > .z) { i { opacity: .2 } } } }",
+   "tree": [
+    [0, "div", {"class": "a"}, ""],
+    [1, "div", {"class": "x"}, ""],
+    [2, "div", {"class": "z"}, ""],
+    [3, "i", {}, ""],
+    [1, "div", {"class": "z"}, ""],
+    [2, "i", {}, ""],
+    [1, "div", {"class": "y"}, ""],
+    [2, "i", {}, ""],
+    [0, "div", {"class": "y"}, ""],
+    [1, "i", {}, ""]
+   ]
+  },
+  {
+   "name": "scope: & as the root in a style rule in a scope",
+   "css": "@scope (.a) { .x { @scope (&) { i { opacity: .2 } } } }",
+   "tree": [
+    [0, "div", {"class": "a"}, ""],
+    [1, "div", {"class": "x"}, ""],
+    [2, "div", {"class": "z"}, ""],
+    [3, "i", {}, ""],
+    [1, "div", {"class": "z"}, ""],
+    [2, "i", {}, ""],
+    [1, "div", {"class": "y"}, ""],
+    [2, "i", {}, ""],
+    [0, "div", {"class": "y"}, ""],
+    [1, "i", {}, ""]
+   ]
+  },
+  {
+   "name": "scope: a class as the root in a style rule in a scope",
+   "css": "@scope (.a) { .x { @scope (.y) { i { opacity: .2 } } } }",
+   "tree": [
+    [0, "div", {"class": "a"}, ""],
+    [1, "div", {"class": "x"}, ""],
+    [2, "div", {"class": "z"}, ""],
+    [3, "i", {}, ""],
+    [1, "div", {"class": "z"}, ""],
+    [2, "i", {}, ""],
+    [1, "div", {"class": "y"}, ""],
+    [2, "i", {}, ""],
+    [0, "div", {"class": "y"}, ""],
+    [1, "i", {}, ""]
+   ]
+  },
+  {
+   "name": "scope: :scope as the root in a style rule in a scope",
+   "css": "@scope (.a) { .x { @scope (:scope > .x) { i { opacity: .2 } } } }",
+   "tree": [
+    [0, "div", {"class": "a"}, ""],
+    [1, "div", {"class": "x"}, ""],
+    [2, "div", {"class": "z"}, ""],
+    [3, "i", {}, ""],
+    [1, "div", {"class": "z"}, ""],
+    [2, "i", {}, ""],
+    [1, "div", {"class": "y"}, ""],
+    [2, "i", {}, ""],
+    [0, "div", {"class": "y"}, ""],
+    [1, "i", {}, ""]
+   ]
+  },
+  {
+   "name": "scope: a child as the root in a style rule in a scope",
+   "css": "@scope (.a) { .x { @scope (> .z) { i { opacity: .2 } } } }",
+   "tree": [
+    [0, "div", {"class": "a"}, ""],
+    [1, "div", {"class": "x"}, ""],
+    [2, "div", {"class": "z"}, ""],
+    [3, "i", {}, ""],
+    [1, "div", {"class": "z"}, ""],
+    [2, "i", {}, ""],
+    [1, "div", {"class": "y"}, ""],
+    [2, "i", {}, ""],
+    [0, "div", {"class": "y"}, ""],
+    [1, "i", {}, ""]
+   ]
+  },
+  {
+   "name": "scope: a root in a list that forgives",
+   "css": "@scope (:is(.a, :nope)) { i { opacity: .2 } } @scope (.b, :is(:nope)) { i { opacity: .3 } } @scope (.c, :nope) { i { opacity: .4 } }",
+   "tree": [
+    [0, "div", {"class": "a"}, ""],
+    [1, "i", {}, ""],
+    [0, "div", {"class": "b"}, ""],
+    [1, "i", {}, ""],
+    [0, "div", {"class": "c"}, ""],
+    [1, "i", {}, ""]
+   ]
+  },
+  {
+   "name": "valid: a control that leaves and comes back",
+   "css": "form:invalid { opacity: .2 } form:valid { opacity: .3 } @scope (form:invalid) { i { opacity: .4 } }",
+   "tree": [
+    [0, "form", {}, ""],
+    [1, "i", {}, ""],
+    [1, "input", {"required": ""}, ""],
+    [0, "div", {}, ""]
+   ],
+   "actions": [
+    ["remove", 2],
+    ["move", 2, 1],
+    ["move", 2, 3],
+    ["move", 2, 0]
+   ]
+  },
+  {
+   "name": "default: buttons that leave, and form attributes",
+   "css": ":default { opacity: .2 }",
+   "tree": [
+    [0, "form", {"id": "f"}, ""],
+    [1, "button", {}, ""],
+    [1, "button", {}, ""],
+    [1, "input", {"type": "checkbox", "checked": ""}, ""],
+    [1, "select", {}, ""],
+    [2, "option", {"selected": ""}, ""],
+    [2, "option", {}, ""],
+    [0, "button", {"form": "f"}, ""]
+   ],
+   "actions": [
+    ["remove", 1],
+    ["prepend", 0, "i"],
+    ["form", 2, "none"],
+    ["form", 7, null],
+    ["form", 2, null],
+    ["checked", 3, null],
+    ["selected", 5, null],
+    ["selected", 6, ""]
+   ]
+  },
+  {
+   "name": "default: a button outside the form",
+   "css": ":default { opacity: .2 }",
+   "tree": [
+    [0, "button", {"form": "f"}, ""],
+    [0, "form", {"id": "f"}, ""],
+    [1, "button", {}, ""],
+    [1, "input", {"type": "submit"}, ""]
+   ],
+   "actions": [
+    ["form", 0, null],
+    ["type", 2, "button"],
+    ["form", 0, "f"],
+    ["id", 1, "g"]
+   ]
+  },
+  {
+   "name": "dir: text and elements that move",
+   "css": ":dir(rtl) { opacity: .2 }",
+   "tree": [
+    [0, "div", {"dir": "auto"}, ""],
+    [1, "span", {}, "abc"],
+    [1, "p", {}, "\u05d0"],
+    [0, "div", {"dir": "rtl"}, ""],
+    [1, "i", {}, ""]
+   ],
+   "actions": [
+    ["remove", 1],
+    ["move", 1, 0],
+    ["move", 4, 0],
+    ["move", 4, 3]
+   ]
+  },
+  {
+   "name": "starting style: a popover that opens",
+   "css": "[popover]:popover-open { opacity: 1; transition: opacity 100s step-end; @starting-style { opacity: .3 } }",
+   "tree": [
+    [0, "div", {"popover": ""}, "x"]
+   ],
+   "actions": [
+    ["showPopover", 0],
+    ["hidePopover", 0],
+    ["showPopover", 0]
+   ]
+  },
+  {
+   "name": "starting style: a modal dialog that opens",
+   "css": "dialog { opacity: 0; transition: opacity 100s step-end } dialog[open] { opacity: 1; @starting-style { opacity: .3 } }",
+   "tree": [
+    [0, "dialog", {}, "x"]
+   ],
+   "actions": [
+    ["showModal", 0],
+    ["close", 0],
+    ["showModal", 0]
+   ]
+  },
+  {
+   "name": "starting style: an element that moves",
+   "css": "p { opacity: 1; transition: opacity 100s step-end } @starting-style { .s p { opacity: .2 } }",
+   "tree": [
+    [0, "div", {}, ""],
+    [1, "p", {}, ""],
+    [0, "div", {"class": "s"}, ""]
+   ],
+   "actions": [
+    ["move", 1, 2],
+    ["move", 1, 0]
+   ]
   }
  ],
  "media": [
@@ -670,7 +904,10 @@
   "not (scripting)",
   "not (scripting: enabled)",
   "not (scripting: none)",
-  "not (scripting: initial-only)"
+  "not (scripting: initial-only)",
+  "(color: -1)",
+  "not (color: -1)",
+  "(0 < color <= 8)"
  ],
  "preludes": [
   "(.card)",
@@ -708,10 +945,13 @@
   "(..card)",
   "(.card) to (..content)",
   "(.card, ..other)",
-  "(:unknown)"
+  "(:unknown)",
+  "(:is(.card, :unknown))",
+  "(:is(:unknown))",
+  "(.card) /* ) */ to (.content)"
  ],
  "user": {
-  "html": "<input id=\"empty\" required><input id=\"full\" required value=\"x\"><input id=\"same\" required value=\"y\"><input id=\"check\" type=\"checkbox\" required><input id=\"one\" type=\"radio\" name=\"r\" required><input id=\"two\" type=\"radio\" name=\"r\" required><select id=\"select\" required><option value=\"\"></option><option>a</option></select><textarea id=\"area\" required></textarea><input id=\"number\" type=\"number\" min=\"1\" max=\"5\"><input id=\"range\" type=\"range\"><input id=\"free\">",
+  "html": "<input id=\"empty\" required><input id=\"full\" required value=\"x\"><input id=\"same\" required value=\"y\"><input id=\"check\" type=\"checkbox\" required><input id=\"one\" type=\"radio\" name=\"r\" required><input id=\"two\" type=\"radio\" name=\"r\" required><select id=\"select\" required><option value=\"\"></option><option>a</option></select><textarea id=\"area\" required></textarea><input id=\"number\" type=\"number\" min=\"1\" max=\"5\"><input id=\"range\" type=\"range\"><input id=\"free\"><input id=\"step\" type=\"number\" min=\"1\" style=\"width:100px;height:20px\"><input id=\"date\" type=\"date\" value=\"2026-01-01\">",
   "steps": [
    ["focus", "empty"],
    ["press", "Tab"],
@@ -746,7 +986,15 @@
    ["press", "ArrowRight"],
    ["focus", "free"],
    ["type", "f"],
-   ["press", "Tab"]
+   ["press", "Tab"],
+   ["press", "ArrowUp"],
+   ["press", "Tab"],
+   ["spin", "step"],
+   ["focus", "step"],
+   ["type", "1"],
+   ["press", "ArrowUp"],
+   ["press", "Tab"],
+   ["press", "ArrowUp"]
   ]
  }
 }

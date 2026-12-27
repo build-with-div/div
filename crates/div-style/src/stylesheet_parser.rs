@@ -30,7 +30,7 @@ use crate::selector::{
 };
 use crate::selector_parser::{
     parse_scoped_selector_list, parse_scoped_selector_list_forgiving, parse_selector_list,
-    parse_selector_list_forgiving, scoping_root,
+    parse_selector_list_forgiving, scoping_root, SelectorError,
 };
 use crate::stylesheet::{LayeredFontFace, LayeredProperty};
 
@@ -485,9 +485,25 @@ impl SheetParser<'_> {
             );
             return None;
         };
+        // In another `@scope`, `&` is that one's root in Chrome 147, also
+        // inside a style rule there (`selectors-cascade-v1`).
+        let root = scoping_root();
+        let parent = if scope.scopes.is_empty() {
+            parent
+        } else {
+            Some(&root)
+        };
         let start = self.scope_selectors(start, parent, scope.in_scope)?;
         let end = match end {
-            Some(range) => self.scope_selectors(range, None, true)?,
+            Some(range) => {
+                let reported = self.errors.len();
+                let end = self.scope_selectors(range, None, true)?;
+                // Without one of its limits the scope would be too large.
+                if self.errors.len() > reported {
+                    return None;
+                }
+                end
+            }
             None => Vec::new().into(),
         };
         Some(StyleScope { start, end })
@@ -533,26 +549,39 @@ impl SheetParser<'_> {
         parent: Option<&SelectorList>,
         scoped: bool,
     ) -> Option<SelectorList> {
-        let text = &self.text[range.clone()];
-        let parsed = if scoped {
-            parse_scoped_selector_list(text)
-        } else {
-            parse_selector_list(text, parent)
+        let (list, errors) = match self.read_selectors(&range, parent, scoped) {
+            Ok((list, dropped)) => (Some(list), dropped),
+            Err(error) => (None, vec![error]),
         };
-        match parsed {
-            Ok(list) if list.iter().any(|one| one.pseudo_element.is_some()) => {
-                self.error("`@scope` cannot start or end at a pseudo-element", range);
-                None
-            }
-            Ok(list) => Some(list.into()),
-            Err(error) => {
-                self.errors.push(SheetError {
-                    message: format!("`@scope`: {}", error.message),
-                    source: range,
-                    unsupported: error.unsupported,
-                });
-                None
-            }
+        for error in errors {
+            self.errors.push(SheetError {
+                message: format!("`@scope`: {}", error.message),
+                source: range.clone(),
+                unsupported: error.unsupported,
+            });
+        }
+        let list = list.filter(|list| !list.is_empty())?;
+        if list.iter().any(|one| one.pseudo_element.is_some()) {
+            self.error("`@scope` cannot start or end at a pseudo-element", range);
+            return None;
+        }
+        Some(list.into())
+    }
+
+    /// The selectors in `range`, and what a browser reads there and Div does
+    /// not, which is an error unless the sheet is read as a browser does.
+    fn read_selectors(
+        &self,
+        range: &Range<usize>,
+        parent: Option<&SelectorList>,
+        scoped: bool,
+    ) -> Result<(Vec<Selector>, Vec<SelectorError>), SelectorError> {
+        let text = &self.text[range.clone()];
+        match (self.browser, scoped) {
+            (true, true) => parse_scoped_selector_list_forgiving(text),
+            (true, false) => parse_selector_list_forgiving(text, parent),
+            (false, true) => parse_scoped_selector_list(text).map(|list| (list, Vec::new())),
+            (false, false) => parse_selector_list(text, parent).map(|list| (list, Vec::new())),
         }
     }
 
@@ -888,13 +917,7 @@ impl SheetParser<'_> {
         scoped: bool,
     ) -> Option<SelectorList> {
         let text = &self.text[prelude.clone()];
-        let parsed = match (self.browser, scoped) {
-            (true, true) => parse_scoped_selector_list_forgiving(text),
-            (true, false) => parse_selector_list_forgiving(text, parent),
-            (false, true) => parse_scoped_selector_list(text).map(|list| (list, Vec::new())),
-            (false, false) => parse_selector_list(text, parent).map(|list| (list, Vec::new())),
-        };
-        let (selectors, errors) = match parsed {
+        let (selectors, errors) = match self.read_selectors(&prelude, parent, scoped) {
             Ok((selectors, dropped)) => (Some(selectors), dropped),
             Err(error) => (None, vec![error]),
         };
@@ -1431,6 +1454,22 @@ mod tests {
             assert!(message(&text).contains(reason), "{invalid}");
             assert!(parse_stylesheet_as_browser(&text).0.is_empty(), "{invalid}");
         }
+    }
+
+    // `:fullscreen` is a selector that Chrome 147 reads and Div does not.
+    #[test]
+    fn a_browser_drops_a_scoping_root_it_cannot_read_but_no_limit() {
+        let read = |prelude: &str| {
+            let text = format!("@scope {prelude} {{ b {{ opacity: 1 }} }}");
+            let (items, errors) = parse_stylesheet_as_browser(&text);
+            let roots = items.first().map(|item| rule(item).scopes[0].start.len());
+            (roots, errors.len())
+        };
+        assert_eq!(read("(.a, :fullscreen)"), (Some(1), 1));
+        assert_eq!(read("(:is(.a, :nope))"), (Some(1), 0));
+        assert_eq!(read("(:fullscreen)"), (None, 1));
+        assert_eq!(read("(.a) to (.b, :fullscreen)"), (None, 1));
+        assert!(message("@scope (.a, :fullscreen) { b { opacity: 1 } }").contains("fullscreen"));
     }
 
     // Chrome 147 (`selectors-cascade-v1`): a declaration directly in `@scope`

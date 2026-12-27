@@ -83,6 +83,16 @@ impl Case {
             "reset" => element.reset().unwrap(),
             "click" => element.click().unwrap(),
             "unhide" => assert!(element.remove_attribute("class").unwrap()),
+            "remove" => element.detach().unwrap(),
+            "showPopover" => element.show_popover(None).unwrap(),
+            "hidePopover" => element.hide_popover().unwrap(),
+            "showModal" => element.show_modal().unwrap(),
+            "close" => element.close(None).unwrap(),
+            "move" => {
+                let parent = action[2].as_u64().unwrap() as usize;
+                let parent = self.elements[parent].element.clone();
+                parent.append_child(&element).unwrap();
+            }
             "value" => element.set_control_value(value.unwrap()).unwrap(),
             "text" => match &made.text {
                 Some(node) => node.set_data(value.unwrap()).unwrap(),
@@ -125,7 +135,10 @@ fn styles_match_chromium() {
             }
             let actual = page.opacities();
             let expected: Vec<_> = expected.as_array().unwrap().iter().map(text).collect();
-            if actual != expected {
+            assert_eq!(actual.len(), expected.len(), "{name}, step {step}");
+            // Chromium gives an element outside the document no style.
+            let differ = |(one, other): (&String, &&str)| !other.is_empty() && one != *other;
+            if actual.iter().zip(&expected).any(differ) {
                 wrong.push(format!(
                     "{name}, step {step}:\n  Div      {}\n  Chromium {}",
                     actual.join(" "),
@@ -174,7 +187,7 @@ fn scope_preludes_match_chromium() {
 #[test]
 fn only_what_the_user_changes_is_user_valid() {
     use div::testing::TestApp;
-    use div::{Key, LogicalSize};
+    use div::{Key, LogicalSize, Modifiers, MouseButton, StylePreset};
 
     let (cases, chromium) = (read(CASES), read(CHROMIUM));
     let sheet = StyleSheet::parse(
@@ -182,7 +195,8 @@ fn only_what_the_user_changes_is_user_valid() {
          :user-valid { opacity: .2 } :user-invalid { opacity: .3 }",
     )
     .unwrap();
-    let mut app = TestApp::new(LogicalSize::new(400.0, 300.0));
+    // The browser's defaults: date fields and number buttons work only there.
+    let mut app = TestApp::new(LogicalSize::new(400.0, 300.0)).style_preset(StylePreset::BROWSER);
     let document = app.document().clone();
     document.adopt_stylesheet(&sheet).unwrap();
     let mut ids = Vec::new();
@@ -233,6 +247,17 @@ fn only_what_the_user_changes_is_user_valid() {
         let value = text(&step[1]);
         match text(&step[0]) {
             "click" => app.click(&app.by_id(value)),
+            // The upper half of the button in a field 100 by 20 large.
+            "spin" => {
+                let field = app.by_id(value);
+                let before = field.control_value().unwrap();
+                let mut at = app.center_of(&field);
+                (at.x, at.y) = (at.x + 41.0, at.y - 4.0);
+                app.pointer_move(at, Modifiers::NONE);
+                app.pointer_down(at, MouseButton::Main, Modifiers::NONE);
+                app.pointer_up(at, MouseButton::Main, Modifiers::NONE);
+                assert_ne!(field.control_value().unwrap(), before);
+            }
             "focus" => app.by_id(value).focus().unwrap(),
             "type" => app.type_text(value),
             "press" => app.press(match value {
@@ -240,6 +265,7 @@ fn only_what_the_user_changes_is_user_valid() {
                 "Backspace" => Key::Backspace,
                 "End" => Key::End,
                 "ArrowDown" => Key::ArrowDown,
+                "ArrowUp" => Key::ArrowUp,
                 "ArrowRight" => Key::ArrowRight,
                 " " => Key::Space,
                 other => panic!("no key {other}"),

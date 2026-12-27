@@ -524,6 +524,7 @@ impl Engine {
     }
 
     fn settle_css_changes(&mut self) -> Result<(), EngineError> {
+        let _answers = self.tree_answers.keep();
         // Ancestors first: a descendant inherits from the style its
         // ancestor has once that one's effects have started.
         let mut queue: BTreeMap<usize, Vec<(NodeHandle, Option<Box<ComputedStyle>>)>> =

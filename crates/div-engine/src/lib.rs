@@ -98,6 +98,7 @@ mod text_range;
 mod text_runs;
 mod textarea_value;
 mod top_layer;
+mod tree_answers;
 mod window_focus;
 mod zoom;
 use rule_cascade::SelectorChange;
@@ -594,6 +595,8 @@ pub struct Engine {
     /// The restyles that edits of children wait with while several run as one.
     child_edits: Option<rule_cascade::ChildEdits>,
     sibling_index: sibling_index::SiblingIndex,
+    /// Default buttons and directions, kept by a pass that asks for many.
+    tree_answers: tree_answers::TreeAnswers,
     hover_paths: HashMap<u64, Vec<NodeHandle>>,
     /// Each pressed pointer's press target, which a release activates.
     /// Removing it drops the entry, so that release clicks nothing.
@@ -750,6 +753,7 @@ impl Engine {
             page_selection: Default::default(),
             child_edits: None,
             sibling_index: Default::default(),
+            tree_answers: Default::default(),
             hover_paths: HashMap::new(),
             active_pointers: HashMap::new(),
             active_chains: HashMap::new(),

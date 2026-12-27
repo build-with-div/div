@@ -8,14 +8,14 @@ attributes, text) and steps to take. For each one the page makes a frame with
 the tree in its body, runs a frame, and writes down each element's computed
 `opacity`, before and after every step. An element that a step puts before
 another comes last in what follows. The page also evaluates the media queries
-of the file, and reads its `@scope` preludes. Last, the browser gets the mouse and key input of the file's
-`user` part on a page of controls, and the ids that match `:user-valid` and
+of the file, and reads its `@scope` preludes. Last, the browser gets the mouse
+and key input of the file's `user` part on a page of controls, and the ids that match `:user-valid` and
 `:user-invalid` are written down after every step. The result is
 chromium-linux.json next to it, which
 crates/divui/tests/selectors_cascade_oracle.rs compares.
 
-    unshare --user --map-root-user --net python3 \
-        tools/qualification/capture_selectors_cascade_oracle.py \
+    unshare --user --map-root-user --net sh -c 'ip link set lo up; exec "$0" "$@"' \
+        python3 tools/qualification/capture_selectors_cascade_oracle.py \
         --chrome ~/openui-oracle/chrome/linux-147.0.7727.50/chrome-linux64/chrome
     ... --check
 """
@@ -75,6 +75,8 @@ async function run(test) {
     else if (action === 'reset') element.reset();
     else if (action === 'click') element.click();
     else if (action === 'unhide') element.removeAttribute('class');
+    else if (['remove', 'showPopover', 'hidePopover', 'showModal', 'close'].includes(action)) element[action]();
+    else if (action === 'move') elements[value].append(element);
     else if (action === 'text') element.firstChild ? element.firstChild.data = value : element.append(value);
     else if (action === 'value') element.value = value;
     else if (action === 'prepend') {
@@ -108,6 +110,7 @@ KEYS = {
     "Backspace": ("Backspace", 8, None),
     "End": ("End", 35, None),
     "ArrowDown": ("ArrowDown", 40, None),
+    "ArrowUp": ("ArrowUp", 38, None),
     "ArrowRight": ("ArrowRight", 39, None),
     " ": ("Space", 32, " "),
 }
@@ -126,6 +129,14 @@ def user_input(browser, user: dict) -> list:
                 f"(() => {{ const box = document.getElementById({json.dumps(value)})"
                 ".getBoundingClientRect();"
                 " return [box.x + box.width / 2, box.y + box.height / 2]; })()")
+            for kind in ("mousePressed", "mouseReleased"):
+                command("Input.dispatchMouseEvent", {
+                    "type": kind, "x": x, "y": y, "button": "left", "clickCount": 1})
+        elif action == "spin":
+            x, y = browser.evaluate(
+                f"(() => {{ const box = document.getElementById({json.dumps(value)})"
+                ".getBoundingClientRect(); return [box.right - 9, box.y + 6]; })()")
+            command("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y})
             for kind in ("mousePressed", "mouseReleased"):
                 command("Input.dispatchMouseEvent", {
                     "type": kind, "x": x, "y": y, "button": "left", "clickCount": 1})
