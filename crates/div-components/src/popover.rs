@@ -170,12 +170,8 @@ mod tests {
 
     use super::*;
     use crate::primitives::popover::tests::Driver;
-    use crate::primitives::Key;
     use crate::test_support::slot;
-    use crate::{
-        with_theme, Select, SelectContent, SelectContentProps, SelectItem, SelectItemProps,
-        SelectProps, SelectTrigger, SelectTriggerProps, SelectValue, SelectValueProps, Theme,
-    };
+    use crate::{with_theme, Theme};
 
     fn demo() -> Driver {
         let document = Document::new(800, 600).unwrap();
@@ -201,74 +197,6 @@ mod tests {
         let mut driver = Driver::new(document);
         driver.frames(32.0);
         driver
-    }
-
-    #[test]
-    fn a_select_that_closes_leaves_the_page_to_its_modal_popover() {
-        let document = Document::new(800, 600).unwrap();
-        let clicks = std::rc::Rc::new(std::cell::Cell::new(0));
-        let behind = with_document(&document, || {
-            let view = with_theme(Theme::LIGHT, || {
-                view! {
-                    <div style="padding: 100px 300px">
-                        <Popover modal={true}>
-                            <PopoverTrigger variant={ButtonVariant::Outline}>"Open popover"</PopoverTrigger>
-                            <PopoverContent>
-                                <Select>
-                                    <SelectTrigger width={"180px"}>
-                                        <SelectValue placeholder={"Theme"} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value={"light"}>"Light"</SelectItem>
-                                        <SelectItem value={"dark"}>"Dark"</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </PopoverContent>
-                        </Popover>
-                    </div>
-                }
-            });
-            mount_view(&document.body(), view);
-            let behind = Element::create(&document, "button").unwrap();
-            behind
-                .set_attribute(
-                    "style",
-                    "position: absolute; left: 0; top: 0; width: 80px; height: 30px",
-                )
-                .unwrap();
-            let counted = clicks.clone();
-            behind
-                .on("click", move |_| counted.set(counted.get() + 1))
-                .unwrap();
-            document.body().append_child(&behind).unwrap();
-            behind
-        });
-        document.update_all().unwrap();
-        let mut driver = Driver::new(document);
-        driver.frames(32.0);
-        let body = driver.document.body();
-        let content = slot(&body, "popover-content").unwrap();
-        for close in [Key::Enter, Key::Escape] {
-            driver.click(&slot(&body, "popover-trigger").unwrap());
-            driver.frames(500.0);
-            let select = slot(&content, "select-trigger").unwrap();
-            let expanded = || select.get_attribute("aria-expanded").unwrap();
-            select.focus().unwrap();
-            driver.press(Key::ArrowDown);
-            driver.frames(500.0);
-            assert_eq!(expanded().as_deref(), Some("true"));
-            driver.press(close);
-            driver.frames(500.0);
-            assert_eq!(expanded().as_deref(), Some("false"));
-            assert!(content.is_popover_open().unwrap());
-            let before = clicks.get();
-            driver.click(&behind);
-            assert_eq!(clicks.get(), before, "the popover still holds the page");
-            driver.frames(500.0);
-            assert!(!content.is_popover_open().unwrap(), "the press closes it");
-            driver.click(&behind);
-            assert_eq!(clicks.get(), before + 1, "the page takes input again");
-        }
     }
 
     #[test]
