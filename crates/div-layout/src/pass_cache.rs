@@ -14,9 +14,10 @@
 //! computations are pure functions of the document, the box and the inputs
 //! in their keys, so a hit returns exactly what the computation would return
 //! again. Spaces that carry shared mutable state (line-clamp and first-line
-//! contexts), float exclusions or fragmentation, and documents seen through
-//! a style-overriding context, are never cached.
+//! contexts) or fragmentation, and documents seen through a style-overriding
+//! context, are never cached.
 use crate::constraint_space::ConstraintSpace;
+use crate::exclusions::ExclusionSpace;
 use crate::fragment::Fragment;
 use crate::intrinsic_sizing::IntrinsicSizes;
 use crate::layout_context::LayoutDocument;
@@ -24,11 +25,12 @@ use div_dom::{Document, NodeId};
 use div_geometry::{BfcOffset, BoxStrut, LayoutUnit, WritingDirectionMode};
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// The parts of a [`ConstraintSpace`] a layout reads, for spaces with no
 /// shared state.
 #[derive(Clone, PartialEq)]
-struct SpaceKey {
+pub(crate) struct SpaceKey {
     element_scrollbars: Option<(NodeId, crate::ElementScrollbars)>,
     element_used_border: Option<(NodeId, BoxStrut)>,
     writing_direction: WritingDirectionMode,
@@ -38,6 +40,7 @@ struct SpaceKey {
     percentage_resolution_block_size: LayoutUnit,
     bfc_offset: BfcOffset,
     floats_bfc_block_offset: Option<LayoutUnit>,
+    exclusion_space: Option<Arc<ExclusionSpace>>,
     is_new_formatting_context: bool,
     is_fixed_inline_size: bool,
     is_fixed_block_size: bool,
@@ -46,15 +49,17 @@ struct SpaceKey {
     is_initial_block_size_indefinite: bool,
     needs_first_baseline: bool,
     needs_last_baseline: bool,
+    table_cell: Option<NodeId>,
 }
 
 impl SpaceKey {
-    fn new(space: &ConstraintSpace) -> Option<Self> {
+    pub(crate) fn new(space: &ConstraintSpace) -> Option<Self> {
         // Every field of `ConstraintSpace` is either part of the key or
         // excluded here; destructuring keeps a new field from being missed.
         let ConstraintSpace {
             element_scrollbars,
             element_used_border,
+            subgrid,
             writing_direction,
             available_inline_size,
             available_block_size,
@@ -77,8 +82,9 @@ impl SpaceKey {
             needs_last_baseline,
             line_clamp_context,
             first_line_context,
+            table_cell,
         } = space;
-        if exclusion_space.is_some()
+        if subgrid.is_some()
             || line_clamp_context.is_some()
             || first_line_context.is_some()
             || *fragmentainer_block_size != LayoutUnit::zero()
@@ -98,6 +104,7 @@ impl SpaceKey {
             percentage_resolution_block_size: *percentage_resolution_block_size,
             bfc_offset: *bfc_offset,
             floats_bfc_block_offset: *floats_bfc_block_offset,
+            exclusion_space: exclusion_space.clone(),
             is_new_formatting_context: *is_new_formatting_context,
             is_fixed_inline_size: *is_fixed_inline_size,
             is_fixed_block_size: *is_fixed_block_size,
@@ -106,11 +113,14 @@ impl SpaceKey {
             is_initial_block_size_indefinite: *is_initial_block_size_indefinite,
             needs_first_baseline: *needs_first_baseline,
             needs_last_baseline: *needs_last_baseline,
+            table_cell: *table_cell,
         })
     }
 }
 
-type BoxId = (*const Document, NodeId);
+/// The document's identity and the box. Not the document's address: a pass
+/// lays out short-lived documents too, one after another in the same place.
+type BoxId = (u64, NodeId);
 
 #[derive(Default)]
 struct Memo {
@@ -151,12 +161,12 @@ impl Drop for Scope {
 /// The box in the plain document, when `doc` is one. Wrapping contexts
 /// override styles or children, so their results are not the document's.
 fn plain_box(doc: &dyn LayoutDocument, node: NodeId) -> Option<BoxId> {
-    let source: *const Document = doc.source_document();
+    let source = doc.source_document();
     std::ptr::eq(
         doc as *const dyn LayoutDocument as *const u8,
-        source as *const u8,
+        source as *const Document as *const u8,
     )
-    .then_some((source, node))
+    .then(|| (source.identity(), node))
 }
 
 /// Lays a flex item out through the memo when one is active.
@@ -166,6 +176,9 @@ pub(crate) fn flex_item(
     space: &ConstraintSpace,
     layout: impl FnOnce() -> Fragment,
 ) -> Fragment {
+    if doc.node(node).tag != div_dom::ElementTag::Text && crate::retained::keeps(doc, node) {
+        return computed(layout);
+    }
     let Some((id, space_key)) =
         plain_box(doc, node).and_then(|id| Some((id, SpaceKey::new(space)?)))
     else {
@@ -202,6 +215,9 @@ pub(crate) fn intrinsic_block_sizes(
     used_border: Option<BoxStrut>,
     compute: impl FnOnce() -> IntrinsicSizes,
 ) -> IntrinsicSizes {
+    if crate::retained::keeps(doc, node) {
+        return computed(compute);
+    }
     let Some(id) = plain_box(doc, node) else {
         return computed(compute);
     };
@@ -305,5 +321,57 @@ mod tests {
             steps[1..].windows(2).all(|pair| pair[0] == pair[1]),
             "computations by depth 1 to 8: {counts:?}"
         );
+    }
+
+    /// `depth` nested flex rows of automatic height, each the last item of
+    /// the one around it and after the text nodes `words `, `12`,
+    /// ` more`, laid out in `width`. Returns the computations.
+    fn row_computations(depth: usize, width: i32, min_height: Option<f32>) -> usize {
+        let mut doc = Document::new();
+        let mut parent = doc.root();
+        for _ in 0..=depth {
+            let row = doc.create_node(ElementTag::Div);
+            doc.update_resolved_style(row, |style| {
+                style.display = Display::Flex;
+                if let Some(height) = min_height {
+                    style.min_height = Length::px(height);
+                }
+            });
+            doc.append_child(parent, row);
+            for content in ["words ", "12", " more"] {
+                let text = doc.create_node(ElementTag::Text);
+                doc.node_mut(text).text = Some(content.to_string());
+                doc.update_resolved_style(text, |style| style.display = Display::Inline);
+                doc.append_child(row, text);
+            }
+            parent = row;
+        }
+        let space =
+            ConstraintSpace::for_root(LayoutUnit::from_i32(width), LayoutUnit::from_i32(600));
+        let before = COMPUTED.with(std::cell::Cell::get);
+        crate::block_layout(&doc, doc.root(), &space);
+        COMPUTED.with(std::cell::Cell::get) - before
+    }
+
+    /// Laying an item out before its minimum height applies adds no layouts
+    /// to those that rows without one need, at any depth. Past the outermost
+    /// rows, whose text may still fit, each level adds the same number.
+    #[test]
+    fn a_minimum_height_adds_no_layouts_to_nested_rows() {
+        for width in [60, 2000] {
+            let count = |min_height| -> Vec<usize> {
+                (1..=8)
+                    .map(|depth| row_computations(depth, width, min_height))
+                    .collect()
+            };
+            let without = count(None);
+            assert_eq!(count(Some(10.0)), without, "{width}");
+            assert_eq!(count(Some(0.0)), without, "{width}");
+            let steps: Vec<usize> = without.windows(2).map(|pair| pair[1] - pair[0]).collect();
+            assert!(
+                steps[2..].windows(2).all(|pair| pair[0] == pair[1]),
+                "computations by depth 1 to 8 at {width}: {without:?}"
+            );
+        }
     }
 }

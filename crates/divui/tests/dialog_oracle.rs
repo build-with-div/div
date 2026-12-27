@@ -70,21 +70,9 @@ const DIVUI_REPLAYED: &[&str] = &[
     "request_close_prevented",
     "invalid_state",
     "beforetoggle_prevented",
+    "click_inert",
+    "nested",
 ];
-
-/// A press on inert content reaches the modal dialog through its backdrop.
-const BACKDROP: &str = "RFC 0015 PR 4: `::backdrop` takes presses outside the modal dialog";
-
-/// Scenarios not replayed yet, with what each waits for.
-const PENDING: &[(&str, &str)] = &[
-    ("click_inert", BACKDROP),
-    // The press on the lower dialog reaches the upper one's backdrop, and
-    // Escape closes each in turn.
-    ("nested", BACKDROP),
-];
-
-/// The `::backdrop` half of each geometry record (its computed style).
-const GEOMETRY_PENDING: &str = "RFC 0015 PR 4: `::backdrop`";
 
 fn oracle() -> Value {
     serde_json::from_str(LINUX).expect("the dialog oracle is JSON")
@@ -120,12 +108,11 @@ fn every_scenario_is_replayed_or_pending() {
         .keys()
         .map(String::as_str)
         .collect();
-    let mut listed: BTreeSet<&str> = PENDING.iter().map(|(name, _)| *name).collect();
-    listed.extend(ENGINE_REPLAYED.iter().copied());
+    let mut listed: BTreeSet<&str> = ENGINE_REPLAYED.iter().copied().collect();
     listed.extend(DIVUI_REPLAYED.iter().copied());
     assert_eq!(
         listed.len(),
-        PENDING.len() + ENGINE_REPLAYED.len() + DIVUI_REPLAYED.len(),
+        ENGINE_REPLAYED.len() + DIVUI_REPLAYED.len(),
         "a scenario is listed twice"
     );
     let unknown: Vec<_> = listed.difference(&captured).collect();
@@ -133,7 +120,6 @@ fn every_scenario_is_replayed_or_pending() {
     let unlisted: Vec<_> = captured.difference(&listed).collect();
     assert!(
         unlisted.is_empty(),
-        "captured but neither replayed nor pending: {unlisted:?}"
+        "captured but not replayed: {unlisted:?}"
     );
-    assert!(!GEOMETRY_PENDING.is_empty());
 }

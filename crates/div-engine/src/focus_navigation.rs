@@ -23,6 +23,8 @@
 //!   scroll container.
 //! - The starting point is the node pressed or focused last. It stays in place
 //!   when that node can no longer take focus or leaves the document.
+//! - The scroll buttons of a scroll container come right before it, in both
+//!   directions (`tests/fidelity/fixtures/tab-after-detach-v1/`, `tab_order`).
 
 use crate::{Engine, EngineError, NodeHandle};
 use div_dom::{ElementTag, NodeId};
@@ -157,7 +159,10 @@ impl Engine {
                 attribute("type").is_none_or(|kind| !kind.eq_ignore_ascii_case("hidden"))
             }
             ElementTag::Summary => self.is_first_summary_of_details(node),
-            _ => data.local_name() == Some("a") && attribute("href").is_some(),
+            // It shows a summary line of its own (`details_summary.rs`).
+            ElementTag::Details => self.is_summaryless_details(handle),
+            // A link in edited text is text: only its editing host has focus.
+            _ => self.is_focusable_link(handle, node) && !self.is_editable(node),
         };
         if sequential || self.is_editing_host(node) {
             DefaultFocus::Sequential
@@ -180,18 +185,57 @@ impl Engine {
                 == Some(node)
     }
 
+    /// Whether the element is a link that takes focus: a hyperlink, or an `a`
+    /// of another namespace with `href`.
+    fn is_focusable_link(&self, handle: NodeHandle, node: NodeId) -> bool {
+        self.is_link(handle)
+            || (self.document.node(node).local_name() == Some("a")
+                && self.document.attribute(node, "href").is_some())
+    }
+
     /// Whether `node` is an editing host (HTML Standard, "6.8.4 Editing
     /// APIs"): its `contenteditable` attribute is in the true or the
-    /// plaintext-only state, and an empty value means true ("6.8.1 Making
-    /// document regions editable: The contenteditable content attribute").
-    fn is_editing_host(&self, node: NodeId) -> bool {
-        self.document
-            .attribute(node, "contenteditable")
-            .is_some_and(|value| {
-                value.is_empty()
-                    || value.eq_ignore_ascii_case("true")
-                    || value.eq_ignore_ascii_case("plaintext-only")
-            })
+    /// plaintext-only state, and its parent isn't editable. Div focuses it; it
+    /// doesn't edit it.
+    pub(crate) fn is_editing_host(&self, node: NodeId) -> bool {
+        let parent = self.document.node(node).parent;
+        self.contenteditable_state(node) == Some(true)
+            && (parent.is_none() || !self.is_editable(parent))
+    }
+
+    /// Whether the state of the element's own `contenteditable` attribute makes
+    /// it editable. `None` is the inherit state. An empty value means true
+    /// ("6.8.1 Making document regions editable: The contenteditable content
+    /// attribute").
+    fn contenteditable_state(&self, node: NodeId) -> Option<bool> {
+        let value = self.document.attribute(node, "contenteditable")?;
+        let is = |keyword: &str| value.eq_ignore_ascii_case(keyword);
+        if value.is_empty() || is("true") || is("plaintext-only") {
+            Some(true)
+        } else {
+            is("false").then_some(false)
+        }
+    }
+
+    /// Whether the element's content is editable, by its own `contenteditable`
+    /// attribute or that of the nearest ancestor that doesn't inherit.
+    fn is_editable(&self, node: NodeId) -> bool {
+        let mut current = node;
+        while !current.is_none() {
+            if let Some(editable) = self.contenteditable_state(current) {
+                return editable;
+            }
+            current = self.document.node(current).parent;
+        }
+        false
+    }
+
+    /// Whether a press on the element is one on the text that its editing host
+    /// edits. A text field in there keeps its own focus.
+    fn is_edited_content(&self, handle: NodeHandle) -> bool {
+        self.resolve(handle)
+            .is_ok_and(|node| self.is_editable(node) && !self.is_editing_host(node))
+            && !self.may_trigger_virtual_keyboard(handle)
     }
 
     /// [`Engine::is_sequentially_focusable`], without a scroll container giving
@@ -308,7 +352,8 @@ impl Engine {
         self.update()?;
         let mut current = Some(target);
         while let Some(node) = current {
-            if self.is_click_focusable(node) {
+            // Edited text leaves the press to its editing host.
+            if !self.is_edited_content(node) && self.is_click_focusable(node) {
                 return Ok(FocusAfterPress::On(node));
             }
             current = match self.scroll_buttons.bindings.get(&node) {
@@ -323,9 +368,9 @@ impl Engine {
         })
     }
 
-    /// Whether the point (x, y), in viewport coordinates, is on a scrollbar of
-    /// the node's scroll box, as of the latest layout.
-    fn is_on_scrollbar(&self, node: NodeId, x: f32, y: f32) -> bool {
+    /// Whether the point (x, y), in viewport coordinates and CSS pixels, is on
+    /// a scrollbar of the node's scroll box, as of the latest layout.
+    pub(crate) fn is_on_scrollbar(&self, node: NodeId, x: f32, y: f32) -> bool {
         let Some(fragment) = self
             .latest_fragment
             .as_ref()
@@ -336,12 +381,13 @@ impl Engine {
         let Some(scrollbars) = Scrollbars::of(fragment, &self.document.node(node).style) else {
             return false;
         };
+        let (x, y) = self.device_point(x, y);
         self.point_in_scroll_box(node, fragment, x, y)
             .is_some_and(|(x, y)| scrollbars.contains(x, y))
     }
 
-    /// The point (x, y), in viewport coordinates, in those of `fragment`, the
-    /// node's scroll box. `None` when the node has no box or a transform that
+    /// The point (x, y), in viewport coordinates and device pixels, in those of
+    /// `fragment`, the node's scroll box. `None` when the node has no box or a transform that
     /// can't be inverted.
     fn point_in_scroll_box(
         &self,
@@ -468,7 +514,7 @@ impl NavigationStart {
     /// in document order. The node that it is at is in neither.
     ///
     /// `document_order` is a pre-order list of the nodes that navigation
-    /// considers, scroll buttons included. The result is `None` when the
+    /// considers, with scroll buttons before the element they scroll. The result is `None` when the
     /// starting point isn't among those nodes.
     pub(crate) fn split_order<'order>(
         self,
@@ -495,11 +541,14 @@ impl NavigationStart {
     /// The place of `root` in the tree, for [`NavigationStart::after_removal`].
     /// `None` when `root` has no parent.
     ///
+    /// `leaving` are the nodes that leave with `root`. A sibling among them,
+    /// such as a group of scroll markers, doesn't mark the place.
+    ///
     /// Take it before the tree changes. Nothing says afterwards where `root`
     /// was.
-    pub(crate) fn in_place_of(engine: &Engine, root: NodeId) -> Option<Self> {
+    pub(crate) fn in_place_of(engine: &Engine, root: NodeId, leaving: &[NodeId]) -> Option<Self> {
         let parent = engine.node_handle(engine.document.node(root).parent)?;
-        Some(Self(match engine.sibling_before(root) {
+        Some(Self(match engine.sibling_before(root, leaving) {
             Some(sibling) => Place::After { parent, sibling },
             None => Place::Opening(parent),
         }))
@@ -561,23 +610,24 @@ impl Engine {
         false
     }
 
-    /// The last node of the subtree at `node` in document order, scroll buttons
-    /// included.
+    /// The last node of the subtree at `node` in the order of navigation. That
+    /// is never a scroll button, which comes before the element it scrolls.
     fn last_in_subtree(&self, node: NodeHandle) -> NodeHandle {
         let mut last = node;
-        while let Ok([.., child]) = self.presentation_children(last).as_deref() {
+        while let Ok([.., child]) = self.children(last).as_deref() {
             last = *child;
         }
         last
     }
 
-    /// The sibling before `node`. Scroll buttons are skipped, as they come and
-    /// go with the element they scroll.
-    fn sibling_before(&self, node: NodeId) -> Option<NodeHandle> {
+    /// The sibling before `node` that isn't `leaving` with it. Scroll buttons
+    /// are skipped, as they come and go with the element they scroll.
+    fn sibling_before(&self, node: NodeId, leaving: &[NodeId]) -> Option<NodeHandle> {
         let mut sibling = self.document.node(node).prev_sibling;
         while !sibling.is_none() {
             let child = self
                 .node_handle(sibling)
+                .filter(|_| !leaving.contains(&sibling))
                 .filter(|handle| !self.scroll_buttons.bindings.contains_key(handle));
             if child.is_some() {
                 return child;
@@ -1233,12 +1283,84 @@ mod tests {
         }
     }
 
+    /// The recorded Tab stops from `#a`, and those of Shift+Tab from `#z`. A
+    /// stop on a scroll button names the scroller, which then has no focus.
     #[test]
-    fn a_starting_point_after_a_scroller_is_after_its_scroll_buttons() {
+    fn scroll_buttons_come_before_their_scroller_in_the_tab_order() {
+        use ScrollButtonDirection::{Down, Left, Right, Up};
+        let recording: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../tests/fidelity/fixtures/tab-after-detach-v1/chromium-linux.json"
+        ))
+        .unwrap();
+        for (inside, shift) in [
+            ("text", false),
+            ("text", true),
+            ("button", false),
+            ("button", true),
+        ] {
+            let mut engine = engine();
+            let root = engine.root();
+            let a = add(&mut engine, root, ElementTag::Button, "");
+            let scroller = add(
+                &mut engine,
+                root,
+                ElementTag::Div,
+                "width: 160px; height: 60px; overflow: auto",
+            );
+            // The button in the container overflows it down as well.
+            let height = if inside == "text" { 20 } else { 63 };
+            let content = add(
+                &mut engine,
+                scroller,
+                ElementTag::Div,
+                &format!("width: 600px; height: {height}px"),
+            );
+            let within =
+                (inside == "button").then(|| add(&mut engine, content, ElementTag::Button, ""));
+            let b = add(&mut engine, root, ElementTag::Button, "");
+            let z = add(&mut engine, root, ElementTag::Button, "");
+            let buttons = [Left, Right, Up, Down]
+                .map(|direction| engine.create_scroll_button(scroller, direction).unwrap());
+            engine.focus(if shift { z } else { a }).unwrap();
+            let key = format!("{inside}/{}", if shift { "shift-tab" } else { "tab" });
+            for (index, stop) in recording["tab_order"]["stops"][&key]
+                .as_array()
+                .unwrap()
+                .iter()
+                // Beyond the ends, Chromium goes on to the page itself.
+                .take_while(|stop| stop[0] != "BODY")
+                .enumerate()
+            {
+                let next = engine
+                    .advance_focus(if shift { -1 } else { 1 })
+                    .unwrap()
+                    .unwrap();
+                let name = [
+                    (Some(a), "a"),
+                    (Some(b), "b"),
+                    (Some(z), "z"),
+                    (within, "in"),
+                ]
+                .into_iter()
+                .find(|(node, _)| *node == Some(next))
+                .map_or("sc", |(_, name)| name);
+                assert_eq!(stop[0], name, "{key} {index}");
+                assert_eq!(stop[1], next == scroller, "{key} {index}");
+                assert_eq!(
+                    name == "sc" && next != scroller,
+                    buttons.contains(&next),
+                    "{key} {index}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_starting_point_after_a_scroller_is_after_the_scroller_itself() {
         let mut engine = engine();
         let root = engine.root();
         let scroller = add(&mut engine, root, ElementTag::Div, SCROLLER);
-        add(&mut engine, scroller, ElementTag::Div, "height: 200px");
+        let content = add(&mut engine, scroller, ElementTag::Div, "height: 200px");
         let start = add(&mut engine, root, ElementTag::Div, "");
         let last = add(&mut engine, root, ElementTag::Button, "");
         let down = engine
@@ -1246,7 +1368,12 @@ mod tests {
             .unwrap();
         start_at(&mut engine, start);
         engine.remove(start).unwrap();
-        assert_eq!(neighbours(&mut engine), [Some(down), Some(last)]);
+        assert_eq!(neighbours(&mut engine), [Some(scroller), Some(last)]);
+        // The content is a stop now, so the scroller gives way to it.
+        engine.set_attribute(content, "tabindex", "0").unwrap();
+        assert_eq!(neighbours(&mut engine), [Some(content), Some(last)]);
+        engine.focus(scroller).unwrap();
+        assert_eq!(neighbours(&mut engine), [Some(down), Some(content)]);
     }
 
     #[test]

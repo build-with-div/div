@@ -1,0 +1,792 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP, --force-device-scale-factor above 1, two equal captures",
+ "sha256": {
+  "chrome": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+  "script": "56df865d750eafb3351f907ce4eeb3cc16300959163de8e85082f5597576bd68"
+ },
+ "size": [
+  200,
+  160
+ ],
+ "lines": [
+  "border-top-width",
+  "border-left-width",
+  "outline-width",
+  "column-rule-width"
+ ],
+ "line_widths": {
+  "1": {
+   "0px": [
+    [
+     "0px",
+     "0px",
+     "0px",
+     "0px"
+    ],
+    3,
+    "0px"
+   ],
+   "0.1px": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    4,
+    "1px"
+   ],
+   "0.5px": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    4,
+    "1px"
+   ],
+   "0.8px": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    4,
+    "1px"
+   ],
+   "1px": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    4,
+    "1px"
+   ],
+   "1.2px": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    4,
+    "1px"
+   ],
+   "1.5px": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    4,
+    "1px"
+   ],
+   "1.9px": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    4,
+    "1px"
+   ],
+   "2.5px": [
+    [
+     "2px",
+     "2px",
+     "2px",
+     "2px"
+    ],
+    5,
+    "2px"
+   ],
+   "3.4px": [
+    [
+     "3px",
+     "3px",
+     "3px",
+     "3px"
+    ],
+    6,
+    "3px"
+   ],
+   "0.05em": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    4,
+    "1px"
+   ],
+   "thin": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    4,
+    "1px"
+   ],
+   "medium": [
+    [
+     "3px",
+     "3px",
+     "3px",
+     "3px"
+    ],
+    6,
+    "3px"
+   ],
+   "thick": [
+    [
+     "5px",
+     "5px",
+     "5px",
+     "5px"
+    ],
+    8,
+    "5px"
+   ]
+  },
+  "1.25": {
+   "0px": [
+    [
+     "0px",
+     "0px",
+     "0px",
+     "0px"
+    ],
+    2.40000057220459,
+    "0px"
+   ],
+   "0.1px": [
+    [
+     "0.8px",
+     "0.8px",
+     "0.8px",
+     "0.8px"
+    ],
+    3.1999998092651367,
+    "0.8px"
+   ],
+   "0.5px": [
+    [
+     "0.8px",
+     "0.8px",
+     "0.8px",
+     "0.8px"
+    ],
+    3.1999998092651367,
+    "0.8px"
+   ],
+   "0.8px": [
+    [
+     "0.8px",
+     "0.8px",
+     "0.8px",
+     "0.8px"
+    ],
+    3.1999998092651367,
+    "0.8px"
+   ],
+   "1px": [
+    [
+     "0.8px",
+     "0.8px",
+     "0.8px",
+     "0.8px"
+    ],
+    3.1999998092651367,
+    "0.8px"
+   ],
+   "1.2px": [
+    [
+     "0.8px",
+     "0.8px",
+     "0.8px",
+     "0.8px"
+    ],
+    3.1999998092651367,
+    "0.8px"
+   ],
+   "1.5px": [
+    [
+     "0.8px",
+     "0.8px",
+     "0.8px",
+     "0.8px"
+    ],
+    3.1999998092651367,
+    "0.8px"
+   ],
+   "1.9px": [
+    [
+     "1.6px",
+     "1.6px",
+     "1.6px",
+     "1.6px"
+    ],
+    4,
+    "1.6px"
+   ],
+   "2.5px": [
+    [
+     "2.4px",
+     "2.4px",
+     "2.4px",
+     "2.4px"
+    ],
+    4.800000190734863,
+    "2.4px"
+   ],
+   "3.4px": [
+    [
+     "3.2px",
+     "3.2px",
+     "3.2px",
+     "3.2px"
+    ],
+    5.600000381469727,
+    "3.2px"
+   ],
+   "0.05em": [
+    [
+     "0.8px",
+     "0.8px",
+     "0.8px",
+     "0.8px"
+    ],
+    3.1999998092651367,
+    "0.8px"
+   ],
+   "thin": [
+    [
+     "0.8px",
+     "0.8px",
+     "0.8px",
+     "0.8px"
+    ],
+    3.1999998092651367,
+    "0.8px"
+   ],
+   "medium": [
+    [
+     "2.4px",
+     "2.4px",
+     "2.4px",
+     "2.4px"
+    ],
+    4.800000190734863,
+    "2.4px"
+   ],
+   "thick": [
+    [
+     "4.8px",
+     "4.8px",
+     "4.8px",
+     "4.8px"
+    ],
+    7.200000762939453,
+    "4.8px"
+   ]
+  },
+  "1.5": {
+   "0px": [
+    [
+     "0px",
+     "0px",
+     "0px",
+     "0px"
+    ],
+    2,
+    "0px"
+   ],
+   "0.1px": [
+    [
+     "0.666667px",
+     "0.666667px",
+     "0.666667px",
+     "0.666667px"
+    ],
+    2.6666669845581055,
+    "0.666667px"
+   ],
+   "0.5px": [
+    [
+     "0.666667px",
+     "0.666667px",
+     "0.666667px",
+     "0.666667px"
+    ],
+    2.6666669845581055,
+    "0.666667px"
+   ],
+   "0.8px": [
+    [
+     "0.666667px",
+     "0.666667px",
+     "0.666667px",
+     "0.666667px"
+    ],
+    2.6666669845581055,
+    "0.666667px"
+   ],
+   "1px": [
+    [
+     "0.666667px",
+     "0.666667px",
+     "0.666667px",
+     "0.666667px"
+    ],
+    2.6666669845581055,
+    "0.666667px"
+   ],
+   "1.2px": [
+    [
+     "0.666667px",
+     "0.666667px",
+     "0.666667px",
+     "0.666667px"
+    ],
+    2.6666669845581055,
+    "0.666667px"
+   ],
+   "1.5px": [
+    [
+     "1.33333px",
+     "1.33333px",
+     "1.33333px",
+     "1.33333px"
+    ],
+    3.333333969116211,
+    "1.33333px"
+   ],
+   "1.9px": [
+    [
+     "1.33333px",
+     "1.33333px",
+     "1.33333px",
+     "1.33333px"
+    ],
+    3.333333969116211,
+    "1.33333px"
+   ],
+   "2.5px": [
+    [
+     "2px",
+     "2px",
+     "2px",
+     "2px"
+    ],
+    4,
+    "2px"
+   ],
+   "3.4px": [
+    [
+     "3.33333px",
+     "3.33333px",
+     "3.33333px",
+     "3.33333px"
+    ],
+    5.333333969116211,
+    "3.33333px"
+   ],
+   "0.05em": [
+    [
+     "0.666667px",
+     "0.666667px",
+     "0.666667px",
+     "0.666667px"
+    ],
+    2.6666669845581055,
+    "0.666667px"
+   ],
+   "thin": [
+    [
+     "0.666667px",
+     "0.666667px",
+     "0.666667px",
+     "0.666667px"
+    ],
+    2.6666669845581055,
+    "0.666667px"
+   ],
+   "medium": [
+    [
+     "2.66667px",
+     "2.66667px",
+     "2.66667px",
+     "2.66667px"
+    ],
+    4.6666669845581055,
+    "2.66667px"
+   ],
+   "thick": [
+    [
+     "4.66667px",
+     "4.66667px",
+     "4.66667px",
+     "4.66667px"
+    ],
+    6.666667938232422,
+    "4.66667px"
+   ]
+  },
+  "2": {
+   "0px": [
+    [
+     "0px",
+     "0px",
+     "0px",
+     "0px"
+    ],
+    1.5,
+    "0px"
+   ],
+   "0.1px": [
+    [
+     "0.5px",
+     "0.5px",
+     "0.5px",
+     "0.5px"
+    ],
+    2,
+    "0.5px"
+   ],
+   "0.5px": [
+    [
+     "0.5px",
+     "0.5px",
+     "0.5px",
+     "0.5px"
+    ],
+    2,
+    "0.5px"
+   ],
+   "0.8px": [
+    [
+     "0.5px",
+     "0.5px",
+     "0.5px",
+     "0.5px"
+    ],
+    2,
+    "0.5px"
+   ],
+   "1px": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    2.5,
+    "1px"
+   ],
+   "1.2px": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    2.5,
+    "1px"
+   ],
+   "1.5px": [
+    [
+     "1.5px",
+     "1.5px",
+     "1.5px",
+     "1.5px"
+    ],
+    3,
+    "1.5px"
+   ],
+   "1.9px": [
+    [
+     "1.5px",
+     "1.5px",
+     "1.5px",
+     "1.5px"
+    ],
+    3,
+    "1.5px"
+   ],
+   "2.5px": [
+    [
+     "2.5px",
+     "2.5px",
+     "2.5px",
+     "2.5px"
+    ],
+    4,
+    "2.5px"
+   ],
+   "3.4px": [
+    [
+     "3px",
+     "3px",
+     "3px",
+     "3px"
+    ],
+    4.5,
+    "3px"
+   ],
+   "0.05em": [
+    [
+     "0.5px",
+     "0.5px",
+     "0.5px",
+     "0.5px"
+    ],
+    2,
+    "0.5px"
+   ],
+   "thin": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    2.5,
+    "1px"
+   ],
+   "medium": [
+    [
+     "3px",
+     "3px",
+     "3px",
+     "3px"
+    ],
+    4.5,
+    "3px"
+   ],
+   "thick": [
+    [
+     "5px",
+     "5px",
+     "5px",
+     "5px"
+    ],
+    6.5,
+    "5px"
+   ]
+  },
+  "3": {
+   "0px": [
+    [
+     "0px",
+     "0px",
+     "0px",
+     "0px"
+    ],
+    1,
+    "0px"
+   ],
+   "0.1px": [
+    [
+     "0.333333px",
+     "0.333333px",
+     "0.333333px",
+     "0.333333px"
+    ],
+    1.333333969116211,
+    "0.333333px"
+   ],
+   "0.5px": [
+    [
+     "0.333333px",
+     "0.333333px",
+     "0.333333px",
+     "0.333333px"
+    ],
+    1.333333969116211,
+    "0.333333px"
+   ],
+   "0.8px": [
+    [
+     "0.666667px",
+     "0.666667px",
+     "0.666667px",
+     "0.666667px"
+    ],
+    1.6666669845581055,
+    "0.666667px"
+   ],
+   "1px": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    2,
+    "1px"
+   ],
+   "1.2px": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    2,
+    "1px"
+   ],
+   "1.5px": [
+    [
+     "1.33333px",
+     "1.33333px",
+     "1.33333px",
+     "1.33333px"
+    ],
+    2.333333969116211,
+    "1.33333px"
+   ],
+   "1.9px": [
+    [
+     "1.66667px",
+     "1.66667px",
+     "1.66667px",
+     "1.66667px"
+    ],
+    2.6666669845581055,
+    "1.66667px"
+   ],
+   "2.5px": [
+    [
+     "2.33333px",
+     "2.33333px",
+     "2.33333px",
+     "2.33333px"
+    ],
+    3.333333969116211,
+    "2.33333px"
+   ],
+   "3.4px": [
+    [
+     "3.33333px",
+     "3.33333px",
+     "3.33333px",
+     "3.33333px"
+    ],
+    4.333333969116211,
+    "3.33333px"
+   ],
+   "0.05em": [
+    [
+     "0.666667px",
+     "0.666667px",
+     "0.666667px",
+     "0.666667px"
+    ],
+    1.6666669845581055,
+    "0.666667px"
+   ],
+   "thin": [
+    [
+     "1px",
+     "1px",
+     "1px",
+     "1px"
+    ],
+    2,
+    "1px"
+   ],
+   "medium": [
+    [
+     "3px",
+     "3px",
+     "3px",
+     "3px"
+    ],
+    4,
+    "3px"
+   ],
+   "thick": [
+    [
+     "5px",
+     "5px",
+     "5px",
+     "5px"
+    ],
+    6,
+    "5px"
+   ]
+  }
+ },
+ "pages": {
+  "clip-user": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;clip-path:url(#user)\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "clip-unit": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;clip-path:url(#unit)\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "clip-nested": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;clip-path:url(#nested)\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "clip-empty": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;clip-path:url(#empty)\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "clip-missing": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;clip-path:url(#nothing)\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "clip-wrong-element": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;clip-path:url(#shape)\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "clip-opacity": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;clip-path:url(#user);opacity:0.5\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "clip-stacking": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"width:80px;height:60px;background:lime;clip-path:url(#all)\"><div style=\"position:relative;z-index:-1;width:120px;height:40px;background:red\"></div></div>",
+  "clip-containing-block": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;clip-path:url(#user);position:static;margin:20px\"><div style=\"position:absolute;left:0;top:0;width:35px;height:30px;background:red\"></div></div>",
+  "clip-svg": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><svg width=\"80\" height=\"60\" style=\"position:absolute;left:30px;top:20px;background:lime;clip-path:url(#user)\"><rect width=\"30\" height=\"60\" fill=\"red\"/></svg>",
+  "mask-white": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;mask:url(#white)\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "mask-gray": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;mask:url(#gray)\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "mask-alpha": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;mask-image:url(#alpha)\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "mask-share": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;mask:url(#share)\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "mask-region": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;mask:url(#wide)\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "mask-missing": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;mask:url(#nothing)\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "mask-wrong-element": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;mask:url(#shape)\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "mask-and-clip": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><div style=\"position:absolute;left:30px;top:20px;width:80px;height:60px;padding:4px;border:6px solid blue;background:lime;mask:url(#white);clip-path:url(#user)\"><div style=\"width:120px;height:100px;background:red;margin:20px 0 0 30px\"></div></div>",
+  "mask-svg": "<svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs>\n<clipPath id=\"user\"><rect x=\"10\" y=\"5\" width=\"40\" height=\"30\"/></clipPath>\n<clipPath id=\"unit\" clipPathUnits=\"objectBoundingBox\"><rect x=\"0.25\" y=\"0.5\" width=\"0.5\" height=\"0.5\"/></clipPath>\n<clipPath id=\"nested\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"60\" clip-path=\"url(#user)\"/></clipPath>\n<clipPath id=\"all\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"160\"/></clipPath>\n<clipPath id=\"empty\"></clipPath>\n<mask id=\"white\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"white\"/></mask>\n<mask id=\"gray\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#808080\"/></mask>\n<mask id=\"alpha\" style=\"mask-type:alpha\"><rect x=\"10\" y=\"10\" width=\"50\" height=\"30\" fill=\"black\"/></mask>\n<mask id=\"share\" maskUnits=\"objectBoundingBox\" maskContentUnits=\"objectBoundingBox\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"><rect x=\"0.25\" y=\"0.25\" width=\"0.5\" height=\"0.5\" fill=\"white\"/></mask>\n<mask id=\"wide\"><rect x=\"-100\" y=\"-100\" width=\"400\" height=\"400\" fill=\"white\"/></mask>\n<rect id=\"shape\" width=\"20\" height=\"20\"/></defs></svg><svg width=\"80\" height=\"60\" style=\"position:absolute;left:30px;top:20px;background:lime;mask:url(#white)\"><rect width=\"30\" height=\"60\" fill=\"red\"/></svg>"
+ },
+ "frames": {
+  "clip-user@1": "023e0c9908266f9075ea8c976ce6c74b1b8f8f034fb2e48e6fae6c4d85d5cdb1",
+  "clip-unit@1": "0d88b7b629674e8a12aca37b8f432625a0abfbb62c7900279381a2e02065e40a",
+  "clip-nested@1": "023e0c9908266f9075ea8c976ce6c74b1b8f8f034fb2e48e6fae6c4d85d5cdb1",
+  "clip-empty@1": "9f576884c1fe4f67b1fd932a44422592575c2f0ffdbf2e1ca6ff314592d922ae",
+  "clip-missing@1": "ec05a609ecd21b55436fa73b40a2432d1b52f377db66abb653f9bbd8287a7c3b",
+  "clip-wrong-element@1": "ec05a609ecd21b55436fa73b40a2432d1b52f377db66abb653f9bbd8287a7c3b",
+  "clip-opacity@1": "f3af938e56bfc36b3eea6b46e879e0360685bd100c26b21accafcf03d2328fe1",
+  "clip-stacking@1": "18a7a1849fe0d6968bfc829fbb5f0e4db7cfd8cd605f111cd2d1d43a8d93c81d",
+  "clip-containing-block@1": "28eaaaef5ca1306d90a0838869b52b3e96645bf4f4a20cbdfd6a29fb02bcb84b",
+  "clip-svg@1": "e292165a9bea04f1d8825bfcb138b62760ea79512038129ac8f6bcdd089f161a",
+  "mask-white@1": "a4be532dfabff924ca1e8131697acb698bcd2cfcb5d42f55a61efd480c5f677b",
+  "mask-gray@1": "bf8ee173c4d4c9bd8dc2d2d3ce1b74b5be4d207b5aece88a9b4be1afe5d9d555",
+  "mask-alpha@1": "a4be532dfabff924ca1e8131697acb698bcd2cfcb5d42f55a61efd480c5f677b",
+  "mask-share@1": "ebaea0f520ce5f3c66f0b2366843effd13246c3f7688ebf3ea9443658a876921",
+  "mask-region@1": "3bfcdf48c6f9ec8ee8b1c291b2b12b6cb483d8d26a14e6dd1fde0859426c0dce",
+  "mask-missing@1": "9f576884c1fe4f67b1fd932a44422592575c2f0ffdbf2e1ca6ff314592d922ae",
+  "mask-wrong-element@1": "9f576884c1fe4f67b1fd932a44422592575c2f0ffdbf2e1ca6ff314592d922ae",
+  "mask-and-clip@1": "7e009e92585e931e4b2c9febc77ab05f2817b507c91186fe9ca7fc15865dbd08",
+  "mask-svg@1": "971d770f5c23a8ccccfc021ee913d39c677363a5c1d2116e11d78912cb751baa",
+  "clip-user@2": "b463b540d16c6aafbe26b2396b0a52cd1955f39d0417cc11189548d5eca8603a",
+  "clip-unit@2": "8e0bafacd5f520bb10d462ef6d5278def2b681330c4786fefc90cecc27553038",
+  "clip-nested@2": "b463b540d16c6aafbe26b2396b0a52cd1955f39d0417cc11189548d5eca8603a",
+  "clip-empty@2": "4ed5a36a2a26c12bac0a2c5e9bf7777334a7f30b720c6472d176ce84bc52ac9c",
+  "clip-missing@2": "75810a1481760a08c39328d52cd2bcf4787da40e8268bbe62eee1bedcf30f3be",
+  "clip-wrong-element@2": "75810a1481760a08c39328d52cd2bcf4787da40e8268bbe62eee1bedcf30f3be",
+  "clip-opacity@2": "01ef7978801d52ab93e7cae69997e6174fd425138d99752afd52fbea12ebbec4",
+  "clip-stacking@2": "cefcb47247afe1656de9bae32ef2a52c04a7841a2b9b1f5e1523da8061d29ab7",
+  "clip-containing-block@2": "799b84b842e8d35f51927e510e293b87220801bdb8f875f9ab0d391ac7bc399d",
+  "clip-svg@2": "8d1b41b1148ea5d1d76b3b45b59a4d14f3979c96b979007dca217cc94ed302c2",
+  "mask-white@2": "f0f910e281b048c11e04d0d9292307f3940d7bbe38d37aba14c780f78fffc37d",
+  "mask-gray@2": "e1544ca3b52637b1175a65165cf39d3624e19fa25018d00ca63f39d8c050de28",
+  "mask-alpha@2": "f0f910e281b048c11e04d0d9292307f3940d7bbe38d37aba14c780f78fffc37d",
+  "mask-share@2": "b95075656783048b45955cb3e0ca7d4f6f863c27fffb2a11ba7eadf6b9962dec",
+  "mask-region@2": "f5a45302f68cd87d5ddaa64e4ed0906eff5adda6beba859c065be6e80f2c39b4",
+  "mask-missing@2": "4ed5a36a2a26c12bac0a2c5e9bf7777334a7f30b720c6472d176ce84bc52ac9c",
+  "mask-wrong-element@2": "4ed5a36a2a26c12bac0a2c5e9bf7777334a7f30b720c6472d176ce84bc52ac9c",
+  "mask-and-clip@2": "8b47dcb90e5ecfe541cdb3de3390b9f6e054a753cf8719e3da0b1d04df3421dd",
+  "mask-svg@2": "6087b263278f7c6b1dc07c8bdcdc3f9e9afae75f2f082b293d7b246d92f3fb44"
+ }
+}

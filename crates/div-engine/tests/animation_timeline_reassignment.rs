@@ -8,6 +8,11 @@ use div_style::{
     TimelineNamedRange, TimelineRange, TimelineRangeOffset, ViewTimelineInset,
 };
 
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 fn set(e: &mut Engine, n: NodeHandle, p: StyleProperty, v: impl Into<StyleValue>) {
     e.set_property(n, p, v.into()).unwrap();
 }
@@ -80,8 +85,8 @@ fn opacity(e: &Engine, n: NodeHandle) -> f32 {
 }
 
 #[test]
-fn equal_binding_preserves_manual_seek_while_a_new_source_autoaligns_at_five_scales() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+fn equal_binding_preserves_manual_seek_while_a_new_source_autoaligns_at_two_scales() {
+    for scale in WHOLE_SCALES {
         let (mut e, a, b, target) = fixture(scale);
         let id = e
             .animate_with_attachment_range(
@@ -488,4 +493,25 @@ fn infinite_effect_end_does_not_invent_a_transfer_ratio() {
         assert!(e.animation_state(id).unwrap().current_time_ms.is_finite());
         assert!(opacity(&e, target).is_finite());
     }
+}
+
+#[test]
+fn progress_sampling_follows_the_currently_bound_timeline() {
+    // Scroll Animations §2.1: time is the offset divided by the range.
+    // The oracle in this file establishes the same 100px range and linear
+    // opacity endpoints for a timeline at 25% and 75%.
+    let (mut e, a, _, target) = fixture(1.0);
+    let id = e
+        .animate(target, frames(), options(), AnimationTimeline::Document)
+        .unwrap();
+    e.set_animation_timeline_source(id, source(a)).unwrap();
+    e.scroll_to(a, 0.0, 75.0).unwrap();
+    e.update().unwrap();
+    assert_eq!(opacity(&e, target), 0.75);
+    e.set_animation_timeline_source(id, AnimationTimelineSource::Document)
+        .unwrap();
+    let document_sample = opacity(&e, target);
+    e.scroll_to(a, 0.0, 25.0).unwrap();
+    e.update().unwrap();
+    assert_eq!(opacity(&e, target), document_sample);
 }

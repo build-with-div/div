@@ -1,0 +1,2 @@
+@keyframes a{from{width:100px;color:rgb(0,0,0)} 25%{width:200px;animation-timing-function:ease-in} to{width:400px;color:rgb(200,100,0)}}
+#t{width:10px;animation:a 1s linear}

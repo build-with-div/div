@@ -51,9 +51,10 @@ packaged installation, or end-to-end AT-SPI operation.
 - The 5,731 historical images and canonical rendering comparison binary remain
   unchanged. No renderer comparison count is updated by this API work.
 
-Hosted PR checks run the native C/C++ consumers on X11 software/Mesa GL and pure
-Wayland software, and retain their JSON reports. The release workflow builds
-the C library with `linux`, checks that native consumer sources are packaged,
+Hosted PR checks run the native C/C++ consumers on X11 software/Mesa GL and,
+since 26 December 2026, through XWayland instead of on pure Wayland, and retain
+their JSON reports. The release workflow builds the C library with `linux`,
+checks that native consumer sources are packaged,
 and runs the installed Debian C/C++ windows. Tag builds, both architecture
 installations, hardware/accessibility qualification, and publication remain
 pending in the [release ledger](release.md).

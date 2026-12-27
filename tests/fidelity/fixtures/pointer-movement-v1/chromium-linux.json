@@ -1,0 +1,45 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP; each event is [type, target, clientX, clientY, movementX, movementY]",
+ "viewport": [400, 300],
+ "scenarios": {
+  "hover": {"steps": [["move", 30, 30], ["move", 45, 33], ["move", 45, 33], ["move", 130, 60], ["move", 126, 70]],
+   "events": [
+    [["pointerover", "a", 30, 30, 0, 0], ["pointerenter", "a", 30, 30, 0, 0], ["mouseover", "a", 30, 30, 0, 0], ["mouseenter", "a", 30, 30, 0, 0], ["pointermove", "a", 30, 30, 0, 0], ["mousemove", "a", 30, 30, 0, 0]],
+    [["pointermove", "a", 45, 33, 15, 3], ["mousemove", "a", 45, 33, 15, 3]],
+    [["pointermove", "a", 45, 33, 0, 0], ["mousemove", "a", 45, 33, 0, 0]],
+    [["pointerout", "a", 130, 60, 0, 0], ["pointerleave", "a", 130, 60, 0, 0], ["pointerover", "b", 130, 60, 0, 0], ["pointerenter", "b", 130, 60, 0, 0], ["mouseout", "a", 130, 60, 0, 0], ["mouseleave", "a", 130, 60, 0, 0], ["mouseover", "b", 130, 60, 0, 0], ["mouseenter", "b", 130, 60, 0, 0], ["pointermove", "b", 130, 60, 85, 27], ["mousemove", "b", 130, 60, 85, 27]],
+    [["pointermove", "b", 126, 70, -4, 10], ["mousemove", "b", 126, 70, -4, 10]]]},
+  "fraction": {"steps": [["move", 30, 30], ["move", 40.5, 30.25], ["move", 41, 31]],
+   "events": [
+    [["pointerover", "a", 30, 30, 0, 0], ["pointerenter", "a", 30, 30, 0, 0], ["mouseover", "a", 30, 30, 0, 0], ["mouseenter", "a", 30, 30, 0, 0], ["pointermove", "a", 30, 30, 0, 0], ["mousemove", "a", 30, 30, 0, 0]],
+    [["pointermove", "a", 40.5, 30.25, 10, 0], ["mousemove", "a", 40, 30, 10, 0]],
+    [["pointermove", "a", 41, 31, 1, 1], ["mousemove", "a", 41, 31, 1, 1]]]},
+  "drag": {"steps": [["move", 30, 30], ["down", 30, 30], ["move", 50, 40], ["move", 140, 45], ["up", 140, 45], ["move", 141, 47]],
+   "events": [
+    [["pointerover", "a", 30, 30, 0, 0], ["pointerenter", "a", 30, 30, 0, 0], ["mouseover", "a", 30, 30, 0, 0], ["mouseenter", "a", 30, 30, 0, 0], ["pointermove", "a", 30, 30, 0, 0], ["mousemove", "a", 30, 30, 0, 0]],
+    [["pointerdown", "a", 30, 30, 0, 0], ["mousedown", "a", 30, 30, 0, 0]],
+    [["pointermove", "a", 50, 40, 20, 10], ["mousemove", "a", 50, 40, 20, 10]],
+    [["pointerout", "a", 140, 45, 0, 0], ["pointerleave", "a", 140, 45, 0, 0], ["pointerover", "b", 140, 45, 0, 0], ["pointerenter", "b", 140, 45, 0, 0], ["mouseout", "a", 140, 45, 0, 0], ["mouseleave", "a", 140, 45, 0, 0], ["mouseover", "b", 140, 45, 0, 0], ["mouseenter", "b", 140, 45, 0, 0], ["pointermove", "b", 140, 45, 90, 5], ["mousemove", "b", 140, 45, 90, 5]],
+    [["pointerup", "b", 140, 45, 0, 0], ["mouseup", "b", 140, 45, 0, 0]],
+    [["pointermove", "b", 141, 47, 1, 2], ["mousemove", "b", 141, 47, 1, 2]]]},
+  "jump": {"steps": [["move", 30, 30], ["down", 60, 60], ["up", 70, 65], ["move", 80, 80]],
+   "events": [
+    [["pointerover", "a", 30, 30, 0, 0], ["pointerenter", "a", 30, 30, 0, 0], ["mouseover", "a", 30, 30, 0, 0], ["mouseenter", "a", 30, 30, 0, 0], ["pointermove", "a", 30, 30, 0, 0], ["mousemove", "a", 30, 30, 0, 0]],
+    [["pointerdown", "a", 60, 60, 0, 0], ["mousedown", "a", 60, 60, 0, 0]],
+    [["pointerup", "a", 70, 65, 0, 0], ["mouseup", "a", 70, 65, 0, 0], ["click", "a", 70, 65, 0, 0]],
+    [["pointermove", "a", 80, 80, 10, 15], ["mousemove", "a", 80, 80, 10, 15]]]},
+  "outside": {"steps": [["move", 30, 30], ["move", 300, 250], ["move", 40, 40]],
+   "events": [
+    [["pointerover", "a", 30, 30, 0, 0], ["pointerenter", "a", 30, 30, 0, 0], ["mouseover", "a", 30, 30, 0, 0], ["mouseenter", "a", 30, 30, 0, 0], ["pointermove", "a", 30, 30, 0, 0], ["mousemove", "a", 30, 30, 0, 0]],
+    [["pointerout", "a", 300, 250, 0, 0], ["pointerleave", "a", 300, 250, 0, 0], ["mouseout", "a", 300, 250, 0, 0], ["mouseleave", "a", 300, 250, 0, 0]],
+    [["pointerover", "a", 40, 40, 0, 0], ["pointerenter", "a", 40, 40, 0, 0], ["mouseover", "a", 40, 40, 0, 0], ["mouseenter", "a", 40, 40, 0, 0], ["pointermove", "a", 40, 40, -260, -210], ["mousemove", "a", 40, 40, -260, -210]]]},
+  "touch": {"steps": [["touch", "touchStart", 40, 40], ["touch", "touchMove", 80, 45], ["touch", "touchMove", 90, 60], ["touch", "touchEnd", 90, 60]],
+   "events": [
+    [["pointerover", "a", 40, 40, 0, 0], ["pointerenter", "a", 40, 40, 0, 0], ["pointerdown", "a", 40, 40, 0, 0]],
+    [["pointermove", "a", 80, 45, 40, 5], ["pointercancel", "a", 0, 0, 0, 0], ["pointerout", "a", 0, 0, 0, 0], ["pointerleave", "a", 0, 0, 0, 0]],
+    [],
+    []]}
+ }
+}

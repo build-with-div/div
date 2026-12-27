@@ -414,7 +414,7 @@ pub struct Fragment {
     pub margin: BoxStrut,
 
     /// Child fragments, positioned relative to this fragment.
-    pub children: Vec<Fragment>,
+    pub children: crate::FragmentChildren,
 
     /// Shaped text result for text fragments (populated by inline layout).
     ///
@@ -426,6 +426,10 @@ pub struct Fragment {
     /// Text content for text fragments (the original string that was shaped).
     pub text_content: Option<String>,
 
+    /// Where `text_content` starts in the text of its inline formatting
+    /// context. With `node_id` it names one piece of a text node's text.
+    pub text_start: usize,
+
     /// Layout-resolved orientation for the complete text paint stack.
     pub text_run_orientation: TextRunOrientation,
 
@@ -433,6 +437,14 @@ pub struct Fragment {
     /// no DOM node. Used by the painter to render with the correct color/font.
     /// The style is held in an `Arc`, so it can have more than one owner.
     pub inherited_style: Option<Arc<ComputedStyle>>,
+
+    /// The node whose style [`Self::inherited_style`] was at layout: the
+    /// text's own, or for a hyphen, an ellipsis and a clamp marker the one
+    /// they take their style from. A color changes without a new layout, so
+    /// the painter reads the text's style from this node. `NONE` for a style
+    /// no node has, which a `::first-line` or `::first-letter` made: a new
+    /// color asks for layout there (`Document::layout_copies_text_paint`).
+    pub text_style_source: NodeId,
 
     /// Whether anonymous text is the generated marker of a block/line clamp.
     /// Paint consumes this after the anonymous fragment has lost its DOM
@@ -446,6 +458,11 @@ pub struct Fragment {
     /// Distance from the fragment's top edge to the text baseline.
     /// Computed during layout; used by paint to avoid recomputing from metrics.
     pub baseline_offset: f32,
+
+    /// The `br` that ends this line, on the line or on the inline box it is
+    /// in, with its box in this fragment's coordinates. Nothing paints it and
+    /// nothing hits it; it answers geometry queries.
+    pub forced_break: Option<Box<(NodeId, PhysicalRect)>>,
 
     /// Text-combine-upright (tate-chū-yoko) layout data.
     ///
@@ -743,6 +760,22 @@ impl Fragment {
             })
     }
 
+    /// Whether this is a fixed box whose containing block is the viewport,
+    /// which doesn't move with the root scroller (CSS Position 3 §3.2,
+    /// "fixed positioning"). Under a transformed root it scrolls.
+    pub fn ignores_root_scroll(&self, doc: &div_dom::Document) -> bool {
+        if !self.owns_element_box() || self.node_id.is_none() {
+            return false;
+        }
+        let root = doc.root();
+        let style = self.layout_style(&doc.node(self.node_id).style);
+        self.is_fixed_to_viewport(
+            style,
+            root,
+            doc.node(root).style.has_transform_containing_block(),
+        )
+    }
+
     /// Whether a producer retained a visual contribution, including an
     /// applied zero or independent contributions whose sum cancels.
     pub(crate) fn has_recorded_fragmentation_visual_offset(&self) -> bool {
@@ -812,6 +845,7 @@ impl Fragment {
         }
         self.owns_layout_box()
             && (self.anonymous_layout_box.is_some()
+                || !self.children.contain_fieldset_content()
                 || !self
                     .children
                     .iter()
@@ -905,13 +939,16 @@ impl Fragment {
             padding: BoxStrut::zero(),
             border: BoxStrut::zero(),
             margin: BoxStrut::zero(),
-            children: Vec::new(),
+            children: crate::FragmentChildren::new(),
             shape_result: None,
             text_content: None,
+            text_start: 0,
             text_run_orientation: TextRunOrientation::Horizontal,
             inherited_style: None,
+            text_style_source: NodeId::NONE,
             is_line_clamp_marker: false,
             paint_background_color_override: None,
+            forced_break: None,
             baseline_offset: 0.0,
             text_combine: None,
             overflow_rect: None,
@@ -988,13 +1025,16 @@ impl Fragment {
             padding: BoxStrut::zero(),
             border: BoxStrut::zero(),
             margin: BoxStrut::zero(),
-            children: Vec::new(),
+            children: crate::FragmentChildren::new(),
             shape_result: Some(shape_result),
             text_content: Some(text_content),
+            text_start: 0,
             text_run_orientation: TextRunOrientation::Horizontal,
             inherited_style: None,
+            text_style_source: NodeId::NONE,
             is_line_clamp_marker: false,
             paint_background_color_override: None,
+            forced_break: None,
             baseline_offset: 0.0,
             text_combine: None,
             overflow_rect: None,

@@ -22,33 +22,40 @@ use div_engine::EngineOptions;
 pub struct AppSpec {
     id: String,
     name: Option<String>,
+    icon: Option<crate::Image>,
     #[cfg(feature = "menu")]
     menu: Option<std::rc::Rc<dyn Fn() -> crate::menu::Menu>>,
     windows: Vec<(WindowSpec, ViewFn)>,
     exit_on_last_window_closed: bool,
     backend: BackendPreference,
     engine_options: Option<EngineOptions>,
+    style_preset: crate::StylePreset,
 }
 
 impl App {
     /// Declare an app. `id` is a reverse-DNS name such as
-    /// `dev.example.notes`; the runtime will use it for per-app state.
+    /// `dev.example.notes`. It names the app's folders
+    /// ([`paths`](crate::paths)) and, on Linux, ties its windows to its
+    /// `.desktop` file.
     #[allow(clippy::new_ret_no_self)] // `App::new(id)...run()` reads as one declaration.
     pub fn new(id: impl Into<String>) -> AppSpec {
         AppSpec {
             id: id.into(),
             name: None,
+            icon: None,
             #[cfg(feature = "menu")]
             menu: None,
             windows: Vec::new(),
             exit_on_last_window_closed: true,
             backend: BackendPreference::Auto,
             engine_options: None,
+            style_preset: crate::StylePreset::NONE,
         }
     }
 }
 
 impl AppSpec {
+    /// Return the ID used to identify this app to platform services.
     pub fn id(&self) -> &str {
         &self.id
     }
@@ -56,6 +63,26 @@ impl AppSpec {
     /// The app's display name, and the title of windows that set none.
     pub fn name(mut self, name: impl Into<String>) -> Self {
         self.name = Some(name.into());
+        self
+    }
+
+    /// The icon of windows that set none, in the title bar, the task bar and
+    /// the window switcher: a PNG, JPEG or GIF image, best square and 128
+    /// pixels or more.
+    ///
+    /// ```no_run
+    /// use div::prelude::*;
+    /// use div::Image;
+    ///
+    /// # fn main() -> Result<(), div::Error> {
+    /// App::new("dev.example.notes")
+    ///     .icon(Image::from_bytes(include_bytes!("../../../brand/icon/icon-192.png"))?)
+    ///     .window(div::window::WindowSpec::new("main"), || "Notes")
+    ///     .run()
+    /// # }
+    /// ```
+    pub fn icon(mut self, icon: crate::Image) -> Self {
+        self.icon = Some(icon);
         self
     }
 
@@ -70,7 +97,6 @@ impl AppSpec {
         self
     }
 
-    /// Whether closing the last window exits the app (the default).
     /// Give every window the menu bar `menu` builds. It is built once per
     /// window and rebuilt when the signals it reads change; items' enabled
     /// and checked closures are read reactively too.
@@ -80,11 +106,13 @@ impl AppSpec {
         self
     }
 
+    /// Whether closing the last window exits the app (the default).
     pub fn exit_on_last_window_closed(mut self, exit: bool) -> Self {
         self.exit_on_last_window_closed = exit;
         self
     }
 
+    /// Set the default presentation backend preference for the app's windows.
     pub fn backend(mut self, backend: BackendPreference) -> Self {
         self.backend = backend;
         self
@@ -98,15 +126,42 @@ impl AppSpec {
         self
     }
 
+    /// The starting style of every window that does not set its own with
+    /// [`WindowSpec::style_preset`]. Without this call a window starts
+    /// unstyled ([`StylePreset::NONE`](crate::StylePreset::NONE)).
+    ///
+    /// ```no_run
+    /// use div::prelude::*;
+    /// use div::{App, StylePreset, window::WindowSpec};
+    ///
+    /// App::new("dev.example.notes")
+    ///     .style_preset(StylePreset::BROWSER)
+    ///     .window(WindowSpec::new("main"), || view! { <h1>"Notes"</h1> })
+    ///     .run()
+    /// # .unwrap();
+    /// ```
+    pub fn style_preset(mut self, preset: crate::StylePreset) -> Self {
+        self.style_preset = preset;
+        self
+    }
+
     /// Open the declared windows and block until the app exits.
     ///
     /// When `DIV_RENDER_PNG` names a file, render the first declared
     /// window's first frame there instead, as [`App::run`] does.
+    ///
+    /// A panic in a view, a listener or an effect does not end the app: see
+    /// [`PanicPolicy::Report`](crate::PanicPolicy::Report).
     pub fn run(self) -> Result<(), Error> {
+        let _report = report_panics();
+        crate::paths::set_current(&self.id);
         let defaults = Defaults {
             title: self.name.clone().unwrap_or_else(|| self.id.clone()),
+            id: Some(self.id),
+            icon: self.icon,
             backend: self.backend,
             engine_options: self.engine_options,
+            style_preset: self.style_preset,
             #[cfg(feature = "menu")]
             menu: self.menu,
         };
@@ -130,12 +185,32 @@ impl AppSpec {
     }
 }
 
+/// Keep the app going when its code panics, until the result is dropped. An
+/// image of the first frame is asked for to find out whether the app works,
+/// so there a panic ends the program.
+pub(crate) fn report_panics() -> Option<crate::panics::ReportByDefault> {
+    std::env::var_os(RENDER_PNG_ENV)
+        .is_none()
+        .then(crate::panics::ReportByDefault::new)
+}
+
 /// What a window takes from its app when its spec does not say.
 pub(crate) struct Defaults {
     pub(crate) title: String,
+    /// Read when a window opens.
+    #[cfg_attr(
+        not(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        )),
+        allow(dead_code)
+    )]
+    pub(crate) id: Option<String>,
+    pub(crate) icon: Option<crate::Image>,
     pub(crate) backend: BackendPreference,
     /// The app's explicit choice, if any (RFC 0012).
     pub(crate) engine_options: Option<EngineOptions>,
+    pub(crate) style_preset: crate::StylePreset,
     #[cfg(feature = "menu")]
     pub(crate) menu: Option<std::rc::Rc<dyn Fn() -> crate::menu::Menu>>,
 }
@@ -146,12 +221,16 @@ impl Defaults {
         let mut builder = App::builder()
             .title(spec.title.clone().unwrap_or_else(|| self.title.clone()))
             .size(spec.size)
+            .style_preset(spec.style_preset.unwrap_or(self.style_preset))
             .backend(self.backend);
         if let Some(options) = self.engine_options {
             builder = builder.engine_options(options);
         }
+        if let Some(icon) = spec.icon.clone().or_else(|| self.icon.clone()) {
+            builder = builder.icon(icon);
+        }
         let mut app = builder.build()?;
-        window::with_current(key, || app.mount(view))?;
+        window::with_current(key, || app.mount_in_window(view))?;
         Ok(app)
     }
 }
@@ -176,6 +255,7 @@ pub(crate) fn run_windows(
             defaults,
             exit_on_last_window_closed,
             accent,
+            running: false,
         })
         .map_err(|error| Error::Platform(error.to_string()))
     };
@@ -219,6 +299,8 @@ mod desktop {
         pub(crate) defaults: Defaults,
         pub(crate) exit_on_last_window_closed: bool,
         pub(crate) accent: Option<div_style::Color>,
+        /// Whether the windows opened before `run` are there.
+        pub(crate) running: bool,
     }
 
     impl Controller {
@@ -272,11 +354,24 @@ mod desktop {
                 div_platform::SystemPreferences::system(),
             )
             .map_err(|error| error.to_string())?;
+            let icon = options.icon.map(|icon| icon.window_icon()).transpose();
+            let icon = match icon {
+                Ok(icon) => icon,
+                // `run` returns what is wrong with a first window. Later that
+                // would end the app.
+                Err(error) if !self.running => return Err(error.to_string()),
+                Err(error) => {
+                    app.app.document().report_error(&error.to_string());
+                    None
+                }
+            };
             let mut native = div_platform::WindowOptions {
                 title: options.title.clone(),
                 width: options.size.width,
                 height: options.size.height,
                 backend: crate::app::platform_backend(options.backend),
+                icon,
+                app_id: self.defaults.id.clone(),
                 ..div_platform::WindowOptions::default()
             };
             if let Some(spec) = spec {
@@ -284,12 +379,31 @@ mod desktop {
                 native.max_size = spec.max_size.map(|size| (size.width, size.height));
                 native.resizable = spec.resizable;
                 native.decorations = spec.decorations;
+                native.maximized = spec.maximized;
+                native.fullscreen = spec.fullscreen;
             }
             Ok(WindowCommand::Open {
                 id: WindowId(id),
                 options: native,
                 application: Box::new(app),
             })
+        }
+    }
+
+    fn platform_change(change: window::Change) -> div_platform::WindowChange {
+        use div_platform::WindowChange as Platform;
+        use window::Change;
+        let pair = |size: crate::LogicalSize| (size.width, size.height);
+        match change {
+            Change::Size(width, height) => Platform::Size(width, height),
+            Change::MinSize(size) => Platform::MinSize(size.map(pair)),
+            Change::MaxSize(size) => Platform::MaxSize(size.map(pair)),
+            Change::Resizable(resizable) => Platform::Resizable(resizable),
+            Change::Decorations(decorations) => Platform::Decorations(decorations),
+            Change::Maximize => Platform::Maximize,
+            Change::Minimize => Platform::Minimize,
+            Change::Restore => Platform::Restore,
+            Change::Fullscreen(fullscreen) => Platform::Fullscreen(fullscreen),
         }
     }
 
@@ -343,11 +457,16 @@ mod desktop {
                     }
                     Request::Close(id) => WindowCommand::Close(WindowId(id)),
                     Request::Focus(id) => WindowCommand::Focus(WindowId(id)),
+                    Request::SetIcon(id, icon) => WindowCommand::SetIcon(WindowId(id), icon),
                     Request::SetTitle(id, title) => WindowCommand::SetTitle(WindowId(id), title),
+                    Request::Change(id, change) => {
+                        WindowCommand::Change(WindowId(id), platform_change(change))
+                    }
                     #[cfg(feature = "menu")]
                     Request::SetMenu(id, entries) => WindowCommand::SetMenu(WindowId(id), entries),
                 });
             }
+            self.running = true;
             Ok(commands)
         }
 
@@ -402,7 +521,7 @@ mod desktop {
                 let result = match action {
                     Action::Nothing => Ok(()),
                     Action::Run(run) => {
-                        run();
+                        crate::context::run_callback(document, || "a menu action".into(), || run());
                         Ok(())
                     }
                     Action::Role(Role::Quit) => {
@@ -466,7 +585,24 @@ mod desktop {
     }
 
     impl PlatformApplication for WindowApp {
+        fn report_application_error(&mut self, operation: &str, message: &str) {
+            self.with(|app| app.report_application_error(operation, message));
+        }
+
         fn event(&mut self, event: PlatformEvent) -> Result<(), String> {
+            match &event {
+                PlatformEvent::StatusChanged(status) => window::note_state(
+                    &self.key,
+                    window::WindowState {
+                        maximized: status.maximized,
+                        minimized: status.minimized,
+                        fullscreen: status.fullscreen,
+                        focused: status.focused,
+                    },
+                ),
+                PlatformEvent::Resized(viewport) => window::note_size(&self.key, *viewport),
+                _ => {}
+            }
             self.with(|app| app.event(event))?;
             #[cfg(feature = "menu")]
             self.run_chosen()?;
@@ -516,6 +652,14 @@ mod desktop {
             self.with(|app| app.key_input(input))
         }
 
+        fn next_wakeup(&mut self) -> Option<std::time::Instant> {
+            self.app.next_wakeup()
+        }
+
+        fn text_input_area(&mut self) -> Result<Option<div_platform::TextInputArea>, String> {
+            self.app.text_input_area()
+        }
+
         fn dispatch_pending_events(&mut self) -> Result<bool, String> {
             let dispatched = self.with(|app| app.dispatch_pending_events())?;
             #[cfg(feature = "menu")]
@@ -523,16 +667,12 @@ mod desktop {
             Ok(dispatched)
         }
 
-        fn clipboard_text(&self) -> Result<String, String> {
-            self.app.clipboard_text()
-        }
-
-        fn set_clipboard_text(&mut self, text: String) -> Result<(), String> {
-            self.with(|app| app.set_clipboard_text(text))
-        }
-
         fn is_animating(&self) -> bool {
             self.app.is_animating()
+        }
+
+        fn popup_frames(&mut self) -> Result<Option<Vec<div_platform::PopupFrame>>, String> {
+            self.with(|app| app.popup_frames())
         }
 
         fn needs_redraw(&self) -> bool {
@@ -549,6 +689,273 @@ mod desktop {
 
         fn accessibility_action(&mut self, request: ActionRequest) -> Result<(), String> {
             self.with(|app| app.accessibility_action(request))
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use crate::Element;
+        use div_platform::{Modifiers, PointerButton, PointerPhase, PopupFrame};
+        use std::cell::RefCell;
+        #[cfg(not(feature = "menu"))]
+        use std::rc::Rc;
+
+        fn controller() -> Controller {
+            Controller {
+                defaults: Defaults {
+                    title: "test".to_owned(),
+                    id: None,
+                    icon: None,
+                    backend: Default::default(),
+                    engine_options: None,
+                    style_preset: crate::StylePreset::NONE,
+                    #[cfg(feature = "menu")]
+                    menu: None,
+                },
+                exit_on_last_window_closed: true,
+                accent: None,
+                running: false,
+            }
+        }
+
+        /// The commands for one window whose icon is an SVG image, which
+        /// cannot be one.
+        fn open_with_svg_icon(controller: &mut Controller) -> Result<Vec<WindowCommand>, String> {
+            let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>"#;
+            let icon = crate::Image::from_bytes(svg.as_bytes()).unwrap();
+            let spec = WindowSpec::new(WindowKey::unique()).icon(icon);
+            window::open(spec, || {
+                crate::current_document().on_error(|error| {
+                    REPORTED.with_borrow_mut(|reported| reported.push(error.message.clone()));
+                });
+                "a"
+            });
+            controller.take_commands()
+        }
+
+        thread_local! {
+            static REPORTED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+        }
+
+        #[test]
+        fn a_bad_icon_fails_the_start_but_does_not_end_a_running_app() {
+            window::reset();
+            let mut controller = controller();
+            let error = open_with_svg_icon(&mut controller).err().unwrap();
+            assert!(error.contains("not image/svg+xml"), "{error}");
+            window::reset();
+            assert!(controller.take_commands().unwrap().is_empty());
+            let commands = open_with_svg_icon(&mut controller).unwrap();
+            let [WindowCommand::Open { options, .. }] = &commands[..] else {
+                panic!("one window opens");
+            };
+            assert!(options.icon.is_none());
+            REPORTED.with_borrow(|reported| {
+                assert_eq!(reported.len(), 1);
+                assert!(reported[0].contains("not image/svg+xml"), "{reported:?}");
+            });
+            window::reset();
+        }
+
+        /// The application of the one window that opens, as the window loop
+        /// gets and keeps it.
+        fn opened(controller: &mut Controller) -> Box<dyn PlatformApplication> {
+            let mut commands = controller.take_commands().unwrap();
+            let Some(WindowCommand::Open { application, .. }) = commands.pop() else {
+                panic!("a window opens");
+            };
+            assert!(commands.is_empty());
+            application
+        }
+
+        /// A control 120px wide and 20px tall at (10, 170) of the page.
+        fn control(document: &crate::Document, tag: &str, kind: Option<&str>) -> Element {
+            document.body().set_attribute("style", "margin: 0").unwrap();
+            let control = Element::create(document, tag).unwrap();
+            if let Some(kind) = kind {
+                control.set_attribute("type", kind).unwrap();
+            }
+            let style = "position: absolute; left: 10px; top: 170px; width: 120px; \
+                         height: 20px; box-sizing: border-box; margin: 0";
+            control.set_attribute("style", style).unwrap();
+            if tag == "select" {
+                for name in ["A", "B", "C"] {
+                    let option = Element::create(document, "option").unwrap();
+                    option.set_text(name).unwrap();
+                    control.append_child(&option).unwrap();
+                }
+            }
+            document.body().append_child(&control).unwrap();
+            control
+        }
+
+        /// What the window loop does when a window opens where popups can be
+        /// windows of their own (Windows, X11).
+        fn start(application: &mut dyn PlatformApplication) {
+            application
+                .event(PlatformEvent::ScreenArea {
+                    x: -100.0,
+                    y: -50.0,
+                    width: 1000.0,
+                    height: 800.0,
+                })
+                .unwrap();
+            assert_eq!(frame(application, 0.0).map(|popups| popups.len()), None);
+        }
+
+        /// What the window loop does for a frame: draw the window, then ask
+        /// for the popups.
+        fn frame(application: &mut dyn PlatformApplication, time: f64) -> Option<Vec<PopupFrame>> {
+            application.render(time).unwrap();
+            application.popup_frames().unwrap()
+        }
+
+        fn press(application: &mut dyn PlatformApplication, button: PointerButton, x: f32, y: f32) {
+            for phase in [PointerPhase::Down, PointerPhase::Up] {
+                application
+                    .event(PlatformEvent::Pointer {
+                        pointer_id: 0,
+                        phase,
+                        x,
+                        y,
+                        button,
+                        modifiers: Modifiers::default(),
+                    })
+                    .unwrap();
+            }
+            application.dispatch_pending_events().unwrap();
+        }
+
+        /// Open the select's list and choose its last option.
+        fn choose_the_last_option(application: &mut dyn PlatformApplication, select: &Element) {
+            start(application);
+            press(application, PointerButton::Left, 50.0, 180.0);
+            assert!(select.is_picker_open().unwrap());
+            assert!(application.needs_redraw());
+            let popups = frame(application, 16.0).expect("the window loop gets the open list");
+            let [list] = &popups[..] else {
+                panic!("one list opens, not {}", popups.len());
+            };
+            assert_eq!((list.x, list.y), (10.0, 190.0), "below the select");
+            // Nothing changes, so the window loop rests.
+            assert!(!application.needs_redraw());
+            assert!(frame(application, 24.0).is_none());
+            let height = list.frame.viewport.logical_height() as f32;
+            press(
+                application,
+                PointerButton::Left,
+                40.0,
+                190.0 + height * 5.0 / 6.0,
+            );
+            assert!(!select.is_picker_open().unwrap());
+            assert_eq!(select.control_value().unwrap().as_deref(), Some("C"));
+            let popups = frame(application, 32.0).map(|popups| popups.len());
+            assert_eq!(popups, Some(0), "the list's window closes");
+        }
+
+        #[test]
+        fn the_window_loop_gets_the_list_of_a_select_in_a_declared_window() {
+            window::reset();
+            let made: Rc<RefCell<Option<Element>>> = Rc::default();
+            let keep = made.clone();
+            window::open(WindowSpec::new("main").size(300.0, 200.0), move || {
+                *keep.borrow_mut() = Some(control(&crate::current_document(), "select", None));
+                ""
+            });
+            let mut application = opened(&mut controller());
+            let select = made.borrow().clone().unwrap();
+            choose_the_last_option(application.as_mut(), &select);
+            window::reset();
+        }
+
+        fn single_window(tag: &str, kind: Option<&str>) -> (Box<dyn PlatformApplication>, Element) {
+            window::reset();
+            let app = App::builder()
+                .size(crate::LogicalSize::new(300.0, 200.0))
+                .style_preset(crate::StylePreset::BROWSER)
+                .build()
+                .unwrap();
+            let control = control(app.document(), tag, kind);
+            window::adopt(app);
+            (opened(&mut controller()), control)
+        }
+
+        #[test]
+        fn the_window_loop_gets_the_list_of_a_select_in_a_single_window() {
+            let (mut application, select) = single_window("select", None);
+            choose_the_last_option(application.as_mut(), &select);
+            window::reset();
+        }
+
+        #[test]
+        fn the_window_loop_gets_the_pickers() {
+            for kind in ["date", "time", "color"] {
+                let (mut application, input) = single_window("input", Some(kind));
+                let application = application.as_mut();
+                start(application);
+                // At the picker's icon; a colour field opens anywhere.
+                press(application, PointerButton::Left, 118.0, 180.0);
+                assert!(input.is_picker_open().unwrap(), "{kind}");
+                let popups = frame(application, 16.0).map(|popups| popups.len());
+                assert_eq!(popups, Some(1), "{kind}");
+                window::reset();
+            }
+        }
+
+        #[cfg(feature = "menu")]
+        #[test]
+        fn the_window_loop_gets_an_elements_context_menu() {
+            use crate::menu::{Menu, MenuItem};
+            let (mut application, field) = single_window("input", None);
+            field
+                .set_context_menu(|| Menu::new().item(MenuItem::new("Paste")))
+                .unwrap();
+            let application = application.as_mut();
+            start(application);
+            press(application, PointerButton::Right, 50.0, 180.0);
+            let popups = frame(application, 16.0).expect("the window loop gets the menu");
+            let [menu] = &popups[..] else {
+                panic!("one menu opens, not {}", popups.len());
+            };
+            assert_eq!((menu.x, menu.y), (50.0, 180.0), "at the pointer");
+            window::reset();
+        }
+
+        /// The names of the methods in the block of `source` that starts with
+        /// the line `head`, which has `indent` before it.
+        fn methods<'a>(source: &'a str, indent: &str, head: &str) -> Vec<&'a str> {
+            let start = format!("{indent}{head}");
+            let method = format!("{indent}    fn ");
+            let end = format!("{indent}}}");
+            source
+                .lines()
+                .skip_while(|line| *line != start)
+                .take_while(|line| *line != end)
+                .filter_map(|line| line.strip_prefix(&method)?.split('(').next())
+                .collect()
+        }
+
+        /// Most methods of the trait have a default, so the compiler accepts
+        /// a wrapper without them, and what the app says there is lost.
+        #[test]
+        fn the_window_loops_application_passes_on_every_method() {
+            let asked = methods(
+                include_str!("../../div-platform/src/lib.rs"),
+                "",
+                "pub trait PlatformApplication: 'static {",
+            );
+            let passed_on = methods(
+                include_str!("app_spec.rs"),
+                "    ",
+                "impl PlatformApplication for WindowApp {",
+            );
+            assert!(asked.contains(&"event") && asked.contains(&"accessibility_action"));
+            let missing: Vec<_> = asked
+                .into_iter()
+                .filter(|name| !passed_on.contains(name))
+                .collect();
+            assert!(missing.is_empty(), "WindowApp doesn't pass on {missing:?}");
         }
     }
 }

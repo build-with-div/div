@@ -1,9 +1,8 @@
 ---
 title: button
-description: A focusable control that fires click from the mouse, Enter or Space. It has no default look.
+description: A focusable control that fires click from the mouse, Enter or Space, and submits or resets a form.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import ElementTable from '../../../components/ElementTable.astro';
 import Example from '../../../components/Example.astro';
 
@@ -12,33 +11,37 @@ when pressed with the mouse, with Enter, or with Space, and assistive
 technology announces it as a button. Its children are its content, so it
 can hold text, icons or any other elements.
 
-<Example name="el_button" alt="A dark Add one button, a white Reset button with a gray border, and the text Count: 0" />
+<Example name="el_button" browser alt="A dark Add one button, a gray Reset button in the browser's look, a grayed Save button, and the text Count: 0" />
 
 <ElementTable tags={['button']} links={false} />
 
-<Aside type="caution" title="Style every button">
-A `<button>` has no default border, padding or background: unstyled, it is
-just its text. Set at least `padding`, `border` and `border-radius`, as in
-the example. The [component library](/components/) has a styled
-`Button` built on this element.
-</Aside>
+With [`StylePreset::BROWSER`](/elements/#two-starting-styles) a button starts
+with the browser's gray look, as Reset does in the picture. Without a preset
+it has no border, padding or background: it is just its text. The
+[component library](/components/) has a styled `Button`.
 
 ## Attributes
 
 | Attribute | Effect |
 | --- | --- |
-| `disabled` | The button cannot be focused or clicked, and is announced as disabled. **Present means disabled**, whatever the value: `disabled={false}` disables too. Nothing changes visually, so style the disabled state yourself. A disabled `<fieldset>` also disables the buttons inside it. |
-| `type` | Ignored: there is no form submission. |
-| `value`, `name` | Stored; no effect. |
+| `disabled` | The button cannot be focused or clicked, and is announced as disabled. In `view!`, `disabled={busy.get()}` follows the signal: `false` leaves the button enabled. In a string, present means disabled. A disabled `<fieldset>` also disables the buttons inside it. |
+| `type` | `submit` (also when it is missing) submits the button's form, `reset` resets it, `button` does nothing by itself. |
+| `form` | The `id` of the form it belongs to, when it is not inside it. |
+| `name`, `value` | Sent with the form's data when this button submits it. |
+| `formnovalidate`, `formmethod` | As in HTML: submit without validation, and `dialog` to close the dialog around the form. |
+| `popovertarget`, `popovertargetaction` | The `id` of a popover that the button shows and hides. |
+
+See [form](/elements/form/) for submitting.
 
 ## Events
 
 | Event | When |
 | --- | --- |
-| `click` | Mouse button released over it; Enter pressed (on keydown) or Space released (on keyup) while it has focus; `Element::click()`; the accessibility Click action. Not fired while disabled. |
+| `click` | The primary mouse button is pressed and released on it; Enter pressed, or Space released, while it has focus; `Element::click()`; a click on its label; the accessibility Click action. Not fired while disabled. |
+| `auxclick` | The same for the other mouse buttons. The secondary button also fires `contextmenu`. |
 | `focus`, `blur`, `focusin`, `focusout` | It gains or loses focus, by a click or by Tab. |
 | `keydown`, `keyup` | While focused. |
-| `mousedown`, `mouseup`, `mousemove`, `mouseenter`, `mouseleave`, `wheel` | As for any element. |
+| Pointer and mouse events | As for any element. |
 
 Handle `click` with `on:click`:
 
@@ -46,33 +49,29 @@ Handle `click` with `on:click`:
 <button on:click={move |_| count.set(count.get() + 1)}>"Add one"</button>
 ```
 
-A `click` currently fires for any mouse button, right-click included, and
-also when the press started on another element. Check `event.mouse_button`
-(0 is the primary button) if that matters.
-
 ## Styling
 
 Any box and text style. A button is `inline-block`, so it sizes to its
-content; give it a `width` or put it in a flex row to size it otherwise. It
-inherits `font-size`, `font-family` and `color` from its parent, unlike a
-browser's button, which resets them.
+content; give it a `width` or put it in a flex row to size it otherwise.
+Style its states in a [stylesheet](/docs/concepts/styling/), as the example
+does: `:hover`, `:active`, `:focus`, `:focus-visible`, `:disabled` and
+`:enabled` work as in CSS.
 
-There are no `:hover`, `:active` or `:focus` styles yet. For a hover look,
-change a signal in `mouseenter` and `mouseleave` handlers and use it in a
-dynamic `style:`. `Element::is_hovered()`, `is_active()` and `has_focus()`
-report the state.
+With the browser preset a button has the browser's own font, 13.33px Arial;
+`font: inherit` gives it the text style around it. Without a preset it
+inherits.
 
 ## Accessibility
 
 The role is `Button`, named by its text, or by `aria-label` when it has
-none (an icon button). It supports the Click and Focus actions, and Windows
-UI Automation can invoke it.
+none (an icon button). With `aria-pressed` it is a toggle button, and with
+`aria-expanded` a screen reader can open and close what it controls. It
+supports the Click and Focus actions.
 
 ## Differences from HTML
 
 | HTML | Div |
 | --- | --- |
-| A platform look, padding and a reset font | No default style; inherits font and color |
-| `type="submit"` submits its form | No form submission |
-| `disabled` dims the button | Disabled, but you style the look |
-| `:hover`, `:active`, `:focus-visible` | Not yet; use events and signals |
+| Always starts with the browser's look | Only with the browser preset |
+| `formaction`, `formtarget`, `formenctype` | None: nothing navigates |
+| `commandfor` and `command` | None |

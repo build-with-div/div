@@ -65,11 +65,11 @@ and assistive operation cannot create divergent state.
 
 ## Platform and compositor
 
-`div-platform` is feature-gated, so headless builds do not pull X11 or
-Wayland libraries. Winit owns the event loop; glutin provides EGL/GLX contexts;
-softbuffer presents CPU frames; AccessKit supplies Linux AT-SPI integration.
-Clipboard services use X11 selections on X11 and Wayland data devices on pure
-Wayland.
+`div-platform` is feature-gated, so headless builds do not pull X11 libraries.
+Winit owns the event loop; glutin provides EGL/GLX contexts; softbuffer presents
+CPU frames; AccessKit supplies Linux AT-SPI integration.
+On Linux, windows and the clipboard use X11; a Wayland desktop runs them through
+XWayland.
 
 The current OpenGL backend uploads the exact CPU Skia raster before presenting.
 This preserves semantics and enables automatic software fallback, but direct

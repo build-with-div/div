@@ -1,6 +1,6 @@
 # Tiny Thin scrollbar arrow Chromium frames
 
-These five RGBA crops are copied from the immutable Chromium 147.0.7727.50
+These five RGBA crops are cut from the immutable Chromium 147.0.7727.50
 ordinary empty Div captures in `native-control-ordinary-div-chromium-runtime-v4754`.
 `provenance.json` pins both independent browser repeats, the original PNG and full
 RGBA files, dimensions, crop rectangles, constructor and source revision.

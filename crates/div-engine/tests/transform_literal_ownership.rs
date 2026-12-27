@@ -9,6 +9,9 @@ use div_style::{
     TransformList, TransformOperation,
 };
 
+#[path = "support/device_pixel_boxes.rs"]
+mod recorded;
+
 const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
 
 fn fixture(scale: f64) -> (Engine, NodeHandle) {
@@ -139,8 +142,8 @@ fn literal_lengths_resolve_after_actual_box_and_font_mutations() {
         literal(&mut engine, node, "translate(50%,25%)");
         let before = engine.bounds(node).unwrap().unwrap();
         assert_eq!(
-            (before.x, before.y, before.width, before.height),
-            (90.0, 50.0, 100.0, 40.0)
+            [before.x, before.y, before.width, before.height],
+            recorded::bounds(scale, "transforms", "percent")
         );
         engine
             .set_property(node, StyleProperty::Width, LengthValue::px(200.0).into())
@@ -150,8 +153,8 @@ fn literal_lengths_resolve_after_actual_box_and_font_mutations() {
             .unwrap();
         let after = engine.bounds(node).unwrap().unwrap();
         assert_eq!(
-            (after.x, after.y, after.width, after.height),
-            (140.0, 60.0, 200.0, 80.0)
+            [after.x, after.y, after.width, after.height],
+            recorded::bounds(scale, "transforms", "percent_resized")
         );
         literal(&mut engine, node, "translate(1em,2em)");
         for size in [20.0, 30.0] {
@@ -159,13 +162,16 @@ fn literal_lengths_resolve_after_actual_box_and_font_mutations() {
                 .set_property(node, StyleProperty::FontSize, LengthValue::px(size).into())
                 .unwrap();
             let bounds = engine.bounds(node).unwrap().unwrap();
-            assert_eq!((bounds.x, bounds.y), (40.0 + size, 40.0 + size * 2.0));
+            assert_eq!(
+                [bounds.x, bounds.y, bounds.width, bounds.height],
+                recorded::bounds(scale, "transforms", &format!("em_{size}"))
+            );
         }
         literal(&mut engine, node, "none");
         let reset = engine.bounds(node).unwrap().unwrap();
         assert_eq!(
-            (reset.x, reset.y, reset.width, reset.height),
-            (40.0, 40.0, 200.0, 80.0)
+            [reset.x, reset.y, reset.width, reset.height],
+            recorded::bounds(scale, "transforms", "none")
         );
     }
 }
@@ -189,9 +195,12 @@ fn invalid_literals_leave_scene_unchanged_and_removed_sources_do_not_survive() {
             "translate(20px,7px) junk",
             "scale(NaN)",
             "scale(1e100)",
-            "translate(calc(50% + 1px))",
+            "translate(calc(50% + 1deg))",
         ] {
-            assert!(parse_literal(StyleProperty::Transform, input).is_err());
+            assert!(
+                parse_literal(StyleProperty::Transform, input).is_err(),
+                "{input}"
+            );
             assert_eq!(engine.bounds(node).unwrap(), bounds);
             assert_eq!(
                 engine.computed_style(node).unwrap().native_transform,

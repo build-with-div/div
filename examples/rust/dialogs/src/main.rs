@@ -118,6 +118,7 @@ fn app_view() -> ViewNode {
 fn main() -> Result<(), Error> {
     App::new("build.div.examples.dialogs")
         .name("Dialogs")
+        .style_preset(div::StylePreset::BROWSER)
         .window(
             div::window::WindowSpec::new("main").size(520.0, 360.0),
             app_view,

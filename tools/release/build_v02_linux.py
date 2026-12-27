@@ -645,7 +645,7 @@ Section: devel
 Priority: optional
 Architecture: {deb_arch}
 Maintainer: Div contributors
-Depends: libstdc++6, libfreetype6, libfontconfig1, libx11-6, libxcb1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libegl1, libglx0
+Depends: libstdc++6, libfreetype6, libfontconfig1, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libxkbcommon0, libxkbcommon-x11-0, libegl1, libglx0
 Installed-Size: {installed_size}
 Description: Div typed retained Linux and headless engine
  Includes the v0.2 C ABI, development headers, static library, examples,
@@ -680,7 +680,7 @@ License: Apache-2.0
 URL: https://github.com/build-with-div/div
 Source0: divui-sdk-payload.tar.gz
 BuildArch: {rpm_arch}
-Requires: libstdc++, freetype, fontconfig, libX11.so.6()(64bit), libxcb.so.1()(64bit), libxkbcommon.so.0()(64bit), libxkbcommon-x11.so.0()(64bit), libwayland-client.so.0()(64bit), libwayland-cursor.so.0()(64bit), libwayland-egl.so.1()(64bit), libEGL.so.1()(64bit), libGLX.so.0()(64bit)
+Requires: libstdc++, freetype, fontconfig, libX11.so.6()(64bit), libX11-xcb.so.1()(64bit), libxcb.so.1()(64bit), libXcursor.so.1()(64bit), libXi.so.6()(64bit), libxkbcommon.so.0()(64bit), libxkbcommon-x11.so.0()(64bit), libEGL.so.1()(64bit), libGLX.so.0()(64bit)
 
 %description
 Div v0.2 C ABI, headers, libraries, examples, and build metadata.

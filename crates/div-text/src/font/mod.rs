@@ -13,7 +13,9 @@ mod description;
 mod fallback;
 pub mod features;
 mod font;
+pub(crate) mod instance_key;
 mod metrics;
+mod missing;
 mod platform;
 mod relative;
 mod render_settings;
@@ -26,7 +28,7 @@ pub use collection::{
     FontAxisRange, FontCollection, FontCollectionError, FontCollectionStats, FontContainerFormat,
     FontFaceDescriptor, FontFaceHandle, FontFaceInfo, FontFeatureDefault, FontMetricOverrides,
     FontPaletteBase, FontPaletteEntryOverride, FontPaletteHandle, FontPaletteValuesDescriptor,
-    FontStyleRange, FontUnicodeRange,
+    FontStyleRange, FontUnicodeRange, SheetFaceLimits,
 };
 pub use description::{font_cache_key_size, font_cache_size, FontDescription};
 pub use fallback::FontFallbackList;

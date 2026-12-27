@@ -1,0 +1,19 @@
+# Rows for tools/qualification/capture_text_raster_oracle.py and
+# crates/divui/tests/text_raster_oracle.rs. "rows:" gives the page's width and
+# the height of a row in CSS pixels. A row is
+# element | font family | declarations | x | y | text
+# div: an absolutely positioned line of the row's height at x, y in the row.
+# svg: a <text> whose baseline starts at x, y in an <svg> that fills the row.
+rows: 240 30
+div | Inter | font-size:12px | 4 | 0 | Hamburgefo 012
+div | Inter | font-size:14px | 4 | 0 | Hamburgefo 012
+div | Inter | font-size:18px | 4 | 0 | Hamburgefo 012
+div | Geist Mono | font-size:12px | 4 | 0 | Hamburgefo 012
+div | Geist Mono | font-size:14px | 4 | 0 | Hamburgefo 012
+div | Geist Mono | font-size:18px | 4 | 0 | Hamburgefo 012
+div | DejaVu Sans | font-size:12px | 4 | 0 | Hamburgefo 012
+div | DejaVu Sans | font-size:14px | 4 | 0 | Hamburgefo 012
+div | DejaVu Sans | font-size:18px | 4 | 0 | Hamburgefo 012
+div | DejaVu Serif | font-size:12px | 4 | 0 | Hamburgefo 012
+div | DejaVu Serif | font-size:14px | 4 | 0 | Hamburgefo 012
+div | DejaVu Serif | font-size:18px | 4 | 0 | Hamburgefo 012

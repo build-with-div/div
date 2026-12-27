@@ -1,0 +1,29 @@
+name: Missing web feature
+description: A CSS property, element, event or browser API that Div does not have.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Please look first at the known limits in docs/status.md and at
+        docs/v02/unsupported-features.md.
+  - type: input
+    id: feature
+    attributes:
+      label: Which feature?
+      placeholder: "IntersectionObserver, <video>, WebP images"
+    validations:
+      required: true
+  - type: textarea
+    id: use
+    attributes:
+      label: What do you need it for?
+      description: A component, library or page that uses it helps to choose the order.
+    validations:
+      required: true
+  - type: input
+    id: tests
+    attributes:
+      label: Web platform tests
+      description: If you know it, the folder in web-platform-tests that covers it.
+      placeholder: intersection-observer

@@ -14,11 +14,17 @@ typedef struct NativeContext {
   uint32_t input_events;
   uint32_t focus_events;
   uint32_t blur_events;
+  uint32_t expected_focus_events;
+  uint32_t expected_blur_events;
   uint32_t backend;
   uint64_t frames;
   uint64_t first_hash;
   int failed;
   int resized;
+  int window_focused;
+  int textarea_focused;
+  int needs_active_window;
+  int started;
 } NativeContext;
 
 static DivUiUtf8 text(const char* value) {
@@ -68,6 +74,28 @@ static void focus_event(DivUiEvent* event, void* user_data) {
   check(context, divui_element_set_attribute(context->card, text("data-focus"), text("seen")));
 }
 
+/* As in Chrome, moving the focus fires focus and blur only while the window has
+ * the system's focus. Without it the focused element still changes, and gets
+ * its focus event when the window gets the focus. */
+static void expect_focus_events(NativeContext* context, uint32_t focus, uint32_t blur) {
+  if (context->window_focused) {
+    context->expected_focus_events += focus;
+    context->expected_blur_events += blur;
+  }
+  if (context->focus_events != context->expected_focus_events ||
+      context->blur_events != context->expected_blur_events)
+    context->failed = 1;
+}
+
+static void window_focus(NativeContext* context, int focused) {
+  if (focused != context->window_focused && context->textarea_focused) {
+    context->expected_focus_events += focused ? 1 : 0;
+    context->expected_blur_events += focused ? 0 : 1;
+  }
+  context->window_focused = focused;
+  expect_focus_events(context, 0, 0);
+}
+
 static void platform_event(DivUiApp* app, const DivUiPlatformEvent* event, void* user_data) {
   NativeContext* context = (NativeContext*)user_data;
   if (event->struct_size < sizeof(*event) || event->abi_version != DIVUI_ABI_VERSION) {
@@ -89,8 +117,18 @@ static void platform_event(DivUiApp* app, const DivUiPlatformEvent* event, void*
         viewport.device_scale_factor == event->viewport.device_scale_factor)
       context->resized = 1;
   }
+  if (event->event_type == DIVUI_PLATFORM_FOCUSED)
+    window_focus(context, (event->flags & DIVUI_PLATFORM_FLAG_FOCUSED) != 0);
   if (event->event_type == DIVUI_PLATFORM_PRESENTED) {
     context->frames = event->frame_number;
+    const int start =
+        !context->started && (context->window_focused || !context->needs_active_window);
+    /* The system activates a window after it appears, so often after its first
+     * frame. Getting the focus draws another one. */
+    if (!start && !context->started && event->frame_number == 1) {
+      printf("native C: waiting for the system's focus\n");
+      fflush(stdout);
+    }
     DivUiBitmap bitmap = {sizeof(bitmap), DIVUI_ABI_VERSION, 0, 0, 0, NULL};
     if (check(context, divui_document_render_rgba(context->document, &bitmap))) {
       uint64_t hash = UINT64_C(14695981039346656037);
@@ -98,15 +136,15 @@ static void platform_event(DivUiApp* app, const DivUiPlatformEvent* event, void*
       for (size_t index = 0; index < divui_buffer_length(bitmap.pixels); ++index)
         hash = (hash ^ bytes[index]) * UINT64_C(1099511628211);
       check(context, divui_buffer_destroy(bitmap.pixels));
-      if (event->frame_number == 1) {
+      if (start) {
+        context->started = 1;
         context->first_hash = hash;
         check(context, divui_element_focus(context->textarea));
         check(context, divui_element_focus(context->textarea));
         check(context, divui_element_blur(context->textarea));
         check(context, divui_element_blur(context->textarea));
         check(context, divui_element_focus(context->textarea));
-        if (context->focus_events != 2 || context->blur_events != 1)
-          context->failed = 1;
+        expect_focus_events(context, 2, 1);
         check(context, divui_element_set_attribute(context->card, text("tabindex"), text("-1")));
         check(context, divui_element_focus(context->card));
         DivUiElement* focused = NULL;
@@ -115,8 +153,8 @@ static void platform_event(DivUiApp* app, const DivUiPlatformEvent* event, void*
           context->failed = 1;
         check(context, divui_document_set_modal_root(context->document, context->card));
         check(context, divui_document_set_modal_root(context->document, NULL));
-        if (context->focus_events != 4 || context->blur_events != 3)
-          context->failed = 1;
+        expect_focus_events(context, 2, 2);
+        context->textarea_focused = 1;
         DivUiEvent key = {.struct_size = sizeof(key),
                           .abi_version = DIVUI_ABI_VERSION,
                           .event_type = DIVUI_EVENT_KEY_DOWN,
@@ -149,7 +187,7 @@ static void platform_event(DivUiApp* app, const DivUiPlatformEvent* event, void*
         color.data.color = (DivUiColor){0, 0, 255, 255};
         check(context, divui_element_set_property(context->card,
                                                   DIVUI_STYLE_PROPERTY_BACKGROUND_COLOR, &color));
-      } else {
+      } else if (context->started) {
         if (hash == context->first_hash)
           context->failed = 1;
         check(context, divui_app_request_exit(app));
@@ -160,9 +198,12 @@ static void platform_event(DivUiApp* app, const DivUiPlatformEvent* event, void*
     divui_app_request_exit(app);
 }
 
+/* window [BACKEND [active]]: with "active" the steps wait until the system
+ * activates the window, however long that takes. */
 int main(int argc, char** argv) {
   NativeContext context = {0};
   context.backend = argc > 1 ? (uint32_t)atoi(argv[1]) : DIVUI_BACKEND_SOFTWARE;
+  context.needs_active_window = argc > 2 && strcmp(argv[2], "active") == 0;
   DivUiAppConfig config = {
       sizeof(config), DIVUI_ABI_VERSION, text("Div native C"), 240, 120, context.backend, 0};
   DivUiApp* app = NULL;
@@ -212,9 +253,10 @@ int main(int argc, char** argv) {
   check(&context, divui_element_destroy(context.card));
   check(&context, divui_element_destroy(root));
   check(&context, divui_document_destroy(context.document));
-  printf("native C: backend=%u frames=%llu resized=%d input=%u focus=%u blur=%u\n", context.backend,
-         (unsigned long long)context.frames, context.resized, context.input_events,
-         context.focus_events, context.blur_events);
+  printf("native C: backend=%u frames=%llu resized=%d input=%u focus=%u blur=%u window_focus=%d\n",
+         context.backend, (unsigned long long)context.frames, context.resized, context.input_events,
+         context.focus_events, context.blur_events, context.window_focused);
   return context.failed || context.frames < 2 || !context.resized || context.input_events != 5 ||
-         context.focus_events != 4 || context.blur_events != 3;
+         context.focus_events != context.expected_focus_events ||
+         context.blur_events != context.expected_blur_events;
 }

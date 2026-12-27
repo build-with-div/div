@@ -8,10 +8,12 @@ import Shot from './Shot.astro';
 interface Props {
   name: string;
   alt: string;
+  /** The picture is drawn with `StylePreset::BROWSER` (`browser` in site/showcase/src/docs/mod.rs). */
+  browser?: boolean;
   /** Lines of the file to leave out, such as the `use` lines. */
   skipImports?: boolean;
 }
-const { name, alt, skipImports = false } = Astro.props;
+const { name, alt, browser = false, skipImports = false } = Astro.props;
 const sources = import.meta.glob<string>('../../showcase/src/docs/*.rs', {
   query: '?raw',
   import: 'default',
@@ -27,7 +29,7 @@ const code = (skipImports ? raw.replace(/^(use [^\n]*\n)+\n?/, '') : raw).trimEn
     <Code code={code} lang="rust" />
   </div>
   <div class="ou-example-result">
-    <span class="ou-example-label">Rendered by Div</span>
+    <span class="ou-example-label">Rendered by Div, {browser ? 'browser preset' : 'no preset'}</span>
     <Shot name={`docs-${name}`} alt={alt} />
   </div>
 </figure>

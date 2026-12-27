@@ -1,5 +1,9 @@
 //! Shared source ownership, reset, context and effect lifecycle guards.
 //! Actual Chromium and pixel qualification are separate required gates.
+
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div_dom::ElementTag;
 use div_engine::{
     AnimationTimeline, Engine, EngineError, NodeHandle, ScrollButtonDirection, ViewportMetrics,
@@ -63,7 +67,8 @@ fn removal_restores_constructor_sources_and_raw_creation_keeps_initial_semantics
     for (tag, expected) in [
         (ElementTag::Div, Display::Block),
         (ElementTag::Table, Display::Table),
-        (ElementTag::Image, Display::InlineBlock),
+        // `display` of an `img` in tests/fidelity/fixtures/image-element-v1.
+        (ElementTag::Image, Display::Inline),
         (ElementTag::TextArea, Display::InlineBlock),
     ] {
         let n = e.create_native_element(tag).unwrap();

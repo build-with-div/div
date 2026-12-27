@@ -1,0 +1,25 @@
+# Context Menu and Menubar looks (components, 25 December 2026)
+
+- **Shared builders:** the dropdown menu's builders now take a `Family`: the slot prefix plus the classes the pinned `context-menu.tsx` and `menubar.tsx` (shadcn@4.23.0, 96da9cc, MIT) change. `ContextMenu*` and `Menubar*` are thin wrappers over them.
+- **Context Menu:** the sub-trigger has no `gap-2` and the label has `text-foreground`. The trigger is the single element child (`asChild`) or a `span`. It opens at the pointer, 2px right, at its start.
+- **Menubar:**
+  - the bar is `flex h-9 items-center gap-1 rounded-md border bg-background p-1 shadow-xs`;
+  - the trigger is `px-2 py-1 text-sm font-medium`, accent while focused or open;
+  - the content is `min-w-[12rem] overflow-hidden`, at start / alignOffset -4 / sideOffset 8, with no `animate-out`, so it closes at once (new `Motion::PopupIn`);
+  - checkbox and radio items are `rounded-xs` (2px); the sub-trigger has no gap and no muted chevron.
+- **Fixed for all three families (the pinned lists' differences):**
+  - items and the dropdown and context sub-triggers give their icons `text-muted-foreground` (`[&_svg:not([class*='text-'])]`);
+  - a destructive item's own icons are `text-destructive` (`*:[svg]:text-destructive!`).
+- **Gallery:**
+  - "Context Menu" (a dashed 300×150 area) and "Menubar" (File, Edit, View) pages, opened in the pictures;
+  - the sidebar now scrolls (26 entries), and its test scrolls each entry into view before clicking.
+- **Measured in the pictures:**
+  - context content 2px right of the click, at its y; inset text at +37px;
+  - menubar content 192px wide, 4px before the trigger and 8px below it.
+- **Tests:**
+  - context: the position, the min width, the label colour, the muted, destructive and chevron icon colours, and the exit animation on Escape;
+  - menubar: bar height 36, the border and padding offset, gap 4, trigger height 28 and weight 500, open accent, the content position and width, `rounded-xs`, the plain chevron, and the instant close.
+- **Verification:**
+  - `cargo test -p div-components --lib`: all pass except `primitives::toggle`'s 2 (big/more-components);
+  - `cargo test -p components-gallery`: 9 + 1 passed.
+- **Needs census:** no.

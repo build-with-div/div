@@ -1,0 +1,140 @@
+{
+ "stages": {
+  "fixed": "font:16px/20px sans-serif",
+  "default": ""
+ },
+ "cases": [
+  [
+   "M01",
+   "fixed",
+   "attr",
+   "<dialog id=\"t\" open><div>A</div>B</dialog>"
+  ],
+  [
+   "M02",
+   "fixed",
+   "modal",
+   "<dialog id=\"t\"><div>A</div>B</dialog>"
+  ],
+  [
+   "M03",
+   "fixed",
+   "show",
+   "<dialog id=\"t\"><div>A</div>B</dialog>"
+  ],
+  [
+   "M04",
+   "fixed",
+   "attr",
+   "<dialog id=\"t\" open><span>B</span><div>A</div></dialog>"
+  ],
+  [
+   "M05",
+   "fixed",
+   "attr",
+   "<dialog id=\"t\" open><div>A</div><span>B</span><div>C</div></dialog>"
+  ],
+  [
+   "M06",
+   "fixed",
+   "attr",
+   "<dialog id=\"t\" open><div>A</div>\n  <div>B</div></dialog>"
+  ],
+  [
+   "M07",
+   "fixed",
+   "attr",
+   "<dialog id=\"t\" open>\n  <div>A</div>\n  <span>B</span>\n</dialog>"
+  ],
+  [
+   "M08",
+   "fixed",
+   "attr",
+   "<dialog id=\"t\" open><div>A</div><div>B</div></dialog>"
+  ],
+  [
+   "M09",
+   "fixed",
+   "attr",
+   "<dialog id=\"t\" open>B</dialog>"
+  ],
+  [
+   "M10",
+   "fixed",
+   "none",
+   "<div id=\"t\" style=\"position:absolute;height:fit-content;padding:16px\"><div>A</div>B</div>"
+  ],
+  [
+   "M11",
+   "fixed",
+   "none",
+   "<div id=\"t\" style=\"position:absolute;height:max-content;padding:16px\"><div>A</div>B</div>"
+  ],
+  [
+   "M12",
+   "fixed",
+   "none",
+   "<div id=\"t\" style=\"position:absolute;height:min-content;padding:16px\"><div>A</div>B</div>"
+  ],
+  [
+   "M13",
+   "fixed",
+   "none",
+   "<div id=\"t\" style=\"position:absolute;height:fit-content;padding:16px\"><div>A</div><div>B</div></div>"
+  ],
+  [
+   "M14",
+   "fixed",
+   "none",
+   "<div id=\"t\" style=\"display:inline-block;height:max-content\"><div>A</div>B</div>"
+  ],
+  [
+   "M15",
+   "fixed",
+   "none",
+   "<div id=\"t\" style=\"float:left;height:fit-content\"><div>A</div>B</div>"
+  ],
+  [
+   "M16",
+   "fixed",
+   "none",
+   "<div id=\"t\" style=\"position:absolute;height:fit-content\"><div>A</div><span style=\"display:inline-block;width:20px;height:30px\"></span></div>"
+  ],
+  [
+   "M17",
+   "fixed",
+   "none",
+   "<div id=\"t\" style=\"position:absolute;width:40px;height:max-content\"><div>A</div>BB BB BB</div>"
+  ],
+  [
+   "M18",
+   "fixed",
+   "none",
+   "<div id=\"t\" style=\"position:absolute;width:40px;height:max-content\">BB BB BB</div>"
+  ],
+  [
+   "F01",
+   "default",
+   "attr",
+   "<dialog id=\"t\" open><p>Text</p><button>Btn</button></dialog>"
+  ],
+  [
+   "F02",
+   "default",
+   "modal",
+   "<dialog id=\"t\"><p>Text</p><button>Btn</button></dialog>"
+  ],
+  [
+   "F03",
+   "default",
+   "attr",
+   "<dialog id=\"t\" open><p>Text</p><p>Text</p></dialog>"
+  ],
+  [
+   "F04",
+   "default",
+   "none",
+   "<div id=\"t\" style=\"position:absolute;height:fit-content;padding:16px;border:3px solid\"><p>Text</p><button>Btn</button></div>"
+  ]
+ ]
+}

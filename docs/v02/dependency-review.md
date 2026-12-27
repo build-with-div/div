@@ -52,12 +52,12 @@ lockfiles. A new standalone release graph requires explicit admission.
 |---|---:|---|---|
 | accesskit | 0.25.0 | MIT OR Apache-2.0 | Canonical cross-platform semantic node, tree-update, and action vocabulary. Stable release from the maintained AccessKit project; its Rust 1.85 MSRV matches Div. |
 | accesskit_winit | 0.34.0 | Apache-2.0 | Maintained AccessKit adapter for winit and the Unix AT-SPI bridge; stable and Rust 1.85 compatible. |
-| winit | 0.30.13 | Apache-2.0 | Maintained X11/Wayland event-loop and window abstraction; stable with an MSRV below Div's. |
+| winit | 0.30.13 | Apache-2.0 | Maintained event-loop and window abstraction; stable with an MSRV below Div's. On Linux only its `x11` feature is on: its `wayland` feature always brings in wayland-protocols-plasma ([record](../progress/2026-12-26-linux-without-plasma.md)). |
+| xkbcommon-dl | 0.4.2 | MIT | Loads libxkbcommon at run time. winit's X11 backend already brings it in; Div asks it whether libxkbcommon-x11 is installed before winit starts, because winit panics without that library. MSRV 1.64. |
 | glutin | 0.32.3 | Apache-2.0 | Maintained EGL/GLX context and surface abstraction; stable with an MSRV below Div's. |
 | glutin-winit | 0.5.0 | MIT | Maintained winit bootstrap integration for choosing native EGL/GLX configurations; stable with an MSRV below Div's. |
 | gl | 0.14.0 | Apache-2.0 | Khronos-registry-derived OpenGL function loader used by the texture presenter. |
-| softbuffer | 0.4.8 | MIT OR Apache-2.0 | Maintained CPU framebuffer presentation on X11 and Wayland; stable with an MSRV below Div's. |
-| smithay-clipboard | 0.7.3 | MIT | Wayland seat data-device clipboard ownership without an XWayland dependency; stable and Rust 1.85 compatible. |
+| softbuffer | 0.4.8 | MIT OR Apache-2.0 | Maintained CPU framebuffer presentation on X11 and Windows; stable with an MSRV below Div's. |
 | x11-clipboard | 0.9.3 | MIT | X11 CLIPBOARD/PRIMARY selection implementation over x11rb. |
 
 Transitive package `uuid` 1.26.1 is used by AccessKit tree identifiers and is

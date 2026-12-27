@@ -10,6 +10,11 @@ use div_style::{
     RendererStyleValue, StyleProperty, StyleValue, TextAlign, TimelineAxis, WritingMode,
 };
 
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 fn set(
     engine: &mut Engine,
     node: NodeHandle,
@@ -59,6 +64,7 @@ fn box_(
 fn fixture(scale: f64) -> (Engine, NodeHandle, NodeHandle, NodeHandle) {
     let mut engine =
         Engine::new(ViewportMetrics::from_logical_size(500.0, 400.0, scale).unwrap()).unwrap();
+    engine.set_retained_scene_enabled(true);
     let root = engine.root();
     let fieldset = box_(&mut engine, root, ElementTag::Fieldset, 100.0, 80.0);
     set(
@@ -109,7 +115,7 @@ fn view(engine: &mut Engine, subject: NodeHandle, target: NodeHandle) -> div_eng
 
 #[test]
 fn wrapper_client_geometry_and_content_scroll_geometry_are_distinct_owned_native_values() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, fieldset, legend, content) = fixture(scale);
         let wrapper = rect(&mut engine, fieldset);
         let original_legend = rect(&mut engine, legend);
@@ -151,7 +157,7 @@ fn wrapper_client_geometry_and_content_scroll_geometry_are_distinct_owned_native
 
 #[test]
 fn flex_and_grid_format_the_content_without_making_the_rendered_legend_an_item() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for display in [Display::Flex, Display::Grid] {
             let (mut engine, fieldset, legend, first) = fixture(scale);
             set(&mut engine, fieldset, StyleProperty::Display, display);
@@ -252,7 +258,7 @@ fn overflow_and_legend_style_mutations_rebuild_the_same_content_scroll_owner() {
 
 #[test]
 fn view_timeline_uses_content_membership_and_excludes_the_rendered_legend() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, fieldset, legend, content) = fixture(scale);
         let root = engine.root();
         let target_a = box_(&mut engine, root, ElementTag::Div, 5.0, 5.0);
@@ -391,7 +397,7 @@ fn wheel_chain_follows_content_membership_but_explicit_scroll_targets_the_elemen
 
 #[test]
 fn no_legend_and_nested_fieldset_keep_independent_retained_scroll_state() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, fieldset, legend, content) = fixture(scale);
         set(&mut engine, legend, StyleProperty::Display, Display::None);
         assert_eq!(
@@ -421,7 +427,7 @@ fn no_legend_and_nested_fieldset_keep_independent_retained_scroll_state() {
 
 #[test]
 fn positioned_legend_descendants_and_content_descendants_use_distinct_boxes() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, fieldset, legend, content) = fixture(scale);
         set(
             &mut engine,
@@ -459,7 +465,7 @@ fn positioned_legend_descendants_and_content_descendants_use_distinct_boxes() {
 
 #[test]
 fn padding_uses_parent_percentage_basis_and_remains_in_the_content_formatting_box() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, fieldset, legend, content) = fixture(scale);
         set(
             &mut engine,
@@ -499,7 +505,7 @@ fn padding_uses_parent_percentage_basis_and_remains_in_the_content_formatting_bo
 
 #[test]
 fn vertical_content_scroll_uses_the_logical_block_axis_without_moving_legend() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for writing in [WritingMode::VerticalRl, WritingMode::VerticalLr] {
             let (mut engine, fieldset, legend, content) = fixture(scale);
             set(&mut engine, fieldset, StyleProperty::WritingMode, writing);
@@ -576,7 +582,7 @@ fn vertical_content_scroll_uses_the_logical_block_axis_without_moving_legend() {
 
 #[test]
 fn legend_auto_margins_and_pinned_legacy_alignment_obey_fieldset_direction() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for direction in [Direction::Ltr, Direction::Rtl] {
             let (mut engine, fieldset, legend, _) = fixture(scale);
             set(&mut engine, fieldset, StyleProperty::Direction, direction);

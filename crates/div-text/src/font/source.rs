@@ -51,6 +51,7 @@ pub struct FontFaceSourceInfo {
     bytes: Arc<[u8]>,
     registration_generation: u64,
     web_font: bool,
+    css_face: bool,
 }
 
 impl FontFaceSourceInfo {
@@ -59,13 +60,22 @@ impl FontFaceSourceInfo {
         bytes: Arc<[u8]>,
         registration_generation: u64,
         web_font: bool,
+        css_face: bool,
     ) -> Self {
         Self {
             info,
             bytes,
             registration_generation,
             web_font,
+            css_face,
         }
+    }
+
+    /// Whether a page would name this face with an `@font-face` rule: an
+    /// application registration, or a rule's `url()` or `local()` source.
+    /// Chromium takes no per-family render settings from Fontconfig for one.
+    pub fn is_css_face(&self) -> bool {
+        self.css_face
     }
 
     /// Whether Chromium would load these bytes as a web font. Application

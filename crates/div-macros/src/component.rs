@@ -190,6 +190,10 @@ fn transform_component(func: ItemFn) -> syn::Result<TokenStream> {
         }
     }
 
+    if destructure_stmts.is_empty() {
+        // A component without props still takes the empty props struct.
+        destructure_stmts.push(quote! { let _ = props; });
+    }
     let builder = builder_items(
         vis,
         fn_name,
@@ -210,6 +214,8 @@ fn transform_component(func: ItemFn) -> syn::Result<TokenStream> {
         #builder
 
         #(#fn_attrs)*
+        // Components are named like the tags that use them (`<Label />`).
+        #[allow(non_snake_case)]
         #vis fn #fn_name #fn_generics (props: #props_type) #return_type {
             #(#destructure_stmts)*
             #(#stmts)*
@@ -355,6 +361,7 @@ fn builder_items(
             _ => quote! { #ident: self.#ident },
         }
     });
+    let prop_names = props.iter().map(|prop| prop.ident.unraw().to_string());
     let unset_params = params.iter().map(|_| &unset);
     let generics = if params.is_empty() && lifetime.is_none() {
         quote! {}
@@ -380,6 +387,10 @@ fn builder_items(
         }
 
         impl #props_impl_generics #props_type {
+            /// The names of the props; `view!` checks the ones it is given.
+            #[doc(hidden)]
+            #vis const __PROPS: &'static [&'static str] = &[#(#prop_names),*];
+
             /// A builder with no props given; `view!` calls it.
             #[doc(hidden)]
             #vis fn __builder() -> #start_type {

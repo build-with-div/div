@@ -12,19 +12,34 @@ use div::prelude::{Event, Modifiers};
 /// A named key, as in `KeyboardEvent.key`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Key {
+    /// The Tab key.
     Tab,
+    /// The Enter key.
     Enter,
+    /// The Escape key.
     Escape,
     /// The space bar (`" "`).
     Space,
+    /// The Page Up key.
     PageUp,
+    /// The Page Down key.
     PageDown,
+    /// The End key.
     End,
+    /// The Home key.
     Home,
+    /// The Left Arrow key.
     ArrowLeft,
+    /// The Up Arrow key.
     ArrowUp,
+    /// The Right Arrow key.
     ArrowRight,
+    /// The Down Arrow key.
     ArrowDown,
+    /// The F10 function key (Shift+F10 opens a context menu).
+    F10,
+    /// The context menu key (`VK_APPS`).
+    ContextMenu,
 }
 
 impl Key {
@@ -49,6 +64,8 @@ impl Key {
             38 => Self::ArrowUp,
             39 => Self::ArrowRight,
             40 => Self::ArrowDown,
+            93 => Self::ContextMenu,
+            121 => Self::F10,
             _ => return None,
         })
     }
@@ -69,6 +86,8 @@ impl Key {
             "ArrowUp" | "Up" => Self::ArrowUp,
             "ArrowRight" | "Right" => Self::ArrowRight,
             "ArrowDown" | "Down" => Self::ArrowDown,
+            "F10" => Self::F10,
+            "ContextMenu" | "Apps" => Self::ContextMenu,
             _ => return None,
         })
     }
@@ -88,6 +107,8 @@ impl Key {
             Self::ArrowUp => "ArrowUp",
             Self::ArrowRight => "ArrowRight",
             Self::ArrowDown => "ArrowDown",
+            Self::F10 => "F10",
+            Self::ContextMenu => "ContextMenu",
         }
     }
 
@@ -106,6 +127,8 @@ impl Key {
             Self::ArrowUp => 38,
             Self::ArrowRight => 39,
             Self::ArrowDown => 40,
+            Self::ContextMenu => 93,
+            Self::F10 => 121,
         }
     }
 
@@ -124,13 +147,18 @@ impl Key {
 /// `altKey`, `metaKey`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Held {
+    /// Whether Shift was held.
     pub shift: bool,
+    /// Whether Control was held.
     pub ctrl: bool,
+    /// Whether Alt was held.
     pub alt: bool,
+    /// Whether Meta was held.
     pub meta: bool,
 }
 
 impl Held {
+    /// Read the modifier snapshot carried by the given event.
     pub fn of(event: &Event) -> Self {
         let bits = event.modifiers as u32;
         let has = |modifier: Modifiers| bits & modifier.bits() != 0;

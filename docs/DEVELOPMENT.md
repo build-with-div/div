@@ -36,18 +36,32 @@ See [renderer executable source checks](renderer/renderer-build-identity.md).
 - Python 3.12 or newer for generators and accountability tools.
 - A C/C++ compiler, Ninja, pkg-config, Fontconfig/FreeType development files,
   and OpenGL headers for building rust-skia.
-- On Linux UI builds: X11, Wayland, xkbcommon, EGL/GLX, and related development
+- On Linux UI builds: X11, xkbcommon, EGL/GLX, and related development
   packages.
 
 Ubuntu-family setup:
 
 ```bash
 sudo apt-get install build-essential clang libclang-dev ninja-build pkg-config \
-  libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libwayland-dev \
-  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev
+  python3 libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl-dev \
+  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
 ```
 
+Windows needs other tools: see [Windows x64 MSVC](#windows-x64-msvc).
+
 ## Build and test
+
+How Skia is compiled decides pixels. Before the first build on Linux, set what
+CI sets, or tests that compare with Chrome can fail; an app made by
+`div new` has the same settings in its `.cargo/config.toml`:
+
+```bash
+export CC=clang CXX=clang++ CLANGCC=clang CLANGCXX=clang++
+export FORCE_SKIA_BUILD=1 SKIA_NINJA_COMMAND=ninja RUST_MIN_STACK=4194304
+export SKIA_GN_ARGS='extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE", "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING", "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2", "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3", "-O2" ]'
+```
+
+The settings for Windows are [below](#windows-x64-msvc). Then:
 
 ```bash
 cargo build --workspace --locked
@@ -60,6 +74,14 @@ Headless is the default: Linux window dependencies are behind the `linux`
 feature. Set `DIV_BACKEND=software` or `DIV_BACKEND=opengl` to force native
 presentation. `Auto` attempts OpenGL and reports/falls back to software without
 changing engine or scene semantics.
+Tests that compare with a recording of Chromium need the DejaVu fonts it was
+made with, on Ubuntu the packages `fonts-dejavu-core` and `fonts-dejavu-mono`,
+and use no other font of the machine; a test says so when they are missing.
+`text_raster_oracle` also depends on the machine's FreeType: its lists were
+checked with 2.14.2, and it fails on the hosted Ubuntu 24.04 runner, which has
+2.13.2 ([CI](CI.md#fonts-of-the-recordings)).
+The whole workspace includes the comparison tools, which need much memory: while
+you work on one crate, name it, for example `cargo test --locked -p div-layout`.
 The workspace test command uses the same 4 MiB libtest worker-thread stack as
 CI; a fragmented multicol integration case exceeds libtest's 2 MiB default.
 
@@ -113,7 +135,7 @@ differences as historical changes, not renderer failures.
 The frozen Chromium-compatible raster environment was reproduced with a
 Cargo profile of the maintainer workstation's pinned Chromium sysroot and
 compiler paths, kept in the archived
-[Open UI repository](https://github.com/zhuowcui/open-ui). Hosted CI sets an
+Open UI repository. Hosted CI sets an
 equivalent portable toolchain explicitly.
 
 ## Windows x64 MSVC
@@ -217,17 +239,17 @@ debug-info path of their output directory.) The
 [setup track record](progress/tracks/setup.md) has the proof.
 
 ```powershell
-. E:\open-ui\out\win-env-a8.ps1        # the CI Skia variables above
+# first set the CI Skia variables above
 python tools\skia_prebuilt.py build    # once per set of build inputs
-$env:CARGO_TARGET_DIR = "E:\open-ui\out\cargo-<track>"
+$env:CARGO_TARGET_DIR = "$PWD\out\cargo-target"
 python tools\skia_prebuilt.py env | Out-String | Invoke-Expression
 cargo test --locked -p div-paint
 ```
 
 Archives live in `<shared out>\skia-prebuilt\<rev>-<hash>\`, where the
 shared `out` is `DIV_SHARED_OUT` if set, else `out` of the outermost main
-checkout: a clone kept under `E:\open-ui\out\` and its worktrees use
-`E:\open-ui\out`, as the census lock does. rust-skia's
+checkout: a clone kept under another checkout's `out\` folder, and its worktrees,
+use that outer `out`. rust-skia's
 key names only the rust-skia commit, target and Skia features, so the
 directory also hashes `SKIA_GN_ARGS`, `SKIA_DEBUG`, the compiler variables and
 the `clang` version: a changed input finds no archive instead of a stale

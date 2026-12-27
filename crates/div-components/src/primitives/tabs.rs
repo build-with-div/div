@@ -11,12 +11,10 @@
 //! - Div has no user-agent rule for the `hidden` attribute, so an inactive
 //!   panel also gets an inline `display: none`.
 //! - Radix unmounts an inactive panel's children and mounts them again when
-//!   it becomes active. Here the panel's element children are detached and
-//!   attached again, so they keep their state; text directly inside the
-//!   panel stays (hidden with it), because text nodes cannot be moved
-//!   through the public API.
+//!   it becomes active. Here all its child nodes move to an element outside
+//!   the document and back, so they keep their state and their order, and a
+//!   `Show`, `For` or `DynChild` among them goes on changing meanwhile.
 
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use div::prelude::{create_effect, current_document, mount_view, Element, Signal, ViewNode};
@@ -26,9 +24,10 @@ use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
 use super::keys::Key;
 use super::roving_focus::{
-    is_primary_press, is_target, listen, set_attribute, Direction, ItemOptions, RovingFocusGroup,
+    is_primary_press, is_target, listen, set_attribute, Direction, RovingFocusGroup,
     RovingFocusOptions,
 };
+use crate::bool_prop::{BoolProp, DISABLED};
 use crate::Orientation;
 
 /// When a focused trigger selects its tab.
@@ -50,8 +49,11 @@ pub struct TabsOptions {
     pub default_value: Option<String>,
     /// Called with a tab's value when the user selects it.
     pub on_value_change: Option<OnChange<String>>,
+    /// Axis used to interpret arrow-key navigation across tabs.
     pub orientation: Orientation,
+    /// Direction used to interpret horizontal navigation.
     pub dir: Direction,
+    /// Whether moving focus selects a tab automatically or requires activation.
     pub activation_mode: ActivationMode,
     /// Whether arrow keys wrap around the list (`TabsList`'s `loop`, true by
     /// default).
@@ -89,6 +91,7 @@ pub struct TabsState {
 
 impl TabsState {
     /// New tabs in the current document.
+    #[track_caller]
     pub fn new(options: TabsOptions) -> Self {
         let value = match options.value {
             Some(signal) => Controllable::controlled(signal, options.on_value_change),
@@ -130,10 +133,12 @@ impl TabsState {
         self.tabs.value.set(value.to_owned());
     }
 
+    /// Return the axis used for tab navigation.
     pub fn orientation(&self) -> Orientation {
         self.tabs.orientation
     }
 
+    /// Return the horizontal navigation direction.
     pub fn dir(&self) -> Direction {
         self.tabs.dir
     }
@@ -165,15 +170,13 @@ impl TabsState {
 
     /// Radix's `TabsTrigger` for the tab `value`: a `button` with
     /// `role="tab"` that is an item of the list's roving focus group.
-    pub fn trigger(&self, value: &str, disabled: bool) -> Element {
+    pub fn trigger(&self, value: &str, disabled: impl Into<BoolProp>) -> Element {
+        let disabled = disabled.into();
         let trigger = create("button");
         set_attribute(&trigger, "type", "button");
         set_attribute(&trigger, "role", "tab");
         set_attribute(&trigger, "aria-controls", &self.content_id(value));
-        if disabled {
-            set_attribute(&trigger, "data-disabled", "");
-            set_attribute(&trigger, "disabled", "");
-        }
+        disabled.attributes(&trigger, DISABLED);
         trigger
             .set_id(&self.trigger_id(value))
             .expect("set the trigger id");
@@ -191,11 +194,15 @@ impl TabsState {
 
         // The trigger's own handlers come before the roving item's, as
         // Radix's `asChild` composition runs the child's handler first.
+        // Radix focuses the trigger from the handler, so Chromium takes it
+        // for a script's focus: the first press on a page shows the ring
+        // (`states.json`, tabs-default-pressed).
         let state = self.clone();
         let weak = trigger.downgrade();
         let tab = value.to_owned();
+        let blocked = disabled.clone();
         listen(&trigger, "mousedown", move |event| {
-            if !disabled && is_primary_press(event) {
+            if !blocked.get_untracked() && is_primary_press(event) {
                 if let Some(trigger) = weak.upgrade() {
                     let _ = trigger.focus();
                 }
@@ -208,11 +215,12 @@ impl TabsState {
         let state = self.clone();
         let weak = trigger.downgrade();
         let tab = value.to_owned();
+        let blocked = disabled.clone();
         listen(&trigger, "keydown", move |event| {
             let on_trigger = weak
                 .upgrade()
                 .is_some_and(|trigger| is_target(event, &trigger));
-            if disabled || !on_trigger {
+            if blocked.get_untracked() || !on_trigger {
                 return;
             }
             if matches!(Key::of(event), Some(Key::Space | Key::Enter)) {
@@ -222,22 +230,21 @@ impl TabsState {
 
         let state = self.clone();
         let tab = value.to_owned();
+        let blocked = disabled.clone();
         listen(&trigger, "focusin", move |_| {
             let automatic = state.tabs.activation_mode != ActivationMode::Manual;
-            if !state.is_selected(&tab) && !disabled && automatic {
+            if !state.is_selected(&tab) && !blocked.get_untracked() && automatic {
                 state.select(&tab);
             }
         });
 
         let state = self.clone();
         let tab = value.to_owned();
-        self.tabs.roving.attach_item(
+        self.tabs.roving.attach(
             &trigger,
-            ItemOptions {
-                tab_stop_id: None,
-                focusable: !disabled,
-                active: Rc::new(move || state.is_selected(&tab)),
-            },
+            None,
+            disabled,
+            Rc::new(move || state.is_selected(&tab)),
         );
         trigger
     }
@@ -260,10 +267,12 @@ impl TabsState {
         let state = self.clone();
         let weak = panel.downgrade();
         let tab = value.to_owned();
-        let detached: RefCell<Vec<Element>> = RefCell::new(Vec::new());
+        // Holds the children while the panel is hidden, text included: the
+        // content of a `Show` or `For` ends at an empty text node.
+        let store = create("div").downgrade();
         create_effect(move || {
             let selected = state.is_selected(&tab);
-            let Some(panel) = weak.upgrade() else {
+            let (Some(panel), Some(store)) = (weak.upgrade(), store.upgrade()) else {
                 return;
             };
             set_attribute(&panel, "data-state", state_name(selected));
@@ -272,26 +281,13 @@ impl TabsState {
                 panel
                     .remove_property(StyleProperty::Display)
                     .expect("show the panel");
-                for child in detached.borrow_mut().drain(..) {
-                    panel
-                        .append_child(&child)
-                        .expect("attach the panel's children");
-                }
+                move_children(&store, &panel);
             } else {
                 set_attribute(&panel, "hidden", "");
                 panel
                     .set_property(StyleProperty::Display, Display::None.into())
                     .expect("hide the panel");
-                let mut children = Vec::new();
-                let mut child = panel.first_child().expect("the document answers");
-                while let Some(current) = child {
-                    child = current.next_sibling().expect("the document answers");
-                    children.push(current);
-                }
-                for current in children {
-                    current.detach().expect("detach the panel's children");
-                    detached.borrow_mut().push(current);
-                }
+                move_children(&panel, &store);
             }
         });
         panel
@@ -300,6 +296,14 @@ impl TabsState {
 
 fn create(tag: &str) -> Element {
     Element::create(&current_document(), tag).expect("create an element")
+}
+
+/// Move every child node of `from` behind the children of `to`. One at a time:
+/// a child with the focus gets `blur`, whose listeners may remove others.
+fn move_children(from: &Element, to: &Element) {
+    while let Some(node) = from.first_child_node().expect("the document answers") {
+        to.append_node(node).expect("move the panel's children");
+    }
 }
 
 fn bool_name(value: bool) -> &'static str {

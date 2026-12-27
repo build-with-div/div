@@ -25,12 +25,16 @@ match. It records three things:
 - `tab_sequence`: the Tab stops from `#a` through the `between` layout with a
   button inside. A stop on a scroll button reports `#sc` as the active element
   while `#sc` does not match `:focus`.
+- `tab_order`: the same for both contents and both directions, Shift+Tab from
+  `#z`. It shows the scroll buttons before the container, and the container
+  itself as a stop only when nothing in it is one.
 - `which_button`: on the same page, which scroll button each stop is: press
   Enter there and read the container's scroll offsets.
 
-The unit test `a_scroller_that_leaves_the_tree_leaves_the_starting_point_in_its_place`
-in `crates/div-engine/src/focus_navigation.rs` holds the `after_removal`
-values.
+In `crates/div-engine/src/focus_navigation.rs`, the unit test
+`a_scroller_that_leaves_the_tree_leaves_the_starting_point_in_its_place` holds
+the `after_removal` values, and
+`scroll_buttons_come_before_their_scroller_in_the_tab_order` the `tab_order`.
 """
 
 from __future__ import annotations
@@ -160,7 +164,7 @@ def which_button(browser, directory: Path, stops: int, scrolled_to_end: bool):
 
 
 def capture(chrome: Path, directory: Path) -> dict:
-    result = {"after_removal": {}, "tab_sequence": [], "which_button": {}}
+    result = {"after_removal": {}, "tab_sequence": [], "tab_order": {}, "which_button": {}}
     with offsets.LinuxChrome(chrome) as browser:
         for layout in LAYOUTS:
             for inside in INSIDE:
@@ -175,6 +179,15 @@ def capture(chrome: Path, directory: Path) -> dict:
         for _ in range(7):
             tab(browser)
             result["tab_sequence"].append(browser.evaluate(STOP))
+        for inside in INSIDE:
+            for shift in (False, True):
+                load(browser, directory, "between", inside)
+                browser.evaluate(f"document.getElementById('{'z' if shift else 'a'}').focus()")
+                stops = []
+                for _ in range(7):
+                    tab(browser, shift)
+                    stops.append(browser.evaluate(STOP))
+                result["tab_order"][f"{inside}/{'shift-tab' if shift else 'tab'}"] = stops
         for stops in (1, 2):
             result["which_button"][f"start/stop{stops}"] = which_button(browser, directory, stops, False)
         result["which_button"]["scrolled-to-end/stop1"] = which_button(browser, directory, 1, True)
@@ -200,6 +213,10 @@ def main() -> int:
         "tab_sequence": {
             "record": "per Tab from #a on between/button: [active element id or tag, #sc matches :focus, #sc scrollLeft]",
             "stops": first["tab_sequence"],
+        },
+        "tab_order": {
+            "record": "per Tab from #a, or Shift+Tab from #z, on the between layout: as in tab_sequence",
+            "stops": first["tab_order"],
         },
         "which_button": {
             "record": "[active element id or tag, scrollLeft, scrollTop, max scrollLeft, max scrollTop]",

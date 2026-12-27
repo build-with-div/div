@@ -1,0 +1,23 @@
+# Headless Popover and Hover Card (components, 25 December 2026)
+
+- **What this is:** two new primitives, `primitives/popover.rs` (`PopoverState`) and `primitives/hover_card.rs` (`HoverCardState`). They have behaviour only: no look, no styled parts and no gallery section until the pinned shadcn files are recorded. Both use the engine's `popover` attribute (9b3df47c) instead of document listeners. The content is mounted where the component is and shown in the top layer, so it also works above dialogs.
+- **Popover:** written from the APG's non-modal dialog pattern and HTML's `popover="auto"`.
+  - The trigger has `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls` while open and `data-state`; a click, Enter or Space toggles.
+  - The content has `role="dialog"`. Opening focuses its first focusable element, else the content.
+  - The engine handles light dismiss, Escape and focus return.
+  - Placement is on any side or alignment, flipped and shifted, and follows scrolling. An optional anchor element replaces the trigger as what it is placed against.
+  - A press on the trigger light-dismisses before its click arrives, so the click toggles from the state at the press.
+- **Hover Card:** written from `popover="hint"` and WCAG 2.2 SC 1.4.13.
+  - Opens after `open_delay_ms` on hover or focus of the trigger, and closes `close_delay_ms` after the pointer leaves both the trigger and the card, or on blur.
+  - Escape and a press outside close it. It never takes focus and has no role.
+  - The delays default to 700 and 300 ms, Radix's documented values; they are provisional until the pinned files are recorded.
+- **`popup.rs`:** a new `place_popover` places a showing popover through the shared `place_box`.
+- **Engine gap found:** an `a href` takes no focus in Div, because `div-engine`'s `has_focus_semantics` doesn't count it, though HTML makes it focusable. The test `hover_card::a_link_trigger_takes_focus` is ignored with that reason, and the focus test gives the link a tabindex.
+- **Tests:** nine, through the public API.
+  - Popover: open, place and focus; Escape and focus return; light dismiss, with a press inside keeping it open; the flip; open from the start.
+  - Hover Card: the open delay; moving onto the card while closing waits; a short pass opens nothing; focus and Escape.
+- **Verification:** this branch has the current `next` (1ad5a62) merged in.
+  - `cargo test -p div-components --lib`: 161 passed, 1 ignored (the link gap).
+  - `cargo test -p components-gallery`: 9 passed.
+  - `cargo run -p components-gallery`: 56 PNGs.
+- **Needs census:** no.

@@ -10,7 +10,7 @@
  "div": {},
  "blocked_by": {
   "A1": 270,
-  "A2": 645,
+  "A2": 644,
   "A3": 575,
   "A5": 16,
   "S3": 7,
@@ -3809,7 +3809,6 @@
    "chromium": "PASS",
    "status": "blocked",
    "features": [
-    "A2",
     "gap:computed-style"
    ],
    "unmapped": [

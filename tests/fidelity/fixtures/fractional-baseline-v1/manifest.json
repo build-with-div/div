@@ -1,0 +1,18 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "viewport": [
+  490,
+  520
+ ],
+ "text": "real-font profile (tools/accountability/run_all_pixel_comparisons.py)",
+ "font": {
+  "inter/InterVariable.woff2": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3"
+ },
+ "files": {
+  "1.png": "983b767a4c230e3e6e1dddfb73a96d68682df52b81396cf38a874ceef787419b",
+  "1.25.png": "bb0eff5dc07fbe83d7d317f6925e092f9990573b870a1116a99ed47414b4419e",
+  "1.5.png": "53c62589c08716de6927cec28cdba57c44e3012772501bf56a9183b7c7d84ba4",
+  "2.png": "061dce67fcd990d7260f319e56796185cdef38714a876a0baa9dd3b4afe99d60"
+ }
+}

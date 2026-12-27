@@ -28,6 +28,9 @@ as Div's text oracles are: on Linux with the real-font Fontconfig profile and
 Chromium's FreeType typeface path, on Windows after checking the RFC 0012
 text raster pin (ClearType on, RGB).
 
+An `image` line names a PNG in the fixture's `images` directory; the page
+loads it into an `Image` from a data URL and waits for `decode()`.
+
 Usage:
   python3 tools/canvas/capture_canvas_traces.py \
       --chrome <path to chrome or chrome.exe> --platform linux|windows \
@@ -94,7 +97,10 @@ async (lines) => {
     if (a !== null && typeof a === "object") {
       if ("imageData" in a) return images.get(a.imageData);
       if ("gradient" in a) return gradients.get(a.gradient);
+      if ("pattern" in a) return patterns.get(a.pattern);
       if ("path2d" in a) return paths.get(a.path2d);
+      if ("canvasImage" in a) return contexts.get(a.canvasImage).canvas;
+      if ("image" in a) return pictures.get(a.image);
       const p = {};
       for (const k of Object.keys(a)) p[k] = num(a[k]);
       return p;
@@ -112,12 +118,18 @@ async (lines) => {
       for (const [name, g] of gradients) if (g === v) return {gradient: name};
       return {gradient: null};
     }
+    if (v instanceof CanvasPattern) {
+      for (const [name, p] of patterns) if (p === v) return {pattern: name};
+      return {pattern: null};
+    }
     return enc(v);
   };
   const contexts = new Map();
   const images = new Map();
   const gradients = new Map();
   const paths = new Map();
+  const pictures = new Map();
+  const patterns = new Map();
   const order = [];
   const observations = [];
   // Faces a previous replay added.
@@ -129,6 +141,13 @@ async (lines) => {
                                 {weight: e.weight || "400", style: e.style || "normal"});
       await face.load();
       document.fonts.add(face);
+      continue;
+    }
+    if ("image" in e) {
+      const picture = new Image();
+      picture.src = `data:image/png;base64,${e.data}`;
+      await picture.decode();
+      pictures.set(e.image, picture);
       continue;
     }
     if ("imageData" in e) {
@@ -156,7 +175,16 @@ async (lines) => {
           observations.push({path2d: e.path2d, call: e.call, throws: err.name});
         }
       } else {
-        paths.set(e.path2d, "from" in e ? new Path2D(paths.get(e.from)) : new Path2D());
+        paths.set(e.path2d, "from" in e ? new Path2D(paths.get(e.from)) :
+          "d" in e ? new Path2D(e.d) : new Path2D());
+      }
+      continue;
+    }
+    if ("pattern" in e) {
+      try {
+        patterns.get(e.pattern).setTransform(arg(e.setTransform));
+      } catch (err) {
+        observations.push({pattern: e.pattern, call: "setTransform", throws: err.name});
       }
       continue;
     }
@@ -195,6 +223,9 @@ async (lines) => {
         } else if (r instanceof CanvasGradient) {
           observations.push({canvas: e.canvas, call: e.call, return: "CanvasGradient"});
           if ("store" in e) gradients.set(e.store, r);
+        } else if (r instanceof CanvasPattern) {
+          observations.push({canvas: e.canvas, call: e.call, return: "CanvasPattern"});
+          if ("store" in e) patterns.set(e.store, r);
         } else if (r !== undefined) {
           observations.push({canvas: e.canvas, call: e.call,
                              return: Array.isArray(r) ? r.map(enc) : enc(r)});
@@ -266,21 +297,23 @@ def version(client):
     return product.split("/", 1)[-1]
 
 
-def embed_fonts(lines):
-    """Adds each `fontFace` line's file as base64 `data`."""
+def embed_files(lines, images):
+    """Adds each `fontFace` and `image` line's file as base64 `data`."""
     out = []
     for line in lines:
-        if "fontFace" in line:
+        kind = next((k for k in ("fontFace", "image") if k in line), None)
+        if kind:
+            directory = FONTS if kind == "fontFace" else images
             name = line["file"]
             if Path(name).name != name:
-                sys.exit(f"fontFace file {name!r} must be a file in {FONTS}")
-            line = dict(line, data=base64.b64encode((FONTS / name).read_bytes()).decode("ascii"))
+                sys.exit(f"{kind} file {name!r} must be a file in {directory}")
+            line = dict(line, data=base64.b64encode((directory / name).read_bytes()).decode("ascii"))
         out.append(line)
     return out
 
 
-def replay(client, lines):
-    expression = f"({REPLAY_JS})({json.dumps(embed_fonts(lines))})"
+def replay(client, lines, images):
+    expression = f"({REPLAY_JS})({json.dumps(embed_files(lines, images))})"
     result = client.command("Runtime.evaluate", {
         "expression": expression, "returnByValue": True, "awaitPromise": True,
     })
@@ -338,8 +371,8 @@ def main():
             for trace in traces:
                 lines = [json.loads(l) for l in trace.read_text(encoding="utf-8").splitlines() if l.strip()]
                 # Two replays in fresh contexts must agree before one is kept.
-                first = replay(client, lines)
-                second = replay(client, lines)
+                first = replay(client, lines, args.fixture / "images")
+                second = replay(client, lines, args.fixture / "images")
                 if first != second:
                     sys.exit(f"{trace.name}: two Chromium replays disagree")
                 entry = {"observations": first["observations"], "canvases": {}}

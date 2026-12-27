@@ -19,10 +19,11 @@ linux = [
     "dep:glutin",
     "dep:glutin-winit",
     "dep:raw-window-handle",
-    "dep:smithay-clipboard",
     "dep:softbuffer",
     "dep:winit",
     "dep:x11-clipboard",
+    # winit's own, named here to ask whether its libraries are installed.
+    "dep:xkbcommon-dl",
     # The XDG desktop portal's appearance settings (`SystemPreferences`).
     # accesskit_unix already builds zbus, so this adds no crates.
     "dep:zbus",
@@ -42,7 +43,14 @@ windows = [
     # DirectWrite's rendering parameters for the system text raster
     # (RFC 0012, `system_raster_configuration`).
     "dep:windows",
-    "dep:windows-sys",
+    "windows-sys/Win32_Graphics_Gdi",
+    "windows-sys/Win32_System_DataExchange",
+    "windows-sys/Win32_System_Memory",
+    "windows-sys/Win32_System_Ole",
+    "windows-sys/Win32_System_Registry",
+    "windows-sys/Win32_UI_Input_KeyboardAndMouse",
+    "windows-sys/Win32_UI_Shell",
+    "windows-sys/Win32_UI_WindowsAndMessaging",
 ]
 # Native open, save and folder dialogs (`dialog`): the common item dialog on
 # Windows; the XDG desktop portal, or zenity, on Linux.
@@ -56,13 +64,19 @@ accesskit = { version = "=0.25.0", optional = true }
 # Each desktop runtime's window, presentation and clipboard backends exist only
 # on its own target, so `--all-features` still builds the headless crates
 # everywhere.
+#
+# Linux is X11 only; Wayland desktops run these windows through XWayland.
+# winit's `wayland` feature always brings in wayland-protocols-plasma, which
+# was taken out because of the names of licence files it holds; see
+# docs/progress/2026-12-26-linux-without-plasma.md. Leave the `wayland`
+# features of all these crates off until a winit without that package is
+# out: tools/licensing/check_dependency_licences.py fails if it comes back.
 [target.'cfg(target_os = "linux")'.dependencies]
 accesskit_winit = { version = "=0.34.0", default-features = false, features = ["accesskit_unix", "async-io", "rwh_06"], optional = true }
 gl = { version = "=0.14.0", optional = true }
-glutin = { version = "=0.32.3", default-features = false, features = ["egl", "glx", "wayland", "x11"], optional = true }
-glutin-winit = { version = "=0.5.0", default-features = false, features = ["egl", "glx", "wayland", "x11"], optional = true }
+glutin = { version = "=0.32.3", default-features = false, features = ["egl", "glx", "x11"], optional = true }
+glutin-winit = { version = "=0.5.0", default-features = false, features = ["egl", "glx", "x11"], optional = true }
 raw-window-handle = { version = "=0.6.2", optional = true }
-smithay-clipboard = { version = "=0.7.3", optional = true }
 zbus = { version = "=5.13.0", default-features = false, features = ["async-io", "blocking-api"], optional = true }
 # zbus asks for `^` versions of its macro and value crates, and newer ones do
 # not build with zbus 5.13.0, so a downstream app's fresh lockfile failed.
@@ -70,9 +84,10 @@ zbus = { version = "=5.13.0", default-features = false, features = ["async-io", 
 zbus_macros = { version = "=5.13.0", optional = true }
 zvariant = { version = "=5.9.0", default-features = false, optional = true }
 zvariant_derive = { version = "=5.9.0", optional = true }
-softbuffer = { version = "=0.4.8", default-features = false, features = ["x11", "x11-dlopen", "wayland", "wayland-dlopen"], optional = true }
-winit = { version = "=0.30.13", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"], optional = true }
+softbuffer = { version = "=0.4.8", default-features = false, features = ["x11", "x11-dlopen"], optional = true }
+winit = { version = "=0.30.13", default-features = false, features = ["rwh_06", "x11"], optional = true }
 x11-clipboard = { version = "=0.9.3", optional = true }
+xkbcommon-dl = { version = "=0.4.2", features = ["x11"], optional = true }
 
 # The Windows runtime shares the winit runtime with WGL presentation, the
 # AccessKit Windows adapter and the Win32 Unicode text clipboard.
@@ -85,11 +100,13 @@ raw-window-handle = { version = "=0.6.2", optional = true }
 softbuffer = { version = "=0.4.8", default-features = false, optional = true }
 winit = { version = "=0.30.13", default-features = false, features = ["rwh_06"], optional = true }
 muda = { version = "=0.19.3", default-features = false, optional = true }
-windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_DirectWrite", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common"], optional = true }
-windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Registry", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"], optional = true }
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_DirectWrite", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"], optional = true }
+# Time-zone discovery is available even without a desktop runtime feature.
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_LibraryLoader", "Win32_System_Time", "Win32_UI_Input_KeyboardAndMouse"] }
 
 [dev-dependencies]
 accesskit = "=0.25.0"
+serde_json.workspace = true
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # The portal settings tests serve a stand-in portal over a peer-to-peer
@@ -97,15 +114,24 @@ accesskit = "=0.25.0"
 zbus ={ version = "=5.13.0", default-features = false, features = ["async-io", "blocking-api", "p2p"] }
 
 [target.'cfg(target_os = "windows")'.dev-dependencies]
-windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_System_StationsAndDesktops", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
 
 # winit runs only on the main thread, so this test has its own `main`.
 [[test]]
 name = "multi_window"
 harness = false
 
+# Changes a real window and types into it, on a desktop of its own.
+[[test]]
+name = "window_state"
+harness = false
+
 [[test]]
 name = "wake"
+harness = false
+
+[[test]]
+name = "no_display"
 harness = false
 
 [[test]]

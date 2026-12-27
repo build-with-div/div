@@ -1,0 +1,99 @@
+/* The app's own styles, checked when the app compiles. They come after the
+ * browser's, the shadcn/ui theme and Tailwind's reset, which
+ * `div_components::PRESET` in main.rs turns on. The theme's colors are
+ * variables, such as `var(--primary)`, that `.dark` on the page switches. */
+
+:root {
+    color-scheme: light;
+}
+
+/* Scroll bars and the browser's own parts of controls. */
+:root.dark {
+    color-scheme: dark;
+}
+
+body {
+    font-size: 14px;
+}
+
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 32px;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.header h1 {
+    flex-grow: 1;
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.theme {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tasks {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.new-task {
+    display: flex;
+    gap: 8px;
+}
+
+.task {
+    display: flex;
+    align-items: center;
+    border-radius: calc(var(--radius) * 0.8);
+}
+
+.task:hover {
+    background-color: var(--accent);
+}
+
+.task label {
+    display: flex;
+    flex-grow: 1;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+}
+
+.done {
+    color: var(--muted-foreground);
+    text-decoration: line-through;
+}
+
+.remove {
+    padding: 8px;
+    border-radius: calc(var(--radius) * 0.8);
+    color: var(--muted-foreground);
+    opacity: 0;
+}
+
+/* Shown under the pointer, and for the keyboard. */
+.task:hover .remove,
+.remove:focus-visible {
+    opacity: 1;
+}
+
+.remove:hover {
+    color: var(--destructive);
+}
+
+.remove:focus-visible {
+    outline: 2px solid var(--ring);
+}

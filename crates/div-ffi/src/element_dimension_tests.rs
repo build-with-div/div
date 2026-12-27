@@ -1,5 +1,5 @@
 //! Scalar dimension guards use public C operations and the retained native
-//! document. Runtime results stay unclaimed until these tests actually run.
+//! document.
 
 use super::*;
 use std::mem::MaybeUninit;
@@ -121,7 +121,15 @@ fn metrics(element: *mut DivUiElement) -> [f64; 4] {
 
 #[test]
 fn border_collapse_compounds_preserve_table_dimensions_lifetime_and_failed_outputs() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    // Chromium 147 at real device scale. The 2px border snaps down at
+    // 1.25x and 1.75x; both clientHeight and offsetHeight then report 35.
+    for (scale, table_height, part_width) in [
+        (1.0, 36, 116),
+        (1.25, 35, 117),
+        (1.5, 36, 116),
+        (1.75, 35, 117),
+        (2.0, 36, 116),
+    ] {
         let (document, root) = fixture(320, 240, scale);
         let table = child(document, root, 6);
         let caption = child(document, table, 7);
@@ -138,15 +146,15 @@ fn border_collapse_compounds_preserve_table_dimensions_lifetime_and_failed_outpu
         ] {
             property(node, id, literal);
         }
-        assert_eq!(dimensions(table), [120, 36, 118, 32]);
+        assert_eq!(dimensions(table), [120, table_height, 118, 32]);
         assert_eq!(dimensions(caption), [120, 12, 120, 12]);
         for part in [group, row, cell] {
-            assert_eq!(dimensions(part), [116, 20, 116, 20]);
+            assert_eq!(dimensions(part), [part_width, 20, part_width, 20]);
         }
         property(table, StyleProperty::Transform, "translate(20px,7px)");
-        assert_eq!(dimensions(table), [120, 36, 118, 32]);
+        assert_eq!(dimensions(table), [120, table_height, 118, 32]);
         assert_eq!(divui_element_remove(caption), DivUiStatus::Ok);
-        assert_eq!(dimensions(table), [120, 24, 116, 20]);
+        assert_eq!(dimensions(table), [120, table_height - 12, part_width, 20]);
         let state = document_state(document);
         for literal in ["collapse", "separate", "collapse"] {
             let input = literal.to_owned();
@@ -282,7 +290,16 @@ fn document_state(handle: *mut DivUiDocument) -> Rc<DocumentState> {
 
 #[test]
 fn scalar_dimensions_keep_fractional_metrics_and_native_mutations_in_the_same_document() {
-    for scale in [1.0, 1.25, 1.5, 2.0] {
+    // `integer_api` in the scroll-metrics-v1 Chrome fixture uses real zoom.
+    // The raw metrics keep fractional CSS pixels after reserving the classic
+    // scrollbar's whole-device-pixel gutter, rather than rounding like CSSOM.
+    for (scale, client, gutter_device_px) in [
+        (1.0, [86, 66], 15.0),
+        (1.25, [85, 65], 19.0),
+        (1.5, [85, 65], 23.0),
+        (2.0, [86, 66], 30.0),
+    ] {
+        let expected_dims = [client[0], client[1], 201, 161];
         let (document, root) = fixture(320, 240, scale);
         let scroller = child(document, root, 0);
         let content = child(document, scroller, 0);
@@ -301,9 +318,10 @@ fn scalar_dimensions_keep_fractional_metrics_and_native_mutations_in_the_same_do
         ] {
             property(node, property_id, literal);
         }
-        assert_eq!(dimensions(scroller), [86, 66, 201, 161]);
+        assert_eq!(dimensions(scroller), expected_dims);
         let raw = metrics(scroller);
-        assert_eq!(raw, [85.5, 65.5, 200.5, 160.5]);
+        let raw_client = |size| (size * scale - gutter_device_px) / scale;
+        assert_eq!(raw, [raw_client(100.5), raw_client(80.5), 200.5, 160.5]);
         let operation = DivUiTransformOperation {
             kind: 2,
             reserved: 0,
@@ -338,7 +356,7 @@ fn scalar_dimensions_keep_fractional_metrics_and_native_mutations_in_the_same_do
         );
         // The document owns the copied transform after the input is released.
         assert_eq!(divui_style_compound_destroy(transform), DivUiStatus::Ok);
-        assert_eq!(dimensions(scroller), [86, 66, 201, 161]);
+        assert_eq!(dimensions(scroller), expected_dims);
         assert_eq!(metrics(scroller), raw);
         let state = document_state(document);
         let native = state
@@ -353,7 +371,7 @@ fn scalar_dimensions_keep_fractional_metrics_and_native_mutations_in_the_same_do
                 native.scroll_width().unwrap(),
                 native.scroll_height().unwrap()
             ],
-            [86, 66, 201, 161]
+            expected_dims
         );
         native.set_overflow(div_style::Overflow::Hidden).unwrap();
         assert_eq!(dimensions(scroller), [101, 81, 201, 161]);

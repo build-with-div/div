@@ -1,54 +1,61 @@
 ---
 title: select and option
-description: select, option and optgroup exist, but there is no popup yet. Use radio buttons for choices today.
+description: A drop-down or a list box with option and optgroup, how its list opens, and how to read the choice.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 import ElementTable from '../../../components/ElementTable.astro';
 import Example from '../../../components/Example.astro';
 
-<Aside type="caution" title="Not ready for apps">
-`<select>` is only partly built. It has keyboard behavior and the right
-accessibility roles, but no dropdown: its options are laid out inside the
-select as blocks, and the select draws the first option's text over them.
-For a choice in an app today, use [radio buttons](/elements/input/#checkbox-radio-and-range)
-or your own list of buttons.
+`<select>` is a native control: a drop-down whose list opens over the page, or,
+with `multiple` or a `size` above 1, a list box that shows its options in the
+page.
+
+<Example name="el_select" browser alt="A closed select box with rounded corners that shows Light and an arrow at its right end" />
+
+<Aside type="caution" title="Turn on the browser preset">
+Without `StylePreset::BROWSER` the list opens too, but the options are also
+drawn inside the closed box, over the chosen text.
 </Aside>
-
-This is what a styled `<select>` with three options draws on `main`:
-
-<Example name="el_select" alt="A select box with an arrow, with the option texts Light and Dark drawn overlapping inside it" />
 
 <ElementTable tags={['select', 'option', 'optgroup']} links={false} />
 
-## What works
+## Choosing
 
-- **Keyboard.** With the select focused, the arrows, Page Up, Page Down,
-  Home and End move the selected option and set the value, firing `input`
-  and `change`.
-- **Value.** The select's value is the chosen option's `value` attribute
-  (an option without one gives an empty string; its text is not used).
-  Read it with `control_value()`. The value starts empty: a `selected`
-  option does not set it.
-- **Disabling.** `disabled` on the select or on an option; on an
-  `<optgroup>`, it disables the options directly inside it.
-- **Accessibility.** The select is a `ComboBox`, options are
-  `ListBoxOption`s and an optgroup is a `Group`.
+- **Pointer.** A click opens the list, and a click on an option chooses it.
+- **Keyboard.** With the select focused, the arrows, Page Up, Page Down, Home,
+  End and typed letters choose an option without opening the list. Enter,
+  Space, F4 or Alt with an arrow opens it. There the same keys move the mark,
+  and Enter chooses the marked option.
+- **Closing.** As in Chrome, Escape, Tab and a click outside close the list
+  and take the marked option too.
+- **Events.** A choice by the user fires `input`, then `change`. A choice made
+  in code fires neither.
+- **From code.** `Element::show_picker()` opens the list in an event handler,
+  and `Element::is_picker_open()` says whether it is open.
 
-## What does not
+## The value
 
-- Clicking the select only toggles an `open` attribute and fires `input`
-  and `change`; no list appears.
-- The select always draws the first option's text, whatever is selected.
-- `multiple` changes only the drawing (a list box without an arrow); there
-  is no multiple selection. `size` on a select and `label` on an option are
-  not read.
-
-## Differences from HTML
-
-| HTML | Div |
+| Name | Effect |
 | --- | --- |
-| A dropdown or list box | No popup; options drawn inline |
-| Value from the option's `value`, or its text | `value` attribute only |
-| `selected` sets the initial value | Not yet |
-| `multiple` and `size` | Drawing only |
+| `value` on an option | The select's value when the option is chosen; without it, the option's text. |
+| `selected` on an option | Chosen at first. Without one, a drop-down starts with its first option that isn't disabled. |
+| `label` on an option | The text shown in place of the option's own. |
+| `label` on an optgroup | The heading of the group in the list. |
+| `disabled` | On the select, an option or an optgroup, which disables the options inside it. |
+| `multiple` | Several options can be chosen; the select is a list box. |
+| `size` | How many rows a list box shows. |
+
+`control_value()` reads the value, `set_control_value()` sets it, and
+`prop:value` follows a signal. `selected_indices()` and
+`set_selected_indices()` work with the places of the options, also with
+`multiple`.
+
+## Differences from Chrome
+
+- The open list has a look of Div's own.
+- On Windows and X11 the list is a window of its own and can reach past the
+  app's window. Elsewhere, and in a headless render, it stays inside.
+- `appearance: base-select`, which lets CSS style the open list, isn't there.
+  For a list in your app's own look, use `Select` from the
+  [component library](/components/).

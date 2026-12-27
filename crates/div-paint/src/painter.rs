@@ -21,6 +21,7 @@
 //! (Chromium BSD), and viz's `software_renderer.cc` (Chromium BSD) for the
 //! composited draw.
 
+use crate::theme_zoom::{line_width, ThemeScale};
 use div_dom::{
     Document, ElementTag, FormControlRole, NodeId, PseudoElementKind, ReplacedResourceKind,
 };
@@ -33,9 +34,9 @@ use div_style::{
     BackgroundAttachment, BackgroundClip, BackgroundLayer, BackgroundPosition, BackgroundRepeat,
     BackgroundSize, BorderImage, BorderImageLength, BorderImageRepeat, BorderStyle, Color,
     ComputedStyle, ContentPosition, CssImage, Direction, Display, FontFamily, FontFamilyList,
-    GenericFontFamily, GradientColorSpace, GradientStopPosition, LineHeight, ListStylePosition,
-    ListStyleType, ObjectFit, Overflow, OverflowClipBox, Position, RadialGradientShape,
-    RadialGradientSize, StyleColor, Visibility,
+    GenericFontFamily, GradientColorSpace, GradientStopPosition, ListStylePosition, ListStyleType,
+    ObjectFit, Overflow, OverflowClipBox, Position, RadialGradientShape, RadialGradientSize,
+    StyleColor, Visibility,
 };
 use div_text::{FontMetrics, TextDirection, TextShaper};
 use skia_safe::canvas::{SaveLayerFlags, SrcRectConstraint};
@@ -43,14 +44,28 @@ use skia_safe::image::RequiredProperties;
 use skia_safe::rrect::Corner as RRectCorner;
 use skia_safe::{
     color_filters, gradient_shader, image_filters, surfaces, AlphaType, BlendMode, ClipOp, Color4f,
-    ColorSpace, ColorType, Contains, Data, FilterMode, IRect, Image, ImageInfo, Matrix, MipmapMode,
-    Paint, PaintStyle, PathBuilder, PathFillType, PathMeasure, PictureRecorder, Point, RRect, Rect,
+    ColorSpace, ColorType, Contains, FilterMode, IRect, Image, ImageInfo, Matrix, Paint,
+    PaintStyle, PathBuilder, PathFillType, PathMeasure, PictureRecorder, Point, RRect, Rect,
     RoundOut, SamplingOptions, TileMode,
 };
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use unicode_segmentation::UnicodeSegmentation;
+
+#[path = "text_control_painter.rs"]
+mod text_control_painter;
+
+#[path = "browser_controls.rs"]
+mod browser_controls;
+pub(crate) use browser_controls::native_ring_radius;
+#[path = "date_fields.rs"]
+mod date_fields;
+#[path = "spin_button.rs"]
+mod spin_button;
+
+use crate::paint_order::{
+    has_stacking_effect, is_grid_item_with_z_index, is_item_with_z_index, source_children,
+};
 
 type Canvas = dyn crate::paint_record::PaintCanvas;
 
@@ -58,7 +73,11 @@ fn set_paint_css_color(paint: &mut Paint, color: &Color) {
     set_paint_css_color_with_alpha(paint, color, 1.0);
 }
 
-fn set_paint_css_color_with_alpha(paint: &mut Paint, color: &Color, alpha_multiplier: f32) {
+pub(crate) fn set_paint_css_color_with_alpha(
+    paint: &mut Paint,
+    color: &Color,
+    alpha_multiplier: f32,
+) {
     // Blink carries CSS colors through PaintFlags as SkColor4f. Converting to
     // packed SkColor first changes premultiplication rounding at antialiased
     // edges, even when the authored channels came from 8-bit CSS syntax.
@@ -155,7 +174,7 @@ thread_local! {
     static PREPAINTED_COLLAPSED_TABLE_BORDERS: RefCell<HashSet<usize>> = RefCell::new(HashSet::new());
     static PREPAINTED_COLUMN_RULES: RefCell<HashSet<usize>> = RefCell::new(HashSet::new());
     static FRAGMENTED_OOF_HOIST_ACTIVE: RefCell<bool> = const { RefCell::new(false) };
-    static FRAGMENTED_INLINE_SKIP_AFTER: RefCell<Option<usize>> = const { RefCell::new(None) };
+    static FRAGMENTED_INLINE_SKIP_AFTER: RefCell<Option<NodeId>> = const { RefCell::new(None) };
     static VIEWPORT_SIZE: RefCell<(f32, f32)> = const { RefCell::new((800.0, 600.0)) };
     static RASTER_TILED_REPLAY: RefCell<bool> = const { RefCell::new(false) };
     static DEFER_VIEWPORT_SCROLLBARS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -163,8 +182,9 @@ thread_local! {
     static CONTENT_BACKGROUND_DEVICE_SPACE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static CONTENT_BACKGROUND_EFFECT: std::cell::Cell<(f32, bool)> = const { std::cell::Cell::new((1.0, true)) };
     static VIEWPORT_CONTENT_LAYER: RefCell<Option<crate::RecordedContentLayer>> = const { RefCell::new(None) };
-    static BROKEN_IMAGE: RefCell<Option<Image>> = const { RefCell::new(None) };
-    static BROKEN_IMAGE_HIGH_RES: RefCell<Option<Image>> = const { RefCell::new(None) };
+    /// The root scroller's translation while its scrolling contents paint,
+    /// which a box fixed to the viewport cancels.
+    static VIEWPORT_SCROLL_TRANSLATION: std::cell::Cell<Option<(f32, f32)>> = const { std::cell::Cell::new(None) };
     static RASTERIZING_PROMOTED_TRANSFORM: RefCell<bool> = const { RefCell::new(false) };
     static CSS_PAINT_MATRIX: std::cell::Cell<div_style::AppliedTransform> = const { std::cell::Cell::new(div_style::AppliedTransform::IDENTITY) };
     static DEFERRED_OPAQUE_OUTLINE_COVERS: RefCell<Vec<OutlineCoverageKey>> = const { RefCell::new(Vec::new()) };
@@ -308,6 +328,56 @@ pub(crate) fn take_viewport_content_layer() -> Option<crate::RecordedContentLaye
     VIEWPORT_CONTENT_LAYER.with(|layer| layer.borrow_mut().take())
 }
 
+/// Runs `action` on each set that names fragments by address and that paint
+/// phases fill and empty in pairs. [`reset_picture_paint_state`] clears the
+/// two outline sets that last a whole recording.
+fn with_fragment_address_sets(mut action: impl FnMut(&'static str, &mut HashSet<usize>)) {
+    HOIST_SKIP.with(|set| action("HOIST_SKIP", &mut set.borrow_mut()));
+    PREPAINTED_BOX_DECORATIONS
+        .with(|set| action("PREPAINTED_BOX_DECORATIONS", &mut set.borrow_mut()));
+    PREPAINTED_COLLAPSED_TABLE_BORDERS
+        .with(|set| action("PREPAINTED_COLLAPSED_TABLE_BORDERS", &mut set.borrow_mut()));
+    PREPAINTED_COLUMN_RULES.with(|set| action("PREPAINTED_COLUMN_RULES", &mut set.borrow_mut()));
+    DEFERRED_OUTLINE_REPLAYS.with(|set| action("DEFERRED_OUTLINE_REPLAYS", &mut set.borrow_mut()));
+}
+
+/// One recording's walk over one fragment tree.
+///
+/// The painter names fragments by their address, which means something only
+/// while the tree is borrowed: once it is freed, the next layout may put any
+/// fragment there. So each walk starts with sets of its own, and gives the
+/// enclosing walk's back when it ends, on unwind too. Every phase must also
+/// take out what it put in, or it hides fragments later in the same walk;
+/// debug builds check that here.
+pub(crate) struct FragmentTreeWalk {
+    outer: Vec<HashSet<usize>>,
+}
+
+impl FragmentTreeWalk {
+    pub(crate) fn start() -> Self {
+        let mut outer = Vec::new();
+        with_fragment_address_sets(|_, set| outer.push(std::mem::take(set)));
+        Self { outer }
+    }
+}
+
+impl Drop for FragmentTreeWalk {
+    fn drop(&mut self) {
+        let mut outer = std::mem::take(&mut self.outer).into_iter();
+        let mut left = Vec::new();
+        with_fragment_address_sets(|name, set| {
+            if !set.is_empty() {
+                left.push(name);
+            }
+            *set = outer.next().unwrap_or_default();
+        });
+        debug_assert!(
+            left.is_empty() || std::thread::panicking(),
+            "a paint phase left fragment addresses in {left:?}"
+        );
+    }
+}
+
 struct BackgroundEffectScope((f32, bool));
 
 impl BackgroundEffectScope {
@@ -317,9 +387,10 @@ impl BackgroundEffectScope {
             effect.set((
                 previous.0 * style.opacity,
                 previous.1
+                    && !style.has_compositing_effect()
                     && style.filter_blur == 0.0
                     && style.filter_grayscale == 0.0
-                    && style.mask_layers.is_empty()
+                    && !style.has_mask()
                     && !(CONTENT_BACKGROUND_DEVICE_SPACE.with(|space| space.get())
                         && style.has_border_radius())
                     && !style_has_transform(style),
@@ -369,6 +440,19 @@ pub(crate) fn annotations_from(start: usize) -> Vec<BackgroundAnnotation> {
             .as_ref()
             .map(|log| log.get(start..).unwrap_or_default().to_vec())
             .unwrap_or_default()
+    })
+}
+
+/// Appends a reused fragment recording's background entries to the open
+/// log, in order, as its fresh walk would have. Returns false, appending
+/// nothing, when no log is open.
+pub(crate) fn append_annotations(entries: &[BackgroundAnnotation]) -> bool {
+    CONTENT_BACKGROUND_ANNOTATIONS.with(|annotations| match annotations.borrow_mut().as_mut() {
+        Some(log) => {
+            log.extend_from_slice(entries);
+            true
+        }
+        None => entries.is_empty(),
     })
 }
 
@@ -608,7 +692,7 @@ fn resolve_margin_or_padding_f32(len: &div_geometry::Length, container_size: f32
     } else if len.is_percent() {
         len.value() / 100.0 * container_size
     } else if len.is_calculated() {
-        len.calc_offset() + len.value() / 100.0 * container_size
+        len.calculated(container_size)
     } else {
         0.0
     }
@@ -677,6 +761,18 @@ impl Drop for CssPaintMatrixScope {
     fn drop(&mut self) {
         CSS_PAINT_MATRIX.with(|current| current.set(self.0));
     }
+}
+
+/// Whether what is painted now is turned in 3D: Chromium composites such a
+/// box, and the edges of its layer have partial coverage.
+fn turned_out_of_the_page() -> bool {
+    !CSS_PAINT_MATRIX.with(|matrix| matrix.get()).is_2d()
+}
+
+/// Whether an element is in the 3D space of its parent.
+fn shares_3d_space(doc: &Document, node: NodeId) -> bool {
+    let parent = doc.node(node).parent;
+    !parent.is_none() && doc.node(parent).style.preserves_3d()
 }
 
 fn style_has_transform(style: &ComputedStyle) -> bool {
@@ -970,9 +1066,25 @@ fn is_formatting_helper(fragment: &Fragment) -> bool {
         && !fragment.owns_element_box()
 }
 
+/// [`Fragment::layout_style`] with the paint of `style`, the node's current
+/// one. A fieldset's content box has a style of its own from layout, which
+/// holds the overflow; what only paint reads may have changed since.
+fn current_layout_style<'a>(
+    fragment: &Fragment,
+    style: &'a ComputedStyle,
+) -> std::borrow::Cow<'a, ComputedStyle> {
+    match (
+        &fragment.anonymous_layout_box,
+        fragment.inherited_style.as_deref(),
+    ) {
+        (Some(_), Some(kept)) => std::borrow::Cow::Owned(div_dom::with_current_paint(kept, style)),
+        _ => std::borrow::Cow::Borrowed(style),
+    }
+}
+
 fn helper_paint_style(fragment: &Fragment, style: &ComputedStyle) -> Option<ComputedStyle> {
     is_formatting_helper(fragment).then(|| {
-        fragment.layout_style(style).derive(|adjusted| {
+        current_layout_style(fragment, style).derive(|adjusted| {
             adjusted.transform = div_style::Transform2D::IDENTITY;
             adjusted.native_transform = None;
             adjusted.transform_matrix = None;
@@ -980,9 +1092,12 @@ fn helper_paint_style(fragment: &Fragment, style: &ComputedStyle) -> Option<Comp
             adjusted.will_change_transform = false;
             adjusted.opacity = 1.0;
             adjusted.filter_blur = 0.0;
+            adjusted.reset_effects();
             adjusted.filter_grayscale = 0.0;
             adjusted.clip_path_inset = None;
             adjusted.mask_layers.clear();
+            adjusted.clip_path = div_style::SvgReference::None;
+            adjusted.mask_image = div_style::SvgReference::None;
             adjusted.position = Position::Static;
             adjusted.z_index = None;
             adjusted.float = div_style::Float::None;
@@ -1097,22 +1212,45 @@ pub fn paint_fragment(
     offset: PhysicalOffset,
 ) {
     crate::initialize_skia();
+    crate::image_resource::begin_paint();
     paint_fragment_tracked(canvas, fragment, doc, offset);
 }
 
-fn paint_fragment_tracked(
+pub(crate) fn paint_fragment_tracked(
     canvas: &Canvas,
     fragment: &Fragment,
     doc: &Document,
     offset: PhysicalOffset,
 ) {
-    let _program_owner = crate::paint_program::PaintOwnerScope::fragment(
+    // A box fixed to the viewport doesn't move with the root scroller (CSS
+    // Position 3 §3.2): undo the scrolling contents' translation for it and
+    // its descendants.
+    if let Some((x, y)) = VIEWPORT_SCROLL_TRANSLATION
+        .with(std::cell::Cell::get)
+        .filter(|_| fragment.ignores_root_scroll(doc))
+    {
+        VIEWPORT_SCROLL_TRANSLATION.with(|translation| translation.set(None));
+        canvas.save();
+        canvas.translate((-x, -y));
+        paint_fragment_tracked(canvas, fragment, doc, offset);
+        canvas.restore();
+        VIEWPORT_SCROLL_TRANSLATION.with(|translation| translation.set(Some((x, y))));
+        return;
+    }
+    let program_owner = crate::paint_program::PaintOwnerScope::fragment(
         canvas.raw_tracking_target(),
         fragment,
         offset,
         doc,
     );
     let _opacity_scope = canvas.opacity_scope();
+    if crate::top_layer::is_deferred(fragment.node_id) {
+        return;
+    }
+    if program_owner.replays() {
+        crate::recording_reuse::replay(canvas.raw_tracking_target());
+        return;
+    }
     if fragment.is_hidden_for_paint
         || fragment
             .table_part
@@ -1140,7 +1278,9 @@ fn paint_fragment_tracked(
     // Keep the projected parent plane, then apply this box's complete matrix.
     // Anonymous/style-borrowing helpers do not create another transform node.
     let inherited_css = CSS_PAINT_MATRIX.with(|current| current.get());
-    let flattens_depth = fragment.owns_element_box() && !inherited_css.is_2d();
+    let flattens_depth = fragment.owns_element_box()
+        && !inherited_css.is_2d()
+        && !shares_3d_space(doc, fragment.node_id);
     let _flat_css_scope = if flattens_depth {
         canvas.save();
         Some(CssPaintMatrixScope::new(flatten_inherited_css_transform(
@@ -1284,9 +1424,10 @@ fn paint_fragment_contents(
     if !fragment.node_id.is_none()
         && fragment.is_inline_box_fragment
         && FRAGMENTED_INLINE_SKIP_AFTER.with(|source_after| {
-            source_after
-                .borrow()
-                .is_some_and(|source_after| fragment.node_id.index() > source_after)
+            source_after.borrow().is_some_and(|source_after| {
+                doc.compare_tree_order(fragment.node_id, source_after)
+                    .is_gt()
+            })
         })
     {
         return;
@@ -1296,10 +1437,14 @@ fn paint_fragment_contents(
     // even though they have no DOM node. Use inherited style if available.
     if fragment.kind == FragmentKind::Text && fragment.node_id.is_none() {
         let default_style = ComputedStyle::default();
-        let style = fragment
-            .inherited_style
-            .as_deref()
-            .unwrap_or(&default_style);
+        let style = if fragment.text_style_source.is_none() {
+            fragment
+                .inherited_style
+                .as_deref()
+                .unwrap_or(&default_style)
+        } else {
+            &doc.node(fragment.text_style_source).style
+        };
         if style.visibility != Visibility::Visible {
             return;
         }
@@ -1670,6 +1815,7 @@ fn paint_fragment_contents(
         for child in &fragment.children {
             paint_fragment_tracked(canvas, child, doc, abs_offset);
         }
+        paint_editing_caret(canvas, fragment, doc, abs_offset);
         if clips_section {
             canvas.restore();
         }
@@ -1698,14 +1844,15 @@ fn paint_fragment_contents(
         });
         canvas_adjusted_style = Some(adjusted);
     }
-    let source_style = if fragment.kind == FragmentKind::Text {
-        fragment
-            .inherited_style
-            .as_deref()
-            .unwrap_or(original_style)
-    } else {
-        canvas_adjusted_style.as_ref().unwrap_or(original_style)
-    };
+    let source_style =
+        if fragment.kind == FragmentKind::Text && fragment.text_style_source.is_none() {
+            fragment
+                .inherited_style
+                .as_deref()
+                .unwrap_or(original_style)
+        } else {
+            canvas_adjusted_style.as_ref().unwrap_or(original_style)
+        };
     let helper_style = helper_paint_style(fragment, source_style);
     let source_style = helper_style.as_ref().unwrap_or(source_style);
     let used_style = paint_style_with_used_overflow(fragment, source_style, doc);
@@ -1768,10 +1915,34 @@ fn paint_fragment_contents(
     };
     let transform = full_transform.compatibility_affine();
     let has_transform = fragment.owns_element_box() && !suppress_transform && style.has_transform();
+    // Chrome paints a transformed box, and everything inside it, at its
+    // offset rounded to whole device pixels on each axis the transform
+    // scales, flips, skews or rotates, and transforms around that box. It
+    // keeps the exact offset on an axis that a scale-and-translate matrix
+    // leaves at scale 1, and rounds both axes of a will-change: transform
+    // layer (measured with the pinned Chrome; record
+    // docs/progress/2026-12-26-transformed-box-offset.md).
+    let abs_offset = if has_transform {
+        let m = full_transform.0;
+        let scale_translate = full_transform.is_2d() && m[1] == 0.0 && m[4] == 0.0;
+        let axis = |value: LayoutUnit, scale: f64| {
+            if scale_translate && scale == 1.0 && !style.will_change_transform {
+                value
+            } else {
+                value.round()
+            }
+        };
+        PhysicalOffset::new(axis(abs_offset.left, m[0]), axis(abs_offset.top, m[5]))
+    } else {
+        abs_offset
+    };
     if has_transform {
         css_matrix = css_matrix.concat(fragment_applied_transform(style, fragment, abs_offset));
     }
-    if !css_matrix.is_invertible() {
+    let turned_away = fragment.owns_element_box()
+        && style.backface_visibility == div_style::BackfaceVisibility::Hidden
+        && css_matrix.matrix.shows_back();
+    if turned_away || !css_matrix.is_invertible() {
         // Singular transforms keep their retained source/scene and can become
         // drawable again on a later animation tick, but paint no subtree ink.
         for _ in 0..promoted_transform_saves {
@@ -1913,6 +2084,34 @@ fn paint_fragment_contents(
     let _lcd_text_layer = (fragment.owns_element_box() && style.will_change_transform).then(|| {
         crate::paint_record::LcdTextLayerScope::without_lcd_text(canvas.raw_tracking_target())
     });
+    let effect_box = {
+        let border = fragment.border_box_rect();
+        Rect::from_xywh(
+            border.x().to_f32() + abs_offset.left.to_f32(),
+            border.y().to_f32() + abs_offset.top.to_f32(),
+            border.width().to_f32(),
+            border.height().to_f32(),
+        )
+    };
+    let effects = crate::effects::begin(
+        canvas,
+        fragment,
+        doc,
+        style,
+        effect_box,
+        &normalized_border_radii(style, &effect_box),
+    );
+    let box_clip = fragment
+        .owns_element_box()
+        .then(|| crate::svg::BoxClip::begin(canvas, doc, fragment, abs_offset))
+        .flatten();
+    if box_clip.is_some() {
+        crate::paint_program::record_fragment_property(
+            canvas.raw_tracking_target(),
+            fragment,
+            crate::PaintPropertyDecision::ClipPath,
+        );
+    }
     let has_clip_path = fragment.owns_element_box() && style.clip_path_inset.is_some();
     if let Some(inset) = style.clip_path_inset.as_ref().filter(|_| has_clip_path) {
         crate::paint_program::record_fragment_property(
@@ -1992,6 +2191,17 @@ fn paint_fragment_contents(
         );
         canvas.save_layer_owned(None, Some(paint), SaveLayerFlags::empty());
     }
+    let box_mask = fragment
+        .owns_element_box()
+        .then(|| crate::svg::BoxMask::begin(canvas, doc, fragment, abs_offset))
+        .flatten();
+    if box_mask.is_some() {
+        crate::paint_program::record_fragment_property(
+            canvas.raw_tracking_target(),
+            fragment,
+            crate::PaintPropertyDecision::Mask,
+        );
+    }
     let needs_mask_layer = fragment.owns_element_box() && !style.mask_layers.is_empty();
     if needs_mask_layer {
         crate::paint_program::record_fragment_property(
@@ -2005,7 +2215,7 @@ fn paint_fragment_contents(
     // CSS opacity owns the subtree group. The canvas operation facade folds
     // only SaveLayerAlpha -> one eligible DrawRect -> Restore, using the pinned
     // cc float-alpha rule. Layout/DOM shape does not decide fold eligibility.
-    let needs_layer = style.opacity < 1.0;
+    let needs_layer = style.opacity < 1.0 && !effects.owns_opacity;
     if needs_layer {
         crate::paint_program::record_fragment_property(
             canvas.raw_tracking_target(),
@@ -2022,9 +2232,12 @@ fn paint_fragment_contents(
         canvas.save_layer_opacity_f(style.opacity);
     }
 
-    if style.visibility == Visibility::Visible && style.display.is_flex() {
-        paint_flex_negative_stacking_children(canvas, fragment, doc, abs_offset);
-    }
+    // The early negative pass is only for a flex container without its own
+    // group or clip. Otherwise the scoped child paint handles that phase.
+    let _negative_flex_children = (style.visibility == Visibility::Visible
+        && style.display.is_flex()
+        && !keeps_stacking_descendants(fragment, doc))
+    .then(|| paint_flex_negative_stacking_children(canvas, fragment, doc, abs_offset));
 
     // Table part visibility does not suppress its background inside an
     // explicitly visible originating cell (.50 TableCellPainter). Effects
@@ -2084,7 +2297,13 @@ fn paint_fragment_contents(
                     && style.list_style_type != ListStyleType::None
                     && !outside_marker_clipped
                 {
-                    paint_list_marker(canvas, fragment, doc, style, abs_offset);
+                    crate::list_marker::paint(
+                        canvas,
+                        fragment,
+                        doc,
+                        style,
+                        (abs_offset.left.to_f32(), abs_offset.top.to_f32()),
+                    );
                 }
             }
             FragmentKind::ColumnRule => {
@@ -2094,6 +2313,7 @@ fn paint_fragment_contents(
                 // Handled above (early return); unreachable here.
             }
         }
+        paint_editing_caret(canvas, fragment, doc, abs_offset);
     }
 
     let paint_outline_after_children = should_paint_outline_after_children(fragment, doc, style);
@@ -2109,7 +2329,13 @@ fn paint_fragment_contents(
         && should_paint_outline(fragment, doc, style)
         && !outline_occluded_by_ancestor;
     if style.visibility == Visibility::Visible && should_outline && !paint_outline_after_children {
-        paint_outline(canvas, fragment, style, abs_offset);
+        paint_outline(
+            canvas,
+            fragment,
+            style,
+            abs_offset,
+            crate::focus_ring::Look::of(doc, fragment.node_id),
+        );
     }
 
     // ── Overflow clipping + children ──────────────────────────────────
@@ -2202,6 +2428,8 @@ fn paint_fragment_contents(
         );
         let background_recording = BackgroundRecordingScope::new();
         paint_scrolling_canvas_background(layer_canvas, doc, fragment, bounds);
+        let outer_scroll_translation = VIEWPORT_SCROLL_TRANSLATION
+            .with(|translation| translation.replace(Some(scroll_translation)));
         paint_children_with_stacking_order(
             layer_canvas,
             &fragment.children,
@@ -2211,6 +2439,7 @@ fn paint_fragment_contents(
             style.display.is_flex() && fragmented_flex_has_internal_four_way_junction(fragment),
             Some(fragment),
         );
+        VIEWPORT_SCROLL_TRANSLATION.with(|translation| translation.set(outer_scroll_translation));
         let annotations = background_recording.annotations();
         let paint_record = paint_recording.snapshot();
         let paint_program = program_scope.as_ref().map(|scope| {
@@ -2331,7 +2560,13 @@ fn paint_fragment_contents(
     }
 
     if style.visibility == Visibility::Visible && should_outline && paint_outline_after_children {
-        paint_outline(canvas, fragment, style, abs_offset);
+        paint_outline(
+            canvas,
+            fragment,
+            style,
+            abs_offset,
+            crate::focus_ring::Look::of(doc, fragment.node_id),
+        );
     }
 
     if needs_mask_layer {
@@ -2352,15 +2587,13 @@ fn paint_fragment_contents(
             fragment.size.width.to_f32(),
             fragment.size.height.to_f32(),
         );
-        paint_background_layers(
+        crate::layer_blending::paint_mask(
             canvas,
             doc,
-            Some(fragment),
+            fragment,
             &mask_style,
             mask_rect,
-            1.0,
-            None,
-            false,
+            &style.mask_operators(),
         );
         canvas.restore();
         canvas.restore();
@@ -2369,12 +2602,19 @@ fn paint_fragment_contents(
     if needs_layer {
         canvas.restore();
     }
+    if let Some(mask) = box_mask {
+        mask.end(canvas);
+    }
     if has_filter_layer {
         canvas.restore();
     }
     if has_clip_path {
         canvas.restore();
     }
+    if let Some(clip) = box_clip {
+        clip.end(canvas);
+    }
+    crate::effects::end(canvas, &effects);
     if has_composited_layer {
         canvas.restore();
     }
@@ -2482,7 +2722,8 @@ fn paint_media_element(
         0.0, 0.013, 0.049, 0.104, 0.175, 0.259, 0.352, 0.45, 0.55, 0.648, 0.741, 0.825, 0.896,
         0.951, 0.987, 1.0,
     ];
-    let scrim_height = 112.0_f32.min(content_rect.height());
+    let px = |size: f32| doc.zoomed(size);
+    let scrim_height = px(112.0).min(content_rect.height());
     let scrim_top = content_rect.bottom - scrim_height;
     let colors: Vec<Color4f> = SCRIM_ALPHA
         .iter()
@@ -2515,10 +2756,10 @@ fn paint_media_element(
 
     // A source without usable metadata has the stable no-source snapshot used
     // by Chromium: the buttons and timeline remain visible at disabled opacity.
-    let button_center_y = content_rect.bottom - 48.0;
+    let button_center_y = content_rect.bottom - px(48.0);
     let icon_alpha = opacity_multiplier * 0.3;
-    let button_top = content_rect.bottom - 72.0;
-    let button_bottom = content_rect.bottom - 24.0;
+    let button_top = content_rect.bottom - px(72.0);
+    let button_bottom = content_rect.bottom - px(24.0);
     // Blink's `-internal-media-control` appearance contributes its transparent
     // native button layer before the `:disabled { opacity: .3 }` group is
     // composited. On an 8-bit surface that layer darkens the inherited scrim
@@ -2534,10 +2775,13 @@ fn paint_media_element(
         opacity_multiplier * 0.02,
     );
     for (left, right) in [
-        (content_rect.left, content_rect.left + 48.0),
-        (content_rect.right - 144.0, content_rect.right - 96.0),
-        (content_rect.right - 96.0, content_rect.right - 48.0),
-        (content_rect.right - 48.0, content_rect.right),
+        (content_rect.left, content_rect.left + px(48.0)),
+        (
+            content_rect.right - px(144.0),
+            content_rect.right - px(96.0),
+        ),
+        (content_rect.right - px(96.0), content_rect.right - px(48.0)),
+        (content_rect.right - px(48.0), content_rect.right),
     ] {
         if right > left {
             canvas.draw_rect(
@@ -2548,32 +2792,36 @@ fn paint_media_element(
     }
     paint_passive_media_icon(
         canvas,
-        Point::new(content_rect.left + 24.0, button_center_y),
+        doc,
+        Point::new(content_rect.left + px(24.0), button_center_y),
         PassiveMediaIcon::Play,
         icon_alpha,
     );
     paint_passive_media_icon(
         canvas,
-        Point::new(content_rect.right - 120.0, button_center_y),
+        doc,
+        Point::new(content_rect.right - px(120.0), button_center_y),
         PassiveMediaIcon::Volume,
         icon_alpha,
     );
     paint_passive_media_icon(
         canvas,
-        Point::new(content_rect.right - 72.0, button_center_y),
+        doc,
+        Point::new(content_rect.right - px(72.0), button_center_y),
         PassiveMediaIcon::Fullscreen,
         icon_alpha,
     );
     paint_passive_media_icon(
         canvas,
-        Point::new(content_rect.right - 24.0, button_center_y),
+        doc,
+        Point::new(content_rect.right - px(24.0), button_center_y),
         PassiveMediaIcon::Overflow,
         icon_alpha,
     );
 
     let time_style = style.derive(|time_style| {
         time_style.font_family = FontFamilyList::generic(GenericFontFamily::SansSerif);
-        time_style.font_size = 14.0;
+        time_style.font_size = px(14.0);
         time_style.color = Color::WHITE;
         time_style.letter_spacing = 0.0;
         time_style.native_control_text = false;
@@ -2585,31 +2833,31 @@ fn paint_media_element(
         "0:00",
         &time_style,
         Rect::from_xywh(
-            content_rect.left + 48.0,
-            content_rect.bottom - 72.0,
-            (content_rect.width() - 48.0 - 144.0).max(0.0),
-            48.0,
+            content_rect.left + px(48.0),
+            content_rect.bottom - px(72.0),
+            (content_rect.width() - px(48.0) - px(144.0)).max(0.0),
+            px(48.0),
         ),
         false,
         opacity_multiplier,
     );
 
     let timeline = Rect::from_xywh(
-        content_rect.left + 16.0,
-        content_rect.bottom - 24.0,
-        (content_rect.width() - 32.0).max(0.0),
-        4.0,
+        content_rect.left + px(16.0),
+        content_rect.bottom - px(24.0),
+        (content_rect.width() - px(32.0)).max(0.0),
+        px(4.0),
     );
     if timeline.width() > 0.0 {
         let timeline_style = style.derive(|timeline_style| {
-            timeline_style.border_top_left_radius = (2.0, 2.0);
-            timeline_style.border_top_right_radius = (2.0, 2.0);
-            timeline_style.border_bottom_right_radius = (2.0, 2.0);
-            timeline_style.border_bottom_left_radius = (2.0, 2.0);
+            timeline_style.border_top_left_radius = (px(2.0), px(2.0));
+            timeline_style.border_top_right_radius = (px(2.0), px(2.0));
+            timeline_style.border_bottom_right_radius = (px(2.0), px(2.0));
+            timeline_style.border_bottom_left_radius = (px(2.0), px(2.0));
             timeline_style.box_shadow = vec![div_style::BoxShadow {
                 offset_x: 0.0,
-                offset_y: 2.0,
-                blur_radius: 10.0,
+                offset_y: px(2.0),
+                blur_radius: px(10.0),
                 spread_radius: 0.0,
                 color: Color {
                     r: 0.0,
@@ -2629,13 +2877,17 @@ fn paint_media_element(
             &Color::WHITE,
             opacity_multiplier * 0.3,
         );
-        canvas.draw_rrect(RRect::new_rect_xy(timeline, 2.0, 2.0), &timeline_paint);
+        canvas.draw_rrect(
+            RRect::new_rect_xy(timeline, px(2.0), px(2.0)),
+            &timeline_paint,
+        );
     }
     canvas.restore();
 }
 
 fn paint_passive_media_icon(
     canvas: &Canvas,
+    doc: &Document,
     center: Point,
     icon: PassiveMediaIcon,
     opacity_multiplier: f32,
@@ -2647,6 +2899,7 @@ fn paint_passive_media_icon(
 
     // UA icons have a 24x24 viewBox and a 20px sizing-small background box.
     let scale = 20.0 / 24.0;
+    let _scale = ThemeScale::around(canvas, doc, (center.x, center.y));
     canvas.save();
     canvas.translate(Point::new(center.x - 10.0, center.y - 10.0));
     canvas.scale((scale, scale));
@@ -2749,6 +3002,9 @@ fn paint_form_control(
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
 ) {
+    if browser_controls::paint_contents(canvas, fragment, doc, abs_offset, opacity_multiplier) {
+        return;
+    }
     match doc.node(fragment.node_id).form_control {
         Some(FormControlRole::Meter) => {
             paint_meter_control(canvas, fragment, doc, abs_offset, opacity_multiplier)
@@ -2765,25 +3021,22 @@ fn paint_form_control(
             doc.node(fragment.node_id).form_control_native_appearance,
         ),
         Some(FormControlRole::TextInput) => {
-            paint_text_input_control(canvas, fragment, doc, abs_offset, opacity_multiplier)
+            text_control_painter::paint(canvas, fragment, doc, abs_offset, opacity_multiplier);
+            spin_button::paint(canvas, doc, fragment, abs_offset, opacity_multiplier)
         }
         Some(FormControlRole::ColorInput) => {
-            paint_native_button_corners(
-                canvas,
-                fragment,
-                doc,
-                abs_offset,
-                opacity_multiplier,
-                doc.effective_form_control_disabled(fragment.node_id),
-            );
-            paint_native_input_button_corners(canvas, fragment, abs_offset, opacity_multiplier);
-            paint_color_input_control(
-                canvas,
-                fragment,
-                abs_offset,
-                opacity_multiplier,
-                doc.node(fragment.node_id).style.device_scale_factor,
-            )
+            if doc.zoom() == 1.0 {
+                paint_native_button_corners(
+                    canvas,
+                    fragment,
+                    doc,
+                    abs_offset,
+                    opacity_multiplier,
+                    doc.effective_form_control_disabled(fragment.node_id),
+                );
+                paint_native_input_button_corners(canvas, fragment, abs_offset, opacity_multiplier);
+            }
+            paint_color_input_control(canvas, fragment, doc, abs_offset, opacity_multiplier)
         }
         Some(FormControlRole::DateInput) => {
             paint_date_input_control(canvas, fragment, doc, abs_offset, opacity_multiplier)
@@ -2795,23 +3048,25 @@ fn paint_form_control(
             paint_textarea_resize_grip(
                 canvas,
                 fragment,
+                doc,
                 &doc.node(fragment.node_id).style,
                 abs_offset,
                 opacity_multiplier,
             );
-            paint_textarea_contents(canvas, fragment, doc, abs_offset, opacity_multiplier)
+            text_control_painter::paint(canvas, fragment, doc, abs_offset, opacity_multiplier)
         }
         Some(FormControlRole::Select) => {
             paint_select_contents(canvas, fragment, doc, abs_offset, opacity_multiplier);
             if doc.attribute(fragment.node_id, "multiple").is_some()
                 && doc.node(fragment.node_id).form_control_native_appearance
+                && doc.zoom() == 1.0
             {
                 paint_native_listbox_corners(canvas, fragment, abs_offset, opacity_multiplier);
             }
             if doc.node(fragment.node_id).form_control_native_appearance
                 && doc.attribute(fragment.node_id, "multiple").is_none()
             {
-                paint_select_arrow(canvas, fragment, abs_offset, opacity_multiplier);
+                paint_select_arrow(canvas, fragment, doc, abs_offset, opacity_multiplier);
             }
         }
         Some(FormControlRole::Checkbox | FormControlRole::Radio)
@@ -2826,7 +3081,7 @@ fn paint_form_control(
             // Preserve the byte-frozen unit-scale CPU replay. At scaled replay,
             // paint the NativeTheme primitive directly in the decoration pass
             // instead of expanding this unit-pixel corner oracle.
-            if (doc.node(fragment.node_id).style.device_scale_factor - 1.0).abs() <= f64::EPSILON {
+            if doc.zoom() == 1.0 {
                 paint_native_button_corners(
                     canvas,
                     fragment,
@@ -2859,6 +3114,7 @@ fn paint_form_control(
 fn paint_select_arrow(
     canvas: &Canvas,
     fragment: &Fragment,
+    doc: &Document,
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
 ) {
@@ -2876,18 +3132,20 @@ fn paint_select_arrow(
     // 8x4 open path centered on the control's integer paint rect.
     let border_right = fragment.border.right.floor().to_i32();
     let right = rect_x + rect_width - border_right;
-    let arrow_x = (right as f32 - (15.0 + 8.0) / 2.0) as i32;
+    let px = |size: f32| doc.zoomed(size);
+    let arrow_x = (right as f32 - px((15.0 + 8.0) / 2.0)) as i32;
     let arrow_y = rect_y + rect_height / 2;
-    let arrow_top = arrow_y - 2;
+    let arrow_x = arrow_x as f32;
+    let arrow_top = (arrow_y - px(2.0) as i32) as f32;
 
     let mut path = PathBuilder::new();
-    path.move_to(Point::new(arrow_x as f32, arrow_top as f32));
-    path.line_to(Point::new((arrow_x + 4) as f32, (arrow_top + 4) as f32));
-    path.line_to(Point::new((arrow_x + 8) as f32, arrow_top as f32));
+    path.move_to(Point::new(arrow_x, arrow_top));
+    path.line_to(Point::new(arrow_x + px(4.0), arrow_top + px(4.0)));
+    path.line_to(Point::new(arrow_x + px(8.0), arrow_top));
 
     let mut paint = Paint::default();
     paint.set_style(PaintStyle::Stroke);
-    paint.set_stroke_width(2.0);
+    paint.set_stroke_width(px(2.0));
     paint.set_anti_alias(true);
     set_paint_css_color(
         &mut paint,
@@ -3288,6 +3546,7 @@ fn native_overflow_controls_geometry(
 fn paint_textarea_resize_grip(
     canvas: &Canvas,
     fragment: &Fragment,
+    doc: &Document,
     style: &ComputedStyle,
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
@@ -3312,6 +3571,15 @@ fn paint_textarea_resize_grip(
     let _controls_clip = OverflowControlsClipScope::new(canvas, clip);
     let right = (abs_offset.left + fragment.size.width).round().to_f32();
     let bottom = (abs_offset.top + fragment.size.height).round().to_f32();
+    let _scale = ThemeScale::around(canvas, doc, (right, bottom));
+    if browser_controls::draws(doc, fragment.node_id) {
+        let line = |width: LayoutUnit| width.to_f32() / doc.zoomed(1.0);
+        let corner = (
+            right - line(fragment.border.right),
+            bottom - line(fragment.border.bottom),
+        );
+        return browser_controls::paint_grip(canvas, corner, opacity_multiplier);
+    }
 
     if style.background_color.a > 0.0 && style.background_color != Color::WHITE {
         // On an authored fill Chromium composites the larger native motif
@@ -3711,6 +3979,7 @@ mod overflow_controls_frame_guards {
             negative_x: false,
             negative_y: false,
             contents_snap_origin: PhysicalOffset::zero(),
+            table_gutters: div_geometry::PhysicalSize::zero(),
             integer_offsets: true,
         });
         let geometry = native_overflow_controls_geometry(
@@ -3860,6 +4129,7 @@ mod overflow_controls_frame_guards {
                 paint_textarea_resize_grip(
                     surface.canvas(),
                     &fragment,
+                    &doc,
                     &doc.node(node).style,
                     PhysicalOffset::new(LayoutUnit::from_i32(20), LayoutUnit::from_i32(20)),
                     1.0,
@@ -4011,44 +4281,6 @@ fn paint_control_text_lines(
     canvas.restore();
 }
 
-fn paint_textarea_contents(
-    canvas: &Canvas,
-    fragment: &Fragment,
-    doc: &Document,
-    abs_offset: PhysicalOffset,
-    opacity_multiplier: f32,
-) {
-    let authored = doc
-        .attribute(fragment.node_id, "value")
-        .or_else(|| first_descendant_text(doc, fragment.node_id))
-        .unwrap_or_default();
-    let showing_placeholder = authored.is_empty();
-    let text = if showing_placeholder {
-        doc.attribute(fragment.node_id, "placeholder")
-            .unwrap_or_default()
-    } else {
-        authored
-    };
-    paint_control_text_lines(
-        canvas,
-        fragment,
-        doc,
-        abs_offset,
-        opacity_multiplier,
-        text,
-        0.0,
-        false,
-        showing_placeholder
-            .then(|| {
-                doc.node(fragment.node_id)
-                    .style
-                    .placeholder_style
-                    .as_deref()
-            })
-            .flatten(),
-    );
-}
-
 fn paint_select_contents(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -4081,7 +4313,7 @@ fn paint_select_contents(
         abs_offset,
         opacity_multiplier,
         text,
-        if multiple { 0.0 } else { 4.0 },
+        if multiple { 0.0 } else { doc.zoomed(4.0) },
         !multiple,
         None,
     );
@@ -4105,46 +4337,53 @@ fn paint_checkable_control(
         && node
             .form_control_indeterminate
             .unwrap_or_else(|| doc.attribute(fragment.node_id, "indeterminate").is_some());
-    let left = abs_offset.left.round().to_f32();
-    let top = abs_offset.top.round().to_f32();
-    let right = (abs_offset.left + fragment.size.width).round().to_f32();
-    let bottom = (abs_offset.top + fragment.size.height).round().to_f32();
-    let width = (right - left).max(0.0);
-    let height = (bottom - top).max(0.0);
+    // Chrome's theme draws a check box or radio button in the border box
+    // snapped to device pixels, each side floored to whole CSS pixels. The
+    // square is centred in that box (across exactly, down to a quarter pixel,
+    // halves going down) and clipped at the box's rounded far edges. Measured
+    // with the pinned Chrome at 1.25, 1.5, 1.75, 2 and 3 (WPT
+    // `stretch-flex-item-checkbox-input` at 1.25; record
+    // docs/progress/2026-12-26-checkable-control-box.md).
+    let zoom = doc.zoom() as f32;
+    let snap_left = abs_offset.left.round().to_f32();
+    let snap_top = abs_offset.top.round().to_f32();
+    let whole_css = |device: f32| (device / zoom + 1e-4).floor().max(0.0) * zoom;
+    let width = whole_css((abs_offset.left + fragment.size.width).round().to_f32() - snap_left);
+    let height = whole_css((abs_offset.top + fragment.size.height).round().to_f32() - snap_top);
     let side = width.min(height);
     if side <= 0.0 {
         return;
     }
-    let item_rect = Rect::from_ltrb(left, top, right, bottom);
+    let item_rect = Rect::from_xywh(snap_left, snap_top, width.round(), height.round());
     let rect = Rect::from_xywh(
-        left + (width - side) / 2.0,
-        top + (height - side) / 2.0,
+        snap_left + (width - side) / 2.0,
+        snap_top + ((height - side) / 2.0 * 4.0 + 0.5).floor() / 4.0,
         side,
         side,
     );
-    let radius = if radio { side / 2.0 } else { 2.0 };
+    let px = |size: f32| doc.zoomed(size);
+    let radius = if radio { side / 2.0 } else { px(2.0) };
     let disabled = doc.effective_form_control_disabled(fragment.node_id);
     // Default light-scheme colors from Chromium's native color provider.
     // Disabled colors retain their alpha so authored backdrops participate.
     let accent = if disabled {
-        Color::from_rgba8(118, 118, 118, 77)
+        browser_controls::disabled_accent(doc, fragment.node_id)
     } else {
-        doc.form_control_accent()
+        browser_controls::accent_color(doc, fragment.node_id)
     };
     let border = if checked {
         accent
-    } else if disabled {
-        Color::from_rgba8(118, 118, 118, 77)
     } else {
-        Color::from_rgba8(118, 118, 118, 255)
+        browser_controls::edge_color(doc, fragment.node_id)
     };
-    let background = Color::from_rgba8(255, 255, 255, if disabled { 153 } else { 255 });
+    let background = browser_controls::box_color(doc, fragment.node_id, checked || indeterminate);
+    let mark = browser_controls::mark_color(doc, fragment.node_id);
     let mut paint = Paint::default();
     paint.set_style(PaintStyle::Fill);
     // Keep each native control inside its own border-box display item.
     canvas.save();
     canvas.clip_rect(item_rect, ClipOp::Intersect, false);
-    if side <= 2.0 {
+    if side <= px(2.0) {
         set_paint_css_color_with_alpha(&mut paint, &border, opacity_multiplier);
         canvas.draw_rect(rect, &paint);
         canvas.restore();
@@ -4152,16 +4391,16 @@ fn paint_checkable_control(
     }
     paint.set_anti_alias(true);
     let background_rect = Rect::from_ltrb(
-        rect.left + 0.2,
-        rect.top + 0.2,
-        rect.right - 0.2,
-        rect.bottom - 0.2,
+        rect.left + px(0.2),
+        rect.top + px(0.2),
+        rect.right - px(0.2),
+        rect.bottom - px(0.2),
     );
     let background_shape = RRect::new_rect_xy(background_rect, radius, radius);
     if disabled {
         set_paint_css_color_with_alpha(
             &mut paint,
-            &Color::from_rgba8(169, 169, 169, 51),
+            &browser_controls::disabled_ground(doc, fragment.node_id),
             opacity_multiplier,
         );
         canvas.draw_rrect(background_shape, &paint);
@@ -4172,13 +4411,16 @@ fn paint_checkable_control(
     // border. Radios always draw a border, using the accent when checked.
     if radio || !(checked || indeterminate) {
         paint.set_style(PaintStyle::Stroke);
-        paint.set_stroke_width(1.0);
+        // The theme magnifies this outline as a drawing: 1.5 device pixels at
+        // a scale of 1.5 (WPT `stretch-flex-item-checkbox-input`).
+        let line = px(1.0);
+        paint.set_stroke_width(line);
         set_paint_css_color_with_alpha(&mut paint, &border, opacity_multiplier);
         let border_rect = Rect::from_ltrb(
-            rect.left + 0.5,
-            rect.top + 0.5,
-            rect.right - 0.5,
-            rect.bottom - 0.5,
+            rect.left + line / 2.0,
+            rect.top + line / 2.0,
+            rect.right - line / 2.0,
+            rect.bottom - line / 2.0,
         );
         canvas.draw_rrect(RRect::new_rect_xy(border_rect, radius, radius), &paint);
         paint.set_style(PaintStyle::Fill);
@@ -4198,7 +4440,7 @@ fn paint_checkable_control(
     } else if checked || indeterminate {
         set_paint_css_color_with_alpha(&mut paint, &accent, opacity_multiplier);
         canvas.draw_rrect(RRect::new_rect_xy(rect, radius, radius), &paint);
-        set_paint_css_color_with_alpha(&mut paint, &background, opacity_multiplier);
+        set_paint_css_color_with_alpha(&mut paint, &mark, opacity_multiplier);
         if indeterminate {
             let x_inset = 2.5 * side / 13.0;
             let y_inset = 5.5 * side / 13.0;
@@ -4230,188 +4472,6 @@ fn paint_checkable_control(
 /// child available to the compact layout tree.  Its initial value is still
 /// deterministic: shape it with the control's computed font and clip it to the
 /// CSS padding box, exactly like the anonymous editing host would be.
-fn paint_text_input_control(
-    canvas: &Canvas,
-    fragment: &Fragment,
-    doc: &Document,
-    abs_offset: PhysicalOffset,
-    opacity_multiplier: f32,
-) {
-    let node = doc.node(fragment.node_id);
-    let authored = doc
-        .attribute(fragment.node_id, "value")
-        .filter(|value| !value.is_empty());
-    let placeholder = doc
-        .attribute(fragment.node_id, "placeholder")
-        .filter(|value| !value.is_empty());
-    let focused = doc
-        .attribute(fragment.node_id, "data-divui-focused")
-        .is_some();
-    let Some(authored_value) = authored.or(placeholder).or_else(|| focused.then_some("")) else {
-        return;
-    };
-    let showing_placeholder = authored.is_none() && placeholder.is_some();
-    let is_password = doc
-        .attribute(fragment.node_id, "type")
-        .is_some_and(|input_type| input_type.eq_ignore_ascii_case("password"));
-    let masked_value;
-    let value = if is_password {
-        masked_value = "\u{2022}".repeat(authored_value.graphemes(true).count());
-        masked_value.as_str()
-    } else {
-        authored_value
-    };
-    let mut control_style = if showing_placeholder {
-        node.style
-            .placeholder_style
-            .as_deref()
-            .cloned()
-            .unwrap_or_else(|| node.style.clone())
-    } else {
-        node.style.clone()
-    };
-    control_style.update_derived(|control_style| {
-        control_style.native_button_text_metrics = true;
-        if showing_placeholder && node.style.placeholder_style.is_none() {
-            control_style.color = Color::from_rgba8(117, 117, 117, 255);
-        }
-    });
-    let style = &control_style;
-    let font = doc.resolve_font(crate::text_painter::style_to_font_description(style));
-    let direction = if style.direction == Direction::Rtl {
-        TextDirection::Rtl
-    } else {
-        TextDirection::Ltr
-    };
-    let shaped = TextShaper::new().shape(value, &font, direction);
-    let metrics = font.font_metrics().copied().unwrap_or_default();
-    let line_metrics =
-        div_text::used_line_height_metrics(&metrics, &style.line_height, style.font_size);
-    let content_left =
-        abs_offset.left.to_f32() + fragment.border.left.to_f32() + fragment.padding.left.to_f32();
-    let content_top = abs_offset.top.to_f32() + fragment.border.top.to_f32();
-    let content_right = (abs_offset.left + fragment.size.width - fragment.border.right).to_f32();
-    let content_bottom = (abs_offset.top + fragment.size.height - fragment.border.bottom).to_f32();
-    if content_right <= content_left || content_bottom <= content_top {
-        return;
-    }
-
-    canvas.save();
-    canvas.clip_rect(
-        Rect::from_ltrb(content_left, content_top, content_right, content_bottom),
-        ClipOp::Intersect,
-        false,
-    );
-    let text_style = style.derive(|text_style| {
-        text_style.color.a *= opacity_multiplier;
-        if let div_style::StyleColor::Resolved(color) = &mut text_style.text_fill_color {
-            color.a *= opacity_multiplier;
-        }
-    });
-    let content_height = content_bottom - content_top;
-    let line_height = line_metrics.ascent + line_metrics.descent;
-    let line_top = content_top + ((content_height - line_height) / 2.0).max(0.0);
-    let source_offset_to_character = |offset: usize| {
-        let mut offset = offset.min(authored_value.len());
-        while !authored_value.is_char_boundary(offset) {
-            offset -= 1;
-        }
-        if is_password {
-            authored_value[..offset].graphemes(true).count()
-        } else {
-            authored_value[..offset].chars().count()
-        }
-    };
-    let selection_anchor = doc
-        .attribute(fragment.node_id, "data-divui-selection-anchor")
-        .and_then(|value| value.parse::<usize>().ok())
-        .unwrap_or(0);
-    let selection_focus = doc
-        .attribute(fragment.node_id, "data-divui-selection-focus")
-        .and_then(|value| value.parse::<usize>().ok())
-        .unwrap_or(selection_anchor);
-    let (selection_start, selection_end) = if selection_anchor <= selection_focus {
-        (selection_anchor, selection_focus)
-    } else {
-        (selection_focus, selection_anchor)
-    };
-    let start_character = source_offset_to_character(selection_start);
-    let end_character = source_offset_to_character(selection_end);
-    let selection_left = content_left + shaped.width_for_range(0, start_character);
-    let selection_right = content_left + shaped.width_for_range(0, end_character);
-    if focused && selection_start != selection_end {
-        let mut selection_paint = Paint::default();
-        selection_paint.set_style(PaintStyle::Fill);
-        set_paint_css_color_with_alpha(
-            &mut selection_paint,
-            &Color::from_rgba8(51, 103, 209, 120),
-            opacity_multiplier,
-        );
-        canvas.draw_rect(
-            Rect::from_ltrb(
-                selection_left.min(selection_right),
-                line_top,
-                selection_left.max(selection_right),
-                line_top + line_height,
-            ),
-            &selection_paint,
-        );
-    }
-    // Blink's single-line inner editor is one line tall and clips its own
-    // overflow. Glyph ink above or below that line box, such as the
-    // grid-fitted Ahem row above the ascent, stays hidden even when the
-    // input's padding box would show it.
-    canvas.save();
-    canvas.clip_rect(
-        Rect::from_ltrb(
-            content_left,
-            line_top,
-            content_right,
-            line_top + line_height,
-        ),
-        ClipOp::Intersect,
-        false,
-    );
-    crate::text_painter::paint_text_tracked(
-        canvas,
-        &shaped,
-        (content_left, line_top + line_metrics.ascent),
-        &text_style,
-    );
-    canvas.restore();
-    if focused && selection_start == selection_end && !showing_placeholder {
-        let mut caret = Paint::default();
-        caret.set_style(PaintStyle::Stroke);
-        caret.set_stroke_width(1.0);
-        set_paint_css_color_with_alpha(&mut caret, &style.color, opacity_multiplier);
-        canvas.draw_line(
-            (selection_left, line_top),
-            (selection_left, line_top + line_height),
-            &caret,
-        );
-    }
-    let composition_start = doc
-        .attribute(fragment.node_id, "data-divui-composition-start")
-        .and_then(|value| value.parse::<usize>().ok());
-    let composition_end = doc
-        .attribute(fragment.node_id, "data-divui-composition-end")
-        .and_then(|value| value.parse::<usize>().ok());
-    if let (Some(start), Some(end)) = (composition_start, composition_end) {
-        let left = content_left + shaped.width_for_range(0, source_offset_to_character(start));
-        let right = content_left + shaped.width_for_range(0, source_offset_to_character(end));
-        let mut composition = Paint::default();
-        composition.set_style(PaintStyle::Stroke);
-        composition.set_stroke_width(1.0);
-        set_paint_css_color_with_alpha(&mut composition, &style.color, opacity_multiplier);
-        canvas.draw_line(
-            (left.min(right), line_top + line_height),
-            (left.max(right), line_top + line_height),
-            &composition,
-        );
-    }
-    canvas.restore();
-}
-
 fn paint_single_line_control_text(
     canvas: &Canvas,
     doc: &Document,
@@ -4499,15 +4559,16 @@ fn paint_input_button_contents(
 fn paint_color_input_control(
     canvas: &Canvas,
     fragment: &Fragment,
+    doc: &Document,
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
-    device_scale: f64,
 ) {
     let x = abs_offset.left.round().to_f32();
     let y = abs_offset.top.round().to_f32();
     let width = fragment.size.width.round().to_f32();
     let height = fragment.size.height.round().to_f32();
-    if width < 8.0 || height < 12.0 {
+    let px = |size: f32| doc.zoomed(size);
+    if width < px(8.0) || height < px(12.0) {
         return;
     }
     let mut paint = Paint::default();
@@ -4519,7 +4580,7 @@ fn paint_color_input_control(
         opacity_multiplier,
     );
     canvas.draw_rect(
-        Rect::from_xywh(x + 2.0, y + 2.0, width - 4.0, height - 4.0),
+        Rect::from_xywh(x + px(2.0), y + px(2.0), width - px(4.0), height - px(4.0)),
         &paint,
     );
     set_paint_css_color_with_alpha(
@@ -4528,14 +4589,14 @@ fn paint_color_input_control(
         opacity_multiplier,
     );
     canvas.draw_rect(
-        Rect::from_xywh(x + 3.0, y + 5.0, width - 6.0, height - 10.0),
+        Rect::from_xywh(x + px(3.0), y + px(5.0), width - px(6.0), height - px(10.0)),
         &paint,
     );
     draw_css_coverage_rect(
         canvas,
-        Rect::from_xywh(x + 4.0, y + 6.0, width - 8.0, height - 12.0),
+        Rect::from_xywh(x + px(4.0), y + px(6.0), width - px(8.0), height - px(12.0)),
         &Color::from_rgba8(0, 0, 0, (255.0 * opacity_multiplier).round() as u8),
-        device_scale,
+        doc.node(fragment.node_id).style.device_scale_factor,
         PhysicalCoveragePacking::LeadingBoth,
     );
 }
@@ -4547,13 +4608,17 @@ fn paint_date_input_control(
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
 ) {
+    if date_fields::paint(canvas, doc, fragment, abs_offset, opacity_multiplier) {
+        return;
+    }
     let control_style = doc
         .node(fragment.node_id)
         .style
         .derive(|style| style.native_button_text_metrics = true);
     let style = &control_style;
+    let px = |size: f32| doc.zoomed(size);
     let content = Rect::from_ltrb(
-        abs_offset.left.to_f32() + fragment.border.left.to_f32() + 1.0,
+        abs_offset.left.to_f32() + fragment.border.left.to_f32() + px(1.0),
         abs_offset.top.to_f32() + fragment.border.top.to_f32(),
         (abs_offset.left + fragment.size.width - fragment.border.right).to_f32(),
         (abs_offset.top + fragment.size.height - fragment.border.bottom).to_f32(),
@@ -4575,7 +4640,7 @@ fn paint_date_input_control(
             text,
             style,
             Rect::from_ltrb(
-                content.left + inline_offset,
+                content.left + px(inline_offset),
                 content.top,
                 content.right,
                 content.bottom,
@@ -4588,8 +4653,8 @@ fn paint_date_input_control(
     let right = (abs_offset.left + fragment.size.width - fragment.border.right)
         .round()
         .to_f32();
-    let top = (content.top + (content.height() - 12.0) / 2.0).floor() - 1.0;
-    let x = right - 14.0;
+    let top = (content.top + (content.height() - px(12.0)) / 2.0).floor() - px(1.0);
+    let x = right - px(14.0);
     let rows: [&[(i32, u8)]; 12] = [
         &[(2, 127), (8, 127)],
         &[
@@ -4664,6 +4729,7 @@ fn paint_date_input_control(
             (10, 233),
         ],
     ];
+    let _scale = ThemeScale::around(canvas, doc, (x, top));
     let mut paint = Paint::default();
     paint.set_style(PaintStyle::Fill);
     paint.set_anti_alias(false);
@@ -4705,10 +4771,11 @@ fn paint_file_input_control(
     if width <= 0.0 || height <= 0.0 {
         return;
     }
-    let button_width = 92.0_f32.min(width);
-    let button_height = 21.0_f32.min(height);
+    let px = |size: f32| doc.zoomed(size);
+    let button_width = px(92.0).min(width);
+    let button_height = px(21.0).min(height);
     let device_scale = doc.node(fragment.node_id).style.device_scale_factor;
-    if (device_scale - 1.0).abs() > f64::EPSILON {
+    if doc.zoom() != 1.0 {
         let scale = device_scale as f32;
         let mut clip = canvas
             .local_clip_bounds()
@@ -4721,6 +4788,7 @@ fn paint_file_input_control(
             .max((abs_offset.top.to_f32() * scale).ceil() / scale);
         paint_direct_native_button_theme_rect(
             canvas,
+            doc,
             Rect::from_xywh(x, y, button_width, button_height),
             opacity_multiplier,
             Some(clip),
@@ -4782,7 +4850,7 @@ fn paint_file_input_control(
 
     let button_style = doc.node(fragment.node_id).style.derive(|button_style| {
         button_style.font_family = FontFamilyList::generic(GenericFontFamily::SansSerif);
-        button_style.font_size = 13.333333;
+        button_style.font_size = px(13.333333);
         button_style.native_control_text = true;
         button_style.native_button_text_metrics = false;
     });
@@ -4791,7 +4859,12 @@ fn paint_file_input_control(
         doc,
         "Choose File",
         &button_style,
-        Rect::from_xywh(x + 1.0, y + 4.0, button_width - 4.0, 16.0_f32.min(height)),
+        Rect::from_xywh(
+            x + px(1.0),
+            y + px(4.0),
+            button_width - px(4.0),
+            px(16.0).min(height),
+        ),
         true,
         opacity_multiplier,
     );
@@ -4800,7 +4873,7 @@ fn paint_file_input_control(
         filename_style.native_control_text = false;
         filename_style.native_button_text_metrics = true;
     });
-    let nominal_filename_left = x + button_width + 4.0;
+    let nominal_filename_left = x + button_width + px(4.0);
     // Chromium resolves the native label's following inline text on the
     // preceding side of an exact/late half-pixel phase. Express that in the
     // physical coverage grid instead of baking a fractional CSS inset for a
@@ -4813,9 +4886,9 @@ fn paint_file_input_control(
         &filename_style,
         Rect::from_xywh(
             filename_left,
-            y + 1.0,
-            (width - button_width - 4.0).max(0.0),
-            20.0_f32.min(height),
+            y + px(1.0),
+            (width - button_width - px(4.0)).max(0.0),
+            px(20.0).min(height),
         ),
         false,
         opacity_multiplier,
@@ -4823,7 +4896,7 @@ fn paint_file_input_control(
 }
 
 fn uses_native_button_theme(fragment: &Fragment, doc: &Document) -> bool {
-    if fragment.node_id.is_none() {
+    if fragment.node_id.is_none() || browser_controls::draws(doc, fragment.node_id) {
         return false;
     }
     let node = doc.node(fragment.node_id);
@@ -4835,10 +4908,14 @@ fn uses_native_button_theme(fragment: &Fragment, doc: &Document) -> bool {
         && style.border_right_style == BorderStyle::Solid
         && style.border_bottom_style == BorderStyle::Solid
         && style.border_left_style == BorderStyle::Solid
-        && style.effective_border_top() == 2
-        && style.effective_border_right() == 2
-        && style.effective_border_bottom() == 2
-        && style.effective_border_left() == 2
+        && [
+            style.effective_border_top(),
+            style.effective_border_right(),
+            style.effective_border_bottom(),
+            style.effective_border_left(),
+        ]
+        .iter()
+        .all(|width| *width as f32 == doc.zoomed(2.0).floor())
         && style.background_color == Color::from_rgba8(239, 239, 239, 255)
         && style.border_top_color.resolve(&style.color) == Color::from_rgba8(118, 118, 118, 255)
         && style.border_right_color.resolve(&style.color) == Color::from_rgba8(118, 118, 118, 255)
@@ -4855,15 +4932,20 @@ fn uses_native_scroll_button_theme(fragment: &Fragment, doc: &Document) -> bool 
     matches!(node.pseudo_kind, Some(PseudoElementKind::ScrollButton(_)))
         && node.form_control == Some(FormControlRole::Button)
         && node.form_control_native_appearance
-        && style.border_top_left_radius == (2.0, 2.0)
-        && style.border_top_right_radius == (2.0, 2.0)
-        && style.border_bottom_right_radius == (2.0, 2.0)
-        && style.border_bottom_left_radius == (2.0, 2.0)
+        && [
+            style.border_top_left_radius,
+            style.border_top_right_radius,
+            style.border_bottom_right_radius,
+            style.border_bottom_left_radius,
+        ]
+        .iter()
+        .all(|radius| *radius == (doc.zoomed(2.0), doc.zoomed(2.0)))
 }
 
 fn paint_direct_native_button_theme(
     canvas: &Canvas,
     fragment: &Fragment,
+    doc: &Document,
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
     device_scale: f64,
@@ -4874,7 +4956,25 @@ fn paint_direct_native_button_theme(
     let top = abs_offset.top.round().to_f32();
     let right = (abs_offset.left + fragment.size.width).round().to_f32();
     let bottom = (abs_offset.top + fragment.size.height).round().to_f32();
+    if right <= left || bottom <= top {
+        return;
+    }
+    // Below five device pixels across or down, Chrome's theme fills the
+    // snapped box with the face colour only: no line, no rounded corners.
+    // Measured with the pinned Chrome at 1, 1.25, 1.5 and 2 (record
+    // docs/progress/2026-12-26-small-native-buttons.md).
     if right - left < 5.0 || bottom - top < 5.0 {
+        let disabled_face = if disabled { 238 } else { 239 };
+        let mut paint = Paint::default();
+        paint.set_anti_alias(false);
+        paint.set_style(PaintStyle::Fill);
+        paint.set_color(skia_safe::Color::from_argb(
+            (255.0 * opacity_multiplier).round() as u8,
+            disabled_face,
+            disabled_face,
+            disabled_face,
+        ));
+        canvas.draw_rect(Rect::from_ltrb(left, top, right, bottom), &paint);
         return;
     }
     let scale = device_scale.max(f64::EPSILON) as f32;
@@ -4903,6 +5003,7 @@ fn paint_direct_native_button_theme(
     });
     paint_direct_native_button_theme_rect(
         canvas,
+        doc,
         Rect::from_ltrb(left, top, right, bottom),
         opacity_multiplier,
         outline_clip,
@@ -4912,16 +5013,19 @@ fn paint_direct_native_button_theme(
 
 fn paint_direct_native_button_theme_rect(
     canvas: &Canvas,
+    doc: &Document,
     bounds: Rect,
     opacity_multiplier: f32,
     clip: Option<Rect>,
     disabled: bool,
 ) {
+    let line = line_width(doc);
+    let radius = crate::theme_zoom::frame_corner_radius(doc);
     let rect = Rect::from_ltrb(
-        bounds.left + 0.5,
-        bounds.top + 0.5,
-        bounds.right - 0.5,
-        bounds.bottom - 0.5,
+        bounds.left + line / 2.0,
+        bounds.top + line / 2.0,
+        bounds.right - line / 2.0,
+        bounds.bottom - line / 2.0,
     );
     let mut paint = Paint::default();
     paint.set_anti_alias(true);
@@ -4936,17 +5040,17 @@ fn paint_direct_native_button_theme_rect(
         canvas.save();
         canvas.clip_rect(clip, ClipOp::Intersect, false);
     }
-    canvas.draw_round_rect(rect, 2.0, 2.0, &paint);
+    canvas.draw_round_rect(rect, radius, radius, &paint);
 
     paint.set_style(PaintStyle::Stroke);
-    paint.set_stroke_width(1.0);
+    paint.set_stroke_width(line);
     paint.set_color(skia_safe::Color::from_argb(
         (255.0 * opacity_multiplier).round() as u8,
         if disabled { 208 } else { 118 },
         if disabled { 208 } else { 118 },
         if disabled { 208 } else { 118 },
     ));
-    canvas.draw_round_rect(rect, 2.0, 2.0, &paint);
+    canvas.draw_round_rect(rect, radius, radius, &paint);
     if clip.is_some() {
         canvas.restore();
     }
@@ -4955,6 +5059,7 @@ fn paint_direct_native_button_theme_rect(
 fn paint_direct_native_text_control_theme(
     canvas: &Canvas,
     fragment: &Fragment,
+    doc: &Document,
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
     device_scale: f64,
@@ -4980,7 +5085,14 @@ fn paint_direct_native_text_control_theme(
             ((abs_offset.top + fragment.size.height).to_f32() * scale).floor() / scale,
         )
     });
-    let border_bounds = Rect::from_ltrb(left + 0.5, top + 0.5, right - 0.5, bottom - 0.5);
+    let line = line_width(doc);
+    let radius = crate::theme_zoom::frame_corner_radius(doc);
+    let border_bounds = Rect::from_ltrb(
+        left + line / 2.0,
+        top + line / 2.0,
+        right - line / 2.0,
+        bottom - line / 2.0,
+    );
     let alpha = (255.0 * opacity_multiplier).round() as u8;
 
     // NativeThemeBase keeps its opaque default text-field edge aliased. When
@@ -5008,12 +5120,12 @@ fn paint_direct_native_text_control_theme(
         canvas.save();
         canvas.clip_rect(clip, ClipOp::Intersect, false);
     }
-    canvas.draw_round_rect(fill_bounds, 2.0, 2.0, &paint);
+    canvas.draw_round_rect(fill_bounds, radius, radius, &paint);
 
     paint.set_style(PaintStyle::Stroke);
-    paint.set_stroke_width(1.0);
+    paint.set_stroke_width(line);
     paint.set_color(skia_safe::Color::from_argb(alpha, 118, 118, 118));
-    canvas.draw_round_rect(border_bounds, 2.0, 2.0, &paint);
+    canvas.draw_round_rect(border_bounds, radius, radius, &paint);
     if clip_to_outline {
         canvas.restore();
     }
@@ -5187,17 +5299,19 @@ fn paint_native_input_button_corners(
 fn clip_native_button_corner_cells(
     canvas: &Canvas,
     fragment: &Fragment,
+    doc: &Document,
     abs_offset: PhysicalOffset,
 ) {
     let x = abs_offset.left.round().to_f32();
     let y = abs_offset.top.round().to_f32();
     let right = (abs_offset.left + fragment.size.width).round().to_f32();
     let bottom = (abs_offset.top + fragment.size.height).round().to_f32();
+    let cell = doc.zoomed(3.0);
     for rect in [
-        Rect::from_xywh(x, y, 3.0, 3.0),
-        Rect::from_xywh(right - 3.0, y, 3.0, 3.0),
-        Rect::from_xywh(x, bottom - 3.0, 3.0, 3.0),
-        Rect::from_xywh(right - 3.0, bottom - 3.0, 3.0, 3.0),
+        Rect::from_xywh(x, y, cell, cell),
+        Rect::from_xywh(right - cell, y, cell, cell),
+        Rect::from_xywh(x, bottom - cell, cell, cell),
+        Rect::from_xywh(right - cell, bottom - cell, cell, cell),
     ] {
         canvas.clip_rect(rect, ClipOp::Difference, false);
     }
@@ -5242,6 +5356,8 @@ fn paint_scroll_button_control(
     let y = abs_offset.top.round().to_f32();
     let width = fragment.size.width.round().to_f32();
     let height = fragment.size.height.round().to_f32();
+    let (_scale, part) = ThemeScale::over(canvas, doc, Rect::from_xywh(x, y, width, height));
+    let (width, height) = (part.width(), part.height());
     if width < 5.0 || height < 5.0 {
         return;
     }
@@ -5390,11 +5506,18 @@ fn paint_meter_control(
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
 ) {
+    let abs_offset = browser_controls::snapped_origin(doc, fragment.node_id, abs_offset);
     let width = fragment.size.width.to_f32();
     let control_height = fragment.size.height.to_f32();
-    let compact_native_meter = control_height <= 16.0;
-    let track_height = if compact_native_meter {
-        8.0_f32.min(control_height)
+    let px = |size: f32| doc.zoomed(size);
+    let line = line_width(doc);
+    let (meter_edge, meter_track) = browser_controls::meter_colors(doc, fragment.node_id);
+    let browser_meter = browser_controls::draws(doc, fragment.node_id);
+    let compact_native_meter = control_height <= px(16.0) || browser_meter;
+    let track_height = if browser_meter {
+        control_height / 2.0
+    } else if compact_native_meter {
+        px(8.0).min(control_height)
     } else {
         (control_height / 2.0).max(0.0)
     };
@@ -5420,7 +5543,7 @@ fn paint_meter_control(
         (device_scale - device_scale.round()).abs() > f32::EPSILON && !compact_native_meter;
     set_paint_css_color_with_alpha(
         &mut paint,
-        &Color::from_rgba8(203, 203, 203, 255),
+        &meter_edge,
         opacity_multiplier
             * if packed_fractional_contour {
                 7.0 / 8.0
@@ -5428,15 +5551,20 @@ fn paint_meter_control(
                 1.0
             },
     );
-    let outer_radius_x = if compact_native_meter {
-        4.0
+    let browser_radius = px(20.0).min(track_height / 2.0);
+    let outer_radius_x = if browser_meter {
+        browser_radius
+    } else if compact_native_meter {
+        px(4.0)
     } else {
-        20.0_f32.min(width / 2.0)
+        px(20.0).min(width / 2.0)
     };
-    let outer_radius_y = if compact_native_meter {
-        4.0
+    let outer_radius_y = if browser_meter {
+        browser_radius
+    } else if compact_native_meter {
+        px(4.0)
     } else {
-        20.0_f32.min(track_height / 2.0)
+        px(20.0).min(track_height / 2.0)
     };
     canvas.draw_rrect(
         RRect::new_rect_xy(outer, outer_radius_x, outer_radius_y),
@@ -5449,19 +5577,15 @@ fn paint_meter_control(
         canvas.save();
         canvas.clip_rect(
             Rect::from_ltrb(
-                outer.left + 0.5 + f32::EPSILON,
-                outer.top + 0.5 + f32::EPSILON,
-                outer.right - 0.5 - f32::EPSILON,
-                outer.bottom - 0.5 - f32::EPSILON,
+                outer.left + line / 2.0 + f32::EPSILON,
+                outer.top + line / 2.0 + f32::EPSILON,
+                outer.right - line / 2.0 - f32::EPSILON,
+                outer.bottom - line / 2.0 - f32::EPSILON,
             ),
             ClipOp::Intersect,
             false,
         );
-        set_paint_css_color_with_alpha(
-            &mut paint,
-            &Color::from_rgba8(203, 203, 203, 255),
-            opacity_multiplier,
-        );
+        set_paint_css_color_with_alpha(&mut paint, &meter_edge, opacity_multiplier);
         canvas.draw_rrect(
             RRect::new_rect_xy(outer, outer_radius_x, outer_radius_y),
             &paint,
@@ -5470,48 +5594,32 @@ fn paint_meter_control(
     }
 
     let inner = Rect::from_xywh(
-        x + 1.0,
-        y + 1.0,
-        (width - 2.0).max(0.0),
-        (track_height - 2.0).max(0.0),
+        x + line,
+        y + line,
+        (width - 2.0 * line).max(0.0),
+        (track_height - 2.0 * line).max(0.0),
     );
-    set_paint_css_color_with_alpha(
-        &mut paint,
-        &Color::from_rgba8(239, 239, 239, 255),
-        opacity_multiplier,
-    );
-    let inner_radius_x = if compact_native_meter {
-        3.0
+    set_paint_css_color_with_alpha(&mut paint, &meter_track, opacity_multiplier);
+    let inner_radius_x = if browser_meter {
+        browser_radius - line
+    } else if compact_native_meter {
+        px(3.0)
     } else {
-        19.2_f32.min((width - 2.0).max(0.0) / 2.0)
+        px(19.2).min((width - 2.0 * line).max(0.0) / 2.0)
     };
-    let inner_radius_y = if compact_native_meter {
-        3.0
+    let inner_radius_y = if browser_meter {
+        browser_radius - line
+    } else if compact_native_meter {
+        px(3.0)
     } else {
-        19.0_f32.min((track_height / 2.0 - 1.0).max(0.0))
+        px(19.0).min((track_height / 2.0 - line).max(0.0))
     };
     canvas.draw_rrect(
         RRect::new_rect_xy(inner, inner_radius_x, inner_radius_y),
         &paint,
     );
 
-    let value = doc
-        .attribute(fragment.node_id, "value")
-        .and_then(|value| value.parse::<f32>().ok())
-        .unwrap_or(0.0);
-    let minimum = doc
-        .attribute(fragment.node_id, "min")
-        .and_then(|value| value.parse::<f32>().ok())
-        .unwrap_or(0.0);
-    let maximum = doc
-        .attribute(fragment.node_id, "max")
-        .and_then(|value| value.parse::<f32>().ok())
-        .unwrap_or(1.0);
-    let fraction = if maximum > minimum {
-        ((value - minimum) / (maximum - minimum)).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
+    let (fraction, rank) = browser_controls::meter_value(doc, fragment.node_id);
     let mut value_edge = (x + width * fraction).ceil();
     let physical_value_edge = value_edge * device_scale;
     let fractional_value_edge = (physical_value_edge - physical_value_edge.round()).abs() > 1.0e-5;
@@ -5523,33 +5631,39 @@ fn paint_meter_control(
     }
     canvas.save();
     canvas.clip_rect(
-        Rect::from_ltrb(x, y, value_edge, y + track_height),
+        browser_controls::started_part(doc, fragment.node_id, outer, value_edge - x),
         ClipOp::Intersect,
         fractional_value_edge,
     );
     set_paint_css_color_with_alpha(
         &mut paint,
-        &Color::from_rgba8(16, 124, 16, 255),
+        &browser_controls::meter_color(doc, fragment.node_id, rank),
         opacity_multiplier,
     );
     let value_shape = RRect::new_rect_xy(
         inner,
-        if compact_native_meter {
-            3.0
+        if browser_meter {
+            browser_radius - line
+        } else if compact_native_meter {
+            px(3.0)
         } else {
-            19.0_f32.min((width - 2.0).max(0.0) / 2.0)
+            px(19.0).min((width - 2.0 * line).max(0.0) / 2.0)
         },
-        if compact_native_meter {
-            3.0
+        if browser_meter {
+            browser_radius - line
+        } else if compact_native_meter {
+            px(3.0)
         } else {
-            19.0_f32.min((track_height / 2.0 - 1.0).max(0.0))
+            px(19.0).min((track_height / 2.0 - line).max(0.0))
         },
     );
     // The value part is clipped by the native track contour before its own
     // identically rounded background is painted. At fringe pixels the two
     // analytic masks multiply; drawing the value rrect alone overstates its
     // coverage, especially along fractional bottom edges.
-    canvas.clip_rrect(value_shape, ClipOp::Intersect, true);
+    if !browser_controls::draws(doc, fragment.node_id) {
+        canvas.clip_rrect(value_shape, ClipOp::Intersect, true);
+    }
     canvas.draw_rrect(value_shape, &paint);
     canvas.restore();
 }
@@ -5561,6 +5675,7 @@ fn paint_progress_control(
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
 ) {
+    let abs_offset = browser_controls::snapped_origin(doc, fragment.node_id, abs_offset);
     let width = fragment.size.width.to_f32();
     let track_height = (fragment.size.height.to_f32() / 2.0).max(0.0);
     if width <= 0.0 || track_height <= 0.0 {
@@ -5574,30 +5689,49 @@ fn paint_progress_control(
     paint.set_anti_alias(true);
     set_paint_css_color_with_alpha(
         &mut paint,
-        &Color::from_rgba8(239, 239, 239, 255),
+        &browser_controls::track_color(doc, fragment.node_id),
         opacity_multiplier,
     );
-    let track_shape = RRect::new_rect_xy(track, 40.0, 40.0);
+    let track_shape = RRect::new_rect_xy(track, doc.zoomed(40.0), doc.zoomed(40.0));
     canvas.draw_rrect(track_shape, &paint);
-    let fraction = doc
-        .attribute(fragment.node_id, "value")
-        .and_then(|value| value.parse::<f32>().ok())
-        .unwrap_or(0.0)
-        .clamp(0.0, 1.0);
+    let fraction = browser_controls::progress_fraction(doc, fragment.node_id).unwrap_or(0.0);
     canvas.save();
     canvas.clip_rrect(track_shape, ClipOp::Intersect, true);
-    set_paint_css_color_with_alpha(&mut paint, &doc.form_control_accent(), opacity_multiplier);
-    canvas.draw_rect(
-        Rect::from_ltrb(x, y, (x + width * fraction).floor(), y + track_height),
-        &paint,
+    set_paint_css_color_with_alpha(
+        &mut paint,
+        &browser_controls::accent_color(doc, fragment.node_id),
+        opacity_multiplier,
     );
+    if let Some(bar) = browser_controls::moving_bar(doc, fragment.node_id, track) {
+        canvas.draw_rrect(bar, &paint);
+    } else {
+        canvas.draw_rect(
+            browser_controls::started_part(
+                doc,
+                fragment.node_id,
+                track,
+                (x + width * fraction).floor() - x,
+            ),
+            &paint,
+        );
+    }
     canvas.restore();
+    if browser_controls::draws(doc, fragment.node_id) {
+        return browser_controls::paint_track_edge(
+            canvas,
+            doc,
+            fragment.node_id,
+            track,
+            opacity_multiplier,
+        );
+    }
 
     paint.set_style(PaintStyle::Stroke);
     // The native Linux progress ring packs the outside and inside halves of
     // its one-pixel contour separately. The outer half uses quarter alpha;
     // the inner half closes to half alpha after the two source-over passes.
-    paint.set_stroke_width(1.0);
+    let line = line_width(doc);
+    paint.set_stroke_width(line);
     paint.set_color4f(
         Color4f::new(
             117.0 / 255.0,
@@ -5607,7 +5741,7 @@ fn paint_progress_control(
         ),
         None::<&ColorSpace>,
     );
-    let border_inset = 0.5;
+    let border_inset = line / 2.0;
     let border_track = Rect::from_xywh(
         x + border_inset,
         y + border_inset,
@@ -5650,6 +5784,7 @@ fn paint_range_control(
     let x = abs_offset.left.to_f32();
     let y = abs_offset.top.to_f32();
     let height = fragment.size.height.to_f32();
+    let px = |size: f32| doc.zoomed(size);
     let snapped_left = x.round();
     let snapped_top = y.round();
     let snapped_right = (x + width).round();
@@ -5686,265 +5821,79 @@ fn paint_range_control(
         // Chromium NativeThemeBase::PaintSliderTrack: align an 8px track
         // inside the pixel-snapped control rect, inset each inline end by one
         // pixel, then paint fill, value, and a translucent stroked border.
+        let line = line_width(doc);
         let center_y = snapped_top + snapped_height / 2.0;
         let track = Rect::from_ltrb(
-            snapped_left + 1.0,
-            snapped_top.max(center_y - 4.0),
-            (snapped_right - 1.0).max(snapped_left + 1.0),
-            snapped_bottom.min(center_y + 4.0),
+            snapped_left + line,
+            snapped_top.max(center_y - px(4.0)),
+            (snapped_right - line).max(snapped_left + line),
+            snapped_bottom.min(center_y + px(4.0)),
         );
-        let track_rrect = RRect::new_rect_xy(track, 40.0, 40.0);
+        let track_rrect = RRect::new_rect_xy(track, px(40.0), px(40.0));
         set_paint_css_color_with_alpha(
             &mut paint,
-            &Color::from_rgba8(239, 239, 239, 255),
+            &browser_controls::track_color(doc, fragment.node_id),
             opacity_multiplier,
         );
         canvas.draw_rrect(track_rrect, &paint);
 
-        let thumb_local_x = ((snapped_width - 16.0) * fraction).round();
+        let thumb_local_x = ((snapped_width - px(16.0)) * fraction).round();
         canvas.save();
         canvas.clip_rect(
             Rect::from_ltrb(
                 snapped_left,
                 track.top,
-                snapped_left + thumb_local_x + 4.0,
+                snapped_left + thumb_local_x + px(4.0),
                 track.bottom,
             ),
             ClipOp::Intersect,
             true,
         );
-        set_paint_css_color_with_alpha(&mut paint, &doc.form_control_accent(), opacity_multiplier);
+        set_paint_css_color_with_alpha(
+            &mut paint,
+            &browser_controls::accent_color(doc, fragment.node_id),
+            opacity_multiplier,
+        );
         canvas.draw_rrect(track_rrect, &paint);
         canvas.restore();
 
         paint.set_style(PaintStyle::Stroke);
-        paint.set_stroke_width(1.0);
+        paint.set_stroke_width(line);
         set_paint_css_color_with_alpha(
             &mut paint,
-            &Color::from_rgba8(117, 117, 117, 128),
+            &browser_controls::track_edge_color(doc, fragment.node_id),
             opacity_multiplier,
         );
         let border_rect = Rect::from_ltrb(
-            track.left + 0.5,
-            track.top + 0.5,
-            track.right - 0.5,
-            track.bottom - 0.5,
+            track.left + line / 2.0,
+            track.top + line / 2.0,
+            track.right - line / 2.0,
+            track.bottom - line / 2.0,
         );
-        canvas.draw_rrect(RRect::new_rect_xy(border_rect, 40.0, 40.0), &paint);
+        canvas.draw_rrect(RRect::new_rect_xy(border_rect, px(40.0), px(40.0)), &paint);
     }
 
     // The UA thumb is a 16x16 part whose absolute frame is pixel-snapped;
     // NativeTheme paints its 0.5px-inset rounded rectangle with radius 8.
-    let thumb_left = (x + (width - 16.0) * fraction).round();
-    let thumb_top = (y + (height - 16.0) / 2.0).round();
-    let thumb_rect = Rect::from_xywh(thumb_left + 0.5, thumb_top + 0.5, 15.0, 15.0);
+    let thumb_left = (x + (width - px(16.0)) * fraction).round();
+    let thumb_top = (y + (height - px(16.0)) / 2.0).round();
+    let thumb_rect = Rect::from_xywh(
+        thumb_left + px(0.5),
+        thumb_top + px(0.5),
+        px(15.0),
+        px(15.0),
+    );
     paint.set_style(PaintStyle::Fill);
-    set_paint_css_color_with_alpha(&mut paint, &doc.form_control_accent(), opacity_multiplier);
+    set_paint_css_color_with_alpha(
+        &mut paint,
+        &browser_controls::accent_color(doc, fragment.node_id),
+        opacity_multiplier,
+    );
 
     // Use one analytic rounded-rectangle primitive at every size, phase, and
     // scale. Backend policy belongs to raster configuration, never to
     // dimension-keyed post-raster sample replacement.
-    canvas.draw_rrect(RRect::new_rect_xy(thumb_rect, 8.0, 8.0), &paint);
-}
-
-// Chromium 147 low-resolution IDR_BROKENIMAGE.
-// Source: third_party/blink/public/default_100_percent/blink/broken_image.png
-// SHA-256: efcb5c77b9b97421b60982637d0a3d1e352b0275f294be3c62173743b3f0d8ee
-const BROKEN_IMAGE_PNG: &[u8] = &[
-    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 14, 0, 0, 0, 16, 8, 6,
-    0, 0, 0, 38, 148, 78, 58, 0, 0, 1, 135, 73, 68, 65, 84, 40, 83, 141, 144, 73, 47, 67, 81, 24,
-    134, 191, 181, 95, 132, 165, 132, 159, 32, 54, 88, 88, 179, 176, 183, 34, 36, 106, 232, 192,
-    53, 84, 231, 149, 72, 140, 77, 236, 196, 88, 65, 213, 144, 226, 86, 85, 26, 165, 134, 32, 184,
-    180, 104, 175, 215, 249, 14, 183, 81, 185, 162, 111, 242, 44, 206, 57, 207, 179, 57, 20, 8, 4,
-    80, 10, 68, 84, 70, 63, 231, 247, 7, 160, 101, 63, 240, 152, 49, 231, 41, 163, 67, 81, 20, 176,
-    87, 20, 251, 124, 126, 156, 223, 233, 56, 78, 231, 76, 73, 222, 188, 203, 144, 199, 110, 33,
-    246, 122, 189, 56, 185, 214, 17, 57, 125, 147, 24, 51, 206, 106, 234, 181, 16, 242, 216, 151,
-    177, 219, 237, 65, 252, 74, 199, 118, 226, 21, 191, 199, 119, 71, 34, 180, 217, 108, 69, 112,
-    67, 46, 151, 91, 134, 102, 219, 138, 103, 17, 137, 107, 184, 184, 203, 225, 94, 203, 75, 248,
-    63, 184, 33, 167, 115, 12, 241, 75, 29, 27, 199, 47, 166, 132, 79, 50, 216, 79, 102, 113, 112,
-    246, 69, 234, 86, 7, 55, 52, 58, 234, 68, 44, 157, 71, 72, 125, 46, 9, 118, 185, 161, 225, 225,
-    17, 168, 226, 176, 118, 168, 149, 4, 187, 162, 33, 82, 148, 33, 168, 23, 121, 172, 68, 181, 2,
-    203, 209, 71, 204, 68, 162, 8, 238, 196, 138, 238, 25, 225, 114, 67, 52, 56, 168, 224, 72, 132,
-    139, 123, 15, 18, 79, 104, 30, 181, 227, 229, 168, 155, 172, 144, 52, 207, 53, 98, 54, 172, 26,
-    239, 36, 92, 110, 136, 28, 142, 1, 28, 158, 231, 177, 176, 251, 0, 219, 146, 87, 200, 149, 133,
-    200, 160, 126, 178, 10, 19, 155, 17, 18, 14, 9, 87, 54, 100, 183, 59, 100, 232, 90, 13, 154,
-    70, 223, 80, 195, 84, 53, 205, 133, 19, 28, 130, 27, 178, 90, 237, 88, 79, 164, 209, 56, 93,
-    243, 103, 100, 208, 18, 108, 66, 52, 245, 14, 110, 168, 191, 223, 138, 182, 133, 214, 127, 35,
-    227, 174, 119, 173, 7, 189, 214, 62, 80, 103, 103, 23, 218, 219, 59, 204, 160, 31, 20, 189,
-    117, 91, 44, 248, 4, 42, 101, 142, 59, 53, 32, 182, 139, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66,
-    96, 130,
-];
-
-// Chromium 147 high-resolution IDR_BROKENIMAGE.
-// Source: third_party/blink/public/default_200_percent/blink/broken_image.png
-// SHA-256: 072fb1710ffa7096a8ef3842ac168b1e774d8879054eedad39bc947306389c2d
-const BROKEN_IMAGE_HIGH_RES_PNG: &[u8] = &[
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-    0x00, 0x00, 0x00, 0x1c, 0x00, 0x00, 0x00, 0x20, 0x08, 0x06, 0x00, 0x00, 0x00, 0x01, 0xb5, 0x18,
-    0x42, 0x00, 0x00, 0x02, 0xf1, 0x49, 0x44, 0x41, 0x54, 0x78, 0x5e, 0xbd, 0x96, 0xcb, 0x6b, 0x13,
-    0x51, 0x14, 0x87, 0x7f, 0x77, 0x32, 0x49, 0xda, 0x5a, 0x6b, 0x2d, 0xe2, 0x0b, 0xc1, 0xae, 0xc4,
-    0xee, 0x14, 0xbb, 0x10, 0x71, 0x27, 0xa2, 0x2b, 0x17, 0x05, 0x05, 0x75, 0xd5, 0xd4, 0x8a, 0x7f,
-    0x45, 0xbb, 0x71, 0xe1, 0xc2, 0x85, 0xa8, 0x20, 0xb6, 0x4d, 0x8b, 0x4a, 0x95, 0xaa, 0x18, 0x70,
-    0x61, 0x29, 0x8a, 0xa5, 0x2a, 0x16, 0x69, 0xa5, 0x0f, 0x51, 0x14, 0x7c, 0x94, 0x16, 0x1f, 0x6d,
-    0x4d, 0xd2, 0xa6, 0xc9, 0x34, 0x99, 0x4c, 0xe6, 0x98, 0x1c, 0x99, 0x0e, 0xc3, 0x9d, 0xa1, 0xb6,
-    0x49, 0xfc, 0xe0, 0x70, 0xb9, 0x93, 0x21, 0xdf, 0xfc, 0xce, 0x9c, 0x4b, 0x22, 0xba, 0xba, 0xc2,
-    0x84, 0x12, 0x92, 0xcd, 0x66, 0x1b, 0x9b, 0xce, 0x9e, 0x7f, 0x0b, 0x0f, 0x58, 0x78, 0xe2, 0x64,
-    0x33, 0x4c, 0x2a, 0xce, 0xab, 0x08, 0x81, 0x81, 0xc7, 0xbd, 0x48, 0x26, 0x93, 0x00, 0x84, 0xa7,
-    0x54, 0x25, 0x22, 0xa4, 0x32, 0x84, 0x4c, 0xb6, 0x38, 0x61, 0xd0, 0x0f, 0xa6, 0xa5, 0xe5, 0x1c,
-    0xc2, 0xe1, 0xae, 0xd1, 0x47, 0xbd, 0x1d, 0x8d, 0x4d, 0x67, 0x5a, 0x25, 0xa9, 0xca, 0x6d, 0xc8,
-    0x11, 0x96, 0x75, 0xb3, 0xb8, 0x84, 0x8a, 0xc2, 0xab, 0x43, 0x7a, 0xb7, 0x53, 0x92, 0x2a, 0x44,
-    0x04, 0xe2, 0x0d, 0x15, 0x55, 0x04, 0xc6, 0xda, 0xe7, 0xa5, 0x2d, 0x00, 0xa8, 0x20, 0x3d, 0x20,
-    0x25, 0xb4, 0x74, 0x25, 0x86, 0xa5, 0xe1, 0x70, 0xd8, 0x91, 0x94, 0x13, 0xb2, 0x8d, 0x48, 0xaa,
-    0xcd, 0x55, 0x02, 0x0d, 0x3b, 0xfd, 0xd8, 0xb7, 0x3b, 0x50, 0x58, 0x79, 0x0f, 0x22, 0x8f, 0x02,
-    0x43, 0x44, 0x8e, 0x0a, 0x85, 0x42, 0x2b, 0x49, 0x89, 0xc0, 0x43, 0x63, 0xf9, 0x1c, 0xd4, 0x6e,
-    0x50, 0x50, 0xbf, 0xd5, 0x0f, 0x8b, 0x8a, 0x80, 0xe0, 0x3d, 0xcd, 0x66, 0x11, 0x4f, 0xc9, 0xef,
-    0x9b, 0xac, 0x95, 0x20, 0xd1, 0xdc, 0x1c, 0x42, 0x4f, 0x4f, 0xf7, 0x68, 0xe4, 0x5e, 0x67, 0xa3,
-    0x0a, 0x8f, 0x1b, 0x77, 0x6c, 0x56, 0xe1, 0xc6, 0xf6, 0xfc, 0xf5, 0x58, 0x52, 0x87, 0x0b, 0x7c,
-    0x24, 0xf2, 0x5f, 0x0c, 0x2f, 0x84, 0x10, 0xa3, 0x9c, 0xb0, 0x80, 0xb5, 0x6e, 0xaa, 0xe2, 0x64,
-    0xf0, 0xab, 0x02, 0x6e, 0x54, 0x06, 0x04, 0x6a, 0x2a, 0x05, 0x16, 0x35, 0x67, 0xca, 0x4c, 0xc6,
-    0xc0, 0xe1, 0x63, 0xa7, 0xf3, 0x9f, 0x2b, 0x70, 0xc3, 0xaf, 0xfa, 0xf0, 0x24, 0x72, 0x07, 0xb6,
-    0x10, 0xbc, 0xca, 0x32, 0x19, 0xbe, 0x67, 0x7c, 0x2a, 0x0d, 0x0b, 0xeb, 0x68, 0xa9, 0xbe, 0x20,
-    0x96, 0x73, 0x1e, 0xe9, 0xfc, 0x01, 0x0e, 0xc5, 0x42, 0x10, 0x58, 0xd7, 0xb0, 0x2b, 0xc8, 0xb2,
-    0x55, 0x11, 0xf2, 0x54, 0xe7, 0x28, 0x5f, 0x06, 0xc1, 0x0b, 0xbf, 0x4a, 0xb6, 0x90, 0x31, 0xd9,
-    0xba, 0x2a, 0xba, 0x41, 0x98, 0x9a, 0xd5, 0xf9, 0xfe, 0xb5, 0xc2, 0x42, 0x80, 0x3d, 0xec, 0x7b,
-    0x3f, 0x9d, 0x46, 0xb9, 0x20, 0x30, 0xd2, 0x3b, 0x2c, 0x27, 0x76, 0x4b, 0xd9, 0x49, 0xe5, 0x96,
-    0xd9, 0x42, 0xcb, 0xfe, 0x3f, 0x12, 0x8a, 0x15, 0xa1, 0x59, 0x7e, 0x9f, 0xf8, 0x9f, 0x2d, 0x15,
-    0x52, 0x4b, 0xcd, 0x7f, 0x32, 0x12, 0xe2, 0xfa, 0x0c, 0x34, 0x23, 0x86, 0xa0, 0xaf, 0x1a, 0x75,
-    0x81, 0x7a, 0x28, 0x42, 0x5d, 0x55, 0xe6, 0x7a, 0x2c, 0x40, 0x26, 0xbc, 0xc8, 0x98, 0x29, 0x4c,
-    0xc6, 0x23, 0xf8, 0x90, 0xe8, 0x67, 0x99, 0x45, 0x50, 0xa9, 0xc6, 0xde, 0x9a, 0xa3, 0xd8, 0x5f,
-    0x77, 0x0a, 0x95, 0xbe, 0x5a, 0x57, 0x99, 0xe7, 0xb1, 0x30, 0x3d, 0x7c, 0xd3, 0xda, 0x08, 0x86,
-    0xe6, 0xae, 0x40, 0xcb, 0xc5, 0x5c, 0x1e, 0x24, 0x89, 0x89, 0x85, 0x08, 0x3e, 0x26, 0x9e, 0xe2,
-    0xd0, 0x96, 0x0b, 0xd8, 0xb3, 0xf1, 0x88, 0x53, 0x26, 0x0f, 0x8d, 0xfd, 0x7b, 0xe8, 0xc6, 0x58,
-    0xbc, 0x0f, 0xfd, 0x3f, 0xdb, 0x25, 0x99, 0x9b, 0x78, 0x70, 0xee, 0x32, 0x86, 0xa3, 0x1d, 0x00,
-    0xc8, 0x55, 0x06, 0x62, 0x21, 0x71, 0x42, 0xe2, 0x84, 0x4e, 0xeb, 0x9b, 0x58, 0x37, 0x26, 0x17,
-    0x1f, 0x62, 0x2d, 0x4c, 0xe6, 0xd3, 0x12, 0x41, 0x1c, 0xac, 0x6b, 0x75, 0xf5, 0xd9, 0x09, 0x19,
-    0x5a, 0xa9, 0xf1, 0x85, 0xfb, 0x2c, 0x5b, 0x07, 0xe2, 0xdd, 0x62, 0x04, 0x9f, 0x96, 0x06, 0x58,
-    0x61, 0x17, 0x4b, 0xc0, 0x42, 0x38, 0xc1, 0xb7, 0xd4, 0x2b, 0x8c, 0xc4, 0x6f, 0xad, 0x4b, 0x66,
-    0x6d, 0x5e, 0x47, 0x6f, 0x62, 0xc9, 0xf8, 0xe5, 0x9c, 0x17, 0xb7, 0xa1, 0x49, 0x18, 0x3f, 0xf0,
-    0xe2, 0xf7, 0x55, 0x00, 0xb4, 0x5e, 0x19, 0x63, 0x50, 0x1a, 0x2f, 0xe7, 0xaf, 0xe3, 0xf8, 0xb6,
-    0x8b, 0x0e, 0x99, 0xa3, 0xa5, 0x39, 0x33, 0x8b, 0xe7, 0xf3, 0x97, 0xa0, 0x9b, 0xa9, 0x22, 0x64,
-    0x36, 0xdf, 0xd3, 0x63, 0xf4, 0x39, 0x39, 0x58, 0x90, 0x70, 0x49, 0x2d, 0x9d, 0x48, 0x3c, 0x40,
-    0x54, 0xff, 0x52, 0xac, 0xcc, 0xd1, 0xc6, 0x91, 0x85, 0x1e, 0x9e, 0x60, 0x02, 0x39, 0xff, 0x08,
-    0x47, 0xd3, 0x33, 0x79, 0x61, 0x5f, 0x29, 0x65, 0x8c, 0x96, 0x8b, 0x62, 0x38, 0x7e, 0xc3, 0xba,
-    0x68, 0x27, 0x7c, 0x36, 0x73, 0x0d, 0x26, 0x19, 0x25, 0x94, 0xd9, 0x7c, 0x4d, 0x0d, 0x61, 0x5c,
-    0xbb, 0x0d, 0x3d, 0xa7, 0xf1, 0x5e, 0xb4, 0xb5, 0xb5, 0x93, 0xa6, 0x69, 0x25, 0x96, 0xc9, 0x90,
-    0x20, 0x54, 0x54, 0x05, 0xf0, 0x07, 0x9f, 0xba, 0x0c, 0x56, 0x38, 0x85, 0x33, 0xe1, 0x00, 0x00,
-    0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
-];
-
-fn broken_image_resource(device_scale: f64) -> Option<Image> {
-    if device_scale >= 2.0 {
-        BROKEN_IMAGE_HIGH_RES.with(|cached| {
-            if cached.borrow().is_none() {
-                *cached.borrow_mut() =
-                    Image::from_encoded(Data::new_copy(BROKEN_IMAGE_HIGH_RES_PNG));
-            }
-            cached.borrow().clone()
-        })
-    } else {
-        BROKEN_IMAGE.with(|cached| {
-            if cached.borrow().is_none() {
-                *cached.borrow_mut() = Image::from_encoded(Data::new_copy(BROKEN_IMAGE_PNG));
-            }
-            cached.borrow().clone()
-        })
-    }
-}
-
-/// Return the first three device cells admitted on each scanline of an
-/// axis-aligned rounded replaced-content clip.
-///
-/// Chromium's software image rasterizer handles this short, coverage-bearing
-/// span head with its scalar sampler before entering the ordinary vectorized
-/// image loop. Keeping the cells as a geometry-derived path lets the native
-/// 14→16 fallback image use the same two filter phases without coupling paint
-/// behavior to a document or test identifier.
-fn rounded_clip_span_head(rrect: &RRect, destination: Rect) -> Option<skia_safe::Path> {
-    let clip_rect = rrect.rect();
-    if clip_rect.left.fract() != 0.0
-        || clip_rect.top.fract() != 0.0
-        || destination.left.fract() != 0.0
-        || destination.top.fract() != 0.0
-    {
-        return None;
-    }
-    let width = clip_rect.width().ceil() as i32;
-    let height = clip_rect.height().ceil() as i32;
-    if width <= 0 || height <= 0 {
-        return None;
-    }
-    let mut surface = surfaces::raster_n32_premul((width, height))?;
-    surface.canvas().clear(skia_safe::Color::TRANSPARENT);
-    let radii = [
-        rrect.radii(RRectCorner::UpperLeft),
-        rrect.radii(RRectCorner::UpperRight),
-        rrect.radii(RRectCorner::LowerRight),
-        rrect.radii(RRectCorner::LowerLeft),
-    ];
-    let local_rrect = RRect::new_rect_radii(
-        Rect::from_xywh(0.0, 0.0, clip_rect.width(), clip_rect.height()),
-        &radii,
-    );
-    let mut mask_paint = Paint::default();
-    mask_paint.set_style(PaintStyle::Fill);
-    mask_paint.set_anti_alias(true);
-    mask_paint.set_color(skia_safe::Color::WHITE);
-    surface.canvas().draw_rrect(local_rrect, &mask_paint);
-
-    let image = surface.image_snapshot();
-    let info = ImageInfo::new(
-        (width, height),
-        ColorType::RGBA8888,
-        AlphaType::Premul,
-        None,
-    );
-    let row_bytes = width as usize * 4;
-    let mut pixels = vec![0_u8; row_bytes * height as usize];
-    if !image.read_pixels(
-        &info,
-        &mut pixels,
-        row_bytes,
-        (0, 0),
-        skia_safe::image::CachingHint::Allow,
-    ) {
-        return None;
-    }
-
-    let start_x = destination.left as i32;
-    let end_x = destination.right.ceil() as i32;
-    let start_y = destination.top as i32;
-    let end_y = destination.bottom.ceil() as i32;
-    let clip_left = clip_rect.left as i32;
-    let clip_top = clip_rect.top as i32;
-    let mut path = PathBuilder::new();
-    let mut has_cells = false;
-    for y in start_y..end_y {
-        let mask_y = y - clip_top;
-        if !(0..height).contains(&mask_y) {
-            continue;
-        }
-        let leading_x = (start_x..end_x).find(|x| {
-            let mask_x = *x - clip_left;
-            (0..width).contains(&mask_x)
-                && pixels[mask_y as usize * row_bytes + mask_x as usize * 4 + 3] != 0
-        });
-        let Some(leading_x) = leading_x else {
-            continue;
-        };
-        let span_end = (leading_x + 3).min(end_x);
-        path.add_rect(
-            Rect::from_xywh(
-                leading_x as f32,
-                y as f32,
-                (span_end - leading_x) as f32,
-                1.0,
-            ),
-            None,
-            None,
-        );
-        has_cells = true;
-    }
-    has_cells.then(|| path.detach())
+    canvas.draw_rrect(RRect::new_rect_xy(thumb_rect, px(8.0), px(8.0)), &paint);
 }
 
 fn paint_missing_image(
@@ -5962,7 +5911,7 @@ fn paint_missing_image(
             .is_some_and(|alt| !alt.is_empty());
     let source_less_sized = doc.attribute(fragment.node_id, "src").is_none()
         && (!style.width.is_auto() || !style.height.is_auto());
-    if node.tag != ElementTag::Image
+    if !node.is_image_box()
         || node.replaced.is_some()
         || (doc.attribute(fragment.node_id, "src").is_none()
             && !source_less_alt
@@ -5970,10 +5919,10 @@ fn paint_missing_image(
     {
         return;
     }
-    let Some(image) = broken_image_resource(style.device_scale_factor) else {
-        return;
-    };
-
+    let px = |size: f32| doc.zoomed(size);
+    // The fallback box has a 1px border and 1px of padding around its icon.
+    let line = line_width(doc);
+    let icon_inset = (line + px(1.0)).round();
     let has_ratio_dimension =
         style.aspect_ratio.is_some() && (!style.width.is_auto() || !style.height.is_auto());
     let treated_as_replaced =
@@ -5989,16 +5938,16 @@ fn paint_missing_image(
     // This decision uses the authored lengths, before percentage resolution.
     if treated_as_replaced
         && doc.attribute(fragment.node_id, "src") == Some("")
-        && ((style.width.is_fixed() && style.width.value() < 18.0)
-            || (style.height.is_fixed() && style.height.value() < 18.0))
+        && ((style.width.is_fixed() && style.width.value() < px(18.0))
+            || (style.height.is_fixed() && style.height.value() < px(18.0)))
     {
         return;
     }
     if treated_as_replaced
         && doc.attribute(fragment.node_id, "src") == Some("")
         && host_width > 0.0
-        && host_width < 18.0
-        && host_height >= 18.0
+        && host_width < px(18.0)
+        && host_height >= px(18.0)
     {
         let _host_clip_guard = skia_safe::AutoCanvasRestore::guard(canvas, true);
         if style.overflow_x != Overflow::Visible || style.overflow_y != Overflow::Visible {
@@ -6018,20 +5967,20 @@ fn paint_missing_image(
         // resolves it against the replaced host's content box. Its two
         // 1px borders and two 1px paddings establish a 4px minimum extent.
         let placeholder_width = if style.width.is_percent() || style.width.is_calculated() {
-            resolve_margin_or_padding_f32(&style.width, host_width).max(4.0)
+            resolve_margin_or_padding_f32(&style.width, host_width).max(2.0 * line + px(2.0))
         } else {
             host_width
         };
         let child_clip = Rect::from_xywh(
-            abs_offset.left.to_f32() + 1.0,
-            abs_offset.top.to_f32() + 1.0,
-            (placeholder_width - 2.0).max(0.0),
-            (host_height - 2.0).max(0.0),
+            abs_offset.left.to_f32() + line,
+            abs_offset.top.to_f32() + line,
+            (placeholder_width - 2.0 * line).max(0.0),
+            (host_height - 2.0 * line).max(0.0),
         );
 
         let mut border = Paint::default();
         border.set_style(PaintStyle::Stroke);
-        border.set_stroke_width(1.0);
+        border.set_stroke_width(line);
         border.set_anti_alias(true);
         border.set_color4f(
             Color4f::new(0.7529412, 0.7529412, 0.7529412, opacity_multiplier),
@@ -6039,23 +5988,24 @@ fn paint_missing_image(
         );
         canvas.draw_rect(
             Rect::from_xywh(
-                abs_offset.left.to_f32() + 0.5,
-                abs_offset.top.to_f32() + 0.5,
-                (placeholder_width - 1.0).max(0.0),
-                (host_height - 1.0).max(0.0),
+                abs_offset.left.to_f32() + line / 2.0,
+                abs_offset.top.to_f32() + line / 2.0,
+                (placeholder_width - line).max(0.0),
+                (host_height - line).max(0.0),
             ),
             &border,
         );
 
-        paint_broken_image_resource(
+        canvas.clip_rect(child_clip, ClipOp::Intersect, true);
+        crate::broken_image_sign::draw(
             canvas,
-            image,
-            style,
-            abs_offset.left.to_f32() + 2.0,
-            abs_offset.top.to_f32() + 2.0,
+            Rect::from_xywh(
+                abs_offset.left.to_f32() + icon_inset,
+                abs_offset.top.to_f32() + icon_inset,
+                px(16.0),
+                px(16.0),
+            ),
             opacity_multiplier,
-            None,
-            Some(child_clip),
         );
         return;
     }
@@ -6073,7 +6023,6 @@ fn paint_missing_image(
     // host content clip, just as ordinary descendants are clipped below.
     let clips_missing_nonreplaced =
         !treated_as_replaced && (overflow_x == Overflow::Clip || overflow_y == Overflow::Clip);
-    let mut missing_clip_rrect = None;
     if clips_missing_replaced {
         let content_rect = Rect::from_xywh(content_x, content_y, content_width, content_height);
         let clip_rrect = build_clip_rrect(
@@ -6086,9 +6035,6 @@ fn paint_missing_image(
         );
         canvas.save();
         canvas.clip_rrect(clip_rrect, ClipOp::Intersect, true);
-        if style.has_border_radius() && !fragment.ignore_border_radius {
-            missing_clip_rrect = Some(clip_rrect);
-        }
     }
     if clips_missing_nonreplaced {
         let (x, y, width, height) =
@@ -6127,13 +6073,13 @@ fn paint_missing_image(
         let host_height = if style.height.is_fixed() {
             content_height
         } else {
-            20.0_f32.min(content_height)
+            px(20.0).min(content_height)
         };
         let host_width = content_width;
         if host_width >= 1.0 && host_height >= 1.0 {
             let mut border = Paint::default();
             border.set_style(PaintStyle::Stroke);
-            border.set_stroke_width(1.0);
+            border.set_stroke_width(line);
             border.set_anti_alias(true);
             border.set_color4f(
                 Color4f::new(0.7529412, 0.7529412, 0.7529412, opacity_multiplier),
@@ -6141,14 +6087,14 @@ fn paint_missing_image(
             );
             canvas.draw_rect(
                 Rect::from_xywh(
-                    content_x + 0.5,
-                    content_y + 0.5,
-                    (host_width - 1.0).max(0.0),
-                    (host_height - 1.0).max(0.0),
+                    content_x + line / 2.0,
+                    content_y + line / 2.0,
+                    (host_width - line).max(0.0),
+                    (host_height - line).max(0.0),
                 ),
                 &border,
             );
-            if host_height < 18.0 {
+            if host_height < px(18.0) {
                 // The native broken-image inset border keeps its two
                 // block-corner highlights when the box is too short for the
                 // icon. A single stroked rect otherwise resolves both corner
@@ -6160,9 +6106,9 @@ fn paint_missing_image(
                     Color4f::new(0.8156863, 0.8156863, 0.8156863, opacity_multiplier),
                     None::<&ColorSpace>,
                 );
-                canvas.draw_rect(Rect::from_xywh(content_x, content_y, 1.0, 1.0), &corner);
+                canvas.draw_rect(Rect::from_xywh(content_x, content_y, line, line), &corner);
                 canvas.draw_rect(
-                    Rect::from_xywh(content_x, content_y + host_height - 1.0, 1.0, 1.0),
+                    Rect::from_xywh(content_x, content_y + host_height - line, line, line),
                     &corner,
                 );
             }
@@ -6176,13 +6122,13 @@ fn paint_missing_image(
             }
             return;
         }
-        if host_width < 18.0 || host_height < 18.0 {
+        if host_width < px(18.0) || host_height < px(18.0) {
             if clips_missing_replaced {
                 canvas.restore();
             }
             return;
         }
-        (content_x + 2.0, content_y + 2.0)
+        (content_x + icon_inset, content_y + icon_inset)
     } else {
         (
             (abs_offset.left.to_f32()
@@ -6196,15 +6142,10 @@ fn paint_missing_image(
         )
     };
 
-    paint_broken_image_resource(
+    crate::broken_image_sign::draw(
         canvas,
-        image,
-        style,
-        icon_x,
-        icon_y,
+        Rect::from_xywh(icon_x, icon_y, px(16.0), px(16.0)),
         opacity_multiplier,
-        missing_clip_rrect.as_ref(),
-        None,
     );
 
     if !treated_as_replaced
@@ -6233,232 +6174,16 @@ fn paint_missing_image(
         crate::text_painter::paint_text_tracked(
             canvas,
             &shaped,
-            (icon_x + 16.0, abs_offset.top.to_f32() + line_metrics.ascent),
+            (
+                icon_x + px(16.0),
+                abs_offset.top.to_f32() + line_metrics.ascent,
+            ),
             &alt_style,
         );
     }
     if clips_missing_replaced || clips_missing_nonreplaced {
         canvas.restore();
     }
-}
-
-/// Sample the pinned fallback resource through the same physical transform
-/// for ordinary and clipped UA shadow content.
-fn paint_broken_image_resource(
-    canvas: &Canvas,
-    image: Image,
-    style: &ComputedStyle,
-    icon_x: f32,
-    icon_y: f32,
-    opacity_multiplier: f32,
-    missing_clip_rrect: Option<&RRect>,
-    child_clip: Option<Rect>,
-) {
-    // CPU slots sample through the legacy inverse matrix and restart at
-    // analytic coverage spans. Rounded clips retain their established direct
-    // resource path and its separate span head.
-    let source = Rect::from_xywh(0.0, 0.0, image.width() as f32, image.height() as f32);
-    let main_phase = if missing_clip_rrect.is_some() {
-        3.0 / 64.0
-    } else {
-        1.0 / 16.0
-    };
-    let main_destination = Rect::from_xywh(icon_x + main_phase, icon_y, 16.0, 16.0);
-    let device_destination = Rect::from_xywh(icon_x, icon_y, 16.0, 16.0);
-    let mut paint = Paint::default();
-    paint.set_alpha_f(opacity_multiplier);
-    let sampling = SamplingOptions::new(FilterMode::Linear, MipmapMode::Linear);
-    let span_head =
-        missing_clip_rrect.and_then(|rrect| rounded_clip_span_head(rrect, device_destination));
-    let visible_destination = child_clip.map_or(device_destination, |clip| {
-        Rect::from_ltrb(
-            device_destination.left.max(clip.left),
-            device_destination.top.max(clip.top),
-            device_destination.right.min(clip.right),
-            device_destination.bottom.min(clip.bottom),
-        )
-    });
-    if visible_destination.is_empty() {
-        return;
-    }
-    if let Some(span_head) = span_head.as_ref() {
-        canvas.save();
-        canvas.clip_path(span_head, ClipOp::Difference, false);
-    }
-    let device_scale = style.device_scale_factor.max(f64::EPSILON) as f32;
-    let packed_physical_patch =
-        if span_head.is_none() && style.raster_configuration.backend != RasterBackend::GaneshGl {
-            crate::image_resource::physical_quantized_broken_image_patch_with_clip(
-                &image,
-                source,
-                device_destination,
-                device_scale,
-                Some(visible_destination),
-            )
-            .ok()
-        } else {
-            None
-        };
-    if let Some((patch, aligned_destination, _)) = packed_physical_patch {
-        paint_legacy_image_resource(
-            canvas,
-            patch,
-            aligned_destination,
-            device_destination,
-            child_clip,
-            device_scale,
-            opacity_multiplier,
-        );
-    } else {
-        let _clip_guard = child_clip.map(|clip| {
-            let guard = skia_safe::AutoCanvasRestore::guard(canvas, true);
-            canvas.clip_rect(clip, ClipOp::Intersect, true);
-            guard
-        });
-        canvas.draw_image_rect_with_sampling_options(
-            image.clone(),
-            Some((&source, SrcRectConstraint::Strict)),
-            main_destination,
-            sampling,
-            &paint,
-        );
-    }
-    if let Some(span_head) = span_head.as_ref() {
-        canvas.restore();
-        canvas.save();
-        canvas.clip_path(span_head, ClipOp::Intersect, false);
-        canvas.draw_image_rect_with_sampling_options(
-            image,
-            Some((&source, SrcRectConstraint::Strict)),
-            device_destination,
-            sampling,
-            &paint,
-        );
-        canvas.restore();
-    }
-}
-
-/// Preserve Chromium's packed image blend with analytic coverage supplied
-/// separately from the sampled premultiplied texels.
-fn paint_legacy_image_resource(
-    canvas: &Canvas,
-    patch: Image,
-    aligned_destination: Rect,
-    destination: Rect,
-    clip: Option<Rect>,
-    scale: f32,
-    opacity: f32,
-) {
-    use skia_safe::runtime_effect::RuntimeEffect;
-    thread_local! {
-        static BLENDER: RuntimeEffect = RuntimeEffect::make_for_blender(r#"
-            uniform float coverage;
-            half4 main(half4 source, half4 destination) {
-                float4 src = floor(float4(source) * 255 + 0.5);
-                float4 dst = floor(float4(destination) * 255 + 0.5);
-                float srcScale = coverage + 1;
-                float inverse = 65535 - src.a * srcScale;
-                float dstScale = floor((inverse + floor(inverse / 256)) / 256);
-                return half4(floor((src * srcScale + dst * dstScale) / 256) / 255);
-            }
-        "#, None).expect("legacy image coverage blender");
-    }
-    fn segments(start: f32, end: f32, scale: f32) -> Vec<(f32, f32, u32)> {
-        let start = start * scale;
-        let end = end * scale;
-        let first = start.floor();
-        let last = end.ceil();
-        if last - first <= 1.0 {
-            return vec![(
-                first / scale,
-                last / scale,
-                ((end - start) * 256.0).ceil().min(255.0) as u32,
-            )];
-        }
-        let mut result = Vec::with_capacity(3);
-        if start != first {
-            result.push((
-                first / scale,
-                (first + 1.0) / scale,
-                ((first + 1.0 - start) * 256.0).ceil().min(255.0) as u32,
-            ));
-        }
-        if end.floor() > start.ceil() {
-            result.push((start.ceil() / scale, end.floor() / scale, 255));
-        }
-        if end != end.floor() {
-            result.push((
-                end.floor() / scale,
-                last / scale,
-                ((end - end.floor()) * 256.0).ceil().min(255.0) as u32,
-            ));
-        }
-        result
-    }
-    let matrix = Matrix::scale_translate(
-        (
-            aligned_destination.width() / patch.width() as f32,
-            aligned_destination.height() / patch.height() as f32,
-        ),
-        (aligned_destination.left, aligned_destination.top),
-    );
-    let texels = patch
-        .to_shader(
-            (TileMode::Clamp, TileMode::Clamp),
-            SamplingOptions::from(FilterMode::Nearest),
-            &matrix,
-        )
-        .expect("legacy image texel shader");
-    let visible = clip.map_or(destination, |clip| {
-        Rect::from_ltrb(
-            destination.left.max(clip.left),
-            destination.top.max(clip.top),
-            destination.right.min(clip.right),
-            destination.bottom.min(clip.bottom),
-        )
-    });
-    let horizontal = segments(visible.left, visible.right, scale);
-    let vertical = segments(visible.top, visible.bottom, scale);
-    let overlap = |pixel: f32, start: f32, end: f32| {
-        (end.min(pixel + 1.0) - start.max(pixel)).clamp(0.0, 1.0)
-    };
-    BLENDER.with(|effect| {
-        let mut paint = Paint::default();
-        paint.set_anti_alias(false);
-        paint.set_alpha_f(opacity);
-        paint.set_shader(texels);
-        for &(left, right, _) in &horizontal {
-            for &(top, bottom, _) in &vertical {
-                let x = (left * scale).round();
-                let y = (top * scale).round();
-                let image_x = (overlap(x, destination.left * scale, destination.right * scale)
-                    * 256.0)
-                    .ceil()
-                    .min(255.0) as u32;
-                let image_y = (overlap(y, destination.top * scale, destination.bottom * scale)
-                    * 256.0)
-                    .ceil()
-                    .min(255.0) as u32;
-                let image_coverage =
-                    crate::image_resource::combine_physical_axis_coverage(image_x, image_y);
-                // SkAAClip's rectangular path uses fixed_to_alpha: round
-                // the covered area times 255. Its mask intersects the image
-                // span through SkMulDiv255Round before the byte blend.
-                let clip_coverage = clip.map_or(255, |clip| {
-                    let cx = overlap(x, clip.left * scale, clip.right * scale);
-                    let cy = overlap(y, clip.top * scale, clip.bottom * scale);
-                    (cx * cy * 255.0).round() as u32
-                });
-                let coverage = ((image_coverage * clip_coverage + 127) / 255) as f32;
-                paint.set_blender(
-                    effect
-                        .make_blender(Data::new_copy(&coverage.to_ne_bytes()), None)
-                        .expect("legacy image coverage draw"),
-                );
-                canvas.draw_rect(Rect::from_ltrb(left, top, right, bottom), &paint);
-            }
-        }
-    });
 }
 
 /// Paint the propagated canvas of a statically lowered nested document into
@@ -6632,8 +6357,8 @@ fn canvas_layer_occludes_background(
     let (x, y, width, height) = replaced_object_rect(
         style,
         content_rect,
-        image.width() as f32,
-        image.height() as f32,
+        doc.zoomed(image.width() as f32),
+        doc.zoomed(image.height() as f32),
     );
     canvas_draws_background_on_layer(
         fragment,
@@ -6669,8 +6394,8 @@ fn paint_canvas_slot(
     let (object_x, object_y, object_width, object_height) = replaced_object_rect(
         style,
         content_rect,
-        image.width() as f32,
-        image.height() as f32,
+        doc.zoomed(image.width() as f32),
+        doc.zoomed(image.height() as f32),
     );
     // `ToPixelSnappedRect`. At real zoom Blink lays out in device pixels, so
     // an edge rounds to a device pixel, with halves rounding up.
@@ -6772,8 +6497,6 @@ fn paint_canvas_slot(
             && is_integer(device_origin.x)
             && is_integer(device_origin.y)),
     );
-    // `CanvasDefaultInterpolationQuality` is `kInterpolationLow`. Div has no
-    // `image-rendering` property yet, so `pixelated` is a named gap.
     canvas.draw_image_rect_with_sampling_options(
         image,
         Some((
@@ -6781,10 +6504,67 @@ fn paint_canvas_slot(
             SrcRectConstraint::Strict,
         )),
         device_rect,
-        SamplingOptions::new(FilterMode::Linear, skia_safe::MipmapMode::None),
+        SamplingOptions::new(
+            if keeps_pixels(style) {
+                FilterMode::Nearest
+            } else {
+                FilterMode::Linear
+            },
+            skia_safe::MipmapMode::None,
+        ),
         &paint,
     );
     canvas.restore();
+}
+
+/// An `img` element without a source draws a silver line along the inside of
+/// its content box.
+fn paint_image_outline(
+    canvas: &Canvas,
+    fragment: &Fragment,
+    doc: &Document,
+    style: &ComputedStyle,
+    abs_offset: PhysicalOffset,
+    opacity_multiplier: f32,
+) {
+    let content = resource_content_rect(fragment, abs_offset);
+    let edges = Rect::from_ltrb(
+        content.left.round(),
+        content.top.round(),
+        content.right.round(),
+        content.bottom.round(),
+    );
+    if edges.is_empty() {
+        return;
+    }
+    let line = line_width(doc);
+    canvas.save();
+    if style.has_border_radius() && !fragment.ignore_border_radius {
+        let clip = build_clip_rrect(
+            &content,
+            fragment,
+            style,
+            OverflowClipBox::ContentBox,
+            0.0,
+            0.0,
+        );
+        canvas.clip_rrect(clip, ClipOp::Intersect, true);
+    }
+    let mut silver = Paint::default();
+    silver.set_style(PaintStyle::Stroke);
+    silver.set_stroke_width(line);
+    silver.set_anti_alias(true);
+    silver.set_color4f(
+        Color4f::new(0.7529412, 0.7529412, 0.7529412, opacity_multiplier),
+        None::<&ColorSpace>,
+    );
+    canvas.draw_rect(edges.with_inset((line / 2.0, line / 2.0)), &silver);
+    canvas.restore();
+}
+
+/// Whether a scaled image keeps its pixels' edges (CSS Images 3, section 5.3).
+fn keeps_pixels(style: &ComputedStyle) -> bool {
+    style.image_rendering == div_style::ImageRendering::Pixelated
 }
 
 fn paint_replaced_content(
@@ -6810,6 +6590,24 @@ fn paint_replaced_content(
         ReplacedResourceKind::TransparentCanvas | ReplacedResourceKind::PackagedDocument(_) => {
             return;
         }
+        ReplacedResourceKind::MissingImage => {
+            paint_image_outline(canvas, fragment, doc, style, abs_offset, opacity_multiplier);
+            return;
+        }
+        ReplacedResourceKind::BrokenImageIcon => {
+            let place = resource_content_rect(fragment, abs_offset);
+            let side = doc.zoomed(16.0);
+            crate::broken_image_sign::draw(
+                canvas,
+                Rect::from_xywh(place.left.round(), place.top.round(), side, side),
+                opacity_multiplier,
+            );
+            return;
+        }
+        ReplacedResourceKind::InlineSvg => {
+            crate::svg::paint_inline_svg(canvas, doc, fragment, abs_offset, opacity_multiplier);
+            return;
+        }
         ReplacedResourceKind::Canvas(slot) => {
             paint_canvas_slot(
                 canvas,
@@ -6823,8 +6621,38 @@ fn paint_replaced_content(
             return;
         }
     };
-    let Ok(image) = crate::image_resource::decode_image_resource(doc, image_id) else {
-        return;
+    // An SVG file is drawn as vectors below, whatever size it has.
+    let (image, file_size) = if matches!(replaced.resource, ReplacedResourceKind::StaticSvg(_)) {
+        let Some(size) = crate::image_resource::svg_default_size(doc, image_id) else {
+            return;
+        };
+        (None, size)
+    } else {
+        // `decoding="sync"` waits for the pixels (HTML Standard, "The img
+        // element").
+        let at_once = doc
+            .attribute(fragment.node_id, "decoding")
+            .is_some_and(|decoding| decoding.eq_ignore_ascii_case("sync"));
+        let image = crate::image_decoding::decode_for_element(doc, image_id, at_once);
+        let Ok(image) = image else {
+            // The pixels come in the background, for the size drawn here.
+            let place = resource_content_rect(fragment, abs_offset);
+            let scale = style.device_scale_factor.max(f64::EPSILON) as f32;
+            let natural = replaced.intrinsic_width.zip(replaced.intrinsic_height);
+            let (width, height) = natural.unwrap_or((place.width(), place.height()));
+            let (_, _, width, height) = replaced_object_rect(style, place, width, height);
+            crate::image_decoding::expect_draw_size(
+                doc,
+                image_id,
+                (
+                    (width.round() * scale).round() as i32,
+                    (height.round() * scale).round() as i32,
+                ),
+            );
+            return;
+        };
+        let size = (image.width() as f32, image.height() as f32);
+        (Some(image), size)
     };
 
     let content_rect = resource_content_rect(fragment, abs_offset);
@@ -6839,11 +6667,11 @@ fn paint_replaced_content(
     let intrinsic_width = replaced
         .intrinsic_width
         .filter(|value| *value > 0.0)
-        .unwrap_or(image.width() as f32);
+        .unwrap_or_else(|| doc.zoomed(file_size.0));
     let intrinsic_height = replaced
         .intrinsic_height
         .filter(|value| *value > 0.0)
-        .unwrap_or(image.height() as f32);
+        .unwrap_or_else(|| doc.zoomed(file_size.1));
     let (object_x, object_y, object_width, object_height) =
         replaced_object_rect(style, content_rect, intrinsic_width, intrinsic_height);
     // Blink records the replaced object in a CSS-pixel-snapped destination,
@@ -6945,7 +6773,7 @@ fn paint_replaced_content(
         } else {
             clip
         };
-        if (style.device_scale_factor - 1.0).abs() > 1.0e-5
+        if above_scale_one(style)
             && style.raster_configuration.backend != RasterBackend::GaneshGl
             && !matches!(replaced.resource, ReplacedResourceKind::StaticSvg(_))
         {
@@ -6963,7 +6791,7 @@ fn paint_replaced_content(
         // into a fractional CSS box exposes transparent edge texels between
         // adjacent replaced boxes. Chromium records the SVG display item in
         // the concrete object viewport instead.
-        let _ = crate::image_resource::paint_svg_resource_patch(
+        let _ = crate::image_resource::paint_svg_resource_patch_tracked(
             canvas,
             doc,
             image_id,
@@ -6981,6 +6809,21 @@ fn paint_replaced_content(
             image_id,
             destination,
             opacity_multiplier,
+        );
+        canvas.restore();
+        return;
+    }
+    let Some(image) = image else {
+        canvas.restore();
+        return;
+    };
+    if keeps_pixels(style) {
+        canvas.draw_image_rect_with_sampling_options(
+            &image,
+            None,
+            destination,
+            SamplingOptions::from(FilterMode::Nearest),
+            &paint,
         );
         canvas.restore();
         return;
@@ -7003,9 +6846,7 @@ fn paint_replaced_content(
         draw_image.width() as f32,
         draw_image.height() as f32,
     );
-    if (device_scale - 1.0).abs() > 1.0e-5
-        && style.raster_configuration.backend != RasterBackend::GaneshGl
-    {
+    if above_scale_one(style) && style.raster_configuration.backend != RasterBackend::GaneshGl {
         if let Ok((patch, aligned_destination, _analytic_clip)) =
             crate::image_resource::physical_quantized_image_patch(
                 &draw_image,
@@ -7086,6 +6927,11 @@ fn paint_replaced_content(
             return;
         }
     }
+    let (draw_source, destination) = if clip_x && clip_y {
+        visible_image_part(draw_source, destination, content_rect)
+    } else {
+        (draw_source, destination)
+    };
     let patch = crate::image_resource::quantized_image_patch(
         &draw_image,
         draw_source,
@@ -7104,6 +6950,41 @@ fn paint_replaced_content(
         &paint,
     );
     canvas.restore();
+}
+
+/// Whether this content is drawn for a display above scale 1: either styled in
+/// CSS pixels with a device scale, or laid out in the display's device pixels
+/// (RFC 0011), where the style's device scale is 1 and the raster
+/// configuration keeps the display's scale. The physical image paths then
+/// apply; their device scale is the style's, which is 1 for device-pixel
+/// content, so they work in the device pixels the layout already uses.
+fn above_scale_one(style: &ComputedStyle) -> bool {
+    (style.device_scale_factor - 1.0).abs() > 1.0e-5
+        || (style.raster_configuration.display_scale() - 1.0).abs() > 1.0e-5
+}
+
+/// The part of an image that shows in the content box, and where it goes. The
+/// edge of that part is an edge of the image: no colour from behind it blends
+/// in (WPT `overflow-img-scroll-replaced` at a scale of 1.5).
+fn visible_image_part(source: Rect, destination: Rect, content: Rect) -> (Rect, Rect) {
+    let visible = Rect::from_ltrb(
+        content.left.round().max(destination.left),
+        content.top.round().max(destination.top),
+        content.right.round().min(destination.right),
+        content.bottom.round().min(destination.bottom),
+    );
+    if visible.is_empty() {
+        return (source, destination);
+    }
+    let x = source.width() / destination.width();
+    let y = source.height() / destination.height();
+    let part = Rect::from_ltrb(
+        source.left + (visible.left - destination.left) * x,
+        source.top + (visible.top - destination.top) * y,
+        source.right - (destination.right - visible.right) * x,
+        source.bottom - (destination.bottom - visible.bottom) * y,
+    );
+    (part, visible)
 }
 
 /// Chromium's GPU display-item path quantizes the shared horizontal edge of
@@ -7139,7 +7020,7 @@ fn paint_composited_svg_edge_samples(
         .canvas_background_source()
         .map(|node| doc.node(node).style.background_color)
         .filter(Color::is_opaque)
-        .unwrap_or(Color::WHITE);
+        .unwrap_or_else(|| canvas_color(doc));
     let source = Color::from_rgba8(svg_color.r(), svg_color.g(), svg_color.b(), svg_color.a());
     let composite = |foreground: Color, alpha: f32, background: Color| Color {
         r: foreground.r * alpha + background.r * (1.0 - alpha),
@@ -7281,8 +7162,8 @@ fn outline_coverage_key(
         outer: [
             (abs_offset.left.round() - expand).raw(),
             (abs_offset.top.round() - expand).raw(),
-            (abs_offset.left + fragment.size.width).round().raw() + expand.raw(),
-            (abs_offset.top + fragment.size.height).round().raw() + expand.raw(),
+            ((abs_offset.left + fragment.size.width).round() + expand).raw(),
+            ((abs_offset.top + fragment.size.height).round() + expand).raw(),
         ],
         color: [
             (color.a * 255.0) as u8,
@@ -7405,8 +7286,8 @@ fn repaint_fragmented_inline_source_range(
     fragment: &Fragment,
     doc: &Document,
     parent_offset: PhysicalOffset,
-    source_after: usize,
-    source_through: Option<usize>,
+    source_after: NodeId,
+    source_through: Option<NodeId>,
     inherited_clip: Rect,
     repaint_clip: Rect,
 ) {
@@ -7447,14 +7328,17 @@ fn repaint_fragmented_inline_source_range(
     }
 
     if !fragment.node_id.is_none() {
-        let node_id = fragment.node_id.index();
         let style = &doc.node(fragment.node_id).style;
         if matches!(style.position, Position::Absolute | Position::Fixed) {
             return;
         }
-        let in_source_range = node_id > source_after
-            && source_through.is_none_or(|source_through| node_id <= source_through);
-        if in_source_range && fragment.is_inline_box_fragment {
+        let in_source_range = |node| {
+            doc.compare_tree_order(node, source_after).is_gt()
+                && source_through.is_none_or(|source_through| {
+                    doc.compare_tree_order(node, source_through).is_le()
+                })
+        };
+        if fragment.is_inline_box_fragment && in_source_range(fragment.node_id) {
             canvas.save();
             canvas.clip_rect(clip, ClipOp::Intersect, false);
             paint_fragment_tracked(canvas, fragment, doc, parent_offset);
@@ -7598,7 +7482,7 @@ fn paint_shared_inline_oof_across_column_row(
     if selected_ids.len() < 2 && candidate_ids.len() != 1 {
         return false;
     }
-    let mut inline_groups: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
+    let mut inline_groups: Vec<(NodeId, BTreeSet<usize>)> = Vec::new();
     for entry in entries
         .iter()
         .filter(|entry| entry.visible && selected_ids.contains(&entry.fragment.node_id.index()))
@@ -7606,16 +7490,18 @@ fn paint_shared_inline_oof_across_column_row(
         let selected_id = entry.fragment.node_id.index();
         let parent = doc.node(entry.fragment.node_id).parent;
         if !parent.is_none() {
-            inline_groups
-                .entry(parent.index())
-                .or_default()
-                .insert(selected_id);
+            match inline_groups.iter_mut().find(|(owner, _)| *owner == parent) {
+                Some((_, ids)) => {
+                    ids.insert(selected_id);
+                }
+                None => inline_groups.push((parent, BTreeSet::from([selected_id]))),
+            }
         }
     }
     if inline_groups.is_empty() {
         return false;
     }
-    let inline_groups: Vec<(usize, BTreeSet<usize>)> = inline_groups.into_iter().collect();
+    inline_groups.sort_by(|(left, _), (right, _)| doc.compare_tree_order(*left, *right));
     let selected_ids: BTreeSet<usize> = inline_groups
         .iter()
         .flat_map(|(_, ids)| ids.iter().copied())
@@ -7748,36 +7634,20 @@ fn fragmented_flex_has_internal_four_way_junction(fragment: &Fragment) -> bool {
     false
 }
 
-/// Source paint order is separate from arena allocation. Grid/Flex item
-/// producers publish order-modified in-flow items and a separate OOF list.
-/// Generated pseudo nodes use the same real sibling links as ordinary nodes.
-fn stacking_source_children(doc: &Document, node: NodeId) -> Vec<NodeId> {
-    let style = &doc.node(node).style;
-    if !style.display.is_flex() && !style.display.is_grid() {
-        return doc.children(node).collect();
+/// Whether `owner` paints the positioned descendants of its in-flow children
+/// although it isn't a stacking context: no ancestor reaches into a positioned
+/// box or through an overflow clip to paint them in the order of the document.
+fn paints_positioned_descendants(owner: &Fragment, doc: &Document) -> bool {
+    if owner.node_id.is_none() || !owner.owns_element_box() {
+        return false;
     }
-    fn flatten(doc: &Document, node: NodeId, output: &mut Vec<NodeId>) {
-        for child in doc.children(node) {
-            match doc.node(child).style.display {
-                Display::None => {}
-                Display::Contents => flatten(doc, child, output),
-                _ => output.push(child),
-            }
-        }
-    }
-    let mut flat = Vec::new();
-    flatten(doc, node, &mut flat);
-    let (mut items, positioned): (Vec<_>, Vec<_>) = flat
-        .into_iter()
-        .partition(|child| !doc.node(*child).style.position.is_absolutely_positioned());
-    items.sort_by_key(|child| doc.node(*child).style.order);
-    items.extend(positioned);
-    items
+    let style = &doc.node(owner.node_id).style;
+    style.position != div_style::Position::Static || needs_overflow_clip(owner, style, doc)
 }
 
 /// Give every projection of a source node the same actual source rank.
 /// Equal ranks retain the original continuation order through the stable
-/// sort. Correct retained Flex item order takes precedence over raw DOM order.
+/// sort. The items of a flex container or a grid follow their `order`.
 /// If a source is detached, use the actual retained tree. Unrepresented
 /// metadata leaves the caller's stream stable within z; it cannot manufacture
 /// a source order from numeric node identities.
@@ -7786,7 +7656,6 @@ fn assign_stacking_source_order<'a>(
     children: &'a [Fragment],
     negative: &mut [(i32, usize, StackingEntry<'a>)],
     non_negative: &mut [(i32, usize, StackingEntry<'a>)],
-    retained_item_order: bool,
 ) -> bool {
     if negative.len() <= 1 && non_negative.len() <= 1 {
         return true;
@@ -7800,18 +7669,16 @@ fn assign_stacking_source_order<'a>(
         return false;
     }
     let mut ranks = HashMap::new();
-    if !retained_item_order {
-        let mut pending = vec![doc.root()];
-        while let Some(node) = pending.pop() {
-            if wanted.contains(&node) {
-                let next = ranks.len();
-                ranks.entry(node).or_insert(next);
-                if ranks.len() == wanted.len() {
-                    break;
-                }
+    let mut pending = vec![doc.root()];
+    while let Some(node) = pending.pop() {
+        if wanted.contains(&node) {
+            let next = ranks.len();
+            ranks.entry(node).or_insert(next);
+            if ranks.len() == wanted.len() {
+                break;
             }
-            pending.extend(stacking_source_children(doc, node).into_iter().rev());
         }
+        pending.extend(source_children(doc, node).into_iter().rev());
     }
     if ranks.len() != wanted.len() {
         ranks.clear();
@@ -7856,7 +7723,7 @@ fn paint_children_with_stacking_order(
     let mut negative_z: Vec<(i32, usize, StackingEntry)> = Vec::new(); // (z-index, doc_order, entry)
     let mut in_flow: Vec<usize> = Vec::new();
     let mut non_negative_z: Vec<(i32, usize, StackingEntry)> = Vec::new();
-    let parent_is_flex = children
+    let source_parent_display = children
         .iter()
         .filter_map(|child| {
             (!child.node_id.is_none() && !is_formatting_helper(child)).then_some(child.node_id)
@@ -7866,7 +7733,13 @@ fn paint_children_with_stacking_order(
             (!parent_id.is_none()).then_some(parent_id)
         })
         .next()
-        .is_some_and(|parent_id| doc.node(parent_id).style.display.is_flex());
+        .map(|parent_id| doc.node(parent_id).style.display);
+    let parent_display = table_owner
+        .filter(|owner| owner.owns_element_box() && !owner.node_id.is_none())
+        .map(|owner| doc.node(owner.node_id).style.display)
+        .or(source_parent_display);
+    let parent_is_flex = parent_display.is_some_and(Display::is_flex);
+    let parent_is_grid = parent_display.is_some_and(Display::is_grid);
     let mut order = 0usize;
 
     for (i, child) in children.iter().enumerate() {
@@ -7888,11 +7761,7 @@ fn paint_children_with_stacking_order(
         );
         // Flex items participate in z-index ordering even when position: static
         // (CSS Flexbox §5.4).
-        let parent_id = doc.node(child.node_id).parent;
-        let is_flex_item = !parent_id.is_none() && doc.node(parent_id).style.display.is_flex();
-        let has_z_index = child_style.z_index.is_some();
-
-        if is_positioned || (is_flex_item && has_z_index) || child_style.opacity < 1.0 {
+        if is_positioned || is_item_with_z_index(child.node_id, doc) || child_style.opacity < 1.0 {
             let z = child_style.z_index.unwrap_or(0);
             let paint_order = if parent_is_flex {
                 order
@@ -7900,9 +7769,7 @@ fn paint_children_with_stacking_order(
                 child.node_id.index()
             };
             if z < 0 {
-                if !parent_is_flex {
-                    negative_z.push((z, paint_order, StackingEntry::Direct(i)));
-                }
+                negative_z.push((z, paint_order, StackingEntry::Direct(i)));
             } else {
                 non_negative_z.push((z, paint_order, StackingEntry::Direct(i)));
             }
@@ -7928,54 +7795,91 @@ fn paint_children_with_stacking_order(
         });
     }
 
-    if parent_is_flex {
-        for &idx in &in_flow {
-            collect_positioned_descendant_stacking_contexts(
-                &children[idx],
-                doc,
-                offset,
-                &mut order,
-                &mut negative_z,
-                &mut non_negative_z,
-                false,
-            );
-        }
-    }
-
     // When painting a true stacking context, hoist any positioned z:auto
     // descendants from in-flow subtrees so they paint in document tree order
     // alongside the already-classified non_negative_z entries (CSS 2.1 §E step 5).
     let mut negative_hoisted_ptrs: Vec<usize> = Vec::new();
     let mut hoisted_ptrs: Vec<usize> = Vec::new();
-    if is_stacking_context {
+    let direct = non_negative_z.len();
+    let item_flow = parent_is_flex || parent_is_grid;
+    let collects = table_owner.is_some_and(|owner| paints_positioned_descendants(owner, doc));
+    if is_stacking_context || collects || item_flow {
         for &idx in &in_flow {
             let child = &children[idx];
-            collect_negative_z_descendants(
-                child,
-                doc,
-                offset,
-                None,
-                &mut negative_z,
-                &mut negative_hoisted_ptrs,
-            );
-            // Don't hoist across overflow-clip boundaries: elements inside a
-            // clipping container must remain inside it.
-            let child_clips = if child.node_id.is_none() {
-                child.has_overflow_clip
-            } else {
-                let cs = &doc.node(child.node_id).style;
-                needs_overflow_clip(child, cs, doc)
-            };
-            if !child_clips {
+            if (is_stacking_context || collects)
+                && (child.kind == FragmentKind::ColumnBox
+                    || !keeps_negative_descendants(child, doc))
+            {
+                collect_negative_z_descendants(
+                    child,
+                    doc,
+                    offset,
+                    None,
+                    &mut negative_z,
+                    &mut negative_hoisted_ptrs,
+                );
+            }
+            // A column is searched too, unless it clips.
+            if !groups_or_clips_descendants(child, doc) {
                 collect_positioned_z_auto_descendants(
                     child,
                     doc,
                     offset,
+                    item_flow,
                     &mut non_negative_z,
                     &mut hoisted_ptrs,
                 );
             }
         }
+        if item_flow {
+            let direct_and_hoisted = non_negative_z.len();
+            for i in 0..direct_and_hoisted {
+                if let StackingEntry::Direct(idx) = non_negative_z[i].2 {
+                    let child = &children[idx];
+                    // Whoever took this box out paints what is inside it as well.
+                    if !is_hoisted(child) && !keeps_stacking_descendants(child, doc) {
+                        collect_positioned_z_auto_descendants(
+                            child,
+                            doc,
+                            offset,
+                            true,
+                            &mut non_negative_z,
+                            &mut hoisted_ptrs,
+                        );
+                        if is_stacking_context || collects {
+                            collect_negative_z_descendants(
+                                child,
+                                doc,
+                                offset,
+                                None,
+                                &mut negative_z,
+                                &mut negative_hoisted_ptrs,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if !is_stacking_context {
+        // The part of an item's descendant that reaches over later items can be
+        // a fragment of its own here, which already paints above them.
+        let here: Vec<NodeId> = non_negative_z[..direct]
+            .iter()
+            .map(|(_, _, entry)| stacking_entry_fragment(entry, children).node_id)
+            .collect();
+        let mut index = 0;
+        non_negative_z.retain(|(_, _, entry)| {
+            index += 1;
+            let fragment = stacking_entry_fragment(entry, children);
+            let keep = index <= direct || !here.contains(&fragment.node_id);
+            if !keep {
+                let pointer = fragment as *const Fragment as usize;
+                hoisted_ptrs.retain(|hoisted| *hoisted != pointer);
+            }
+            keep
+        });
     }
 
     if let Some(owner) = table_owner.filter(|owner| owner.owns_element_box()) {
@@ -7991,15 +7895,25 @@ fn paint_children_with_stacking_order(
         }
     }
 
+    // A nested collector must not replay an entry already claimed by its
+    // ancestor. In particular a positioned z:auto box and an explicit-z box
+    // inside it can be separate entries in the same ancestor's stacking phase.
+    let taken = |pointer: usize| HOIST_SKIP.with(|skip| skip.borrow().contains(&pointer));
+    let mut unclaimed = HashSet::new();
+    non_negative_z.retain(|(_, _, entry)| {
+        stacking_entry_pointer(entry)
+            .is_none_or(|pointer| !taken(pointer) && unclaimed.insert(pointer))
+    });
+    hoisted_ptrs.retain(|pointer| unclaimed.remove(pointer));
+    negative_z.retain(|(_, _, entry)| {
+        stacking_entry_pointer(entry)
+            .is_none_or(|pointer| !taken(pointer) && unclaimed.insert(pointer))
+    });
+    negative_hoisted_ptrs.retain(|pointer| unclaimed.remove(pointer));
+
     // One current source key joins direct and hoisted entries. Stable ties
     // retain each node's real continuation order; arena IDs are identities.
-    if assign_stacking_source_order(
-        doc,
-        children,
-        &mut negative_z,
-        &mut non_negative_z,
-        parent_is_flex,
-    ) {
+    if assign_stacking_source_order(doc, children, &mut negative_z, &mut non_negative_z) {
         negative_z.sort_by_key(|&(z, order, _)| (z, order));
         non_negative_z.sort_by_key(|&(z, order, _)| (z, order));
     } else {
@@ -8007,14 +7921,45 @@ fn paint_children_with_stacking_order(
         negative_z.sort_by_key(|&(z, _, _)| z);
         non_negative_z.sort_by_key(|&(z, _, _)| z);
     }
+    // What is nearer in a 3D scene covers what is farther.
+    let scene = CSS_PAINT_MATRIX.with(|matrix| matrix.get());
+    let depths: Vec<(usize, i64)> = non_negative_z
+        .iter()
+        .enumerate()
+        .filter_map(|(slot, (_, _, entry))| {
+            let (child, around) = match entry {
+                StackingEntry::Direct(index) => (&children[*index], offset),
+                StackingEntry::Descendant(child, around)
+                | StackingEntry::DescendantWithClip(child, around, _)
+                | StackingEntry::FragmentedPositioned(child, around, _)
+                | StackingEntry::FragmentedPositionedWithDecorationWindow(child, around, _, _) => {
+                    (*child, *around)
+                }
+            };
+            let in_scene = !child.node_id.is_none() && shares_3d_space(doc, child.node_id);
+            in_scene.then(|| (slot, crate::paint_order::scene_depth(scene, child, around)))
+        })
+        .collect();
+    if depths.windows(2).any(|pair| pair[0].1 > pair[1].1) {
+        let mut far_first = depths.clone();
+        far_first.sort_by_key(|&(_, depth)| depth);
+        let mut entries: Vec<Option<_>> = non_negative_z.drain(..).map(Some).collect();
+        let mut sorted: Vec<_> = far_first
+            .iter()
+            .map(|&(slot, _)| entries[slot].take())
+            .collect();
+        for (&(slot, _), entry) in depths.iter().zip(&mut sorted) {
+            entries[slot] = entry.take();
+        }
+        non_negative_z.extend(entries.into_iter().flatten());
+    }
 
-    // Register hoisted fragments in HOIST_SKIP so Phase 2 skips them.
+    // Register hoisted fragments in HOIST_SKIP so Phase 2 skips them. Those
+    // an ancestor registered stay registered when this walk ends.
     if !hoisted_ptrs.is_empty() {
         HOIST_SKIP.with(|s| {
             let mut set = s.borrow_mut();
-            for &p in &hoisted_ptrs {
-                set.insert(p);
-            }
+            hoisted_ptrs.retain(|&p| set.insert(p));
         });
     }
 
@@ -8026,9 +7971,7 @@ fn paint_children_with_stacking_order(
     if !negative_hoisted_ptrs.is_empty() {
         HOIST_SKIP.with(|s| {
             let mut set = s.borrow_mut();
-            for &p in &negative_hoisted_ptrs {
-                set.insert(p);
-            }
+            negative_hoisted_ptrs.retain(|&p| set.insert(p));
         });
     }
 
@@ -8067,9 +8010,10 @@ fn paint_children_with_stacking_order(
 
     // CSS 2 Appendix E separates in-flow block backgrounds and borders from
     // their inline-content phase. This is observable when glyph ink from an
-    // earlier sibling overflows onto a later sibling's border. Flex items are
-    // atomic paint units, so they deliberately retain recursive source order.
-    let prepainted_blocks = if parent_is_flex {
+    // earlier sibling overflows onto a later sibling's border. Flex and grid
+    // items are atomic paint units, so they deliberately retain recursive
+    // source order.
+    let prepainted_blocks = if parent_is_flex || parent_is_grid {
         Vec::new()
     } else {
         prepaint_in_flow_block_decorations(canvas, children, &in_flow, doc, offset)
@@ -8098,7 +8042,12 @@ fn paint_children_with_stacking_order(
                 return None;
             }
             let style = &doc.node(child.node_id).style;
-            let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid {
+            // Flex and grid items paint one after the other as units: the next
+            // item covers an outline that reaches it.
+            let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid
+                && !parent_is_flex
+                && !parent_is_grid
+            {
                 let outline_outset = LayoutUnit::from_i32(
                     (style.effective_outline_width() + style.outline_offset).max(0),
                 );
@@ -8275,18 +8224,19 @@ fn paint_children_with_stacking_order(
             continue;
         }
         let style = &doc.node(child.node_id).style;
-        let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid {
-            let outline_outset = LayoutUnit::from_i32(
-                (style.effective_outline_width() + style.outline_offset).max(0),
-            );
-            in_flow.iter().skip(position + 1).any(|later_idx| {
-                let later = &children[*later_idx];
-                later.kind != FragmentKind::ColumnRule
-                    && later.offset.top <= child.offset.top + child.size.height + outline_outset
-            })
-        } else {
-            false
-        };
+        let outline_reaches_later_sibling =
+            if style.outline_style == BorderStyle::Solid && !parent_is_flex && !parent_is_grid {
+                let outline_outset = LayoutUnit::from_i32(
+                    (style.effective_outline_width() + style.outline_offset).max(0),
+                );
+                in_flow.iter().skip(position + 1).any(|later_idx| {
+                    let later = &children[*later_idx];
+                    later.kind != FragmentKind::ColumnRule
+                        && later.offset.top <= child.offset.top + child.size.height + outline_outset
+                })
+            } else {
+                false
+            };
         if (style.column_span == div_style::ColumnSpan::All || outline_reaches_later_sibling)
             && should_paint_outline(child, doc, style)
         {
@@ -8318,6 +8268,7 @@ fn paint_children_with_stacking_order(
                     offset.left + child.offset.left,
                     offset.top + child.offset.top,
                 ),
+                crate::focus_ring::Look::of(doc, child.node_id),
             );
         }
     }
@@ -8400,10 +8351,11 @@ fn paint_children_with_stacking_order(
                 && !is_fragment_stacking_context(first, doc)
                 && style.visibility == Visibility::Visible
                 && !style_has_transform(style)
+                && !style.has_compositing_effect()
                 && style.filter_blur == 0.0
                 && style.filter_grayscale == 0.0
-                && style.clip_path_inset.is_none()
-                && style.mask_layers.is_empty()
+                && !style.has_clip_path()
+                && !style.has_mask()
                 && !style.has_border_radius()
                 && style.overflow_x == Overflow::Visible
                 && style.overflow_y == Overflow::Visible
@@ -8562,12 +8514,8 @@ fn paint_children_with_stacking_order(
             // Keep its independently hoisted inline-positioned descendants
             // suppressed while the ancestor paints, then replay each descendant
             // at its own document-order position.
-            let entry_pointer = stacking_entry_pointer(entry);
-            if let Some(pointer) = entry_pointer {
-                HOIST_SKIP.with(|s| {
-                    s.borrow_mut().remove(&pointer);
-                });
-            }
+            let entry_pointer = stacking_entry_pointer(entry)
+                .filter(|pointer| HOIST_SKIP.with(|s| s.borrow_mut().remove(pointer)));
             paint_stacking_entry(canvas, entry, children, doc, offset);
             if let Some(pointer) = entry_pointer {
                 HOIST_SKIP.with(|s| {
@@ -8648,10 +8596,11 @@ fn table_part_has_layer(fragment: &Fragment, doc: &Document) -> bool {
         || style.has_layout_containment()
         || style.will_change_transform
         || style_has_transform(style)
+        || style.has_compositing_effect()
         || style.filter_blur > 0.0
         || style.filter_grayscale > 0.0
-        || style.clip_path_inset.is_some()
-        || !style.mask_layers.is_empty()
+        || style.has_clip_path()
+        || style.has_mask()
 }
 
 fn prepaint_collapsed_table_backgrounds(
@@ -8853,9 +8802,10 @@ fn prepaint_in_flow_block_decorations(
         if !style.display.is_block_level()
             || style.float != div_style::Float::None
             || style_has_transform(style)
+            || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
+            || style.has_clip_path()
             || style.visibility != Visibility::Visible
             || style.opacity < 1.0
             // Preserve the qualified deterministic-font path. Outside it,
@@ -8864,7 +8814,7 @@ fn prepaint_in_flow_block_decorations(
             || (!qualified_text_profile
                 && (style.display.is_flex()
                     || style.display.is_grid()
-                    || !style.mask_layers.is_empty()
+                    || style.has_mask()
                     || style.has_paint_containment()
                     || !earlier_inline_ink_reaches_block(
                         children,
@@ -9210,10 +9160,11 @@ fn collect_shared_column_decorations<'a>(
             && style.visibility == Visibility::Visible
             && style.opacity >= 1.0
             && !style_has_transform(style)
+            && !style.has_compositing_effect()
             && style.filter_blur <= 0.0
             && style.filter_grayscale <= 0.0
-            && style.clip_path_inset.is_none()
-            && style.mask_layers.is_empty()
+            && !style.has_clip_path()
+            && !style.has_mask()
             && !HOIST_SKIP.with(|fragments| fragments.borrow().contains(&pointer))
             && !PREPAINTED_BOX_DECORATIONS.with(|fragments| fragments.borrow().contains(&pointer));
         if eligible {
@@ -9241,16 +9192,17 @@ fn collect_shared_column_decorations<'a>(
             && matches!(style.overflow_y, Overflow::Visible | Overflow::Clip);
         if style.opacity < 1.0
             || style_has_transform(style)
+            || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style.has_paint_containment()
             || (has_authored_overflow_clip && !can_retain_authored_overflow_clip)
             || style.display.is_flex()
             || (style.display.is_grid() && !positioned_grid)
             || style.display.is_inline_level()
-            || style.display.is_table_internal()
+            || style.display.is_table_part()
             || style.display.is_table_wrapper()
         {
             return;
@@ -9851,6 +9803,7 @@ fn stacking_entry_pointer(entry: &StackingEntry<'_>) -> Option<usize> {
 ///   - Positioned elements with an explicit z-index value
 ///   - Elements with opacity < 1 (composited via save_layer in paint_fragment)
 ///   - Elements with a transform, including identity-valued transforms
+///   - Elements with a clip-path or a mask (CSS Masking 1)
 fn is_fragment_stacking_context(fragment: &Fragment, doc: &Document) -> bool {
     use div_style::Position;
     if is_formatting_helper(fragment) {
@@ -9868,9 +9821,23 @@ fn is_fragment_stacking_context(fragment: &Fragment, doc: &Document) -> bool {
         Position::Absolute | Position::Fixed | Position::Relative | Position::Sticky
     );
     (is_positioned && style.z_index.is_some())
-        || style.opacity < 1.0
-        || style.has_paint_containment()
-        || style.establishes_transform_containing_block
+        || is_item_with_z_index(fragment.node_id, doc)
+        || style.has_transform_containing_block()
+        || has_stacking_effect(style)
+}
+
+/// Hoisting past this fragment would lose a group, a transform or a clip. The
+/// walks that may leave a column handle that column themselves.
+fn keeps_stacking_descendants(fragment: &Fragment, doc: &Document) -> bool {
+    fragment.kind == FragmentKind::ColumnBox || groups_or_clips_descendants(fragment, doc)
+}
+
+fn groups_or_clips_descendants(fragment: &Fragment, doc: &Document) -> bool {
+    if fragment.node_id.is_none() || is_formatting_helper(fragment) {
+        return fragment.has_overflow_clip;
+    }
+    is_fragment_stacking_context(fragment, doc)
+        || needs_overflow_clip(fragment, &doc.node(fragment.node_id).style, doc)
 }
 
 /// Walk an in-flow fragment subtree, collecting zero-or-positive stacking
@@ -9902,7 +9869,7 @@ fn fragment_has_positioned_table_internal_descendant(fragment: &Fragment, doc: &
                 | div_style::Position::Relative
                 | div_style::Position::Sticky
         );
-        (!is_formatting_helper(child) && positioned && style.display.is_table_internal())
+        (!is_formatting_helper(child) && positioned && style.display.is_table_part())
             || fragment_has_positioned_table_internal_descendant(child, doc)
     })
 }
@@ -9943,10 +9910,19 @@ fn fragment_has_interleaved_flex_stacking_descendant(fragment: &Fragment, doc: &
     })
 }
 
+/// Whether an ancestor's walk has taken this fragment to paint it itself.
+fn is_hoisted(fragment: &Fragment) -> bool {
+    HOIST_SKIP.with(|skip| {
+        skip.borrow()
+            .contains(&(fragment as *const Fragment as usize))
+    })
+}
+
 fn collect_positioned_z_auto_descendants<'a>(
     fragment: &'a Fragment,
     doc: &Document,
     parent_offset: PhysicalOffset,
+    in_item_flow: bool,
     non_negative_z: &mut Vec<(i32, usize, StackingEntry<'a>)>,
     hoisted_ptrs: &mut Vec<usize>,
 ) {
@@ -9959,6 +9935,11 @@ fn collect_positioned_z_auto_descendants<'a>(
         parent_offset.top + fragment.offset.top,
     );
 
+    let in_item_flow = in_item_flow
+        || (!fragment.node_id.is_none() && fragment.owns_element_box() && {
+            let display = doc.node(fragment.node_id).style.display;
+            display.is_flex() || display.is_grid()
+        });
     for child in &fragment.children {
         if child.kind == FragmentKind::ColumnBox {
             let column_offset = PhysicalOffset::new(
@@ -9995,19 +9976,24 @@ fn collect_positioned_z_auto_descendants<'a>(
 
         if child.node_id.is_none() || is_formatting_helper(child) {
             // A helper owns no stacking context; keep its structural clip.
-            if is_formatting_helper(child) && child.has_overflow_clip {
+            if child.has_overflow_clip {
                 continue;
             }
             collect_positioned_z_auto_descendants(
                 child,
                 doc,
                 frag_offset,
+                in_item_flow,
                 non_negative_z,
                 hoisted_ptrs,
             );
             continue;
         }
 
+        // Whoever took this box out paints what is inside it as well.
+        if is_hoisted(child) {
+            continue;
+        }
         let child_style = &doc.node(child.node_id).style;
         let is_positioned = matches!(
             child_style.position,
@@ -10028,7 +10014,7 @@ fn collect_positioned_z_auto_descendants<'a>(
         if is_positioned && owned_by_fragmented_inline {
             continue;
         }
-        let stacking_level = if is_positioned {
+        let stacking_level = if is_positioned || is_grid_item_with_z_index(child.node_id, doc) {
             match child_style.z_index {
                 Some(z) if z < 0 => None,
                 Some(z) => Some(z),
@@ -10058,42 +10044,36 @@ fn collect_positioned_z_auto_descendants<'a>(
             // even when their containing block is a z:auto positioned block.
             // Ordinary block descendants remain in this fragment's recursive
             // paint order, which also preserves local rounded-edge compositing.
-            let clips_overflow = needs_overflow_clip(child, child_style, doc);
             if is_positioned
                 && child_style.z_index.is_none()
-                && (fragment_has_inline_fragment_descendant(child, doc)
+                && !keeps_stacking_descendants(child, doc)
+                && (in_item_flow
+                    || child_style.display.is_flex()
+                    || child_style.display.is_grid()
+                    || fragment_has_inline_fragment_descendant(child, doc)
                     || fragment_has_positioned_table_internal_descendant(child, doc)
                     || fragment_has_interleaved_flex_stacking_descendant(child, doc))
-                && !clips_overflow
             {
                 collect_positioned_z_auto_descendants(
                     child,
                     doc,
                     frag_offset,
+                    in_item_flow,
                     non_negative_z,
                     hoisted_ptrs,
                 );
             }
         } else if is_positioned && child_style.z_index.is_some_and(|z| z < 0) {
             // Negative stacking contexts are collected by the negative pass.
-        } else if is_fragment_stacking_context(child, doc) {
-            // Non-positioned containment stacking contexts paint atomically
-            // in their in-flow phase. Their positioned descendants must stay
-            // below the context's own paint/overflow clip.
-        } else {
-            // Non-positioned, non-SC: only recurse if the child does NOT clip
-            // overflow. Elements inside an overflow-clipping container must
-            // remain inside it — hoisting them out would bypass the clip.
-            let clips_overflow = needs_overflow_clip(child, child_style, doc);
-            if !clips_overflow {
-                collect_positioned_z_auto_descendants(
-                    child,
-                    doc,
-                    frag_offset,
-                    non_negative_z,
-                    hoisted_ptrs,
-                );
-            }
+        } else if !keeps_stacking_descendants(child, doc) {
+            collect_positioned_z_auto_descendants(
+                child,
+                doc,
+                frag_offset,
+                in_item_flow,
+                non_negative_z,
+                hoisted_ptrs,
+            );
         }
     }
 }
@@ -10163,10 +10143,11 @@ fn fragmented_positioned_phase_is_simple(fragment: &Fragment, doc: &Document) ->
         && style.visibility == Visibility::Visible
         && style.opacity >= 1.0
         && !style_has_transform(style)
+        && !style.has_compositing_effect()
         && style.filter_blur <= 0.0
         && style.filter_grayscale <= 0.0
-        && style.clip_path_inset.is_none()
-        && style.mask_layers.is_empty()
+        && !style.has_clip_path()
+        && !style.has_mask()
         && !style.has_paint_containment()
         && !style.has_border_radius()
         && style.box_decoration_break != div_style::BoxDecorationBreak::Clone
@@ -10544,10 +10525,11 @@ fn collect_fragmented_positioned_phase<'a>(
         if style.opacity < 1.0
             || style.float != div_style::Float::None
             || style_has_transform(style)
+            || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style.has_paint_containment()
             || style.has_border_radius()
             || style.overflow_x != Overflow::Visible
@@ -10555,7 +10537,7 @@ fn collect_fragmented_positioned_phase<'a>(
             || style.display.is_inline_level()
             || fragment.is_inline_box_fragment
             || has_inline_ancestor(doc, fragment.node_id)
-            || style.display.is_table_internal()
+            || style.display.is_table_part()
             || style.display.is_table_wrapper()
             || ((style.display.is_flex() || style.display.is_grid())
                 && style.position == div_style::Position::Static)
@@ -10692,10 +10674,11 @@ fn collect_authored_source_projection_transforms<'a>(
             || y != Overflow::Visible
             || style.has_paint_containment()
             || style.opacity < 1.0
+            || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style_has_transform(style)
             || style.position != div_style::Position::Static
         {
@@ -10779,6 +10762,33 @@ fn collect_fragmented_opacity_stacking_contexts<'a>(
     }
 }
 
+/// Whether an opaque background without rounded corners hides what is painted
+/// below the box.
+fn covers_what_is_below(fragment: &Fragment, style: &ComputedStyle) -> bool {
+    matches!(fragment.kind, FragmentKind::Box | FragmentKind::Viewport)
+        && style.background_color.a >= 0.99
+        && fragment.decoration_paint_block_size != Some(LayoutUnit::zero())
+        && style.border_top_left_radius == (0.0, 0.0)
+        && style.border_top_right_radius == (0.0, 0.0)
+        && style.border_bottom_right_radius == (0.0, 0.0)
+        && style.border_bottom_left_radius == (0.0, 0.0)
+}
+
+/// Whether the negative pass of an ancestor leaves what is inside `fragment`
+/// to it. Negative boxes leave their column, and an overflow clip whose opaque
+/// background covers them: `collect_negative_z_descendants` carries that clip.
+fn keeps_negative_descendants(fragment: &Fragment, doc: &Document) -> bool {
+    if fragment.kind == FragmentKind::ColumnBox {
+        return is_fragment_stacking_context(fragment, doc);
+    }
+    if fragment.node_id.is_none() || is_formatting_helper(fragment) {
+        return fragment.has_overflow_clip;
+    }
+    let style = &doc.node(fragment.node_id).style;
+    is_fragment_stacking_context(fragment, doc)
+        || (needs_overflow_clip(fragment, style, doc) && !covers_what_is_below(fragment, style))
+}
+
 fn collect_negative_z_descendants<'a>(
     fragment: &'a Fragment,
     doc: &Document,
@@ -10796,14 +10806,7 @@ fn collect_negative_z_descendants<'a>(
     let mut child_opaque_clip = opaque_ancestor_clip;
     if !fragment.node_id.is_none() {
         let style = &doc.node(fragment.node_id).style;
-        if matches!(fragment.kind, FragmentKind::Box | FragmentKind::Viewport)
-            && style.background_color.a >= 0.99
-            && fragment.decoration_paint_block_size != Some(LayoutUnit::zero())
-            && style.border_top_left_radius == (0.0, 0.0)
-            && style.border_top_right_radius == (0.0, 0.0)
-            && style.border_bottom_right_radius == (0.0, 0.0)
-            && style.border_bottom_left_radius == (0.0, 0.0)
-        {
+        if covers_what_is_below(fragment, style) {
             let rect = Rect::from_xywh(
                 frag_offset.left.round().to_f32(),
                 frag_offset.top.round().to_f32(),
@@ -10825,6 +10828,10 @@ fn collect_negative_z_descendants<'a>(
 
     for child in &fragment.children {
         if child.node_id.is_none() {
+            // Negative boxes leave their column for the stacking context's phase.
+            if child.has_overflow_clip && child.kind != FragmentKind::ColumnBox {
+                continue;
+            }
             collect_negative_z_descendants(
                 child,
                 doc,
@@ -10842,7 +10849,11 @@ fn collect_negative_z_descendants<'a>(
                 child_style.position,
                 Position::Absolute | Position::Fixed | Position::Relative | Position::Sticky
             );
-        if is_positioned && child_style.z_index.is_some_and(|z| z < 0) {
+        // A static flex item is handled in the flex container's own phase,
+        // not by an ancestor's descendant pass.
+        if (is_positioned || is_grid_item_with_z_index(child.node_id, doc))
+            && child_style.z_index.is_some_and(|z| z < 0)
+        {
             let ptr = child as *const Fragment as usize;
             let entry = if let Some(clip) = child_opaque_clip {
                 StackingEntry::DescendantWithClip(child, frag_offset, clip)
@@ -10858,9 +10869,7 @@ fn collect_negative_z_descendants<'a>(
             continue;
         }
 
-        if !is_fragment_stacking_context(child, doc)
-            && (!is_formatting_helper(child) || !child.has_overflow_clip)
-        {
+        if !keeps_negative_descendants(child, doc) {
             collect_negative_z_descendants(
                 child,
                 doc,
@@ -10873,62 +10882,16 @@ fn collect_negative_z_descendants<'a>(
     }
 }
 
-fn collect_positioned_descendant_stacking_contexts<'a>(
-    fragment: &'a Fragment,
-    doc: &Document,
-    parent_offset: PhysicalOffset,
-    order: &mut usize,
-    negative_z: &mut Vec<(i32, usize, StackingEntry<'a>)>,
-    non_negative_z: &mut Vec<(i32, usize, StackingEntry<'a>)>,
-    use_dom_order: bool,
-) {
-    use div_style::Position;
+struct FlexNegativePaint(Vec<usize>);
 
-    let fragment_offset = PhysicalOffset::new(
-        parent_offset.left + fragment.offset.left,
-        parent_offset.top + fragment.offset.top,
-    );
-
-    for child in &fragment.children {
-        let mut collected = false;
-        if !child.node_id.is_none() && !is_formatting_helper(child) {
-            let child_id = child.node_id;
-            let child_style = &doc.node(child_id).style;
-            let is_positioned = matches!(
-                child_style.position,
-                Position::Absolute | Position::Fixed | Position::Relative | Position::Sticky
-            );
-            if is_positioned {
-                if let Some(z) = child_style.z_index {
-                    let entry = StackingEntry::Descendant(child, fragment_offset);
-                    let paint_order = if use_dom_order {
-                        child_id.index()
-                    } else {
-                        *order
-                    };
-                    if z < 0 {
-                        // Negative descendants of flex items were painted before
-                        // the flex container's own decoration.
-                    } else {
-                        non_negative_z.push((z, paint_order, entry));
-                    }
-                    *order += 1;
-                    collected = true;
-                }
+impl Drop for FlexNegativePaint {
+    fn drop(&mut self) {
+        HOIST_SKIP.with(|skip| {
+            let mut skip = skip.borrow_mut();
+            for pointer in &self.0 {
+                skip.remove(pointer);
             }
-        }
-
-        if !collected && (!is_formatting_helper(child) || !child.has_overflow_clip) {
-            collect_positioned_descendant_stacking_contexts(
-                child,
-                doc,
-                fragment_offset,
-                order,
-                negative_z,
-                non_negative_z,
-                use_dom_order,
-            );
-        }
+        });
     }
 }
 
@@ -10937,7 +10900,7 @@ fn paint_flex_negative_stacking_children(
     fragment: &Fragment,
     doc: &Document,
     offset: PhysicalOffset,
-) {
+) -> FlexNegativePaint {
     let mut entries = Vec::new();
     let mut order = 0usize;
     for child in &fragment.children {
@@ -10948,9 +10911,16 @@ fn paint_flex_negative_stacking_children(
     // document order. Walking fragments directly only provided the latter
     // and inverted peers such as z-index:-2 followed by z-index:-1.
     entries.sort_by_key(|&(z, order, _, _)| (z, order));
+    let mut claims = FlexNegativePaint(Vec::new());
     for (_, _, child, parent_offset) in entries {
-        paint_fragment_tracked(canvas, child, doc, parent_offset);
+        let pointer = child as *const Fragment as usize;
+        if !HOIST_SKIP.with(|skip| skip.borrow().contains(&pointer)) {
+            paint_fragment_tracked(canvas, child, doc, parent_offset);
+            HOIST_SKIP.with(|skip| skip.borrow_mut().insert(pointer));
+            claims.0.push(pointer);
+        }
     }
+    claims
 }
 
 fn collect_flex_negative_stacking_descendants<'a>(
@@ -10968,9 +10938,9 @@ fn collect_flex_negative_stacking_descendants<'a>(
             style.position,
             Position::Absolute | Position::Fixed | Position::Relative | Position::Sticky
         );
-        let parent_id = doc.node(fragment.node_id).parent;
-        let is_flex_item = !parent_id.is_none() && doc.node(parent_id).style.display.is_flex();
-        if (is_positioned || is_flex_item) && style.z_index.is_some_and(|z| z < 0) {
+        if (is_positioned || is_item_with_z_index(fragment.node_id, doc))
+            && style.z_index.is_some_and(|z| z < 0)
+        {
             entries.push((style.z_index.unwrap_or(0), *order, fragment, parent_offset));
             *order += 1;
             return;
@@ -10981,7 +10951,7 @@ fn collect_flex_negative_stacking_descendants<'a>(
         parent_offset.left + fragment.offset.left,
         parent_offset.top + fragment.offset.top,
     );
-    if is_formatting_helper(fragment) && fragment.has_overflow_clip {
+    if keeps_stacking_descendants(fragment, doc) {
         return;
     }
     for child in &fragment.children {
@@ -11043,6 +11013,13 @@ fn paint_overflow_clip_axes(
         }
     }
     axes
+}
+
+/// Whether the box clips its overflow on an axis. Without one, the geometry
+/// of [`compute_overflow_clip_geometry`] clips nothing.
+pub fn clips_overflow(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
+    let axes = paint_overflow_clip_axes(fragment, style, doc);
+    axes.0 || axes.1
 }
 
 /// Resolve overflow for shared computed-style geometry helpers while
@@ -11262,7 +11239,13 @@ fn paint_deferred_unfragmented_descendant_outlines(
                         .borrow_mut()
                         .remove(&(child as *const Fragment as usize));
                 });
-                paint_outline(canvas, child, style, child_offset);
+                paint_outline(
+                    canvas,
+                    child,
+                    style,
+                    child_offset,
+                    crate::focus_ring::Look::of(doc, child.node_id),
+                );
             }
         }
     }
@@ -11347,7 +11330,13 @@ fn paint_fragmented_descendant_outlines(
                             visible.size.height = LayoutUnit::from_f32(visible_end - visible_start);
                         }
                     }
-                    paint_outline(canvas, &visible, style, visible_offset);
+                    paint_outline(
+                        canvas,
+                        &visible,
+                        style,
+                        visible_offset,
+                        crate::focus_ring::Look::of(doc, visible.node_id),
+                    );
                 }
             }
         }
@@ -11472,7 +11461,13 @@ fn paint_touching_unfragmented_descendant_outlines(
                 EXTERNALLY_DEFERRED_OUTLINES.with(|deferred| {
                     deferred.borrow_mut().remove(&owner);
                 });
-                paint_outline(canvas, fragment, style, abs_offset);
+                paint_outline(
+                    canvas,
+                    fragment,
+                    style,
+                    abs_offset,
+                    crate::focus_ring::Look::of(doc, fragment.node_id),
+                );
             }
         }
     }
@@ -11543,7 +11538,11 @@ fn scan_layer_lcd_text_contents(
         if style.will_change_transform {
             return;
         }
-        if style.filter_blur > 0.0 || style.filter_grayscale > 0.0 || !style.mask_layers.is_empty()
+        if style.has_compositing_effect()
+            || style.has_compositing_effect()
+            || style.filter_blur > 0.0
+            || style.filter_grayscale > 0.0
+            || style.has_mask()
         {
             contents.has_save_layer = true;
         }
@@ -11565,124 +11564,6 @@ fn scan_layer_lcd_text_contents(
     for child in &fragment.children {
         scan_layer_lcd_text_contents(child, doc, contents);
     }
-}
-
-fn paint_list_marker(
-    canvas: &Canvas,
-    fragment: &Fragment,
-    doc: &Document,
-    style: &ComputedStyle,
-    abs_offset: PhysicalOffset,
-) {
-    let marker_style = style.marker_style.as_deref().unwrap_or(style);
-    let mut ancestor = doc.node(fragment.node_id).parent;
-    let mut in_multicol = style.column_count.is_some() || style.column_width.is_some();
-    while !ancestor.is_none() && !in_multicol {
-        let ancestor_style = &doc.node(ancestor).style;
-        in_multicol =
-            ancestor_style.column_count.is_some() || ancestor_style.column_width.is_some();
-        ancestor = doc.node(ancestor).parent;
-    }
-
-    fn first_in_flow_line_top(
-        fragment: &Fragment,
-        doc: &Document,
-        parent_top: LayoutUnit,
-    ) -> Option<LayoutUnit> {
-        for child in &fragment.children {
-            if !child.node_id.is_none() {
-                let child_style = &doc.node(child.node_id).style;
-                if child_style.float != div_style::Float::None
-                    || child_style.position.is_absolutely_positioned()
-                {
-                    continue;
-                }
-            }
-            let child_top = parent_top + child.offset.top;
-            if child.node_id.is_none()
-                && child.kind == FragmentKind::Box
-                && child.baseline_offset > 0.0
-            {
-                return Some(child_top);
-            }
-            if let Some(line_top) = first_in_flow_line_top(child, doc, child_top) {
-                return Some(line_top);
-            }
-        }
-        None
-    }
-
-    let font_size = marker_style.font_size.max(1.0);
-    let line_height = match marker_style.line_height {
-        LineHeight::Normal => font_size * 1.2,
-        LineHeight::Number(n) => font_size * n,
-        LineHeight::Length(px) => px,
-        LineHeight::Percentage(pct) => font_size * pct / 100.0,
-    }
-    .max(font_size);
-
-    let marker_diameter = if font_size >= 18.0 {
-        6.0
-    } else {
-        (font_size * 0.3).round().max(5.0)
-    };
-    let marker_x = abs_offset.left.round().to_f32()
-        - if style.list_style_position == ListStylePosition::Outside {
-            if style.column_count == Some(1) {
-                17.0
-            } else if in_multicol {
-                19.0
-            } else {
-                17.0
-            }
-        } else {
-            0.0
-        };
-    let marker_y_adjust = if font_size >= 18.0 { 1.0 } else { 0.0 };
-    let line_top = first_in_flow_line_top(fragment, doc, LayoutUnit::zero())
-        .unwrap_or(fragment.border.top + fragment.padding.top);
-    if style.list_style_type == ListStyleType::DisclosureOpen {
-        let left = abs_offset.left.round().to_f32();
-        let top = (abs_offset.top + line_top).round().to_f32() + 3.25;
-        let mut path = PathBuilder::new();
-        path.move_to(Point::new(left, top));
-        path.line_to(Point::new(left + 5.266, top + 8.875));
-        path.line_to(Point::new(left + 10.547, top));
-        path.close();
-        let mut paint = Paint::default();
-        set_paint_css_color_with_alpha(&mut paint, &marker_style.color, 1.0);
-        paint.set_anti_alias(true);
-        paint.set_style(PaintStyle::Fill);
-        canvas.draw_path(&path.detach(), &paint);
-        return;
-    }
-    if style.list_style_type == ListStyleType::DisclosureClosed {
-        let left = abs_offset.left.round().to_f32();
-        let top = (abs_offset.top + line_top).round().to_f32() + 2.5;
-        let mut path = PathBuilder::new();
-        path.move_to(Point::new(left, top));
-        path.line_to(Point::new(left + 9.070_312_5, top + 5.183_593_8));
-        path.line_to(Point::new(left, top + 10.546_875));
-        path.close();
-        let mut paint = Paint::default();
-        set_paint_css_color_with_alpha(&mut paint, &marker_style.color, 1.0);
-        paint.set_anti_alias(true);
-        paint.set_style(PaintStyle::Fill);
-        canvas.draw_path(&path.detach(), &paint);
-        return;
-    }
-    let marker_y = (abs_offset.top + line_top).round().to_f32()
-        + ((line_height - marker_diameter) / 2.0).floor()
-        + marker_y_adjust;
-
-    let mut paint = Paint::default();
-    set_paint_css_color_with_alpha(&mut paint, &marker_style.color, 1.0);
-    paint.set_anti_alias(true);
-    paint.set_style(PaintStyle::Fill);
-    canvas.draw_oval(
-        Rect::from_xywh(marker_x, marker_y, marker_diameter, marker_diameter),
-        &paint,
-    );
 }
 
 /// Compute the physical client rectangle used for overflow clipping.
@@ -12214,7 +12095,10 @@ fn antialias_rectangular_overflow_clip(
     !is_embedded_viewport
         && !is_button_content_clip
         && !style.has_border_radius()
-        && ((fragment
+        // The box of a `foreignObject` clips in the space of its `svg`, whose
+        // transform the fragment does not know (`svg-embedded-v1`).
+        && (crate::svg::is_html_in_svg(doc, fragment.node_id)
+            || (fragment
             .resolved_transform
             .unwrap_or_else(|| div_layout::resolved_fragment_transform(fragment, style))
             .matrix
@@ -13409,7 +13293,7 @@ fn paint_with_overflow_clip(
         && !fragment.node_id.is_none()
         && doc.node(fragment.node_id).form_control == Some(FormControlRole::TextArea);
     if !textarea_owns_native_grip {
-        paint_resize_handle_if_needed(canvas, style, &clip_rect);
+        paint_resize_handle_if_needed(canvas, doc, style, &clip_rect);
     }
 
     drop(content_clip_scope);
@@ -13678,7 +13562,7 @@ fn sliced_physical_border_widths(
     let layout_owns_used_border = fragment.ignore_border_radius
         || fragment.paint_border_after_children
         || !fragment.collapsed_border_segments.is_empty()
-        || style.display.is_table_internal()
+        || style.display.is_table_part()
         || style.display.is_table_wrapper();
     let (mut top, mut right, mut bottom, mut left) = if layout_owns_used_border {
         // Table conflict resolution and logical-axis projection can replace
@@ -14689,26 +14573,35 @@ fn paint_element_scrollbars(
     let Some(scrollport) = owned_element_scrollport(fragment) else {
         return;
     };
-    let style = fragment.layout_style(&doc.node(fragment.node_id).style);
+    let repainted = current_layout_style(fragment, &doc.node(fragment.node_id).style);
+    let style = &*repainted;
     // Source-owned continuation offsets are not retained yet. Resolve this
     // checkpoint only for an actual first-and-last unsliced owned box.
     let geometry = overflow_controls_have_monolithic_offset(fragment).then(|| {
         native_overflow_controls_geometry(fragment, style, offset, Some(scrollport), false)
     });
     let clip = geometry.and_then(|geometry| geometry.border_clip);
-    let scale = doc.device_scale_factor();
+    // The display's scale decides whether the scroller composites; the
+    // enclosing scissor is in the recording's own device pixels.
+    let display_scale = style.raster_configuration.display_scale();
     // Blink installs OverflowControlsClip only when the control frames leave
     // the snapped border box. How Chromium applies it depends on whether the
     // scroller is composited.
     let _controls_clip = match clip {
-        Some(border) if overflow_controls_composited(fragment, style, scrollport, scale) => {
+        Some(border)
+            if overflow_controls_composited(fragment, style, scrollport, display_scale) =>
+        {
             // The controls then cover the whole box and form their own opaque
             // tile layer: cc fills its partially covered edge texels with the
             // layer color (RasterSource::ClearForOpaqueRaster, or a solid
             // color quad), and the clip becomes an enclosing scissor.
-            let enclosing = OverflowControlsClipScope::enclosing_device_rect(canvas, border, scale);
+            let enclosing = OverflowControlsClipScope::enclosing_device_rect(
+                canvas,
+                border,
+                doc.device_scale_factor(),
+            );
             let scope = OverflowControlsClipScope::new(canvas, Some(enclosing));
-            canvas.draw_rect(enclosing, &native_scrollbar_track_paint(style));
+            canvas.draw_rect(enclosing, &native_scrollbar_track_paint(doc, style));
             scope
         }
         // In the page layer the snapped clip is replayed antialiased
@@ -14728,10 +14621,36 @@ fn paint_element_scrollbars(
     );
 }
 
+/// The gray of a scroller's track and that of its thumb and arrows, in its
+/// used `color-scheme` (pinned Chromium, measured).
+fn native_scrollbar_grays(doc: &Document, style: &ComputedStyle) -> (Color, Color) {
+    let (track, thumb) = if style.color_scheme.is_dark(doc.prefers_dark) {
+        (0x2c, 0x9f)
+    } else {
+        (252, 139)
+    };
+    (
+        Color::from_rgba8(track, track, track, 255),
+        Color::from_rgba8(thumb, thumb, thumb, 255),
+    )
+}
+
+/// A scroll bar's thickness in units of the usual 15 CSS pixels, before
+/// layout rounds it to whole device pixels. The arrow buttons and the thumb
+/// take their sizes from it (pinned Chromium at real zoom, measured in
+/// `tests/fidelity/fixtures/fractional-edges-v1`).
+fn native_scrollbar_proportion(doc: &Document, style: &ComputedStyle) -> f32 {
+    let thickness = match style.scrollbar_width {
+        div_style::ScrollbarWidth::Thin => 10.0,
+        _ => 15.0,
+    };
+    doc.zoomed(thickness) / 15.0
+}
+
 /// The Fluent track color, or the author's `scrollbar-color` track.
-fn native_scrollbar_track_paint(style: &ComputedStyle) -> Paint {
+fn native_scrollbar_track_paint(doc: &Document, style: &ComputedStyle) -> Paint {
     let mut track = Paint::default();
-    track.set_color(skia_safe::Color::from_rgb(252, 252, 252));
+    set_paint_css_color(&mut track, &native_scrollbar_grays(doc, style).0);
     if let Some(color) = style.scrollbar_track_color {
         set_paint_css_color(&mut track, &color);
     }
@@ -14814,14 +14733,16 @@ fn paint_native_scrollbars(
     let client_width = scrollport.client_rect.width().to_f32();
     let client_height = scrollport.client_rect.height().to_f32();
     let node = doc.node(fragment.node_id);
+    let proportion = native_scrollbar_proportion(doc, style);
+    let (track_gray, thumb_gray) = native_scrollbar_grays(doc, style);
     let mut track = Paint::default();
-    track.set_color(skia_safe::Color::from_rgb(252, 252, 252));
+    set_paint_css_color(&mut track, &track_gray);
     if let Some(color) = style.scrollbar_track_color {
         set_paint_css_color(&mut track, &color);
     }
     let mut thumb = Paint::default();
     thumb.set_anti_alias(true);
-    thumb.set_color(skia_safe::Color::from_rgb(139, 139, 139));
+    set_paint_css_color(&mut thumb, &thumb_gray);
     if let Some(color) = style.scrollbar_thumb_color {
         set_paint_css_color(&mut thumb, &color);
     }
@@ -14855,7 +14776,9 @@ fn paint_native_scrollbars(
                 horizontal,
                 vertical_on_left,
             );
-            paint_fluent_scrollbar_picture(canvas, outer, horizontal, corner, &track, &thumb);
+            paint_fluent_scrollbar_picture(
+                canvas, outer, horizontal, corner, proportion, &track, &thumb,
+            );
         }
         canvas.restore();
         return;
@@ -14869,12 +14792,14 @@ fn paint_native_scrollbars(
         if !visible {
             continue;
         }
-        let length = if horizontal {
-            client_width
+        let outer =
+            native_scrollbar_paint_frame(scrollport, frame_border, horizontal, vertical_on_left);
+        let (client_length, length) = if horizontal {
+            (client_width, outer.width())
         } else {
-            client_height
+            (client_height, outer.height())
         };
-        let proportion = thickness / 15.0;
+        // The bar is whole device pixels long, also when the box is not.
         let button = (18.0 * proportion).round().min((length / 2.0).floor());
         let track_length = (length - 2.0 * button).max(0.0);
         let total = if horizontal {
@@ -14882,23 +14807,18 @@ fn paint_native_scrollbars(
         } else {
             scrollport.content_rect.height().to_f32()
         };
-        let maximum = (total - length).max(0.0);
+        let maximum = (total - client_length).max(0.0);
         if maximum == 0.0 {
             // Chromium chooses the scrollbar layer independently per axis.
             // A forced bar with no range remains an ordinary picture even
             // when the other axis uses a PaintedScrollbarLayer. Its adjacent
             // corner shares that picture's raster and composition transform.
-            let outer = native_scrollbar_paint_frame(
-                scrollport,
-                frame_border,
-                horizontal,
-                vertical_on_left,
-            );
             paint_fluent_scrollbar_picture(
                 canvas,
                 outer,
                 horizontal,
                 scrollport.horizontal_scrollbar && scrollport.vertical_scrollbar,
+                proportion,
                 &track,
                 &thumb,
             );
@@ -14918,7 +14838,7 @@ fn paint_native_scrollbars(
             }
         };
         let thumb_length = ((length / total.max(1.0) * track_length).round())
-            .max((17.0 * proportion).round())
+            .max((17.0 * proportion).floor())
             .min(track_length);
         let raw_position = if maximum > 0.0 {
             scroll.max(0.0) * (track_length - thumb_length) / maximum
@@ -14932,8 +14852,6 @@ fn paint_native_scrollbars(
         };
         let raw_thickness = (9.0 * proportion).round();
         let thumb_thickness = raw_thickness - (thickness - raw_thickness) % 2.0;
-        let outer =
-            native_scrollbar_paint_frame(scrollport, frame_border, horizontal, vertical_on_left);
         paint_fluent_scrollbar_track(
             canvas,
             outer,
@@ -15018,6 +14936,7 @@ fn paint_fluent_scrollbar_picture(
     outer: Rect,
     horizontal: bool,
     corner: bool,
+    proportion: f32,
     track: &Paint,
     thumb: &Paint,
 ) {
@@ -15043,9 +14962,7 @@ fn paint_fluent_scrollbar_picture(
     let mut fill = track.clone();
     fill.set_anti_alias(false);
     canvas.draw_rect(Rect::from_xywh(0.0, 0.0, width, height), &fill);
-    let button = (18.0 * thickness / 15.0)
-        .round()
-        .min((length / 2.0).floor());
+    let button = (18.0 * proportion).round().min((length / 2.0).floor());
     for forward in [false, true] {
         let start = if forward { length - button } else { 0.0 };
         let rect = if horizontal {
@@ -15219,7 +15136,12 @@ fn paint_fluent_scrollbar_arrow(
 /// Paint Chromium's seven-pixel native resize grip for a non-scrollbar
 /// overflow corner. The grip is two crisp black/white alpha diagonals, so its
 /// colors compose from the element background instead of being hard-coded.
-fn paint_resize_handle_if_needed(canvas: &Canvas, style: &ComputedStyle, clip_rect: &Rect) {
+fn paint_resize_handle_if_needed(
+    canvas: &Canvas,
+    doc: &Document,
+    style: &ComputedStyle,
+    clip_rect: &Rect,
+) {
     if style.resize == div_style::Resize::None
         || (style.overflow_x != div_style::Overflow::Hidden
             && style.overflow_y != div_style::Overflow::Hidden)
@@ -15228,6 +15150,8 @@ fn paint_resize_handle_if_needed(canvas: &Canvas, style: &ComputedStyle, clip_re
     }
 
     let rtl = style.direction == div_style::Direction::Rtl;
+    let corner_x = if rtl { clip_rect.left } else { clip_rect.right };
+    let _scale = ThemeScale::around(canvas, doc, (corner_x, clip_rect.bottom));
     let dark_x = |step: i32| {
         if rtl {
             clip_rect.left + 1.0 + step as f32
@@ -15296,7 +15220,119 @@ fn resolve_decoration_metrics(
 /// 3. Text glyphs
 /// 4. Emphasis marks (above/below each character per text-emphasis)
 /// 5. Line-through decoration (in front of text glyphs)
+fn paint_editing_caret(
+    canvas: &Canvas,
+    fragment: &Fragment,
+    doc: &Document,
+    offset: PhysicalOffset,
+) {
+    use div_dom::PageCaretOwner;
+    let Some(caret) = doc.page_caret() else {
+        return;
+    };
+    let (left, top) = match caret.owner {
+        PageCaretOwner::Text(node, start)
+            if fragment.kind == FragmentKind::Text
+                && fragment.node_id == node
+                && fragment.text_start == start =>
+        {
+            (0.0, 0.0)
+        }
+        PageCaretOwner::Box(node)
+            if fragment.owns_element_box()
+                && fragment.node_id == node
+                && fragment.is_first_for_node =>
+        {
+            let rect = fragment.border_box_rect();
+            (rect.offset.left.to_f32(), rect.offset.top.to_f32())
+        }
+        PageCaretOwner::Break(node) => {
+            let Some((_, place)) = fragment
+                .forced_break
+                .as_deref()
+                .filter(|(id, _)| *id == node)
+            else {
+                return;
+            };
+            (place.offset.left.to_f32(), place.offset.top.to_f32())
+        }
+        _ => return,
+    };
+    let [x, y, right, bottom] = caret.rect;
+    if right <= x || bottom <= y {
+        return;
+    }
+    let (left, top) = (left + offset.left.to_f32(), top + offset.top.to_f32());
+    let mut paint = Paint::default();
+    paint.set_style(PaintStyle::Fill);
+    paint.set_anti_alias(false);
+    set_paint_css_color(&mut paint, &caret.color);
+    canvas.draw_rect(
+        text_control_painter::snapped(Rect::from_ltrb(
+            left + x,
+            top + y,
+            left + right,
+            top + bottom,
+        )),
+        &paint,
+    );
+}
+
 fn paint_text_fragment(
+    canvas: &Canvas,
+    fragment: &Fragment,
+    style: &ComputedStyle,
+    abs_offset: PhysicalOffset,
+    doc: &Document,
+) {
+    match doc.selected_text(fragment.node_id, fragment.text_start) {
+        Some(selected) if fragment.shape_result.is_some() => {
+            crate::selection_painter::paint_selected(
+                canvas,
+                selected,
+                (abs_offset.left.to_f32(), abs_offset.top.to_f32()),
+                style,
+                |canvas, style| paint_text_glyphs(canvas, fragment, style, abs_offset, doc),
+            );
+        }
+        _ => paint_text_glyphs(canvas, fragment, style, abs_offset, doc),
+    }
+}
+
+fn text_ancestor_context(
+    fragment: &Fragment,
+    style: &ComputedStyle,
+    doc: &Document,
+) -> (bool, bool, bool) {
+    let mut inside_line_clamp =
+        style.used_line_clamp() != div_style::LineClamp::None || fragment.is_line_clamp_marker;
+    let mut inside_block_content_alignment = false;
+    let mut inside_ruby = false;
+    let mut ancestor = if fragment.node_id.is_none() {
+        NodeId::NONE
+    } else {
+        doc.node(fragment.node_id).parent
+    };
+    while !ancestor.is_none() {
+        let ancestor_node = doc.node(ancestor);
+        let ancestor_style = &ancestor_node.style;
+        inside_ruby |= matches!(ancestor_node.tag, ElementTag::Ruby | ElementTag::RubyText);
+        let ancestor_line_clamp = ancestor_style.used_line_clamp();
+        inside_line_clamp |= ancestor_line_clamp != div_style::LineClamp::None;
+        inside_block_content_alignment |= matches!(
+            ancestor_style.align_content.position,
+            ContentPosition::Center | ContentPosition::End | ContentPosition::FlexEnd
+        );
+        ancestor = ancestor_node.parent;
+    }
+    (
+        inside_line_clamp,
+        inside_block_content_alignment,
+        inside_ruby,
+    )
+}
+
+fn paint_text_glyphs(
     canvas: &Canvas,
     fragment: &Fragment,
     style: &ComputedStyle,
@@ -15342,26 +15378,27 @@ fn paint_text_fragment(
                 || parent_style.effective_border_bottom() != 0
                 || parent_style.effective_border_left() != 0
         };
-    let native_vertical_button_text = if fragment.node_id.is_none() {
-        false
-    } else {
-        let mut ancestor = doc.node(fragment.node_id).parent;
-        let mut found = false;
-        while !ancestor.is_none() {
-            let ancestor_node = doc.node(ancestor);
-            if matches!(
-                ancestor_node.pseudo_kind,
-                Some(PseudoElementKind::ScrollButton(_))
-            ) || (ancestor_node.form_control == Some(div_dom::FormControlRole::Button)
-                && ancestor_node.style.native_button_text_metrics)
-            {
-                found = true;
-                break;
+    let native_vertical_button_text =
+        if fragment.node_id.is_none() || style.writing_mode == div_style::WritingMode::VerticalLr {
+            false
+        } else {
+            let mut ancestor = doc.node(fragment.node_id).parent;
+            let mut found = false;
+            while !ancestor.is_none() {
+                let ancestor_node = doc.node(ancestor);
+                if matches!(
+                    ancestor_node.pseudo_kind,
+                    Some(PseudoElementKind::ScrollButton(_))
+                ) || (ancestor_node.form_control == Some(div_dom::FormControlRole::Button)
+                    && ancestor_node.style.native_button_text_metrics)
+                {
+                    found = true;
+                    break;
+                }
+                ancestor = ancestor_node.parent;
             }
-            ancestor = ancestor_node.parent;
-        }
-        found
-    };
+            found
+        };
     let inside_native_button = if fragment.node_id.is_none() {
         false
     } else {
@@ -15400,61 +15437,27 @@ fn paint_text_fragment(
             }
             found
         };
-    let mut inside_line_clamp =
-        style.line_clamp != div_style::LineClamp::None || fragment.is_line_clamp_marker;
-    let mut inside_block_content_alignment = false;
-    let mut inside_ruby = false;
-    let mut clamp_ancestor = if fragment.node_id.is_none() {
-        NodeId::NONE
-    } else {
-        doc.node(fragment.node_id).parent
-    };
-    while !clamp_ancestor.is_none() {
-        let ancestor_style = &doc.node(clamp_ancestor).style;
-        inside_ruby |= matches!(
-            doc.node(clamp_ancestor).tag,
-            ElementTag::Ruby | ElementTag::RubyText
-        );
-        let ancestor_line_clamp = ancestor_style.line_clamp;
-        inside_line_clamp |= ancestor_line_clamp != div_style::LineClamp::None;
-        inside_block_content_alignment |= matches!(
-            ancestor_style.align_content.position,
-            ContentPosition::Center | ContentPosition::End | ContentPosition::FlexEnd
-        );
-        clamp_ancestor = doc.node(clamp_ancestor).parent;
-    }
+    let (inside_line_clamp, inside_block_content_alignment, inside_ruby) =
+        text_ancestor_context(fragment, style, doc);
     let mut origin = match fragment.text_run_orientation {
         div_layout::TextRunOrientation::Clockwise => {
             canvas.save();
-            let aliased_ahem_inline_shift = if all_ahem_runs
-                && style.raster_configuration.author_text.edging == TextEdging::Alias
-            {
-                chromium_rotated_aliased_inline_shift(
-                    abs_offset.left,
-                    style.font_size,
-                    style.device_scale_factor,
-                )
-            } else {
-                0.0
-            };
             let horizontal_translation = abs_offset.left.to_f32()
                 + fragment.size.width.to_f32()
-                + aliased_ahem_inline_shift
                 // Native vertical controls align the clockwise glyph ink
                 // to the device pixel after their logical inline padding.
                 // The anonymous flex item's fractional Ahem advance would
                 // otherwise expose one pixel into the block-start padding.
                 + if native_vertical_button_text { 1.0 } else { 0.0 };
-            // The vertical-lr Ahem mask uses a physical block-axis column.
-            // Align the clockwise rotation anchor before rasterization so a
-            // fractional layout-unit advance cannot move the whole mask one
-            // device column. Other writing modes anchor the run differently.
-            let horizontal_translation = if style.writing_mode == div_style::WritingMode::VerticalLr
-                && all_ahem_runs
-                && style.raster_configuration.author_text.edging == TextEdging::Alias
-            {
-                RasterSnapping::new(style.device_scale_factor)
-                    .logical_coordinate(horizontal_translation, PhysicalSnap::Nearest)
+            // Chrome paints a sideways Ahem run with its baseline on the
+            // nearest device column, halves going right, in both vertical
+            // writing modes and with either edging; Skia would otherwise
+            // place a half-column baseline one column left (measured against
+            // the census frames; record
+            // docs/progress/2026-12-26-vertical-ahem-baseline-column.md).
+            let horizontal_translation = if all_ahem_runs {
+                let baseline_column = horizontal_translation - fragment.baseline_offset;
+                (baseline_column + 0.5).floor() + fragment.baseline_offset
             } else {
                 horizontal_translation
             };
@@ -15475,57 +15478,9 @@ fn paint_text_fragment(
         | div_layout::TextRunOrientation::Upright
         | div_layout::TextRunOrientation::UnresolvedMixed => {
             let baseline = abs_offset.top.to_f32() + fragment.baseline_offset;
-            let mut snap_context = false;
-            let mut ancestor = if fragment.node_id.is_none() {
-                NodeId::NONE
-            } else {
-                doc.node(fragment.node_id).parent
-            };
-            while !ancestor.is_none() {
-                let ancestor_style = &doc.node(ancestor).style;
-                let decorated_inline = ancestor_style.display == Display::Inline
-                    && (ancestor_style.effective_border_top() != 0
-                        || ancestor_style.effective_border_right() != 0
-                        || ancestor_style.effective_border_bottom() != 0
-                        || ancestor_style.effective_border_left() != 0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_top, 0.0) != 0.0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_right, 0.0)
-                            != 0.0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_bottom, 0.0)
-                            != 0.0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_left, 0.0) != 0.0);
-                let has_decorated_inline_child = doc.children(ancestor).any(|child_id| {
-                    let child_style = &doc.node(child_id).style;
-                    child_style.display == Display::Inline
-                        && (child_style.effective_border_top() != 0
-                            || child_style.effective_border_right() != 0
-                            || child_style.effective_border_bottom() != 0
-                            || child_style.effective_border_left() != 0
-                            || resolve_margin_or_padding_f32(&child_style.padding_top, 0.0) != 0.0
-                            || resolve_margin_or_padding_f32(&child_style.padding_right, 0.0)
-                                != 0.0
-                            || resolve_margin_or_padding_f32(&child_style.padding_bottom, 0.0)
-                                != 0.0
-                            || resolve_margin_or_padding_f32(&child_style.padding_left, 0.0) != 0.0)
-                });
-                let is_authored_flow_root = ancestor_style.display == Display::FlowRoot
-                    && doc.node(ancestor).parent != doc.root();
-                if ancestor_style.display.is_flex()
-                    || ancestor_style.display == Display::ListItem
-                    || is_authored_flow_root
-                    || decorated_inline
-                    || has_decorated_inline_child
-                {
-                    snap_context = true;
-                    break;
-                }
-                ancestor = doc.node(ancestor).parent;
-            }
             let real_font_raster =
                 style.raster_configuration.author_text.edging == TextEdging::SubpixelAntiAlias;
-            let snap_real_font_origin = !all_ahem_runs && snap_context && real_font_raster;
             let baseline = if (deterministic_text_profile && real_font_raster)
-                || snap_real_font_origin
                 || (deterministic_text_profile
                     && all_ahem_runs
                     && inside_line_clamp
@@ -15559,6 +15514,15 @@ fn paint_text_fragment(
 
     // 2. Text decorations (underline + overline, painted behind text)
     crate::decoration_painter::paint_text_decorations_tracked(
+        canvas,
+        shape_result,
+        origin,
+        style,
+        &metrics,
+        crate::decoration_painter::DecorationPhase::BeforeText,
+        text_content,
+    );
+    crate::applied_decorations::paint(
         canvas,
         shape_result,
         origin,
@@ -15722,31 +15686,19 @@ fn paint_text_fragment(
         crate::decoration_painter::DecorationPhase::AfterText,
         text_content,
     );
+    crate::applied_decorations::paint(
+        canvas,
+        shape_result,
+        origin,
+        style,
+        &metrics,
+        crate::decoration_painter::DecorationPhase::AfterText,
+        text_content,
+    );
 
     if rotated {
         canvas.restore();
     }
-}
-
-/// Return the logical translation that selects Chromium's device cell for a
-/// clockwise strong-aliased physical glyph strike.
-///
-/// Skia positions the smallest custom hinted outline from the preceding
-/// device cell. Chromium's vertical draw path retains the inclusive edge of
-/// that 8px strike and advances its mask origin by three half-cells per
-/// magnification step. Larger physical strikes already expose Chromium's
-/// block-axis origin and must not receive the small-strike correction.
-fn chromium_rotated_aliased_inline_shift(
-    _offset: LayoutUnit,
-    font_size: f32,
-    device_scale: f64,
-) -> f32 {
-    if !device_scale.is_finite() || device_scale <= 0.0 || font_size > 8.0 {
-        return 0.0;
-    }
-    let fractional_magnification = device_scale.rem_euclid(1.0);
-    let physical_shift = 1.5 * (device_scale + fractional_magnification) - 0.5;
-    (physical_shift / device_scale) as f32
 }
 
 /// Replay the terminal device cell of a scaled, clockwise Ahem glyph when its
@@ -15818,10 +15770,11 @@ fn snap_aliased_ahem_keyword_baseline(
         return baseline;
     }
     if !all_ahem_runs {
-        // The pinned Chromium/FreeType profile advances the real-font mask to
-        // the next device row after the fixed-point CSS subscript shift. Skia
-        // retains the fractional origin, so mirror that final raster step.
-        return baseline + 1.0;
+        // A real-font subscript paints on its nearest device row, like any
+        // other real-font text, so it needs no extra step here (measured
+        // with the pinned Chrome; record
+        // docs/progress/2026-12-26-real-font-subscript-row.md).
+        return baseline;
     }
     if baseline.rem_euclid(1.0) > 0.25 {
         // Chromium's pinned FreeType mask advances a 12px Ahem subscript at
@@ -15875,13 +15828,17 @@ fn text_has_subscript_ancestor(fragment: &Fragment, doc: &Document) -> bool {
     false
 }
 
-fn resolve_background_length(length: &div_geometry::Length, basis: f32, auto: f32) -> f32 {
+pub(crate) fn resolve_background_length(
+    length: &div_geometry::Length,
+    basis: f32,
+    auto: f32,
+) -> f32 {
     if length.is_fixed() {
         length.value()
     } else if length.is_percent() {
         length.value() * basis / 100.0
     } else if length.is_calculated() {
-        length.value() * basis / 100.0 + length.calc_offset()
+        length.calculated(basis)
     } else {
         auto
     }
@@ -15953,6 +15910,10 @@ fn resolve_background_position(
         BackgroundPosition::Percent(percent) => {
             area_start + (area_size - image_size) * percent / 100.0
         }
+        // A calculation's percentage is of the space beside the image.
+        BackgroundPosition::Length(length) if length.is_calculated() => {
+            area_start + length.calculated(area_size - image_size)
+        }
         BackgroundPosition::Length(length) => {
             area_start + resolve_background_length(&length, area_size, 0.0)
         }
@@ -15967,7 +15928,7 @@ fn resolve_background_position(
     }
 }
 
-fn background_box_rect(
+pub(crate) fn background_box_rect(
     clip: BackgroundClip,
     border_rect: Rect,
     fragment: Option<&Fragment>,
@@ -15995,7 +15956,7 @@ fn background_box_rect(
     }
 }
 
-fn background_clip_radii(
+pub(crate) fn background_clip_radii(
     style: &ComputedStyle,
     fragment: Option<&Fragment>,
     border_rect: Rect,
@@ -16353,6 +16314,7 @@ fn clamp_negative_radial_gradient_stops(stops: &mut [ResolvedGradientStop]) {
 fn skia_gradient_interpolation(
     color_space: GradientColorSpace,
 ) -> skia_safe::gradient::Interpolation {
+    use div_style::{HueDirection, PolarColorSpace};
     use skia_safe::gradient::interpolation;
     skia_safe::gradient::Interpolation {
         in_premul: interpolation::InPremul::No,
@@ -16360,8 +16322,41 @@ fn skia_gradient_interpolation(
             GradientColorSpace::Srgb => interpolation::ColorSpace::SRGB,
             GradientColorSpace::Hsl => interpolation::ColorSpace::HSL,
             GradientColorSpace::Oklch => interpolation::ColorSpace::OKLCH,
+            GradientColorSpace::Oklab => interpolation::ColorSpace::OKLab,
+            GradientColorSpace::SrgbLinear => interpolation::ColorSpace::SRGBLinear,
+            GradientColorSpace::Hwb => interpolation::ColorSpace::HWB,
+            GradientColorSpace::Lab => interpolation::ColorSpace::Lab,
+            GradientColorSpace::Lch => interpolation::ColorSpace::LCH,
+            GradientColorSpace::Around(space, _) => match space {
+                PolarColorSpace::Hsl => interpolation::ColorSpace::HSL,
+                PolarColorSpace::Hwb => interpolation::ColorSpace::HWB,
+                PolarColorSpace::Lch => interpolation::ColorSpace::LCH,
+                PolarColorSpace::Oklch => interpolation::ColorSpace::OKLCH,
+            },
         },
-        hue_method: interpolation::HueMethod::Shorter,
+        hue_method: match color_space {
+            GradientColorSpace::Around(_, direction) => match direction {
+                HueDirection::Longer => interpolation::HueMethod::Longer,
+                HueDirection::Increasing => interpolation::HueMethod::Increasing,
+                HueDirection::Decreasing => interpolation::HueMethod::Decreasing,
+            },
+            _ => interpolation::HueMethod::Shorter,
+        },
+    }
+}
+
+/// Colours are multiplied by their alpha before they are mixed (CSS Images 4,
+/// section 3.4.2), which only shows when their alphas differ. With one alpha
+/// the result is the same but for its rounding, where Chromium has them
+/// unmultiplied (WPT `background-attachment-margin-root-001`).
+fn stop_gradient_interpolation(
+    color_space: GradientColorSpace,
+    colors: &[Color4f],
+) -> skia_safe::gradient::Interpolation {
+    if colors.windows(2).any(|pair| pair[0].a != pair[1].a) {
+        skia_hinted_gradient_interpolation(color_space)
+    } else {
+        skia_gradient_interpolation(color_space)
     }
 }
 
@@ -16447,7 +16442,12 @@ fn solid_gradient_color(image: &CssImage, current_color: &Color) -> Option<Color
 fn intrinsic_image_size(doc: &Document, image: &CssImage, area: Rect) -> (f32, f32) {
     match image {
         CssImage::Raster(id) => crate::image_resource::decode_image_resource(doc, *id)
-            .map(|image| (image.width() as f32, image.height() as f32))
+            .map(|image| {
+                (
+                    doc.zoomed(image.width() as f32),
+                    doc.zoomed(image.height() as f32),
+                )
+            })
             .unwrap_or((0.0, 0.0)),
         CssImage::LinearGradient(_) | CssImage::RadialGradient(_) | CssImage::ConicGradient(_) => {
             (area.width(), area.height())
@@ -16514,10 +16514,16 @@ fn layer_image_size(doc: &Document, layer: &BackgroundLayer, area: Rect) -> (f32
                 BackgroundSize::Contain => area_ratio < ratio,
                 _ => unreachable!(),
             };
+            // The side a contained image follows its ratio on is a whole
+            // number of pixels (`url-contain*` in everyday-css-paint-v1).
+            let whole = |side: f32| match layer.size {
+                BackgroundSize::Contain => side.round().max(1.0),
+                _ => side,
+            };
             if use_width {
-                (area.width(), area.width() / ratio)
+                (area.width(), whole(area.width() / ratio))
             } else {
-                (area.height() * ratio, area.height())
+                (whole(area.height() * ratio), area.height())
             }
         }
     }
@@ -16899,6 +16905,7 @@ fn paint_css_image_tile(
         .any(|edge| (edge * device_scale).rem_euclid(1.0) > 1.0e-4);
     let antialias_tile_edge = device_matrix.skew_x().abs() > f32::EPSILON
         || device_matrix.skew_y().abs() > f32::EPSILON
+        || turned_out_of_the_page()
         || (fractional_physical_edge && space_edge)
         || force_tile_antialias;
     if let Some((source_width, source_height)) = resample_from {
@@ -17146,6 +17153,16 @@ fn paint_css_image_tile(
             let mut paint = Paint::default();
             paint.set_anti_alias(antialias_tile_edge);
             paint.set_alpha_f(opacity_multiplier);
+            if keeps_pixels(style) {
+                canvas.draw_image_rect_with_sampling_options(
+                    &image,
+                    None,
+                    tile,
+                    SamplingOptions::from(FilterMode::Nearest),
+                    &paint,
+                );
+                return;
+            }
             if style.raster_configuration.backend != RasterBackend::GaneshGl && !antialias_tile_edge
             {
                 let source = Rect::from_xywh(0.0, 0.0, image_width, image_height);
@@ -17371,7 +17388,9 @@ fn paint_css_image_tile(
                     skia_hinted_gradient_interpolation(gradient.color_space),
                     Some(&tile_matrix),
                 ));
-            } else if gradient.color_space == GradientColorSpace::Srgb {
+            } else if gradient.color_space == GradientColorSpace::Srgb
+                && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
+            {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
                     |stops| resolved_gradient_colors(stops, opacity_multiplier),
@@ -17394,7 +17413,7 @@ fn paint_css_image_tile(
                     (colors.as_slice(), None),
                     positions.as_slice(),
                     mode,
-                    skia_gradient_interpolation(gradient.color_space),
+                    stop_gradient_interpolation(gradient.color_space, &colors),
                     Some(&tile_matrix),
                 ));
             }
@@ -17487,7 +17506,9 @@ fn paint_css_image_tile(
                         skia_hinted_gradient_interpolation(gradient.color_space),
                         Some(&tile_matrix),
                     ));
-                } else if gradient.color_space == GradientColorSpace::Srgb {
+                } else if gradient.color_space == GradientColorSpace::Srgb
+                    && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
+                {
                     let colors = hinted_stops.as_ref().map_or_else(
                         || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
                         |stops| resolved_gradient_colors(stops, opacity_multiplier),
@@ -17514,7 +17535,7 @@ fn paint_css_image_tile(
                         (colors.as_slice(), None),
                         positions.as_slice(),
                         mode,
-                        skia_gradient_interpolation(gradient.color_space),
+                        stop_gradient_interpolation(gradient.color_space, &colors),
                         Some(&tile_matrix),
                     ));
                 }
@@ -17539,7 +17560,9 @@ fn paint_css_image_tile(
                     skia_hinted_gradient_interpolation(gradient.color_space),
                     Some(&local_matrix),
                 ));
-            } else if gradient.color_space == GradientColorSpace::Srgb {
+            } else if gradient.color_space == GradientColorSpace::Srgb
+                && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
+            {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
                     |stops| resolved_gradient_colors(stops, opacity_multiplier),
@@ -17566,7 +17589,7 @@ fn paint_css_image_tile(
                     (colors.as_slice(), None),
                     positions.as_slice(),
                     mode,
-                    skia_gradient_interpolation(gradient.color_space),
+                    stop_gradient_interpolation(gradient.color_space, &colors),
                     Some(&local_matrix),
                 ));
             }
@@ -17629,7 +17652,9 @@ fn paint_css_image_tile(
                     skia_hinted_gradient_interpolation(gradient.color_space),
                     Some(&matrix),
                 ));
-            } else if gradient.color_space == GradientColorSpace::Srgb {
+            } else if gradient.color_space == GradientColorSpace::Srgb
+                && !crate::effects::has_mixed_alpha(&gradient.stops, &style.color)
+            {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
                     |stops| resolved_gradient_colors(stops, opacity_multiplier),
@@ -17654,7 +17679,7 @@ fn paint_css_image_tile(
                     positions.as_slice(),
                     mode,
                     None,
-                    skia_gradient_interpolation(gradient.color_space),
+                    stop_gradient_interpolation(gradient.color_space, &colors),
                     Some(&matrix),
                 ));
             }
@@ -17689,7 +17714,7 @@ fn generated_image_resample_size(
     }
 }
 
-fn paint_background_layers(
+pub(crate) fn paint_background_layers(
     canvas: &Canvas,
     doc: &Document,
     fragment: Option<&Fragment>,
@@ -17699,6 +17724,20 @@ fn paint_background_layers(
     clip_override: Option<Rect>,
     canvas_background: bool,
 ) {
+    if !style.background_blend_modes.is_empty()
+        && crate::layer_blending::paint_blended(
+            canvas,
+            doc,
+            fragment,
+            style,
+            border_rect,
+            opacity_multiplier,
+            clip_override,
+            canvas_background,
+        )
+    {
+        return;
+    }
     let fixed_is_local_to_transform = fragment.is_some_and(|fragment| {
         if fragment.node_id.is_none() {
             return false;
@@ -17912,7 +17951,8 @@ fn paint_background_layers(
         canvas.save();
         let device_matrix = canvas.local_to_device_as_3x3();
         let antialias_transformed_clip = device_matrix.skew_x().abs() > f32::EPSILON
-            || device_matrix.skew_y().abs() > f32::EPSILON;
+            || device_matrix.skew_y().abs() > f32::EPSILON
+            || turned_out_of_the_page();
         let fractional_physical_clip_edge = [clip.left, clip.top, clip.right, clip.bottom]
             .into_iter()
             .any(|edge| {
@@ -18082,6 +18122,59 @@ fn paint_background_layers(
             canvas.draw_rect(clip, &paint);
             canvas.restore();
             continue;
+        }
+        // An SVG file is drawn as vectors, at whatever size the layer gives
+        // its tiles.
+        if let CssImage::Raster(id) = &layer.image {
+            if crate::image_resource::svg_default_size(doc, *id).is_some() {
+                if let ([left], [top]) = (&xs[..], &ys[..]) {
+                    let _ = crate::image_resource::paint_svg_resource_patch_tracked(
+                        canvas,
+                        doc,
+                        *id,
+                        tile_width,
+                        tile_height,
+                        Rect::from_wh(tile_width, tile_height),
+                        Rect::from_xywh(*left, *top, tile_width, tile_height),
+                        opacity_multiplier,
+                        None,
+                    );
+                } else {
+                    let repeats = (xs.len() > 1, ys.len() > 1);
+                    let period = |at: &[f32], tile: f32| match at {
+                        [first, second, ..] => second - first,
+                        _ => tile,
+                    };
+                    let period = (period(&xs, tile_width), period(&ys, tile_height));
+                    let first = |at: &[f32]| at.first().copied().unwrap_or(0.0);
+                    let origin = (first(&xs), first(&ys));
+                    let bounds = background_image_paint_bounds(
+                        clip,
+                        origin.0,
+                        origin.1,
+                        tile_width,
+                        tile_height,
+                        repeats.0,
+                        repeats.1,
+                    );
+                    let phase = (
+                        reduced_pattern_phase(origin.0, bounds.left, period.0, repeats.0),
+                        reduced_pattern_phase(origin.1, bounds.top, period.1, repeats.1),
+                    );
+                    crate::image_resource::paint_svg_tiles(
+                        canvas,
+                        doc,
+                        *id,
+                        (tile_width, tile_height),
+                        period,
+                        phase,
+                        bounds,
+                        opacity_multiplier,
+                    );
+                }
+                canvas.restore();
+                continue;
+            }
         }
         if uses_spaced_background_shader(layer.repeat_x, layer.repeat_y, xs.len(), ys.len()) {
             let x_space_repeats = layer.repeat_x == BackgroundRepeat::Space && xs.len() > 1;
@@ -18462,6 +18555,16 @@ fn fragment_rect_for_node<'a>(
         .find_map(|child| fragment_rect_for_node(child, node_id, offset))
 }
 
+/// The colour under the page's own background: `Canvas` in the root element's
+/// colour scheme, a gray in both.
+fn canvas_color(doc: &Document) -> Color {
+    if doc.dark_canvas {
+        Color::from_rgba8(0x12, 0x12, 0x12, 255)
+    } else {
+        Color::WHITE
+    }
+}
+
 /// Paint the propagated html/body background across the viewport canvas.
 pub(crate) fn paint_canvas_background(
     canvas: &Canvas,
@@ -18471,6 +18574,19 @@ pub(crate) fn paint_canvas_background(
     height: f32,
 ) {
     set_paint_viewport_size(width, height);
+    if doc.dark_canvas {
+        let _source_item = crate::source_layer_program::PaintDisplayItemScope::new(
+            canvas.raw_tracking_target(),
+            crate::PaintProgramOwner {
+                node_id: doc.document_element().unwrap_or(doc.root()),
+                owns_element_box: true,
+            },
+            crate::PaintDisplayItemRole::DocumentBackground,
+        );
+        let mut paint = Paint::default();
+        set_paint_css_color(&mut paint, &canvas_color(doc));
+        canvas.draw_rect(Rect::from_xywh(0.0, 0.0, width, height), &paint);
+    }
     let Some(source) = doc.canvas_background_source() else {
         return;
     };
@@ -18518,10 +18634,11 @@ fn paint_scrolling_canvas_background(
     let authored = source.map_or(Color::TRANSPARENT, |source| {
         doc.node(source).style.background_color
     });
+    let canvas_color = canvas_color(doc).r;
     let color = Color::from_rgba_f32(
-        authored.r * authored.a + 1.0 - authored.a,
-        authored.g * authored.a + 1.0 - authored.a,
-        authored.b * authored.a + 1.0 - authored.a,
+        authored.r * authored.a + canvas_color * (1.0 - authored.a),
+        authored.g * authored.a + canvas_color * (1.0 - authored.a),
+        authored.b * authored.a + canvas_color * (1.0 - authored.a),
         1.0,
     );
     let mut paint = Paint::default();
@@ -19127,7 +19244,7 @@ fn draw_border_svg_patch(
     );
     for (top, height) in ys {
         for (left, width) in &xs {
-            let _ = crate::image_resource::paint_svg_resource_patch(
+            let _ = crate::image_resource::paint_svg_resource_patch_tracked(
                 canvas,
                 doc,
                 id,
@@ -19248,11 +19365,13 @@ fn paint_border_image(
             border_rect.width(),
         ),
     ];
+    // The area snaps to pixels with its outsets, not before them.
+    let snapped = |edge: f32| LayoutUnit::from_f32(edge).round().to_f32();
     let outer = Rect::from_ltrb(
-        border_rect.left - outsets[3],
-        border_rect.top - outsets[0],
-        border_rect.right + outsets[1],
-        border_rect.bottom + outsets[2],
+        snapped(border_rect.left - outsets[3]),
+        snapped(border_rect.top - outsets[0]),
+        snapped(border_rect.right + outsets[1]),
+        snapped(border_rect.bottom + outsets[2]),
     );
     let (image, source_scale) =
         match border_image_source(doc, style, border_image, outer.width(), outer.height()) {
@@ -19272,15 +19391,24 @@ fn paint_border_image(
         }
         _ => None,
     };
+    let zoom = doc.zoom() as f32;
+    // An image without a size of its own is drawn at its used size, so a
+    // slice number, which counts CSS pixels of it, is zoomed. The slices of
+    // other images count their own pixels, and each of them covers `zoom`
+    // device pixels.
+    let at_used_size = generated_source
+        || svg_resource.is_some_and(|id| crate::image_resource::svg_fills_its_area(doc, id));
+    let slice_unit = if at_used_size { zoom } else { 1.0 };
+    let source_pixel = if at_used_size { 1.0 } else { zoom };
+    let slice = |value: &BorderImageLength, extent: f32| match value {
+        BorderImageLength::Number(number) => (number * slice_unit).max(0.0),
+        _ => resolve_border_image_slice(value, extent),
+    };
     let mut source_slices = [
-        resolve_border_image_slice(&border_image.slice[0], source_height / source_scale)
-            * source_scale,
-        resolve_border_image_slice(&border_image.slice[1], source_width / source_scale)
-            * source_scale,
-        resolve_border_image_slice(&border_image.slice[2], source_height / source_scale)
-            * source_scale,
-        resolve_border_image_slice(&border_image.slice[3], source_width / source_scale)
-            * source_scale,
+        slice(&border_image.slice[0], source_height / source_scale) * source_scale,
+        slice(&border_image.slice[1], source_width / source_scale) * source_scale,
+        slice(&border_image.slice[2], source_height / source_scale) * source_scale,
+        slice(&border_image.slice[3], source_width / source_scale) * source_scale,
     ];
     (source_slices[0], source_slices[2]) =
         fit_opposing_edges(source_slices[0], source_slices[2], source_height);
@@ -19292,25 +19420,25 @@ fn paint_border_image(
             &border_image.width[0],
             border_widths[0],
             outer.height(),
-            source_slices[0] / source_scale,
+            source_slices[0] / source_scale * source_pixel,
         ),
         resolve_border_image_width(
             &border_image.width[1],
             border_widths[1],
             outer.width(),
-            source_slices[1] / source_scale,
+            source_slices[1] / source_scale * source_pixel,
         ),
         resolve_border_image_width(
             &border_image.width[2],
             border_widths[2],
             outer.height(),
-            source_slices[2] / source_scale,
+            source_slices[2] / source_scale * source_pixel,
         ),
         resolve_border_image_width(
             &border_image.width[3],
             border_widths[3],
             outer.width(),
-            source_slices[3] / source_scale,
+            source_slices[3] / source_scale * source_pixel,
         ),
     ];
     (widths[0], widths[2]) = fit_opposing_edges(widths[0], widths[2], outer.height());
@@ -19344,10 +19472,10 @@ fn paint_border_image(
     let middle_scale = border_image_middle_scale(
         source_slices.map(|slice| slice / source_scale),
         widths,
-        if svg_resource.is_some() || generated_source {
-            style.device_scale_factor.max(f64::EPSILON) as f32
+        if svg_resource.is_some() && !at_used_size {
+            zoom * zoom
         } else {
-            1.0
+            zoom
         },
     );
 
@@ -19457,26 +19585,28 @@ fn paint_box_shadows(
     inset_only: bool,
     ignore_border_radius: bool,
 ) {
-    let has_border_radius = style.has_border_radius() && !ignore_border_radius;
-    fn outset_shadow_corner(radius: Point, spread: f32, box_size: (f32, f32)) -> Point {
-        if radius.x <= 0.0 || radius.y <= 0.0 || spread == 0.0 {
-            return radius;
-        }
-        let coverage = if box_size.0 > 0.0 && box_size.1 > 0.0 {
-            2.0 * (radius.x / box_size.0).min(radius.y / box_size.1)
-        } else {
-            1.0
-        };
-        let adjust = |value: f32| {
-            if spread < 0.0 || value > spread || coverage > 1.0 {
-                return (value + spread).max(0.0);
-            }
-            let ratio = value / spread;
-            (value + spread * (1.0 - (1.0 - ratio).powi(3) * (1.0 - coverage.powi(3)))).max(0.0)
-        };
-        Point::new(adjust(radius.x), adjust(radius.y))
-    }
+    paint_box_shadows_around(
+        canvas,
+        style,
+        border_rect,
+        inset_only,
+        ignore_border_radius,
+        false,
+    );
+}
 
+/// `under_native_look`: the box has an opaque background that a control's
+/// native look replaces, so the pixel of shadow that is kept under the edge of
+/// such a background shows (ua-defaults-v1, cases `look-*shadow`).
+fn paint_box_shadows_around(
+    canvas: &Canvas,
+    style: &ComputedStyle,
+    border_rect: Rect,
+    inset_only: bool,
+    ignore_border_radius: bool,
+    under_native_look: bool,
+) {
+    let has_border_radius = style.has_border_radius() && !ignore_border_radius;
     for shadow in style.box_shadow.iter().rev() {
         if shadow.inset != inset_only {
             continue;
@@ -19495,9 +19625,11 @@ fn paint_box_shadows(
 
         if shadow.blur_radius > 0.0 {
             let sigma = css_shadow_blur_sigma(shadow.blur_radius);
-            if let Some(filter) =
-                skia_safe::MaskFilter::blur(skia_safe::BlurStyle::Normal, sigma, true)
-            {
+            if let Some(filter) = crate::blur_mask_filters::blur_mask_filter(
+                skia_safe::BlurStyle::Normal,
+                sigma,
+                true,
+            ) {
                 paint.set_mask_filter(filter);
             }
         }
@@ -19573,7 +19705,7 @@ fn paint_box_shadows(
                 if has_border_radius {
                     let hole_radii = normalize_radii_to_rect(
                         padding_radii.map(|radius| {
-                            outset_shadow_corner(
+                            crate::outline::outset_corner(
                                 radius,
                                 -shadow.spread_radius,
                                 (padding_rect.width(), padding_rect.height()),
@@ -19612,7 +19744,14 @@ fn paint_box_shadows(
             if has_border_radius {
                 let element_radii = normalized_border_radii(style, &border_rect);
                 let border_rrect = RRect::new_rect_radii(border_rect, &element_radii);
-                canvas.clip_rrect(border_rrect, ClipOp::Difference, true);
+                // The antialiased edge of an opaque background has the shadow
+                // behind it (`everyday-css-paint-v1`: `shadow-soft`).
+                let kept_out = if style.background_color.is_opaque() {
+                    border_rrect.with_inset((1.0, 1.0))
+                } else {
+                    border_rrect
+                };
+                canvas.clip_rrect(kept_out, ClipOp::Difference, true);
                 let saturated = element_radii[0].x + element_radii[1].x
                     >= border_rect.width() - 0.01
                     || element_radii[3].x + element_radii[2].x >= border_rect.width() - 0.01
@@ -19625,7 +19764,7 @@ fn paint_box_shadows(
                             (element_radii[i].y + shadow.spread_radius).max(0.0),
                         )
                     } else {
-                        outset_shadow_corner(
+                        crate::outline::outset_corner(
                             element_radii[i],
                             shadow.spread_radius,
                             (border_rect.width(), border_rect.height()),
@@ -19639,7 +19778,9 @@ fn paint_box_shadows(
                 let flat_opaque_shadow = shadow.blur_radius == 0.0
                     && shadow.color.is_opaque()
                     && rectangular_ancestor_clip;
-                let exclusion_rect = if style.background_color.is_opaque() && flat_opaque_shadow {
+                let exclusion_rect = if under_native_look {
+                    border_rect.with_inset((1.0, 1.0))
+                } else if style.background_color.is_opaque() && flat_opaque_shadow {
                     flat_shadow_exclusion_rect(border_rect, style.device_scale_factor)
                 } else if style.background_color.is_opaque() {
                     // When an opaque box fill follows the shadow, Blink's
@@ -20191,10 +20332,11 @@ fn collapsed_cell_background_clip<'a>(
             || style.has_layout_containment()
             || style.has_paint_containment()
             || style.will_change_transform
+            || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style.overflow_x != Overflow::Visible
             || style.overflow_y != Overflow::Visible;
         source = doc.node(source).parent;
@@ -20289,17 +20431,45 @@ fn paint_fragment_box_decoration(
         }
     }
     let fragment = fieldset_decoration_fragment.as_ref().unwrap_or(fragment);
+    if browser_controls::replaces_decoration(doc, fragment) {
+        let mut plain = browser_controls::undecorated(style);
+        if style.background_color.is_opaque()
+            && style.visibility == Visibility::Visible
+            && !style.box_shadow.is_empty()
+        {
+            let rect = Rect::from_ltrb(
+                abs_offset.left.round().to_f32(),
+                abs_offset.top.round().to_f32(),
+                (abs_offset.left + fragment.size.width).round().to_f32(),
+                (abs_offset.top + fragment.size.height).round().to_f32(),
+            );
+            paint_box_shadows_around(canvas, style, rect, false, false, true);
+            plain = plain.derive(|plain| plain.box_shadow.retain(|shadow| shadow.inset));
+        }
+        paint_box_decoration_background(
+            canvas,
+            fragment,
+            doc,
+            &plain,
+            abs_offset,
+            opacity_multiplier,
+        );
+        browser_controls::paint_frame(canvas, fragment, doc, abs_offset, opacity_multiplier);
+        return;
+    }
     let native_control_style;
     let node = doc.node(fragment.node_id);
     let native_button_theme = uses_native_button_theme(fragment, doc);
     let native_scroll_button_theme = uses_native_scroll_button_theme(fragment, doc);
     let native_color_theme = node.form_control_native_appearance
+        && node.browser_control.is_none()
         && node.form_control == Some(FormControlRole::ColorInput)
         && style.border_top_style == BorderStyle::Solid
         && style.border_right_style == BorderStyle::Solid
         && style.border_bottom_style == BorderStyle::Solid
         && style.border_left_style == BorderStyle::Solid;
     let native_text_control_theme = node.form_control_native_appearance
+        && node.browser_control.is_none()
         && matches!(
             node.form_control,
             Some(
@@ -20344,10 +20514,9 @@ fn paint_fragment_box_decoration(
         // strut in the fragment and narrow only the paint representation.
         native_control_style = {
             style.derive(|adjusted| {
-                let painted_border = i32::from(
-                    fragment.size.width >= LayoutUnit::from_i32(6)
-                        && fragment.size.height >= LayoutUnit::from_i32(6),
-                );
+                let has_ring = fragment.size.width >= LayoutUnit::from_f32(doc.zoomed(6.0))
+                    && fragment.size.height >= LayoutUnit::from_f32(doc.zoomed(6.0));
+                let painted_border = if has_ring { line_width(doc) as i32 } else { 0 };
                 adjusted.border_top_width = painted_border;
                 adjusted.border_right_width = painted_border;
                 adjusted.border_bottom_width = painted_border;
@@ -20400,11 +20569,12 @@ fn paint_fragment_box_decoration(
     } else {
         style
     };
-    let scaled_native_theme = (style.device_scale_factor - 1.0).abs() > f64::EPSILON;
+    let scaled_native_theme = doc.zoom() != 1.0;
     if (native_button_theme || native_color_theme) && scaled_native_theme {
         paint_direct_native_button_theme(
             canvas,
             fragment,
+            doc,
             abs_offset,
             opacity_multiplier,
             style.device_scale_factor,
@@ -20417,6 +20587,7 @@ fn paint_fragment_box_decoration(
         paint_direct_native_text_control_theme(
             canvas,
             fragment,
+            doc,
             abs_offset,
             opacity_multiplier,
             style.device_scale_factor,
@@ -20427,11 +20598,11 @@ fn paint_fragment_box_decoration(
     }
     if fragment.decoration_clip_rects.is_empty() {
         if (native_button_theme || native_scroll_button_theme || native_color_theme)
-            && fragment.size.width >= LayoutUnit::from_i32(6)
-            && fragment.size.height >= LayoutUnit::from_i32(6)
+            && fragment.size.width >= LayoutUnit::from_f32(doc.zoomed(6.0))
+            && fragment.size.height >= LayoutUnit::from_f32(doc.zoomed(6.0))
         {
             canvas.save();
-            clip_native_button_corner_cells(canvas, fragment, abs_offset);
+            clip_native_button_corner_cells(canvas, fragment, doc, abs_offset);
         }
         if clip_native_text_control_corners {
             canvas.save();
@@ -20445,13 +20616,13 @@ fn paint_fragment_box_decoration(
             abs_offset,
             opacity_multiplier,
         );
-        paint_native_marker_group_scrollbar_arrows(canvas, fragment, node, style, abs_offset);
+        paint_native_marker_group_scrollbar_arrows(canvas, fragment, doc, node, style, abs_offset);
         if clip_native_text_control_corners {
             canvas.restore();
         }
         if (native_button_theme || native_scroll_button_theme || native_color_theme)
-            && fragment.size.width >= LayoutUnit::from_i32(6)
-            && fragment.size.height >= LayoutUnit::from_i32(6)
+            && fragment.size.width >= LayoutUnit::from_f32(doc.zoomed(6.0))
+            && fragment.size.height >= LayoutUnit::from_f32(doc.zoomed(6.0))
         {
             canvas.restore();
         }
@@ -20470,7 +20641,7 @@ fn paint_fragment_box_decoration(
             false,
         );
         if native_button_theme || native_scroll_button_theme || native_color_theme {
-            clip_native_button_corner_cells(canvas, fragment, abs_offset);
+            clip_native_button_corner_cells(canvas, fragment, doc, abs_offset);
         }
         paint_box_decoration_background(
             canvas,
@@ -20490,6 +20661,7 @@ fn paint_fragment_box_decoration(
 fn paint_native_marker_group_scrollbar_arrows(
     canvas: &Canvas,
     fragment: &Fragment,
+    doc: &Document,
     node: &div_dom::NodeData,
     style: &ComputedStyle,
     abs_offset: PhysicalOffset,
@@ -20498,7 +20670,7 @@ fn paint_native_marker_group_scrollbar_arrows(
         || style.overflow_x != Overflow::Scroll
         || style.overflow_y != Overflow::Scroll
         || fragment.size.height.round() != LayoutUnit::zero()
-        || fragment.size.width < LayoutUnit::from_i32(52)
+        || fragment.size.width < LayoutUnit::from_f32(doc.zoomed(52.0))
     {
         return;
     }
@@ -20506,6 +20678,8 @@ fn paint_native_marker_group_scrollbar_arrows(
     let x = abs_offset.left.round().to_f32();
     let y = abs_offset.top.round().to_f32();
     let right = (abs_offset.left + fragment.size.width).round().to_f32();
+    let (_scale, group) = ThemeScale::over(canvas, doc, Rect::from_ltrb(x, y, right, y));
+    let right = group.right;
     let mut paint = Paint::default();
     paint.set_style(PaintStyle::Fill);
     paint.set_anti_alias(false);
@@ -20624,7 +20798,8 @@ fn has_negative_stacking_descendant(fragment: &Fragment, doc: &Document) -> bool
             style.position,
             Position::Absolute | Position::Fixed | Position::Relative | Position::Sticky
         );
-        (positioned && style.z_index.is_some_and(|z| z < 0))
+        ((positioned || is_grid_item_with_z_index(child.node_id, doc))
+            && style.z_index.is_some_and(|z| z < 0))
             || (!is_fragment_stacking_context(child, doc)
                 && has_negative_stacking_descendant(child, doc))
     })
@@ -20698,10 +20873,12 @@ fn opaque_in_flow_child_covers_inner_border_box(fragment: &Fragment, doc: &Docum
             || child_style.opacity < 1.0
             || child_style.visibility != Visibility::Visible
             || child_style.position != Position::Static
+            || is_grid_item_with_z_index(child.node_id, doc)
             || style_has_transform(child_style)
+            || child_style.has_compositing_effect()
             || child_style.filter_blur > 0.0
-            || child_style.clip_path_inset.is_some()
-            || !child_style.mask_layers.is_empty()
+            || child_style.has_clip_path()
+            || child_style.has_mask()
             || child_style.background_attachment == BackgroundAttachment::Local
             || child_style.background_clip != BackgroundClip::BorderBox
             || (child_style.has_border_radius() && !child.ignore_border_radius)
@@ -21182,6 +21359,18 @@ fn paint_box_decoration_background(
         }
     }
 
+    let blends_background = !style.background_layer_blends().is_empty();
+    if blends_background {
+        crate::layer_blending::paint_background(
+            canvas,
+            doc,
+            fragment,
+            style,
+            border_box_rect,
+            opacity_multiplier,
+        );
+    }
+
     // ── 2. Background color ──────────────────────────────────────────
     let opaque_child_occludes_background = !has_radius
         && style.border_image.is_none()
@@ -21200,17 +21389,18 @@ fn paint_box_decoration_background(
         }) || (side_specs.iter().all(|(width, _, _)| *width == 0.0)
             && borderless_background_can_be_occluded(fragment, doc)))
         && opaque_in_flow_child_covers_inner_border_box(fragment, doc);
-    let background_color_is_occluded = opacity_multiplier >= 1.0
-        && (opaque_child_occludes_background
-            || repeated_background_image_occludes_color(doc, style, effective_background_clip)
-            || canvas_layer_occludes_background(
-                canvas,
-                fragment,
-                doc,
-                style,
-                abs_offset,
-                opacity_multiplier,
-            ));
+    let background_color_is_occluded = blends_background
+        || opacity_multiplier >= 1.0
+            && (opaque_child_occludes_background
+                || repeated_background_image_occludes_color(doc, style, effective_background_clip)
+                || canvas_layer_occludes_background(
+                    canvas,
+                    fragment,
+                    doc,
+                    style,
+                    abs_offset,
+                    opacity_multiplier,
+                ));
     if !style.background_color.is_transparent() && !background_color_is_occluded {
         // A local background is exposed through the scrollport's hard clip
         // before its rounded fill is rasterized (AdjustRectForScrolledContent).
@@ -21320,6 +21510,31 @@ fn paint_box_decoration_background(
                     let bw = (br - bx).max(0.0);
                     let bh = (bb - by).max(0.0);
                     Rect::from_xywh(bx, by, bw, bh)
+                }
+                // Chromium rounds the content box as laid out: the border box,
+                // less borders and padding, before snapping (WPT
+                // `background-clip-content-box-001` at 1.25).
+                BackgroundClip::ContentBox
+                    if fragment.decoration_slice.is_none()
+                        && decoration_block_size.is_none()
+                        && !has_radius
+                        && background_box == border_box_rect =>
+                {
+                    let left = abs_offset.left + fragment.border.left + fragment.padding.left;
+                    let top = abs_offset.top + fragment.border.top + fragment.padding.top;
+                    let right = abs_offset.left + fragment.size.width
+                        - fragment.border.right
+                        - fragment.padding.right;
+                    let bottom = abs_offset.top + fragment.size.height
+                        - fragment.border.bottom
+                        - fragment.padding.bottom;
+                    let (left, top) = (left.round().to_f32(), top.round().to_f32());
+                    Rect::from_ltrb(
+                        left,
+                        top,
+                        right.round().to_f32().max(left),
+                        bottom.round().to_f32().max(top),
+                    )
                 }
                 BackgroundClip::ContentBox => {
                     let bx = background_box.left
@@ -21634,7 +21849,7 @@ fn paint_box_decoration_background(
     }
 
     // Background images paint above background-color and below inset shadows.
-    if !style.background_layers.is_empty() {
+    if !style.background_layers.is_empty() && !blends_background {
         paint_background_layers(
             canvas,
             doc,
@@ -21793,7 +22008,22 @@ fn paint_box_decoration_background(
     // ── 4. Borders ───────────────────────────────────────────────────
     if !fragment.collapsed_table_border_participant
         && !fragment.paint_border_after_children
-        && !paint_border_image(canvas, doc, style, border_box_rect, opacity_multiplier)
+        && !paint_border_image(
+            canvas,
+            doc,
+            style,
+            if decoration_block_size.is_some() {
+                border_box_rect
+            } else {
+                Rect::from_xywh(
+                    abs_offset.left.to_f32(),
+                    abs_offset.top.to_f32(),
+                    fragment.size.width.to_f32(),
+                    fragment.size.height.to_f32(),
+                )
+            },
+            opacity_multiplier,
+        )
     {
         let suppress_collapsed_table_corner_pixels = style.display.is_table_wrapper()
             && style.border_collapse == div_style::BorderCollapse::Collapse
@@ -22196,7 +22426,7 @@ fn one_device_pixel(canvas: &Canvas, style: &ComputedStyle) -> f32 {
 /// Paint borders around the border-box.
 ///
 /// Extracted from Blink's `BoxBorderPainter` (box_border_painter.cc).
-fn paint_borders(
+pub(crate) fn paint_borders(
     canvas: &Canvas,
     fragment: &Fragment,
     style: &ComputedStyle,
@@ -23621,6 +23851,18 @@ fn paint_borders(
             let representative_width = bt.max(br).max(bb).max(bl);
             let outer_radii =
                 fragment_border_radii(style, fragment, &border_rect, representative_width);
+            if !platform_3d_fieldset_coverage
+                && crate::rounded_sides::paint(
+                    canvas,
+                    style,
+                    border_rect,
+                    [bt, br, bb, bl],
+                    outer_radii,
+                    inherited_color,
+                )
+            {
+                return;
+            }
             canvas.save();
             canvas.clip_rrect(
                 RRect::new_rect_radii(border_rect, &outer_radii),
@@ -24010,10 +24252,7 @@ fn paint_borders(
                 BorderSide::Bottom => &style.border_bottom_color,
                 BorderSide::Left => &style.border_left_color,
             };
-            let platform_current_color = matches!(border_color, StyleColor::CurrentColor)
-                && color.r == 0.0
-                && color.g == 0.0
-                && color.b == 0.0;
+            let platform_current_color = matches!(border_color, StyleColor::CurrentColor);
             paint_blink_3d_border_side(
                 canvas,
                 side,
@@ -24274,8 +24513,11 @@ fn paint_same_color_solid_border(
     // maps it onto the physical raster grid. Keep edge coverage enabled so a
     // one-sided border ending on a fractional device pixel receives the same
     // partial physical row as other CSS box edges.
+    // A turned or scaled box has such edges on every backend.
     paint.set_anti_alias(
-        backend == RasterBackend::ChromiumLinux || (device_scale - 1.0).abs() > f64::EPSILON,
+        backend == RasterBackend::ChromiumLinux
+            || (device_scale - 1.0).abs() > f64::EPSILON
+            || !canvas.local_to_device_as_3x3().is_translate(),
     );
     set_paint_css_color(&mut paint, &color);
 
@@ -24384,6 +24626,7 @@ fn paint_outline(
     fragment: &Fragment,
     style: &ComputedStyle,
     abs_offset: PhysicalOffset,
+    ring: crate::focus_ring::Look,
 ) {
     let _source_item = source_display_item(canvas, fragment, crate::PaintDisplayItemRole::Outline);
     if is_formatting_helper(fragment) {
@@ -24430,6 +24673,30 @@ fn paint_outline(
     let by = abs_offset.top.round().to_f32();
     let br = (abs_offset.left + fragment.size.width).round().to_f32();
     let bb = (abs_offset.top + fragment.size.height).round().to_f32();
+    let border_box = Rect::from_ltrb(bx, by, br, bb);
+    if !fragment.paint_zero_block_outline
+        && !style.outline_auto
+        && crate::outline::paint(
+            canvas,
+            fragment,
+            style,
+            border_box,
+            &normalized_border_radii(style, &border_box),
+        )
+    {
+        return;
+    }
+
+    if style.outline_auto {
+        crate::focus_ring::paint_for(
+            canvas,
+            style,
+            skia_safe::Rect::from_ltrb(bx, by, br, bb),
+            offset_px,
+            ring,
+        );
+        return;
+    }
 
     // Outline box = border box expanded by (outline-offset + outline-width)
     let expand = offset_px + ow;
@@ -24901,10 +25168,7 @@ fn paint_column_rule(
     ) {
         let resolved = style.column_rule_color.resolve(&style.color);
         let color = Color4f::new(resolved.r, resolved.g, resolved.b, resolved.a);
-        let platform_current_color = matches!(style.column_rule_color, StyleColor::CurrentColor)
-            && resolved.r == 0.0
-            && resolved.g == 0.0
-            && resolved.b == 0.0;
+        let platform_current_color = matches!(style.column_rule_color, StyleColor::CurrentColor);
         let side = if style.writing_mode.is_horizontal() {
             BorderSide::Left
         } else {
@@ -25076,10 +25340,7 @@ fn fix_corner_miter_pixels(
         let resolved = style.border_top_color.resolve(inherited_color);
         let base = Color4f::new(resolved.r, resolved.g, resolved.b, resolved.a);
         let uses_platform_current_color =
-            matches!(style.border_top_color, StyleColor::CurrentColor)
-                && resolved.r == 0.0
-                && resolved.g == 0.0
-                && resolved.b == 0.0;
+            matches!(style.border_top_color, StyleColor::CurrentColor);
         let dark = shade_3d_dark(&base, uses_platform_current_color, false);
         let light = shade_3d_light(&base, uses_platform_current_color, false);
         let dark = Color {
@@ -25344,10 +25605,7 @@ fn paint_border_side_path(
                     && matches!(border_style, BorderStyle::Inset | BorderStyle::Outset)
                 {
                     let base = Color4f::new(resolved.r, resolved.g, resolved.b, resolved.a);
-                    let platform_current_color = matches!(border_color, StyleColor::CurrentColor)
-                        && resolved.r == 0.0
-                        && resolved.g == 0.0
-                        && resolved.b == 0.0;
+                    let platform_current_color = matches!(border_color, StyleColor::CurrentColor);
                     let leading_side = matches!(side, BorderSide::Top | BorderSide::Left);
                     let shaded = if leading_side == (border_style == BorderStyle::Inset) {
                         shade_3d_dark(&base, platform_current_color, false)
@@ -26121,10 +26379,7 @@ fn paint_border_side(
 
     let resolved = border_color.resolve(inherited_color);
     let base_color = Color4f::new(resolved.r, resolved.g, resolved.b, resolved.a);
-    let uses_platform_3d_current_color = matches!(border_color, StyleColor::CurrentColor)
-        && resolved.r == 0.0
-        && resolved.g == 0.0
-        && resolved.b == 0.0;
+    let uses_platform_3d_current_color = matches!(border_color, StyleColor::CurrentColor);
 
     match border_style {
         BorderStyle::Solid => {
@@ -26666,9 +26921,16 @@ fn darken_color(color: &Color4f) -> Color4f {
     )
 }
 
-/// The raised half uses the authored color; the recessed half is darkened.
+/// The raised half uses the authored color, or a lighter one where that is too
+/// dark to tell from the recessed half.
 fn lighten_color(color: &Color4f) -> Color4f {
-    *color
+    let light = crate::collapsed_table_painter::css_light_side(Color {
+        r: color.r,
+        g: color.g,
+        b: color.b,
+        a: color.a,
+    });
+    Color4f::new(light.r, light.g, light.b, light.a)
 }
 
 /// Dark and light grays Chromium's theme paints for the default black
@@ -26724,6 +26986,29 @@ fn shade_3d_light(
 mod tests {
     #[allow(unused_imports)]
     use super::*;
+
+    #[test]
+    fn inactive_legacy_line_clamp_does_not_select_clamped_text_paint() {
+        use div_dom::ElementTag;
+        use div_style::LineClamp;
+
+        let mut doc = Document::new();
+        let parent = doc.create_node(ElementTag::Div);
+        let text = doc.create_node(ElementTag::Text);
+        doc.append_child(doc.root(), parent);
+        doc.append_child(parent, text);
+        let mut fragment = Fragment::new_box(text, PhysicalSize::default());
+        let mut style = ComputedStyle::default();
+        style.update_derived(|s| s.line_clamp = LineClamp::LegacyLines(2));
+        doc.update_resolved_style(parent, |s| s.line_clamp = LineClamp::LegacyLines(2));
+        assert!(!text_ancestor_context(&fragment, &style, &doc).0);
+
+        doc.update_resolved_style(parent, |s| s.line_clamp = LineClamp::Lines(2));
+        assert!(text_ancestor_context(&fragment, &style, &doc).0);
+        doc.update_resolved_style(parent, |s| s.line_clamp = LineClamp::None);
+        fragment.is_line_clamp_marker = true;
+        assert!(text_ancestor_context(&fragment, &style, &doc).0);
+    }
 
     #[test]
     fn the_background_log_is_read_when_its_fragments_are_done() {
@@ -27084,7 +27369,7 @@ mod tests {
         let mut row = grid.clone();
         row.skip_box_decoration = true;
         row.children.push(child_fragment);
-        nested.children = vec![grid, row];
+        nested.children = vec![grid, row].into();
         for scale in [1.0_f64, 1.25, 1.5, 2.0, 3.0] {
             doc.update_resolved_style(owner, |style| style.device_scale_factor = scale);
             doc.update_resolved_style(child, |style| style.device_scale_factor = scale);
@@ -27185,15 +27470,6 @@ mod tests {
             &mut decorations,
         );
         assert!(decorations.is_empty());
-    }
-
-    #[test]
-    fn broken_image_resource_switches_to_the_pinned_200_percent_asset() {
-        let low = broken_image_resource(1.999).expect("low-resolution broken image");
-        let high = broken_image_resource(2.0).expect("high-resolution broken image");
-
-        assert_eq!((low.width(), low.height()), (14, 16));
-        assert_eq!((high.width(), high.height()), (28, 32));
     }
 
     #[test]
@@ -27456,6 +27732,7 @@ mod tests {
             negative_x: false,
             negative_y: false,
             contents_snap_origin: div_geometry::PhysicalOffset::zero(),
+            table_gutters: div_geometry::PhysicalSize::zero(),
             integer_offsets: false,
         });
         assert_eq!(
@@ -27512,6 +27789,7 @@ mod tests {
             negative_x: false,
             negative_y: false,
             contents_snap_origin: div_geometry::PhysicalOffset::zero(),
+            table_gutters: div_geometry::PhysicalSize::zero(),
             integer_offsets: true,
         });
         let offset = PhysicalOffset::new(LayoutUnit::from_f32(10.25), LayoutUnit::from_f32(20.25));
@@ -27662,27 +27940,6 @@ mod tests {
     }
 
     #[test]
-    fn rotated_aliased_inline_shift_follows_the_physical_strike() {
-        for (scale, expected_physical_shift) in
-            [(1.0, 1.0), (1.25, 1.75), (1.5, 2.5), (2.0, 2.5), (3.0, 4.0)]
-        {
-            let shift =
-                chromium_rotated_aliased_inline_shift(LayoutUnit::from_f32(26.5), 8.0, scale);
-            assert!((f64::from(shift) * scale - expected_physical_shift).abs() < 1.0e-6);
-            assert_eq!(
-                shift,
-                chromium_rotated_aliased_inline_shift(LayoutUnit::from_f32(41.5), 8.0, scale),
-                "physical strike origin must not depend on the CSS origin phase"
-            );
-        }
-        assert_eq!(
-            chromium_rotated_aliased_inline_shift(LayoutUnit::from_f32(26.5), 10.0, 1.25),
-            0.0,
-            "larger strong-aliased strikes already expose Chromium's block-axis origin"
-        );
-    }
-
-    #[test]
     fn fractional_outline_span_partitions_exact_physical_coverage() {
         let segments = physical_coverage_axis_segments(19.0, 421.0, 1.25);
         assert_eq!(segments.len(), 3);
@@ -27719,10 +27976,22 @@ mod tests {
             computed.outline_color = StyleColor::Resolved(Color::BLUE);
         });
         let offset = PhysicalOffset::new(LayoutUnit::from_i32(20), LayoutUnit::from_i32(71));
-        paint_outline(surface.canvas(), &fragment, &style, offset);
+        paint_outline(
+            surface.canvas(),
+            &fragment,
+            &style,
+            offset,
+            crate::focus_ring::Look::default(),
+        );
         style
             .update_derived(|computed| computed.outline_color = StyleColor::Resolved(Color::BLACK));
-        paint_outline(surface.canvas(), &fragment, &style, offset);
+        paint_outline(
+            surface.canvas(),
+            &fragment,
+            &style,
+            offset,
+            crate::focus_ring::Look::default(),
+        );
 
         let pixels = surface_bytes(&mut surface);
         let pixel = |x: usize, y: usize| &pixels[(y * 500 + x) * 4..][..4];
@@ -27758,6 +28027,7 @@ mod tests {
             &spanner,
             &spanner_style,
             PhysicalOffset::new(LayoutUnit::from_i32(20), LayoutUnit::from_i32(105)),
+            crate::focus_ring::Look::default(),
         );
 
         let parent = Fragment::new_box(
@@ -27776,6 +28046,7 @@ mod tests {
             &parent,
             &parent_style,
             PhysicalOffset::new(LayoutUnit::from_i32(20), LayoutUnit::from_i32(87)),
+            crate::focus_ring::Look::default(),
         );
 
         let pixels = surface_bytes(&mut surface);
@@ -28390,17 +28661,19 @@ mod tests {
         surface
             .canvas()
             .clear(skia_safe::Color::from_rgb(0, 255, 0));
-        surface.canvas().scale((2.0, 2.0));
+        let mut doc = Document::new();
+        doc.set_zoom(div_geometry::RasterConfiguration::default(), 2.0);
         let fragment = Fragment::new_box(
             NodeId::NONE,
-            PhysicalSize::new(LayoutUnit::from_i32(20), LayoutUnit::from_i32(16)),
+            PhysicalSize::new(LayoutUnit::from_i32(40), LayoutUnit::from_i32(32)),
         );
         paint_direct_native_text_control_theme(
             surface.canvas(),
             &fragment,
-            PhysicalOffset::new(LayoutUnit::from_i32(5), LayoutUnit::from_i32(5)),
+            &doc,
+            PhysicalOffset::new(LayoutUnit::from_i32(10), LayoutUnit::from_i32(10)),
             1.0,
-            2.0,
+            1.0,
             false,
             &Color::TRANSPARENT,
         );
@@ -30491,9 +30764,11 @@ mod tests {
             snap_aliased_ahem_keyword_baseline(100.265625, &style, true, false),
             101.265625
         );
+        // A real-font subscript keeps its baseline; the raster takes it to
+        // the nearest device row like any other real-font text.
         assert_eq!(
             snap_aliased_ahem_keyword_baseline(100.5, &style, false, false),
-            101.5
+            100.5
         );
 
         style.update_derived(|computed| {
@@ -30834,8 +31109,7 @@ mod tests {
             &doc,
             &children,
             &mut [],
-            &mut entries,
-            false
+            &mut entries
         ));
         entries.sort_by_key(|&(z, order, _)| (z, order));
         assert_eq!(
@@ -30867,8 +31141,7 @@ mod tests {
             &doc,
             &retained,
             &mut [],
-            &mut entries,
-            false
+            &mut entries
         ));
         entries.sort_by_key(|&(z, order, _)| (z, order));
         assert_eq!(
@@ -30879,8 +31152,10 @@ mod tests {
             [detached_b, detached_a]
         );
 
-        // Flex's producer already supplied its order-modified item ordinal.
-        // The retained array wins over a different current raw sibling list.
+        // The items of a flex container follow their `order`, not the list of
+        // siblings, in which `b` is the first one.
+        doc.update_resolved_style(doc.root(), |style| style.display = Display::Flex);
+        doc.update_resolved_style(b, |style| style.order = 1);
         let retained = [Fragment::new_box(a, size), Fragment::new_box(b, size)];
         let mut entries = vec![
             (0, 1, StackingEntry::Direct(1)),
@@ -30890,8 +31165,7 @@ mod tests {
             &doc,
             &retained,
             &mut [],
-            &mut entries,
-            true
+            &mut entries
         ));
         entries.sort_by_key(|&(z, order, _)| (z, order));
         assert_eq!(

@@ -1,6 +1,6 @@
 # Chromium fidelity progress
 
-The fidelity lane owns text rasterization and font fidelity (`div-text`,
+The fidelity track owns text rasterization and font fidelity (`div-text`,
 raster profiles) and paint-level pixel fidelity. Root causes in layout,
 style or the cascade go to the engine track.
 
@@ -15,7 +15,7 @@ Each named gap is pinned by a test that fails if its count changes.
 | `gradient-dither-fractional-scale`: Chromium's dithered gradient blends to 129 on a rounded clip's curve where Div blends to 128 | fidelity (gradient raster) | `native_rounded_clip.rs`, page `gradient-clip` | 36 pixels at 1.25x | 17 November 2026 |
 | `rounded-fragment-sliced-edge`: where the content of a rounded `overflow: clip` box meets its sliced (block-end) edge next to the inner curve, Div's coverage differs from Chromium's by a few levels, e.g. (252, 228, 2) against (252, 224, 3) at 1x | fidelity (not yet attributed) | `native_rounded_clip.rs`, pages `fragment-corners`, `-vrl` and `-vlr` | 2, 2, 3 and 6 pixels (horizontal) and 2, 2, 3 and 4 (vertical) at 1x, 1.25x, 1.5x and 2x | 10 December 2026 |
 | `fractional-scroll-backing-resample`: Div rasters the contents of a scroller at a fractional device position into a backing and resamples it, so edges that Chromium keeps sharp become 25% and 50% blends | fidelity (not yet attributed) | `native_rounded_clip.rs`, page `fragment-corners-scroll` | 1,535 pixels at 1.25x, 1,764 at 1.5x (main: 1,565 and 1,806) | 10 December 2026 |
-| `ua-monospace-13px`: Chromium sizes monospace text at `font-size: medium` 13px (a font default, not a sheet rule), so `code`, `kbd`, `samp`, `tt` and the `pre`-like elements are 13px with 13px margins where Div's are 16px; a follow-up item of this lane's font work | fidelity (font defaults) | `ua_text_sections_oracle.rs` | 20 computed values | 10 December 2026 |
+| `ua-monospace-13px`: Chromium sizes monospace text at `font-size: medium` 13px (a font default, not a sheet rule), so `code`, `kbd`, `samp`, `tt` and the `pre`-like elements are 13px with 13px margins where Div's are 16px; a follow-up item of this track's font work | fidelity (font defaults) | `ua_text_sections_oracle.rs` | 20 computed values | 10 December 2026 |
 | `ua-relative-font-keywords`: Div's value parser does not read `font-weight: bolder` or `font-size: larger`/`smaller`, so the sheet leaves out `b`, `strong`, `big`, `small` and the font size of `sub` and `sup` | engine (style parser) | `ua_text_sections_oracle.rs` | 6 computed values | 10 December 2026 |
 | `ua-sheet-parser-forms`: Div's sheets have no `margin-block`/`margin-inline` or `background`, `border-style`, `border-width` shorthands and no `:heading`, so the part is written with physical longhands and `h1` to `h6`; exact in horizontal writing modes only | engine (style parser) | `html.css` comments | 0 values in the oracle (horizontal pages only) | 10 December 2026 |
 | `ua-hr-presentational-hints`: `hr`'s `color` and `noshade` attributes map to border colors and a background in Chromium; Div has no such hints | engine (attribute-to-style mapping) | `ua_text_sections_oracle.rs` | 5 computed values | 10 December 2026 |
@@ -23,6 +23,18 @@ Each named gap is pinned by a test that fails if its count changes.
 | `empty-space-target`: a press or wheel on the viewport below `html`'s box hits the viewport, so its events target the document, where Chromium targets `html` (CSSOM View's `elementsFromPoint` ends with the root element); needs an oracle case with a content-height `body`, since pointer-events-v1's `html` and `body` fill the viewport | fidelity | `gap_empty_space_presses_target_the_document` | `html` hears 0 presses | 11 December 2026 |
 | `root-offsets-unmeasured`: offsets of `body`'s descendants when `html` has a margin, border or padding, or when `body` or `html` is positioned, are not measured (the S6c oracle uses the default `html` and `body`); the engine treats a positioned `body` as a padding-edge origin and returns a positioned `html` as an offset parent, where CSSOM View stops at `body` | fidelity (oracle case), then engine (`offset_metrics.rs`) | none yet: unmeasured | unknown | 11 December 2026 |
 | `html-offset-size`: the engine gives the document element the viewport's offset size, where Chromium gives `html`'s own border box (as tall as its content) | engine (`offset_metrics.rs`) | `document_root_oracle.rs` | 5 values (one per case) | 11 December 2026 |
+
+## 24 to 26 December 2026: what the records cover
+
+Many changes were made side by side on these two days and merged together.
+Each has its own record with its evidence, commands and named gaps; this entry
+only links them. The whole suites passed on Linux at `b823d0ee` (11,273 tests);
+on Windows 11,257 passed and 3 documentation examples overflowed their stack,
+which was repaired afterwards. The measurement of the final state is waiting.
+
+- **Scaled displays:** [images](../2026-12-25-device-pixel-images.md), [native controls](../2026-12-25-native-control-scales.md), [checkboxes and radio buttons](../2026-12-26-checkable-control-box.md), [small buttons](../2026-12-26-small-native-buttons.md), [content-box backgrounds](../2026-12-25-content-box-clip.md).
+- **Census pages:** [overflow and root background](../2026-12-25-census-overflow-and-root-background.md), [regressions](../regressions-2026-12-25.md), [regressions after the merge](../2026-12-25-merge-regressions.md), [the broken-image sign](../2026-12-25-broken-image.md).
+- **Buttons:** [content in the middle](../2026-12-25-button-content-centring.md).
 
 ## 11 December 2026: the document's `html` and `body` (S6c)
 
@@ -68,7 +80,7 @@ are compared like the others.
   -p divui --tests --examples --features divui/ffi-integration` (454 tests)
   and `cargo test -p div-ffi` pass.
 - **C API:** documents made through `div-ffi` keep the viewport as their
-  root for now (gap `c-api-document-root`), this lane's next item.
+  root for now (gap `c-api-document-root`), this track's next item.
 - **Census and coverage:** no census or coverage pair was run; the change
   cannot reach either. Every change is in `crates/divui` (with the fixture,
   the capture script and docs), and `cargo tree -p pixel-compare -i divui`
@@ -471,8 +483,8 @@ No preset exists yet, so a named element is styled only by author rules.
 
 ### RFC 0011 stage 2 gaps measured with it
 
-Measured on the engine lane's real-zoom census at `fadf26f` (Chromium 147
-real zoom). Not claimed by the fidelity lane.
+Measured on the engine track's real-zoom census at `fadf26f` (Chromium 147
+real zoom). Not claimed by the fidelity track.
 
 - **Double border stripes** (`background-attachment-local/attachment-local-clipping-color-6-ref`
   and `-image-6-ref`, exact at 1x since #82): 8,438 and 25,841 pixels at
@@ -625,7 +637,7 @@ real zoom). Not claimed by the fidelity lane.
   - The census pair under `census_lock.py`, with per-page comparison of the
     two `expanded-summary.json` and `coverage-summary.json`.
   - `cargo test -p div-paint` and the full divui suite were not run
-    locally (another lane's census held the machine); CI runs them.
+    locally (another track's census held the machine); CI runs them.
 
 ## 17 November 2026: LCD text inside opacity groups, where cc keeps it
 
@@ -691,7 +703,7 @@ real zoom). Not claimed by the fidelity lane.
   draw aliased Ahem, and only real-font pages use `chromium-linux-lcd`. No
   census page exercises this change, so the native test is its evidence.
 - **Expected downstream:** once build-with-div/div#60 merges, the
-  components lane re-measures `button-disabled-light` and `-dark` (502
+  components track re-measures `button-disabled-light` and `-dark` (502
   and 489 pixels at 1x). They are expected to drop to the blend-rounding
   remainder, about 56 and 62 pixels, each off by at most 2 per channel. That measurement
   is still to come.
@@ -828,10 +840,10 @@ real zoom). Not claimed by the fidelity lane.
   tools.accountability.test_chromium_capture
   tools.qualification.test_windows_chrome
   tools.qualification.test_renderer_matrix` (Linux).
-- **Not affected:** the canvas (#48) and SVG (#49) lanes capture
+- **Not affected:** the canvas (#48) and SVG (#49) tracks capture
   their oracles at scale 1 only, so they need no recapture.
 - **Remaining:** each owner's non-1x oracles, per the RFC 0010 inventory.
-  The fidelity lane's own: the fractional-edges probe (#53, recaptured on
+  The fidelity track's own: the fractional-edges probe (#53, recaptured on
   its rebase), `webfont-fontations-v1` (done, above), the site showcase PNG
   and the Windows text values.
 
@@ -864,7 +876,7 @@ real zoom). Not claimed by the fidelity lane.
   the draw to the cell with a hard clip, which snapped fractional device
   cell edges. Div now uses its existing border-box generated-tile path for
   these cells (`crates/div-paint/src/painter.rs`, `paint_background_layers`).
-  Canvas backgrounds are unchanged. Owner: paint (fidelity lane).
+  Canvas backgrounds are unchanged. Owner: paint (fidelity track).
 - **Census (full expanded suite, a8 build, WSL):** main `dd8ba04` 22,520 of
   23,728 exact; this change 22,539 (+19), 0 losses, no other row changed.
   The gains are the nine `css_break` table col/row/section paint tests at
@@ -888,7 +900,7 @@ real zoom). Not claimed by the fidelity lane.
   (`crates/div-text/src/shaping/web_font_outlines.rs`). The deterministic
   test collection stands in for the census's Fontconfig system fonts and
   keeps FreeType; the aliased Ahem policies are unchanged. Owner: text
-  (fidelity lane).
+  (fidelity track).
 - **Typeface cache:** keyed by the typeface id, variation coordinates,
   physical size, hinting, LCD mask and force-autohint flag; least recently
   used, 32 entries; an entry restarts past 4,096 glyphs.

@@ -22,7 +22,7 @@ Owner: fidelity, with framework (the C API). RFC 0022, section "The C API".
 
 ## Verification
 
-On Windows through the swarm build kit, on the merge-queue tree (main
+On Windows, on the merge-queue tree (main
 `ce05bf5` with #204, #203, #202, #201 and #200):
 
 | Command | Result |

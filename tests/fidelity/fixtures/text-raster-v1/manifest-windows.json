@@ -1,0 +1,29 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "windows",
+ "chrome_sha256": "5a261cd9e0fa71f40fa5df4b9841da4f3311f9175d2e5868c27cb510ccd28505",
+ "text": "RFC 0012 pin",
+ "settings": {},
+ "fonts": {
+  "InterVariable.woff2": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3",
+  "Geist-Variable.woff2": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e",
+  "GeistMono-Variable.woff2": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4"
+ },
+ "rows": {
+  "metrics.txt": "f39eb29ee6aeb7d8e1871f054ebc6051d93321bd5117d3927b2ed5c947a4d17f",
+  "settings.txt": "6e019dcad2b59e0f83b754f0256e647da66bdcf1058232de4d271f360682c4c3",
+  "system.txt": "ecff30f7e7ed1a1cc17036aa0172ad9c0f61939b3b7b8c3342356281e5f4bf1e",
+  "transform.txt": "778d7e5a323ec4cb901f8b264772ff2ccee7aaf4ac1563d52d9998bd440ae3ad",
+  "web.txt": "ed20253d42580f6ff57d8f46636f7c855385e981381599c2b8eece12a4db529a"
+ },
+ "files": {
+  "windows/metrics.json": "35b86857132873c7a4eea46eb86d1d9d53aee70d93f9935bf5b3bb0c0f82a5a2",
+  "windows/transform-1.25.png": "0edc868c5930dfbdf7e478904b8165772c3c9fbfedc59ddd6b4508429d6dabd2",
+  "windows/transform-1.png": "814e144567e765c65e13106023490c2e1a9805922bc8371d96fd00c237ee259a",
+  "windows/transform-2.png": "2d4a0135200e94c91aeff8e537caa4ae9288bd940006474aa91360fafe8b45ac",
+  "windows/web-1.25.png": "90c65ac2b993eea823bba2f773de43040b50575edd7f7af5bc598017dbf726a3",
+  "windows/web-1.5.png": "20cbca4b957a9a5219f8044dca61ae89da6f63c14f7ddb4cdcdd858d70035f1b",
+  "windows/web-1.png": "46f1eb29d72d236b6d00bee27feb8c8f9974fdb38126ea7170ae6ae0b3cffbb1",
+  "windows/web-2.png": "fd5819bc62611ca7b3a1a8cea08c4bb59779b084dbb2f28a1f448ff910cd8938"
+ }
+}

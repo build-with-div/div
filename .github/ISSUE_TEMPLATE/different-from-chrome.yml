@@ -1,0 +1,42 @@
+name: Different from Chrome
+description: Div draws or does something that Chrome does differently with the same HTML and CSS.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Div aims to match Chrome 147 with its default settings. Another version
+        of Chrome is fine for a report; say which one you used.
+  - type: textarea
+    id: html
+    attributes:
+      label: The HTML and CSS you opened in Chrome
+      render: html
+    validations:
+      required: true
+  - type: textarea
+    id: rust
+    attributes:
+      label: The same page in Div
+      description: Say whether the app sets a style preset, for example `StylePreset::BROWSER`.
+      render: rust
+    validations:
+      required: true
+  - type: textarea
+    id: difference
+    attributes:
+      label: What is different?
+      description: Add a picture of each, at the same window size.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Commit of Div, version of Chrome, operating system
+    validations:
+      required: true
+  - type: input
+    id: scale
+    attributes:
+      label: Display scale
+      placeholder: 1, 1.25, 1.5, 2

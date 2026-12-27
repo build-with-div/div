@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "device_pixels.h"
 #include "divui.h"
 
 static DivUiUtf8 utf8(const char* value) {
@@ -93,16 +94,20 @@ static void nested(double scale) {
   assert(divui_document_dispatch_event(document, viewport, &event) == DIVUI_OK);
   assert(state.calls == 1);
   double x = 0.0, y = 0.0;
-  /* At 1.25x and 1.5x Chromium floors the 3px border to whole device pixels
-   * and snaps offsets, so its offset and child bounds differ there; see the
-   * oracle test's named gaps. */
-  assert(divui_element_get_scroll_offset(viewport, &x, &y) == DIVUI_OK && x == 50.0 && y == 40.0);
+  /* The border and the offset are whole device pixels. */
+  const double border = border_device(3.0, scale);
+  const double end_x = rounded_device(150.0, scale) - rounded_device(100.0, scale);
+  const double end_y = rounded_device(140.0, scale) - rounded_device(100.0, scale);
+  assert(divui_element_get_scroll_offset(viewport, &x, &y) == DIVUI_OK &&
+         x == css_offset(end_x, scale) && y == css_offset(end_y, scale));
   DivUiRect bounds;
-  assert(divui_element_get_bounds(child, &bounds) == DIVUI_OK && bounds.x == 3.0f &&
-         bounds.y == 13.0f);
+  assert(divui_element_get_bounds(child, &bounds) == DIVUI_OK &&
+         bounds.x == css_pixels(50.0 * scale + border - end_x, scale) &&
+         bounds.y == css_pixels(50.0 * scale + border - end_y, scale));
   property(viewport, DIVUI_STYLE_PROPERTY_DIRECTION, "rtl");
   assert(divui_element_scroll_to(viewport, -1000.0, 1000.0) == DIVUI_OK);
-  assert(divui_element_get_scroll_offset(viewport, &x, &y) == DIVUI_OK && x == -50.0 && y == 40.0);
+  assert(divui_element_get_scroll_offset(viewport, &x, &y) == DIVUI_OK &&
+         x == css_offset(-(double)(int64_t)(50.0 * scale), scale) && y == css_offset(end_y, scale));
   property(child, DIVUI_STYLE_PROPERTY_WIDTH, "30px");
   property(child, DIVUI_STYLE_PROPERTY_HEIGHT, "20px");
   assert(divui_element_get_scroll_offset(viewport, &x, &y) == DIVUI_OK && x == 0.0 && y == 0.0);
@@ -147,18 +152,22 @@ static void viewport(double scale) {
   property(content, DIVUI_STYLE_PROPERTY_HEIGHT, "224px");
 
   /* Pinned Chromium 147 at real zoom (--force-device-scale-factor) has paired
-   * 15px gutters and these dimensions at all five scales. At 1.25x and 1.5x its
-   * scroll offsets end on device pixels (22.4, 21.6 at 1.25x); Div keeps CSS
-   * pixels. crates/divui/tests/scroll_metrics_oracle.rs compares every value
-   * with tests/fidelity/fixtures/scroll-metrics-v1 and names each difference.
+   * 15px gutters. Gutters and scroll offsets are whole device pixels (15.2 and
+   * 22.4 at 1.25x). crates/divui/tests/scroll_metrics_oracle.rs compares every
+   * value with tests/fidelity/fixtures/scroll-metrics-v1.
    * No explicit document update is needed for the query. */
   DivUiScrollMetricsV1 original = metrics(page);
-  assert(original.client_width == 305.0 && original.client_height == 225.0);
+  const double bar = rounded_device(15.0, scale);
+  const double client_width = 320.0 * scale - bar, client_height = 240.0 * scale - bar;
+  const double width = client_width / scale, height = client_height / scale;
+  assert(original.client_width == width && original.client_height == height);
   assert(original.scroll_width == 327.0 && original.scroll_height == 246.0);
   assert(divui_element_scroll_to(page, 1000.0, 1000.0) == DIVUI_OK);
   double x = -1.0;
   double y = -1.0;
-  assert(divui_element_get_scroll_offset(page, &x, &y) == DIVUI_OK && x == 22.0 && y == 21.0);
+  assert(divui_element_get_scroll_offset(page, &x, &y) == DIVUI_OK &&
+         x == css_offset(rounded_device(327.0, scale) - rounded_device(width, scale), scale) &&
+         y == css_offset(rounded_device(246.0, scale) - rounded_device(height, scale), scale));
 
   property(content, DIVUI_STYLE_PROPERTY_WIDTH, "80px");
   property(content, DIVUI_STYLE_PROPERTY_HEIGHT, "40px");
@@ -166,7 +175,7 @@ static void viewport(double scale) {
   DivUiScrollMetricsV1 small = metrics(page);
   assert(small.client_width == 320.0 && small.client_height == 240.0);
   assert(small.scroll_width == 320.0 && small.scroll_height == 240.0);
-  assert(original.client_width == 305.0 && original.scroll_width == 327.0);
+  assert(original.client_width == width && original.scroll_width == 327.0);
 
   /* Direct typed values change one axis without changing the other. */
   DivUiStyleValue horizontal = overflow_value(DIVUI_OVERFLOW_SCROLL);
@@ -175,18 +184,18 @@ static void viewport(double scale) {
          DIVUI_OK);
   assert(divui_element_set_property(page, DIVUI_STYLE_PROPERTY_OVERFLOW_Y, &vertical) == DIVUI_OK);
   DivUiScrollMetricsV1 asymmetric = metrics(page);
-  assert(asymmetric.client_width == 320.0 && asymmetric.client_height == 225.0);
-  assert(asymmetric.scroll_width == 320.0 && asymmetric.scroll_height == 225.0);
+  assert(asymmetric.client_width == 320.0 && asymmetric.client_height == height);
+  assert(asymmetric.scroll_width == 320.0 && asymmetric.scroll_height == height);
   DivUiStyleValue invalid = overflow_value(99);
   assert(divui_element_set_property(page, DIVUI_STYLE_PROPERTY_OVERFLOW_X, &invalid) ==
          DIVUI_ERROR_INVALID_ARGUMENT);
   asymmetric = metrics(page);
-  assert(asymmetric.client_width == 320.0 && asymmetric.client_height == 225.0);
+  assert(asymmetric.client_width == 320.0 && asymmetric.client_height == height);
 
   property(page, DIVUI_STYLE_PROPERTY_OVERFLOW_Y, "scroll");
   DivUiScrollMetricsV1 forced = metrics(page);
-  assert(forced.client_width == 305.0 && forced.client_height == 225.0);
-  assert(forced.scroll_width == 305.0 && forced.scroll_height == 225.0);
+  assert(forced.client_width == width && forced.client_height == height);
+  assert(forced.scroll_width == width && forced.scroll_height == height);
 
   property(page, DIVUI_STYLE_PROPERTY_OVERFLOW_X, "hidden");
   property(page, DIVUI_STYLE_PROPERTY_OVERFLOW_Y, "hidden");
@@ -196,7 +205,9 @@ static void viewport(double scale) {
   assert(hidden.client_width == 320.0 && hidden.client_height == 240.0);
   assert(hidden.scroll_width == 327.0 && hidden.scroll_height == 246.0);
   assert(divui_element_scroll_to(page, 1000.0, 1000.0) == DIVUI_OK);
-  assert(divui_element_get_scroll_offset(page, &x, &y) == DIVUI_OK && x == 7.0 && y == 6.0);
+  assert(divui_element_get_scroll_offset(page, &x, &y) == DIVUI_OK &&
+         x == css_offset(rounded_device(327.0, scale) - rounded_device(320.0, scale), scale) &&
+         y == css_offset(rounded_device(246.0, scale) - rounded_device(240.0, scale), scale));
 
   config.viewport.logical_width = 360.0;
   config.viewport.logical_height = 260.0;
@@ -222,7 +233,7 @@ static void viewport(double scale) {
   assert(divui_element_destroy(page) == DIVUI_OK);
   assert(divui_element_destroy(root) == DIVUI_OK);
   assert(divui_document_destroy(document) == DIVUI_OK);
-  assert(original.client_width == 305.0 && original.scroll_height == 246.0);
+  assert(original.client_width == width && original.scroll_height == 246.0);
   printf("native C scroll metrics: scale=%g passed\n", scale);
 }
 
@@ -283,14 +294,15 @@ static void integer_api(double scale) {
   property(scroller, DIVUI_STYLE_PROPERTY_SCROLLBAR_WIDTH, "auto");
   property(content, DIVUI_STYLE_PROPERTY_WIDTH, "200.5px");
   property(content, DIVUI_STYLE_PROPERTY_HEIGHT, "160.5px");
-  /* Chromium reports 85x65 at 1.25x and 1.5x, where its classic scrollbar is
-   * a whole number of device pixels; see the oracle test's named gaps. */
-  integer_dimensions(scroller, 86, 66, 201, 161);
+  /* The scrollbar is a whole number of device pixels: 85x65 at 1.25x and 1.5x. */
+  const double bar = rounded_device(15.0, scale);
+  const double width = 100.5 * scale - bar, height = 80.5 * scale - bar;
+  integer_dimensions(scroller, whole_pixels(width, scale), whole_pixels(height, scale), 201, 161);
   DivUiScrollMetricsV1 raw = metrics(scroller);
-  assert(raw.client_width == 85.5 && raw.client_height == 65.5);
+  assert(raw.client_width == width / scale && raw.client_height == height / scale);
   assert(raw.scroll_width == 200.5 && raw.scroll_height == 160.5);
   property(scroller, DIVUI_STYLE_PROPERTY_TRANSFORM, "scale(2,3)");
-  integer_dimensions(scroller, 86, 66, 201, 161);
+  integer_dimensions(scroller, whole_pixels(width, scale), whole_pixels(height, scale), 201, 161);
   DivUiScrollMetricsV1 transformed = metrics(scroller);
   assert(transformed.client_width == raw.client_width);
   assert(transformed.client_height == raw.client_height);
@@ -298,7 +310,9 @@ static void integer_api(double scale) {
   assert(transformed.scroll_height == raw.scroll_height);
   DivUiRect bounds;
   assert(divui_element_get_bounds(scroller, &bounds) == DIVUI_OK);
-  assert(bounds.width == 209.0f && bounds.height == 253.5f);
+  const double borders = 2.0 * border_device(2.0, scale);
+  assert(bounds.width == css_pixels(2.0 * (100.5 * scale + borders), scale));
+  assert(bounds.height == css_pixels(3.0 * (80.5 * scale + borders), scale));
   property(scroller, DIVUI_STYLE_PROPERTY_OVERFLOW, "hidden");
   integer_dimensions(scroller, 101, 81, 201, 161);
   raw = metrics(scroller);

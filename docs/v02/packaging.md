@@ -1,4 +1,12 @@
-# Linux packaging
+# Packaging the native SDK
+
+This page is about the SDK for C and C++ programs. An app written in Rust is
+packed with `div build`, which writes the program and its third-party notices
+to `dist/`; see
+[getting started](../../site/src/content/docs/docs/getting-started.md). No SDK has
+been published, and the version number 0.2.0 is the engine's internal one.
+
+## Linux
 
 Div v0.2 produces native SDKs for
 `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`. Release builds use
@@ -43,10 +51,10 @@ deterministic package contents.
 The SDK archive contains:
 
 ```text
-include/openui/             generated C headers
+include/divui/              generated C headers
 lib/                        static/shared libraries
 lib/pkgconfig/              relocatable divui.pc
-lib/cmake/Div/           relocatable CMake package
+lib/cmake/DivUi/            relocatable CMake package
 debug/                      detached shared-library symbols
 share/divui/examples/      C and Rust examples
 share/divui/licenses/      project and bundled-font notices
@@ -91,12 +99,18 @@ With an extracted SDK:
 
 ```bash
 export PKG_CONFIG_PATH="$PWD/divui-sdk-0.2.0-x86_64-unknown-linux-gnu/lib/pkgconfig"
-cc examples/c/hello.c $(pkg-config --cflags --libs openui) -o hello
+cc examples/c/hello.c $(pkg-config --cflags --libs divui) -o hello
 LD_LIBRARY_PATH="$PWD/divui-sdk-0.2.0-x86_64-unknown-linux-gnu/lib" ./hello
 ```
 
-CMake consumers use `find_package(Div 0.2 CONFIG REQUIRED)` and link
-`Div::Div`.
+CMake consumers use `find_package(DivUi 0.2 CONFIG REQUIRED)` and link
+`DivUi::DivUi`.
+
+## Windows
+
+`python tools/release/build_v02_windows.py --help` builds the same SDK as a ZIP
+file for `x86_64-pc-windows-msvc`, with `div_ffi.dll`, its import library and the
+CMake package. `tools/release/test_windows_sdk.py` tests the script.
 
 ## Reproducibility
 
@@ -113,14 +127,17 @@ version. Cargo deliberately cannot fully package a dependent crate until that
 version of its Div prerequisites exists in the registry. Inspect every
 package with `cargo package --list`, then publish and verify in this order:
 
-1. `div-geometry`;
+1. `div-geometry` and `div-style-derive`;
 2. `div-style` and `div-platform`;
-3. `div-dom`, `div-text`, and `div-macros`;
-4. `div-layout` and `div-canvas`;
-5. `div-paint`;
-6. `div-compositor`;
-7. `div-engine`;
-8. `openui`.
+3. `div-macros` and `div-text`;
+4. `div-dom` and `div-svg`;
+5. `div-canvas` and `div-layout`;
+6. `div-paint`;
+7. `div-compositor`;
+8. `div-engine`;
+9. `divui`.
 
 Wait for registry propagation and run `cargo package --locked` before advancing
 each level. `div-ffi` is distributed only in the native SDK, not crates.io.
+`div-cli` and `div-components` are marked `publish = false` for now. No crate has
+been published, and the names are not checked on crates.io.

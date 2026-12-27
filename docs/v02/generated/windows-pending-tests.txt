@@ -7,3 +7,5 @@ crates/div-layout/src/intrinsic_sizing.rs::chromium_atomic_word_fraction_survive
 crates/div-layout/src/intrinsic_sizing.rs::text_intrinsic_preserves_shaped_letter_and_word_spacing	FreeType fractional advance of loaded Ahem
 crates/div-paint/src/render.rs::large_grayscale_glyph_mask_keeps_raw_coverage_as_chromium_skia	FreeType grayscale glyph mask coverage
 crates/div-text/tests/sp11_round27_fix_tests.rs::platform_fallback_preserves_oblique_angle	Fontconfig fallback face selection
+crates/divui/tests/editor_oracle.rs::ranges_have_the_rectangles_chrome_gives_them	FreeType fractional advance of loaded Ahem
+crates/divui/tests/image_element.rs::images_without_a_picture_are_painted_as_in_chromium	FreeType coverage of loaded Ahem

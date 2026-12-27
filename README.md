@@ -7,8 +7,12 @@ CSS-styled views with Skia: no HTML, no JavaScript, no webview. Its renderer
 is measured pixel by pixel against Chrome for Testing 147.0.7727.50, so
 designs built for the web can be ported and checked.
 
-Div is pre-alpha. Linux (X11, Wayland) and Windows are supported; the API
-will change.
+Div is pre-alpha: no version is published yet, and the API will change. Apps
+run on Windows and on Linux (X11; on Wayland through XWayland). There is no
+macOS version yet.
+[Status](docs/status.md) says what works, what is measured and what is missing.
+
+A whole app, in one file:
 
 ```rust,no_run
 use div::prelude::*;
@@ -31,21 +35,72 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-## Build from this repository
+## Start an app
 
-Rust 1.85 or newer and a C/C++ toolchain are required. See
-[the development guide](docs/DEVELOPMENT.md) for platform packages and the
-shared prebuilt Skia.
+Nothing of Div is on crates.io yet, so `cargo add` cannot fetch it. The `div`
+command, built from this repository, makes a project with the right
+dependencies.
+
+You need Rust 1.85 or newer, Git, Python 3, Ninja and clang, and on Windows the
+Visual Studio C++ build tools.
+[Getting started](site/src/content/docs/docs/getting-started.md) says how to
+install them on each system.
 
 ```bash
-cargo build --workspace --locked
-cargo run --locked --package hello                    # headless, writes hello.png
-cargo run --locked --package hello --features linux   # a native window
-cargo install --locked --path crates/div-cli          # the `div` command
+cargo install --locked --git https://github.com/build-with-div/div div-cli
+div doctor      # names what is missing and how to get it
 div new my-app
+cd my-app
+div dev         # opens the app; builds it again when you save a file
 ```
 
-Applications depend on the `divui` package and write `use div::…`.
+The first `div dev` also compiles the Skia graphics library. For the smallest
+template that took 8 to 16 minutes on CI machines. In your code the package
+`divui` is called `div`: `use div::prelude::*`.
+
+## Run the examples
+
+They need the same tools, and a copy of this repository:
+
+```bash
+git clone https://github.com/build-with-div/div
+cd div
+cargo run --locked --package hello                    # no window: writes hello.png
+cargo run --locked --package hello --features windows # a window on Windows
+cargo run --locked --package hello --features linux   # a window on Linux
+```
+
+[The demos](docs/demos.md) are larger, and start the same way. To change Div
+itself, read [the development guide](docs/DEVELOPMENT.md); it has the settings
+that the tests need.
+
+## Learn Div
+
+The documentation website is not public yet. Until it is, read its pages here:
+
+1. [Getting started](site/src/content/docs/docs/getting-started.md): install
+   the tools, make an app, change, test and build it.
+2. [Tutorial](site/src/content/docs/docs/tutorial.mdx): a notes app. Its code
+   is [`examples/guides/notes.rs`](examples/guides/notes.rs).
+3. Concepts: [views](site/src/content/docs/docs/concepts/views.mdx),
+   [elements](site/src/content/docs/docs/concepts/elements.mdx),
+   [styling](site/src/content/docs/docs/concepts/styling.mdx),
+   [layout](site/src/content/docs/docs/concepts/layout.mdx),
+   [events and state](site/src/content/docs/docs/concepts/events-and-state.mdx),
+   [apps and windows](site/src/content/docs/docs/concepts/windows.mdx). Their
+   code is in [`site/showcase/src/docs`](site/showcase/src/docs) and
+   [`snippets`](site/showcase/src/snippets).
+4. [Guides](site/src/content/docs/docs/guides) for one task each, and a
+   [cookbook](site/src/content/docs/docs/cookbook.mdx). Their code is in
+   [`examples/guides`](examples/guides).
+5. [The `div` command](site/src/content/docs/docs/services/cli.mdx) and
+   [testing](site/src/content/docs/docs/services/testing.mdx).
+
+On GitHub these pages do not show the code they include, so open the named
+files beside them, and their links to other pages lead nowhere: come back to
+this list. For the Rust interface, run `cargo doc --open` in your app.
+
+From C or C++, start with [the C ABI](crates/div-ffi/README.md#quick-start).
 
 ## Repository
 
@@ -53,7 +108,7 @@ Applications depend on the `divui` package and write `use div::…`.
 | --- | --- |
 | `crates/divui` | The application framework (`use div::prelude::*`) |
 | `crates/div-engine`, `div-style`, `div-layout`, `div-text`, `div-paint`, `div-compositor` | The rendering engine |
-| `crates/div-platform` | Windows, X11 and Wayland integration |
+| `crates/div-platform` | Windows and X11 integration |
 | `crates/div-macros`, `div-cli`, `div-components` | `view!`, the `div` command, shadcn/ui components |
 | `crates/div-ffi`, `include/` | The C ABI (`divui_*`) and its generated headers |
 | `examples/rust`, `examples/c` | Rust apps and C/C++ ABI consumers |
@@ -67,14 +122,15 @@ older receipts) lives in
 pinned by `fidelity-data.lock`. `python3 tools/fidelity_data.py fetch`
 restores the part the gates read.
 
-This repository was imported from
-[zhuowcui/open-ui](https://github.com/zhuowcui/open-ui), where the earlier
-history, the retired C++/Blink backend and the progress logs remain.
+This repository was imported from Open UI, an archived repository where the
+earlier history, the retired C++/Blink backend and the progress logs remain.
 
-## Documentation
+## More documentation
 
+- [Status](docs/status.md) and [changelog](CHANGELOG.md)
+- [Components](crates/div-components/README.md)
 - [Development](docs/DEVELOPMENT.md) and [CI](docs/CI.md)
-- [Contributing](CONTRIBUTING.md)
+- [Contributing](CONTRIBUTING.md) and [reporting a security problem](SECURITY.md)
 - [Rendering pipeline](docs/architecture/rendering-pipeline-overview.md)
 - [Renderer contract](docs/renderer/contract.md)
 - [C ABI](crates/div-ffi/README.md)

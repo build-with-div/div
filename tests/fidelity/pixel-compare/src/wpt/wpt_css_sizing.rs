@@ -204700,7 +204700,7 @@ fn css_sizing_nested_flexbox_image_percentage_max_height_computes_as_none(
         }),
     );
     doc.append_child(n3, n4);
-    let n5 = doc.create_node(ElementTag::Svg);
+    let n5 = doc.create_svg_element("svg");
     doc.set_style(
         n5,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -204714,16 +204714,6 @@ fn css_sizing_nested_flexbox_image_percentage_max_height_computes_as_none(
         }),
     );
     doc.set_style(n5, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n5, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n5,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: Some(300.0),
-            intrinsic_height: Some(150.0),
-            intrinsic_ratio: Some((1.0, 1.0)),
-        })),
-    );
     doc.set_style(n5, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n5, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n5, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -204759,6 +204749,8 @@ fn css_sizing_nested_flexbox_image_percentage_max_height_computes_as_none(
         RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 128, 0, 255)),
     );
     doc.set_style(n5, RendererStyleValue::BackgroundLinearGradient(None));
+    doc.set_style(n5, RendererStyleValue::BackgroundLayers(vec![]));
+    doc.set_style(n5, RendererStyleValue::BackgroundLinearGradient(None));
     doc.set_style(
         n5,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -204773,7 +204765,7 @@ fn css_sizing_nested_flexbox_image_percentage_max_height_computes_as_none(
     );
     doc.append_child(n4, n5);
     doc.set_attribute(n5, "style", "background: green");
-    doc.set_attribute(n5, "viewbox", "0 0 1 1");
+    doc.set_attribute(n5, "viewBox", "0 0 1 1");
     Ok(doc.into_engine())
 }
 
@@ -215054,7 +215046,7 @@ fn css_sizing_aspect_ratio_replaced_element_007(
         }),
     );
     doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Svg);
+    let n1 = doc.create_svg_element("svg");
     doc.set_style(
         n1,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -215068,18 +215060,6 @@ fn css_sizing_aspect_ratio_replaced_element_007(
         }),
     );
     doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::Width(Length::stretch()));
-    doc.set_style(n1, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n1,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: Some((5.0, 1.0)),
-        })),
-    );
-    doc.set_style(n1, RendererStyleValue::Display(Display::Block));
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -215119,7 +215099,7 @@ fn css_sizing_aspect_ratio_replaced_element_007(
         "style",
         "width: 100px; aspect-ratio: 1/1; background-color: green;",
     );
-    doc.set_attribute(n1, "viewbox", "0 0 5 1");
+    doc.set_attribute(n1, "viewBox", "0 0 5 1");
     Ok(doc.into_engine())
 }
 
@@ -215162,7 +215142,7 @@ fn css_sizing_aspect_ratio_replaced_element_008(
         }),
     );
     doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Svg);
+    let n1 = doc.create_svg_element("svg");
     doc.set_style(
         n1,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -215176,18 +215156,6 @@ fn css_sizing_aspect_ratio_replaced_element_008(
         }),
     );
     doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::Width(Length::px(100.0)));
-    doc.set_style(n1, RendererStyleValue::Height(Length::percent(100.0)));
-    doc.set_style(n1, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n1,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: Some(100.0),
-            intrinsic_height: None,
-            intrinsic_ratio: Some((5.0, 1.0)),
-        })),
-    );
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -215223,7 +215191,7 @@ fn css_sizing_aspect_ratio_replaced_element_008(
     doc.append_child(vp, n1);
     doc.set_attribute(n1, "height", "100%");
     doc.set_attribute(n1, "style", "aspect-ratio: 1/1; background-color: green;");
-    doc.set_attribute(n1, "viewbox", "0 0 5 1");
+    doc.set_attribute(n1, "viewBox", "0 0 5 1");
     doc.set_attribute(n1, "width", "100px");
     Ok(doc.into_engine())
 }
@@ -215528,7 +215496,7 @@ fn css_sizing_aspect_ratio_replaced_element_011(
         }),
     );
     doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Svg);
+    let n1 = doc.create_svg_element("svg");
     doc.set_style(
         n1,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -215542,18 +215510,6 @@ fn css_sizing_aspect_ratio_replaced_element_011(
         }),
     );
     doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::Width(Length::stretch()));
-    doc.set_style(n1, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n1,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: Some((1.0, 1.0)),
-        })),
-    );
-    doc.set_style(n1, RendererStyleValue::Display(Display::Block));
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -215591,7 +215547,7 @@ fn css_sizing_aspect_ratio_replaced_element_011(
     );
     doc.append_child(vp, n1);
     doc.set_attribute(n1, "style", "width: 100px; aspect-ratio: 5/1; background-color: green; writing-mode: vertical-rl; vertical-align: top;");
-    doc.set_attribute(n1, "viewbox", "0 0 1 1");
+    doc.set_attribute(n1, "viewBox", "0 0 1 1");
     let n2 = doc.create_node(ElementTag::Div);
     doc.set_style(
         n2,
@@ -216072,7 +216028,7 @@ fn css_sizing_aspect_ratio_replaced_element_015(
         }),
     );
     doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Svg);
+    let n1 = doc.create_svg_element("svg");
     doc.set_style(
         n1,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -216086,18 +216042,6 @@ fn css_sizing_aspect_ratio_replaced_element_015(
         }),
     );
     doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::Width(Length::stretch()));
-    doc.set_style(n1, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n1,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: Some((1.0, 1.0)),
-        })),
-    );
-    doc.set_style(n1, RendererStyleValue::Display(Display::Block));
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -216137,7 +216081,7 @@ fn css_sizing_aspect_ratio_replaced_element_015(
         "style",
         "width: 100px; aspect-ratio: auto 5/1; background-color: green;",
     );
-    doc.set_attribute(n1, "viewbox", "0 0 1 1");
+    doc.set_attribute(n1, "viewBox", "0 0 1 1");
     Ok(doc.into_engine())
 }
 
@@ -216180,7 +216124,7 @@ fn css_sizing_aspect_ratio_replaced_element_016(
         }),
     );
     doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Svg);
+    let n1 = doc.create_svg_element("svg");
     doc.set_style(
         n1,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -216194,16 +216138,6 @@ fn css_sizing_aspect_ratio_replaced_element_016(
         }),
     );
     doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n1,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: None,
-        })),
-    );
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -241527,7 +241461,7 @@ fn css_sizing_intrinsic_percent_replaced_020(
     );
     doc.append_child(n4, n5);
     doc.set_attribute(n5, "class", "img-wrapper");
-    let n6 = doc.create_node(ElementTag::Svg);
+    let n6 = doc.create_svg_element("svg");
     doc.set_style(
         n6,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -241541,22 +241475,6 @@ fn css_sizing_intrinsic_percent_replaced_020(
         }),
     );
     doc.set_style(n6, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n6, RendererStyleValue::Width(Length::px(400.0)));
-    doc.set_style(n6, RendererStyleValue::Height(Length::px(400.0)));
-    doc.set_style(n6, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n6,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: Some(400.0),
-            intrinsic_height: Some(400.0),
-            intrinsic_ratio: Some((400.0, 400.0)),
-        })),
-    );
-    doc.set_style(
-        n6,
-        RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 128, 0, 255)),
-    );
     doc.set_style(n6, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n6, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n6, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -241581,54 +241499,22 @@ fn css_sizing_intrinsic_percent_replaced_020(
             ],
         }),
     );
+    doc.set_author_declaration(n6, "width", "100%");
     doc.append_child(n5, n6);
     doc.set_attribute(n6, "height", "400");
     doc.set_attribute(n6, "width", "400");
-    let n7 = doc.create_node(ElementTag::Div);
-    doc.set_style(
-        n7,
-        RendererStyleValue::FontFamily(FontFamilyList {
-            families: vec![
-                FontFamily::Named("Ahem".to_string()),
-                FontFamily::Named("Droid Sans Fallback".to_string()),
-                FontFamily::Named("Noto Sans Devanagari".to_string()),
-                FontFamily::Named("Noto Color Emoji".to_string()),
-                FontFamily::Named("DejaVu Sans".to_string()),
-            ],
-        }),
-    );
-    doc.set_style(n7, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n7, RendererStyleValue::Display(Display::Block));
-    doc.set_style(n7, RendererStyleValue::Position(Position::Absolute));
-    doc.set_style(n7, RendererStyleValue::Left(Length::px(0.0)));
-    doc.set_style(n7, RendererStyleValue::Top(Length::px(0.0)));
-    doc.set_style(n7, RendererStyleValue::Width(Length::px(0.0)));
-    doc.set_style(n7, RendererStyleValue::Height(Length::px(0.0)));
-    doc.set_style(
-        n7,
-        RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 128, 0, 255)),
-    );
-    doc.set_style(n7, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n7, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n7, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n7, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n7, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n7, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n7, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n7, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n7, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(
-        n7,
-        RendererStyleValue::FontFamily(FontFamilyList {
-            families: vec![
-                FontFamily::Named("Ahem".to_string()),
-                FontFamily::Named("Droid Sans Fallback".to_string()),
-                FontFamily::Named("Noto Sans Devanagari".to_string()),
-                FontFamily::Named("Noto Color Emoji".to_string()),
-                FontFamily::Named("DejaVu Sans".to_string()),
-            ],
-        }),
-    );
+    let n7 = doc.create_svg_element("rect");
+    doc.set_author_declaration(n7, "margin", "0");
+    doc.set_author_declaration(n7, "padding", "0");
+    doc.set_author_declaration(n7, "box-sizing", "content-box");
+    doc.set_author_declaration(n7, "font-family", "Ahem, \"Droid Sans Fallback\", \"Noto Sans Devanagari\", \"Noto Color Emoji\", \"DejaVu Sans\"");
+    doc.set_author_declaration(n7, "font-weight", "normal");
+    doc.set_author_declaration(n7, "font-style", "normal");
+    doc.set_author_declaration(n7, "font-synthesis", "none");
+    doc.set_author_declaration(n7, "text-decoration", "none");
+    doc.set_author_declaration(n7, "list-style", "none");
+    doc.set_author_declaration(n7, "font-kerning", "none");
+    doc.set_author_declaration(n7, "font-variant-ligatures", "none");
     doc.append_child(n6, n7);
     doc.set_attribute(n7, "fill", "green");
     doc.set_attribute(n7, "height", "100%");
@@ -243367,6 +243253,12 @@ fn css_sizing_intrinsic_ratio_replaced_box_sizing(
     );
     doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
     doc.set_style(n2, RendererStyleValue::Display(Display::InlineBlock));
+    doc.set_style(n2, RendererStyleValue::OverflowX(Overflow::Clip));
+    doc.set_style(n2, RendererStyleValue::OverflowY(Overflow::Clip));
+    doc.set_style(
+        n2,
+        RendererStyleValue::OverflowClipBox(OverflowClipBox::ContentBox),
+    );
     let n2_image = doc.register_image_resource("data:image/svg+xml;sha256=00e33ec56bfe57480ba5dbe58f2bc7c16d1b67295ee630a2544ce6a8b41be305", "image/svg+xml", "00e33ec56bfe57480ba5dbe58f2bc7c16d1b67295ee630a2544ce6a8b41be305", vec![60, 115, 118, 103, 32, 118, 105, 101, 119, 66, 111, 120, 61, 39, 48, 32, 48, 32, 49, 48, 48, 32, 49, 48, 48, 39, 32, 120, 109, 108, 110, 115, 61, 39, 104, 116, 116, 112, 58, 47, 47, 119, 119, 119, 46, 119, 51, 46, 111, 114, 103, 47, 50, 48, 48, 48, 47, 115, 118, 103, 39, 62, 60, 114, 101, 99, 116, 32, 119, 105, 100, 116, 104, 61, 39, 49, 48, 48, 37, 39, 32, 104, 101, 105, 103, 104, 116, 61, 39, 49, 48, 48, 37, 39, 32, 102, 105, 108, 108, 61, 39, 108, 105, 109, 101, 39, 47, 62, 60, 47, 115, 118, 103, 62]);
     doc.set_node_state(
         n2,
@@ -243533,6 +243425,12 @@ fn css_sizing_intrinsic_ratio_replaced_box_sizing(
     );
     doc.set_style(n5, RendererStyleValue::ListStyleType(ListStyleType::None));
     doc.set_style(n5, RendererStyleValue::Display(Display::InlineBlock));
+    doc.set_style(n5, RendererStyleValue::OverflowX(Overflow::Clip));
+    doc.set_style(n5, RendererStyleValue::OverflowY(Overflow::Clip));
+    doc.set_style(
+        n5,
+        RendererStyleValue::OverflowClipBox(OverflowClipBox::ContentBox),
+    );
     let n5_image = doc.register_image_resource("data:image/svg+xml;sha256=00e33ec56bfe57480ba5dbe58f2bc7c16d1b67295ee630a2544ce6a8b41be305", "image/svg+xml", "00e33ec56bfe57480ba5dbe58f2bc7c16d1b67295ee630a2544ce6a8b41be305", vec![60, 115, 118, 103, 32, 118, 105, 101, 119, 66, 111, 120, 61, 39, 48, 32, 48, 32, 49, 48, 48, 32, 49, 48, 48, 39, 32, 120, 109, 108, 110, 115, 61, 39, 104, 116, 116, 112, 58, 47, 47, 119, 119, 119, 46, 119, 51, 46, 111, 114, 103, 47, 50, 48, 48, 48, 47, 115, 118, 103, 39, 62, 60, 114, 101, 99, 116, 32, 119, 105, 100, 116, 104, 61, 39, 49, 48, 48, 37, 39, 32, 104, 101, 105, 103, 104, 116, 61, 39, 49, 48, 48, 37, 39, 32, 102, 105, 108, 108, 61, 39, 108, 105, 109, 101, 39, 47, 62, 60, 47, 115, 118, 103, 62]);
     doc.set_node_state(
         n5,
@@ -243685,7 +243583,7 @@ fn css_sizing_intrinsic_ratio_replaced_box_sizing(
         }),
     );
     doc.append_child(vp, n7);
-    let n8 = doc.create_node(ElementTag::Svg);
+    let n8 = doc.create_svg_element("svg");
     doc.set_style(
         n8,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -243699,22 +243597,6 @@ fn css_sizing_intrinsic_ratio_replaced_box_sizing(
         }),
     );
     doc.set_style(n8, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n8, RendererStyleValue::Width(Length::stretch()));
-    doc.set_style(n8, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n8,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: Some((100.0, 100.0)),
-        })),
-    );
-    doc.set_style(n8, RendererStyleValue::Display(Display::Block));
-    doc.set_style(
-        n8,
-        RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)),
-    );
     doc.set_style(n8, RendererStyleValue::MarginTop(Length::px(5.0)));
     doc.set_style(n8, RendererStyleValue::MarginRight(Length::px(5.0)));
     doc.set_style(n8, RendererStyleValue::MarginBottom(Length::px(5.0)));
@@ -243772,52 +243654,19 @@ fn css_sizing_intrinsic_ratio_replaced_box_sizing(
         }),
     );
     doc.append_child(n7, n8);
-    doc.set_attribute(n8, "viewbox", "0 0 100 100");
-    let n9 = doc.create_node(ElementTag::Div);
-    doc.set_style(
-        n9,
-        RendererStyleValue::FontFamily(FontFamilyList {
-            families: vec![
-                FontFamily::Named("Ahem".to_string()),
-                FontFamily::Named("Droid Sans Fallback".to_string()),
-                FontFamily::Named("Noto Sans Devanagari".to_string()),
-                FontFamily::Named("Noto Color Emoji".to_string()),
-                FontFamily::Named("DejaVu Sans".to_string()),
-            ],
-        }),
-    );
-    doc.set_style(n9, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n9, RendererStyleValue::Display(Display::Block));
-    doc.set_style(n9, RendererStyleValue::Position(Position::Absolute));
-    doc.set_style(n9, RendererStyleValue::Left(Length::px(0.0)));
-    doc.set_style(n9, RendererStyleValue::Top(Length::px(0.0)));
-    doc.set_style(n9, RendererStyleValue::Width(Length::px(0.0)));
-    doc.set_style(n9, RendererStyleValue::Height(Length::px(0.0)));
-    doc.set_style(
-        n9,
-        RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)),
-    );
-    doc.set_style(n9, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n9, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n9, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n9, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n9, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n9, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n9, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n9, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n9, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(
-        n9,
-        RendererStyleValue::FontFamily(FontFamilyList {
-            families: vec![
-                FontFamily::Named("Ahem".to_string()),
-                FontFamily::Named("Droid Sans Fallback".to_string()),
-                FontFamily::Named("Noto Sans Devanagari".to_string()),
-                FontFamily::Named("Noto Color Emoji".to_string()),
-                FontFamily::Named("DejaVu Sans".to_string()),
-            ],
-        }),
-    );
+    doc.set_attribute(n8, "viewBox", "0 0 100 100");
+    let n9 = doc.create_svg_element("rect");
+    doc.set_author_declaration(n9, "margin", "0");
+    doc.set_author_declaration(n9, "padding", "0");
+    doc.set_author_declaration(n9, "box-sizing", "content-box");
+    doc.set_author_declaration(n9, "font-family", "Ahem, \"Droid Sans Fallback\", \"Noto Sans Devanagari\", \"Noto Color Emoji\", \"DejaVu Sans\"");
+    doc.set_author_declaration(n9, "font-weight", "normal");
+    doc.set_author_declaration(n9, "font-style", "normal");
+    doc.set_author_declaration(n9, "font-synthesis", "none");
+    doc.set_author_declaration(n9, "text-decoration", "none");
+    doc.set_author_declaration(n9, "list-style", "none");
+    doc.set_author_declaration(n9, "font-kerning", "none");
+    doc.set_author_declaration(n9, "font-variant-ligatures", "none");
     doc.append_child(n8, n9);
     doc.set_attribute(n9, "fill", "lime");
     doc.set_attribute(n9, "height", "100%");
@@ -243907,7 +243756,7 @@ fn css_sizing_intrinsic_ratio_replaced_box_sizing(
         }),
     );
     doc.append_child(vp, n11);
-    let n12 = doc.create_node(ElementTag::Svg);
+    let n12 = doc.create_svg_element("svg");
     doc.set_style(
         n12,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -243921,22 +243770,6 @@ fn css_sizing_intrinsic_ratio_replaced_box_sizing(
         }),
     );
     doc.set_style(n12, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n12, RendererStyleValue::Width(Length::stretch()));
-    doc.set_style(n12, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n12,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: Some((100.0, 100.0)),
-        })),
-    );
-    doc.set_style(n12, RendererStyleValue::Display(Display::Block));
-    doc.set_style(
-        n12,
-        RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)),
-    );
     doc.set_style(n12, RendererStyleValue::MarginTop(Length::px(5.0)));
     doc.set_style(n12, RendererStyleValue::MarginRight(Length::px(5.0)));
     doc.set_style(n12, RendererStyleValue::MarginBottom(Length::px(5.0)));
@@ -243998,52 +243831,19 @@ fn css_sizing_intrinsic_ratio_replaced_box_sizing(
     );
     doc.append_child(n11, n12);
     doc.set_attribute(n12, "class", "border-box");
-    doc.set_attribute(n12, "viewbox", "0 0 100 100");
-    let n13 = doc.create_node(ElementTag::Div);
-    doc.set_style(
-        n13,
-        RendererStyleValue::FontFamily(FontFamilyList {
-            families: vec![
-                FontFamily::Named("Ahem".to_string()),
-                FontFamily::Named("Droid Sans Fallback".to_string()),
-                FontFamily::Named("Noto Sans Devanagari".to_string()),
-                FontFamily::Named("Noto Color Emoji".to_string()),
-                FontFamily::Named("DejaVu Sans".to_string()),
-            ],
-        }),
-    );
-    doc.set_style(n13, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n13, RendererStyleValue::Display(Display::Block));
-    doc.set_style(n13, RendererStyleValue::Position(Position::Absolute));
-    doc.set_style(n13, RendererStyleValue::Left(Length::px(0.0)));
-    doc.set_style(n13, RendererStyleValue::Top(Length::px(0.0)));
-    doc.set_style(n13, RendererStyleValue::Width(Length::px(0.0)));
-    doc.set_style(n13, RendererStyleValue::Height(Length::px(0.0)));
-    doc.set_style(
-        n13,
-        RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)),
-    );
-    doc.set_style(n13, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n13, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n13, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n13, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n13, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n13, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n13, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n13, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n13, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(
-        n13,
-        RendererStyleValue::FontFamily(FontFamilyList {
-            families: vec![
-                FontFamily::Named("Ahem".to_string()),
-                FontFamily::Named("Droid Sans Fallback".to_string()),
-                FontFamily::Named("Noto Sans Devanagari".to_string()),
-                FontFamily::Named("Noto Color Emoji".to_string()),
-                FontFamily::Named("DejaVu Sans".to_string()),
-            ],
-        }),
-    );
+    doc.set_attribute(n12, "viewBox", "0 0 100 100");
+    let n13 = doc.create_svg_element("rect");
+    doc.set_author_declaration(n13, "margin", "0");
+    doc.set_author_declaration(n13, "padding", "0");
+    doc.set_author_declaration(n13, "box-sizing", "content-box");
+    doc.set_author_declaration(n13, "font-family", "Ahem, \"Droid Sans Fallback\", \"Noto Sans Devanagari\", \"Noto Color Emoji\", \"DejaVu Sans\"");
+    doc.set_author_declaration(n13, "font-weight", "normal");
+    doc.set_author_declaration(n13, "font-style", "normal");
+    doc.set_author_declaration(n13, "font-synthesis", "none");
+    doc.set_author_declaration(n13, "text-decoration", "none");
+    doc.set_author_declaration(n13, "list-style", "none");
+    doc.set_author_declaration(n13, "font-kerning", "none");
+    doc.set_author_declaration(n13, "font-variant-ligatures", "none");
     doc.append_child(n12, n13);
     doc.set_attribute(n13, "fill", "lime");
     doc.set_attribute(n13, "height", "100%");
@@ -245367,7 +245167,7 @@ fn css_sizing_replaced_aspect_ratio_stretch_fit_001(
     );
     doc.append_child(vp, n1);
     doc.set_attribute(n1, "style", "width: 50px;");
-    let n2 = doc.create_node(ElementTag::Svg);
+    let n2 = doc.create_svg_element("svg");
     doc.set_style(
         n2,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -245381,18 +245181,6 @@ fn css_sizing_replaced_aspect_ratio_stretch_fit_001(
         }),
     );
     doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n2, RendererStyleValue::Width(Length::stretch()));
-    doc.set_style(n2, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n2,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: Some((2.0, 1.0)),
-        })),
-    );
-    doc.set_style(n2, RendererStyleValue::Display(Display::Block));
     doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -245429,7 +245217,7 @@ fn css_sizing_replaced_aspect_ratio_stretch_fit_001(
         "style",
         "background: green; max-width: 100px; min-height: 100px;",
     );
-    doc.set_attribute(n2, "viewbox", "0 0 2 1");
+    doc.set_attribute(n2, "viewBox", "0 0 2 1");
     Ok(doc.into_engine())
 }
 
@@ -245511,7 +245299,7 @@ fn css_sizing_replaced_aspect_ratio_stretch_fit_002(
     );
     doc.append_child(vp, n1);
     doc.set_attribute(n1, "style", "width: 50px;");
-    let n2 = doc.create_node(ElementTag::Svg);
+    let n2 = doc.create_svg_element("svg");
     doc.set_style(
         n2,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -245525,18 +245313,6 @@ fn css_sizing_replaced_aspect_ratio_stretch_fit_002(
         }),
     );
     doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n2, RendererStyleValue::Width(Length::stretch()));
-    doc.set_style(n2, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n2,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: Some((1.0, 1.0)),
-        })),
-    );
-    doc.set_style(n2, RendererStyleValue::Display(Display::Block));
     doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -245568,7 +245344,7 @@ fn css_sizing_replaced_aspect_ratio_stretch_fit_002(
     );
     doc.append_child(n1, n2);
     doc.set_attribute(n2, "style", "background: green; min-height: 100px;");
-    doc.set_attribute(n2, "viewbox", "0 0 1 1");
+    doc.set_attribute(n2, "viewBox", "0 0 1 1");
     Ok(doc.into_engine())
 }
 
@@ -245651,7 +245427,7 @@ fn css_sizing_replaced_aspect_ratio_stretch_fit_003(
     );
     doc.append_child(vp, n1);
     doc.set_attribute(n1, "style", "width: 100px; height: 100px;");
-    let n2 = doc.create_node(ElementTag::Svg);
+    let n2 = doc.create_svg_element("svg");
     doc.set_style(
         n2,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -245665,16 +245441,6 @@ fn css_sizing_replaced_aspect_ratio_stretch_fit_003(
         }),
     );
     doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n2, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n2,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: Some((1.0, 1.0)),
-        })),
-    );
     doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -245712,7 +245478,7 @@ fn css_sizing_replaced_aspect_ratio_stretch_fit_003(
         "style",
         "background: green; min-width: max-content; max-width: 50px; height: 100%;",
     );
-    doc.set_attribute(n2, "viewbox", "0 0 1 1");
+    doc.set_attribute(n2, "viewBox", "0 0 1 1");
     Ok(doc.into_engine())
 }
 
@@ -249685,7 +249451,7 @@ fn css_sizing_svg_intrinsic_size_005(viewport: ViewportMetrics) -> Result<Engine
     );
     doc.append_child(vp, n1);
     doc.set_attribute(n1, "style", "width: max-content; height: 50px");
-    let n2 = doc.create_node(ElementTag::Svg);
+    let n2 = doc.create_svg_element("svg");
     doc.set_style(
         n2,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -249699,22 +249465,6 @@ fn css_sizing_svg_intrinsic_size_005(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n2, RendererStyleValue::Width(Length::px(300.0)));
-    doc.set_style(n2, RendererStyleValue::Height(Length::px(150.0)));
-    doc.set_style(n2, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n2,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: Some(200.0),
-            intrinsic_height: Some(200.0),
-            intrinsic_ratio: None,
-        })),
-    );
-    doc.set_style(
-        n2,
-        RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 128, 0, 255)),
-    );
     doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -249741,51 +249491,18 @@ fn css_sizing_svg_intrinsic_size_005(viewport: ViewportMetrics) -> Result<Engine
     );
     doc.append_child(n1, n2);
     doc.set_attribute(n2, "style", "width: 100%; height: 100%; display: block");
-    let n3 = doc.create_node(ElementTag::Div);
-    doc.set_style(
-        n3,
-        RendererStyleValue::FontFamily(FontFamilyList {
-            families: vec![
-                FontFamily::Named("Ahem".to_string()),
-                FontFamily::Named("Droid Sans Fallback".to_string()),
-                FontFamily::Named("Noto Sans Devanagari".to_string()),
-                FontFamily::Named("Noto Color Emoji".to_string()),
-                FontFamily::Named("DejaVu Sans".to_string()),
-            ],
-        }),
-    );
-    doc.set_style(n3, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n3, RendererStyleValue::Display(Display::Block));
-    doc.set_style(n3, RendererStyleValue::Position(Position::Absolute));
-    doc.set_style(n3, RendererStyleValue::Left(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::Top(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::Width(Length::px(200.0)));
-    doc.set_style(n3, RendererStyleValue::Height(Length::px(200.0)));
-    doc.set_style(
-        n3,
-        RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 128, 0, 255)),
-    );
-    doc.set_style(n3, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(
-        n3,
-        RendererStyleValue::FontFamily(FontFamilyList {
-            families: vec![
-                FontFamily::Named("Ahem".to_string()),
-                FontFamily::Named("Droid Sans Fallback".to_string()),
-                FontFamily::Named("Noto Sans Devanagari".to_string()),
-                FontFamily::Named("Noto Color Emoji".to_string()),
-                FontFamily::Named("DejaVu Sans".to_string()),
-            ],
-        }),
-    );
+    let n3 = doc.create_svg_element("rect");
+    doc.set_author_declaration(n3, "margin", "0");
+    doc.set_author_declaration(n3, "padding", "0");
+    doc.set_author_declaration(n3, "box-sizing", "content-box");
+    doc.set_author_declaration(n3, "font-family", "Ahem, \"Droid Sans Fallback\", \"Noto Sans Devanagari\", \"Noto Color Emoji\", \"DejaVu Sans\"");
+    doc.set_author_declaration(n3, "font-weight", "normal");
+    doc.set_author_declaration(n3, "font-style", "normal");
+    doc.set_author_declaration(n3, "font-synthesis", "none");
+    doc.set_author_declaration(n3, "text-decoration", "none");
+    doc.set_author_declaration(n3, "list-style", "none");
+    doc.set_author_declaration(n3, "font-kerning", "none");
+    doc.set_author_declaration(n3, "font-variant-ligatures", "none");
     doc.append_child(n2, n3);
     doc.set_attribute(n3, "fill", "green");
     doc.set_attribute(n3, "height", "200");
@@ -249870,7 +249587,7 @@ fn css_sizing_svg_intrinsic_size_005_ref(viewport: ViewportMetrics) -> Result<En
     );
     doc.append_child(vp, n1);
     doc.set_attribute(n1, "style", "width: max-content; height: 50px");
-    let n2 = doc.create_node(ElementTag::Svg);
+    let n2 = doc.create_svg_element("svg");
     doc.set_style(
         n2,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -249884,22 +249601,6 @@ fn css_sizing_svg_intrinsic_size_005_ref(viewport: ViewportMetrics) -> Result<En
         }),
     );
     doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n2, RendererStyleValue::Width(Length::percent(100.0)));
-    doc.set_style(n2, RendererStyleValue::Height(Length::percent(100.0)));
-    doc.set_style(n2, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n2,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: Some(200.0),
-            intrinsic_height: Some(200.0),
-            intrinsic_ratio: None,
-        })),
-    );
-    doc.set_style(
-        n2,
-        RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 128, 0, 255)),
-    );
     doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -249926,51 +249627,18 @@ fn css_sizing_svg_intrinsic_size_005_ref(viewport: ViewportMetrics) -> Result<En
     doc.set_attribute(n2, "height", "100%");
     doc.set_attribute(n2, "style", "display: block");
     doc.set_attribute(n2, "width", "100%");
-    let n3 = doc.create_node(ElementTag::Div);
-    doc.set_style(
-        n3,
-        RendererStyleValue::FontFamily(FontFamilyList {
-            families: vec![
-                FontFamily::Named("Ahem".to_string()),
-                FontFamily::Named("Droid Sans Fallback".to_string()),
-                FontFamily::Named("Noto Sans Devanagari".to_string()),
-                FontFamily::Named("Noto Color Emoji".to_string()),
-                FontFamily::Named("DejaVu Sans".to_string()),
-            ],
-        }),
-    );
-    doc.set_style(n3, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n3, RendererStyleValue::Display(Display::Block));
-    doc.set_style(n3, RendererStyleValue::Position(Position::Absolute));
-    doc.set_style(n3, RendererStyleValue::Left(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::Top(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::Width(Length::px(200.0)));
-    doc.set_style(n3, RendererStyleValue::Height(Length::px(200.0)));
-    doc.set_style(
-        n3,
-        RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 128, 0, 255)),
-    );
-    doc.set_style(n3, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(
-        n3,
-        RendererStyleValue::FontFamily(FontFamilyList {
-            families: vec![
-                FontFamily::Named("Ahem".to_string()),
-                FontFamily::Named("Droid Sans Fallback".to_string()),
-                FontFamily::Named("Noto Sans Devanagari".to_string()),
-                FontFamily::Named("Noto Color Emoji".to_string()),
-                FontFamily::Named("DejaVu Sans".to_string()),
-            ],
-        }),
-    );
+    let n3 = doc.create_svg_element("rect");
+    doc.set_author_declaration(n3, "margin", "0");
+    doc.set_author_declaration(n3, "padding", "0");
+    doc.set_author_declaration(n3, "box-sizing", "content-box");
+    doc.set_author_declaration(n3, "font-family", "Ahem, \"Droid Sans Fallback\", \"Noto Sans Devanagari\", \"Noto Color Emoji\", \"DejaVu Sans\"");
+    doc.set_author_declaration(n3, "font-weight", "normal");
+    doc.set_author_declaration(n3, "font-style", "normal");
+    doc.set_author_declaration(n3, "font-synthesis", "none");
+    doc.set_author_declaration(n3, "text-decoration", "none");
+    doc.set_author_declaration(n3, "list-style", "none");
+    doc.set_author_declaration(n3, "font-kerning", "none");
+    doc.set_author_declaration(n3, "font-variant-ligatures", "none");
     doc.append_child(n2, n3);
     doc.set_attribute(n3, "fill", "green");
     doc.set_attribute(n3, "height", "200");
@@ -250088,7 +249756,7 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.append_child(vp, n1);
-    let n2 = doc.create_node(ElementTag::Svg);
+    let n2 = doc.create_svg_element("svg");
     doc.set_style(
         n2,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -250102,18 +249770,6 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n2, RendererStyleValue::Width(Length::stretch()));
-    doc.set_style(n2, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n2,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: Some((1.0, 1.0)),
-        })),
-    );
-    doc.set_style(n2, RendererStyleValue::Display(Display::Block));
     doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -250138,7 +249794,7 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.append_child(n1, n2);
-    doc.set_attribute(n2, "viewbox", "0 0 1 1");
+    doc.set_attribute(n2, "viewBox", "0 0 1 1");
     let n3 = doc.create_node(ElementTag::Div);
     doc.set_style(
         n3,
@@ -250212,7 +249868,7 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.append_child(vp, n3);
-    let n4 = doc.create_node(ElementTag::Svg);
+    let n4 = doc.create_svg_element("svg");
     doc.set_style(
         n4,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -250226,16 +249882,6 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.set_style(n4, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n4, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n4,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: None,
-        })),
-    );
     doc.set_style(n4, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n4, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n4, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -250341,7 +249987,7 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.append_child(vp, n5);
-    let n6 = doc.create_node(ElementTag::Svg);
+    let n6 = doc.create_svg_element("svg");
     doc.set_style(
         n6,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -250355,16 +250001,6 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.set_style(n6, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n6, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n6,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: None,
-        })),
-    );
     doc.set_style(n6, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n6, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n6, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -250462,7 +250098,7 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.append_child(vp, n7);
-    let n8 = doc.create_node(ElementTag::Svg);
+    let n8 = doc.create_svg_element("svg");
     doc.set_style(
         n8,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -250476,18 +250112,6 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.set_style(n8, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n8, RendererStyleValue::Width(Length::stretch()));
-    doc.set_style(n8, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n8,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: Some((1.0, 1.0)),
-        })),
-    );
-    doc.set_style(n8, RendererStyleValue::Display(Display::Block));
     doc.set_style(n8, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n8, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n8, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -250514,7 +250138,7 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
     );
     doc.append_child(n7, n8);
     doc.set_attribute(n8, "style", "width: 10%");
-    doc.set_attribute(n8, "viewbox", "0 0 1 1");
+    doc.set_attribute(n8, "viewBox", "0 0 1 1");
     let n9 = doc.create_node(ElementTag::Div);
     doc.set_style(
         n9,
@@ -250588,7 +250212,7 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.append_child(vp, n9);
-    let n10 = doc.create_node(ElementTag::Svg);
+    let n10 = doc.create_svg_element("svg");
     doc.set_style(
         n10,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -250602,17 +250226,6 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.set_style(n10, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n10, RendererStyleValue::Width(Length::percent(10.0)));
-    doc.set_style(n10, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n10,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: Some((1.0, 1.0)),
-        })),
-    );
     doc.set_style(n10, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n10, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n10, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -250637,7 +250250,7 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.append_child(n9, n10);
-    doc.set_attribute(n10, "viewbox", "0 0 1 1");
+    doc.set_attribute(n10, "viewBox", "0 0 1 1");
     doc.set_attribute(n10, "width", "10%");
     let n11 = doc.create_node(ElementTag::Div);
     doc.set_style(
@@ -250715,7 +250328,7 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.append_child(vp, n11);
-    let n12 = doc.create_node(ElementTag::Svg);
+    let n12 = doc.create_svg_element("svg");
     doc.set_style(
         n12,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -250729,16 +250342,6 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.set_style(n12, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n12, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n12,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: None,
-        })),
-    );
     doc.set_style(n12, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n12, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n12, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -250848,7 +250451,7 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.append_child(vp, n13);
-    let n14 = doc.create_node(ElementTag::Svg);
+    let n14 = doc.create_svg_element("svg");
     doc.set_style(
         n14,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -250862,17 +250465,6 @@ fn css_sizing_svg_intrinsic_size_006(viewport: ViewportMetrics) -> Result<Engine
         }),
     );
     doc.set_style(n14, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n14, RendererStyleValue::Width(Length::percent(10.0)));
-    doc.set_style(n14, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n14,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: None,
-            intrinsic_height: None,
-            intrinsic_ratio: None,
-        })),
-    );
     doc.set_style(n14, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n14, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n14, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -250948,7 +250540,7 @@ fn css_sizing_svg_intrinsic_size_007_tentative(
         }),
     );
     doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Svg);
+    let n1 = doc.create_svg_element("svg");
     doc.set_style(
         n1,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -250962,18 +250554,6 @@ fn css_sizing_svg_intrinsic_size_007_tentative(
         }),
     );
     doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::Width(Length::px(100.0)));
-    doc.set_style(n1, RendererStyleValue::Height(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n1,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: Some(100.0),
-            intrinsic_height: Some(0.0),
-            intrinsic_ratio: Some((1.0, 1.0)),
-        })),
-    );
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -251004,9 +250584,11 @@ fn css_sizing_svg_intrinsic_size_007_tentative(
             ],
         }),
     );
+    doc.set_author_declaration(n1, "width", "auto");
+    doc.set_author_declaration(n1, "height", "auto");
     doc.append_child(vp, n1);
     doc.set_attribute(n1, "height", "0");
-    doc.set_attribute(n1, "viewbox", "0 0 1 1");
+    doc.set_attribute(n1, "viewBox", "0 0 1 1");
     doc.set_attribute(n1, "width", "100");
     Ok(doc.into_engine())
 }
@@ -251050,7 +250632,7 @@ fn css_sizing_svg_no_ar_max_height_min_content(
         }),
     );
     doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Svg);
+    let n1 = doc.create_svg_element("svg");
     doc.set_style(
         n1,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -251064,18 +250646,6 @@ fn css_sizing_svg_no_ar_max_height_min_content(
         }),
     );
     doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::Width(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::Height(Length::px(100.0)));
-    doc.set_style(n1, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n1,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: Some(0.0),
-            intrinsic_height: Some(100.0),
-            intrinsic_ratio: None,
-        })),
-    );
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -251107,6 +250677,8 @@ fn css_sizing_svg_no_ar_max_height_min_content(
             ],
         }),
     );
+    doc.set_author_declaration(n1, "width", "100px");
+    doc.set_author_declaration(n1, "height", "1000px");
     doc.append_child(vp, n1);
     doc.set_attribute(n1, "height", "100");
     doc.set_attribute(
@@ -251157,7 +250729,7 @@ fn css_sizing_svg_no_ar_min_height_min_content(
         }),
     );
     doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Svg);
+    let n1 = doc.create_svg_element("svg");
     doc.set_style(
         n1,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -251171,18 +250743,6 @@ fn css_sizing_svg_no_ar_min_height_min_content(
         }),
     );
     doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::Width(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::Height(Length::px(100.0)));
-    doc.set_style(n1, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_node_state(
-        n1,
-        RendererNodeState::Replaced(Some(div_dom::ReplacedContent {
-            resource: div_dom::ReplacedResourceKind::TransparentCanvas,
-            intrinsic_width: Some(0.0),
-            intrinsic_height: Some(100.0),
-            intrinsic_ratio: None,
-        })),
-    );
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -251214,6 +250774,8 @@ fn css_sizing_svg_no_ar_min_height_min_content(
             ],
         }),
     );
+    doc.set_author_declaration(n1, "width", "100px");
+    doc.set_author_declaration(n1, "height", "10px");
     doc.append_child(vp, n1);
     doc.set_attribute(n1, "height", "100");
     doc.set_attribute(

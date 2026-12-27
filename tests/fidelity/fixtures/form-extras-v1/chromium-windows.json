@@ -1,0 +1,1638 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "windows",
+ "viewport": [
+  800,
+  600
+ ],
+ "pages": {
+  "common": "<!DOCTYPE html>\n<html><head><style>\nbody { margin: 0; font: 16px/20px sans-serif; }\n</style></head><body>\n%s\n<script>\nwindow.log = [];\nconst name = el => el ? (el.id || el.nodeName) : null;\nfor (const type of ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick', 'focus', 'blur',\n                    'input', 'change', 'search', 'toggle']) {\n  window.addEventListener(type, e => {\n    log.push([type, name(e.target), Math.round(performance.now())]);\n  }, true);\n}\nwindow.box = id => {\n  const r = document.getElementById(id).getBoundingClientRect();\n  return [r.left, r.top, r.width, r.height];\n};\nwindow.settle = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));\n</script>\n</body></html>\n",
+  "inert": "\n<button id=\"before\">before</button>\n<div id=\"zone\" inert><button id=\"inner\">inner</button>\n<input id=\"field\" value=\"field text\"><p id=\"para\">Inert words here</p></div>\n<button id=\"after\">after</button>\n<p id=\"live\">Live words here</p>\n",
+  "details": "\n<button id=\"first\">first</button>\n<details id=\"details\"><p id=\"content\">content</p></details>\n<p id=\"next\">next</p>\n",
+  "search": "\n<input type=\"search\" id=\"search\" value=\"abc\" style=\"width: 200px\">\n<input id=\"other\" value=\"other\">\n",
+  "number": "\n<input type=\"number\" id=\"number\" value=\"0\" style=\"width: 120px; height: 24px; font: 16px sans-serif\">\n"
+ },
+ "results": {
+  "inert": {
+   "boxes": {
+    "before": [
+     0,
+     0,
+     53.796875,
+     21
+    ],
+    "zone": [
+     0,
+     21,
+     800,
+     57
+    ],
+    "inner": [
+     0,
+     21,
+     45.65625,
+     21
+    ],
+    "field": [
+     50.109375,
+     21,
+     177,
+     21
+    ],
+    "para": [
+     0,
+     58,
+     800,
+     20
+    ],
+    "after": [
+     0,
+     94,
+     42.6875,
+     21
+    ],
+    "live": [
+     0,
+     131,
+     800,
+     20
+    ]
+   },
+   "tab": [
+    "before",
+    "after",
+    "BODY"
+   ],
+   "focus_call": "BODY",
+   "click_inner": {
+    "events": [
+     [
+      "pointerdown",
+      "BODY"
+     ],
+     [
+      "mousedown",
+      "BODY"
+     ],
+     [
+      "focus",
+      null
+     ],
+     [
+      "mouseup",
+      "BODY"
+     ],
+     [
+      "click",
+      "BODY"
+     ]
+    ],
+    "focused": "BODY"
+   },
+   "dblclick_para": {
+    "events": [
+     [
+      "pointerdown",
+      "BODY"
+     ],
+     [
+      "mousedown",
+      "BODY"
+     ],
+     [
+      "mouseup",
+      "BODY"
+     ],
+     [
+      "click",
+      "BODY"
+     ],
+     [
+      "pointerdown",
+      "BODY"
+     ],
+     [
+      "mousedown",
+      "BODY"
+     ],
+     [
+      "mouseup",
+      "BODY"
+     ],
+     [
+      "click",
+      "BODY"
+     ],
+     [
+      "dblclick",
+      "BODY"
+     ]
+    ],
+    "selection": "after"
+   },
+   "drag_para": {
+    "selection": ""
+   },
+   "find_inert": false,
+   "find_inert_selection": "",
+   "find_live": true,
+   "find_live_selection": "Live words",
+   "find_field_text": false,
+   "focused_becomes_inert": {
+    "focused": "BODY",
+    "events": [
+     [
+      "blur",
+      "field"
+     ]
+    ]
+   }
+  },
+  "details": {
+   "closed": [
+    0,
+    21,
+    800,
+    20
+   ],
+   "tab": [
+    "first",
+    "details"
+   ],
+   "click": {
+    "events": [
+     [
+      "pointerdown",
+      "details"
+     ],
+     [
+      "mousedown",
+      "details"
+     ],
+     [
+      "focus",
+      "details"
+     ],
+     [
+      "mouseup",
+      "details"
+     ],
+     [
+      "click",
+      "details"
+     ],
+     [
+      "toggle",
+      "details"
+     ]
+    ],
+    "open": true,
+    "box": [
+     0,
+     21,
+     800,
+     56
+    ],
+    "content": [
+     0,
+     57,
+     800,
+     20
+    ],
+    "focused": "details"
+   },
+   "click_again": {
+    "events": [
+     [
+      "pointerdown",
+      "details"
+     ],
+     [
+      "mousedown",
+      "details"
+     ],
+     [
+      "mouseup",
+      "details"
+     ],
+     [
+      "click",
+      "details"
+     ],
+     [
+      "toggle",
+      "details"
+     ]
+    ],
+    "open": false
+   },
+   "click_far": {
+    "events": [
+     [
+      "pointerdown",
+      "details"
+     ],
+     [
+      "mousedown",
+      "details"
+     ],
+     [
+      "mouseup",
+      "details"
+     ],
+     [
+      "click",
+      "details"
+     ],
+     [
+      "toggle",
+      "details"
+     ]
+    ],
+    "open": true
+   }
+  },
+  "search": {
+   "focused_png": "iVBORw0KGgoAAAANSUhEUgAAAMgAAAAVCAIAAACMmjY4AAAC+UlEQVR4nOzab0gTYRwH8Od0/psIc2wWVrBJdOvd3mVIYBYxYYjszdQX6t6IRdQGvRD6I4aQCbVRCL4Jzf6wxcJeCLuiDGUje1EYudgqt1kOb8y5GOMu3ey6uznUecJg+mb+Pi+eu+d5fvfuyz3Pw52IJMne3t7JyclwOIwAyI1cLm9oaOjr6yuMRCJ2u52iKARAztggud3uYDCIKZXKaDQ6MTFRV1eHAMiNy+XSarVSqRSTSCRsn80W22IYxjAMAiAHlZWVbFuAANgHWQWLaMGwFgIBkDV4Y4Gs/Imv3bF/W1zePOQtrVC3re5IbFWwHoIFsvLk7fybj4s3R2ZjVILtribWbz3+8v5TcOT1T8H6HcEKWFRY2rblz5Oe2DK6WayyBBDIY/p6BX643Pdr5dI954e5UNeg87tvuUZW2nZWKVifGSyLxqR2MBy/GbcZN+NiM81YuGGH3ta4kSKiRZkudqhNStiF5bMqSdn9y6eOHypbWIxcH3L5FsIKWcnDq6erZWLB+sxgGT2MVcPfeWa8Wydw8wA/rhkw497hVwE2V6M2pO9MFWusTPo5kK/EJaKu5pMoSf2lY8m1uEGrEpcW7VacGSzuAJhinMW3TqhVitSNQqXmrwHPLMJrVQgcFMn1f5axaToeW6PjCTo+9MyZSK7vVrzjjWXDzX5+dSO6hZ/gAsXhAuad8SBwIJDLsY6esTmv74is+K7pwlF5iWfe33pt5PdSVLB+56lwIyxEj2nbUpjeb3HjeHezgl3+OvXINpraWHG7eNi/57PRl87PX38cqxI/HWw/V3vihdlQU13h9voe2acF60UZfYseNTZiNvYU4OC26VzIFPyEvhtpMIzLmt7BGPkxjdVvVikxLDWfHgV56WJbPUVTHbozFeWlbLe4SPTgRuvw83dX2s8L1sO3QrDH4Fsh2EcQLLAvCqRSKeJ/o2FbWAdBjqamptiW+x/LYDCMj48jAPaOTqcrJAiCJMlQKETTNAIgN3K5vKmpqb+//z8AAAD//7yY+6gAAAAGSURBVAMAlwc6UjN2SlcAAAAASUVORK5CYII=",
+   "focused": {
+    "3": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "4": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "5": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "6": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "7": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "8": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "9": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "10": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "11": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "12": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "13": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "14": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "15": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "16": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "17": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "18": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "19": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "20": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "21": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "22": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    }
+   },
+   "unfocused_png": "iVBORw0KGgoAAAANSUhEUgAAAMgAAAAVCAIAAACMmjY4AAABb0lEQVR4nOzaLZaDMBQF4Jc5XQioIJGzBOrGUTmyMph2llAUyJGVjRsHS6ispKrsJMODpvyKCuLuZwJJ6u4hlx42xpjj8UgA60nTVBwOh2YggPU0j6oPAnAAwQInECxw4q1glTshdiUBvA1PLHACwQInZsGq80BYo+OvsguD2X5zkNcE8DIJVp1HSVgY9sikVn1cdHLNebqI9faZonLn281FmPhoYdDbjG89VZnnZXW9D1dkdop4jE6Z9H//aqWqs6a4aCcpuhhDAC/To5BfADvqJocLYeB1F14QtmNd3Uh+BgSwYBysOldaZo/2dCv3y7/gQDEO2P1aEcCC+VvhMyzlTzI6Cm3f4nm5//Ka4+87Jn3uihW3ePR36I07lqfyONluhaamPXFN55B57VK8p0gIzlpcGNXORZdHFvhCdOt2FoBm5b1t4Rd7Ywu5reZKTXZz11cEMIM/SMEJBAucQLDACQQLnBD45h1Wl6bpPwAAAP//sBs0ugAAAAZJREFUAwDsx5I5oll1uwAAAABJRU5ErkJggg==",
+   "unfocused": {
+    "3": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "4": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "5": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "6": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "7": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "8": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "9": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "10": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "11": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "12": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "13": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "14": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "15": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "16": {
+     "value": "",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ],
+      [
+       "input",
+       "search"
+      ],
+      [
+       "search",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "17": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "18": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "19": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "20": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "21": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    },
+    "22": {
+     "value": "abc",
+     "events": [
+      [
+       "pointerdown",
+       "search"
+      ],
+      [
+       "mousedown",
+       "search"
+      ],
+      [
+       "focus",
+       "search"
+      ],
+      [
+       "mouseup",
+       "search"
+      ],
+      [
+       "click",
+       "search"
+      ]
+     ],
+     "focused": "search"
+    }
+   },
+   "empty_png": "iVBORw0KGgoAAAANSUhEUgAAAMgAAAAVCAIAAACMmjY4AAAA3ElEQVR4nOzasamEQBRG4XH3FaADU4B1mBmLgR1YiQiWI5gYGAkGlmAJwoiImYa+2W1h9mbnC364+Qnvn7W2qqpxHPd9V4AfY0yapnVdv4/jaNv2ui4FeHMhLcuyrmsQx/F5nn3fJ0miAD/zPGdZprUOwjB0t2vLbRAEz/MowEMURW5fChBAWBBBWBBBWBBBWBBBWBBBWBBBWBBBWBBBWBBBWBBBWBBBWBBBWBDx0lqr7xuNW35m4GmaJreff6yyLLuuU8DvFEXxHobBWrtt233fCvBjjMnzvGmafwAAAP//mS6OnQAAAAZJREFUAwB1RkSNmYi/LgAAAABJRU5ErkJggg==",
+   "box": [
+    0,
+    0,
+    200,
+    21
+   ],
+   "key_enter": {
+    "value": "abc",
+    "events": [
+     [
+      "search",
+      "search"
+     ]
+    ],
+    "search_event": [
+     [
+      true,
+      false,
+      true
+     ]
+    ]
+   },
+   "key_escape": {
+    "value": "",
+    "events": [
+     [
+      "input",
+      "search"
+     ],
+     [
+      "search",
+      "search"
+     ]
+    ],
+    "search_event": [
+     [
+      true,
+      false,
+      true
+     ]
+    ]
+   }
+  },
+  "number": {
+   "box": [
+    0,
+    0,
+    128,
+    30
+   ],
+   "arrow": [
+    122,
+    7.5
+   ],
+   "held_ms": 2000,
+   "value": "37",
+   "input_times": [
+    2,
+    263,
+    303,
+    357,
+    412,
+    457,
+    503,
+    552,
+    614,
+    654,
+    702,
+    755,
+    817,
+    861,
+    905,
+    952,
+    1002,
+    1060,
+    1114,
+    1152,
+    1202,
+    1252,
+    1315,
+    1360,
+    1402,
+    1452,
+    1515,
+    1553,
+    1609,
+    1657,
+    1702,
+    1765,
+    1802,
+    1853,
+    1902,
+    1965,
+    2003
+   ],
+   "events": [
+    [
+     "pointerdown",
+     "number"
+    ],
+    [
+     "mousedown",
+     "number"
+    ],
+    [
+     "focus",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "input",
+     "number"
+    ],
+    [
+     "mouseup",
+     "number"
+    ],
+    [
+     "change",
+     "number"
+    ],
+    [
+     "click",
+     "number"
+    ]
+   ]
+  }
+ }
+}

@@ -1,0 +1,74 @@
+//! {{name}}'s state and views, shared by `main.rs` and the tests in `tests/`.
+
+pub mod app;
+
+use div::prelude::*;
+use div_components::primitives::CheckedState;
+
+/// One entry of the list.
+#[derive(Clone)]
+pub struct Task {
+    pub id: u32,
+    pub title: String,
+    pub done: Signal<CheckedState>,
+}
+
+impl Task {
+    pub fn new(id: u32, title: impl Into<String>) -> Self {
+        Self {
+            id,
+            title: title.into(),
+            done: create_signal(CheckedState::Unchecked),
+        }
+    }
+}
+
+/// State shared by the views. Signals are cheap handles, so the struct is
+/// `Copy`. State lives here, not in the views, so that every view and the
+/// tests can reach it.
+#[derive(Clone, Copy)]
+pub struct State {
+    pub dark: Signal<bool>,
+    pub tab: Signal<String>,
+    /// What the new-task field holds.
+    pub draft: Signal<String>,
+    pub tasks: Signal<Vec<Task>>,
+}
+
+impl State {
+    pub fn new() -> Self {
+        Self {
+            dark: create_signal(false),
+            tab: create_signal("tasks".to_owned()),
+            draft: create_signal(String::new()),
+            tasks: create_signal(vec![
+                Task::new(1, "Edit src/app.rs while `div dev` runs"),
+                Task::new(2, "Try the dark mode switch"),
+            ]),
+        }
+    }
+
+    /// Add the draft as a task, unless it is blank.
+    pub fn add_task(&self) {
+        let title = self.draft.get().trim().to_owned();
+        if title.is_empty() {
+            return;
+        }
+        let mut tasks = self.tasks.get();
+        let id = tasks.iter().map(|task| task.id).max().unwrap_or(0) + 1;
+        tasks.push(Task::new(id, title));
+        self.tasks.set(tasks);
+        self.draft.set(String::new());
+    }
+
+    pub fn remove_task(&self, id: u32) {
+        self.tasks
+            .update(|tasks| tasks.retain(|task| task.id != id));
+    }
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self::new()
+    }
+}

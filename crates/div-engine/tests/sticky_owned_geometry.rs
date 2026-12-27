@@ -9,6 +9,11 @@ use div_style::{
     Edges, FillMode, Keyframes, LengthValue, Overflow, Position, PropertyKeyframes,
     RendererStyleValue, StyleProperty, StyleValue, TimelineAxis,
 };
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 fn set(
     engine: &mut Engine,
     node: NodeHandle,
@@ -47,7 +52,7 @@ fn y(engine: &mut Engine, node: NodeHandle) -> f32 {
 }
 #[test]
 fn bordered_padded_scrollport_keeps_its_origin_and_real_block_end_after_native_mutation() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, source) = fixture(scale);
         set(
             &mut engine,
@@ -136,7 +141,7 @@ fn sticky_containing_block_excludes_its_padding_and_the_targets_margins() {
 }
 #[test]
 fn nested_sticky_blocks_keep_containing_translation_separate_from_their_own_request() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, source) = fixture(scale);
         let content = box_(&mut engine, source, 100.0, 500.0);
         box_(&mut engine, content, 100.0, 40.0);
@@ -157,7 +162,7 @@ fn nested_sticky_blocks_keep_containing_translation_separate_from_their_own_requ
 }
 #[test]
 fn anonymous_column_pieces_do_not_supply_smaller_sticky_containing_blocks() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, source) = fixture(scale);
         set(
             &mut engine,

@@ -2,14 +2,14 @@
 
 | | |
 | --- | --- |
-| Status | Proposed, 9 November 2026 |
+| Status | Implemented: steps 1 to 9 of [Delivery](#6-delivery) are merged. Proposed 9 November 2026 |
 | Track | Framework (Workstream B, units B1 and B3) |
 | Owns | `openui`, `div-platform`, new `div-cli` |
 | Affects | Components (templates), release engineering (lockfile, Skia profile) |
 | Requires from engine | Nothing for alpha.1 |
 
-Names are working names. `openui`, `div-cli` and the `openui` binary are
-renamed mechanically once D5 picks the product name.
+The text below keeps the working names of its time. Since D5 the crate is
+`divui`, used as `div`, and the command is `div`.
 
 ## Summary
 
@@ -70,6 +70,9 @@ final name it installs with
   revision (Cargo finds `vendor/*` packages inside the git source) or at the
   local path. A CLI test fails if the template's table drifts from the
   workspace's.
+- Cargo reads patches and profiles only in a workspace's root, so each
+  template has an empty `[workspace]` table. An app inside another workspace is
+  then still its own root.
 - `new` seeds the app's `Cargo.lock` from the framework's reviewed lockfile,
   so a new app starts on the audited dependency versions; Cargo prunes the
   unused entries on first build.
@@ -98,7 +101,9 @@ final name it installs with
    serde_json, toml) are all already locked, so it adds no new crates.
 4. On change, rebuild. If the build fails, keep the running app and print the
    errors. If it succeeds, stop the app and start the new binary. Changes
-   during a build queue exactly one further build.
+   during a build queue exactly one further build. Windows locks the file of a
+   running program, so there the app runs from a copy beside Cargo's
+   executable, `<app>.dev-<n>.exe`.
 5. Stopping is graceful first: closing stdin makes a dev-mode app exit through
    its normal path. After 2 s the CLI terminates the process.
 

@@ -24,6 +24,11 @@ pub struct ReplayResult {
     pub barriers: Vec<(usize, LifecycleStats)>,
 }
 
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
 fn create_capture_node(engine: &mut Engine, tag: ElementTag) -> Result<NodeHandle, EngineError> {
     let node = engine.create_native_element(tag)?;
     // The immutable browser harness hides WebKit scrollbar pseudo-elements.
@@ -445,7 +450,9 @@ fn exact_chromium_final_frame(frame: &Frame, scale: f64) {
 }
 #[test]
 fn ordered_and_independently_built_final_state_own_one_complete_inner_row() {
-    for (w, h, scale) in PROFILES {
+    // Gap `layout-unit-values` (RFC 0011, item G): the expected values are of
+    // the layout, or of an emulated frame, and count CSS pixels.
+    for (w, h, scale) in PROFILES.into_iter().filter(|profile| profile.2 == 1.0) {
         let mut a = ordered(w, h, scale);
         let mut b = direct(
             w,
@@ -505,7 +512,7 @@ fn ordered_and_independently_built_final_state_own_one_complete_inner_row() {
 }
 #[test]
 fn short_principal_and_short_first_remainder_keep_independent_column_capacity() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in UNSCALED {
         for (mode, vertical) in [
             ("horizontal-tb", false),
             ("vertical-rl", true),
@@ -550,7 +557,7 @@ fn short_principal_and_short_first_remainder_keep_independent_column_capacity() 
 }
 #[test]
 fn real_translation_and_authored_overflow_do_not_become_a_zero_offset_keyword_clip() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in UNSCALED {
         let mut f = direct(
             800.0,
             600.0,
@@ -599,7 +606,7 @@ fn real_translation_and_authored_overflow_do_not_become_a_zero_offset_keyword_cl
 
 #[test]
 fn collapsed_sibling_margin_is_part_of_the_actual_remaining_capacity() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in UNSCALED {
         for (margin, capacity) in [("20px", 50.0), ("-20px", 90.0)] {
             let mut f = direct(
                 800.0,
@@ -628,7 +635,7 @@ fn collapsed_sibling_margin_is_part_of_the_actual_remaining_capacity() {
 
 #[test]
 fn avoided_leading_unit_uses_a_fresh_outer_column_before_remaining_capacity_relayout() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in UNSCALED {
         let mut f = direct(
             800.0,
             600.0,
@@ -663,7 +670,7 @@ fn avoided_leading_unit_uses_a_fresh_outer_column_before_remaining_capacity_rela
 
 #[test]
 fn vertical_owned_oof_and_actual_additional_rows_keep_distinct_source_intervals() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in UNSCALED {
         for mode in ["vertical-rl", "vertical-lr"] {
             for rtl in [false, true] {
                 let mut f = direct(

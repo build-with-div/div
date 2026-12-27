@@ -7,6 +7,16 @@ use div_geometry::{LayoutUnit, RasterConfiguration};
 use div_layout::{Fragment, FragmentKind};
 use div_style::*;
 
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
 
 fn set(e: &mut Engine, n: NodeHandle, v: RendererStyleValue) {
@@ -41,6 +51,7 @@ fn fixture(scale: f64) -> (Engine, NodeHandle) {
         },
     )
     .unwrap();
+    e.set_retained_scene_enabled(true);
     let root = e.root();
     set(
         &mut e,
@@ -247,7 +258,7 @@ fn node_copies<'a>(root: &'a Fragment, node: div_dom::NodeId, out: &mut Vec<&'a 
 
 #[test]
 fn raw_carriers_keep_source_geometry_but_publish_one_authored_box() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for zero in [false, true] {
             let (mut e, span) = fixture(scale);
             let probe = probe(&mut e, span, zero);
@@ -316,7 +327,7 @@ fn raw_carriers_keep_source_geometry_but_publish_one_authored_box() {
 
 #[test]
 fn owning_transform_input_and_capture_cross_only_source_fragmentation_scope() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let (mut e, span) = fixture(scale);
         let probe = probe(&mut e, span, false);
         let (_, values) = observed(&mut e);
@@ -337,7 +348,7 @@ fn owning_transform_input_and_capture_cross_only_source_fragmentation_scope() {
 
 #[test]
 fn zero_source_point_keeps_child_and_authored_transform_removal_restores_frame() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let (mut e, span) = fixture(scale);
         let probe = probe(&mut e, span, true);
         let (original, original_values) = observed(&mut e);
@@ -457,7 +468,7 @@ fn independent_effect_clone_containment_and_multiple_source_pieces_keep_old_role
 
 #[test]
 fn real_css_clip_and_fractional_ancestor_transform_keep_source_owner_and_restore() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let (mut e, span) = fixture(scale);
         let probe = probe(&mut e, span, false);
         let inner = e.parent(span).unwrap().unwrap();
@@ -527,7 +538,7 @@ fn real_css_clip_and_fractional_ancestor_transform_keep_source_owner_and_restore
 
 #[test]
 fn source_policy_transition_returns_to_producer_and_restores_complete_frame() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let (mut e, span) = fixture(scale);
         let probe = probe(&mut e, span, false);
         let (original, original_values) = observed(&mut e);

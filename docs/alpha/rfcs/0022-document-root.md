@@ -1,6 +1,6 @@
 # RFC 0022: the document's `html` and `body` elements
 
-Status: proposed with S6c (fidelity lane). The framework track reviews the
+Status: proposed with S6c (fidelity track). The framework track reviews the
 `divui` API and the engine track reviews its use of the engine. RFC 0004's
 amendment (making `StylePreset::BROWSER` the default) names this change as
 one of its prerequisites and refers to this note for its migration cost.

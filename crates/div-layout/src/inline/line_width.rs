@@ -1,96 +1,98 @@
-//! Per-line available width computation with float exclusion awareness.
+//! The room a line box has beside floats.
 //!
-//! Mirrors Blink's `LineWidth` from
-//! `third_party/blink/renderer/core/layout/inline/line_width.cc`.
+//! CSS 2.2, section 9.5 (Floats): line boxes next to a float are shortened to
+//! make room for the float's margin box, and a shortened line box that is too
+//! small for its content moves down, its width recomputed, until either the
+//! content fits or no more floats are present. Section 9.4.2 (Inline
+//! formatting contexts) places the edges of a line box at the edges of its
+//! containing block unless floats come between them.
 //!
-//! In CSS 2.1 §9.5.1, content flows alongside floats. Each line box in an
-//! inline formatting context may have a different available width depending
-//! on which floats overlap at that line's block offset. This module queries
-//! the `ExclusionSpace` to compute the available inline size for each line.
+//! Coordinates follow the exclusion space handed to the inline layout: the
+//! line axis starts at the container's content edge (line offset zero) and the
+//! block axis is the block offset in the exclusion space. The `float` values
+//! `left` and `right` mean line-left and line-right, taken in the writing mode
+//! of the containing block (CSS Writing Modes 4, section 7.5, Line-Relative
+//! Mappings): a `Left` exclusion sits on the line-left side and pushes the
+//! line's start edge to its line-end edge, a `Right` exclusion sits on the
+//! line-right side and pulls the line's end edge to its line-start edge.
+//!
+//! The exclusion space stores the float margin boxes as rectangles and carries
+//! no `shape-outside` area. With `shape-outside: none` the float area is
+//! unaffected (CSS Shapes 1, section 6.1), so lines make room for the margin
+//! box of the float (CSS 2.2, section 9.5).
 
-use div_geometry::{BfcOffset, LayoutUnit};
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
 
-use crate::exclusions::{ExclusionSpace, ExclusionType};
+use crate::exclusions::{ExclusionArea, ExclusionSpace, ExclusionType};
+use div_geometry::LayoutUnit;
 
-/// Per-line available width result from an exclusion space query.
+/// Where a line box starts and how much inline room it has once floats are
+/// taken out.
 ///
-/// Contains the inline-start offset (where content begins, shifted right
-/// by left floats) and the available inline size (narrowed by both left
-/// and right floats).
+/// `block_offset` is the block offset the line box is placed at: the requested
+/// offset, or a lower one when the line had to move down past floats (CSS 2.2,
+/// section 9.5). `inline_start` is the line-left edge of the room, measured
+/// from the container's content edge, and `available_inline_size` is the
+/// distance from that edge to the line-right edge of the room.
 #[derive(Debug, Clone, Copy)]
 pub struct LineAvailability {
-    /// Block offset where this opportunity begins. It can be below the
-    /// requested shelf when an oversized float leaves no inline space.
     pub block_offset: LayoutUnit,
-
-    /// Inline-start offset relative to the content edge of the container.
-    /// Non-zero when left floats intrude into the content area.
     pub inline_start: LayoutUnit,
-
-    /// Available inline size for content on this line.
-    /// May be less than the container's full inline size when floats intrude.
     pub available_inline_size: LayoutUnit,
 }
 
-/// Compute the available inline size for a line at the given block offset.
+/// The room for a line box whose block-start is at `line_block_offset`.
 ///
-/// Queries the `ExclusionSpace` to find the first layout opportunity at
-/// `line_block_offset` (in content-edge-relative coordinates) with at least
-/// `min_inline_size` of space.
+/// Only floats next to the top of the line count (CSS 2.2, section 9.5): a
+/// float whose margin box starts at or above the line's block-start and ends
+/// below it. Floats that start lower are the business of
+/// [`compute_line_availability_for_block_size`], once the line's block size is
+/// known.
 ///
-/// If no exclusion space is provided (no floats), returns the full
-/// `container_inline_size` with zero inline-start offset.
+/// When the room left beside those floats is narrower than `min_inline_size`,
+/// the line moves down to the next block offset where a float ends and the room
+/// is recomputed there, until the room is at least `min_inline_size` or no
+/// float shortens the line any more (CSS 2.2, section 9.5). Crossing floats
+/// leave a negative room, which never holds content, so a line beside them
+/// moves down even when `min_inline_size` is zero.
 ///
-/// # Parameters
-///
-/// - `exclusion_space`: The float exclusion state, or `None` if no floats exist.
-/// - `line_block_offset`: Block offset of this line relative to the content
-///   edge of the inline formatting context's containing block.
-/// - `container_inline_size`: Full inline size of the containing block's
-///   content area.
-/// - `min_inline_size`: Minimum inline space required (typically zero for
-///   text, or the atomic inline's width).
-///
-/// # Returns
-///
-/// A `LineAvailability` with the inline-start offset and available width.
+/// Without an exclusion space, or without floats, the line keeps its offset
+/// and the whole `container_inline_size`.
 pub fn compute_line_availability(
     exclusion_space: Option<&ExclusionSpace>,
     line_block_offset: LayoutUnit,
     container_inline_size: LayoutUnit,
     min_inline_size: LayoutUnit,
 ) -> LineAvailability {
-    let es = match exclusion_space {
-        Some(es) if es.has_floats() => es,
-        _ => {
-            return LineAvailability {
-                block_offset: line_block_offset,
-                inline_start: LayoutUnit::zero(),
-                available_inline_size: container_inline_size,
-            };
-        }
-    };
-
-    let opportunity = es.find_layout_opportunity(
-        &BfcOffset::new(LayoutUnit::zero(), line_block_offset),
+    find_room(
+        exclusion_space,
+        line_block_offset,
         container_inline_size,
         min_inline_size,
-    );
-
-    let inline_start = opportunity.rect.line_start_offset();
-    let available = opportunity.inline_size();
-
-    LineAvailability {
-        block_offset: opportunity.rect.block_start_offset(),
-        inline_start,
-        available_inline_size: available,
-    }
+        LayoutUnit::zero(),
+    )
 }
 
-/// Compute an opportunity that remains usable across the full line-box
-/// height. A float may begin below the line's block-start while still
-/// intersecting the line box; sampling only the first shelf would then place
-/// atomic inline content through that later float.
+/// The room for a line box of block size `line_block_size` whose block-start
+/// is at `line_block_offset`.
+///
+/// A line box is next to a float when some block position is both within the
+/// line box (top and bottom included) and strictly inside the float's margin
+/// box (CSS 2.2, section 9.5). Every such float shortens the line, so the room
+/// is the narrowest one over the whole block extent of the line: the start
+/// edge is the furthest line-end edge of the line-left floats and the end edge
+/// the nearest line-start edge of the line-right floats.
+///
+/// When that room is narrower than `min_inline_size` the line moves down to the
+/// next block offset where a float ends, with the room recomputed over the
+/// line's new extent, until the room is at least `min_inline_size` or no float
+/// shortens the line any more (CSS 2.2, section 9.5).
+///
+/// A block size below one layout unit is taken as one layout unit, the
+/// smallest extent a line box can have: a line box at a block offset then sees
+/// exactly the floats [`compute_line_availability`] sees there, so both agree
+/// for a line that no lower float reaches.
 pub fn compute_line_availability_for_block_size(
     exclusion_space: Option<&ExclusionSpace>,
     line_block_offset: LayoutUnit,
@@ -98,368 +100,715 @@ pub fn compute_line_availability_for_block_size(
     min_inline_size: LayoutUnit,
     line_block_size: LayoutUnit,
 ) -> LineAvailability {
-    let es = match exclusion_space {
-        Some(es) if es.has_floats() && line_block_size > LayoutUnit::zero() => es,
-        _ => {
-            return compute_line_availability(
-                exclusion_space,
-                line_block_offset,
-                container_inline_size,
-                min_inline_size,
-            );
-        }
-    };
-
-    let opportunity = es.find_opportunity_for_bfc(
-        &BfcOffset::new(LayoutUnit::zero(), line_block_offset),
+    find_room(
+        exclusion_space,
+        line_block_offset,
         container_inline_size,
         min_inline_size,
         line_block_size,
-    );
-
-    // A zero-height float has no positive-area BFC overlap, but CSS line-box
-    // construction still wraps a line whose block interval crosses the
-    // float's block coordinate. Apply that point exclusion only here; normal
-    // BFC opportunity queries deliberately retain their area semantics.
-    let opportunity_start = opportunity.rect.block_start_offset();
-    let opportunity_end = opportunity_start + line_block_size;
-    let mut line_start = opportunity.rect.line_start_offset();
-    let mut line_end = opportunity.rect.line_end_offset();
-    for exclusion in es.all_exclusions() {
-        let float_start = exclusion.rect.block_start_offset();
-        if exclusion.rect.block_size() != LayoutUnit::zero()
-            || float_start <= opportunity_start
-            || float_start >= opportunity_end
-        {
-            continue;
-        }
-        match exclusion.exclusion_type {
-            ExclusionType::Left => {
-                line_start = line_start.max_of(exclusion.rect.line_end_offset());
-            }
-            ExclusionType::Right => {
-                line_end = line_end.min_of(exclusion.rect.line_start_offset());
-            }
-        }
-    }
-
-    LineAvailability {
-        block_offset: opportunity.rect.block_start_offset(),
-        inline_start: line_start,
-        available_inline_size: (line_end - line_start).clamp_negative_to_zero(),
-    }
+    )
 }
 
-/// CSS 2.1 §9.5.1 (rule for unfittable shortened line boxes): find the block
-/// offset of the nearest float bottom strictly below `block_offset`.
+/// The next block offset below `block_offset` where the room beside the floats
+/// at `block_offset` can grow: the nearest block-end edge of a float whose
+/// margin box contains `block_offset` (it starts at or above it and ends below
+/// it).
 ///
-/// When a line box shortened by floats is too small to contain its content,
-/// the line box is shifted downward until either the content fits or there
-/// are no more floats present. Shifting to successive float bottoms is
-/// sufficient: available width only changes at float edges.
+/// A line that does not fit beside those floats moves down to this offset and
+/// has its width recomputed (CSS 2.2, section 9.5). Floats that start lower
+/// only narrow the room further, so their ends are not candidates; floats with
+/// zero or negative block size never shorten a line (CSS 2.2, section 9.5,
+/// note on outer height). `None` when no float contains `block_offset`.
 pub fn next_float_bottom(
     exclusion_space: Option<&ExclusionSpace>,
     block_offset: LayoutUnit,
 ) -> Option<LayoutUnit> {
-    let es = exclusion_space?;
-    if !es.has_floats() {
-        return None;
-    }
-    let mut next: Option<LayoutUnit> = None;
-    for ex in es.all_exclusions() {
-        let bottom = ex.rect.end_offset.block_offset;
-        if bottom > block_offset {
-            next = Some(match next {
-                Some(n) if n <= bottom => n,
-                _ => bottom,
-            });
+    let space = exclusion_space.filter(|space| space.has_floats())?;
+    space
+        .all_exclusions()
+        .iter()
+        .map(FloatBox::from_area)
+        .filter(|float| float.block_start <= block_offset && block_offset < float.block_end)
+        .map(|float| float.block_end)
+        .min()
+}
+
+/// One float margin box in the coordinates of the exclusion space.
+#[derive(Debug, Clone, Copy)]
+struct FloatBox {
+    side: ExclusionType,
+    line_start: LayoutUnit,
+    line_end: LayoutUnit,
+    block_start: LayoutUnit,
+    block_end: LayoutUnit,
+}
+
+impl FloatBox {
+    fn from_area(area: &ExclusionArea) -> Self {
+        Self {
+            side: area.exclusion_type,
+            line_start: area.rect.line_start_offset(),
+            line_end: area.rect.line_end_offset(),
+            block_start: area.rect.block_start_offset(),
+            block_end: area.rect.block_end_offset(),
         }
     }
-    next
+
+    /// CSS 2.2, section 9.5: a float is next to a line box spanning
+    /// `[top, top + extent]` when a block position at or below the line's top
+    /// and at or above its bottom lies strictly inside the float's margin box.
+    /// In layout units, with `extent` at least one unit, that is
+    /// `block_start < top + extent` and `block_end > top`, and it needs a
+    /// positive float block size.
+    fn is_next_to(&self, top: LayoutUnit, extent: LayoutUnit) -> bool {
+        self.block_start < self.block_end && self.block_start < top + extent && self.block_end > top
+    }
+}
+
+/// The edges of a line box between the floats next to it (CSS 2.2, section
+/// 9.4.2: the line box spans its containing block unless floats come between).
+#[derive(Debug, Clone, Copy)]
+struct Room {
+    block_offset: LayoutUnit,
+    start: LayoutUnit,
+    end: LayoutUnit,
+}
+
+impl Room {
+    fn size(&self) -> LayoutUnit {
+        self.end - self.start
+    }
+
+    /// Whether the line box can stay here: its room holds `min_inline_size`,
+    /// or no float shortens it, so moving down cannot widen it (CSS 2.2,
+    /// section 9.5: "until either some content fits or there are no more
+    /// floats present").
+    fn accepts(&self, min_inline_size: LayoutUnit, container_inline_size: LayoutUnit) -> bool {
+        self.size() >= min_inline_size
+            || (self.start == LayoutUnit::zero() && self.end == container_inline_size)
+    }
+
+    fn availability(&self) -> LineAvailability {
+        LineAvailability {
+            block_offset: self.block_offset,
+            inline_start: self.start,
+            available_inline_size: self.size(),
+        }
+    }
+}
+
+/// Narrows the full line `[0, container_inline_size]` by one float.
+fn narrow(start: &mut LayoutUnit, end: &mut LayoutUnit, float: &FloatBox) {
+    match float.side {
+        ExclusionType::Left => *start = (*start).max_of(float.line_end),
+        ExclusionType::Right => *end = (*end).min_of(float.line_start),
+    }
+}
+
+/// Shared search for both public room queries.
+///
+/// The line is tried at `line_block_offset`, then at each block-end edge of a
+/// float below it, in order, and stays at the first offset its room accepts
+/// (see [`Room::accepts`]). Only float ends are tried: between two of them the
+/// set of floats next to the line only grows as the line moves down, so the
+/// room only narrows. Below the last float end no float is next to the line,
+/// so the search always ends.
+///
+/// The first offset costs one pass over the floats. Moving down sorts the
+/// float ends and sweeps them once, keeping the furthest line-left edge and
+/// the nearest line-right edge in heaps, so the whole search is
+/// `O(n log n)` in the number of floats.
+fn find_room(
+    exclusion_space: Option<&ExclusionSpace>,
+    line_block_offset: LayoutUnit,
+    container_inline_size: LayoutUnit,
+    min_inline_size: LayoutUnit,
+    line_block_size: LayoutUnit,
+) -> LineAvailability {
+    // A negative minimum asks for no content at all; a room is never required
+    // to be below zero.
+    let min_inline_size = min_inline_size.max_of(LayoutUnit::zero());
+    let extent = line_block_size.max_of(LayoutUnit::epsilon());
+    let full = Room {
+        block_offset: line_block_offset,
+        start: LayoutUnit::zero(),
+        end: container_inline_size,
+    };
+    let Some(space) = exclusion_space.filter(|space| space.has_floats()) else {
+        return full.availability();
+    };
+
+    // Floats that end at or above the line's offset are never next to it at
+    // that offset or below; floats without a positive block size never are.
+    let floats: Vec<FloatBox> = space
+        .all_exclusions()
+        .iter()
+        .map(FloatBox::from_area)
+        .filter(|float| float.block_start < float.block_end && float.block_end > line_block_offset)
+        .collect();
+
+    let mut room = full;
+    for float in floats
+        .iter()
+        .filter(|float| float.is_next_to(line_block_offset, extent))
+    {
+        narrow(&mut room.start, &mut room.end, float);
+    }
+    if room.accepts(min_inline_size, container_inline_size) {
+        return room.availability();
+    }
+
+    let mut sweep = Sweep::new(&floats);
+    let mut candidates: Vec<LayoutUnit> = floats.iter().map(|float| float.block_end).collect();
+    candidates.sort_unstable();
+    candidates.dedup();
+    for offset in candidates {
+        room = sweep.room_at(offset, extent, container_inline_size);
+        if room.accepts(min_inline_size, container_inline_size) {
+            break;
+        }
+    }
+    room.availability()
+}
+
+/// The floats next to a line box as it moves down, kept incrementally.
+///
+/// Floats join when their block-start rises above the line's bottom and are
+/// dropped lazily once their block-end is at or above the line's top; both
+/// only happen as the line moves down, so each float joins and leaves once.
+struct Sweep {
+    left: Vec<FloatBox>,
+    right: Vec<FloatBox>,
+    next_left: usize,
+    next_right: usize,
+    /// Line-left floats by line-end edge, furthest first, with their block-end.
+    left_edges: BinaryHeap<(LayoutUnit, LayoutUnit)>,
+    /// Line-right floats by line-start edge, nearest first, with their
+    /// block-end.
+    right_edges: BinaryHeap<Reverse<(LayoutUnit, LayoutUnit)>>,
+}
+
+impl Sweep {
+    fn new(floats: &[FloatBox]) -> Self {
+        let mut left: Vec<FloatBox> = floats
+            .iter()
+            .copied()
+            .filter(|float| float.side == ExclusionType::Left)
+            .collect();
+        let mut right: Vec<FloatBox> = floats
+            .iter()
+            .copied()
+            .filter(|float| float.side == ExclusionType::Right)
+            .collect();
+        left.sort_unstable_by_key(|float| float.block_start);
+        right.sort_unstable_by_key(|float| float.block_start);
+        Self {
+            left,
+            right,
+            next_left: 0,
+            next_right: 0,
+            left_edges: BinaryHeap::new(),
+            right_edges: BinaryHeap::new(),
+        }
+    }
+
+    /// The room for a line box at `top` with block size `extent`. Calls must
+    /// come with non-decreasing `top`.
+    fn room_at(&mut self, top: LayoutUnit, extent: LayoutUnit, container: LayoutUnit) -> Room {
+        let bottom = top + extent;
+        while let Some(float) = self.left.get(self.next_left) {
+            if float.block_start >= bottom {
+                break;
+            }
+            self.left_edges.push((float.line_end, float.block_end));
+            self.next_left += 1;
+        }
+        while let Some(float) = self.right.get(self.next_right) {
+            if float.block_start >= bottom {
+                break;
+            }
+            self.right_edges
+                .push(Reverse((float.line_start, float.block_end)));
+            self.next_right += 1;
+        }
+        while self
+            .left_edges
+            .peek()
+            .is_some_and(|&(_, block_end)| block_end <= top)
+        {
+            self.left_edges.pop();
+        }
+        while self
+            .right_edges
+            .peek()
+            .is_some_and(|&Reverse((_, block_end))| block_end <= top)
+        {
+            self.right_edges.pop();
+        }
+        let start = self
+            .left_edges
+            .peek()
+            .map_or(LayoutUnit::zero(), |&(edge, _)| {
+                edge.max_of(LayoutUnit::zero())
+            });
+        let end = self
+            .right_edges
+            .peek()
+            .map_or(container, |&Reverse((edge, _))| edge.min_of(container));
+        Room {
+            block_offset: top,
+            start,
+            end,
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::exclusions::{ExclusionArea, ExclusionType};
-    use div_geometry::BfcRect;
+    use div_geometry::{BfcOffset, BfcRect};
 
-    fn lu(value: i32) -> LayoutUnit {
+    fn px(value: i32) -> LayoutUnit {
         LayoutUnit::from_i32(value)
     }
 
-    #[test]
-    fn no_exclusion_space_returns_full_width() {
-        let result = compute_line_availability(
-            None,
-            LayoutUnit::zero(),
-            LayoutUnit::from_f32(400.0),
-            LayoutUnit::zero(),
-        );
-        assert_eq!(result.inline_start, LayoutUnit::zero());
-        assert_eq!(result.available_inline_size, LayoutUnit::from_f32(400.0));
-    }
-
-    #[test]
-    fn empty_exclusion_space_returns_full_width() {
-        let es = ExclusionSpace::new();
-        let result = compute_line_availability(
-            Some(&es),
-            LayoutUnit::zero(),
-            LayoutUnit::from_f32(400.0),
-            LayoutUnit::zero(),
-        );
-        assert_eq!(result.inline_start, LayoutUnit::zero());
-        assert_eq!(result.available_inline_size, LayoutUnit::from_f32(400.0));
-    }
-
-    #[test]
-    fn left_float_narrows_from_left() {
-        let mut es = ExclusionSpace::new();
-        // Left float: 100px wide, 50px tall, starting at (0, 0).
-        es.add(ExclusionArea {
+    /// A float margin box from line `start..end` and block `top..bottom`.
+    fn float(side: ExclusionType, start: i32, top: i32, end: i32, bottom: i32) -> ExclusionArea {
+        ExclusionArea {
             rect: BfcRect::new(
-                BfcOffset::new(LayoutUnit::zero(), LayoutUnit::zero()),
-                BfcOffset::new(LayoutUnit::from_f32(100.0), LayoutUnit::from_f32(50.0)),
+                BfcOffset::new(px(start), px(top)),
+                BfcOffset::new(px(end), px(bottom)),
             ),
-            exclusion_type: ExclusionType::Left,
-        });
-
-        // Line at y=10 (within float range): shifted right, narrower.
-        let result = compute_line_availability(
-            Some(&es),
-            LayoutUnit::from_f32(10.0),
-            LayoutUnit::from_f32(400.0),
-            LayoutUnit::zero(),
-        );
-        assert_eq!(result.inline_start, LayoutUnit::from_f32(100.0));
-        assert_eq!(result.available_inline_size, LayoutUnit::from_f32(300.0));
-
-        // Line at y=60 (below float): full width.
-        let result = compute_line_availability(
-            Some(&es),
-            LayoutUnit::from_f32(60.0),
-            LayoutUnit::from_f32(400.0),
-            LayoutUnit::zero(),
-        );
-        assert_eq!(result.inline_start, LayoutUnit::zero());
-        assert_eq!(result.available_inline_size, LayoutUnit::from_f32(400.0));
-    }
-
-    #[test]
-    fn full_height_line_uses_narrowest_future_shelf() {
-        let mut es = ExclusionSpace::new();
-        es.add(ExclusionArea {
-            rect: BfcRect::new(BfcOffset::new(lu(0), lu(0)), BfcOffset::new(lu(50), lu(75))),
-            exclusion_type: ExclusionType::Left,
-        });
-        es.add(ExclusionArea {
-            rect: BfcRect::new(
-                BfcOffset::new(lu(0), lu(75)),
-                BfcOffset::new(lu(100), lu(150)),
-            ),
-            exclusion_type: ExclusionType::Left,
-        });
-
-        let result =
-            compute_line_availability_for_block_size(Some(&es), lu(50), lu(400), lu(200), lu(50));
-        assert_eq!(result.block_offset, lu(50));
-        assert_eq!(result.inline_start, lu(100));
-        assert_eq!(result.available_inline_size, lu(300));
-    }
-
-    #[test]
-    fn full_height_line_advances_when_shelves_have_no_common_space() {
-        let mut es = ExclusionSpace::new();
-        es.add(ExclusionArea {
-            rect: BfcRect::new(
-                BfcOffset::new(lu(0), lu(0)),
-                BfcOffset::new(lu(250), lu(75)),
-            ),
-            exclusion_type: ExclusionType::Left,
-        });
-        es.add(ExclusionArea {
-            rect: BfcRect::new(
-                BfcOffset::new(lu(150), lu(75)),
-                BfcOffset::new(lu(400), lu(150)),
-            ),
-            exclusion_type: ExclusionType::Right,
-        });
-
-        let result =
-            compute_line_availability_for_block_size(Some(&es), lu(50), lu(400), lu(100), lu(50));
-        assert_eq!(result.block_offset, lu(75));
-        assert_eq!(result.inline_start, lu(0));
-        assert_eq!(result.available_inline_size, lu(150));
-    }
-
-    #[test]
-    fn full_height_line_wraps_at_zero_height_float_coordinate() {
-        let mut es = ExclusionSpace::new();
-        es.add(ExclusionArea {
-            rect: BfcRect::new(BfcOffset::new(lu(0), lu(0)), BfcOffset::new(lu(10), lu(30))),
-            exclusion_type: ExclusionType::Left,
-        });
-        es.add(ExclusionArea {
-            rect: BfcRect::new(
-                BfcOffset::new(lu(0), lu(30)),
-                BfcOffset::new(lu(100), lu(30)),
-            ),
-            exclusion_type: ExclusionType::Left,
-        });
-
-        let result =
-            compute_line_availability_for_block_size(Some(&es), lu(20), lu(500), lu(300), lu(20));
-        assert_eq!(result.block_offset, lu(20));
-        assert_eq!(result.inline_start, lu(100));
-        assert_eq!(result.available_inline_size, lu(400));
-    }
-
-    #[test]
-    fn full_height_line_ignores_zero_height_float_at_its_start() {
-        let mut es = ExclusionSpace::new();
-        es.add(ExclusionArea {
-            rect: BfcRect::new(
-                BfcOffset::new(lu(0), lu(20)),
-                BfcOffset::new(lu(100), lu(20)),
-            ),
-            exclusion_type: ExclusionType::Left,
-        });
-
-        let result =
-            compute_line_availability_for_block_size(Some(&es), lu(20), lu(500), lu(300), lu(20));
-        assert_eq!(result.block_offset, lu(20));
-        assert_eq!(result.inline_start, LayoutUnit::zero());
-        assert_eq!(result.available_inline_size, lu(500));
-    }
-
-    #[test]
-    fn right_float_narrows_from_right() {
-        let mut es = ExclusionSpace::new();
-        // Right float: starts at x=300, 100px wide, 50px tall.
-        es.add(ExclusionArea {
-            rect: BfcRect::new(
-                BfcOffset::new(LayoutUnit::from_f32(300.0), LayoutUnit::zero()),
-                BfcOffset::new(LayoutUnit::from_f32(400.0), LayoutUnit::from_f32(50.0)),
-            ),
-            exclusion_type: ExclusionType::Right,
-        });
-
-        // Line at y=10: narrowed from the right.
-        let result = compute_line_availability(
-            Some(&es),
-            LayoutUnit::from_f32(10.0),
-            LayoutUnit::from_f32(400.0),
-            LayoutUnit::zero(),
-        );
-        assert_eq!(result.inline_start, LayoutUnit::zero());
-        assert_eq!(result.available_inline_size, LayoutUnit::from_f32(300.0));
-    }
-
-    #[test]
-    fn both_floats_narrow_from_both_sides() {
-        let mut es = ExclusionSpace::new();
-        // Left float: 80px wide, 40px tall.
-        es.add(ExclusionArea {
-            rect: BfcRect::new(
-                BfcOffset::new(LayoutUnit::zero(), LayoutUnit::zero()),
-                BfcOffset::new(LayoutUnit::from_f32(80.0), LayoutUnit::from_f32(40.0)),
-            ),
-            exclusion_type: ExclusionType::Left,
-        });
-        // Right float: 60px wide, 30px tall.
-        es.add(ExclusionArea {
-            rect: BfcRect::new(
-                BfcOffset::new(LayoutUnit::from_f32(340.0), LayoutUnit::zero()),
-                BfcOffset::new(LayoutUnit::from_f32(400.0), LayoutUnit::from_f32(30.0)),
-            ),
-            exclusion_type: ExclusionType::Right,
-        });
-
-        // Line at y=10 (both floats active): narrowed from both sides.
-        let result = compute_line_availability(
-            Some(&es),
-            LayoutUnit::from_f32(10.0),
-            LayoutUnit::from_f32(400.0),
-            LayoutUnit::zero(),
-        );
-        assert_eq!(result.inline_start, LayoutUnit::from_f32(80.0));
-        assert_eq!(result.available_inline_size, LayoutUnit::from_f32(260.0));
-
-        // Line at y=35 (only left float active): narrowed from left only.
-        let result = compute_line_availability(
-            Some(&es),
-            LayoutUnit::from_f32(35.0),
-            LayoutUnit::from_f32(400.0),
-            LayoutUnit::zero(),
-        );
-        assert_eq!(result.inline_start, LayoutUnit::from_f32(80.0));
-        assert_eq!(result.available_inline_size, LayoutUnit::from_f32(320.0));
-    }
-
-    #[test]
-    fn float_taller_than_content_narrows_all_lines() {
-        let mut es = ExclusionSpace::new();
-        // Left float: 150px wide, 1000px tall.
-        es.add(ExclusionArea {
-            rect: BfcRect::new(
-                BfcOffset::new(LayoutUnit::zero(), LayoutUnit::zero()),
-                BfcOffset::new(LayoutUnit::from_f32(150.0), LayoutUnit::from_f32(1000.0)),
-            ),
-            exclusion_type: ExclusionType::Left,
-        });
-
-        // Lines at various offsets all see the float.
-        for y in [0.0, 50.0, 200.0, 500.0, 999.0] {
-            let result = compute_line_availability(
-                Some(&es),
-                LayoutUnit::from_f32(y),
-                LayoutUnit::from_f32(400.0),
-                LayoutUnit::zero(),
-            );
-            assert_eq!(result.inline_start, LayoutUnit::from_f32(150.0));
-            assert_eq!(result.available_inline_size, LayoutUnit::from_f32(250.0));
+            exclusion_type: side,
         }
     }
 
-    #[test]
-    fn next_float_bottom_without_floats_is_none() {
-        assert_eq!(next_float_bottom(None, LayoutUnit::zero()), None);
-        assert_eq!(
-            next_float_bottom(Some(&ExclusionSpace::new()), LayoutUnit::zero()),
-            None
-        );
+    fn space(floats: &[ExclusionArea]) -> ExclusionSpace {
+        let mut space = ExclusionSpace::new();
+        for area in floats {
+            space.add(area.clone());
+        }
+        space
     }
 
-    #[test]
-    fn next_float_bottom_visits_left_and_right_edges_in_order() {
-        let mut es = ExclusionSpace::new();
-        es.add(ExclusionArea {
-            rect: BfcRect::new(
-                BfcOffset::new(LayoutUnit::zero(), LayoutUnit::zero()),
-                BfcOffset::new(LayoutUnit::from_f32(80.0), LayoutUnit::from_f32(60.0)),
-            ),
-            exclusion_type: ExclusionType::Left,
-        });
-        es.add(ExclusionArea {
-            rect: BfcRect::new(
-                BfcOffset::new(LayoutUnit::from_f32(300.0), LayoutUnit::zero()),
-                BfcOffset::new(LayoutUnit::from_f32(400.0), LayoutUnit::from_f32(35.0)),
-            ),
-            exclusion_type: ExclusionType::Right,
-        });
+    fn triple(availability: LineAvailability) -> (LayoutUnit, LayoutUnit, LayoutUnit) {
+        (
+            availability.block_offset,
+            availability.inline_start,
+            availability.available_inline_size,
+        )
+    }
 
-        assert_eq!(
-            next_float_bottom(Some(&es), LayoutUnit::zero()),
-            Some(LayoutUnit::from_f32(35.0))
+    // CSS 2.2 §9.4.2: without floats the line box spans the containing block.
+    #[test]
+    fn no_exclusion_space_keeps_the_full_line() {
+        let room = compute_line_availability(None, px(17), px(300), px(0));
+        assert_eq!(triple(room), (px(17), px(0), px(300)));
+        let room = compute_line_availability_for_block_size(None, px(17), px(300), px(900), px(20));
+        assert_eq!(triple(room), (px(17), px(0), px(300)));
+        let empty = ExclusionSpace::new();
+        let room = compute_line_availability(Some(&empty), px(5), px(300), px(400));
+        assert_eq!(triple(room), (px(5), px(0), px(300)));
+    }
+
+    // CSS 2.2 §9.5: a line-left float pushes the line's start edge.
+    #[test]
+    fn left_float_moves_the_start_edge() {
+        let floats = space(&[float(ExclusionType::Left, 0, 0, 100, 50)]);
+        let room = compute_line_availability(Some(&floats), px(0), px(400), px(0));
+        assert_eq!(triple(room), (px(0), px(100), px(300)));
+        let room = compute_line_availability(Some(&floats), px(49), px(400), px(0));
+        assert_eq!(triple(room), (px(49), px(100), px(300)));
+    }
+
+    // CSS 2.2 §9.5: a line-right float pulls the line's end edge.
+    #[test]
+    fn right_float_moves_the_end_edge() {
+        let floats = space(&[float(ExclusionType::Right, 300, 0, 400, 100)]);
+        let room = compute_line_availability(Some(&floats), px(20), px(400), px(0));
+        assert_eq!(triple(room), (px(20), px(0), px(300)));
+    }
+
+    // CSS 2.2 §9.5: floats on both sides narrow the same line from each side,
+    // and the widest float on a side wins.
+    #[test]
+    fn floats_on_both_sides_narrow_from_each_side() {
+        let floats = space(&[
+            float(ExclusionType::Left, 0, 0, 80, 60),
+            float(ExclusionType::Left, 0, 0, 120, 30),
+            float(ExclusionType::Right, 340, 0, 400, 40),
+        ]);
+        let room = compute_line_availability(Some(&floats), px(0), px(400), px(0));
+        assert_eq!(triple(room), (px(0), px(120), px(220)));
+        let room = compute_line_availability(Some(&floats), px(30), px(400), px(0));
+        assert_eq!(triple(room), (px(30), px(80), px(260)));
+        let room = compute_line_availability(Some(&floats), px(40), px(400), px(0));
+        assert_eq!(triple(room), (px(40), px(80), px(320)));
+        let room = compute_line_availability(Some(&floats), px(60), px(400), px(0));
+        assert_eq!(triple(room), (px(60), px(0), px(400)));
+    }
+
+    // CSS 2.2 §9.5: a float is next to a line only strictly inside its margin
+    // box; a line at the float's bottom edge is clear of it, a line starting
+    // at the float's top edge is beside it.
+    #[test]
+    fn float_edges_are_exclusive_at_the_bottom() {
+        let floats = space(&[float(ExclusionType::Left, 0, 10, 100, 50)]);
+        let above = compute_line_availability(Some(&floats), px(9), px(400), px(0));
+        assert_eq!(triple(above), (px(9), px(0), px(400)));
+        let top = compute_line_availability(Some(&floats), px(10), px(400), px(0));
+        assert_eq!(triple(top), (px(10), px(100), px(300)));
+        let bottom = compute_line_availability(Some(&floats), px(50), px(400), px(0));
+        assert_eq!(triple(bottom), (px(50), px(0), px(400)));
+    }
+
+    // CSS 2.2 §9.5, note: floats with zero outer height do not shorten lines.
+    #[test]
+    fn zero_height_float_does_not_shorten() {
+        let floats = space(&[float(ExclusionType::Left, 0, 10, 100, 10)]);
+        let room = compute_line_availability(Some(&floats), px(10), px(400), px(0));
+        assert_eq!(triple(room), (px(10), px(0), px(400)));
+        let room =
+            compute_line_availability_for_block_size(Some(&floats), px(0), px(400), px(0), px(30));
+        assert_eq!(triple(room), (px(0), px(0), px(400)));
+        assert_eq!(next_float_bottom(Some(&floats), px(10)), None);
+    }
+
+    // CSS 2.2 §9.5: a shortened line too small for its content moves down to
+    // where a float ends and its width is recomputed there.
+    #[test]
+    fn line_moves_down_until_the_minimum_fits() {
+        let floats = space(&[
+            float(ExclusionType::Left, 0, 0, 250, 40),
+            float(ExclusionType::Left, 0, 0, 150, 70),
+        ]);
+        let room = compute_line_availability(Some(&floats), px(0), px(300), px(100));
+        assert_eq!(triple(room), (px(40), px(150), px(150)));
+        let room = compute_line_availability(Some(&floats), px(0), px(300), px(200));
+        assert_eq!(triple(room), (px(70), px(0), px(300)));
+    }
+
+    // CSS 2.2 §9.5: "until ... there are no more floats present": content
+    // wider than the container ends up below the floats, at full width.
+    #[test]
+    fn too_wide_content_moves_below_every_shortening_float() {
+        let floats = space(&[
+            float(ExclusionType::Left, 0, 0, 100, 40),
+            float(ExclusionType::Right, 250, 20, 300, 90),
+        ]);
+        let room = compute_line_availability(Some(&floats), px(0), px(300), px(500));
+        assert_eq!(triple(room), (px(90), px(0), px(300)));
+        // Once no float shortens the line, it stays where it is.
+        let room = compute_line_availability(Some(&floats), px(95), px(300), px(500));
+        assert_eq!(triple(room), (px(95), px(0), px(300)));
+    }
+
+    // A float outside the container's line range does not shorten the line,
+    // so it does not push wide content below it.
+    #[test]
+    fn float_outside_the_line_does_not_shorten_it() {
+        let floats = space(&[
+            float(ExclusionType::Left, -80, 0, -10, 100),
+            float(ExclusionType::Right, 320, 0, 400, 100),
+        ]);
+        let room = compute_line_availability(Some(&floats), px(0), px(300), px(500));
+        assert_eq!(triple(room), (px(0), px(0), px(300)));
+    }
+
+    // Crossing floats leave no room for any content (CSS 2.2 §9.5), so even a
+    // zero minimum moves the line; a room of exactly zero is kept.
+    #[test]
+    fn crossing_floats_move_the_line_even_with_zero_minimum() {
+        let floats = space(&[
+            float(ExclusionType::Left, 0, 0, 200, 30),
+            float(ExclusionType::Right, 150, 0, 300, 60),
+        ]);
+        let room = compute_line_availability(Some(&floats), px(0), px(300), px(0));
+        assert_eq!(triple(room), (px(30), px(0), px(150)));
+
+        let touching = space(&[
+            float(ExclusionType::Left, 0, 0, 150, 30),
+            float(ExclusionType::Right, 150, 0, 300, 30),
+        ]);
+        let room = compute_line_availability(Some(&touching), px(0), px(300), px(0));
+        assert_eq!(triple(room), (px(0), px(150), px(0)));
+    }
+
+    // A negative minimum is treated as zero, so crossing floats still move the
+    // line and nothing in the result is inverted.
+    #[test]
+    fn negative_minimum_behaves_as_zero() {
+        let floats = space(&[
+            float(ExclusionType::Left, 0, 0, 200, 30),
+            float(ExclusionType::Right, 150, 0, 300, 60),
+        ]);
+        let room = compute_line_availability(Some(&floats), px(0), px(300), px(-500));
+        assert_eq!(triple(room), (px(30), px(0), px(150)));
+    }
+
+    // CSS 2.2 §9.5: every float next to any part of the line box shortens it,
+    // including one that starts below the line's top.
+    #[test]
+    fn block_size_sees_a_float_starting_inside_the_line() {
+        let floats = space(&[
+            float(ExclusionType::Left, 0, 0, 100, 20),
+            float(ExclusionType::Left, 0, 20, 160, 80),
+        ]);
+        let shelf = compute_line_availability(Some(&floats), px(0), px(400), px(0));
+        assert_eq!(triple(shelf), (px(0), px(100), px(300)));
+        let tall =
+            compute_line_availability_for_block_size(Some(&floats), px(0), px(400), px(50), px(30));
+        assert_eq!(triple(tall), (px(0), px(160), px(240)));
+        // A line whose bottom touches the lower float's top is not next to it.
+        let short =
+            compute_line_availability_for_block_size(Some(&floats), px(0), px(400), px(50), px(20));
+        assert_eq!(triple(short), (px(0), px(100), px(300)));
+    }
+
+    // CSS 2.2 §9.5: when a tall line does not fit over its whole extent it
+    // moves to the float end where it does, with the room recomputed over the
+    // new extent.
+    #[test]
+    fn tall_line_moves_down_to_where_its_whole_extent_fits() {
+        let floats = space(&[
+            float(ExclusionType::Left, 0, 0, 100, 20),
+            float(ExclusionType::Right, 250, 10, 400, 60),
+            float(ExclusionType::Left, 0, 70, 50, 90),
+        ]);
+        // Needs 260: at 0 a 30-tall line has the room [100, 250]; at 20 it has
+        // [0, 250]; at 60 it reaches the float at 70 and has [50, 400].
+        let room = compute_line_availability_for_block_size(
+            Some(&floats),
+            px(0),
+            px(400),
+            px(260),
+            px(30),
         );
-        assert_eq!(
-            next_float_bottom(Some(&es), LayoutUnit::from_f32(35.0)),
-            Some(LayoutUnit::from_f32(60.0))
+        assert_eq!(triple(room), (px(60), px(50), px(350)));
+        // A 10-tall line at 0 ends where the right float starts, so only the
+        // first float is next to it and it stays.
+        let room = compute_line_availability_for_block_size(
+            Some(&floats),
+            px(0),
+            px(400),
+            px(260),
+            px(10),
         );
-        assert_eq!(
-            next_float_bottom(Some(&es), LayoutUnit::from_f32(60.0)),
-            None
+        assert_eq!(triple(room), (px(0), px(100), px(300)));
+    }
+
+    // CSS 2.2 §9.5: a tall line next to floats on both sides at different
+    // heights within its extent moves down when the start edge passes the end
+    // edge, even with a zero minimum, and the room is recomputed over the new
+    // extent.
+    #[test]
+    fn tall_line_moves_past_floats_that_cross_within_its_extent() {
+        let floats = space(&[
+            float(ExclusionType::Left, 0, 0, 250, 40),
+            float(ExclusionType::Right, 100, 30, 300, 55),
+            float(ExclusionType::Left, 0, 50, 120, 90),
+        ]);
+        // At 0 a 45-tall line has the room [250, 100]; at 40 it has
+        // [120, 100]; at 55 the right float has ended and the room is
+        // [120, 300].
+        let room =
+            compute_line_availability_for_block_size(Some(&floats), px(0), px(300), px(0), px(45));
+        assert_eq!(triple(room), (px(55), px(120), px(180)));
+        // The shelf query at 0 sees only the first float and keeps the line.
+        let room = compute_line_availability(Some(&floats), px(0), px(300), px(0));
+        assert_eq!(triple(room), (px(0), px(250), px(50)));
+        // At 30 the shelf sees the first two floats, which cross, so the
+        // one-unit line moves to 40, where only the right float is next to it.
+        let room = compute_line_availability(Some(&floats), px(30), px(300), px(0));
+        assert_eq!(triple(room), (px(40), px(0), px(100)));
+    }
+
+    // CSS 2.2 §9.5, note: floats with zero outer height do not shorten line
+    // boxes, so a line moving down never stops at a zero-height float's
+    // offset: it lands where the float that shortened it ends.
+    #[test]
+    fn tall_line_moves_past_a_zero_height_float() {
+        let floats = space(&[
+            float(ExclusionType::Left, 0, 0, 200, 40),
+            float(ExclusionType::Left, 0, 20, 280, 20),
+            float(ExclusionType::Right, 20, 40, 300, 40),
+        ]);
+        for size in [10, 30] {
+            let room = compute_line_availability_for_block_size(
+                Some(&floats),
+                px(0),
+                px(300),
+                px(150),
+                px(size),
+            );
+            assert_eq!(triple(room), (px(40), px(0), px(300)), "size {size}");
+        }
+        let room = compute_line_availability(Some(&floats), px(0), px(300), px(150));
+        assert_eq!(triple(room), (px(40), px(0), px(300)));
+        assert_eq!(next_float_bottom(Some(&floats), px(0)), Some(px(40)));
+        assert_eq!(next_float_bottom(Some(&floats), px(20)), Some(px(40)));
+    }
+
+    // The shelf query and a block size of zero or one unit agree, so a line no
+    // lower float reaches keeps the same room in both queries.
+    #[test]
+    fn zero_block_size_matches_the_shelf_query() {
+        let floats = space(&[
+            float(ExclusionType::Left, 0, 0, 100, 20),
+            float(ExclusionType::Left, 0, 20, 160, 80),
+            float(ExclusionType::Right, 300, 5, 400, 25),
+        ]);
+        for offset in [0, 5, 19, 20, 24, 25, 79, 80] {
+            for min in [0, 150, 250, 500] {
+                let shelf = compute_line_availability(Some(&floats), px(offset), px(400), px(min));
+                for size in [LayoutUnit::zero(), LayoutUnit::epsilon(), px(-3)] {
+                    let sized = compute_line_availability_for_block_size(
+                        Some(&floats),
+                        px(offset),
+                        px(400),
+                        px(min),
+                        size,
+                    );
+                    assert_eq!(triple(shelf), triple(sized), "offset {offset} min {min}");
+                }
+            }
+        }
+    }
+
+    // The search stops at its own answer: asking again at the returned offset
+    // returns it unchanged (the inline layout re-queries after moving).
+    #[test]
+    fn returned_offset_is_stable() {
+        let floats = space(&[
+            float(ExclusionType::Left, 0, 0, 250, 40),
+            float(ExclusionType::Right, 100, 30, 300, 55),
+            float(ExclusionType::Left, 0, 50, 120, 90),
+        ]);
+        for min in [0, 60, 150, 280, 400] {
+            for size in [0, 15, 45] {
+                let first = compute_line_availability_for_block_size(
+                    Some(&floats),
+                    px(0),
+                    px(300),
+                    px(min),
+                    px(size),
+                );
+                let again = compute_line_availability_for_block_size(
+                    Some(&floats),
+                    first.block_offset,
+                    px(300),
+                    px(min),
+                    px(size),
+                );
+                assert_eq!(triple(first), triple(again), "min {min} size {size}");
+            }
+        }
+    }
+
+    // The fast path and the sweep must agree with a direct evaluation of the
+    // rule at every candidate offset.
+    #[test]
+    fn sweep_matches_direct_evaluation() {
+        let areas = [
+            float(ExclusionType::Left, 0, 0, 90, 35),
+            float(ExclusionType::Left, 0, 12, 140, 28),
+            float(ExclusionType::Right, 260, 5, 300, 70),
+            float(ExclusionType::Right, 200, 40, 300, 52),
+            float(ExclusionType::Left, 0, 45, 30, 120),
+            float(ExclusionType::Right, 180, 100, 300, 110),
+        ];
+        let floats = space(&areas);
+        let boxes: Vec<FloatBox> = areas.iter().map(FloatBox::from_area).collect();
+        let direct = |top: LayoutUnit, extent: LayoutUnit| {
+            let mut start = LayoutUnit::zero();
+            let mut end = px(300);
+            for float in boxes.iter().filter(|float| float.is_next_to(top, extent)) {
+                narrow(&mut start, &mut end, float);
+            }
+            (start, end)
+        };
+        for from in [0, 10, 30, 47, 100] {
+            for min in [0, 100, 170, 230, 290, 301] {
+                for size in [1, 8, 25] {
+                    let got = compute_line_availability_for_block_size(
+                        Some(&floats),
+                        px(from),
+                        px(300),
+                        px(min),
+                        px(size),
+                    );
+                    let mut tops = vec![px(from)];
+                    tops.extend(boxes.iter().map(|f| f.block_end).filter(|&e| e > px(from)));
+                    tops.sort();
+                    let expected = tops
+                        .into_iter()
+                        .map(|top| {
+                            let (start, end) = direct(top, px(size));
+                            (top, start, end - start)
+                        })
+                        .find(|&(_, start, room)| {
+                            room >= px(min) || (start == px(0) && start + room == px(300))
+                        });
+                    assert_eq!(
+                        Some(triple(got)),
+                        expected,
+                        "from {from} min {min} size {size}"
+                    );
+                }
+            }
+        }
+    }
+
+    // CSS 2.2 §9.5: the next place the room can widen is the nearest bottom of
+    // a float beside the line.
+    #[test]
+    fn next_float_bottom_is_the_nearest_end_of_a_float_beside_the_line() {
+        let floats = space(&[
+            float(ExclusionType::Left, 0, 0, 100, 60),
+            float(ExclusionType::Right, 300, 10, 400, 40),
+            float(ExclusionType::Right, 300, 45, 400, 50),
+        ]);
+        assert_eq!(next_float_bottom(Some(&floats), px(0)), Some(px(60)));
+        assert_eq!(next_float_bottom(Some(&floats), px(10)), Some(px(40)));
+        // The float from 45 to 50 starts below 40, so it is not beside a line
+        // at 40; the next widening is at 60.
+        assert_eq!(next_float_bottom(Some(&floats), px(40)), Some(px(60)));
+        assert_eq!(next_float_bottom(Some(&floats), px(59)), Some(px(60)));
+        assert_eq!(next_float_bottom(Some(&floats), px(60)), None);
+        assert_eq!(next_float_bottom(None, px(0)), None);
+        assert_eq!(next_float_bottom(Some(&ExclusionSpace::new()), px(0)), None);
+    }
+
+    // Extreme values saturate instead of overflowing or panicking.
+    #[test]
+    fn extreme_values_do_not_panic() {
+        let floats = space(&[float(ExclusionType::Left, 0, 0, 100, 50)]);
+        let room = compute_line_availability_for_block_size(
+            Some(&floats),
+            LayoutUnit::max(),
+            LayoutUnit::max(),
+            LayoutUnit::max(),
+            LayoutUnit::max(),
         );
+        assert_eq!(room.block_offset, LayoutUnit::max());
+        // A line from the lowest offset up to just above zero misses the float.
+        let room = compute_line_availability_for_block_size(
+            Some(&floats),
+            LayoutUnit::min(),
+            px(-20),
+            LayoutUnit::max(),
+            LayoutUnit::max(),
+        );
+        assert_eq!(triple(room), (LayoutUnit::min(), px(0), px(-20)));
+        let room = compute_line_availability_for_block_size(
+            Some(&floats),
+            px(-1000),
+            px(-20),
+            LayoutUnit::max(),
+            LayoutUnit::max(),
+        );
+        assert_eq!(triple(room), (px(50), px(0), px(-20)));
+        assert_eq!(next_float_bottom(Some(&floats), LayoutUnit::min()), None);
+        assert_eq!(next_float_bottom(Some(&floats), LayoutUnit::max()), None);
     }
 }

@@ -20,3 +20,9 @@ marker_style,"Resolved ::marker style, stored on the originating element."
 placeholder_style,"Resolved ::placeholder style, stored on the originating element."
 is_first_letter_pseudo,Marks the style of a generated ::first-letter box.
 custom_properties,Computed custom properties; authors reach them by name and not by a property id.
+original_display,Keeps the display before blockification for the static position of out-of-flow boxes.
+font_size_basis,"Records whether the font size came from a keyword or an absolute length, which decides its size when the family changes to or from monospace."
+decorations,"The text decorations that ancestors and the element itself draw on its text, which CSS propagates outside inheritance."
+outline_auto,"Marks `outline-style: auto`, which borders cannot have, beside the solid style the outline's width is computed with."
+native_frame,"Marks a form control whose frame the browser draws, because its cascade has no author background or border."
+line_width_fractions,Retains line widths before they are rounded to whole CSS pixels so that the root zoom rounds them once in device pixels.

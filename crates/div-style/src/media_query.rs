@@ -1020,7 +1020,7 @@ fn consume_value(
 }
 
 /// Component values back to text, for diagnostics and `<general-enclosed>`.
-fn serialize(values: &[ComponentValue]) -> String {
+pub(crate) fn serialize(values: &[ComponentValue]) -> String {
     let mut out = String::new();
     for value in values {
         match value {

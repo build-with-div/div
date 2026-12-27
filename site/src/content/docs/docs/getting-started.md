@@ -4,16 +4,55 @@ description: Install the divui CLI, create an app, run it, change it and build i
 ---
 
 This guide takes you from nothing to a running app and a release build in
-five steps. It works on Windows and Linux.
+six steps. It works on Windows and Linux.
 
-The packages and the CLI are still named `divui` while the rename to Div
-lands.
+The command is `div`. The Rust package is still named `divui`; your code
+imports it as `div`.
 
 ## Before you start
 
 You need [Rust](https://rustup.rs) 1.85 or later, Git, Python 3, Ninja and
-clang. On Windows you also need the Visual Studio C++ build tools ("Desktop
-development with C++"). The CLI checks all of this for you in the next step.
+clang, and about 15 GB of free disk space. Rust and the C++ tools have to be
+there before step 1; `div doctor` checks the rest for you after it.
+
+### Windows
+
+Install these, then open a new terminal so that it finds them:
+
+- [Rust](https://rustup.rs) and [Git](https://git-scm.com).
+- The [Visual Studio C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/),
+  with the workload "Desktop development with C++".
+- [Python 3](https://www.python.org/downloads/), with "Add python.exe to PATH"
+  switched on in its installer.
+- Ninja: `python -m pip install ninja`, or put `ninja.exe` from
+  [its releases](https://github.com/ninja-build/ninja/releases) in a folder on
+  your `PATH`.
+- [LLVM](https://github.com/llvm/llvm-project/releases), which contains clang.
+  Leave it in `C:\Program Files\LLVM`. If it is somewhere else, set
+  `LLVM_HOME` to its folder and `LIBCLANG_PATH` to the `bin` folder in it.
+
+Let Git use long paths, because fetching Skia can exceed Windows' limit:
+
+```sh
+git config --global core.longpaths true
+```
+
+### Linux
+
+Install Rust from [rustup.rs](https://rustup.rs). On Debian or Ubuntu, install
+Git and these packages:
+
+```sh
+sudo apt install build-essential clang libclang-dev ninja-build pkg-config python3 \
+  libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl-dev \
+  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+```
+
+On Fedora, `div doctor` prints the `dnf` command for the libraries that are
+missing.
+
+Div's windows on Linux are X11 windows. On a Wayland desktop they run through
+XWayland; if yours does not have it, install the `xwayland` package.
 
 ## 1. Install the CLI
 
@@ -22,28 +61,52 @@ cargo install --locked --git https://github.com/build-with-div/div div-cli
 div doctor
 ```
 
-`div doctor` lists each tool it needs and how to install any that are
-missing.
+`div doctor` lists what a first build needs and how to get what is missing.
+A warning does not stop a build. It changes nothing on your system. If the
+terminal does not find `div`, open a new one: Cargo puts it in `.cargo/bin` in
+your home folder, which rustup adds to `PATH`.
 
 ## 2. Create an app
+
+There are three templates. `default` is used below. `shadcn` starts you with
+shadcn/ui components and a light and dark theme. `minimal` is one file;
+the [notes tutorial](/docs/tutorial/) starts there. All three start from the
+browser's own styles, so a heading is large and a button looks like a button
+before you write any CSS.
 
 ```sh
 div new my-app
 cd my-app
 ```
 
+For another template, add its name: `div new my-app --template shadcn`.
+
 ```text
 my-app/
-├── Cargo.toml
+├── Cargo.toml       # the app's package, and the Div it uses
+├── Cargo.lock       # the exact versions; keep it in Git
+├── build.rs         # a larger stack on Windows, see below
+├── .cargo/
+│   └── config.toml  # how Skia is compiled; leave it as it is
 ├── assets/          # files shipped next to your binary
 ├── src/
 │   ├── main.rs      # the app, its menu and its main window
 │   ├── lib.rs       # app state
 │   ├── app.rs       # the root view
+│   ├── app.css      # its styles
 │   └── menu.rs      # the app menu
 └── tests/
-    └── ui.rs        # a headless UI test
+    └── ui.rs        # headless UI tests
 ```
+
+The package and its program are called `my_app`: `div new` writes `_` for each
+`-`, because names in Rust code cannot contain a `-`.
+
+`Cargo.toml` names the commit of Div that your `div` command was built from,
+so the project keeps building when Div changes. To move to a newer Div,
+install the CLI again, make another project with it and copy the
+`[dependencies]` and `[patch.crates-io]` tables of its `Cargo.toml` into
+yours. They have to come from the same commit.
 
 ## 3. Run it
 
@@ -52,65 +115,120 @@ div dev
 ```
 
 A window opens. `div dev` rebuilds and restarts the app each time you
-save. The first build takes a few minutes, because it compiles the Skia
-graphics library; later builds are quick.
+save. The first build compiles the Skia graphics library and takes a while:
+for the `minimal` template on CI machines it was about 8 to 11 minutes on
+Linux and 14 to 16 minutes on Windows. Later builds are much shorter.
+
+`div dev` keeps running when you close the window, and opens it again at your
+next change. Press Ctrl+C in the terminal to end it.
 
 ## 4. Change it
 
-Open `src/app.rs`. The root view is plain Rust: markup in `view!`, styles as
-`style:` attributes, and signals from the app state for the click count and
+Open `src/app.rs`. The root view is plain Rust: markup in `view!`, classes
+from the style sheet, and signals from the app state for the click count and
 a status line.
 
 ```rust
 use crate::State;
 use div::prelude::*;
 
+// The classes and rules in app.css.
+stylesheet!(styles, "src/app.css");
+
 pub fn root(state: State) -> ViewNode {
+    current_document()
+        .adopt_stylesheet(&styles::SHEET)
+        .expect("the style sheet applies");
     let count = state.count;
     view! {
-        <div
-            style:display="flex"
-            style:flex-direction="column"
-            style:align-items="center"
-            style:justify-content="center"
-            style:gap="16px"
-            style:min-height="100vh"
-            style:font-family="sans-serif"
-        >
-            <h1 style:font-size="24px">"my-app"</h1>
-            <button
-                style:padding="8px 20px"
-                style:font-size="16px"
-                on:click={move |_| count.set(count.get() + 1)}
-            >
+        <main>
+            <h1>"my-app"</h1>
+            <button class="primary" on:click={move |_| count.set(count.get() + 1)}>
                 "Count"
             </button>
             <p>{match count.get() {
                 1 => "Clicked 1 time".to_owned(),
                 clicks => format!("Clicked {clicks} times"),
             }}</p>
-            <p style:color="#555555">{state.status.get()}</p>
-        </div>
+            <p class="status" role="status">{state.status.get()}</p>
+        </main>
     }
 }
 ```
 
-Change the heading or a color and save; the app restarts with your change.
-A misspelled property or an invalid value is a compile error, not a silent
-no-op.
+The styles are in `src/app.css`, which `stylesheet!` reads when the app
+compiles. A misspelled property or an invalid value is a compile error, not a
+silent no-op. States such as `:hover` and `:focus-visible` work as on the
+web, and `light-dark()` picks a color for the system's light or dark setting:
 
-## 5. Build it
+```css
+:root {
+    color-scheme: light dark;
+    --accent: light-dark(#2563eb, #3b82f6);
+    --accent-hover: light-dark(#1d4ed8, #2563eb);
+}
+
+.primary {
+    background-color: var(--accent);
+    color: white;
+}
+
+.primary:hover {
+    background-color: var(--accent-hover);
+}
+```
+
+Change the heading or a color and save; the app restarts with your change. It
+is a new start, so the count is 0 again. If your change does not compile, the
+terminal shows the error and the old window stays open.
+
+The browser's styles come from one line in `src/main.rs`,
+`.style_preset(StylePreset::BROWSER)`. Your rules win over them. Without that
+line, elements start unstyled. See [Styling](/docs/concepts/styling/).
+
+## 5. Test it
+
+The tests in `tests/ui.rs` click the button and look at the picture, without a
+window. Two of them compare the picture with an accepted one. A new project has
+none, so `cargo test` fails until you record them. On Linux:
+
+```sh
+DIV_UPDATE_SNAPSHOTS=1 cargo test
+```
+
+In PowerShell on Windows:
+
+```powershell
+$env:DIV_UPDATE_SNAPSHOTS = "1"; cargo test; Remove-Item Env:DIV_UPDATE_SNAPSHOTS
+```
+
+Look at the pictures in `tests/snapshots` and keep them in Git. From then on
+`cargo test` passes until the app looks different. More in
+[Testing](/docs/services/testing/).
+
+## 6. Build it
 
 ```sh
 div build
 ```
 
 You get a release binary with your `assets/` beside it in
-`dist/my-app-<version>-<os>-<arch>/`. It is one native executable: no
-browser runtime and no bundled webview.
+`dist/my_app-<version>-<os>-<arch>/`, for example
+`dist/my_app-0.1.0-windows-x86_64/`. It is one native executable: no
+browser runtime and no bundled webview. `THIRD-PARTY-NOTICES.txt` beside it
+holds the licences of the code in it; ship it with the app.
+
+## Stack size on Windows
+
+Windows gives a program's main thread 1 MiB of stack, which a debug build of
+a large screen can overflow. The templates include a `build.rs` that
+reserves 8 MiB, as Linux and macOS do by default. If you write your own
+`Cargo.toml`, copy it.
 
 ## Next
 
+- [Tutorial](/docs/tutorial/): write a small notes app from one file.
+- [Components](/components/): the shadcn/ui components of the `shadcn` template.
 - [Views and `view!`](/docs/concepts/views/) explains markup and
   components, and [Elements](/docs/concepts/elements/) the elements
   every view is made of.

@@ -96,9 +96,9 @@ jobs:
           sudo apt-get install --yes --no-install-recommends \
             binutils build-essential clang cmake dpkg-dev libclang-18-dev \
             libfontconfig1-dev libfreetype-dev libgl1-mesa-dev ninja-build \
-            pkg-config python3 rpm libwayland-dev libx11-dev libx11-xcb-dev \
+            pkg-config python3 rpm libx11-dev libx11-xcb-dev \
             libxcb1-dev libxkbcommon-dev libxkbcommon-x11-0 libgl1-mesa-dri \
-            weston xvfb
+            weston xwayland xvfb
           rustup toolchain install 1.85.0 --profile minimal
           rustup default 1.85.0
       - name: Install the pinned dependency audit tool separately from the MSRV
@@ -156,15 +156,19 @@ jobs:
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/div-wayland"
           mkdir -p "$XDG_RUNTIME_DIR"
           chmod 700 "$XDG_RUNTIME_DIR"
-          weston --backend=headless-backend.so --socket=wayland-div --idle-time=0 >"$RUNNER_TEMP/weston.log" 2>&1 &
+          log="$RUNNER_TEMP/weston.log"
+          weston --backend=headless-backend.so --xwayland --socket=wayland-div --idle-time=0 >"$log" 2>&1 &
           weston_pid=$!
           trap 'kill "$weston_pid" || true' EXIT
           for attempt in $(seq 1 50); do
-            test -S "$XDG_RUNTIME_DIR/wayland-div" && break
+            DISPLAY=$(sed -n 's/.*xserver listening on display \(:[0-9]*\).*/\1/p' "$log" || true)
+            test -n "$DISPLAY" && test -S "$XDG_RUNTIME_DIR/wayland-div" && break
             sleep 0.1
           done
+          test -n "$DISPLAY" || { cat "$log"; exit 1; }
+          export DISPLAY WAYLAND_DISPLAY=wayland-div
           for consumer in divui_native_c divui_native_cpp; do
-            env -u DISPLAY WAYLAND_DISPLAY=wayland-div LD_LIBRARY_PATH=/usr/lib \
+            env LD_LIBRARY_PATH=/usr/lib \
               timeout 45s "$RUNNER_TEMP/cmake-consumer/$consumer" 2
           done
       - name: Sign release-tag artifacts with Sigstore

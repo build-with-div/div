@@ -22,6 +22,30 @@
 //! div::assert_snapshot!(app, "after-one-click");
 //! ```
 //!
+//! # Finding elements
+//!
+//! [`by_role`](TestApp::by_role) and [`by_label`](TestApp::by_label) find an
+//! element by what a person is told about it, so a test also says that a
+//! screen reader can use the page:
+//!
+//! ```no_run
+//! # use div::prelude::*;
+//! # use div::testing::TestApp;
+//! # let mut app = TestApp::new(LogicalSize::new(200.0, 100.0)).mount(|| view! { <p>"Form"</p> });
+//! app.click(&app.by_label("Email"));
+//! app.type_text("me@example.org");
+//! app.click(&app.by_role("button", "Sign up"));
+//! ```
+//!
+//! [`by_text`](TestApp::by_text) finds any text, and
+//! [`by_id`](TestApp::by_id) what has no better handle.
+//!
+//! # File dialogs
+//!
+//! A test shows no native dialog. With the `dialog` feature,
+//! [`answer_file_dialog`](TestApp::answer_file_dialog) prepares what the next
+//! one returns.
+//!
 //! # Input and waiting
 //!
 //! Input returns once the event is dispatched and the UI work it made
@@ -52,6 +76,12 @@
 //! fails unless `DIV_UPDATE_SNAPSHOTS=1`, which writes or replaces it, so
 //! CI never accepts a new image silently. A mismatch writes the rendering
 //! next to the snapshot as `<name>.<os>.actual.png`.
+
+mod queries;
+
+pub use crate::lifecycle_counts::LifecycleCounts;
+#[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+pub use div_platform::dialog::{DialogKind, FileDialog as FileDialogRequest, FileFilter};
 
 use crate::app::{HeadlessApp, LogicalSize};
 use crate::element::Element;
@@ -90,9 +120,16 @@ pub struct TestApp {
 impl TestApp {
     /// An app with a viewport of `size` CSS pixels at scale 1.
     pub fn new(size: LogicalSize) -> Self {
+        Self::with_options(size, crate::EngineOptions::default())
+    }
+
+    /// An app as [`new`](Self::new) makes it, with these engine options: for
+    /// example a text raster configuration, to compare with a browser's
+    /// screenshots.
+    pub fn with_options(size: LogicalSize, options: crate::EngineOptions) -> Self {
         let viewport = ViewportMetrics::from_logical_size(size.width, size.height, 1.0)
             .expect("a positive, finite test viewport");
-        let app = HeadlessApp::new(viewport).expect("a headless document");
+        let app = HeadlessApp::with_options(viewport, options).expect("a headless document");
         let reported_errors = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
         let collected = reported_errors.clone();
         app.document()
@@ -103,6 +140,44 @@ impl TestApp {
         }
     }
 
+    /// Set the document's starting style, as
+    /// [`AppSpec::style_preset`](crate::AppSpec::style_preset) does.
+    pub fn style_preset(self, preset: crate::StylePreset) -> Self {
+        self.document()
+            .set_style_preset(preset)
+            .expect("the style preset applies");
+        self
+    }
+
+    /// Show the page at `scale` device pixels per CSS pixel, as a window
+    /// does on a display set to 150 % for 1.5. The viewport keeps its size in
+    /// CSS pixels, and [`render_png`](Self::render_png) gives device pixels.
+    ///
+    /// ```no_run
+    /// # use div::prelude::*;
+    /// # use div::testing::TestApp;
+    /// let app = TestApp::new(LogicalSize::new(200.0, 100.0))
+    ///     .scale(1.5)
+    ///     .mount(|| view! { <p>"Sharp"</p> });
+    /// div::assert_snapshot!(app, "sharp-at-150"); // 300 by 150 pixels
+    /// ```
+    pub fn scale(self, scale: f64) -> Self {
+        let document = self.document();
+        let viewport = document
+            .with_engine(|engine| engine.viewport())
+            .expect("the document answers");
+        let viewport = ViewportMetrics::from_logical_size(
+            viewport.logical_width(),
+            viewport.logical_height(),
+            scale,
+        )
+        .expect("a positive, finite scale");
+        document
+            .set_viewport(viewport)
+            .expect("the document takes the scale");
+        self
+    }
+
     /// Mount `view` as the app's root and run the tasks it starts, to the
     /// end ([`run_until_idle`](Self::run_until_idle)).
     pub fn mount<V: IntoView>(mut self, view: impl FnOnce() -> V) -> Self {
@@ -111,10 +186,12 @@ impl TestApp {
         self
     }
 
+    /// Borrow the document under test.
     pub fn document(&self) -> &Document {
         self.app.document()
     }
 
+    /// Mutably borrow the headless app to use its lower-level controls.
     pub fn headless(&mut self) -> &mut HeadlessApp {
         &mut self.app
     }
@@ -389,6 +466,20 @@ impl TestApp {
         self.run_ready_tasks();
     }
 
+    /// Pan with [`FIRST_TOUCH`]: as [`touch_drag`](Self::touch_drag), but one
+    /// step every 10 milliseconds of the event clock, so a quick one flings
+    /// ([`advance_frame`](Self::advance_frame) shows it run out).
+    pub fn swipe(&mut self, from: Point, to: Point, steps: usize) {
+        self.send(touch(FIRST_TOUCH, PointerInputKind::Down, from).at_time(0.0));
+        let mut time = 0.0;
+        for at in path(from, to, steps) {
+            time += 10.0;
+            self.send(touch(FIRST_TOUCH, PointerInputKind::Move, at).at_time(time));
+        }
+        self.send(touch(FIRST_TOUCH, PointerInputKind::Up, to).at_time(time + 10.0));
+        self.run_ready_tasks();
+    }
+
     fn send(&self, input: PointerInput) {
         self.document()
             .clone()
@@ -433,6 +524,56 @@ impl TestApp {
         document
             .dispatch_key(KeyEventType::Up, key, modifiers, false)
             .expect("the key dispatches");
+        self.run_ready_tasks();
+    }
+
+    /// Press `key` and keep it down while the test does something else, such
+    /// as clicking. `modifiers` are the other keys held down. End it with
+    /// [`Self::key_up`].
+    pub fn key_down(&mut self, modifiers: Modifiers, key: Key) {
+        let document = self.document().clone();
+        document
+            .dispatch_key(KeyEventType::Down, key, modifiers, false)
+            .expect("the key dispatches");
+        self.run_ready_tasks();
+    }
+
+    /// Release a key pressed with [`Self::key_down`].
+    pub fn key_up(&mut self, modifiers: Modifiers, key: Key) {
+        let document = self.document().clone();
+        document
+            .dispatch_key(KeyEventType::Up, key, modifiers, false)
+            .expect("the key dispatches");
+        self.run_ready_tasks();
+    }
+
+    /// Give the window another size in logical pixels, at the scale it has,
+    /// and run the frame that fires `resize`.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the size is not a positive one.
+    #[track_caller]
+    pub fn resize(&mut self, size: LogicalSize) {
+        let document = self.document().clone();
+        // Listeners hear of a change from the size they were shown at.
+        self.advance_frame(0.0);
+        let scale = document.device_pixel_ratio().expect("the document answers");
+        let viewport = ViewportMetrics::from_logical_size(size.width, size.height, scale)
+            .expect("a positive, finite size");
+        document
+            .set_viewport(viewport)
+            .expect("the viewport changes");
+        self.advance_frame(0.0);
+    }
+
+    /// Minimize the window or show it again, as far as the document can tell:
+    /// `visibilitychange` fires.
+    pub fn set_visibility_state(&mut self, state: crate::VisibilityState) {
+        self.document()
+            .clone()
+            .set_visibility_state(state)
+            .expect("the event dispatches");
         self.run_ready_tasks();
     }
 
@@ -488,6 +629,46 @@ impl TestApp {
         std::mem::take(&mut *self.reported_errors.borrow_mut())
     }
 
+    /// Prepare the answer of the next file dialog: the user chooses `files`.
+    /// It serves [`dialog`](crate::dialog) and `<input type="file">`, and
+    /// comes as soon as the app awaits it. Several answers go to as many
+    /// dialogs, in order. The paths reach the app as they are; no file needs
+    /// to exist.
+    ///
+    /// ```no_run
+    /// # use div::prelude::*;
+    /// # use div::testing::TestApp;
+    /// # let mut app = TestApp::new(LogicalSize::new(200.0, 100.0)).mount(|| view! { <p>"Open"</p> });
+    /// app.answer_file_dialog(["notes.txt"]);
+    /// app.click(&app.by_role("button", "Open"));
+    /// app.find_by_text("notes.txt");
+    /// ```
+    ///
+    /// A dialog without an answer is an error for the app, and a file input
+    /// without one stays as it is.
+    #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+    pub fn answer_file_dialog<P: Into<PathBuf>>(&mut self, files: impl IntoIterator<Item = P>) {
+        let files: Vec<PathBuf> = files.into_iter().map(Into::into).collect();
+        assert!(
+            !files.is_empty(),
+            "no file to choose; cancel_file_dialog prepares a dialog the user closes"
+        );
+        crate::dialog::prepare_answer(files);
+    }
+
+    /// Prepare the answer of the next file dialog: the user cancels it.
+    #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+    pub fn cancel_file_dialog(&mut self) {
+        crate::dialog::prepare_answer(Vec::new());
+    }
+
+    /// The file dialogs the app asked for since the last call, answered or
+    /// not, oldest first: their kind, title, filters and suggested name.
+    #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+    pub fn take_file_dialogs(&mut self) -> Vec<FileDialogRequest> {
+        crate::dialog::take_asked()
+    }
+
     /// The current frame as PNG bytes, at the time of the last frame
     /// ([`advance_frame`](Self::advance_frame)).
     pub fn render_png(&self) -> Vec<u8> {
@@ -513,7 +694,8 @@ fn mouse(kind: PointerInputKind, at: Point) -> PointerInput {
 }
 
 fn touch(id: PointerId, kind: PointerInputKind, at: Point) -> PointerInput {
-    PointerInput::touch(id, kind, at.x as f32, at.y as f32)
+    // All at one time: a touch without a speed of its own doesn't fling.
+    PointerInput::touch(id, kind, at.x as f32, at.y as f32).at_time(0.0)
 }
 
 /// The points of `steps` equal steps from `from` to `to`, ending at `to`.
@@ -599,7 +781,7 @@ macro_rules! assert_snapshot {
     };
 }
 
-/// A key for [`TestApp::press`]: the crate's [`Key`](crate::Key).
+/// A key for [`TestApp::press`]: the crate's [`Key`].
 pub use crate::Key;
 
 /// The key code a character's key reports: its upper-case letter or digit,
@@ -684,10 +866,78 @@ fn difference(expected: &Image, actual: &Image) -> Option<String> {
     ))
 }
 
+/// The SHA-256 digest of `bytes` in lowercase hexadecimal, as Div names an
+/// image by its bytes. Test harnesses use it to check resource files.
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    crate::sha256::sha256(bytes)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{create_signal, view};
+
+    /// A test resizes and hides the window and holds a key as a person does.
+    #[test]
+    fn an_app_hears_of_its_window_and_of_held_keys() {
+        let log = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let mut app = TestApp::new(LogicalSize::new(320.0, 200.0))
+            .scale(1.5)
+            .mount(|| view! { <p>"Page"</p> });
+        let document = app.document().clone();
+        for event_type in ["resize", "visibilitychange", "keydown", "keyup"] {
+            let (log, reader) = (log.clone(), document.clone());
+            document
+                .on(event_type, move |event| {
+                    let viewport = reader.viewport().unwrap();
+                    log.borrow_mut().push(format!(
+                        "{event_type} {} {} {} {:?}",
+                        viewport.logical_width(),
+                        viewport.device_scale_factor(),
+                        event.code(),
+                        reader.visibility_state()
+                    ));
+                })
+                .unwrap();
+        }
+        app.resize(LogicalSize::new(400.0, 200.0));
+        app.key_down(Modifiers::NONE, Key::Char('w'));
+        app.key_up(Modifiers::NONE, Key::Char('w'));
+        app.set_visibility_state(crate::VisibilityState::Hidden);
+        assert_eq!(
+            *log.borrow(),
+            [
+                "resize 400 1.5  Visible",
+                "keydown 400 1.5 KeyW Visible",
+                "keyup 400 1.5 KeyW Visible",
+                "visibilitychange 400 1.5  Hidden",
+            ]
+        );
+    }
+
+    /// A slow finger leaves the content where it is; a quick one flings it on.
+    #[test]
+    fn a_quick_swipe_flings_and_a_slow_drag_does_not() {
+        let mut app = TestApp::new(LogicalSize::new(200.0, 200.0)).mount(|| {
+            view! {
+                <div style:width="200px" style:height="200px" style:overflow="auto">
+                    <div style:height="4000px"></div>
+                </div>
+            }
+        });
+        let port = app.document().body().first_child().unwrap().unwrap();
+        let (from, to) = (Point::new(100.0, 180.0), Point::new(100.0, 80.0));
+        app.touch_drag(from, to, 10);
+        app.advance_frame(1000.0);
+        // The first 15 pixels only tell a pan from a tap.
+        assert_eq!(port.scroll_top().unwrap(), 85.0);
+        app.swipe(from, to, 10);
+        for _ in 0..100 {
+            app.advance_frame(1000.0 / 60.0);
+        }
+        // 1000 px/s runs 1000 * (1000 / 2300)^2 pixels.
+        assert_eq!(port.scroll_top().unwrap(), 85.0 + 85.0 + 189.0);
+    }
 
     fn scratch(name: &str) -> PathBuf {
         let directory =

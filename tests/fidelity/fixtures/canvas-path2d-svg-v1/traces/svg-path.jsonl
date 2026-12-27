@@ -1,0 +1,19 @@
+{"canvas":"paint","width":128,"height":88}
+{"path2d":"all","d":"M6 8 L16 10 H22 V16 C26 5 30 5 34 16 S42 27 46 16 Q51 2 56 16 T66 16 A16 8 15 0 1 84 24 Z m0 30 l10 2 h6 v6 c4 -11 8 -11 12 0 s8 11 12 0 q5 -14 10 0 t10 0 a16 8 15 0 1 18 8 z"}
+{"canvas":"paint","set":"fillStyle","value":"#075caa"}
+{"canvas":"paint","call":"fill","args":[{"path2d":"all"}]}
+{"path2d":"arcs","d":"M10 66a2 2 0 0 1 20 0 10 8 90 1 0 20 0 A8 6 0 01100 66a8 6 0 10 20 0 L10 66Z"}
+{"canvas":"paint","set":"strokeStyle","value":"#ab3207"}
+{"canvas":"paint","set":"lineWidth","value":2}
+{"canvas":"paint","call":"stroke","args":[{"path2d":"arcs"}]}
+{"canvas":"paint","call":"isPointInStroke","args":[{"path2d":"arcs"},20,56]}
+{"canvas":"paint","call":"isPointInPath","args":[{"path2d":"arcs"},20,61]}
+{"path2d":"prefix","d":"M100 5 122 5 122 24 100 24z M 110,L20 20"}
+{"canvas":"paint","call":"fill","args":[{"path2d":"prefix"}]}
+{"canvas":"paint","call":"isPointInPath","args":[{"path2d":"prefix"},112,12]}
+{"path2d":"bad-flag","d":"M100 35h10v10h-10z A12 12 0 2 0 104 50 l2 4 z"}
+{"canvas":"paint","call":"fill","args":[{"path2d":"bad-flag"}]}
+{"path2d":"empty","d":""}
+{"canvas":"paint","call":"isPointInPath","args":[{"path2d":"empty"},0,0]}
+{"path2d":"bad-first","d":"L1 1 M0 0h128v88z"}
+{"canvas":"paint","call":"fill","args":[{"path2d":"bad-first"}]}

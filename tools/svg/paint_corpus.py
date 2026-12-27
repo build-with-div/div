@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Capture SVG painting from pinned Chromium as a pixel oracle.
 
-`div-svg`'s painter (`div_svg::paint`) ports Blink's BSD SVG painters and
-stroke setup. This corpus checks it pixel for pixel: each case is one inline
+`div-svg`'s painter (`div_svg::paint`) and stroke setup have their sources
+recorded in crates/div-svg/THIRD_PARTY.md. This corpus checks it pixel for pixel: each case is one inline
 `<svg>` in its own fixed slot on a white page, and Chromium 147 renders the
 page once per device scale. `crates/div-svg/tests/paint_corpus.rs` paints
 every case with `div-svg` and compares it with that case's slot, exactly.
@@ -197,11 +197,20 @@ def lucide_markup(name: str, size: int) -> str:
     return text
 
 
+# The frozen icon set in the v1 SVG paint and Lucide captures. New component
+# assets (such as chevrons-up-down) do not change either capture.
+CAPTURED_LUCIDE_ICONS = (
+    "arrow-down", "arrow-left", "arrow-right", "check", "chevron-down",
+    "chevron-left", "chevron-right", "chevron-up", "circle", "circle-check",
+    "grip-vertical", "info", "loader-2", "minus", "more-horizontal",
+    "octagon-x", "panel-left", "search", "triangle-alert", "x",
+)
+
+
 def lucide_cases() -> list[dict]:
-    names = sorted(p.stem for p in LUCIDE.glob("*.svg"))
     out = []
     for size in (16, 24):
-        for name in names:
+        for name in CAPTURED_LUCIDE_ICONS:
             out.append({"id": f"lucide/{name}-{size}", "svg": lucide_markup(name, size),
                         "width": size, "height": size, "offset": [0.0, 0.0]})
     return out

@@ -12,6 +12,9 @@
 //! The public `Document` focuses a focusable pointer target on press and
 //! moves focus on Tab; the replay does the same through the engine.
 
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div_dom::ElementTag;
 use div_engine::{Engine, FocusOrigin, NodeHandle, PointerEventKind, ViewportMetrics};
 use div_style::selector_parser::parse_selector_list;

@@ -956,7 +956,7 @@ fn observe() {
         }
         rt.checkpoint();
     });
-    expect("resize-observer/observe.html", &result, None, Some("surface:Image"), &[
+    expect("resize-observer/observe.html", &result, None, Some("resource-unlisted:resources/image.png"), &[
         ("ResizeObserver implemented", Expected::Pass),
         ("guard", Expected::NotRun),
         ("test0: simple observation", Expected::Pass),

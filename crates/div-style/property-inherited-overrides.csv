@@ -1,0 +1,6 @@
+# Corrections to the `inherited` column of property-schema.csv, from the
+# named specification sections. generate_properties.py rejects a row for an
+# unknown property and a row that changes nothing. No row is needed since
+# property-schema.csv was replaced as a whole: its own rows are right. The
+# file can go away together with its reader in generate_properties.py.
+css_name,inherited,source

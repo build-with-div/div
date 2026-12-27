@@ -1,0 +1,17 @@
+---
+title: "Guide: theming"
+description: Theme tokens as custom properties, the system's color scheme and an in-app switch.
+---
+
+import Guide from '../../../../components/Guide.astro';
+
+<Guide name="theming" />
+
+A desktop app starts with the system's color scheme, so
+`prefers-color-scheme` rules apply by themselves.
+`Document::set_color_scheme` overrides it.
+
+The `div-components` library has shadcn/ui's variables and its switch: the class
+`dark` on the page's root element. It doesn't follow the system by itself. See
+[Colors and dark mode](/components/#colors-and-dark-mode) for the switch and for
+colors of your own.

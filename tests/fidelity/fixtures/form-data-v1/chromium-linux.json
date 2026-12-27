@@ -1,0 +1,410 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "scenarios": {
+  "entries_text": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "value": "one"}, []], ["input", "b", {"type": "hidden", "name": "b", "value": "two"}, []], ["textarea", "c", {"name": "c"}, ["three"]], ["input", "d", {"type": "password", "name": "d"}, []], ["input", "nameless", {"type": "text", "value": "x"}, []], ["input", "emptyname", {"type": "text", "name": "", "value": "x"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": null},
+   "record": {"entries": [["a", "one"], ["b", "two"], ["c", "three"], ["d", ""]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "b": {"willValidate": false, "flags": [], "message": ""}, "c": {"willValidate": true, "flags": [], "message": ""}, "d": {"willValidate": true, "flags": [], "message": ""}, "nameless": {"willValidate": true, "flags": [], "message": ""}, "emptyname": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "entries_order_and_repeats": {
+   "scenario": {"form": {}, "tree": [["input", "x", {"type": "text", "name": "k", "value": "1"}, []], ["div", "w", {}, [["input", "y", {"type": "text", "name": "k", "value": "2"}, []]]], ["input", "z", {"type": "text", "name": "k", "value": "3"}, []]], "steps": [], "submitter": null},
+   "record": {"entries": [["k", "1"], ["k", "2"], ["k", "3"]], "controls": {"x": {"willValidate": true, "flags": [], "message": ""}, "y": {"willValidate": true, "flags": [], "message": ""}, "z": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "entries_checkables": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "checkbox", "name": "a"}, []], ["input", "b", {"type": "checkbox", "name": "b", "checked": ""}, []], ["input", "c", {"type": "checkbox", "name": "c", "value": "yes", "checked": ""}, []], ["input", "r1", {"type": "radio", "name": "r", "value": "1"}, []], ["input", "r2", {"type": "radio", "name": "r", "value": "2", "checked": ""}, []], ["input", "r3", {"type": "radio", "name": "q"}, []], ["input", "e", {"type": "checkbox", "name": "e", "value": "", "checked": ""}, []]], "steps": [], "submitter": null},
+   "record": {"entries": [["b", "on"], ["c", "yes"], ["r", "2"], ["e", ""]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "b": {"willValidate": true, "flags": [], "message": ""}, "c": {"willValidate": true, "flags": [], "message": ""}, "r1": {"willValidate": true, "flags": [], "message": ""}, "r2": {"willValidate": true, "flags": [], "message": ""}, "r3": {"willValidate": true, "flags": [], "message": ""}, "e": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "entries_disabled": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "value": "1", "disabled": ""}, []], ["fieldset", "fs", {"disabled": ""}, [["input", "b", {"type": "text", "name": "b", "value": "2"}, []]]], ["input", "c", {"type": "text", "name": "c", "value": "3", "readonly": ""}, []], ["datalist", "dl", {}, [["input", "d", {"type": "text", "name": "d", "value": "4"}, []]]]], "steps": [], "submitter": null},
+   "record": {"entries": [["c", "3"], ["d", "4"]], "controls": {"a": {"willValidate": false, "flags": [], "message": ""}, "b": {"willValidate": false, "flags": [], "message": ""}, "c": {"willValidate": false, "flags": [], "message": ""}, "d": {"willValidate": false, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "entries_select": {
+   "scenario": {"form": {}, "tree": [["select", "a", {"name": "a"}, [["option", "a1", {"value": "1"}, ["One"]], ["option", "a2", {"value": "2"}, ["Two"]]]], ["select", "b", {"name": "b"}, [["option", "b1", {}, [" Text  value "]]]], ["select", "c", {"name": "c"}, [["option", "c1", {"value": "1", "selected": "", "disabled": ""}, ["One"]], ["option", "c2", {"value": "2"}, ["Two"]]]], ["select", "d", {"name": "d", "multiple": ""}, [["option", "d1", {"selected": ""}, ["1"]], ["option", "d2", {}, ["2"]], ["optgroup", "og", {}, [["option", "d3", {"selected": ""}, ["3"]]]]]], ["select", "e", {"name": "e"}, []]], "steps": [], "submitter": null},
+   "record": {"entries": [["a", "1"], ["b", "Text value"], ["d", "1"], ["d", "3"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "b": {"willValidate": true, "flags": [], "message": ""}, "c": {"willValidate": true, "flags": [], "message": ""}, "d": {"willValidate": true, "flags": [], "message": ""}, "e": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "entries_submitter": {
+   "scenario": {"form": {}, "tree": [["input", "o", {"type": "submit", "name": "o", "value": "other"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]], ["input", "a", {"type": "text", "name": "a", "value": "1"}, []]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["s", "go"], ["a", "1"]], "controls": {"o": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}, "a": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "entries_submitter_first": {
+   "scenario": {"form": {}, "tree": [["button", "s", {"name": "s", "value": "go"}, ["Send"]], ["input", "a", {"type": "text", "name": "a", "value": "1"}, []]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["s", "go"], ["a", "1"]], "controls": {"s": {"willValidate": true, "flags": [], "message": ""}, "a": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "entries_submit_input": {
+   "scenario": {"form": {}, "tree": [["input", "o", {"type": "submit", "name": "o"}, []]], "steps": [], "submitter": "o"},
+   "record": {"entries": [["o", "Submit"]], "controls": {"o": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "entries_submit_button_without_value": {
+   "scenario": {"form": {}, "tree": [["button", "o", {"name": "o"}, ["Go"]]], "steps": [], "submitter": "o"},
+   "record": {"entries": [["o", ""]], "controls": {"o": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "entries_other_inputs": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "range", "name": "a"}, []], ["input", "b", {"type": "color", "name": "b"}, []], ["input", "c", {"type": "button", "name": "c", "value": "x"}, []], ["input", "d", {"type": "reset", "name": "d", "value": "x"}, []], ["input", "e", {"type": "number", "name": "e", "value": "4"}, []], ["input", "f", {"type": "date", "name": "f", "value": "2026-12-25"}, []], ["input", "g", {"type": "search", "name": "g", "value": "q"}, []]], "steps": [], "submitter": null},
+   "record": {"entries": [["a", "50"], ["b", "#000000"], ["e", "4"], ["f", "2026-12-25"], ["g", "q"]], "controls": {"f": {"willValidate": true, "flags": [], "message": ""}, "a": {"willValidate": true, "flags": [], "message": ""}, "b": {"willValidate": true, "flags": [], "message": ""}, "c": {"willValidate": false, "flags": [], "message": ""}, "d": {"willValidate": false, "flags": [], "message": ""}, "e": {"willValidate": true, "flags": [], "message": ""}, "g": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "entries_form_attribute": {
+   "scenario": {"form": {}, "tree": [["form", "inner", {}, []], ["input", "a", {"type": "text", "name": "a", "value": "1", "form": "missing"}, []], ["input", "b", {"type": "text", "name": "b", "value": "1", "form": "f"}, []]], "steps": [], "submitter": null},
+   "record": {"entries": [["b", "1"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "b": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "entries_charset": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "hidden", "name": "_charset_"}, []], ["input", "b", {"type": "text", "name": "_charset_"}, []]], "steps": [], "submitter": null},
+   "record": {"entries": [["_charset_", "UTF-8"], ["_charset_", ""]], "controls": {"a": {"willValidate": false, "flags": [], "message": ""}, "b": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "entries_textarea_newlines": {
+   "scenario": {"form": {}, "tree": [["textarea", "a", {"name": "a"}, []]], "steps": [["value", "a", "x\r\ny\nz"]], "submitter": null},
+   "record": {"entries": [["a", "x\ny\nz"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "entries_sanitized": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["input", "b", {"type": "url", "name": "b"}, []], ["input", "c", {"type": "number", "name": "c"}, []], ["input", "d", {"type": "text", "name": "d"}, []]], "steps": [["value", "a", " me@div.build "], ["value", "b", " https://div.build "], ["value", "d", " a "]], "submitter": null},
+   "record": {"entries": [["a", "me@div.build"], ["b", "https://div.build"], ["c", ""], ["d", " a "]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "b": {"willValidate": true, "flags": [], "message": ""}, "c": {"willValidate": true, "flags": [], "message": ""}, "d": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "required_empty": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please fill out this field."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "required_space": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", " "]], "submitter": "s"},
+   "record": {"entries": [["a", " "], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "required_filled": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "x"]], "submitter": "s"},
+   "record": {"entries": [["a", "x"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "required_password": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "password", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please fill out this field."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "required_email": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please fill out this field."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "required_number": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please fill out this field."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "required_date": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "date", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please fill out this field."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "required_checkbox": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "checkbox", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please check this box if you want to proceed."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "required_checkbox_checked": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "checkbox", "name": "a", "required": "", "checked": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", "on"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "required_file": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "file", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", {"file": ""}], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please select a file."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "required_range": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "range", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", "50"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "required_hidden": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "hidden", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": false, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "required_readonly": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "required": "", "readonly": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": false, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "required_disabled": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "required": "", "disabled": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["s", "go"]], "controls": {"a": {"willValidate": false, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "required_textarea": {
+   "scenario": {"form": {}, "tree": [["textarea", "a", {"name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please fill out this field."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "required_radio": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "radio", "name": "r", "value": "1", "required": ""}, []], ["input", "b", {"type": "radio", "name": "r", "value": "2"}, []], ["input", "c", {"type": "radio", "name": "q"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please select one of these options."}, "b": {"willValidate": true, "flags": ["valueMissing"], "message": "Please select one of these options."}, "c": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true], ["invalid", "b", false, true]], "submitEvents": [["invalid", "a", false, true], ["invalid", "b", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "required_radio_checked": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "radio", "name": "r", "value": "1", "required": ""}, []], ["input", "b", {"type": "radio", "name": "r", "value": "2"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["checked", "b", true]], "submitter": "s"},
+   "record": {"entries": [["r", "2"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "b": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "required_select_placeholder": {
+   "scenario": {"form": {}, "tree": [["select", "a", {"name": "a", "required": ""}, [["option", "a1", {"value": ""}, ["Choose"]], ["option", "a2", {"value": "2"}, ["Two"]]]], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please select an item in the list."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "required_select_chosen": {
+   "scenario": {"form": {}, "tree": [["select", "a", {"name": "a", "required": ""}, [["option", "a1", {"value": ""}, ["Choose"]], ["option", "a2", {"value": "2", "selected": ""}, ["Two"]]]], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", "2"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "required_select_empty_second": {
+   "scenario": {"form": {}, "tree": [["select", "a", {"name": "a", "required": ""}, [["option", "a1", {"value": "1"}, ["One"]], ["option", "a2", {"value": "", "selected": ""}, ["None"]]]], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "required_select_none": {
+   "scenario": {"form": {}, "tree": [["select", "a", {"name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please select an item in the list."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "email_empty": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "email_good": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "a.b+c@div.build"]], "submitter": "s"},
+   "record": {"entries": [["a", "a.b+c@div.build"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "email_local_host": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "me@localhost"]], "submitter": "s"},
+   "record": {"entries": [["a", "me@localhost"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "email_no_at": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "me"]], "submitter": "s"},
+   "record": {"entries": [["a", "me"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "Please include an '@' in the email address. 'me' is missing an '@'."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "email_no_local": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "@div.build"]], "submitter": "s"},
+   "record": {"entries": [["a", "@div.build"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "Please enter a part followed by '@'. '@div.build' is incomplete."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "email_no_domain": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "me@"]], "submitter": "s"},
+   "record": {"entries": [["a", "me@"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "Please enter a part following '@'. 'me@' is incomplete."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "email_space": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "m e@div.build"]], "submitter": "s"},
+   "record": {"entries": [["a", "m e@div.build"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "A part followed by '@' should not contain the symbol ' '."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "email_domain_space": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "me@div build"]], "submitter": "s"},
+   "record": {"entries": [["a", "me@div build"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "A part following '@' should not contain the symbol ' '."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "email_two_ats": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "me@div@build"]], "submitter": "s"},
+   "record": {"entries": [["a", "me@div@build"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "A part following '@' should not contain the symbol '@'."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "email_dots": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "me@div..build"]], "submitter": "s"},
+   "record": {"entries": [["a", "me@div..build"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "'.' is used at a wrong position in 'div..build'."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "email_dot_end": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "me@div."]], "submitter": "s"},
+   "record": {"entries": [["a", "me@div."], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "'.' is used at a wrong position in 'div.'."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "email_dot_start": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "me@.div"]], "submitter": "s"},
+   "record": {"entries": [["a", "me@.div"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "'.' is used at a wrong position in '.div'."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "email_domain_symbol": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "me@di_v.build"]], "submitter": "s"},
+   "record": {"entries": [["a", "me@di_v.build"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "A part following '@' should not contain the symbol '_'."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "email_local_symbol": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "m(e@div.build"]], "submitter": "s"},
+   "record": {"entries": [["a", "m(e@div.build"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "A part followed by '@' should not contain the symbol '('."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "email_dash_end": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "me@div-.build"]], "submitter": "s"},
+   "record": {"entries": [["a", "me@div-.build"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "Please enter an email address."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "email_multiple_good": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a", "multiple": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "a@b.c, d@e.f"]], "submitter": "s"},
+   "record": {"entries": [["a", "a@b.c,d@e.f"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "email_multiple_bad": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a", "multiple": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "a@b.c, d"]], "submitter": "s"},
+   "record": {"entries": [["a", "a@b.c,d"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "Please include an '@' in the email address. 'd' is missing an '@'."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "email_multiple_empty": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "email", "name": "a", "multiple": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "a@b.c,"]], "submitter": "s"},
+   "record": {"entries": [["a", "a@b.c,"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "Please enter a non-empty email address."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "url_good": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "url", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "https://div.build/a?b#c"]], "submitter": "s"},
+   "record": {"entries": [["a", "https://div.build/a?b#c"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "url_mailto": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "url", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "mailto:me@div.build"]], "submitter": "s"},
+   "record": {"entries": [["a", "mailto:me@div.build"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "url_relative": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "url", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "div.build"]], "submitter": "s"},
+   "record": {"entries": [["a", "div.build"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "Please enter a URL."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "url_no_host": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "url", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "https://"]], "submitter": "s"},
+   "record": {"entries": [["a", "https://"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "Please enter a URL."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "url_space_host": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "url", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "https://a b/"]], "submitter": "s"},
+   "record": {"entries": [["a", "https://a b/"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "url_bad_port": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "url", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "https://div.build:99999/"]], "submitter": "s"},
+   "record": {"entries": [["a", "https://div.build:99999/"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["typeMismatch"], "message": "Please enter a URL."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "minlength_script": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "minlength": "4"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "ab"]], "submitter": "s"},
+   "record": {"entries": [["a", "ab"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "minlength_typed": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "minlength": "4"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["type", "a", "ab"]], "submitter": "s"},
+   "record": {"entries": [["a", "ab"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["tooShort"], "message": "Please lengthen this text to 4 characters or more (you are currently using 2 characters)."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "minlength_typed_one": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "password", "name": "a", "minlength": "8"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["type", "a", "a"]], "submitter": "s"},
+   "record": {"entries": [["a", "a"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["tooShort"], "message": "Please lengthen this text to 8 characters or more (you are currently using 1 character)."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "minlength_typed_enough": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "minlength": "4"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["type", "a", "abcd"]], "submitter": "s"},
+   "record": {"entries": [["a", "abcd"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "minlength_typed_emoji": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "minlength": "4"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["type", "a", "\ud83d\ude00a"]], "submitter": "s"},
+   "record": {"entries": [["a", "\ud83d\ude00a"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["tooShort"], "message": "Please lengthen this text to 4 characters or more (you are currently using 3 characters)."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "minlength_then_script": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "minlength": "4"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["type", "a", "ab"], ["value", "a", "abc"]], "submitter": "s"},
+   "record": {"entries": [["a", "abc"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "minlength_textarea": {
+   "scenario": {"form": {}, "tree": [["textarea", "a", {"name": "a", "minlength": "4"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["type", "a", "ab"]], "submitter": "s"},
+   "record": {"entries": [["a", "ab"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["tooShort"], "message": "Please lengthen this text to 4 characters or more (you are currently using 2 characters)."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "maxlength_script": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "maxlength": "4"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "abcdef"]], "submitter": "s"},
+   "record": {"entries": [["a", "abcdef"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "maxlength_default": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "minlength": "2", "maxlength": "4"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "maxlength_edited": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "value": "abcdefg", "maxlength": "4"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["backspace", "a", ""]], "submitter": "s"},
+   "record": {"entries": [["a", "abcdef"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["tooLong"], "message": "Please shorten this text to 4 characters or less (you are currently using 6 characters)."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "number_bad_input": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["type", "a", "-"]], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["badInput"], "message": "Please enter a number."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "number_bad_input_required": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["type", "a", "-"]], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing", "badInput"], "message": "Please enter a number."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "number_min": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a", "min": "5"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "4"]], "submitter": "s"},
+   "record": {"entries": [["a", "4"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["rangeUnderflow"], "message": "Value must be greater than or equal to 5."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "number_max": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a", "max": "10"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "11"]], "submitter": "s"},
+   "record": {"entries": [["a", "11"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["rangeOverflow"], "message": "Value must be less than or equal to 10."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "number_inside": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a", "min": "5", "max": "10"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "7"]], "submitter": "s"},
+   "record": {"entries": [["a", "7"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "number_step": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "1.5"]], "submitter": "s"},
+   "record": {"entries": [["a", "1.5"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["stepMismatch"], "message": "Please enter a valid value. The two nearest valid values are 1 and 2."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "number_step_base": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a", "min": "1", "step": "2"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "4"]], "submitter": "s"},
+   "record": {"entries": [["a", "4"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["stepMismatch"], "message": "Please enter a valid value. The two nearest valid values are 3 and 5."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "number_step_decimal": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a", "step": "0.1"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "0.3"]], "submitter": "s"},
+   "record": {"entries": [["a", "0.3"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "number_step_any": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a", "step": "any"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "1.5"]], "submitter": "s"},
+   "record": {"entries": [["a", "1.5"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "number_step_last": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a", "min": "0", "max": "11", "step": "4"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "10"]], "submitter": "s"},
+   "record": {"entries": [["a", "10"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["stepMismatch"], "message": "Please enter a valid value. The nearest valid value is 8."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "number_step_value_base": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "number", "name": "a", "value": "1.5"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", "1.5"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "range_clamped": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "range", "name": "a", "min": "0", "max": "100"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "200"]], "submitter": "s"},
+   "record": {"entries": [["a", "100"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "date_min": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "date", "name": "a", "min": "2026-12-25"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "2026-12-24"]], "submitter": "s"},
+   "record": {"entries": [["a", "2026-12-24"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["rangeUnderflow"], "message": "Value must be 12/25/2026 or later."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "date_max": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "date", "name": "a", "max": "2026-12-25"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "2026-12-26"]], "submitter": "s"},
+   "record": {"entries": [["a", "2026-12-26"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["rangeOverflow"], "message": "Value must be 12/25/2026 or earlier."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "date_step": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "date", "name": "a", "min": "2026-12-24", "step": "7"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "2026-12-26"]], "submitter": "s"},
+   "record": {"entries": [["a", "2026-12-26"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["stepMismatch"], "message": "Please enter a valid value. The two nearest valid values are 12/24/2026 and 12/31/2026."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "time_max": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "time", "name": "a", "max": "17:00"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "18:30"]], "submitter": "s"},
+   "record": {"entries": [["a", "18:30"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["rangeOverflow"], "message": "Value must be 5:00\u202fPM or earlier."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "month_min": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "month", "name": "a", "min": "2026-02"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "2026-01"]], "submitter": "s"},
+   "record": {"entries": [["a", "2026-01"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["rangeUnderflow"], "message": "Value must be February 2026 or later."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "week_min": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "week", "name": "a", "min": "2026-W02"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "2026-W01"]], "submitter": "s"},
+   "record": {"entries": [["a", "2026-W01"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["rangeUnderflow"], "message": "Value must be Week 02, 2026 or later."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "datetime_min": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "datetime-local", "name": "a", "min": "2026-12-24T11:00"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["value", "a", "2026-12-24T10:00"]], "submitter": "s"},
+   "record": {"entries": [["a", "2026-12-24T10:00"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["rangeUnderflow"], "message": "Value must be 12/24/2026, 11:00\u202fAM or later."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "custom": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "value": "x"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["custom", "a", "Taken"]], "submitter": "s"},
+   "record": {"entries": [["a", "x"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["customError"], "message": "Taken"}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "custom_and_required": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["custom", "a", "Taken"]], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing", "customError"], "message": "Taken"}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "custom_cleared": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "value": "x"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["custom", "a", "Taken"], ["custom", "a", ""]], "submitter": "s"},
+   "record": {"entries": [["a", "x"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": [], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "custom_disabled": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "disabled": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["custom", "a", "Taken"]], "submitter": "s"},
+   "record": {"entries": [["s", "go"]], "controls": {"a": {"willValidate": false, "flags": ["customError"], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "custom_submit_button": {
+   "scenario": {"form": {}, "tree": [["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["custom", "s", "No"]], "submitter": "s"},
+   "record": {"entries": [["s", "go"]], "controls": {"s": {"willValidate": true, "flags": ["customError"], "message": "No"}}, "checkValidity": false, "checkEvents": [["invalid", "s", false, true]], "submitEvents": [["invalid", "s", false, true], ["focus", "s"]], "focused": "s"}
+  },
+  "custom_plain_button": {
+   "scenario": {"form": {}, "tree": [["button", "a", {"type": "button"}, ["x"]], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [["custom", "a", "No"]], "submitter": "s"},
+   "record": {"entries": [["s", "go"]], "controls": {"a": {"willValidate": false, "flags": ["customError"], "message": ""}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": true, "checkEvents": [], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "title_with_required": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "required": "", "title": "Your name"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please fill out this field."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "submit_two_invalid": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "required": ""}, []], ["input", "b", {"type": "text", "name": "b", "value": "x"}, []], ["input", "c", {"type": "email", "name": "c", "value": "me"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["b", "x"], ["c", "me"], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please fill out this field."}, "b": {"willValidate": true, "flags": [], "message": ""}, "c": {"willValidate": true, "flags": ["typeMismatch"], "message": "Please include an '@' in the email address. 'me' is missing an '@'."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true], ["invalid", "c", false, true]], "submitEvents": [["invalid", "a", false, true], ["invalid", "c", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "submit_without_submitter": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "required": ""}, []]], "steps": [], "submitter": null},
+   "record": {"entries": [["a", ""]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please fill out this field."}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  },
+  "submit_novalidate": {
+   "scenario": {"form": {"novalidate": ""}, "tree": [["input", "a", {"type": "text", "name": "a", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please fill out this field."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "submit_formnovalidate": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "required": ""}, []], ["button", "o", {"formnovalidate": ""}, ["Save"]]], "steps": [], "submitter": "o"},
+   "record": {"entries": [["a", ""]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please fill out this field."}, "o": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["submit", "f"]], "focused": ""}
+  },
+  "submit_first_not_focusable": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "text", "name": "a", "required": "", "style": "display:none"}, []], ["input", "b", {"type": "text", "name": "b", "required": ""}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["a", ""], ["b", ""], ["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please fill out this field."}, "b": {"willValidate": true, "flags": ["valueMissing"], "message": "Please fill out this field."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true], ["invalid", "b", false, true]], "submitEvents": [["invalid", "a", false, true], ["invalid", "b", false, true], ["focus", "b"]], "focused": "b"}
+  },
+  "submit_transparent_checkbox": {
+   "scenario": {"form": {}, "tree": [["input", "a", {"type": "checkbox", "name": "a", "required": "", "tabindex": "-1", "style": "position:absolute;opacity:0;pointer-events:none"}, []], ["button", "s", {"name": "s", "value": "go"}, ["Send"]]], "steps": [], "submitter": "s"},
+   "record": {"entries": [["s", "go"]], "controls": {"a": {"willValidate": true, "flags": ["valueMissing"], "message": "Please check this box if you want to proceed."}, "s": {"willValidate": true, "flags": [], "message": ""}}, "checkValidity": false, "checkEvents": [["invalid", "a", false, true]], "submitEvents": [["invalid", "a", false, true], ["focus", "a"]], "focused": "a"}
+  }
+ }
+}

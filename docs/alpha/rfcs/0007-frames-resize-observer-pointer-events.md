@@ -293,7 +293,7 @@ let row = app.find_by_text("Loaded");            // waits, then panics if absent
 
 ### 6. Click counting (amended 17 November 2026)
 
-Amended after 0.12 C, agreed through the parent session: `dblclick` and
+Amended after 0.12 C: `dblclick` and
 `detail` were the remaining part of the I2 note in section 4, and the
 editor's double-click word selection and any multi-click UI need them.
 
@@ -345,8 +345,8 @@ pub struct TapCounter;                           // tap(down, down_time, up_time
 
 ### 7. Keyboard scrolling and `keypress` (amended 17 November 2026)
 
-Amended for I2 (sample-markdown MD-23, the last Tier 0 item), agreed
-through the parent session. Div had no `keypress` and no keyboard
+Amended for I2 (sample-markdown MD-23, the last Tier 0 item).
+Div had no `keypress` and no keyboard
 scrolling: arrows, Page Up, Page Down, Home, End and the space bar did
 nothing outside form controls.
 
@@ -507,18 +507,17 @@ impl Engine {
 
 ## Migration
 
-One PR each, in the framework lane, after this RFC merges:
+One PR each, in the framework track, after this RFC merges:
 
 1. **0.10**: the frame steps of section 1, `request_animation_frame`, and
    `advance_frame`. No existing behavior changes.
 2. **0.11**: the engine's `resize_observation` (engine track, or in this
    PR with its agreement), then `ResizeObserver`.
-3. **0.12**, in three PRs (amended 16 November 2026, agreed through the
-   parent session):
+3. **0.12**, in three PRs (amended 16 November 2026):
    - **0.12 A**: listener handles and options (`passive`, `once`), which
      the wheel work (0.9) needs first.
    - **0.12 B**: Pointer Events (section 4), with the engine's capture and
-     local-point changes reviewed by the engine lane. This changes the
+     local-point changes reviewed by the engine track. This changes the
      mouse id and the event order, so it updates any test that relies on
      the old behavior and lists the changes in the progress log.
    - **0.12 C**: the test input of section 5, which makes `TestApp` input

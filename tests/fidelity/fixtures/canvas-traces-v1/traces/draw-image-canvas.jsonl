@@ -1,0 +1,18 @@
+{"image":"opaque","file":"opaque-8x6.png"}
+{"image":"alpha","file":"alpha-12x10.png"}
+{"image":"detail","file":"detail-64x48.png"}
+{"image":"detailA","file":"detail-alpha-50x37.png"}
+{"canvas":"src","width":20,"height":16}
+{"canvas":"src","set":"fillStyle","value":"#3060a0"}
+{"canvas":"src","call":"fillRect","args":[0,0,20,16]}
+{"canvas":"src","set":"fillStyle","value":"rgba(255, 200, 0, 0.5)"}
+{"canvas":"src","call":"fillRect","args":[4,4,10,6]}
+{"canvas":"dst","width":60,"height":40}
+{"canvas":"dst","set":"fillStyle","value":"#e8e0d0"}
+{"canvas":"dst","call":"fillRect","args":[0,0,60,40]}
+{"canvas":"dst","call":"drawImage","args":[{"canvasImage":"src"},2,2]}
+{"canvas":"dst","call":"drawImage","args":[{"canvasImage":"src"},24,2,33,21.5]}
+{"canvas":"dst","call":"drawImage","args":[{"canvasImage":"dst"},0,0,30,20,30,22,15,10]}
+{"canvas":"empty","width":12,"height":12}
+{"canvas":"dst","call":"drawImage","args":[{"canvasImage":"empty"},2,24]}
+{"canvas":"dst","call":"drawImage","args":[{"canvasImage":"empty"},2,24,30,10]}

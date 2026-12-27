@@ -154,7 +154,7 @@ fn provide_context_outside_any_scope_panics() {
 }
 
 #[test]
-fn disposing_the_providing_scope_drops_the_value_and_a_reused_scope_sees_none() {
+fn disposing_the_providing_scope_drops_the_value_and_a_later_scope_sees_none() {
     let (value, dropped) = probe(false);
     let scope = create_scope(move || provide_context(value));
     assert!(!dropped.get());
@@ -164,11 +164,12 @@ fn disposing_the_providing_scope_drops_the_value_and_a_reused_scope_sees_none() 
         "the provided value is dropped with its scope"
     );
 
-    // The disposed scope's index is reused; it starts with no context.
+    // The disposed scope's storage is reused, but its id is not, and the new
+    // scope starts with no context.
     let found = Rc::new(Cell::new(true));
     let record = found.clone();
-    let reused = create_scope(move || record.set(use_context::<Rc<Probe>>().is_some()));
-    assert_eq!(reused, scope, "the index is reused");
+    let later = create_scope(move || record.set(use_context::<Rc<Probe>>().is_some()));
+    assert_ne!(later, scope, "the id is not reused");
     assert!(!found.get());
 }
 
@@ -188,14 +189,14 @@ fn values_that_use_the_runtime_when_dropped_are_dropped_outside_its_borrow() {
 #[test]
 fn a_disposed_child_scope_is_forgotten_by_its_parent() {
     // Disposing a child, then the parent, must not dispose whichever scope
-    // reuses the child's index.
+    // reuses the child's storage.
     let child = Cell::new(None);
     let parent = create_scope(|| child.set(Some(create_scope(|| {}))));
     let child = child.get().unwrap();
     dispose_scope(child);
     let (value, dropped) = probe(false);
     let unrelated = create_scope(move || provide_context(value));
-    assert_eq!(unrelated, child, "the index is reused");
+    assert_ne!(unrelated, child, "the id is not reused");
     dispose_scope(parent);
     assert!(
         !dropped.get(),

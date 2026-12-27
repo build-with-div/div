@@ -14,7 +14,7 @@
 //! If the resolved offset differs from the estimate the layout must restart
 //! (abort-and-relayout).
 
-use div_geometry::{BfcOffset, BoxStrut, LayoutUnit, MarginStrut};
+use div_geometry::{BoxStrut, LayoutUnit, MarginStrut};
 
 use crate::exclusions::float_utils::{position_float, PositionedFloat, UnpositionedFloat};
 use crate::exclusions::{ClearType, ExclusionSpace};
@@ -256,6 +256,7 @@ pub fn needs_relayout(state: &BfcBlockOffsetState, estimate: LayoutUnit) -> bool
 #[cfg(test)]
 mod tests {
     use super::*;
+    use div_geometry::BfcOffset;
 
     fn lu(v: i32) -> LayoutUnit {
         LayoutUnit::from_i32(v)

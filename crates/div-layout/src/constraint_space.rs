@@ -186,6 +186,8 @@ pub struct ConstraintSpace {
     /// cells receive resolved winning half widths before sizing. The owner
     /// prevents cloned constraints from overriding ordinary descendant boxes.
     pub element_used_border: Option<(div_dom::NodeId, div_geometry::BoxStrut)>,
+    /// The tracks that a subgrid takes from its parent grid.
+    pub(crate) subgrid: Option<(div_dom::NodeId, Arc<crate::grid::SubgridSpace>)>,
     // ── Coordinate system ───────────────────────────────────────────
     /// Writing direction that defines the inline/block axes of every logical
     /// size and offset stored in this space.
@@ -271,6 +273,11 @@ pub struct ConstraintSpace {
 
     /// Originating first-line style inherited through block descendants.
     pub first_line_context: Option<FirstLineContext>,
+
+    /// The table cell that a table lays out with this space. The table
+    /// places the cell's contents by `vertical-align` itself, so the cell
+    /// leaves them at its content edge.
+    pub table_cell: Option<div_dom::NodeId>,
 }
 
 impl ConstraintSpace {
@@ -304,6 +311,7 @@ impl ConstraintSpace {
             writing_direction,
             element_scrollbars: None,
             element_used_border: None,
+            subgrid: None,
             available_inline_size: inline_size,
             available_block_size: block_size,
             percentage_resolution_inline_size: inline_size,
@@ -325,6 +333,7 @@ impl ConstraintSpace {
             needs_last_baseline: false,
             line_clamp_context: None,
             first_line_context: None,
+            table_cell: None,
         }
     }
 
@@ -360,6 +369,7 @@ impl ConstraintSpace {
             writing_direction,
             element_scrollbars: None,
             element_used_border: None,
+            subgrid: None,
             available_inline_size,
             available_block_size,
             percentage_resolution_inline_size: percentage_inline,
@@ -381,6 +391,7 @@ impl ConstraintSpace {
             needs_last_baseline: false,
             line_clamp_context: None,
             first_line_context: None,
+            table_cell: None,
         }
     }
 
@@ -453,6 +464,7 @@ impl ConstraintSpace {
             writing_direction,
             element_scrollbars: None,
             element_used_border: None,
+            subgrid: None,
             available_inline_size,
             available_block_size,
             percentage_resolution_inline_size: percentage_inline,
@@ -474,6 +486,7 @@ impl ConstraintSpace {
             needs_last_baseline: false,
             line_clamp_context: None,
             first_line_context: None,
+            table_cell: None,
         }
     }
 

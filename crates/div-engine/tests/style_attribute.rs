@@ -8,7 +8,7 @@ use div_engine::{Engine, NodeHandle, ViewportMetrics};
 use div_style::selector_parser::parse_selector_list;
 use div_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
 use div_style::{
-    parse_style_attribute, parse_value, Color, CssWideKeyword, InlineDeclaration, Style,
+    parse_style_attribute, parse_value, Color, CssWideKeyword, InlineDeclaration, Shorthand, Style,
     StyleProperty, StyleValue, UnparsedValue,
 };
 use serde_json::Value;
@@ -95,6 +95,28 @@ fn style_attributes_keep_what_chromium_keeps() {
         let text = case["style"].as_str().unwrap();
         let parsed = parse_style_attribute(text);
         for &probe in &probes {
+            if let Some(shorthand) = Shorthand::from_css_name(probe) {
+                // Chromium serializes a shorthand from its longhands.
+                let expected = case["kept"].get(probe).map(|kept| {
+                    let value = kept["value"].as_str().unwrap();
+                    let important = kept["important"].as_bool().unwrap();
+                    let longhands = shorthand.expand(value).unwrap();
+                    (longhands, important)
+                });
+                for (at, &longhand) in shorthand.longhands().iter().enumerate() {
+                    let div = winner(&parsed.declarations, longhand)
+                        .map(|div| (longhand, div.value.clone(), div.important));
+                    let expected = expected.as_ref().map(|(values, important)| {
+                        (values[at].0, values[at].1.clone(), *important)
+                    });
+                    if div != expected {
+                        failures.push(format!(
+                            "case {index} {text:?}: {longhand:?} is {div:?}, Chromium {expected:?}"
+                        ));
+                    }
+                }
+                continue;
+            }
             let property = property(probe);
             let div = winner(&parsed.declarations, property);
             let chromium = case["kept"].get(probe);

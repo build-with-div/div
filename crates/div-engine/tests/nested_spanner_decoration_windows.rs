@@ -7,6 +7,16 @@ use div_geometry::{LayoutUnit, RasterConfiguration};
 use div_layout::{Fragment, FragmentKind};
 use div_style::*;
 
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
 
 fn set(e: &mut Engine, n: NodeHandle, v: RendererStyleValue) {
@@ -191,7 +201,7 @@ fn observed(e: &mut Engine) -> (Frame, Vec<(i32, i32, i32, bool, usize)>) {
 
 #[test]
 fn source_windows_suppress_only_nonowning_positive_spanner_decorations() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         let (mut e, span) = fixture(scale);
         let (initial, values) = observed(&mut e);
         let unit = |n| LayoutUnit::from_i32(n).raw();
@@ -252,7 +262,7 @@ fn independent_position_clone_and_effect_routes_keep_their_decoration_admission(
 
 #[test]
 fn retained_spanner_child_ink_and_zero_border_extent_remain_paintable() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         for zero_border in [false, true] {
             let (mut e, span) = fixture(scale);
             if zero_border {

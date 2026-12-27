@@ -11,9 +11,19 @@ use std::collections::{HashMap, HashSet};
 pub(crate) struct CascadeUpdate {
     pub(crate) node: NodeId,
     pub(crate) index: u32,
-    pub(crate) old_style: ComputedStyle,
-    pub(crate) base: ComputedStyle,
+    /// The style without effects, for a node that keeps one
+    /// (`Slot::animation_base_style`).
+    pub(crate) base: Option<ComputedStyle>,
     pub(crate) style: ComputedStyle,
+    /// [`div_dom::NodeData::svg_declared`].
+    pub(crate) svg_declared: u32,
+}
+
+impl CascadeUpdate {
+    /// The style the node has until the update is published.
+    pub(crate) fn old_style<'a>(&self, engine: &'a Engine) -> &'a ComputedStyle {
+        engine.document.node(self.node).computed_style()
+    }
 }
 
 #[derive(Clone)]
@@ -83,17 +93,15 @@ impl Engine {
         roots: &[NodeId],
         descend: bool,
     ) -> Result<Vec<CascadeUpdate>, EngineError> {
+        let _places = self.sibling_index.keep();
         let initial = ComputedStyle::initial();
-        let viewport = (
-            self.viewport.logical_width() as f32,
-            self.viewport.logical_height() as f32,
-        );
+        let viewport = self.css_viewport();
         let mut pending: Vec<_> = roots.iter().rev().copied().collect();
         let mut updates: Vec<CascadeUpdate> = Vec::new();
         let mut staged: HashMap<NodeId, usize> = HashMap::new();
         let mut visited = HashSet::new();
         while let Some(node) = pending.pop() {
-            if visited.contains(&node) {
+            if visited.contains(&node) || self.backdrop_origin(node).is_some() {
                 continue;
             }
             visited
@@ -109,18 +117,21 @@ impl Engine {
                     .and_then(|binding| self.resolve(binding.origin).ok())
                     .unwrap_or(self.document.node(node).parent);
                 let parent = if parent_node.is_none() {
-                    initial.clone()
+                    &initial
                 } else if let Some(position) = staged.get(&parent_node) {
-                    updates[*position].style.clone()
+                    &updates[*position].style
                 } else {
-                    self.document.node(parent_node).style.clone()
+                    self.document.node(parent_node).computed_style()
                 };
-                let root_font = if node == self.document.root() {
+                let root_font = if node == self.rem_root() {
                     initial.font_size
-                } else if let Some(position) = staged.get(&self.document.root()) {
+                } else if let Some(position) = staged.get(&self.rem_root()) {
                     updates[*position].style.font_size
                 } else {
-                    self.document.node(self.document.root()).style.font_size
+                    self.document
+                        .node(self.rem_root())
+                        .computed_style()
+                        .font_size
                 };
                 let mut source = slot.native_source.style().clone();
                 source.set_raster_context(
@@ -128,60 +139,41 @@ impl Engine {
                     self.viewport.device_scale_factor(),
                 );
                 if !slot.native_source.is_snapshot() {
-                    source.inherit_properties_from(&parent);
+                    source.inherit_properties_from(parent);
                 }
                 let cascaded = self.cascaded_declarations(index)?;
-                let base = self.resolve_native_declarations(
+                let mut base = self.resolve_native_declarations(
                     source,
                     &cascaded.declarations,
-                    &parent,
+                    parent,
                     root_font,
                     viewport,
-                    node == self.document.root(),
+                    node == self.rem_root(),
                 )?;
-                // Animations rank below `!important` declarations.
-                let font_effects: Vec<_> = self
-                    .animation_values_for_node(index, &base, &parent, root_font, viewport, true)
-                    .into_iter()
-                    .filter(|(property, _)| {
-                        !cascaded
-                            .important
-                            .intersects(CanonicalStyleFields::for_property(*property))
-                    })
-                    .collect();
-                let mut style = if font_effects.is_empty() {
-                    base.clone()
-                } else {
-                    let mut declarations = cascaded.declarations.clone().into_owned();
-                    for (property, value) in font_effects {
-                        declarations
-                            .try_set_validated(property, value)
-                            .map_err(|_| EngineError::AllocationFailure)?;
-                    }
-                    self.resolve_native_declarations(
-                        base.clone(),
-                        &declarations,
-                        &parent,
-                        root_font,
-                        viewport,
-                        node == self.document.root(),
-                    )?
-                };
-                for (property, value) in self
-                    .animation_values_for_node(index, &style, &parent, root_font, viewport, false)
-                {
-                    if cascaded
-                        .important
-                        .intersects(CanonicalStyleFields::for_property(property))
-                    {
-                        continue;
-                    }
-                    div_style::apply_to_computed(&mut style, property, &value, viewport)
-                        .map_err(|_| EngineError::PropertyType { property })?;
-                }
-                style.resolve_current_color_dependencies();
+                self.centre_header_cell(node, &cascaded.declarations, parent, &mut base);
+                let kept_base = slot.animation_base_style.is_some().then(|| base.clone());
+                let mut style = self.compose_css_effects(
+                    index, node, base, parent, root_font, viewport, &cascaded,
+                )?;
                 self.adjust_native_control_style(index, node, &mut style);
-                let pseudo_root_font = if node == self.document.root() {
+                self.set_native_frame(node, cascaded.author_frame, &mut style);
+                self.hide_box_without_content(node, &mut style);
+                self.blockify(node, &mut style, |ancestor| match staged.get(&ancestor) {
+                    Some(position) => updates[*position].style.display,
+                    None => self.document.node(ancestor).computed_style().display,
+                });
+                div_style::decorations::propagate(&mut style, parent);
+                // CSS Overflow 3: `visible` or `clip` beside a scrolling value
+                // computes to `auto` or `hidden`, so `getComputedStyle` reports
+                // the pair layout uses.
+                let (overflow_x, overflow_y) = div_layout::computed_overflow_pair(&style);
+                if (overflow_x, overflow_y) != (style.overflow_x, style.overflow_y) {
+                    style.update_derived(|fields| {
+                        fields.overflow_x = overflow_x;
+                        fields.overflow_y = overflow_y;
+                    });
+                }
+                let pseudo_root_font = if node == self.rem_root() {
                     style.font_size
                 } else {
                     root_font
@@ -198,13 +190,42 @@ impl Engine {
                 updates.push(CascadeUpdate {
                     node,
                     index,
-                    old_style: self.document.node(node).style.clone(),
-                    base,
+                    base: kept_base,
                     style,
+                    svg_declared: if self.document.node(node).namespace == div_dom::Namespace::Svg {
+                        div_paint::svg_declared_properties(&cascaded.declarations)
+                    } else {
+                        0
+                    },
                 });
             }
             if !descend {
                 continue;
+            }
+            // Every tree's `rem`, `rlh` and so on follow the document
+            // element, the detached trees and its siblings included.
+            if node == self.rem_root()
+                && staged.get(&node).is_some_and(|position| {
+                    root_units_differ(
+                        updates[*position].old_style(self),
+                        &updates[*position].style,
+                    )
+                })
+            {
+                let document_root = self.document.root();
+                let others: Vec<_> = self
+                    .slots
+                    .iter()
+                    .filter_map(|slot| slot.node)
+                    .filter(|&other| {
+                        let parent = self.document.node(other).parent;
+                        other != document_root && (parent.is_none() || parent == document_root)
+                    })
+                    .collect();
+                pending
+                    .try_reserve(others.len())
+                    .map_err(|_| EngineError::AllocationFailure)?;
+                pending.extend(others.into_iter().rev());
             }
             let children: Vec<_> = self.document.children(node).collect();
             let owned_buttons = self.owned_buttons(node);
@@ -220,12 +241,71 @@ impl Engine {
         Ok(updates)
     }
 
+    /// Resolve and apply an effect stack over an already cascaded base, for
+    /// both ordinary boxes and the separately rendered top-layer backdrop.
+    pub(crate) fn compose_css_effects(
+        &self,
+        index: u32,
+        node: NodeId,
+        base: ComputedStyle,
+        parent: &ComputedStyle,
+        root_font: f32,
+        viewport: (f32, f32),
+        cascaded: &crate::rule_cascade::Cascaded<'_>,
+    ) -> Result<ComputedStyle, EngineError> {
+        // Animations rank below `!important` declarations.
+        let font_effects: Vec<_> = self
+            .animation_values_for_node(index, &base, parent, root_font, viewport, true)
+            .into_iter()
+            .filter(|(property, _)| {
+                !cascaded
+                    .important
+                    .intersects(CanonicalStyleFields::for_property(*property))
+                    || self.transition_sets(index, *property)
+            })
+            .collect();
+        let mut style = if font_effects.is_empty() {
+            base
+        } else {
+            let mut declarations = cascaded.declarations.clone().into_owned();
+            for (property, value) in font_effects {
+                declarations
+                    .try_set_validated(property, value)
+                    .map_err(|_| EngineError::AllocationFailure)?;
+            }
+            self.resolve_native_declarations(
+                base,
+                &declarations,
+                parent,
+                root_font,
+                viewport,
+                node == self.rem_root(),
+            )?
+        };
+        for (property, value) in
+            self.animation_values_for_node(index, &style, parent, root_font, viewport, false)
+        {
+            if cascaded
+                .important
+                .intersects(CanonicalStyleFields::for_property(property))
+                && !self.transition_sets(index, property)
+            {
+                continue;
+            }
+            div_style::apply_to_computed(&mut style, property, &value, viewport)
+                .map_err(|_| EngineError::PropertyType { property })?;
+        }
+        style.resolve_current_color_dependencies();
+        Ok(style)
+    }
+
     pub(crate) fn publish_prepared_native_cascade(&mut self, updates: Vec<CascadeUpdate>) {
         for update in updates {
             self.note_resolved_selector_state(update.index);
+            self.note_generated_boxes(update.node);
             self.invalidate_transform_containing_block_change(
                 update.node,
-                update.old_style.has_transform_containing_block(),
+                update.old_style(self).has_transform_containing_block(),
                 &update.style,
             );
             let changed_properties = self.slots[update.index as usize]
@@ -233,26 +313,34 @@ impl Engine {
                 .clone();
             for id in changed_properties {
                 let property = StyleProperty::from_u16(id).expect("animated property");
-                if div_style::value_from_computed(&update.old_style, property)
+                if div_style::value_from_computed(update.old_style(self), property)
                     != div_style::value_from_computed(&update.style, property)
                 {
-                    self.dirty.hit_test = true;
-                    self.mark_dirty_node(property.metadata().invalidation, update.node);
+                    self.mark_property_dirty(property, update.node);
                 }
             }
             let has_effect_owner = self
                 .animations
-                .values()
-                .any(|effect| effect.target == self.handle_for_slot(update.index));
+                .has_target(self.handle_for_slot(update.index));
+            let changed = match &self.slots[update.index as usize].animation_base_style {
+                Some(base) => Some(base) != update.base.as_ref(),
+                None => *update.old_style(self) != update.style,
+            };
+            if changed {
+                self.note_css_style_change(self.handle_for_slot(update.index), update.node);
+            }
             let slot = &mut self.slots[update.index as usize];
             if slot.animation_base_style.is_some() {
-                slot.animation_base_style = has_effect_owner.then_some(update.base);
+                slot.animation_base_style = update.base.filter(|_| has_effect_owner);
                 if !has_effect_owner {
                     slot.animation_properties.clear();
                 }
             }
             self.document
-                .install_resolved_style(update.node, update.style);
+                .install_computed_style(update.node, update.style);
+            if self.document.node(update.node).svg_declared != update.svg_declared {
+                self.document.node_mut(update.node).svg_declared = update.svg_declared;
+            }
         }
     }
 
@@ -263,13 +351,22 @@ impl Engine {
         handle: crate::NodeHandle,
         display: Display,
     ) -> Result<(), EngineError> {
+        self.set_native_defaults(handle, |style| style.display = display)
+    }
+
+    /// Change the style an element's native kind starts from, before any
+    /// declaration.
+    pub(crate) fn set_native_defaults(
+        &mut self,
+        handle: crate::NodeHandle,
+        update: impl FnOnce(&mut div_style::ComputedStyleFields),
+    ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
         let slot = &mut self.slots[handle.index as usize];
-        debug_assert!(slot.authored.contributions().is_empty());
+        let contributions = slot.authored.contributions();
+        debug_assert!(contributions.is_empty());
         debug_assert!(slot.animation_base_style.is_none());
-        slot.native_source
-            .style_mut()
-            .update_derived(|style| style.display = display);
+        slot.native_source.style_mut().update_derived(update);
         // Native control adjustments remain derived, but must be applied
         // before a native constructor exposes the handle (for example textarea).
         self.publish_native_cascade(node)
@@ -336,7 +433,6 @@ impl Engine {
         declarations: &AuthoredStyleDeclarations,
     ) -> Result<ComputedStyle, EngineError> {
         let initial = ComputedStyle::initial();
-        let slot = &self.slots[index as usize];
         let parent_node = self
             .scroll_buttons
             .bindings
@@ -346,12 +442,48 @@ impl Engine {
         let parent = if parent_node.is_none() {
             initial.clone()
         } else {
-            self.document.node(parent_node).style.clone()
+            self.document.node(parent_node).computed_style().clone()
         };
-        let root_font = if node == self.document.root() {
-            initial.font_size
+        self.resolve_native_source_under(node, index, declarations, &parent)
+    }
+
+    /// The style without effects of an element whose parent's style is
+    /// `parent`, as the cascade adjusts it.
+    pub(crate) fn unanimated_style_under(
+        &self,
+        node: NodeId,
+        index: u32,
+        parent: &ComputedStyle,
+    ) -> Result<ComputedStyle, EngineError> {
+        if let Some(origin) = self.backdrop_origin(node) {
+            let handle = self.handle_for_slot(self.node_slots[&origin]);
+            let cascaded = self.backdrop_declarations(handle)?;
+            return self.resolve_backdrop_base(parent, &cascaded.declarations);
+        }
+        let cascaded = self.cascaded_declarations(index)?;
+        let mut style =
+            self.resolve_native_source_under(node, index, &cascaded.declarations, parent)?;
+        style.resolve_current_color_dependencies();
+        self.adjust_native_control_style(index, node, &mut style);
+        self.set_native_frame(node, cascaded.author_frame, &mut style);
+        Ok(style)
+    }
+
+    fn resolve_native_source_under(
+        &self,
+        node: NodeId,
+        index: u32,
+        declarations: &AuthoredStyleDeclarations,
+        parent: &ComputedStyle,
+    ) -> Result<ComputedStyle, EngineError> {
+        let slot = &self.slots[index as usize];
+        let root_font = if node == self.rem_root() {
+            ComputedStyle::initial().font_size
         } else {
-            self.document.node(self.document.root()).style.font_size
+            self.document
+                .node(self.rem_root())
+                .computed_style()
+                .font_size
         };
         let mut style = slot.native_source.style().clone();
         style.set_raster_context(
@@ -359,19 +491,18 @@ impl Engine {
             self.viewport.device_scale_factor(),
         );
         if !slot.native_source.is_snapshot() {
-            style.inherit_properties_from(&parent);
+            style.inherit_properties_from(parent);
         }
-        self.resolve_native_declarations(
+        let mut style = self.resolve_native_declarations(
             style,
             declarations,
-            &parent,
+            parent,
             root_font,
-            (
-                self.viewport.logical_width() as f32,
-                self.viewport.logical_height() as f32,
-            ),
-            node == self.document.root(),
-        )
+            self.css_viewport(),
+            node == self.rem_root(),
+        )?;
+        self.centre_header_cell(node, declarations, &parent, &mut style);
+        Ok(style)
     }
 
     /// Validate before reserving/committing ownership. The returned candidate
@@ -383,7 +514,7 @@ impl Engine {
         value: StyleValue,
     ) -> Result<Option<AuthoredStyleDeclarations>, EngineError> {
         self.resolve(handle)?;
-        if !div_style::value_matches_property(property, &value) {
+        if !is_cascade_value(&value) && !div_style::value_matches_property(property, &value) {
             return Err(EngineError::PropertyType { property });
         }
         let mut candidate = self.slots[handle.index as usize].authored.clone();
@@ -395,4 +526,15 @@ impl Engine {
         }
         Ok(Some(candidate))
     }
+}
+
+/// Whether the units that refer to the document element's font (`rem`, `rlh`,
+/// `rex`, `rch`) can differ between two of its styles.
+fn root_units_differ(old: &ComputedStyle, new: &ComputedStyle) -> bool {
+    old.font_size != new.font_size
+        || old.line_height != new.line_height
+        || old.font_family != new.font_family
+        || old.font_weight != new.font_weight
+        || old.font_style != new.font_style
+        || old.font_stretch != new.font_stretch
 }

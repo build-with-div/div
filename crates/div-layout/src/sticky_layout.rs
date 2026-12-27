@@ -3,12 +3,13 @@
 //! Chromium147 uses authored stitched boxes, the real block's padding box,
 //! and two distinct ancestor channels. Anonymous line/column/table helpers
 //! retain positioning/traversal but never become another authored block.
+use crate::fragment_changes::FragmentChanges;
 use crate::layout_context::LayoutDocument;
 use crate::{Fragment, ScrollArea, StickyTimelineGeometry};
 #[cfg(test)]
 use div_dom::Document;
 use div_dom::NodeId;
-use div_geometry::{BoxStrut, LayoutUnit, Length, PhysicalOffset, PhysicalRect, PhysicalSize};
+use div_geometry::{BoxStrut, LayoutUnit, Length, PhysicalOffset, PhysicalRect};
 use div_style::{Display, Position};
 use std::collections::HashMap;
 
@@ -293,6 +294,13 @@ pub(crate) fn populate(doc: &dyn LayoutDocument, scroller: &mut Fragment) {
     let Some(area) = scroller.scroll_area else {
         return;
     };
+    if !scroller
+        .children
+        .iter()
+        .any(|child| has_sticky_box(doc, child))
+    {
+        return;
+    }
     let padding = ScrollArea::used_padding(scroller);
     let border = ScrollArea::used_border(scroller);
     let principal = scroller.border_box_rect();
@@ -454,22 +462,33 @@ pub(crate) fn populate(doc: &dyn LayoutDocument, scroller: &mut Fragment) {
             },
         );
     }
-    fn apply(fragment: &mut Fragment, source: NodeId, resolved: &HashMap<NodeId, Resolved>) {
+    type Placement = (PhysicalOffset, Option<StickyTimelineGeometry>);
+    fn place(
+        fragment: &Fragment,
+        source: NodeId,
+        resolved: &HashMap<NodeId, Resolved>,
+        placed: &mut FragmentChanges<Placement>,
+    ) {
         let normal = normal_offset(fragment, source);
+        let mut placement = None;
         if fragment
             .sticky_timeline_geometry
             .is_some_and(|data| data.scroll_container == source)
         {
-            fragment.offset = normal;
-            fragment.sticky_timeline_geometry = None;
+            placement = Some((normal, None));
+        }
+        if let Some(data) = resolved
+            .get(&fragment.node_id)
+            .filter(|_| fragment.owns_element_box())
+        {
+            let mut geometry = data.geometry;
+            geometry.parent_relative_normal_offset = normal;
+            placement = Some((add(normal, data.delta), Some(geometry)));
+        }
+        if let Some(placement) = placement {
+            placed.add(placement);
         }
         if fragment.owns_element_box() {
-            if let Some(data) = resolved.get(&fragment.node_id) {
-                let mut geometry = data.geometry;
-                geometry.parent_relative_normal_offset = normal;
-                fragment.sticky_timeline_geometry = Some(geometry);
-                fragment.offset = add(normal, data.delta);
-            }
             if fragment.viewport_scrollport.is_some()
                 || fragment
                     .scroll_area
@@ -485,13 +504,29 @@ pub(crate) fn populate(doc: &dyn LayoutDocument, scroller: &mut Fragment) {
         {
             return;
         }
-        for child in &mut fragment.children {
-            apply(child, source, resolved);
-        }
+        placed.each_child(fragment, |placed, child| {
+            place(child, source, resolved, placed);
+        });
     }
-    for child in &mut scroller.children {
-        apply(child, source, &resolved);
-    }
+    let mut placed = FragmentChanges::new();
+    placed.each_child(scroller, |placed, child| {
+        place(child, source, &resolved, placed);
+    });
+    placed.apply(scroller, |fragment, (offset, geometry)| {
+        fragment.offset = offset;
+        fragment.sticky_timeline_geometry = geometry;
+    });
+}
+
+/// Whether the tree has a box this stage may place, or one it has placed.
+pub(crate) fn has_sticky_box(doc: &dyn LayoutDocument, fragment: &Fragment) -> bool {
+    fragment.sticky_timeline_geometry.is_some()
+        || (!fragment.node_id.is_none()
+            && doc.node(fragment.node_id).style.position == Position::Sticky)
+        || fragment
+            .children
+            .iter()
+            .any(|child| has_sticky_box(doc, child))
 }
 
 #[cfg(test)]
@@ -499,7 +534,7 @@ mod tests {
     use super::*;
     use crate::{FragmentBoxGeometry, FragmentBoxOwnership};
     use div_dom::ElementTag;
-    use div_geometry::WritingDirectionMode;
+    use div_geometry::{PhysicalSize, WritingDirectionMode};
     use div_style::Overflow;
     fn lu(value: i32) -> LayoutUnit {
         LayoutUnit::from_i32(value)
@@ -542,6 +577,7 @@ mod tests {
             negative_x: false,
             negative_y: false,
             contents_snap_origin: div_geometry::PhysicalOffset::zero(),
+            table_gutters: div_geometry::PhysicalSize::zero(),
             integer_offsets: true,
         });
         fragment

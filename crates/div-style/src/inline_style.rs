@@ -3,7 +3,7 @@
 //! A `style` attribute is read as Chromium 147 reads one. The text is split
 //! into declarations as CSS Syntax 3 splits a declaration list, and each
 //! declaration Div cannot use is dropped and reported while the others
-//! apply. Values go through the same [`parse_literal`] as everywhere else, so
+//! apply. Values go through the same expansion and parser as everywhere else, so
 //! the accepted values are exactly the ones `style!` accepts.
 //!
 //! Compared with `style!`, which rejects a whole block for one bad
@@ -11,7 +11,7 @@
 
 use std::ops::Range;
 
-use crate::declaration_block::{collapse_whitespace, parse_property_value, split_important};
+use crate::declaration_block::{collapse_whitespace, split_important};
 use crate::{
     parse_literal, CustomDeclaration, CustomPropertyName, StyleProperty, StyleValue, UnparsedValue,
 };
@@ -68,6 +68,12 @@ pub fn parse_style_attribute(text: &str) -> ParsedStyleAttribute {
 /// Parse one value of `property` as a `style` attribute reads it.
 pub fn parse_value(property: StyleProperty, text: &str) -> Result<StyleValue, String> {
     let error = match parse_literal(property, text) {
+        Ok(value) if !crate::literals_box::is_css(property, &value) => {
+            return Err(format!(
+                "invalid literal `{text}` for `{}`",
+                property.metadata().css_name
+            ));
+        }
         Ok(value) => return Ok(value),
         Err(error) => error.0,
     };
@@ -76,13 +82,18 @@ pub fn parse_value(property: StyleProperty, text: &str) -> Result<StyleValue, St
     let lowercase = lowercase_outside_strings(text);
     if lowercase != text {
         if let Ok(value) = parse_literal(property, &lowercase) {
+            if !crate::literals_box::is_css(property, &value) {
+                return Err(error);
+            }
             return Ok(value);
         }
     }
-    Err(error)
+    crate::contextual::parse(property, text)
+        .or_else(|| crate::contextual::parse(property, &lowercase))
+        .ok_or(error)
 }
 
-fn lowercase_outside_strings(text: &str) -> String {
+pub(crate) fn lowercase_outside_strings(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut quote = None;
     let mut escaped = false;
@@ -310,33 +321,35 @@ fn parse_segment(cleaned: &str, segment: Segment, parsed: &mut ParsedStyleAttrib
         }
         return;
     }
-    let Some(property) = StyleProperty::from_css_name(&name.to_ascii_lowercase()) else {
-        return drop(parsed, format!("Div has no property `{name}`"));
-    };
     let (value, important) = split_important(text[colon + 1..].trim());
-    if value.is_empty() {
-        return drop(parsed, format!("`{name}` has no value"));
-    }
     let mut value = collapse_whitespace(value);
     value.extend(segment.closers.iter().map(|&byte| byte as char));
     let lowercase = value.to_ascii_lowercase();
-    if lowercase.contains("env(") || lowercase.contains("attr(") {
+    // `attr()` in `content` is the attribute's text (CSS 2.2, 12.2).
+    let attribute = lowercase.contains("attr(") && !name.eq_ignore_ascii_case("content");
+    if lowercase.contains("env(") || attribute {
         return drop(
             parsed,
             format!("`{value}`: `env()` and `attr()` are not supported yet"),
         );
     }
-    let typed = match parse_property_value(property, &value, &value) {
-        Ok(value @ (StyleValue::Wide(_) | StyleValue::Unparsed(_))) => Ok(value),
-        _ => parse_value(property, &value),
-    };
-    match typed {
-        Ok(value) => parsed.declarations.push(InlineDeclaration {
-            property,
-            value,
-            important,
-        }),
-        Err(reason) => drop(parsed, reason),
+    match crate::shorthand::expand(name, &value) {
+        None => drop(parsed, format!("Div has no property `{name}`")),
+        Some(_) if value.is_empty() => drop(parsed, format!("`{name}` has no value")),
+        Some(Ok(declarations)) => {
+            parsed
+                .declarations
+                .extend(
+                    declarations
+                        .into_iter()
+                        .map(|(property, value)| InlineDeclaration {
+                            property,
+                            value,
+                            important,
+                        }),
+                )
+        }
+        Some(Err(reason)) => drop(parsed, reason),
     }
 }
 

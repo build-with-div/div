@@ -178,6 +178,11 @@ impl ShapeCaches {
         self.generation = self.generation.wrapping_add(1);
     }
 
+    /// How many texts are kept.
+    pub fn text_count(&self) -> usize {
+        self.fonts.values().map(|font| font.0.nodes.map.len()).sum()
+    }
+
     /// `UniqueFontSelector::FindOrCreateFont`: the cache of the font for
     /// `description_key`. A font evicted past the size limit is a new font
     /// when it comes back, with an empty cache.

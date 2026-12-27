@@ -2,9 +2,6 @@
 //!
 //! winit needs the main thread, so this test has its own `main`. Without a
 //! display it reports a skip, unless `DIV_REQUIRE_DISPLAY` is set.
-//! Wayland lets a client set the clipboard only in response to input, which
-//! a headless compositor never sends, so there a failed round trip is
-//! reported rather than failing the test.
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
@@ -52,12 +49,8 @@ mod native {
             .borrow_mut()
             .take()
             .expect("the controller got the clipboard");
-        let wayland = cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some();
         match result {
             Ok(text) => println!("clipboard: ok (round-tripped {text:?})"),
-            Err(error) if wayland => {
-                println!("clipboard: Wayland round trip unavailable without input ({error})")
-            }
             Err(error) => panic!("clipboard round trip failed: {error}"),
         }
     }
@@ -69,9 +62,7 @@ fn main() {
         all(feature = "windows", target_os = "windows")
     ))]
     {
-        let has_display = cfg!(target_os = "windows")
-            || std::env::var_os("DISPLAY").is_some()
-            || std::env::var_os("WAYLAND_DISPLAY").is_some();
+        let has_display = cfg!(target_os = "windows") || std::env::var_os("DISPLAY").is_some();
         if has_display {
             native::run();
             return;

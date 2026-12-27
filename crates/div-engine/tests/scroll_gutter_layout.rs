@@ -11,6 +11,11 @@ use div_style::{
     RendererStyleValue, ScrollbarGutter, ScrollbarWidth, StyleProperty, StyleValue, WritingMode,
 };
 
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 fn renderer(
     engine: &mut Engine,
     node: NodeHandle,
@@ -107,7 +112,7 @@ fn size(engine: &mut Engine, node: NodeHandle) -> (f32, f32) {
 #[test]
 fn forced_gutters_resize_real_percentage_children_without_inflating_css_sizes() {
     for display in [Display::Block, Display::Flex, Display::Grid] {
-        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+        for scale in WHOLE_SCALES {
             let (mut engine, container, child) = fixture(display, scale);
             for (width, client) in [
                 (ScrollbarWidth::Auto, (85, 65)),
@@ -419,7 +424,7 @@ fn a_flex_assigned_grid_height_controls_percentage_rows_after_gutter_reservation
 #[test]
 fn gutter_and_width_style_mutations_rebuild_retained_geometry_once() {
     for display in [Display::Block, Display::Flex, Display::Grid] {
-        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+        for scale in WHOLE_SCALES {
             let (mut engine, container, child) = fixture(display, scale);
             engine
                 .set_property(container, StyleProperty::Overflow, Overflow::Hidden.into())

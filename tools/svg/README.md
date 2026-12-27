@@ -1,4 +1,4 @@
-# SVG lane tools (RFC 0009)
+# SVG track tools (RFC 0009)
 
 Tools for the inline SVG work in RFC 0009
 (`docs/alpha/rfcs/0009-inline-svg.md`).
@@ -293,7 +293,7 @@ Linux (WSL). Both `known-gaps.txt` files are empty.
 
 Of the 108 `v3` captures, 106 are exact on both OSes. The other two are
 the `text` child, a named gap in `svg-paint-v3/known-gaps.txt` (T1, and on
-Windows the LCD text edging owned by the fidelity lane). The `use` child
+Windows the LCD text edging owned by the fidelity track). The `use` child
 is exact since V3d. The `clipPath` corpus settled these points; the clip itself is
 in `src/clip.rs`, and the test's harness resolves references and paints
 groups:
@@ -325,7 +325,7 @@ Of the 206 `v4` captures, 203 are exact on Windows and 204 on Linux. The
 others differ by one channel level in one or two pixels of a radial
 gradient with a focal point or a repeat, at scale 2; they are listed in
 `svg-paint-v4/known-gaps.txt` as rounding in Skia's raster pipeline, owned
-by the fidelity lane with the setup track. `div_svg::paint_server` hands
+by the fidelity track with the setup track. `div_svg::paint_server` hands
 Skia what cc does for each case, so the remaining difference sits below
 Div's code. The test binaries initialize Skia at load
 (`div_text::initialize_skia_at_load!`, as Chromium calls
@@ -640,18 +640,18 @@ opacity, dash and `paint-order` case. Since T5 and T6, a web-font run takes
 its mask and hinting from the size and the matrix it is drawn under, as
 Chromium's Fontations scaler does: grayscale above 48 device px, and
 unhinted glyphs unless the matrix is axis-aligned. The other 26 are named
-gaps in `pixel-gaps.txt`, all owned by `div-text` in the engine lane:
+gaps in `pixel-gaps.txt`, all owned by `div-text` in the engine track:
 
 - **T6 residue, rotated and skewed glyphs (22).** Unhinted, these cases
   dropped to a few edge pixels (`list/rotate` at 1x: 483 to 66), but are
   not exact. The cause is not measured yet.
 - **T7, non-uniform scale (4).** `xf/scale-nonuniform` and `xf/viewbox-none`
   have exact positions since T4, but their glyphs still differ. The cause
-  is not measured yet; the engine lane measures it after T5 and T6.
+  is not measured yet; the engine track measures it after T5 and T6.
 
 On Windows, no capture is exact yet. Both sides paint LCD glyphs, and 282
 of the 290 cases differ only in tone, by at most 16 per channel. That is
-Windows text rasterization, which the fidelity lane owns. Set
+Windows text rasterization, which the fidelity track owns. Set
 `DIV_SVG_TEXT_DUMP=<dir>` to write Div's pixels for each differing case.
 
 ## Lucide capture plan (V1 stage 1 gate)
@@ -669,28 +669,47 @@ Together they use only `svg`, `path` (26), `circle` (13) and `rect`
 So stage 1 needs presentation attributes and `currentColor` with no
 cascade work.
 
-**Matrix.** One fixture page per variant. Each page uses the census
-profiles and the components harness's raster configuration
-(`chromium-linux-lcd`):
+**Matrix.**
 
 | Axis | Values |
 | --- | --- |
 | icon | the 20 vendored icons |
-| embedding | inline `<svg>`; `<img src=icon.svg>` (static-image path, same painter) |
+| embedding | inline `<svg>`; `<img>` with the same icon file as a data URL |
 | size | 16 px (shadcn `size-4`), 24 px (natural) |
-| position | integer origin; origin offset by 0.5 px (anti-aliasing across pixel edges) |
+| position | integer origin; origin offset by 0.5 px on both axes (anti-aliasing across pixel edges) |
 | colour | `#09090b` on white; `#fafafa` on `#09090b` |
-| device scale | 1, 2 |
+| device scale | 1, 2 (real zoom, RFC 0010) |
 
 That is 20 × 2 × 2 × 2 × 2 × 2 = 640 Chromium captures.
 
-**Capture.** It extends `tests/fidelity/components/harness/reference_harness.py`
-rather than adding a new launcher. The fixture HTML is generated from the
-vendored files. Chromium screenshots each page through CDP at the
-profile's viewport and scale. Div renders the same fixture IDs through
-its renderer binary, and the comparison is exact, as in `compare`. The
-report gives exact captures out of 640, with every non-exact capture
-listed by its differing pixel count and maximum channel difference.
+**Capture (built 24 December 2026).** `lucide_corpus.py` lays each scale out
+as one sheet: one row per icon, one 32-px slot per variant, the slot filled
+with the pair's background and the icon 4 px in (plus the offset). An
+inline icon takes its colour from the slot's CSS `color`. An image can't see
+the page's colour, so its file gets the ink as a `color` attribute on the
+root `<svg>`; no other byte changes. It captures through `render_chrome`,
+the launcher the census and the paint corpus use, rather than one page per
+variant in the components harness as first planned: the icons have no text,
+so that harness's LCD-text configuration doesn't apply, and one sheet per
+scale keeps the capture to two screenshots.
+
+```
+# Linux, in WSL, with loopback up inside the namespace
+unshare --user --map-root-user --net sh -c 'ip link set lo up && exec python3 tools/svg/lucide_corpus.py capture --chrome "$0" --output-prefix tests/fidelity/fixtures/svg-lucide-v1/chromium-linux' \
+  ~/openui-oracle/chrome/linux-147.0.7727.50/chrome-linux64/chrome
+python tools/svg/lucide_corpus.py check tests/fidelity/fixtures/svg-lucide-v1/chromium-linux
+python tools/svg/lucide_corpus.py pages --output-dir DIR
+```
+
+The Linux capture is in `tests/fidelity/fixtures/svg-lucide-v1/`. Two runs
+were byte-identical. `check` needs no browser and fails unless the fixture's
+cases, pages and PNG hashes are what the script and the icon files give.
+`pages` writes the exact sheets Chromium was shown.
+
+**Comparison.** `lucide_icons_match_chromium` in
+`crates/divui/tests/inline_svg_corpus.rs` draws the inline half of the matrix
+and compares it with the Linux capture; its list names what still differs.
+The `<img>` half is not compared yet, and there is no Windows capture.
 
 **Extended set (after the gate).** sample-git's icon list, and then
 every icon in `lucide-static` 1.70.0 at 24 px and scale 1, 2. That needs

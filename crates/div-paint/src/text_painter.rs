@@ -199,12 +199,37 @@ pub(crate) fn paint_text_with_raster_policy_tracked(
                 canvas.translate(origin);
                 canvas.scale((1.0 / physical_scale, 1.0 / physical_scale));
                 canvas.draw_text_blob(&physical_blob, Point::new(0.0, 0.0), &paint);
+                if let Some(paint) = stroke_paint(style, physical_scale) {
+                    canvas.draw_text_blob(&physical_blob, Point::new(0.0, 0.0), &paint);
+                }
                 canvas.restore();
             }
         } else {
             canvas.draw_text_blob(&logical_blob, Point::new(origin.0, origin.1), &paint);
+            if let Some(paint) = stroke_paint(style, 1.0) {
+                canvas.draw_text_blob(&logical_blob, Point::new(origin.0, origin.1), &paint);
+            }
         }
     }
+}
+
+/// The paint of `-webkit-text-stroke`, drawn over the fill and centred on
+/// the outline (Compatibility standard, section 3.3).
+fn stroke_paint(style: &ComputedStyle, scale: f32) -> Option<Paint> {
+    let width = style.text_stroke_width.value() * scale;
+    if width <= 0.0 {
+        return None;
+    }
+    let mut paint = Paint::default();
+    paint.set_anti_alias(true);
+    paint.set_style(PaintStyle::Stroke);
+    paint.set_stroke_width(width);
+    let color = style.text_stroke_color.resolve(&style.color);
+    paint.set_color4f(
+        Color4f::new(color.r, color.g, color.b, color.a),
+        None::<&ColorSpace>,
+    );
+    Some(paint)
 }
 
 fn uses_chromium_author_lcd(style: &ComputedStyle, shape_result: &ShapeResult) -> bool {
@@ -416,9 +441,11 @@ pub(crate) fn paint_text_shadows_tracked(
             // canvas transform so device scale and authored transforms apply
             // equally to the glyphs and their shadow kernel.
             let sigma = shadow.blur_radius / 2.0;
-            if let Some(filter) =
-                skia_safe::MaskFilter::blur(skia_safe::BlurStyle::Normal, sigma, true)
-            {
+            if let Some(filter) = crate::blur_mask_filters::blur_mask_filter(
+                skia_safe::BlurStyle::Normal,
+                sigma,
+                true,
+            ) {
                 paint.set_mask_filter(filter);
             }
         }

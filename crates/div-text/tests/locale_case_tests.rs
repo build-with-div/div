@@ -78,10 +78,10 @@ fn tr_lower_mixed_text() {
 
 #[test]
 fn tr_capitalize_istanbul() {
-    // Turkish capitalize: "istanbul" → "İstanbul" (not "Istanbul")
+    // capitalize is not language-sensitive: "istanbul" → "Istanbul" under tr. Chrome 147, text-transform chromium-linux-capture-5.json.
     assert_eq!(
         apply_text_transform("istanbul", TextTransform::Capitalize, Some("tr")),
-        "\u{0130}stanbul"
+        "Istanbul"
     );
 }
 
@@ -159,10 +159,10 @@ fn el_upper_epsilon_tonos() {
 
 #[test]
 fn el_upper_eta_tonos() {
-    // ή (U+03AE) → Η (U+0397)
+    // ή (U+03AE) standing alone → Ή (U+0389): the eta keeps its tonos. Chrome 147, text-transform chromium-linux-capture-5.json.
     assert_eq!(
         apply_text_transform("\u{03AE}", TextTransform::Uppercase, Some("el")),
-        "\u{0397}"
+        "\u{0389}"
     );
 }
 
@@ -280,37 +280,37 @@ fn el_upper_greek_extended_alpha_with_grave() {
 
 #[test]
 fn el_upper_greek_extended_iota_dialytika_varia() {
-    // ῒ (U+1FD2) → Ϊ — dialytika kept, grave stripped
+    // ῒ (U+1FD2) → Ϊ (U+03AA): dialytika kept, grave dropped, precomposed. Chrome 147, text-transform chromium-linux-capture-5.json.
     assert_eq!(
         apply_text_transform("\u{1FD2}", TextTransform::Uppercase, Some("el")),
-        "\u{0399}\u{0308}"
+        "\u{03AA}"
     );
 }
 
 #[test]
 fn el_upper_greek_extended_iota_dialytika_oxia() {
-    // ΐ (U+1FD3) → Ϊ — dialytika kept, acute stripped
+    // ΐ (U+1FD3) → Ϊ (U+03AA): dialytika kept, acute dropped, precomposed. Chrome 147, text-transform chromium-linux-capture-5.json.
     assert_eq!(
         apply_text_transform("\u{1FD3}", TextTransform::Uppercase, Some("el")),
-        "\u{0399}\u{0308}"
+        "\u{03AA}"
     );
 }
 
 #[test]
 fn el_upper_greek_extended_upsilon_dialytika_varia() {
-    // ῢ (U+1FE2) → Ϋ — dialytika kept, grave stripped
+    // ῢ (U+1FE2) → Ϋ (U+03AB): dialytika kept, grave dropped, precomposed. Chrome 147, text-transform chromium-linux-capture-5.json.
     assert_eq!(
         apply_text_transform("\u{1FE2}", TextTransform::Uppercase, Some("el")),
-        "\u{03A5}\u{0308}"
+        "\u{03AB}"
     );
 }
 
 #[test]
 fn el_upper_greek_extended_upsilon_dialytika_oxia() {
-    // ΰ (U+1FE3) → Ϋ — dialytika kept, acute stripped
+    // ΰ (U+1FE3) → Ϋ (U+03AB): dialytika kept, acute dropped, precomposed. Chrome 147, text-transform chromium-linux-capture-5.json.
     assert_eq!(
         apply_text_transform("\u{1FE3}", TextTransform::Uppercase, Some("el")),
-        "\u{03A5}\u{0308}"
+        "\u{03AB}"
     );
 }
 
@@ -388,10 +388,10 @@ fn el_upper_precomposed_uppercase_tonos() {
 
 #[test]
 fn el_upper_precomposed_uppercase_eta_tonos() {
-    // Ή (U+0389, already uppercase with tonos) → Η — strip tonos
+    // Ή (U+0389) standing alone stays Ή: the eta keeps its tonos. Chrome 147, text-transform chromium-linux-capture-5.json.
     assert_eq!(
         apply_text_transform("\u{0389}", TextTransform::Uppercase, Some("el")),
-        "\u{0397}"
+        "\u{0389}"
     );
 }
 
@@ -522,11 +522,11 @@ fn lt_lower_capital_i_no_accent_after() {
 // ═══════════════════════════════════════════════════════════════════════════
 
 #[test]
-fn nl_capitalize_ij_digraph() {
-    // "ijsselmeer" → "IJsselmeer" (both i and j uppercased)
+fn nl_capitalize_has_no_ij_digraph() {
+    // "ijsselmeer" → "Ijsselmeer": capitalize does not treat ij as one letter. Chrome 147, text-transform chromium-linux-capture-5.json.
     assert_eq!(
         apply_text_transform("ijsselmeer", TextTransform::Capitalize, Some("nl")),
-        "IJsselmeer"
+        "Ijsselmeer"
     );
 }
 
@@ -541,10 +541,10 @@ fn nl_capitalize_ij_mid_word() {
 
 #[test]
 fn nl_capitalize_multiple_words() {
-    // "ijs en ijsje" → "IJs En IJsje"
+    // "ijs en ijsje" → "Ijs En Ijsje". Chrome 147, text-transform chromium-linux-capture-5.json.
     assert_eq!(
         apply_text_transform("ijs en ijsje", TextTransform::Capitalize, Some("nl")),
-        "IJs En IJsje"
+        "Ijs En Ijsje"
     );
 }
 
@@ -568,10 +568,10 @@ fn nl_capitalize_unicode_ij_digraph() {
 
 #[test]
 fn nl_locale_with_region() {
-    // "nl-NL" should still be recognised as Dutch.
+    // "nl-NL" gives the same as "nl": "Ijsselmeer". Chrome 147, text-transform chromium-linux-capture-5.json.
     assert_eq!(
         apply_text_transform("ijsselmeer", TextTransform::Capitalize, Some("nl-NL")),
-        "IJsselmeer"
+        "Ijsselmeer"
     );
 }
 
@@ -723,10 +723,10 @@ fn none_ignores_locale() {
 
 #[test]
 fn tr_capitalize_multiple_words() {
-    // "istanbul ilçesi" → "İstanbul İlçesi"
+    // "istanbul ilçesi" → "Istanbul Ilçesi" under tr. Chrome 147, text-transform chromium-linux-capture-5.json.
     assert_eq!(
         apply_text_transform("istanbul ilçesi", TextTransform::Capitalize, Some("tr")),
-        "\u{0130}stanbul \u{0130}lçesi"
+        "Istanbul Ilçesi"
     );
 }
 

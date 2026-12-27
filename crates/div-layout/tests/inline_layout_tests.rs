@@ -34,6 +34,15 @@ fn layout_text(texts: &[&str], width: i32) -> Fragment {
     inline_layout(&doc, block, &sp)
 }
 
+fn layout_text_with_line_height(height: f32) -> Fragment {
+    let (mut doc, block) = make_text_block(&["Hello"], 800);
+    let text = doc.node(block).first_child;
+    for node in [block, text] {
+        doc.update_resolved_style(node, |style| style.line_height = LineHeight::Length(height));
+    }
+    inline_layout(&doc, block, &space(800, 600))
+}
+
 /// Create a block with text children using block_layout (full integration).
 fn block_layout_text(texts: &[&str], width: i32) -> Fragment {
     let mut doc = Document::new();
@@ -253,17 +262,16 @@ fn line_height_percentage_value() {
 
 #[test]
 fn line_height_half_leading_distributes_evenly() {
-    // With even leading, both sides get equal amounts
-    let frag = layout_text(&["Hello"], 800);
-    let line = &frag.children[0];
-    let text_frags = collect_text_fragments(line);
-    assert!(!text_frags.is_empty());
-    // Text fragment should be vertically centered-ish in the line box
-    let text_top = text_frags[0].offset.top;
-    let text_height = text_frags[0].size.height;
-    let text_bottom = text_top + text_height;
-    assert!(text_top >= LayoutUnit::zero());
-    assert!(text_bottom <= line.size.height);
+    // CSS 2.2 §10.8.1: half of the extra leading is placed above the text.
+    let tight = layout_text_with_line_height(20.0);
+    let loose = layout_text_with_line_height(36.0);
+    let tight_line = &tight.children[0];
+    let loose_line = &loose.children[0];
+    let tight_text = collect_text_fragments(tight_line)[0];
+    let loose_text = collect_text_fragments(loose_line)[0];
+    assert_eq!(loose_line.size.height - tight_line.size.height, lu(16.0));
+    assert_eq!(loose_text.offset.top - tight_text.offset.top, lu(8.0));
+    assert_eq!(loose_text.size.height, tight_text.size.height);
 }
 
 #[test]
@@ -417,15 +425,15 @@ fn line_height_line_box_width_equals_available() {
 }
 
 #[test]
-fn line_height_text_offset_within_line_box() {
-    let frag = layout_text(&["Hello"], 800);
+fn short_line_height_allows_text_to_overflow_the_line_box() {
+    // CSS 2.2 §10.8.1: leading can be negative; the glyph box does not
+    // get cropped to the line box or increase its height.
+    let frag = layout_text_with_line_height(8.0);
     let line = &frag.children[0];
-    let texts = collect_text_fragments(line);
-    assert!(!texts.is_empty());
-    let t = texts[0];
-    // Text should be within the line box vertically
-    assert!(t.offset.top >= LayoutUnit::zero());
-    assert!(t.offset.top + t.size.height <= line.size.height + LayoutUnit::epsilon());
+    let text = collect_text_fragments(line)[0];
+    assert_eq!(line.size.height, lu(8.0));
+    assert!(text.offset.top < LayoutUnit::zero());
+    assert!(text.offset.top + text.size.height > line.size.height);
 }
 
 #[test]
@@ -454,11 +462,15 @@ fn line_height_shape_result_attached() {
 
 #[test]
 fn vertical_align_baseline_default() {
-    // Default vertical-align is baseline — text at normal position
+    // CSS 2.2 §10.8.1: the initial alignment is baseline-to-baseline,
+    // independent of how far the font's box extends above the line.
     let frag = layout_text(&["Hello"], 800);
-    let texts = collect_text_fragments(&frag);
-    assert!(!texts.is_empty());
-    assert!(texts[0].offset.top >= LayoutUnit::zero());
+    let line = &frag.children[0];
+    let text = collect_text_fragments(line)[0];
+    assert_eq!(
+        text.offset.top + lu(text.baseline_offset),
+        lu(line.baseline_offset)
+    );
 }
 
 #[test]

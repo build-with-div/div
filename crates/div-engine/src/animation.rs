@@ -234,6 +234,9 @@ pub(crate) struct AnimationInstance {
     // A rebound inactive browser clock has GetDuration's100s normalization
     // even without geometry. Its held time rescales on the first active tick.
     rebound_duration_seconds: Option<f64>,
+    /// Clock seconds per public second: a scroll or view timeline's clock
+    /// counts device pixels, the public one CSS pixels (RFC 0011).
+    clock_scale: f64,
     // The old document adapter stores a numeric anchor while paused/held.
     // Keep logical presence and the authoritative held-start independently so
     // setTimeline cannot confuse a paused hold with a finished start+hold.
@@ -253,6 +256,8 @@ pub(crate) struct AnimationInstance {
     // automatic start is requested. Event elapsed history stays separate.
     previous_progress_time_seconds: Option<f64>,
     pub ended: bool,
+    /// Set for the effects of CSS transitions and CSS animations.
+    pub css: Option<crate::css_animations::CssEffect>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -261,7 +266,69 @@ pub(crate) struct EffectSample {
     before: bool,
 }
 
+impl EffectSample {
+    pub(crate) fn progress(self) -> f64 {
+        self.progress
+    }
+}
+
 impl AnimationInstance {
+    /// An effect on the document timeline whose time is zero at `now`.
+    pub(crate) fn on_document_timeline(
+        target: NodeHandle,
+        keyframes: PropertyKeyframes,
+        options: AnimationOptions,
+        now: f64,
+    ) -> Self {
+        Self {
+            target,
+            keyframes,
+            timing_options: options.clone(),
+            timing_seconds: AnimationTimingSeconds::from_options(&options),
+            normalized_boundary_alignment: (false, false),
+            normalized_timing_dirty: false,
+            timeline: RetainedAnimationTimeline::Legacy(AnimationTimeline::Document),
+            timeline_snapshot: None,
+            rebound_duration_seconds: None,
+            clock_scale: 1.0,
+            document_start_time_seconds: (options.play_state != PlayState::Paused).then_some(now),
+            auto_align_start_time: true,
+            pending_progress_seek: None,
+            progress_pause_pending: false,
+            progress_start_resolved: true,
+            start_time_seconds: now,
+            offset_seconds: 0.0,
+            hold_time_seconds: (options.play_state == PlayState::Paused).then_some(0.0),
+            last_sample: None,
+            last_phase: None,
+            last_iteration: 0,
+            last_current_time_seconds: 0.0,
+            previous_progress_time_seconds: None,
+            ended: false,
+            css: None,
+            options,
+        }
+    }
+
+    /// Change a document-timeline effect's options and keep its time: a
+    /// paused effect holds it, a resumed one goes on from it.
+    pub(crate) fn retime(&mut self, options: AnimationOptions, now: f64) {
+        let was_paused = self.options.play_state == PlayState::Paused;
+        let paused = options.play_state == PlayState::Paused;
+        if paused && !was_paused {
+            self.hold_time_seconds = Some(self.current_time(now));
+        } else if !paused {
+            if let (true, Some(held)) = (was_paused, self.hold_time_seconds) {
+                self.start_time_seconds = now - held;
+            }
+            self.hold_time_seconds = None;
+        }
+        self.timing_seconds = AnimationTimingSeconds::from_options(&options);
+        self.timing_options = options.clone();
+        self.options = options;
+        self.ended = false;
+    }
+
     pub(crate) fn sample_local_time_with_direction(
         &self,
         local_time_seconds: f64,
@@ -521,6 +588,7 @@ impl AnimationInstance {
             }
             instance.timeline_snapshot = Some(next);
             instance.rebound_duration_seconds = None;
+            instance.clock_scale = next.zoom;
             if instance.normalized_timing_dirty || geometry_changed {
                 instance.normalize_progress_timing();
             }
@@ -557,8 +625,10 @@ impl AnimationInstance {
             self.normalized_boundary_alignment = (false, false);
             self.normalized_timing_dirty = false;
             self.rebound_duration_seconds = None;
-        } else if self.timeline_snapshot.is_some() {
+            self.clock_scale = 1.0;
+        } else if let Some(snapshot) = self.timeline_snapshot {
             self.rebound_duration_seconds = None;
+            self.clock_scale = snapshot.zoom;
             self.normalize_progress_timing();
         } else if let Some((options, seconds)) =
             self.timeline.inactive_browser_timing(&self.options)
@@ -568,6 +638,7 @@ impl AnimationInstance {
             self.normalized_boundary_alignment = (false, false);
             self.normalized_timing_dirty = false;
             self.rebound_duration_seconds = Some(100.0);
+            self.clock_scale = 1.0;
         } else {
             // Oriented pixel ranges are the existing native extension. Their
             // no-geometry context stays authored until a physical cover exists.
@@ -619,11 +690,16 @@ impl AnimationInstance {
 #[derive(Clone)]
 pub(crate) struct ScrollAnimationInstance {
     pub target: NodeHandle,
-    from: (f64, f64),
-    to: (f64, f64),
+    /// Both offsets are in the layout's device pixels.
+    pub(crate) from: (f64, f64),
+    pub(crate) to: (f64, f64),
     start_time_ms: f64,
     duration_ms: f64,
     easing: div_style::Easing,
+    /// Started by a script's scroll or a reveal, by `scroll-behavior`.
+    pub(crate) by_script: bool,
+    /// Its time starts with the next frame, not with the last one.
+    awaits_frame: bool,
 }
 
 impl Engine {
@@ -640,6 +716,19 @@ impl Engine {
                 "smooth-scroll coordinates must be finite",
             ));
         }
+        let (x, y) = (self.device_px(x), self.device_px(y));
+        self.smooth_scroll_to_device(target, x, y, duration_ms, easing)
+    }
+
+    /// [`Self::smooth_scroll_to`] with an offset in device pixels.
+    pub(crate) fn smooth_scroll_to_device(
+        &mut self,
+        target: NodeHandle,
+        x: f64,
+        y: f64,
+        duration_ms: f64,
+        easing: div_style::Easing,
+    ) -> Result<ScrollAnimationId, EngineError> {
         validate_scroll_animation_timing(duration_ms, &easing)?;
         let node = self.resolve(target)?;
         let clamped = self.clamp_scroll_offset(target, x, y)?;
@@ -669,6 +758,8 @@ impl Engine {
                 start_time_ms: self.animation_time_ms,
                 duration_ms,
                 easing,
+                by_script: false,
+                awaits_frame: false,
             },
         );
         Ok(id)
@@ -774,7 +865,7 @@ impl Engine {
         }
         options.validate().map_err(EngineError::from)?;
         initial_local_time(&options)?;
-        let from = value_from_computed(&self.document.node(node).style, property);
+        let from = value_from_computed(self.document.node(node).computed_style(), property);
         let keyframes =
             PropertyKeyframes::typed(property, Keyframes::from_values(from, to.clone()))
                 .map_err(EngineError::from)?;
@@ -782,8 +873,11 @@ impl Engine {
         // shares shorthand ownership/removal with setters, while its first
         // keyframe captures the current presentation before the source changes.
         let candidate = self.staged_authored_property(target, property, to)?;
-        let previous = candidate.map(|candidate| {
-            std::mem::replace(&mut self.slots[target.index as usize].authored, candidate)
+        let attribute = self.style_attribute_without(target, &[property], &[]);
+        let previous = (candidate.is_some() || attribute.is_some()).then(|| {
+            let candidate =
+                candidate.unwrap_or_else(|| self.slots[target.index as usize].authored.clone());
+            self.replace_inline_block(target, candidate, attribute)
         });
         match self.start_animation(
             target,
@@ -794,7 +888,7 @@ impl Engine {
             Ok(id) => Ok(id),
             Err(error) => {
                 if let Some(previous) = previous {
-                    self.slots[target.index as usize].authored = previous;
+                    self.restore_inline_block(target, previous);
                 }
                 Err(error)
             }
@@ -889,6 +983,11 @@ impl Engine {
                 timeline,
                 timeline_snapshot,
                 rebound_duration_seconds: None,
+                clock_scale: if timeline.is_document() {
+                    1.0
+                } else {
+                    self.document.zoom()
+                },
                 document_start_time_seconds,
                 auto_align_start_time: true,
                 pending_progress_seek: None,
@@ -903,33 +1002,37 @@ impl Engine {
                 last_current_time_seconds: initial_time,
                 previous_progress_time_seconds: None,
                 ended: false,
+                css: None,
             },
         );
-        // RFC 0006 B: on the document timeline every other effect was already
-        // sampled at this time by the clock or control call that last changed
-        // it, so a start samples only the new effect and restyles its target.
-        // With a restyle pending, every root is restyled instead
-        // (`restyle_pending`).
+        // On document timelines sampling does not require a layout update.
+        // Do not publish a targeted restyle (which itself applies a pending
+        // selector restyle) and then restyle every root as well.
         let pending = self.restyle_pending();
-        let sampled = if !pending
-            && self
-                .animations
-                .values()
-                .all(|instance| instance.timeline.is_document())
-        {
-            #[cfg(debug_assertions)]
-            self.debug_assert_samples_current(id);
-            self.sample_animation_ids(vec![id], None).map(|_| ())
-        } else {
-            self.sample_animations()
-        };
-        let refreshed = sampled.and_then(|()| {
-            if pending {
-                self.recompute_authored_styles()
+        let refreshed = if !self.animations.has_progress_timelines() {
+            let ids = if pending {
+                self.animations.keys().copied().collect()
             } else {
-                self.refresh_inherited_styles(node)
-            }
-        });
+                #[cfg(debug_assertions)]
+                self.debug_assert_samples_current(id);
+                vec![id]
+            };
+            self.sample_animation_ids(ids, None).and_then(|_| {
+                if pending {
+                    self.recompute_authored_styles()
+                } else {
+                    self.refresh_inherited_styles(node)
+                }
+            })
+        } else {
+            self.sample_animations().and_then(|()| {
+                if self.restyle_pending() {
+                    self.recompute_authored_styles()
+                } else {
+                    self.refresh_inherited_styles(node)
+                }
+            })
+        };
         if let Err(error) = refreshed {
             // No callback runs while the Engine is borrowed. Failed source
             // resolution must not leave a returned-error effect or its events.
@@ -1054,7 +1157,11 @@ impl Engine {
                 "animation seek time must be finite",
             ));
         }
-        self.seek_animation_seconds(id, current_time_ms / 1000.0)
+        self.animation_instance(id)?;
+        // A new device scale or timeline geometry changes the clock's scale.
+        self.update()?;
+        let scale = self.animation_instance(id)?.clock_scale;
+        self.seek_animation_seconds(id, current_time_ms / 1000.0 * scale)
     }
 
     fn seek_animation_seconds(
@@ -1558,7 +1665,7 @@ impl Engine {
             target: instance.target,
             property: instance.keyframes.property(),
             play_state: instance.options.play_state,
-            current_time_ms: current_time_seconds * 1000.0,
+            current_time_ms: current_time_seconds * 1000.0 / instance.clock_scale,
             iteration: sample.iteration,
             phase: sample.phase,
             finished: instance.ended,
@@ -1566,13 +1673,18 @@ impl Engine {
     }
 
     pub fn is_animating(&self) -> bool {
-        !self.reduced_motion
-            && (self.animations.values().any(|animation| {
-                animation.timeline.is_document()
+        self.css_animations.has_events()
+            || self.has_moving_bar()
+            || (!self.reduced_motion && !self.scroll_animations.is_empty())
+            || self.is_flinging()
+            || self.animations.values().any(|animation| {
+                // Reduced motion reaches CSS effects as a media query only.
+                (!self.reduced_motion || animation.css.is_some())
+                    && animation.timeline.is_document()
                     && animation.options.play_state == PlayState::Running
                     && animation.options.playback_rate != 0.0
                     && !animation.ended
-            }) || !self.scroll_animations.is_empty())
+            })
     }
 
     pub fn active_animation_count(&self) -> usize {
@@ -1587,14 +1699,16 @@ impl Engine {
     }
 
     pub(crate) fn cancel_animations_for_handles(&mut self, handles: &[NodeHandle]) {
+        self.forget_css_effects(handles);
         self.scroll_animations
             .retain(|_, animation| !handles.contains(&animation.target));
-        let canceled = self
-            .animations
+        let mut canceled = handles
             .iter()
-            .filter(|(_, animation)| handles.contains(&animation.target))
+            .flat_map(|target| self.animations.for_target(*target))
             .map(|(id, animation)| (*id, animation.clone(), self.cancel_elapsed_time(animation)))
             .collect::<Vec<_>>();
+        canceled.sort_unstable_by_key(|(id, ..)| *id);
+        canceled.dedup_by_key(|(id, ..)| *id);
         for (id, instance, elapsed_time_ms) in canceled {
             self.animations.remove(&id);
             if instance.last_phase.is_some() && instance.last_phase != Some(AnimationPhase::After) {
@@ -1618,11 +1732,7 @@ impl Engine {
         &mut self,
         discontinuous: Option<AnimationId>,
     ) -> Result<(), EngineError> {
-        if self
-            .animations
-            .values()
-            .any(|instance| !instance.timeline.is_document())
-        {
+        if self.animations.has_progress_timelines() {
             self.update_once()?;
         }
         self.sample_animations_at_snapshot(false, discontinuous)
@@ -1637,20 +1747,18 @@ impl Engine {
         progress_only: bool,
         discontinuous: Option<AnimationId>,
     ) -> Result<(), EngineError> {
-        let ids = self
-            .animations
-            .iter()
-            .filter_map(|(id, instance)| {
-                (!progress_only || !instance.timeline.is_document()).then_some(*id)
-            })
-            .collect::<Vec<_>>();
+        let ids = if progress_only {
+            self.animations.progress_ids().collect()
+        } else {
+            self.animations.keys().copied().collect()
+        };
         let changed = self.sample_animation_ids(ids, discontinuous)?;
         self.refresh_sampled_targets(&changed)
     }
 
     /// Sample `ids` and return the targets whose effect output changed, in
     /// animation order, without restyling them.
-    fn sample_animation_ids(
+    pub(crate) fn sample_animation_ids(
         &mut self,
         ids: Vec<AnimationId>,
         discontinuous: Option<AnimationId>,
@@ -1671,7 +1779,7 @@ impl Engine {
                     changed.push(next.target);
                 }
                 self.animations.insert(id, next);
-                self.animation_events.extend(events);
+                self.publish_effect_events(events);
                 continue;
             }
             let timeline_now = self.timeline_time(snapshot.timeline, &snapshot.options)?;
@@ -1693,7 +1801,7 @@ impl Engine {
                 changed.push(next.target);
             }
             self.animations.insert(id, next);
-            self.animation_events.extend(events);
+            self.publish_effect_events(events);
         }
         Ok(changed)
     }
@@ -1712,16 +1820,24 @@ impl Engine {
 
     /// RFC 0006 B: restyle only the targets whose effect changed and the
     /// descendants that inherit from them, in one style pass, instead of every
-    /// root. A changed root element restyles every tree, because every
-    /// element's `rem` resolves against it, detached ones included. With a
-    /// restyle pending, every root is restyled (`restyle_pending`).
-    fn refresh_sampled_targets(&mut self, targets: &[NodeHandle]) -> Result<(), EngineError> {
+    /// root. A changed document element restyles every tree, because every
+    /// element's `rem` resolves against it, detached ones included: the
+    /// cascade adds them. A pending font restyle restyles every root. A
+    /// pending selector restyle runs first, as `update()` would run it: it
+    /// compares each element's state with the state its style was last
+    /// resolved with, which restyling a target records, so it must see the
+    /// targets before they are restyled.
+    pub(crate) fn refresh_sampled_targets(
+        &mut self,
+        targets: &[NodeHandle],
+    ) -> Result<(), EngineError> {
         if targets.is_empty() {
             return Ok(());
         }
-        if self.restyle_pending() {
+        if self.font_collection().generation() != self.font_collection_generation {
             return self.recompute_authored_styles();
         }
+        self.apply_pending_selector_restyle()?;
         let document_root = self.document.root();
         let mut nodes = Vec::new();
         let mut members = HashSet::new();
@@ -1729,6 +1845,10 @@ impl Engine {
             let Ok(node) = self.resolve(*target) else {
                 continue;
             };
+            if self.backdrop_origin(node).is_some() {
+                self.mark_backdrops_dirty();
+                continue;
+            }
             if node == document_root {
                 self.recompute_authored_styles()?;
                 #[cfg(debug_assertions)]
@@ -1766,7 +1886,10 @@ impl Engine {
 
     /// The node a cascade inherits from: a scroll button's origin, otherwise
     /// the parent, as `prepare_native_cascade_roots` resolves it.
-    fn style_parent(&self, node: NodeId) -> NodeId {
+    pub(crate) fn style_parent(&self, node: NodeId) -> NodeId {
+        if let Some(origin) = self.backdrop_origin(node) {
+            return origin;
+        }
         self.node_slots
             .get(&node)
             .and_then(|index| {
@@ -1794,19 +1917,15 @@ impl Engine {
         };
         for update in updates {
             assert!(
-                update.style == update.old_style,
+                update.style == *update.old_style(self),
                 "RFC 0006 B: targeted animation sampling left slot {} unequal to a full cascade",
                 update.index
             );
             let target = self.handle_for_slot(update.index);
-            if self
-                .animations
-                .values()
-                .any(|instance| instance.target == target)
-            {
+            if self.animations.has_target(target) {
                 if let Some(base) = &self.slots[update.index as usize].animation_base_style {
                     assert!(
-                        *base == update.base,
+                        Some(base) == update.base.as_ref(),
                         "RFC 0006 B: targeted animation sampling left slot {}'s base style unequal to a full cascade",
                         update.index
                     );
@@ -1820,7 +1939,7 @@ impl Engine {
     /// emit no event.
     #[cfg(debug_assertions)]
     fn debug_assert_samples_current(&self, new: AnimationId) {
-        for (id, instance) in &self.animations {
+        for (id, instance) in self.animations.iter() {
             if *id == new || self.resolve(instance.target).is_err() {
                 continue;
             }
@@ -1886,7 +2005,8 @@ impl Engine {
         let effective = self.effective_elapsed(&snapshot, current_time);
         let (sample, current_direction_is_reversed) =
             snapshot.sample_local_time_with_direction(effective);
-        let finished = self.reduced_motion || snapshot.reached_endpoint(current_time);
+        let reduced_motion = self.reduced_motion && snapshot.css.is_none();
+        let finished = reduced_motion || snapshot.reached_endpoint(current_time);
         let sampled = sample
             .eased_progress(&snapshot.options.easing, current_direction_is_reversed)
             .map(|progress| EffectSample {
@@ -1965,7 +2085,7 @@ impl Engine {
                 target: snapshot.target,
                 property: snapshot.keyframes.property(),
                 kind,
-                elapsed_time_ms: elapsed_time_seconds * 1000.0,
+                elapsed_time_ms: elapsed_time_seconds * 1000.0 / snapshot.clock_scale,
                 iteration: sample.iteration,
             });
         }
@@ -1973,7 +2093,7 @@ impl Engine {
         {
             let instance = &mut snapshot;
             if instance.timeline.is_document() && finished {
-                if self.reduced_motion && effective.is_finite() {
+                if reduced_motion && effective.is_finite() {
                     instance.hold_time_seconds = Some(effective);
                 } else if instance.hold_time_seconds.is_none() {
                     instance.hold_time_seconds = Some(current_time);
@@ -1991,7 +2111,21 @@ impl Engine {
         (snapshot, changed, planned_events)
     }
 
+    /// Let a scroll that a script asked for start with the next frame.
+    pub(crate) fn start_scroll_at_next_frame(&mut self, id: ScrollAnimationId) {
+        if let Some(animation) = self.scroll_animations.get_mut(&id) {
+            animation.by_script = true;
+            animation.awaits_frame = true;
+        }
+    }
+
     pub(crate) fn sample_scroll_animations(&mut self) -> Result<(), EngineError> {
+        let now = self.animation_time_ms;
+        for animation in self.scroll_animations.values_mut() {
+            if std::mem::take(&mut animation.awaits_frame) {
+                animation.start_time_ms = now;
+            }
+        }
         let samples = self
             .scroll_animations
             .iter()
@@ -2021,7 +2155,7 @@ impl Engine {
     }
 
     fn effective_elapsed(&self, instance: &AnimationInstance, current_time: f64) -> f64 {
-        if self.reduced_motion {
+        if self.reduced_motion && instance.css.is_none() {
             if instance.options.playback_rate < 0.0 {
                 0.0
             } else if instance
@@ -2040,7 +2174,7 @@ impl Engine {
         }
     }
 
-    fn cancel_elapsed_time(&self, instance: &AnimationInstance) -> f64 {
+    pub(crate) fn cancel_elapsed_time(&self, instance: &AnimationInstance) -> f64 {
         let current = if !instance.timeline.is_document() && instance.timeline_snapshot.is_none() {
             instance
                 .hold_time_seconds
@@ -2058,6 +2192,7 @@ impl Engine {
             )
             .max(0.0)
             * 1000.0
+            / instance.clock_scale
     }
 
     /// Fold active effects in creation order against the current unanimated
@@ -2072,6 +2207,15 @@ impl Engine {
         viewport: (f32, f32),
         font_properties: bool,
     ) -> Vec<(StyleProperty, StyleValue)> {
+        if self.slots[index as usize].animation_base_style.is_none() {
+            return Vec::new();
+        }
+        // The effects in composite order; `rank` is the place in it.
+        let target = self.handle_for_slot(index);
+        let mut effects: Vec<_> = self.animations.for_target(target).collect();
+        effects.sort_by_key(|(_, instance)| {
+            crate::css_animations::CssEffect::composite_order(instance.css)
+        });
         let mut values = std::collections::BTreeMap::new();
         // Radius shorthands and independent axes share scalar working stacks.
         // The separate legacy percentage override changes the lower numeric
@@ -2091,10 +2235,8 @@ impl Engine {
         // can publish its non-percent flag before the pair clears raw sources.
         // These already-composed values never feed back into the numeric fold.
         let mut legacy_lower_axes = Vec::new();
-        for (id, instance) in &self.animations {
-            if instance.target != self.handle_for_slot(index) {
-                continue;
-            }
+        for (rank, (_, instance)) in effects.iter().enumerate() {
+            let id = &AnimationId(rank as u64);
             let Some(sample) = instance.last_sample else {
                 continue;
             };
@@ -2152,7 +2294,7 @@ impl Engine {
                                 } else {
                                     style.font_size
                                 },
-                                if self.slots[index as usize].node == Some(self.document.root())
+                                if self.slots[index as usize].node == Some(self.rem_root())
                                     && property != StyleProperty::FontSize
                                 {
                                     style.font_size

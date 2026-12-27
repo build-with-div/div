@@ -5,6 +5,7 @@
 //! continuations stop at the generating box's block end; decoration policy
 //! does not supply this geometry.
 
+use crate::fragment_changes::FragmentChanges;
 use crate::{Fragment, FragmentBoxGeometry};
 use div_dom::NodeId;
 use div_geometry::{
@@ -151,21 +152,21 @@ pub(crate) fn populate(root: &mut Fragment) {
             (node, size)
         })
         .collect();
-    fn publish(fragment: &mut Fragment, sizes: &HashMap<(NodeId, bool), PhysicalSize>) {
-        if fragment.owns_layout_box() {
-            if let Some(geometry) = fragment.box_geometry.as_mut() {
-                if let Some(size) =
-                    sizes.get(&(fragment.node_id, fragment.anonymous_layout_box.is_some()))
-                {
-                    geometry.stitched_size = *size;
-                }
-            }
-        }
-        for child in &mut fragment.children {
-            publish(child, sizes);
-        }
+    if sizes.is_empty() {
+        return;
     }
-    publish(root, &sizes);
+    let published = FragmentChanges::find(root, |fragment| {
+        let geometry = fragment
+            .box_geometry
+            .filter(|_| fragment.owns_layout_box())?;
+        let size = sizes.get(&(fragment.node_id, fragment.anonymous_layout_box.is_some()))?;
+        (geometry.stitched_size != *size).then_some(*size)
+    });
+    published.apply(root, |fragment, size| {
+        if let Some(geometry) = fragment.box_geometry.as_mut() {
+            geometry.stitched_size = size;
+        }
+    });
 }
 
 #[cfg(test)]

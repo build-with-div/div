@@ -2,8 +2,7 @@
 
 use crate::{ActivationResult, ControlAdjustment, Engine, EngineError, FocusOrigin, NodeHandle};
 use accesskit::{
-    Action, ActionData, ActionRequest, Live, Node, NodeId, Rect, Role, TextPosition, TextSelection,
-    Toggled, TreeId, TreeInfo, TreeUpdate,
+    Action, ActionData, ActionRequest, Live, Node, NodeId, Rect, Role, TreeId, TreeInfo, TreeUpdate,
 };
 use div_dom::{ElementTag, FormControlRole, NodeId as DomNodeId};
 use std::collections::HashMap;
@@ -79,16 +78,16 @@ impl AccessibilityAction {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct SemanticProperties {
-    role: Option<Role>,
-    label: Option<String>,
-    description: Option<String>,
-    value: Option<String>,
-    live: Option<Live>,
-    hidden: Option<bool>,
-    labelled_by: Vec<NodeHandle>,
-    described_by: Vec<NodeHandle>,
-    controls: Vec<NodeHandle>,
-    details: Vec<NodeHandle>,
+    pub(crate) role: Option<Role>,
+    pub(crate) label: Option<String>,
+    pub(crate) description: Option<String>,
+    pub(crate) value: Option<String>,
+    pub(crate) live: Option<Live>,
+    pub(crate) hidden: Option<bool>,
+    pub(crate) labelled_by: Vec<NodeHandle>,
+    pub(crate) described_by: Vec<NodeHandle>,
+    pub(crate) controls: Vec<NodeHandle>,
+    pub(crate) details: Vec<NodeHandle>,
 }
 
 impl SemanticProperties {
@@ -143,6 +142,15 @@ impl Engine {
         self.semantics.entry(handle.index).or_default().label = Some(label.into());
         self.mark_dirty(div_style::InvalidationClass::Accessibility);
         Ok(())
+    }
+
+    /// The label [`set_accessibility_label`](Self::set_accessibility_label) set.
+    pub fn accessibility_label(&self, handle: NodeHandle) -> Result<Option<&str>, EngineError> {
+        self.resolve(handle)?;
+        Ok(self
+            .semantics
+            .get(&handle.index)
+            .and_then(|semantics| semantics.label.as_deref()))
     }
 
     pub fn set_accessibility_description(
@@ -262,7 +270,12 @@ impl Engine {
                 tree
             }),
             tree_id: TreeId::ROOT,
-            focus: self.focused.map(node_id).unwrap_or(root),
+            // The tree must hold the focused node; inert content is not in it.
+            focus: self
+                .focused
+                .map(node_id)
+                .filter(|focused| self.accessibility_nodes.contains_key(focused))
+                .unwrap_or(root),
         })
     }
 
@@ -273,6 +286,34 @@ impl Engine {
         let mut nodes: Vec<_> = self.build_accessibility_nodes()?.into_iter().collect();
         nodes.sort_by_key(|(id, _)| id.0);
         Ok(nodes)
+    }
+
+    /// What the tree says about one element now, or `None` for one that is
+    /// not in the tree.
+    pub fn accessibility_node(&mut self, handle: NodeHandle) -> Result<Option<Node>, EngineError> {
+        self.update()?;
+        Ok(self.build_accessibility_nodes()?.remove(&node_id(handle)))
+    }
+
+    /// Whether the engine itself does `action` on this element. The states
+    /// that `aria-*` attributes give an element are its own code's to change.
+    pub fn has_native_accessibility_action(
+        &self,
+        handle: NodeHandle,
+        action: AccessibilityPlatformAction,
+    ) -> Result<bool, EngineError> {
+        let control = self.controls.get(&handle.index).map(|control| control.role);
+        Ok(match action {
+            Action::Expand | Action::Collapse => {
+                control == Some(FormControlRole::Select)
+                    || self.element_tag(handle)? == ElementTag::Details
+            }
+            Action::Increment | Action::Decrement => matches!(
+                control,
+                Some(FormControlRole::Select | FormControlRole::Range)
+            ),
+            _ => true,
+        })
     }
 
     pub fn perform_accessibility_action(
@@ -430,7 +471,7 @@ impl Engine {
         let page_x = (size.width.to_f32() * 4.0 / 5.0).round().max(1.0) as i32;
         let page_y = (size.height.to_f32() * 4.0 / 5.0).round().max(1.0) as i32;
         let (range_x, range_y) = area.limits();
-        let initial = self.scroll_offset(handle)?;
+        let initial = self.device_scroll_offset(handle)?;
         // ScrollOffsetInt rounds both physical components, ties away from zero.
         let mut x = initial.0.round() as i32;
         let mut y = initial.1.round() as i32;
@@ -521,12 +562,13 @@ impl Engine {
                         .controls
                         .get(&handle.index)
                         .ok_or(EngineError::NotEditable)?;
+                    let offset = |position| {
+                        crate::text_runs::value_offset(self, handle, control, position)
+                            .ok_or(EngineError::InvalidSelection)
+                    };
                     AccessibilityAction::SetTextSelection {
-                        anchor: character_to_byte(
-                            &control.value,
-                            selection.anchor.character_index,
-                        )?,
-                        focus: character_to_byte(&control.value, selection.focus.character_index)?,
+                        anchor: offset(&selection.anchor)?,
+                        focus: offset(&selection.focus)?,
                     }
                 }
                 _ => {
@@ -555,187 +597,33 @@ impl Engine {
         Ok((handle, action))
     }
 
-    fn handle_from_accessibility_id(&self, id: NodeId) -> Result<NodeHandle, EngineError> {
-        let raw = id.0 & !(1_u64 << 63);
-        let handle = NodeHandle {
-            document: self.id,
-            index: (raw >> 32) as u32,
-            generation: raw as u32,
+    pub(crate) fn handle_from_accessibility_id(
+        &self,
+        id: NodeId,
+    ) -> Result<NodeHandle, EngineError> {
+        // The top bits mark the nodes that stand for a part of an element:
+        // its first text run, a list item's marker, or a further run.
+        let handle = if id.0 >> 62 == 3 {
+            crate::text_runs::run_owner(self, id).ok_or(EngineError::StaleHandle)?
+        } else {
+            let raw = id.0 & !(3_u64 << 62);
+            NodeHandle {
+                document: self.id,
+                index: (raw >> 32) as u32,
+                generation: raw as u32,
+            }
         };
         self.resolve(handle)?;
         Ok(handle)
     }
 
-    fn build_accessibility_nodes(&self) -> Result<HashMap<NodeId, Node>, EngineError> {
-        let mut nodes = HashMap::new();
-        self.build_accessibility_subtree(self.root(), true, &mut nodes)?;
-        Ok(nodes)
-    }
-
-    fn build_accessibility_subtree(
+    /// The scroll position, limits and actions of a scroll container.
+    pub(crate) fn set_accessibility_scroll(
         &self,
-        handle: NodeHandle,
-        is_root: bool,
-        nodes: &mut HashMap<NodeId, Node>,
-    ) -> Result<(), EngineError> {
-        let dom_id = self.resolve(handle)?;
-        let data = self.document.node(dom_id);
-        let authored = self.semantics.get(&handle.index);
-        let control = self.controls.get(&handle.index);
-        let is_dialog = self.is_dialog(handle)?;
-        let role = authored
-            .and_then(|semantic| semantic.role)
-            .or_else(|| self.local_name(handle).ok().flatten().and_then(named_role))
-            .unwrap_or_else(|| inferred_role(data.tag, control.map(|state| state.role), is_root));
-        let mut node = Node::new(role);
-        let closed_details =
-            data.tag == ElementTag::Details && self.document.attribute(dom_id, "open").is_none();
-        let mut first_summary_seen = false;
-        let visible_children: Vec<_> = self
-            .presentation_children(handle)?
-            .into_iter()
-            .filter(|child| {
-                // Inert content leaves the tree; its ancestors of the modal
-                // dialog stay, to hold it (RFC 0015, Proposal 4).
-                if self.is_inert(*child)
-                    && !self
-                        .inert_scope()
-                        .is_some_and(|scope| self.subtree_contains(*child, scope))
-                {
-                    return false;
-                }
-                if !closed_details {
-                    return true;
-                }
-                let is_summary = self
-                    .resolve(*child)
-                    .is_ok_and(|node| self.document.node(node).tag == ElementTag::Summary);
-                if is_summary && !first_summary_seen {
-                    first_summary_seen = true;
-                    true
-                } else {
-                    false
-                }
-            })
-            .collect();
-        let mut children: Vec<_> = visible_children.iter().copied().map(node_id).collect();
-        if control.is_some_and(|state| is_editable(state.role)) {
-            children.insert(0, text_node_id(handle));
-        }
-        node.set_children(children);
-
-        let explicit_label = authored
-            .and_then(|semantic| semantic.label.as_deref())
-            .or_else(|| self.document.attribute(dom_id, "aria-label"))
-            .or_else(|| {
-                (data.tag == ElementTag::Image)
-                    .then(|| self.document.attribute(dom_id, "alt"))
-                    .flatten()
-            });
-        if let Some(label) = explicit_label {
-            node.set_label(label);
-        } else if role_needs_name(role) {
-            let text = descendant_text(&self.document, dom_id);
-            if !text.is_empty() {
-                node.set_label(text);
-            }
-        }
-        if let Some(description) = authored
-            .and_then(|semantic| semantic.description.as_deref())
-            .or_else(|| self.document.attribute(dom_id, "aria-description"))
-        {
-            node.set_description(description);
-        }
-        if let Some(value) = authored.and_then(|semantic| semantic.value.as_deref()) {
-            node.set_value(value);
-        }
-        if let Some(semantic) = authored {
-            if let Some(live) = semantic.live {
-                node.set_live(live);
-            }
-            node.set_labelled_by(
-                semantic
-                    .labelled_by
-                    .iter()
-                    .copied()
-                    .map(node_id)
-                    .collect::<Vec<_>>(),
-            );
-            node.set_described_by(
-                semantic
-                    .described_by
-                    .iter()
-                    .copied()
-                    .map(node_id)
-                    .collect::<Vec<_>>(),
-            );
-            node.set_controls(
-                semantic
-                    .controls
-                    .iter()
-                    .copied()
-                    .map(node_id)
-                    .collect::<Vec<_>>(),
-            );
-            node.set_details(
-                semantic
-                    .details
-                    .iter()
-                    .copied()
-                    .map(node_id)
-                    .collect::<Vec<_>>(),
-            );
-        }
-        let hidden = authored
-            .and_then(|semantic| semantic.hidden)
-            .unwrap_or(false)
-            || self.document.attribute(dom_id, "aria-hidden") == Some("true")
-            || data.style.visibility == div_style::Visibility::Hidden
-            || data.style.display == div_style::Display::None;
-        if hidden {
-            node.set_hidden();
-        }
-        if self.document.attribute(dom_id, "required").is_some() {
-            node.set_required();
-        }
-        if self.document.attribute(dom_id, "readonly").is_some() {
-            node.set_read_only();
-        }
-        let in_modal_state = self.modal_root == Some(handle) || self.top_layer().contains(&handle);
-        let reports_modal = if is_dialog {
-            dialog_reports_modal(
-                role,
-                in_modal_state,
-                self.document.attribute(dom_id, "aria-modal"),
-            )
-        } else {
-            in_modal_state
-        };
-        if reports_modal {
-            node.set_modal();
-        }
-        if let Some(bounds) = self.accessibility_bounds(dom_id) {
-            node.set_bounds(bounds);
-        }
-        if self.is_effectively_disabled(handle)? {
-            node.set_disabled();
-        }
-        if self.is_focusable(handle) {
-            node.add_action(Action::Focus);
-            node.add_action(Action::Blur);
-        }
-        if let Some(control) = control {
-            populate_control_accessibility(
-                &mut node,
-                control,
-                self.can_edit_text(handle)?,
-                self.is_effectively_disabled(handle)?,
-            );
-        } else if matches!(data.tag, ElementTag::Summary) {
-            node.add_action(Action::Click);
-        } else if data.tag == ElementTag::Details {
-            node.set_expanded(!closed_details);
-        }
+        dom_id: DomNodeId,
+        data: &div_dom::NodeData,
+        node: &mut Node,
+    ) {
         if let Some(area) = self
             .retained_authored_scroll_area(dom_id)
             .filter(|area| area.is_scroll_container())
@@ -756,54 +644,18 @@ impl Engine {
                 node.add_action(Action::ScrollRight);
             }
             let (x_range, y_range) = area.limits();
-            node.set_scroll_x(data.scroll_left as f64);
-            node.set_scroll_x_min(x_range.0);
-            node.set_scroll_x_max(x_range.1);
-            node.set_scroll_y(data.scroll_top as f64);
-            node.set_scroll_y_min(y_range.0);
-            node.set_scroll_y_max(y_range.1);
+            node.set_scroll_x(self.css_scroll(data.scroll_left as f64));
+            node.set_scroll_x_min(self.css_scroll(x_range.0));
+            node.set_scroll_x_max(self.css_scroll(x_range.1));
+            node.set_scroll_y(self.css_scroll(data.scroll_top as f64));
+            node.set_scroll_y_min(self.css_scroll(y_range.0));
+            node.set_scroll_y_max(self.css_scroll(y_range.1));
         }
-        nodes.insert(node_id(handle), node);
-
-        if let Some(control) = control.filter(|state| is_editable(state.role)) {
-            let id = text_node_id(handle);
-            let mut text = Node::new(Role::TextRun);
-            text.set_value(&control.value);
-            text.set_character_lengths(
-                control
-                    .value
-                    .chars()
-                    .map(|ch| ch.len_utf8() as u8)
-                    .collect::<Vec<_>>(),
-            );
-            let byte_to_character = |offset: usize| {
-                control.value[..offset.min(control.value.len())]
-                    .chars()
-                    .count()
-            };
-            text.set_text_selection(TextSelection {
-                anchor: TextPosition {
-                    node: id,
-                    character_index: byte_to_character(control.selection_anchor),
-                },
-                focus: TextPosition {
-                    node: id,
-                    character_index: byte_to_character(control.selection_focus),
-                },
-            });
-            if let Some(bounds) = self.accessibility_bounds(dom_id) {
-                text.set_bounds(bounds);
-            }
-            nodes.insert(id, text);
-        }
-        for child in visible_children {
-            self.build_accessibility_subtree(child, false, nodes)?;
-        }
-        Ok(())
     }
 
-    fn accessibility_bounds(&self, dom_id: DomNodeId) -> Option<Rect> {
+    pub(crate) fn accessibility_bounds(&self, dom_id: DomNodeId) -> Option<Rect> {
         self.node_bounds(dom_id).map(|bounds| {
+            let bounds = self.css_rect(bounds);
             Rect::new(
                 bounds.x as f64,
                 bounds.y as f64,
@@ -814,76 +666,11 @@ impl Engine {
     }
 }
 
-fn populate_control_accessibility(
-    node: &mut Node,
-    control: &crate::ControlState,
-    editable: bool,
-    disabled: bool,
-) {
-    if disabled {
-        node.set_disabled();
-    }
-    match control.role {
-        FormControlRole::Button => {
-            if !disabled {
-                node.add_action(Action::Click);
-            }
-        }
-        FormControlRole::Checkbox | FormControlRole::Radio => {
-            node.set_toggled(if control.indeterminate {
-                Toggled::Mixed
-            } else {
-                control.checked.into()
-            });
-            if !disabled {
-                node.add_action(Action::Click);
-            }
-        }
-        FormControlRole::TextInput | FormControlRole::TextArea => {
-            node.set_value(&control.value);
-            if !control.placeholder.is_empty() {
-                node.set_placeholder(&control.placeholder);
-            }
-            if editable {
-                node.add_action(Action::SetValue);
-                node.add_action(Action::ReplaceSelectedText);
-            }
-            if !disabled {
-                node.add_action(Action::SetTextSelection);
-            }
-        }
-        FormControlRole::Select => {
-            node.set_value(&control.value);
-            node.set_expanded(control.open);
-            if !disabled {
-                node.add_action(Action::Click);
-                node.add_action(Action::Increment);
-                node.add_action(Action::Decrement);
-            }
-        }
-        FormControlRole::Option => {
-            node.set_selected(control.selected);
-            if !disabled {
-                node.add_action(Action::Click);
-            }
-        }
-        FormControlRole::Range => {
-            let value = control.value.parse::<f64>().unwrap_or(control.min);
-            node.set_numeric_value(value);
-            node.set_min_numeric_value(control.min);
-            node.set_max_numeric_value(control.max);
-            node.set_numeric_value_step(control.step);
-            if !disabled {
-                node.add_action(Action::Increment);
-                node.add_action(Action::Decrement);
-                node.add_action(Action::SetValue);
-            }
-        }
-        _ => {}
-    }
-}
-
-fn inferred_role(tag: ElementTag, control: Option<FormControlRole>, is_root: bool) -> Role {
+pub(crate) fn inferred_role(
+    tag: ElementTag,
+    control: Option<FormControlRole>,
+    is_root: bool,
+) -> Role {
     if is_root {
         return Role::Window;
     }
@@ -933,10 +720,55 @@ fn inferred_role(tag: ElementTag, control: Option<FormControlRole>, is_root: boo
 }
 
 /// The role of an element the engine knows by its local name rather than its
-/// tag. The site's element table reads this function.
-fn named_role(local_name: &str) -> Option<Role> {
+/// tag. `aria.rs` handles the names whose role depends on where the element
+/// stands. The site's element table reads this function.
+pub(crate) fn named_role(local_name: &str) -> Option<Role> {
     match local_name {
+        "a" => Some(Role::Link),
+        "abbr" => Some(Role::Abbr),
+        "address" => Some(Role::Group),
+        "area" => Some(Role::Link),
+        "article" => Some(Role::Article),
+        "aside" => Some(Role::Complementary),
+        "blockquote" => Some(Role::Blockquote),
+        "code" => Some(Role::Code),
+        "dd" => Some(Role::Definition),
+        "del" => Some(Role::ContentDeletion),
+        "dfn" => Some(Role::Term),
         "dialog" => Some(Role::Dialog),
+        "dl" => Some(Role::DescriptionList),
+        "dt" => Some(Role::Term),
+        "em" => Some(Role::Emphasis),
+        "fieldset" => Some(Role::Group),
+        "figcaption" => Some(Role::FigureCaption),
+        "figure" => Some(Role::Figure),
+        "footer" => Some(Role::ContentInfo),
+        "form" => Some(Role::Form),
+        "h1" => Some(Role::Heading),
+        "h2" => Some(Role::Heading),
+        "h3" => Some(Role::Heading),
+        "h4" => Some(Role::Heading),
+        "h5" => Some(Role::Heading),
+        "h6" => Some(Role::Heading),
+        "header" => Some(Role::Banner),
+        "hr" => Some(Role::Splitter),
+        "ins" => Some(Role::ContentInsertion),
+        "legend" => Some(Role::Legend),
+        "li" => Some(Role::ListItem),
+        "main" => Some(Role::Main),
+        "mark" => Some(Role::Mark),
+        "math" => Some(Role::Math),
+        "menu" => Some(Role::List),
+        "nav" => Some(Role::Navigation),
+        "ol" => Some(Role::List),
+        "output" => Some(Role::Status),
+        "p" => Some(Role::Paragraph),
+        "s" => Some(Role::ContentDeletion),
+        "search" => Some(Role::Search),
+        "section" => Some(Role::Region),
+        "strong" => Some(Role::Strong),
+        "time" => Some(Role::Time),
+        "ul" => Some(Role::List),
         _ => None,
     }
 }
@@ -945,7 +777,11 @@ fn named_role(local_name: &str) -> Option<Role> {
 /// Only a dialog role has the flag. `aria-modal` changes the flag and nothing
 /// else: inertness follows `showModal()` alone. An empty value is no value,
 /// `false` is matched without case, and any other value counts as true.
-fn dialog_reports_modal(role: Role, in_modal_state: bool, aria_modal: Option<&str>) -> bool {
+pub(crate) fn dialog_reports_modal(
+    role: Role,
+    in_modal_state: bool,
+    aria_modal: Option<&str>,
+) -> bool {
     if !matches!(role, Role::Dialog | Role::AlertDialog) {
         return false;
     }
@@ -955,53 +791,22 @@ fn dialog_reports_modal(role: Role, in_modal_state: bool, aria_modal: Option<&st
     }
 }
 
-fn role_needs_name(role: Role) -> bool {
-    matches!(
-        role,
-        Role::Button
-            | Role::CheckBox
-            | Role::RadioButton
-            | Role::ComboBox
-            | Role::ListBoxOption
-            | Role::DisclosureTriangle
-            | Role::Image
-    )
-}
-
 fn is_editable(role: FormControlRole) -> bool {
     matches!(role, FormControlRole::TextInput | FormControlRole::TextArea)
 }
 
-fn node_id(handle: NodeHandle) -> NodeId {
+pub(crate) fn node_id(handle: NodeHandle) -> NodeId {
     NodeId(((handle.index as u64) << 32) | handle.generation as u64)
 }
 
-fn text_node_id(handle: NodeHandle) -> NodeId {
+pub(crate) fn text_node_id(handle: NodeHandle) -> NodeId {
     NodeId(node_id(handle).0 | (1_u64 << 63))
-}
-
-fn character_to_byte(value: &str, character: usize) -> Result<usize, EngineError> {
-    if character == value.chars().count() {
-        return Ok(value.len());
-    }
-    value
-        .char_indices()
-        .nth(character)
-        .map(|(offset, _)| offset)
-        .ok_or(EngineError::InvalidSelection)
-}
-
-fn descendant_text(document: &div_dom::Document, node: DomNodeId) -> String {
-    let mut result = document.node(node).text.clone().unwrap_or_default();
-    for child in document.children(node) {
-        result.push_str(&descendant_text(document, child));
-    }
-    result
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use accesskit::{TextPosition, TextSelection, Toggled};
     use div_style::{Display, LengthValue, StyleProperty};
 
     fn mounted_control(engine: &mut Engine, tag: ElementTag) -> NodeHandle {
@@ -1052,6 +857,10 @@ mod tests {
         let group = engine.create_element(ElementTag::Div).unwrap();
         let label = engine.create_element(ElementTag::Span).unwrap();
         engine.append_child(group, label).unwrap();
+        // A label that says nothing names nothing.
+        let words = engine.create_element(ElementTag::Text).unwrap();
+        engine.set_text(words, "Fruit").unwrap();
+        engine.append_child(label, words).unwrap();
         engine
             .set_accessibility_relation(group, AccessibilityRelation::LabelledBy, &[label])
             .unwrap();
@@ -1135,7 +944,12 @@ mod tests {
             .find(|(id, _)| *id == text_node_id(input))
             .unwrap();
         assert_eq!(text.1.role(), Role::TextRun);
-        assert!(text.1.text_selection().is_some());
+        // AccessKit reads the selection from the field, not from its runs.
+        let field = engine.accessibility_node(input).unwrap().unwrap();
+        let selection = field.text_selection().unwrap();
+        assert_eq!(selection.anchor.node, text_node_id(input));
+        assert_eq!(selection.anchor.character_index, 1);
+        assert_eq!(selection.focus.character_index, 2);
     }
 
     #[test]
@@ -1154,9 +968,11 @@ mod tests {
                     node: text_node_id(input),
                     character_index: 1,
                 },
+                // The emoji is one character: AccessKit counts what the
+                // caret steps over, not code points.
                 focus: TextPosition {
                     node: text_node_id(input),
-                    character_index: 4,
+                    character_index: 2,
                 },
             })),
         };

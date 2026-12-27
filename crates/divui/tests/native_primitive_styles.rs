@@ -2,6 +2,9 @@ use div::prelude::*;
 use div::typed_style::parse_literal;
 use std::{cell::Cell, rc::Rc};
 
+#[path = "../../div-engine/tests/support/device_pixel_boxes.rs"]
+mod recorded;
+
 fn native_card(scale: f64) -> (Document, Element) {
     let document = Document::with_viewport_metrics(
         ViewportMetrics::from_logical_size(320.0, 240.0, scale).unwrap(),
@@ -116,10 +119,14 @@ fn native_author_values_match_typed_app_state_and_pixels_through_callbacks() {
         }
         let original = card.computed_style().unwrap();
         let original_bounds = card.bounding_rect().unwrap().unwrap();
-        assert_eq!((original_bounds.x, original_bounds.y), (40.0, 24.0));
         assert_eq!(
-            (original_bounds.width, original_bounds.height),
-            (85.0, 45.0)
+            [
+                original_bounds.x,
+                original_bounds.y,
+                original_bounds.width,
+                original_bounds.height
+            ],
+            recorded::bounds(scale, "card", "card")
         );
         assert_eq!(
             format!("{original:?}"),
@@ -165,7 +172,8 @@ fn native_author_values_match_typed_app_state_and_pixels_through_callbacks() {
             .set_scrollbar_track_color(Some(Color::GREEN))
             .unwrap();
         assert_eq!(calls.get(), 1);
-        assert_eq!(card.bounding_rect().unwrap().unwrap().x, 80.0);
+        let moved = card.bounding_rect().unwrap().unwrap();
+        assert_eq!(moved.x, recorded::bounds(scale, "card", "card_moved")[0]);
         assert_eq!(
             format!("{:?}", card.computed_style().unwrap()),
             format!("{:?}", reference_card.computed_style().unwrap())

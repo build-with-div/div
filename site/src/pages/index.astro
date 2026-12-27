@@ -1,16 +1,12 @@
 ---
 import { Code } from 'astro:components';
-import '../styles/fonts.css';
-import '../styles/theme.css';
+import SitePage from '../layouts/SitePage.astro';
 import Shot from '../components/Shot.astro';
 import Icon from '../components/Icon.astro';
 import Compare from '../components/Compare.astro';
 import CopyCommand from '../components/CopyCommand.astro';
 import exampleSource from '../../showcase/src/example.rs?raw';
-import { base, nav, repo, install, name, siteUrl } from '../lib/site';
-// Copied from brand/ by scripts/sync-assets.mjs.
-import wordmark from '../assets/generated/brand/div-wordmark.svg?url';
-import wordmarkDark from '../assets/generated/brand/div-wordmark-dark.svg?url';
+import { base, repo, install } from '../lib/site';
 
 const headline = 'Everything you love about web UI, none of the weight.';
 const title = 'Div: everything you love about web UI, none of the weight';
@@ -62,402 +58,148 @@ const tiles = [
 ];
 ---
 
-<!doctype html>
-<html lang="en" data-theme="dark">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={`${siteUrl}/`} />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={name} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={`${siteUrl}/`} />
-    <meta property="og:image" content={`${siteUrl}/og-image.png`} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="The Div logo" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href={`${base}favicon.ico`} sizes="32x32" />
-    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
-    <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
-    <link rel="manifest" href={`${base}site.webmanifest`} />
-    <script is:inline>
-      // The same setting as the docs (Starlight's theme select).
-      (() => {
-        let stored = '';
-        try {
-          stored = localStorage.getItem('starlight-theme') || '';
-        } catch {}
-        const theme =
-          stored === 'light' || stored === 'dark'
-            ? stored
-            : matchMedia('(prefers-color-scheme: light)').matches
-              ? 'light'
-              : 'dark';
-        document.documentElement.dataset.theme = theme;
-      })();
-    </script>
-  </head>
-  <body>
-    <a class="skip" href="#main">Skip to content</a>
-    <header class="nav">
-      <div class="container nav-inner">
-        <a class="brand" href={base} aria-label="Div home">
-          <img class="wordmark ou-light" src={wordmark} alt="" width="49" height="22" />
-          <img class="wordmark ou-dark" src={wordmarkDark} alt="" width="49" height="22" />
-          <span class="alpha">alpha</span>
-        </a>
-        <nav class="nav-links" aria-label="Site">
-          {nav.map((item) => <a class="nav-link" href={item.href}>{item.label}</a>)}
-          <a class="nav-icon" href={repo} aria-label="GitHub">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.7 1.6.2 2.8.1 3.2.8.8 1.3 1.9 1.3 3.1 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1.1.9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"/></svg>
-          </a>
-          <button class="nav-icon theme-toggle" type="button" aria-label="Switch to light theme">
-            <Icon name="sun" size={18} class="when-dark" />
-            <Icon name="moon" size={18} class="when-light" />
-          </button>
-        </nav>
+<SitePage title={title} description={description}>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container hero-copy">
+      <a class="pill" href={`${base}docs/roadmap/`}>
+        <span class="pill-dot" aria-hidden="true"></span>
+        alpha.1 in progress · Windows and Linux
+        <Icon name="arrow-right" size={14} />
+      </a>
+      <h1>{headline}</h1>
+      <p class="lede">
+        Build native desktop apps in Rust with the CSS you already know, and ship them as a single
+        native binary. No webview, no JavaScript.
+      </p>
+      <div class="actions">
+        <a class="button primary" href={`${base}docs/getting-started/`}>Get started</a>
+        <a class="button secondary" href={repo}>View on GitHub</a>
       </div>
-    </header>
+      <CopyCommand command={install} />
+    </div>
+    <div class="container hero-shot">
+      <figure class="window">
+        <div class="titlebar" aria-hidden="true">
+          <span class="titlebar-title">Acme · Overview</span>
+          <span class="titlebar-controls"><i class="min"></i><i class="max"></i><i class="close"></i></span>
+        </div>
+        <Shot
+          name="app"
+          alt="An example dashboard app built from elements: a sidebar, three stat cards, a list of recent deployments with status badges, and a team list"
+          loading="eager"
+        />
+      </figure>
+      <p class="shot-note">
+        An example app built from Div's elements, with Button and Badge from the component library.
+        Rendered by Div, like every app image on this site.
+      </p>
+    </div>
+  </section>
 
-    <main id="main">
-      <!-- Hero -->
-      <section class="hero">
-        <div class="container hero-copy">
-          <a class="pill" href={`${base}docs/roadmap/`}>
-            <span class="pill-dot" aria-hidden="true"></span>
-            alpha.1 in progress · Windows and Linux
-            <Icon name="arrow-right" size={14} />
-          </a>
-          <h1>{headline}</h1>
-          <p class="lede">
-            Build native desktop apps in Rust with the CSS you already know, and ship them as a single
-            native binary. No webview, no JavaScript.
-          </p>
-          <div class="actions">
-            <a class="button primary" href={`${base}docs/getting-started/`}>Get started</a>
-            <a class="button secondary" href={repo}>View on GitHub</a>
-          </div>
-          <CopyCommand command={install} />
+  <!-- Code and result -->
+  <section class="section">
+    <div class="container">
+      <p class="eyebrow">Write it</p>
+      <h2>Markup and CSS, compiled to a native app</h2>
+      <p class="section-lede">
+        Views are Rust functions that build Div's native elements: <code>div</code>, <code>span</code>,
+        <code>button</code>, <code>input</code> and the rest. Styles are CSS, checked when you build.
+      </p>
+      <div class="split">
+        <div class="code-pane">
+          <div class="pane-bar"><span>src/deploy_card.rs</span></div>
+          <Code code={exampleSource.trimEnd()} lang="rust" themes={{ light: 'github-light', dark: 'github-dark' }} defaultColor={false} />
         </div>
-        <div class="container hero-shot">
-          <figure class="window">
-            <div class="titlebar" aria-hidden="true">
-              <span class="titlebar-title">Acme · Overview</span>
-              <span class="titlebar-controls"><i class="min"></i><i class="max"></i><i class="close"></i></span>
-            </div>
-            <Shot
-              name="app"
-              alt="An example dashboard app built from elements: a sidebar, three stat cards, a list of recent deployments with status badges, and a team list"
-              loading="eager"
-            />
-          </figure>
-          <p class="shot-note">
-            An example app built from Div's elements, with Button and Badge from the component library.
-            Rendered by Div, like every app image on this site.
-          </p>
-        </div>
-      </section>
-
-      <!-- Code and result -->
-      <section class="section">
-        <div class="container">
-          <p class="eyebrow">Write it</p>
-          <h2>Markup and CSS, compiled to a native app</h2>
-          <p class="section-lede">
-            Views are Rust functions that build Div's native elements: <code>div</code>, <code>span</code>,
-            <code>button</code>, <code>input</code> and the rest. Styles are CSS, checked when you build.
-          </p>
-          <div class="split">
-            <div class="code-pane">
-              <div class="pane-bar"><span>src/deploy_card.rs</span></div>
-              <Code code={exampleSource.trimEnd()} lang="rust" themes={{ light: 'github-light', dark: 'github-dark' }} defaultColor={false} />
-            </div>
-            <div class="result-pane">
-              <div class="pane-bar"><span>Result</span></div>
-              <div class="result-stage">
-                <Shot name="example" alt="A card titled Production with a Live badge, a line of text and two buttons, Redeploy and View logs" />
-              </div>
-              <p class="pane-note">Drawn by Div from the code on the left.</p>
-            </div>
+        <div class="result-pane">
+          <div class="pane-bar"><span>Result</span></div>
+          <div class="result-stage">
+            <Shot name="example" alt="A card titled Production with a Live badge, a line of text and two buttons, Redeploy and View logs" />
           </div>
-          <a class="more" href={`${base}elements/`}>Browse the elements <Icon name="arrow-right" size={16} /></a>
-        </div>
-      </section>
-
-      <!-- Features -->
-      <section class="section band">
-        <div class="container">
-          <p class="eyebrow">What you get</p>
-          <h2>Everything an app needs, in one framework</h2>
-          <div class="features">
-            {
-              features.map((feature) => (
-                <div class="feature">
-                  <span class="feature-icon">
-                    <Icon name={feature.icon} size={20} />
-                  </span>
-                  <h3>{feature.title}</h3>
-                  <p>{feature.body}</p>
-                </div>
-              ))
-            }
-          </div>
-        </div>
-      </section>
-
-      <!-- Components -->
-      <section class="section">
-        <div class="container">
-          <p class="eyebrow">Components</p>
-          <h2>A component library, in progress</h2>
-          <p class="section-lede">
-            A library based on shadcn/ui designs, built on the elements: button, badge, card, label and
-            separator so far. The tiles marked Example are small apps made from elements and those
-            components.
-          </p>
-          <div class="gallery">
-            {
-              tiles.map((tile) => (
-                <figure class="tile">
-                  <Shot name={tile.name} alt={tile.alt} />
-                  <figcaption class={`tile-tag ${tile.kind}`}>{tile.caption}</figcaption>
-                </figure>
-              ))
-            }
-          </div>
-          <a class="more" href={`${base}components/`}>Browse components <Icon name="arrow-right" size={16} /></a>
-        </div>
-      </section>
-
-      <!-- Fidelity -->
-      <section class="section band">
-        <div class="container fidelity">
-          <div class="fidelity-copy">
-            <p class="eyebrow">Fidelity</p>
-            <h2>Looks like the web</h2>
-            <p>
-              The card from the example, drawn by Chrome from HTML and by Div from Rust. Drag to
-              compare: colors and the card's borders match, while text, and buttons sized by it,
-              can still land a pixel off.
-            </p>
-            <a class="more" href={`${base}docs/rendering/`}>How rendering is checked <Icon name="arrow-right" size={16} /></a>
-          </div>
-          <Compare />
-        </div>
-      </section>
-
-      <!-- Call to action -->
-      <section class="section cta">
-        <div class="container cta-inner">
-          <h2>Build your first app</h2>
-          <p class="section-lede">Install the CLI, run <code>div new my-app</code>, and you have a window in minutes.</p>
-          <div class="actions">
-            <a class="button primary" href={`${base}docs/getting-started/`}>Get started</a>
-            <a class="button secondary" href={`${base}docs/`}>Read the docs</a>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="footer">
-      <div class="container footer-inner">
-        <div class="footer-brand">
-          <a class="brand" href={base} aria-label="Div home">
-            <img class="wordmark ou-light" src={wordmark} alt="" width="45" height="20" />
-            <img class="wordmark ou-dark" src={wordmarkDark} alt="" width="45" height="20" />
-          </a>
-          <p>An experimental alpha. Apache-2.0.</p>
-        </div>
-        <div class="footer-cols">
-          <div>
-            <h4>Learn</h4>
-            <a href={`${base}docs/getting-started/`}>Getting started</a>
-            <a href={`${base}docs/`}>Docs</a>
-            <a href={`${base}components/`}>Components</a>
-          </div>
-          <div>
-            <h4>Project</h4>
-            <a href={`${base}docs/roadmap/`}>Roadmap</a>
-            <a href={`${base}blog/`}>Blog</a>
-            <a href={repo}>GitHub</a>
-          </div>
-          <div>
-            <h4>About</h4>
-            <a href={`${base}docs/about/`}>About this site</a>
-            <a href={`${base}docs/rendering/`}>Rendering</a>
-          </div>
+          <p class="pane-note">Drawn by Div from the code on the left.</p>
         </div>
       </div>
-      <div class="container fine">
-        This site is HTML; the app images on it are rendered by Div.
+      <a class="more" href={`${base}elements/`}>Browse the elements <Icon name="arrow-right" size={16} /></a>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="section band">
+    <div class="container">
+      <p class="eyebrow">What you get</p>
+      <h2>Everything an app needs, in one framework</h2>
+      <div class="features">
+        {
+          features.map((feature) => (
+            <div class="feature">
+              <span class="feature-icon">
+                <Icon name={feature.icon} size={20} />
+              </span>
+              <h3>{feature.title}</h3>
+              <p>{feature.body}</p>
+            </div>
+          ))
+        }
       </div>
-    </footer>
+      <a class="more" href={`${base}features/`}>See every feature, and what works today <Icon name="arrow-right" size={16} /></a>
+    </div>
+  </section>
 
-    <script>
-      const toggle = document.querySelector<HTMLButtonElement>('.theme-toggle');
-      const label = () => {
-        const dark = document.documentElement.dataset.theme !== 'light';
-        toggle?.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-      };
-      label();
-      toggle?.addEventListener('click', () => {
-        const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-        document.documentElement.dataset.theme = next;
-        try {
-          localStorage.setItem('starlight-theme', next);
-        } catch {}
-        label();
-      });
-    </script>
-  </body>
-</html>
+  <!-- Components -->
+  <section class="section">
+    <div class="container">
+      <p class="eyebrow">Components</p>
+      <h2>A component library</h2>
+      <p class="section-lede">
+        A library based on shadcn/ui designs, built on the elements: buttons, fields, dialogs, menus,
+        tabs, tables and more. The tiles marked Example are small apps made from elements and those
+        components.
+      </p>
+      <div class="gallery">
+        {
+          tiles.map((tile) => (
+            <figure class="tile">
+              <Shot name={tile.name} alt={tile.alt} />
+              <figcaption class={`tile-tag ${tile.kind}`}>{tile.caption}</figcaption>
+            </figure>
+          ))
+        }
+      </div>
+      <a class="more" href={`${base}components/`}>Browse components <Icon name="arrow-right" size={16} /></a>
+    </div>
+  </section>
 
-<style is:global>
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-  }
-  html {
-    -webkit-text-size-adjust: 100%;
-  }
-  body {
-    margin: 0;
-    background: var(--ou-bg);
-    color: var(--ou-text);
-    font-family: var(--sl-font);
-    font-size: 16px;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-  }
-  img {
-    max-width: 100%;
-    height: auto;
-    display: block;
-  }
-  a {
-    color: inherit;
-  }
-  :focus-visible {
-    outline: 2px solid var(--ou-accent);
-    outline-offset: 2px;
-  }
-  /* Shiki with CSS-variable colors, switched by the site theme. */
-  .astro-code,
-  .astro-code span {
-    color: var(--shiki-light);
-    background-color: var(--shiki-light-bg);
-  }
-  :root:not([data-theme='light']) .astro-code,
-  :root:not([data-theme='light']) .astro-code span {
-    color: var(--shiki-dark);
-    background-color: var(--shiki-dark-bg);
-  }
-  :root[data-theme='light'] .when-light,
-  :root:not([data-theme='light']) .when-dark {
-    display: none;
-  }
-</style>
+  <!-- Fidelity -->
+  <section class="section band">
+    <div class="container fidelity">
+      <div class="fidelity-copy">
+        <p class="eyebrow">Fidelity</p>
+        <h2>Looks like the web</h2>
+        <p>
+          The card from the example, drawn by Chrome from HTML and by Div from Rust. Drag to
+          compare: colors and the card's borders match, while text, and buttons sized by it,
+          can still land a pixel off.
+        </p>
+        <a class="more" href={`${base}docs/rendering/`}>How rendering is checked <Icon name="arrow-right" size={16} /></a>
+      </div>
+      <Compare />
+    </div>
+  </section>
+
+  <!-- Call to action -->
+  <section class="section cta">
+    <div class="container cta-inner">
+      <h2>Build your first app</h2>
+      <p class="section-lede">Install the CLI, run <code>div new my-app</code>, and you have a window in minutes.</p>
+      <div class="actions">
+        <a class="button primary" href={`${base}docs/getting-started/`}>Get started</a>
+        <a class="button secondary" href={`${base}docs/`}>Read the docs</a>
+      </div>
+    </div>
+  </section>
+</SitePage>
 
 <style>
-  .container {
-    width: 100%;
-    max-width: 1152px;
-    margin: 0 auto;
-    padding: 0 24px;
-  }
-  .skip {
-    position: absolute;
-    left: -9999px;
-  }
-  .skip:focus {
-    left: 16px;
-    top: 12px;
-    z-index: 100;
-    background: var(--ou-surface);
-    padding: 8px 12px;
-    border-radius: 8px;
-  }
-
-  /* Header */
-  .nav {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    border-bottom: 1px solid var(--ou-border);
-    background: color-mix(in srgb, var(--ou-bg) 80%, transparent);
-    backdrop-filter: blur(12px);
-  }
-  .nav-inner {
-    height: 60px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-  .brand {
-    white-space: nowrap;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 600;
-    text-decoration: none;
-    letter-spacing: -0.01em;
-  }
-  .brand .wordmark {
-    width: auto;
-    height: 22px;
-  }
-  .footer-brand .wordmark {
-    height: 20px;
-  }
-  .alpha {
-    font-family: var(--sl-font-mono);
-    font-size: 11px;
-    font-weight: 500;
-    line-height: 1;
-    padding: 4px 6px;
-    border-radius: 999px;
-    border: 1px solid var(--ou-border-strong);
-    color: var(--ou-muted);
-  }
-  .nav-links {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .nav-link {
-    font-size: 14px;
-    color: var(--ou-muted);
-    text-decoration: none;
-    padding: 6px 10px;
-    border-radius: 8px;
-  }
-  .nav-link:hover {
-    color: var(--ou-text);
-  }
-  .nav-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    color: var(--ou-muted);
-    background: none;
-    border: 0;
-    cursor: pointer;
-  }
-  .nav-icon:hover {
-    color: var(--ou-text);
-    background: var(--ou-accent-soft);
-  }
-
   /* Hero */
   .hero {
     padding: clamp(56px, 9vw, 104px) 0 clamp(56px, 8vw, 96px);
@@ -832,47 +574,6 @@ const tiles = [
     max-width: none;
   }
 
-  /* Footer */
-  .footer {
-    border-top: 1px solid var(--ou-border);
-    padding: 48px 0 40px;
-    font-size: 14px;
-  }
-  .footer-inner {
-    display: flex;
-    justify-content: space-between;
-    gap: 40px;
-    flex-wrap: wrap;
-  }
-  .footer-brand p {
-    margin: 10px 0 0;
-    color: var(--ou-muted);
-  }
-  .footer-cols {
-    display: flex;
-    gap: 64px;
-    flex-wrap: wrap;
-  }
-  .footer-cols h4 {
-    margin: 0 0 10px;
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .footer-cols a {
-    display: block;
-    margin-top: 6px;
-    color: var(--ou-muted);
-    text-decoration: none;
-  }
-  .footer-cols a:hover {
-    color: var(--ou-text);
-  }
-  .fine {
-    margin-top: 40px;
-    font-size: 12px;
-    color: var(--ou-muted);
-  }
-
   @media (max-width: 900px) {
     .split,
     .fidelity {
@@ -884,18 +585,9 @@ const tiles = [
     }
   }
   @media (max-width: 640px) {
-    .container {
-      padding: 0 16px;
-    }
     .features,
     .gallery {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .nav-link {
-      padding: 6px;
-    }
-    .nav-link:nth-child(n + 2) {
-      display: none;
     }
     .titlebar-title {
       display: none;

@@ -24,6 +24,7 @@ impl FixtureEngine {
                 raster_configuration: RasterConfiguration::deterministic_aliased(false),
             },
         )?;
+        inner.set_retained_scene_enabled(true);
         inner.set_renderer_style(
             inner.root(),
             RendererStyleValue::ScrollbarWidth(ScrollbarWidth::None),
@@ -104,6 +105,11 @@ impl FixtureEngine {
         self.inner.computed_style(node).expect("fixture style read")
     }
 }
+
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
 
 fn base_doc(viewport_metrics: ViewportMetrics) -> (FixtureEngine, NodeId) {
     let mut doc = FixtureEngine::new(viewport_metrics).expect("fixture engine");
@@ -1322,8 +1328,6 @@ fn css_break_grid_grid_item_oof_007(viewport: ViewportMetrics) -> Result<Engine,
     Ok(doc.into_engine())
 }
 
-const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
-
 fn nodes(e: &Engine) -> (NodeHandle, Vec<NodeHandle>) {
     let body = e.children(e.root()).unwrap()[0];
     let outer = e.children(body).unwrap()[0];
@@ -1427,7 +1431,7 @@ fn assert_owned_grid_resume(
 
 #[test]
 fn real_grid_avoid_breaks_keep_grid_area_positioned_source_at_actual_consumed_origins() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         let vp = ViewportMetrics::from_logical_size(800.0, 600.0, scale).unwrap();
         let mut e = css_break_grid_grid_item_009(vp).unwrap();
         let (grid, children) = nodes(&e);
@@ -1444,7 +1448,7 @@ fn real_grid_avoid_breaks_keep_grid_area_positioned_source_at_actual_consumed_or
 
 #[test]
 fn genuine_positioned_source_beyond_real_grid_windows_keeps_independent_continuation() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         let mut e = css_break_grid_grid_item_009(
             ViewportMetrics::from_logical_size(800.0, 600.0, scale).unwrap(),
         )

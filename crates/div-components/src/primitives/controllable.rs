@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use div::prelude::{create_signal, Signal};
+use div::prelude::{create_signal, untrack, Signal};
 
 /// Called with the new value when a primitive changes it.
 pub type OnChange<T> = Rc<dyn Fn(T)>;
@@ -33,6 +33,7 @@ impl<T: 'static> Clone for Controllable<T> {
 
 impl<T: Clone + PartialEq + 'static> Controllable<T> {
     /// A value the primitive holds, starting at `default`.
+    #[track_caller]
     pub fn uncontrolled(default: T, on_change: Option<OnChange<T>>) -> Self {
         Self {
             value: create_signal(default),
@@ -56,9 +57,16 @@ impl<T: Clone + PartialEq + 'static> Controllable<T> {
         self.value.get()
     }
 
+    /// The current value, or `None` if the component that holds it is gone.
+    /// For a listener or a frame callback, which may run after that.
+    pub fn try_get(&self) -> Option<T> {
+        self.value.try_get()
+    }
+
     /// Request `next`: store it unless controlled, and report the change.
+    /// Does nothing if the component that holds the value is gone.
     pub fn set(&self, next: T) {
-        if self.value.get() == next {
+        if self.try_get().is_none_or(|current| current == next) {
             return;
         }
         if !self.controlled {
@@ -66,6 +74,23 @@ impl<T: Clone + PartialEq + 'static> Controllable<T> {
         }
         if let Some(on_change) = &self.on_change {
             on_change(next);
+        }
+    }
+
+    /// The current value, without making an effect depend on it.
+    pub fn get_untracked(&self) -> T {
+        untrack(|| self.value.get())
+    }
+
+    /// Return to `value`, as a form's reset does: the caller's signal is
+    /// written too, and the change is reported.
+    pub fn restore(&self, value: T) {
+        if self.try_get().is_none_or(|current| current == value) {
+            return;
+        }
+        self.value.set(value.clone());
+        if let Some(on_change) = &self.on_change {
+            on_change(value);
         }
     }
 
@@ -96,6 +121,20 @@ mod tests {
         value.set(2);
         assert_eq!(value.get(), 2);
         assert_eq!(*seen.borrow(), [2]);
+    }
+
+    #[test]
+    fn a_value_whose_component_is_gone_ignores_requests() {
+        let (seen, on_change) = recorder();
+        let slot = RefCell::new(None);
+        let scope = div::create_scope(|| {
+            *slot.borrow_mut() = Some(Controllable::uncontrolled(1, Some(on_change)));
+        });
+        let value = slot.take().unwrap();
+        div::dispose_scope(scope);
+        value.set(2);
+        assert_eq!(value.try_get(), None);
+        assert!(seen.borrow().is_empty());
     }
 
     #[test]

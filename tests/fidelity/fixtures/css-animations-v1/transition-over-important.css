@@ -1,0 +1,2 @@
+#t{width:100px;transition:width 1s linear}
+#t.on{width:200px!important}

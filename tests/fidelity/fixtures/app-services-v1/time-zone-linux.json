@@ -1,0 +1,22 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "a browser started with each TZ",
+ "zones": {
+  "Europe/Stockholm": "Europe/Stockholm",
+  "America/New_York": "America/New_York",
+  "Asia/Kolkata": "Asia/Calcutta",
+  "Asia/Calcutta": "Asia/Calcutta",
+  "America/Argentina/Buenos_Aires": "America/Buenos_Aires",
+  "Etc/GMT+5": "Etc/GMT+5",
+  "UTC": "UTC",
+  "GMT": "+00:00",
+  "": "Etc/Unknown",
+  ":Europe/Paris": "Europe/Paris",
+  "EST5EDT": "America/New_York",
+  "/usr/share/zoneinfo/Europe/Paris": "Etc/Unknown",
+  ":/usr/share/zoneinfo/posix/Asia/Tokyo": "Etc/Unknown",
+  "Nonsense/Zone": "Etc/Unknown",
+  "CET-1CEST": "America/Los_Angeles"
+ }
+}

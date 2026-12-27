@@ -232,35 +232,30 @@ fn values_split_into_runs_and_references() {
 
 #[test]
 fn substituted_values_parse_with_the_property_grammar() {
-    use crate::StyleProperty;
+    use crate::{Shorthand, StyleProperty};
     let mut resolve = values(&[("--n", "3"), ("--one", "2px"), ("--c", "rgb(0, 0, 255)")]);
-    // `calc()` over lengths in margins and padding waits for calc() PR 2,
-    // and the `border` shorthand does not read a comma-separated `rgb()`
-    // with or without `var()`; the custom-properties-v1 oracle names both
-    // as gaps.
-    for (property, source) in [
-        (StyleProperty::LineHeight, "calc(var(--n) * 1.5)"),
-        (StyleProperty::Border, "var(--one) solid blue"),
-        (StyleProperty::Margin, "var(--one) var(--one)"),
-    ] {
-        let text = UnparsedValue::parse(source)
+    // `calc()` over lengths in margins and padding waits for calc() PR 2;
+    // the custom-properties-v1 oracle names it as a gap.
+    let mut substituted = |source| {
+        UnparsedValue::parse(source)
             .unwrap()
             .substitute(&mut resolve)
-            .unwrap();
-        let parsed = parse_substituted(property, text.as_str());
+            .unwrap()
+    };
+    let text = substituted("calc(var(--n) * 1.5)");
+    assert!(parse_substituted(StyleProperty::LineHeight, text.as_str()).is_ok());
+    for (shorthand, source) in [
+        (Shorthand::Border, "var(--one) solid var(--c)"),
+        (Shorthand::Margin, "var(--one) var(--one)"),
+    ] {
+        let text = substituted(source);
+        let longhands = expand_substituted(shorthand, text.as_str());
         assert!(
-            parsed.is_ok(),
-            "{source} -> {:?}: {parsed:?}",
+            longhands.is_ok(),
+            "{source} -> {:?}: {longhands:?}",
             text.as_str()
         );
     }
-}
-
-#[test]
-fn the_border_gap_does_not_come_from_var() {
-    use crate::StyleProperty;
-    assert!(crate::parse_literal(StyleProperty::Border, "2px solid rgb(0, 0, 255)").is_err());
-    assert!(crate::parse_literal(StyleProperty::BorderTopColor, "rgb(0, 0, 255)").is_ok());
 }
 
 #[test]

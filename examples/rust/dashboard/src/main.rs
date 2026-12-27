@@ -1,376 +1,222 @@
-//! Dashboard — multi-component layout with Show, For, and dynamic styles.
+//! Dashboard: a page made of components, laid out by a style sheet.
 //!
-//! Demonstrates component composition via `#[component]`, conditional
-//! rendering with `Show`, list rendering with `For`, and manual layout
-//! composition using the Element API with `mount_view`. The layout uses
-//! a header, sidebar, and main content area arranged with flexbox.
+//! `#[component]` functions build the parts, the links in the sidebar pick
+//! the section, and `For` and `Show` put its figures and details on the
+//! page. The rules are in `dashboard.css`. The `chart-dashboard` example has
+//! charts.
 
+// Components have names like types.
+#![allow(non_snake_case)]
+
+use div::StylePreset;
 use div::prelude::*;
 
-// ── Components ──────────────────────────────────────────────────────
+stylesheet!(styles, "src/dashboard.css");
 
-/// Header bar spanning the full width of the viewport.
-#[allow(non_snake_case)]
+const SIZE: (f64, f64) = (1100.0, 720.0);
+
+/// A section of the page, with its figures: a name, a value and the change
+/// since last week in per cent.
+struct Section {
+    name: &'static str,
+    metrics: &'static [(&'static str, &'static str, f64)],
+}
+
+const SECTIONS: &[Section] = &[
+    Section {
+        name: "Overview",
+        metrics: &[
+            ("Users", "12,847", 4.1),
+            ("Revenue", "$48.2k", 7.9),
+            ("Orders", "1,024", -2.3),
+            ("Conversion", "3.4%", 0.2),
+        ],
+    },
+    Section {
+        name: "Orders",
+        metrics: &[
+            ("Open", "87", -11.0),
+            ("Shipped", "912", 5.6),
+            ("Returned", "25", -3.8),
+        ],
+    },
+    Section {
+        name: "Customers",
+        metrics: &[("New", "318", 12.4), ("Returning", "2,941", 1.7)],
+    },
+];
+
+const ACTIVITY: &[(&str, &str)] = &[
+    ("New customer: alice@example.com", "2 min ago"),
+    ("Order 1024 shipped", "15 min ago"),
+    ("Order 1019 returned", "1 hour ago"),
+    ("Weekly report sent", "3 hours ago"),
+    ("Order 1023 paid", "5 hours ago"),
+];
+
+const SERVICES: &[(&str, bool)] = &[("Shop", true), ("Payments", true), ("Email", false)];
+
 #[component]
-fn Header(title: String) -> ViewNode {
+fn NavItem(index: usize, chosen: Signal<usize>) -> ViewNode {
     view! {
-        <header
-            style:display="flex"
-            style:align-items="center"
-            style:padding="0 24px"
-            style:height="56px"
-            style:background-color="#1a202c"
-            style:color="white"
-            style:font-family="sans-serif"
-        >
-            <h1 style:font-size="20px" style:font-weight="700" style:margin="0">
-                {title}
-            </h1>
-        </header>
+        <li>
+            <button aria-current={(chosen.get() == index).then_some("page")}
+                on:click={move |_| chosen.set(index)}>
+                {SECTIONS[index].name}
+            </button>
+        </li>
     }
 }
 
-/// A single metric card displaying a label and value.
-#[allow(non_snake_case)]
 #[component]
-fn MetricCard(label: String, value: String, color: String) -> ViewNode {
+fn Metric(name: &'static str, value: &'static str, change: f64) -> ViewNode {
     view! {
-        <div
-            style:background-color="white"
-            style:border-radius="8px"
-            style:padding="20px"
-            style:min-width="160px"
-            style:border="1px solid #e2e8f0"
-        >
-            <p style:font-size="13px" style:color="#718096"
-               style:margin="0" style:margin-bottom="4px">
-                {label}
-            </p>
-            <p style:font-size="28px" style:font-weight="700"
-               style:margin="0">
-                <span>{value}</span>
-            </p>
-        </div>
+        <article class="card">
+            <h3>{name}</h3>
+            <p class="value">{value}</p>
+            <p class="change" class:down={change < 0.0}>{format!("{change:+.1}% this week")}</p>
+        </article>
     }
 }
 
-/// A single navigation item in the sidebar.
-#[allow(non_snake_case)]
 #[component]
-fn NavItem(label: String, active: i32) -> ViewNode {
-    let bg = if active != 0 {
-        Color::from_hex(0xedf2f7, false)
-    } else {
-        Color::TRANSPARENT
-    };
-    let fw = if active != 0 {
-        FontWeight::SEMI_BOLD
-    } else {
-        FontWeight::NORMAL
-    };
+fn Card(title: &'static str, children: Vec<ViewNode>) -> ViewNode {
     view! {
-        <div
-            style:padding="10px 16px"
-            style:border-radius="6px"
-            style:margin-bottom="4px"
-            style:cursor="pointer"
-            style:font-size="14px"
-            style:color="#2d3748"
-            style:background-color={bg}
-            style:font-weight={fw}
-        >
-            <span>{label}</span>
-        </div>
+        <section class="card">
+            <h2>{title}</h2>
+            {children}
+        </section>
     }
 }
 
-/// A row in the activity feed.
-#[allow(non_snake_case)]
-#[component]
-fn ActivityRow(text: String, time: String) -> ViewNode {
+fn activity() -> ViewNode {
+    let rows: Vec<ViewNode> = ACTIVITY
+        .iter()
+        .map(|&(event, time)| view! { <tr><td>{event}</td><td class="time">{time}</td></tr> })
+        .collect();
     view! {
-        <div
-            style:display="flex"
-            style:justify-content="space-between"
-            style:padding="10px 0"
-            style:border-bottom="1px solid #edf2f7"
-            style:font-size="14px"
-        >
-            <span style:color="#2d3748">{text}</span>
-            <span style:color="#a0aec0" style:font-size="12px">{time}</span>
-        </div>
+        <Card title={"Recent activity"}>
+            <table><tbody>{rows}</tbody></table>
+        </Card>
     }
 }
 
-fn application_view() -> ViewNode {
-    let show_details = create_signal(true);
-    let doc = current_document();
-
-    // ── Root container ──────────────────────────────────────
-    let root = Element::create(&doc, "div").expect("create root");
-    root.set_property(StyleProperty::Display, Display::Flex.into())
-        .expect("style");
-    root.set_property(StyleProperty::FlexDirection, FlexDirection::Column.into())
-        .expect("style");
-    root.set_property(
-        StyleProperty::MinHeight,
-        LengthValue::ViewportHeight(100.0).into(),
-    )
-    .expect("style");
-    root.set_property(
-        StyleProperty::BackgroundColor,
-        Color::from_hex(0xf7fafc, false).into(),
-    )
-    .expect("style");
-
-    // ── Header ──────────────────────────────────────────────
-    mount_view(
-        &root,
-        Header(HeaderProps {
-            title: "Dashboard".to_string(),
-        }),
-    );
-
-    // ── Body: sidebar + main ────────────────────────────────
-    let body = Element::create(&doc, "div").expect("create body");
-    body.set_property(StyleProperty::Display, Display::Flex.into())
-        .expect("style");
-    body.set_property(StyleProperty::FlexGrow, 1.0_f32.into())
-        .expect("style");
-
-    // Sidebar navigation
-    let sidebar = Element::create(&doc, "nav").expect("create sidebar");
-    sidebar
-        .set_property(StyleProperty::Width, LengthValue::px(220.0).into())
-        .expect("style");
-    sidebar
-        .set_property(StyleProperty::BackgroundColor, Color::WHITE.into())
-        .expect("style");
-    sidebar
-        .set_property(
-            StyleProperty::BorderRight,
-            Border {
-                width: 1.0,
-                style: BorderStyle::Solid,
-                color: Color::from_hex(0xe2e8f0, false),
-            }
-            .into(),
-        )
-        .expect("style");
-    sidebar
-        .set_property(
-            StyleProperty::Padding,
-            Edges {
-                top: LengthValue::px(16.0),
-                right: LengthValue::px(8.0),
-                bottom: LengthValue::px(16.0),
-                left: LengthValue::px(8.0),
-            }
-            .into(),
-        )
-        .expect("style");
-
-    let nav_labels = ["Overview", "Analytics", "Projects", "Team", "Settings"];
-    for (i, label) in nav_labels.iter().enumerate() {
-        let active = if i == 0 { 1 } else { 0 };
-        mount_view(
-            &sidebar,
-            NavItem(NavItemProps {
-                label: label.to_string(),
-                active,
-            }),
-        );
-    }
-    body.append_child(&sidebar).expect("append sidebar");
-
-    // Main content area
-    let main_el = Element::create(&doc, "main").expect("create main");
-    main_el
-        .set_property(StyleProperty::FlexGrow, 1.0_f32.into())
-        .expect("style");
-    main_el
-        .set_property(
-            StyleProperty::Padding,
-            Edges::all(LengthValue::px(24.0)).into(),
-        )
-        .expect("style");
-
-    // Section title
-    mount_view(
-        &main_el,
-        view! {
-            <h2 style:font-size="22px" style:color="#1a202c"
-                style:margin="0" style:margin-bottom="20px"
-                style:font-family="sans-serif">
-                "Overview"
-            </h2>
-        },
-    );
-
-    // Metric cards row
-    let metrics_row = Element::create(&doc, "div").expect("create metrics row");
-    metrics_row
-        .set_property(StyleProperty::Display, Display::Flex.into())
-        .expect("style");
-    metrics_row
-        .set_property(
-            StyleProperty::Gap,
-            Gap {
-                row: LengthValue::px(16.0),
-                column: LengthValue::px(16.0),
-            }
-            .into(),
-        )
-        .expect("style");
-    metrics_row
-        .set_property(StyleProperty::MarginBottom, LengthValue::px(24.0).into())
-        .expect("style");
-
-    let metrics = [
-        ("Users", "12,847", "#3182ce"),
-        ("Revenue", "$48.2k", "#38a169"),
-        ("Orders", "1,024", "#d69e2e"),
-        ("Growth", "+14.2%", "#e53e3e"),
-    ];
-    for (label, value, color) in &metrics {
-        mount_view(
-            &metrics_row,
-            MetricCard(MetricCardProps {
-                label: label.to_string(),
-                value: value.to_string(),
-                color: color.to_string(),
-            }),
-        );
-    }
-    main_el.append_child(&metrics_row).expect("append metrics");
-
-    // Activity feed section
-    let activity_section = Element::create(&doc, "div").expect("create activity");
-    activity_section
-        .set_property(StyleProperty::BackgroundColor, Color::WHITE.into())
-        .expect("style");
-    activity_section
-        .set_property(
-            StyleProperty::BorderRadius,
-            CornerRadii(Edges::all(LengthValue::px(8.0))).into(),
-        )
-        .expect("style");
-    activity_section
-        .set_property(
-            StyleProperty::Padding,
-            Edges::all(LengthValue::px(20.0)).into(),
-        )
-        .expect("style");
-    activity_section
-        .set_property(
-            StyleProperty::Border,
-            Border {
-                width: 1.0,
-                style: BorderStyle::Solid,
-                color: Color::from_hex(0xe2e8f0, false),
-            }
-            .into(),
-        )
-        .expect("style");
-
-    mount_view(
-        &activity_section,
-        view! {
-            <h3 style:font-size="16px" style:color="#2d3748"
-                style:margin="0" style:margin-bottom="12px"
-                style:font-family="sans-serif">
-                "Recent Activity"
-            </h3>
-        },
-    );
-
-    // Activity list rendered with For
-    let activities = create_signal(vec![
-        ("New user registered: alice@example.com", "2 min ago"),
-        ("Order #1024 completed", "15 min ago"),
-        ("Deployment to production succeeded", "1 hour ago"),
-        ("Team meeting notes updated", "3 hours ago"),
-        ("Monthly report generated", "5 hours ago"),
-    ]);
-
-    let activity_list = For(
-        move || activities.get(),
-        |item| item.0.to_string(),
-        |item| {
-            ActivityRow(ActivityRowProps {
-                text: item.0.to_string(),
-                time: item.1.to_string(),
-            })
-        },
-    );
-    mount_view(&activity_section, activity_list);
-    main_el
-        .append_child(&activity_section)
-        .expect("append activity");
-
-    // Conditional details panel rendered with Show
-    let details_panel = Show(
-        move || show_details.get(),
-        || view! { <div /> },
-        || {
+fn status() -> ViewNode {
+    let rows: Vec<ViewNode> = SERVICES
+        .iter()
+        .map(|&(name, up)| {
             view! {
-                <div
-                    style:background-color="white"
-                    style:border-radius="8px"
-                    style:padding="20px"
-                    style:border="1px solid #e2e8f0"
-                    style:margin-top="20px"
-                >
-                    <h3 style:font-size="16px" style:color="#2d3748"
-                        style:margin="0" style:margin-bottom="12px">
-                        "System Status"
-                    </h3>
-                    <div style:display="flex" style:gap="24px">
-                        <div>
-                            <span style:color="#48bb78" style:font-size="14px">
-                                "● API: Healthy"
-                            </span>
-                        </div>
-                        <div>
-                            <span style:color="#48bb78" style:font-size="14px">
-                                "● Database: Connected"
-                            </span>
-                        </div>
-                        <div>
-                            <span style:color="#48bb78" style:font-size="14px">
-                                "● Cache: 98% hit rate"
-                            </span>
-                        </div>
-                    </div>
-                </div>
+                <li class="service" class:down={!up}>
+                    {name}
+                    <span>{if up { "Running" } else { "Not answering" }}</span>
+                </li>
             }
+        })
+        .collect();
+    view! { <Card title={"Services"}><ul>{rows}</ul></Card> }
+}
+
+fn dashboard() -> ViewNode {
+    current_document()
+        .adopt_stylesheet(&styles::SHEET)
+        .expect("the style sheet applies");
+    let chosen = create_signal(0_usize);
+    let details = create_signal(true);
+    let navigation: Vec<ViewNode> = (0..SECTIONS.len())
+        .map(|index| view! { <NavItem index={index} chosen={chosen} /> })
+        .collect();
+    let metrics = For(
+        move || SECTIONS[chosen.get()].metrics.to_vec(),
+        move |metric| (chosen.get_untracked(), metric.0),
+        |(name, value, change)| {
+            view! { <Metric name={name} value={value} change={change} /> }
         },
     );
-    mount_view(&main_el, details_panel);
-
-    body.append_child(&main_el).expect("append main");
-
-    root.append_child(&body).expect("append body");
-
-    ViewNode::Element(root)
+    // `Show` takes the view for "no" before the view for "yes".
+    let panels = Show(
+        move || details.get(),
+        || ViewNode::Fragment(Vec::new()),
+        || view! { <div class="panels">{activity()}{status()}</div> },
+    );
+    view! {
+        <div class="app">
+            <nav aria-label="Sections">
+                <strong>"Corner Shop"</strong>
+                <ul>{navigation}</ul>
+            </nav>
+            <main>
+                <header>
+                    <h1>{SECTIONS[chosen.get()].name}</h1>
+                    <label>
+                        <input type="checkbox" prop:checked={details.get()}
+                            on:change={move |_| details.update(|on| *on = !*on)} />
+                        "Show details"
+                    </label>
+                </header>
+                <div class="metrics">{metrics}</div>
+                {panels}
+            </main>
+        </div>
+    }
 }
 
 #[cfg(any(feature = "linux", feature = "windows"))]
 fn main() -> Result<(), Error> {
     App::builder()
-        .title("Div Dashboard")
-        .size(LogicalSize::new(1200.0, 800.0))
+        .title("Dashboard")
+        .size(LogicalSize::new(SIZE.0, SIZE.1))
+        .style_preset(StylePreset::BROWSER)
         .build()?
-        .run(application_view)
+        .run(dashboard)
 }
 
 #[cfg(not(any(feature = "linux", feature = "windows")))]
 fn main() -> Result<(), Error> {
-    let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(1200.0, 800.0, 1.0)?)?;
-    app.mount(application_view)?;
-
-    app.render_png_to(0.0, "dashboard.png")?;
-
-    println!("Rendered dashboard.png");
+    for (scheme, path) in [
+        (div::ColorScheme::Light, "dashboard-light.png"),
+        (div::ColorScheme::Dark, "dashboard-dark.png"),
+    ] {
+        let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
+        app.document().set_style_preset(StylePreset::BROWSER)?;
+        app.document().set_color_scheme(scheme)?;
+        app.mount(dashboard)?;
+        app.render_png_to(0.0, path)?;
+        println!("Rendered {path}");
+    }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use div::testing::TestApp;
+
+    fn ui() -> TestApp {
+        TestApp::new(LogicalSize::new(SIZE.0, SIZE.1))
+            .style_preset(StylePreset::BROWSER)
+            .mount(dashboard)
+    }
+
+    #[test]
+    fn the_sidebar_picks_the_section() {
+        let mut ui = ui();
+        ui.click(&ui.by_text("Customers"));
+        ui.find_by_text("Returning");
+        assert!(ui.find_text("Revenue").is_none());
+        let current = ui.document().elements_of_kind(ElementTag::Button).unwrap();
+        let current: Vec<_> = current
+            .iter()
+            .map(|link| link.get_attribute("aria-current").unwrap())
+            .collect();
+        assert_eq!(current, [None, None, Some("page".to_owned())]);
+    }
+
+    #[test]
+    fn the_details_can_be_hidden() {
+        let mut ui = ui();
+        ui.click(&ui.by_text("Show details"));
+        assert!(ui.find_text("Recent activity").is_none());
+        ui.click(&ui.by_text("Show details"));
+        ui.find_by_text("Recent activity");
+    }
 }

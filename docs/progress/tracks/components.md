@@ -9,7 +9,7 @@ Results are from this track's harness; they are not census results and do
 not qualify the renderer.
 
 Entries before 12 November 2026 were recorded in the archived
-[zhuowcui/open-ui](https://github.com/zhuowcui/open-ui) repository. Their
+Open UI repository. Their
 commit hashes and PR numbers refer to that repository; there, the track was
 a separate `components/` workspace and the public crate was `openui` (now
 `divui`).
@@ -31,7 +31,7 @@ a separate `components/` workspace and the public crate was `openui` (now
 
 The evidence covers all four census profiles (`"complete": true`). Above
 1x the Chromium oracle is captured with `--force-device-scale-factor` by
-the fidelity lane's shared launcher ([RFC 0010](../../alpha/rfcs/0010-real-zoom-oracle.md));
+the fidelity track's shared launcher ([RFC 0010](../../alpha/rfcs/0010-real-zoom-oracle.md));
 this baseline starts on 17 November 2026. The four-profile results of
 12 November (16 of 216 exact, at `6fc0c1a7`, with CDP's emulated device
 scale) are history, in the [12 November entry](#12-november-2026-tabs-and-the-roving-focus-primitive-c2-group-1).
@@ -45,6 +45,20 @@ Behavior is compared with Radix running in Chromium by the traces in
 | switch | keyboard (Space, Enter), pointer, disabled | 3 of 3 | [`traces-v1.json`](../../../tests/fidelity/components/evidence/traces-v1.json) | `5c227193`, 26 November 2026 |
 | input | focus by Tab, focus by a click, disabled | 3 of 3 | [`traces-v1.json`](../../../tests/fidelity/components/evidence/traces-v1.json) | `5c227193`, 26 November 2026 |
 | checkbox | keyboard (Space, Enter), pointer, disabled | 3 of 3 | [`traces-v1.json`](../../../tests/fidelity/components/evidence/traces-v1.json) | `5c227193`, 26 November 2026 |
+
+## 24 and 25 December 2026: what the records cover
+
+Many changes were made side by side on these two days and merged together.
+Each has its own record with its evidence, commands and named gaps; this entry
+only links them. The whole suites passed on Linux at `b823d0ee` (11,273 tests);
+on Windows 11,257 passed and 3 documentation examples overflowed their stack,
+which was repaired afterwards. The measurement of the final state is waiting.
+
+- **Props, states and theme:** [props that follow a signal](../2026-12-25-component-props.md), [states](../component-states-2026-12-25.md), [theme by custom properties](../2026-12-25-theme-by-custom-properties.md), [icons](../icons-2026-12-25.md), [motion](../motion-2026-12-25.md), [last faults](../2026-12-25-component-last-faults.md).
+- **Dialogs and popups:** [dialog](../dialog-2026-12-25.md), [alert dialog and sheet](../alert-dialog-sheet-2026-12-25.md), [popover and hover card](../popover-hover-card-primitives-2026-12-25.md), [tooltip](../tooltip-2026-12-25.md), [toast](../toast-2026-12-25.md).
+- **Menus and lists:** [dropdown menu](../dropdown-menu-2026-12-25.md), [context menu](../context-menu-primitive-2026-12-25.md), [menubar](../menubar-primitive-2026-12-25.md), [select](../select-2026-12-25.md), [combobox](../combobox-primitive-2026-12-25.md), [command](../command-primitive-2026-12-25.md).
+- **Forms and display:** [form components](../form-components-2026-12-25.md), [textarea](../textarea-2026-12-25.md), [radio group](../radio-group-2026-12-25.md), [progress](../progress-2026-12-25.md), [table](../table-2026-12-25.md), [avatar](../avatar-2026-12-25.md), [alert](../alert-2026-12-25.md), [skeleton](../skeleton-2026-12-25.md).
+- **Further components:** [controls](../2026-12-25-more-components-controls.md), [display](../2026-12-25-more-components-elements.md), [panes and scroll area](../2026-12-25-more-components-layout.md), [navigation menu](../2026-12-25-more-components-navigation.md), [sidebar](../2026-12-25-more-components-sidebar.md), [accessibility](../2026-12-25-more-components-accessibility.md).
 
 ## 10 December 2026: the user-agent sheet's button box (H4)
 
@@ -94,7 +108,7 @@ In WSL, offline (`SKIA_SOURCE_DIR`, no network), on `main` `b38534c`:
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Chromium oracle | `wsl -e bash /mnt/f/div-out/components/ua-button-kit/scripts/run.sh`, run once (kit `SHA256SUMS` `7fdc9568…`) | 6 cases; `chromium-linux.json` `dc957055…` |
+| Chromium oracle | a frozen set of capture scripts (`SHA256SUMS` `7fdc9568…`), run once in WSL | 6 cases; `chromium-linux.json` `dc957055…` |
 | The part | `cargo test --locked -p divui --test ua_form_controls_oracle` | 2 passed |
 | S5b's part | `cargo test --locked -p divui --test ua_text_sections_oracle` | 2 passed |
 | Dialog WPT translations | `cargo test --locked -p divui --features "divui/async divui/http divui/testing" --test dialog_wpt` | 32 passed |
@@ -161,7 +175,7 @@ are added with it.
 
 | Change | Owner | Source |
 | --- | --- | --- |
-| The translations and their `LEDGER`: 37 subtests translated and passing, 2 passing with named unchecked assertions, 5 recorded failures, 7 not translated, each with its reason; each row also records Chromium 147's measured result | components (test only) | WPT at `09d377d9`, `html/semantics/interactive-elements/the-dialog-element/` and three helpers, 3-Clause BSD License, read only to translate; ledger rows from the licence guard |
+| The translations and their `LEDGER`: 37 subtests translated and passing, 2 passing with named unchecked assertions, 5 recorded failures, 7 not translated, each with its reason; each row also records Chromium 147's measured result | components (test only) | WPT at `09d377d9`, `html/semantics/interactive-elements/the-dialog-element/` and three helpers, 3-Clause BSD License, read only to translate, with ledger rows |
 | A comment in `engine_dialog_call` on when its fallback runs | framework (comment only) | original |
 | A comment in `dispatch_key_event_default` that `key_text` is the DOM key name | framework (comment only) | original |
 
@@ -179,8 +193,8 @@ are added with it.
   `html` element (no `divui` surface).
 - Chromium's results are measured. The 16 files ran once in the pinned
   Chrome 147, headless and loopback-only, with WPT's `testharness.js` and
-  the lane's own test driver and reporter. Result: 26 subtests pass, 23
-  are driver-dependent (they passed using the lane's driver, so they are
+  the track's own test driver and reporter. Result: 26 subtests pass, 23
+  are driver-dependent (they passed using the track's driver, so they are
   counted neither way), and 2 fail. The two failures:
   - `dialog-showModal`, "the most recently opened is rendered on top":
     Chrome keeps `d11` on top after `d10` is shown again. Div puts `d10`
@@ -205,7 +219,7 @@ In WSL, offline (`SKIA_SOURCE_DIR`, no network), at this branch's head on
 | Check | Command | Result |
 | --- | --- | --- |
 | Translations | `cargo test --locked -p divui --features "divui/async divui/http divui/testing" --test dialog_wpt` | 32 passed |
-| Chromium, black-box | the lane's kit (`SHA256SUMS` `5255d5c2…`) run once: `wsl -e bash /mnt/f/div-out/components/wpt-dialog-chrome-kit/run.sh` | 16 files harness OK; 49 subtests pass (23 of them driver-dependent), 2 fail |
+| Chromium, black-box | a frozen set of capture scripts (`SHA256SUMS` `5255d5c2…`), run once in WSL | 16 files harness OK; 49 subtests pass (23 of them driver-dependent), 2 fail |
 | Dialog tests | the same with `--test dialog_element --lib dialog` | 1 and 5 passed |
 | Formatting | `rustfmt --edition 2021 --check` per changed file, under a memory cap | all 3 clean |
 | Census and coverage (D4) | not run | no engine or renderer source changed |
@@ -259,7 +273,7 @@ In WSL with the Skia flags of `ci.yml`'s `rust-parity` job, offline:
 `unshare --user --map-current-user --net`, Skia built from the rust-skia
 checkout through `SKIA_SOURCE_DIR`, with "STARTING OFFLINE BUILD" in the
 build script's output and no "Synchronizing" line, and an ext4 target. The
-only change from CI is `LIBCLANG_PATH`, which points at this machine's
+only change from CI is `LIBCLANG_PATH`, which points at the local
 llvm-21. The tests ran in a namespace whose only interface is loopback,
 which `tests/http.rs` needs for its local servers.
 
@@ -276,7 +290,7 @@ which `tests/http.rs` needs for its local servers.
 The WPT porter can port `<dialog>` pages and their `showModal()` calls
 into a coverage area that opts in, and the new `html_dialog` area ports
 `html/semantics/interactive-elements/the-dialog-element` with it. The
-engine lane owns the porter and reviewed it; fidelity and setup reviewed
+engine track owns the porter and reviewed it; fidelity and setup reviewed
 CI's sparse checkout and the capture. The census does not change: its 393
 JavaScript candidates are frozen and none calls `showModal()`.
 
@@ -284,14 +298,14 @@ JavaScript candidates are frozen and none calls `showModal()`.
 
 | Change | Owner | Source |
 | --- | --- | --- |
-| An area with `"dialog_elements": true` ports a `<dialog>` as a dialog: the engine's user-agent rules style it, its author declarations go through `set_author_literal` above them, and its modal state opens through `show_modal` in top-layer order once the tree is built. A top-layer dialog the porter generated no builder for is an error, and so is a `FINAL_MODALS` rank that does not mark exactly one `<dialog>` in the Chromium template. `::backdrop` rules are dropped and the report lists the tests that had them. In HTML parsing a `<dialog>` closes an open `<p>`, as the HTML parser does. A `border` shorthand without a style keyword is emitted as `none`, its computed value, because the engine's `border` literal takes only `none` or `<width> <style> <color>`. | components (H4, for the engine lane) | `tools/wpt/port_wpt.py`, `tools/wpt/port_coverage_area.py` |
-| `showModal()` is now lowerable: the renderer contract no longer rejects it as `top-layer-dependency`. Only the `html_dialog` area admits it; the census audit set stays frozen at 393. | components (H4, for the engine lane) | `tools/qualification/generate_renderer_contract.py`, `tools/qualification/test_renderer_matrix.py` |
+| An area with `"dialog_elements": true` ports a `<dialog>` as a dialog: the engine's user-agent rules style it, its author declarations go through `set_author_literal` above them, and its modal state opens through `show_modal` in top-layer order once the tree is built. A top-layer dialog the porter generated no builder for is an error, and so is a `FINAL_MODALS` rank that does not mark exactly one `<dialog>` in the Chromium template. `::backdrop` rules are dropped and the report lists the tests that had them. In HTML parsing a `<dialog>` closes an open `<p>`, as the HTML parser does. A `border` shorthand without a style keyword is emitted as `none`, its computed value, because the engine's `border` literal takes only `none` or `<width> <style> <color>`. | components (H4, for the engine track) | `tools/wpt/port_wpt.py`, `tools/wpt/port_coverage_area.py` |
+| `showModal()` is now lowerable: the renderer contract no longer rejects it as `top-layer-dependency`. Only the `html_dialog` area admits it; the census audit set stays frozen at 393. | components (H4, for the engine track) | `tools/qualification/generate_renderer_contract.py`, `tools/qualification/test_renderer_matrix.py` |
 | The `html_dialog` area selects the whole directory (`"selection": "directory"`): every `.html`, `.htm`, `.xht` and `.xhtml` file outside `support/`, `resources/`, `crashtests/` and `tentative/` is ported or listed in `not_portable` with the porter's reason, and every other file is listed in `excluded` with its reason. 176 files: 71 ported (45 of them through the mutation IR), 105 not portable, 10 excluded, 0 errors; 27 ported tests had `::backdrop` rules dropped. One Div fixture, `closed-dialog-author-display-block`, checks that a closed dialog's author `display: block` shows it. | components | `tools/coverage/html_dialog/` |
 | The Chromium capture opens the template's modal dialogs with `showModal()` from the `FINAL_MODALS` directive. The fixture engine learns `create_dialog`, `set_author_literal` and `show_modal`. | components | `tools/accountability/run_all_pixel_comparisons.py`, `tests/fidelity/pixel-compare/src/main.rs`, `tests/fidelity/pixel-compare/src/wpt/` |
 | CI checks out the dialog directory, runs the porter tests and checks the area. | components | `.github/workflows/ci.yml` |
 
 `run_all_pixel_comparisons.py` is hashed whole into each Chromium oracle's
-identity, so every lane recaptures every census and coverage oracle once
+identity, so every track recaptures every census and coverage oracle once
 after this merges (about 23,700 census and 4,200 coverage pages). The
 pixels are expected not to change, as with `7e853ee`.
 
@@ -432,7 +446,7 @@ used the number `1.4285714`:
 After, the Inter images are byte-identical to those of `06b9002e`. The
 Geist and Geist Mono pages are better than both. So the drift came from
 the approximate number: a change on main between the two commits rounds
-19.9999996px differently. The fidelity lane is bisecting it. Since the
+19.9999996px differently. The fidelity track is bisecting it. Since the
 components no longer write that number, the result does not affect them.
 
 ### Remaining failures
@@ -522,7 +536,7 @@ Skia flags of `ci.yml`'s `rust-parity` job.
 | Engine replays | `cargo test --locked -p div-engine --test focus_fixup_oracle --test dialog_oracle --test dialog --test dialog_accessibility_oracle` | 15 passed |
 | Full suites | `cargo test --locked -p divui`, `-p div-ffi`, `-p div-components` | all passed |
 | Formatting | For each changed Rust file, under a memory cap: `rustfmt --edition 2021 --emit stdout < file.rs \| cmp - file.rs` | all match |
-| Census and coverage (D4) | not run | No engine source changed. `pixel_compare`'s build (14 packages, the last D4 receipt) does not include `divui`, and the two changed engine files are integration tests, which it does not build. The source-tree and harness hashes change; no compiled census or coverage input does. The orchestrator agreed that no pair was needed |
+| Census and coverage (D4) | not run | No engine source changed. `pixel_compare`'s build (14 packages, the last D4 receipt) does not include `divui`, and the two changed engine files are integration tests, which it does not build. The source-tree and harness hashes change; no compiled census or coverage input does. So no pair was needed |
 
 ## 23 November 2026: the dialog accessibility role (H4, RFC 0015)
 
@@ -576,22 +590,22 @@ rebased on a later `main` for merging, and the rebased head was not measured.
 
 The engine learns `<dialog>`'s state, the top layer, inertness and the
 focusing steps, and replays the dialog oracle's no-paint scenarios. PR 3 is
-split: the top-layer paint pass waits for the SVG lane's A1, which also
+split: the top-layer paint pass waits for the SVG track's A1, which also
 changes `painter.rs`, and becomes 3b; the UA element rules and the
 `divui` tag move from PR 4 into 3a (RFC 0015's Migration table is
-amended). The engine lane reviews this PR, and the framework the `divui`
+amended). The engine track reviews this PR, and the framework the `divui`
 tag line.
 
 ### Change
 
 | Change | Owner | Source |
 | --- | --- | --- |
-| A dialog is a `Div` element named `dialog` through S6a's local name (agreed with the fidelity lane: no new `ElementTag`). `show()`, `showModal()` and `close(returnValue)` follow Blink 147's `HTMLDialogElement`: the `InvalidStateError` cases are named `EngineError::InvalidState`, `showModal()` (re)adds the dialog at the end of the top layer, `close()` restores focus to the opener when the dialog was modal or held focus, and removal from the document, or moving the dialog or an ancestor (`append_or_move_child`, `insert_before`), ends modality. The legacy focusing steps pick the autofocus element, else the first focusable one, skipping inside nested dialogs, else the dialog itself. A dialog is click and script focusable but sequentially focusable only with `tabindex`. | engine (H4, by components under RFC 0015) | `crates/div-engine/src/dialog.rs`, `focus_navigation.rs` |
+| A dialog is a `Div` element named `dialog` through S6a's local name (agreed with the fidelity track: no new `ElementTag`). `show()`, `showModal()` and `close(returnValue)` follow Blink 147's `HTMLDialogElement`: the `InvalidStateError` cases are named `EngineError::InvalidState`, `showModal()` (re)adds the dialog at the end of the top layer, `close()` restores focus to the opener when the dialog was modal or held focus, and removal from the document, or moving the dialog or an ancestor (`append_or_move_child`, `insert_before`), ends modality. The legacy focusing steps pick the autofocus element, else the first focusable one, skipping inside nested dialogs, else the dialog itself. A dialog is click and script focusable but sequentially focusable only with `tabindex`. | engine (H4, by components under RFC 0015) | `crates/div-engine/src/dialog.rs`, `focus_navigation.rs` |
 | Inertness: the scope is the topmost modal dialog, else the `set_modal_root` root. Inert content takes no focus, no hit and no Tab stop, and leaves the accessibility tree. `set_modal_root` now also makes content outside it inert to pointers. | engine | `dialog.rs`, `interaction.rs`, `lib.rs`, `accessibility.rs` |
 | `:open` (open `<details>` and `<dialog>`) and `:modal` match as state pseudo-classes. | engine | `selector_match.rs`, `rule_cascade.rs` |
 | An always-on user-agent sheet, adopted with the first dialog, holds the `dialog` element rules adapted from the specification (WHATWG HTML 15.3.3 "Flow content", CC BY 4.0, the copy fetched for RFC 0004, cited in the source; not Blink's `html.css`, and not the specification's rules verbatim): `dialog` (absolute, `left`/`right: 0`, `margin: auto`, fit-content size, a 3px solid `currentcolor` border, `1em` padding, black text on white), `dialog:not([open])` (`display: none`) and `dialog:modal` (fixed, `top`/`bottom: 0`, `overflow: auto`). The sheet fails loudly if it drops a declaration. `::backdrop` waits for PR 4. Three named gaps remain (below). | engine | `dialog.rs` |
 | `Element::create("dialog")` creates the engine's dialog (a `Div` named `dialog`) through S6b's element table: `dialog` leaves the rejected names, and the uniform named creation runs the dialog setup. | framework (reviewed), by components under RFC 0015 | `crates/divui/src/element.rs`, `crates/divui/tests/dialog_element.rs` |
-| The porter's IR records `show()`/`close()` only on element receivers. A receiver made with `new` (a `MessageChannel`'s port, a `BroadcastChannel`) is rejected as `non-element-receiver` with its constructor, and one the porter cannot follow as `unresolved-dialog-receiver` (the engine review of PR 2). | components (for the engine lane) | `tools/wpt/javascript_mutation_ir.mjs` |
+| The porter's IR records `show()`/`close()` only on element receivers. A receiver made with `new` (a `MessageChannel`'s port, a `BroadcastChannel`) is rejected as `non-element-receiver` with its constructor, and one the porter cannot follow as `unresolved-dialog-receiver` (the engine review of PR 2). | components (for the engine track) | `tools/wpt/javascript_mutation_ir.mjs` |
 | The engine replays the oracle (below); `divui`'s ledger lists fourteen scenarios as replayed by the engine and the rest with what each waits for. | components | `crates/div-engine/tests/dialog_oracle.rs`, `crates/divui/tests/dialog_oracle.rs` |
 | The oracle gains four scenarios from pinned Chromium 147: moving a modal dialog and moving its ancestor, each with `appendChild` and `insertBefore`. | components | `tools/qualification/capture_dialog_oracle.py`, `tests/fidelity/fixtures/dialog-v1/chromium-linux-x11.json` |
 | The site's element table lists `dialog`, with a reference page that says what works today and what does not. | website, by components (the generated table requires a page for each tag) | `site/src/content/docs/elements/dialog.mdx`, `site/src/components/ElementTable.astro`, `site/astro.config.mjs` |
@@ -667,15 +681,15 @@ test evidence for the later commits.
 
 The WPT porter's static script reader learns `HTMLDialogElement`'s
 `showModal()`, `show()` and `close(returnValue)`, so ported tests can state
-them. The engine lane, which owns the porter, reviews this PR.
+them. The engine track, which owns the porter, reviews this PR.
 
 ### Change
 
 | Change | Owner | Source |
 | --- | --- | --- |
-| The mutation IR records `showModal()`, `show()` and `close()` as `dialog-show-modal`, `dialog-show` and `dialog-close`, with `close()`'s constant return value (a runtime value is rejected as `runtime-dependent-mutation-input`). Calls on `window`, `document`, `self`, `globalThis`, `top` and `parent`, and bare `close()`, are not dialogs and stay unrecorded, as before. | components (H4, for the engine lane) | `tools/wpt/javascript_mutation_ir.mjs` |
-| The porter lowers `show()` to adding `open` and `close()` to removing it, each a no-op in the state it would produce. `showModal()` and either method on another element fail the port with a named reason (`top layer (RFC 0015 PR 3)`, `not a dialog`). | components (H4, for the engine lane) | `tools/wpt/port_wpt.py` |
-| The renderer contract rejects `showModal()` as `top-layer-dependency` until the top layer lands (RFC 0015 PR 3), so such a test stays `behavioral-nonvisual`. | components (H4, for the engine lane) | `tools/qualification/generate_renderer_contract.py` |
+| The mutation IR records `showModal()`, `show()` and `close()` as `dialog-show-modal`, `dialog-show` and `dialog-close`, with `close()`'s constant return value (a runtime value is rejected as `runtime-dependent-mutation-input`). Calls on `window`, `document`, `self`, `globalThis`, `top` and `parent`, and bare `close()`, are not dialogs and stay unrecorded, as before. | components (H4, for the engine track) | `tools/wpt/javascript_mutation_ir.mjs` |
+| The porter lowers `show()` to adding `open` and `close()` to removing it, each a no-op in the state it would produce. `showModal()` and either method on another element fail the port with a named reason (`top layer (RFC 0015 PR 3)`, `not a dialog`). | components (H4, for the engine track) | `tools/wpt/port_wpt.py` |
+| The renderer contract rejects `showModal()` as `top-layer-dependency` until the top layer lands (RFC 0015 PR 3), so such a test stays `behavioral-nonvisual`. | components (H4, for the engine track) | `tools/qualification/generate_renderer_contract.py` |
 | Tests: the IR's operations and return values, and that `window.close()`, `document.close()` and `close()` are not recorded; the contract's rejection; the porter's final state and its failures. | components | `tools/qualification/test_renderer_matrix.py`, `tools/wpt/test_renderer_generality.py` |
 
 ### Measurement
@@ -708,7 +722,7 @@ behavior before Div implements any of it.
 
 | Change | Owner | Source |
 | --- | --- | --- |
-| A capture script built on the keyboard scrolling oracle's browser, input and settling code: real XTEST keys and buttons to pinned Chrome-for-Testing 147.0.7727.50 on X11 in WSL, at scale 1. It records 23 scenarios on its own page (seven dialogs, three outside buttons and a non-focusable box). After each step it records the input, mouse and key events, `beforetoggle`, `cancel` and any exception in order, and `toggle` and `close` apart and sorted, since they race. It also records the focused element and each dialog's `open`, `:modal` and `returnValue`. A geometry pass records each dialog's box, its computed style and its `::backdrop`'s computed style at 480x400, 800x600 and 375x667, without input. The first move after the window appears sometimes misses under WSLg, so calibration is retried. | components (H4, for the engine lane, which owns `tools/qualification`) | `tools/qualification/capture_dialog_oracle.py` |
+| A capture script built on the keyboard scrolling oracle's browser, input and settling code: real XTEST keys and buttons to pinned Chrome-for-Testing 147.0.7727.50 on X11 in WSL, at scale 1. It records 23 scenarios on its own page (seven dialogs, three outside buttons and a non-focusable box). After each step it records the input, mouse and key events, `beforetoggle`, `cancel` and any exception in order, and `toggle` and `close` apart and sorted, since they race. It also records the focused element and each dialog's `open`, `:modal` and `returnValue`. A geometry pass records each dialog's box, its computed style and its `::backdrop`'s computed style at 480x400, 800x600 and 375x667, without input. The first move after the window appears sometimes misses under WSLg, so calibration is retried. | components (H4, for the engine track, which owns `tools/qualification`) | `tools/qualification/capture_dialog_oracle.py` |
 | The capture: 23 scenarios and 15 geometry records, captured twice and identical (110 s). | components | `tests/fidelity/fixtures/dialog-v1/chromium-linux-x11.json` |
 | A replay test that checks the capture's provenance and shape. It lists every scenario as pending on the RFC 0015 PR that makes it replayable, and fails if a captured scenario is neither replayed nor pending. Later PRs replay scenarios and take them off the list. | components (H4, for the framework track, which owns `divui`) | `crates/divui/tests/dialog_oracle.rs` |
 
@@ -800,7 +814,7 @@ switch pages) and, on the checked pages, the check icon's missing
 
 - **The check is not drawn**, on the four checked pages at every profile
   (at 1x, 34 to 56 pixels, inside the icon's 14px box). Owner: the SVG
-  lane and the framework track (RFC 0009: SVG elements in the DOM,
+  track and the framework track (RFC 0009: SVG elements in the DOM,
   `Element::create_ns`).
 - **Rounded corners of the checked box (light)**: outside the icon box the
   light checked pages differ only on the antialiased corners, by 1 in a
@@ -1118,7 +1132,7 @@ up there. Owner: framework track.
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Comparison | `reference_harness.py compare --renderer <release div-components-render> --evidence tests/fidelity/components/evidence/reference-v1.json` in WSL at `6fc0c1a7`, under `census_lock.py --lock /mnt/e/open-ui/out/census.lock run --wait`, renderer built with the CI `SKIA_GN_ARGS` | 16 of 216 exact, 200 different, 0 errors; complete |
+| Comparison | `reference_harness.py compare --renderer <release div-components-render> --evidence tests/fidelity/components/evidence/reference-v1.json` in WSL at `6fc0c1a7`, under `census_lock.py run --wait`, renderer built with the CI `SKIA_GN_ARGS` | 16 of 216 exact, 200 different, 0 errors; complete |
 | Earlier rows unchanged | each row of the new evidence compared with the open-ui `916d2735` evidence by fixture and profile | 192 of 192 the same images and status; 24 new |
 | Behavior traces | `reference_harness.py trace --renderer <release div-components-render> --output tests/fidelity/components/evidence/traces-v1.json` in WSL at `6fc0c1a7` | 4 of 5 the same; `tabs-tab-out` step 2 focuses `body` in Chromium and `tabs-content#0` in Div |
 | Renderer reproduces | `cargo clean --release -p div-components-render -p div-components`, rebuild, `sha256sum` | `1aab9e96…`, the SHA-256 in both evidence files |
@@ -1157,7 +1171,7 @@ so its results held for Div and the evidence was not measured again.
 
 | Change | Owner | Source |
 | --- | --- | --- |
-| Each theme token is now shadcn's own value, an `oklch()` color (`Token`), which Div resolves since [open-ui#95](https://github.com/zhuowcui/open-ui/pull/95), in place of the sRGB stand-in floats. Tailwind's opacity modifier is the real `color-mix(in oklab, <token> N%, transparent)`. Custom properties are still missing, so the token's value is written where shadcn writes `var(--token)`. | components | `crates/div-components/src/theme.rs`, `src/css.rs` |
+| Each theme token is now shadcn's own value, an `oklch()` color (`Token`), which Div resolves since open-ui#95, in place of the sRGB stand-in floats. Tailwind's opacity modifier is the real `color-mix(in oklab, <token> N%, transparent)`. Custom properties are still missing, so the token's value is written where shadcn writes `var(--token)`. | components | `crates/div-components/src/theme.rs`, `src/css.rs` |
 | The theme test checks each token's value against the value Chromium's page specifies, and the color Div resolves it to against Chromium's serialized sRGB color (six significant digits). | components | `crates/div-components/tests/theme_evidence.rs` |
 
 ### Measurement
@@ -1171,7 +1185,7 @@ evidence was not measured again.
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Images unchanged | the release renderer, built in WSL with the CI `SKIA_GN_ARGS`, renders every fixture at the four profiles in the census environment, and each image's RGBA bytes are compared with the `openui.png` of the 916d2735 run; repeated on this branch rebased on main `c48c2e38` ([open-ui#111](https://github.com/zhuowcui/open-ui/pull/111)) | 192 of 192 identical |
+| Images unchanged | the release renderer, built in WSL with the CI `SKIA_GN_ARGS`, renders every fixture at the four profiles in the census environment, and each image's RGBA bytes are compared with the `openui.png` of the 916d2735 run; repeated on this branch rebased on main `c48c2e38` (open-ui#111) | 192 of 192 identical |
 | Workspace tests | `cargo test --locked` in `components/`, on Windows and, rebased on `c48c2e38`, in WSL | 10 passed |
 | Formatting | `cargo fmt --all --check` in `components/`, in WSL | clean |
 
@@ -1181,8 +1195,8 @@ evidence was not measured again.
 
 No components code changed. Main gained the engine's `oklch()`,
 `oklab()` and `color-mix()` support, which also stopped clamping color
-channels when painting ([open-ui#95](https://github.com/zhuowcui/open-ui/pull/95)), and WOFF and WOFF2
-decoding before the font scaler ([open-ui#97](https://github.com/zhuowcui/open-ui/pull/97)). The evidence was measured again at main `916d2735`.
+channels when painting (open-ui#95), and WOFF and WOFF2
+decoding before the font scaler (open-ui#97). The evidence was measured again at main `916d2735`.
 
 ### Measurement
 
@@ -1484,7 +1498,7 @@ These are API requests for the framework track, not blockers.
 3. Lucide icons in Div: every Lucide icon is an inline `svg` of stroked
    `<path>` data in `currentColor`, and Div's DOM has no SVG shapes yet.
    The checkbox, the first component with an icon, builds the outer `svg`
-   only. Owner: the SVG lane and the framework track
+   only. Owner: the SVG track and the framework track
    ([RFC 0009](../../alpha/rfcs/0009-inline-svg.md), V1 stage 1, whose gate
    covers the 20 icons the components import); draw the icons when it
    lands.

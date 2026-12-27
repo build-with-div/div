@@ -45,7 +45,7 @@ def priority_for_count(count: int) -> str:
 
 
 def load_text_port_upstream_paths(text_ported_tests: set[str]) -> dict[str, str]:
-    """Resolve text ports to the original Chromium source used for ownership."""
+    """Resolve the WPT text tests Div runs to their Chromium source paths for ownership."""
     if not text_ported_tests:
         return {}
     if not WPT_MAPPING_PATH.exists():

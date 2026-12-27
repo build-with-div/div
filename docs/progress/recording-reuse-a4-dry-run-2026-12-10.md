@@ -1,7 +1,7 @@
 # RFC 0006 A4 PR 1: recording reuse, the dry run (10 December 2026)
 
 Step 7 of [RFC 0006](../alpha/rfcs/0006-rendering-pipeline.md), first of two
-PRs. Branch `pipeline/a4-dirty-tracking`, SVG lane, on `main` `28e5471`
+PRs. Branch `pipeline/a4-dirty-tracking`, on `main` `28e5471`
 (after #176, A3). The dry runs below were measured on earlier bases, named
 in each column; the tests and the gate run on this one.
 `div-paint`, `div-engine` and `pixel-compare` are engine-track code; the
@@ -181,11 +181,10 @@ The first refusals, with the leaf pass:
 ## Not yet done (before this PR merges)
 
 - **The full gate:** damage-coverage, release, all 100,898 steps per scale
-  at 1x and 2x, on Linux and Windows, under the census lock.
+  at 1x and 2x, on Linux and Windows.
 - **The D4 census and coverage pair.** It must show 0 deltas.
 
-Both go through the kit-hash routine with the orchestrator before
-anything is queued.
+Both come before the change is merged.
 
 No frame cost is reported: this PR reuses nothing, and `Off` is the
 default. `measure_frame_cost` before and after comes with PR 2.

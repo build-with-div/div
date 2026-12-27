@@ -103,7 +103,8 @@ fn length(value: &str) -> Option<LengthValue> {
             return Some(make(value));
         }
     }
-    None
+    crate::literals_box::absolute_length(&value.to_ascii_lowercase())
+        .or_else(|| crate::css_math::length_percentage(value).map(LengthValue::Computed))
 }
 fn angle(value: &str) -> Option<f32> {
     if let Some(zero) = numeric(value).filter(|value| *value == 0.0) {
@@ -158,9 +159,75 @@ fn operation(name: &str, args: &[&str]) -> Option<TransformOperation> {
             f: number(args[5])?,
         }))
     } else {
-        None
+        spatial_operation(name, args)
     }
 }
+
+/// `skew()` and the three-dimensional functions (CSS Transforms 1, 13.1 and
+/// CSS Transforms 2, 12.1).
+fn spatial_operation(name: &str, args: &[&str]) -> Option<TransformOperation> {
+    let zero = LengthValue::px(0.0);
+    let plain = |value: &str| {
+        length(value)
+            .filter(|value| !matches!(value, LengthValue::Computed(value) if !value.is_fixed()))
+    };
+    let turn = |x: f32, y: f32, z: f32, value: &str| {
+        Some(TransformOperation::Rotate3d {
+            x,
+            y,
+            z,
+            degrees: angle(value)?,
+        })
+    };
+    let skew = |x: f32, y: f32| {
+        TransformOperation::Matrix(Transform2D {
+            a: 1.0,
+            b: f64::from(y).to_radians().tan() as f32,
+            c: f64::from(x).to_radians().tan() as f32,
+            d: 1.0,
+            e: 0.0,
+            f: 0.0,
+        })
+    };
+    match (name.to_ascii_lowercase().as_str(), args) {
+        ("skew", [x]) | ("skewx", [x]) => Some(skew(angle(x)?, 0.0)),
+        ("skew", [x, y]) => Some(skew(angle(x)?, angle(y)?)),
+        ("skewy", [y]) => Some(skew(0.0, angle(y)?)),
+        ("translatez", [z]) => Some(TransformOperation::Translate3d(zero, zero, plain(z)?)),
+        ("translate3d", [x, y, z]) => Some(TransformOperation::Translate3d(
+            length(x)?,
+            length(y)?,
+            plain(z)?,
+        )),
+        ("scalez", [z]) => Some(TransformOperation::Scale3d(1.0, 1.0, scale(z)?)),
+        ("scale3d", [x, y, z]) => {
+            Some(TransformOperation::Scale3d(scale(x)?, scale(y)?, scale(z)?))
+        }
+        ("rotatex", [value]) => turn(1.0, 0.0, 0.0, value),
+        ("rotatey", [value]) => turn(0.0, 1.0, 0.0, value),
+        ("rotatez", [value]) => turn(0.0, 0.0, 1.0, value),
+        ("rotate3d", [x, y, z, value]) => turn(number(x)?, number(y)?, number(z)?, value),
+        ("perspective", [distance]) if distance.eq_ignore_ascii_case("none") => {
+            Some(TransformOperation::Scale(1.0, 1.0))
+        }
+        ("perspective", [distance]) => {
+            let distance = plain(distance)?;
+            (distance.resolve((100.0, 100.0), 16.0, 16.0).value() >= 0.0)
+                .then_some(TransformOperation::Perspective(distance))
+        }
+        ("matrix3d", values) if values.len() == 16 => {
+            let mut matrix = [0.0; 16];
+            for (slot, value) in matrix.iter_mut().zip(values) {
+                *slot = number(value)?;
+            }
+            Some(TransformOperation::Matrix3d(crate::Transform3D(matrix)))
+        }
+        _ => None,
+    }
+}
+
+/// `matrix3d()` has the most.
+const MAX_ARGUMENTS: usize = 16;
 
 pub(crate) fn parse(input: &str) -> Option<TransformList> {
     let mut remaining = trim(input);
@@ -178,25 +245,32 @@ pub(crate) fn parse(input: &str) -> Option<TransformList> {
             return None;
         }
         let tail = &remaining[open + 1..];
-        let close = tail.find(')')?;
-        let body = &tail[..close];
-        if body.contains('(') {
-            return None;
-        }
-        let mut args = [""; 6];
-        let mut count = 0;
-        for value in body.split(',') {
-            if count == args.len() {
-                return None;
+        // An argument may be a calculation with parentheses of its own.
+        let mut depth = 0;
+        let mut close = None;
+        let mut start = 0;
+        let mut args = Vec::new();
+        for (index, byte) in tail.bytes().enumerate() {
+            match byte {
+                b'(' => depth += 1,
+                b')' if depth > 0 => depth -= 1,
+                b')' | b',' if depth == 0 => {
+                    let value = trim(&tail[start..index]);
+                    if value.is_empty() || args.len() == MAX_ARGUMENTS {
+                        return None;
+                    }
+                    args.push(value);
+                    start = index + 1;
+                    if byte == b')' {
+                        close = Some(index);
+                        break;
+                    }
+                }
+                _ => {}
             }
-            let value = trim(value);
-            if value.is_empty() {
-                return None;
-            }
-            args[count] = value;
-            count += 1;
         }
-        let operation = operation(name, &args[..count])?;
+        let close = close?;
+        let operation = operation(name, &args)?;
         operations.try_reserve(1).ok()?;
         operations.push(operation);
         remaining = trim(&tail[close + 1..]);
@@ -243,6 +317,49 @@ mod tests {
         assert_eq!(parse("NoNe"), Some(TransformList::default()));
     }
     #[test]
+    fn spatial_functions_and_calculations() {
+        let one = |input| match parse(input).as_ref().map(|list| list.0.as_slice()) {
+            Some([operation]) => operation.clone(),
+            other => panic!("{input}: {other:?}"),
+        };
+        assert_eq!(
+            one("translate(calc(50% + 2px))"),
+            TransformOperation::Translate(
+                LengthValue::Computed(div_geometry::Length::calc_percent_px(50.0, 2.0)),
+                LengthValue::px(0.0)
+            )
+        );
+        assert_eq!(
+            one("rotateZ(1deg)"),
+            TransformOperation::Rotate3d {
+                x: 0.0,
+                y: 0.0,
+                z: 1.0,
+                degrees: 1.0
+            }
+        );
+        // The matrix of `skew()` (CSS Transforms 1, section 12).
+        assert_eq!(
+            one("skew(45deg, 0deg)"),
+            TransformOperation::Matrix(Transform2D {
+                c: 1.0,
+                ..Transform2D::IDENTITY
+            })
+        );
+        assert_eq!(
+            one("translate3d(1px, 50%, 3px)"),
+            TransformOperation::Translate3d(
+                LengthValue::px(1.0),
+                LengthValue::percent(50.0),
+                LengthValue::px(3.0)
+            )
+        );
+        for input in ["translateZ(50%)", "perspective(-1px)", "matrix3d(1,2)"] {
+            assert_eq!(parse(input), None, "{input}");
+        }
+    }
+
+    #[test]
     fn malformed_or_unrepresented_text_never_retains_a_partial_transform_list() {
         for input in [
             "",
@@ -258,7 +375,6 @@ mod tests {
             "translate(1,0)",
             "translate(auto)",
             "translate(none)",
-            "translate(calc(50% + 2px))",
             "rotate(10)",
             "rotate(1e38turn)",
             "matrix(1,0,0,1,0)",
@@ -267,9 +383,7 @@ mod tests {
             "scale(2) translate(1px",
             "scale(2)unknown(1)",
             "translate (1px)",
-            "rotateZ(1deg)",
             "matrix3d(1)",
-            "skew(1deg)",
             "scale(2)\u{00a0}scale(3)",
         ] {
             assert!(

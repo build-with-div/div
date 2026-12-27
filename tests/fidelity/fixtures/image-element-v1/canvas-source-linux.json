@@ -1,0 +1,11 @@
+{"chromium": "147.0.7727.50", "platform": "linux", "records": [
+  {"step": "loaded", "complete": true, "draw": [255, 255, 0, 255], "pattern": "pattern"},
+  {"step": "src = red.png", "complete": false, "draw": [0, 255, 0, 255], "pattern": null},
+  {"step": "red.png settled", "complete": true, "draw": [255, 0, 0, 255], "pattern": "pattern"},
+  {"step": "src = yellow.png", "complete": true, "draw": [255, 255, 0, 255], "pattern": "pattern"},
+  {"step": "yellow.png settled", "complete": true, "draw": [255, 255, 0, 255], "pattern": "pattern"},
+  {"step": "src = missing.png", "complete": false, "draw": [0, 255, 0, 255], "pattern": null},
+  {"step": "missing.png settled", "complete": true, "draw": "InvalidStateError", "pattern": "InvalidStateError"},
+  {"step": "src = red.png", "complete": true, "draw": [255, 0, 0, 255], "pattern": "pattern"},
+  {"step": "red.png settled", "complete": true, "draw": [255, 0, 0, 255], "pattern": "pattern"}
+]}

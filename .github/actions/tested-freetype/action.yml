@@ -1,0 +1,31 @@
+name: The FreeType the text rows were checked with
+description: >-
+  Unpacks the FreeType library of Ubuntu 26.04 into a folder, and installs
+  nothing. Skia draws system fonts with the machine's FreeType, and the lists
+  of text_raster_oracle were checked with this package, 2.14.2. The test fails
+  on Ubuntu 24.04 with its own 2.13.2. Give the output `path` to the tests as
+  LD_LIBRARY_PATH.
+outputs:
+  path:
+    description: The folder of libfreetype.so.6.
+    value: ${{ steps.unpack.outputs.path }}
+runs:
+  using: composite
+  steps:
+    # Launchpad keeps every published version; the hash is the one of Ubuntu's
+    # signed package list. A newer package needs a look at text_raster_oracle.
+    - id: unpack
+      shell: bash
+      run: |
+        package='libfreetype6_2.14.2+dfsg-1ubuntu0.2_amd64.deb'
+        root="$RUNNER_TEMP/tested-freetype"
+        mkdir -p "$root"
+        cd "$root"
+        curl --fail --location --silent --show-error --retry 5 --retry-all-errors \
+          --output "$package" "https://launchpad.net/ubuntu/+archive/primary/+files/$package"
+        echo "6d7d532b7d0c57639deb3b228f1f0d786cf5305d613ef7df9ba76c776a0f8373 *$package" |
+          sha256sum --check --strict
+        dpkg-deb --extract "$package" files
+        library=$(find files -name 'libfreetype.so.6' -printf '%h\n')
+        ls -l "$library"
+        echo "path=$root/$library" >> "$GITHUB_OUTPUT"

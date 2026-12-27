@@ -148,6 +148,7 @@ version = "0.2.0"
 dependencies = [
  "div-geometry",
  "div-style",
+ "div-svg",
  "div-text",
  "serde_json",
  "skia-safe",
@@ -184,6 +185,7 @@ dependencies = [
  "div-layout",
  "div-paint",
  "div-style",
+ "div-svg",
  "div-text",
  "unicode-segmentation",
 ]
@@ -245,6 +247,7 @@ dependencies = [
  "div-geometry",
  "div-layout",
  "div-style",
+ "div-svg",
  "div-text",
  "skia-safe",
  "unicode-segmentation",
@@ -270,6 +273,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "div-svg"
+version = "0.2.0"
+dependencies = [
+ "div-geometry",
+ "div-style",
+ "div-text",
+ "skia-safe",
+]
+
+[[package]]
 name = "div-text"
 version = "0.2.0"
 dependencies = [
@@ -287,6 +300,7 @@ dependencies = [
 name = "divui"
 version = "0.2.0"
 dependencies = [
+ "div-canvas",
  "div-compositor",
  "div-dom",
  "div-engine",

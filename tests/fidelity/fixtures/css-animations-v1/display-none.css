@@ -1,0 +1,4 @@
+@keyframes a{from{width:100px} to{width:200px}}
+#t{height:10px;transition:height 1s linear;animation:a 1s linear}
+#t.on{height:50px}
+#p.off{display:none}

@@ -30,8 +30,8 @@ annotation overlaps the line above.
 
 ## Styling
 
-`<rt>` takes text styles; a smaller `font-size` is usual, since it has none
-by default. Ruby layout has three typed styles: `set_ruby_position`,
+`<rt>` takes text styles. With the browser preset it is half the size of its
+base; without one, set a smaller `font-size`. Ruby layout has three typed styles: `set_ruby_position`,
 `set_ruby_align` and `set_ruby_overhang`.
 
 ## Attributes, events and accessibility
@@ -43,6 +43,6 @@ The roles are `Ruby`, `RubyAnnotation` and, for `<rp>`, `GenericContainer`.
 
 | HTML | Div |
 | --- | --- |
-| `rt` is half size by default | No default size |
+| `rt` always starts at half size | Only with the browser preset |
 | The line grows to fit annotations | Leave room with `line-height` |
 | `rb` and `rtc` are part of the ruby layout | Unknown inline elements |

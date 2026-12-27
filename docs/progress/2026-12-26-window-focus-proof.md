@@ -1,0 +1,11 @@
+# A check that a window gets the system's focus (26 December 2026)
+
+- **Before:** nothing proved it. The C and C++ window examples accept both states, and `tools/ffi/verify_native_window.py` read only their exit codes.
+- **The tool now reads what each example prints** and puts frames, input, focus, blur and window focus into its report. A missing or changed line fails.
+- **`--require-active-window`** accepts only an active window: `window_focus=1` with 4 `focus` and 3 `blur` events. A window often appears, and draws, before the system activates it, so with this option the examples wait for the focus before their own steps. If it never comes, the time limit ends them and the check says why.
+- **Hardening job:** Xvfb alone gives no window the focus. Those steps stay as they are. A new step first runs the check without a window manager and expects it to fail for that reason. Then `tools/platform/x11_window_manager.sh` starts openbox, waits until it answers as a window manager does (`_NET_SUPPORTING_WM_CHECK`), and the check must pass with software and with Mesa OpenGL.
+- **A page too:** `crates/divui/tests/x11_focus.rs` opens a window with `App::run`. xdotool clicks a text field, which must get its `focus` event and draw its `:focus` style, then types a letter, which must arrive in the field. It opens a window only where `DIV_X11_INPUT` is set. Elsewhere the same steps go to a document without a window.
+- **Windows:** the job prints the numbers and doesn't require them. One hosted run had the focus (4, 3, 1), which is too little for a required check.
+- **Hosted run:** on Ubuntu 24.04 with openbox, the C and C++ windows got the focus with software and with Mesa OpenGL (`focus=4 blur=3 window_focus=1`), and the click and the letter arrived in the page. 20 more runs of the C and C++ check (software) and 20 of the page passed. Without a window manager the check failed for the expected reason.
+- **Verify:** `python3 -m unittest tools.ffi.test_verify_native_window`; the two steps of `.github/workflows/hardening.yml`; without a window, `cargo test -p divui --features linux --test x11_focus`.
+- **Gaps:** the page test reads the frame that the document drew, not the pixels of the X window. It doesn't take the focus away again. XWayland under Weston and other window managers have no such check.

@@ -1,0 +1,19 @@
+---
+title: "Guide: styling"
+description: A card styled with cascade layers, custom properties, a media query and a signal.
+---
+
+import Guide from '../../../../components/Guide.astro';
+
+<Guide name="styling" />
+
+- `stylesheet!` parses the CSS when you compile. Adopt the sheet once.
+- The `components` layer wins over `defaults` for the title color, even
+  though the default selector is more specific. `--accent` supplies the
+  winning value.
+- The row switches to a column at 320 CSS pixels or less.
+- `style!` supplies the padding and box sizing. The stylesheet uses
+  `calc()` for the card's width.
+- `style:color={tone()}` follows the signals it reads.
+
+More: [Styling](/docs/concepts/styling/) and [Layout](/docs/concepts/layout/).

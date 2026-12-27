@@ -9,7 +9,7 @@
 //! and checks `Engine::matches_selector_list` in document order.
 
 use div_dom::ElementTag;
-use div_engine::{Engine, NodeHandle, SelectorMatchError, ViewportMetrics};
+use div_engine::{Engine, NodeHandle, ViewportMetrics};
 use div_style::selector_parser::parse_selector_list;
 use serde_json::Value;
 
@@ -147,14 +147,15 @@ fn form_states_follow_chromium() {
 }
 
 #[test]
-fn validity_is_not_matched_silently_and_dialog_states_match_only_dialogs() {
+fn validity_and_dialog_states_match_only_dialogs() {
     let oracle: Value = serde_json::from_str(ORACLE).unwrap();
     let (engine, elements) = fixture(&oracle);
-    let list = parse_selector_list(":invalid", None).unwrap();
-    assert_eq!(
-        engine.matches_selector_list(elements[3].0, &list),
-        Err(SelectorMatchError::UnsupportedPseudoClass("invalid"))
-    );
+    // HTML: a control without constraints is valid, and not `:invalid`.
+    for (text, wanted) in [(":invalid", false), (":valid", true)] {
+        let list = parse_selector_list(text, None).unwrap();
+        let matched = engine.matches_selector_list(elements[3].0, &list).unwrap();
+        assert_eq!(matched, wanted, "{text}");
+    }
     // `:open` and `:modal` match open `<details>` and `<dialog>` elements
     // (`dialog.rs`), not this control.
     for name in ["open", "modal"] {

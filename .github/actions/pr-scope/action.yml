@@ -1,0 +1,28 @@
+name: Decide whether a pull request needs this job
+description: >-
+  Answers `skip` if the changed files leave this job to the merge queue
+  (tools/ci/pr_scope.py). Use it for pull_request events only, with
+  continue-on-error, and run each later step unless the answer is `skip`: a
+  missing answer then means the full job.
+inputs:
+  job:
+    description: rust-parity, windows-msvc or cli-template.
+    required: true
+outputs:
+  scope:
+    description: full, skip, or nothing if the decision failed.
+    value: ${{ steps.decide.outputs.scope }}
+runs:
+  using: composite
+  steps:
+    - id: decide
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        JOB: ${{ inputs.job }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        # The checkout holds only GitHub's merge commit; its first parent is
+        # the base that the changed files are compared with.
+        git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+        ${{ runner.os == 'Windows' && 'python' || 'python3' }} tools/ci/pr_scope.py "$JOB"

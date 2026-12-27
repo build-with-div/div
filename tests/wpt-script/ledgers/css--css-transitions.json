@@ -10,7 +10,7 @@
  },
  "div": {},
  "blocked_by": {
-  "A1": 2265,
+  "A1": 2263,
   "A2": 704,
   "A3": 2256,
   "T3:helper-intrinsic": 2575,
@@ -67990,7 +67990,6 @@
    "chromium": "PASS",
    "status": "blocked",
    "features": [
-    "A1",
     "gap:computed-style"
    ],
    "unmapped": [
@@ -69731,7 +69730,6 @@
    "chromium": "PASS",
    "status": "blocked",
    "features": [
-    "A1",
     "A3",
     "gap:computed-style"
    ],

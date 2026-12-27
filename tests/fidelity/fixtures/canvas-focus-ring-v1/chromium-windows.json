@@ -1,0 +1,135 @@
+{
+ "cases": {
+  "canvas-self": {
+   "focusVisible": false,
+   "focused": "c",
+   "painted": 0,
+   "sha256": "e9a15a094703faaea3fdf53af7e04da21717008ab4bb228799712b2fced03c65"
+  },
+  "clip": {
+   "focusVisible": false,
+   "focused": "b",
+   "painted": 280,
+   "sha256": "259cf87d944e5198356b427aecf387633bb82d9993d32d32d1df05a2c692b9a2"
+  },
+  "curve": {
+   "focusVisible": false,
+   "focused": "b",
+   "painted": 691,
+   "sha256": "99749a773085cceefc201833f2ea814f925f5130c6c3f25eefa4f7524ce94f24"
+  },
+  "dark": {
+   "focusVisible": false,
+   "focused": "b",
+   "painted": 560,
+   "sha256": "e5b25024e4e2d55a7b398283d4ea24cba5b552566d69125889b241f8a1accd92"
+  },
+  "empty-path": {
+   "focusVisible": false,
+   "focused": "b",
+   "painted": 0,
+   "sha256": "e9a15a094703faaea3fdf53af7e04da21717008ab4bb228799712b2fced03c65"
+  },
+  "focused": {
+   "focusVisible": false,
+   "focused": "b",
+   "painted": 560,
+   "sha256": "e5b25024e4e2d55a7b398283d4ea24cba5b552566d69125889b241f8a1accd92"
+  },
+  "nested": {
+   "focusVisible": false,
+   "focused": "i",
+   "painted": 560,
+   "sha256": "e5b25024e4e2d55a7b398283d4ea24cba5b552566d69125889b241f8a1accd92"
+  },
+  "open-path": {
+   "focusVisible": false,
+   "focused": "b",
+   "painted": 284,
+   "sha256": "dfc2283af8a2caf21edc7442834abe9af3e02322e9bdf452f27d702a2aa95bf2"
+  },
+  "outside": {
+   "focusVisible": false,
+   "focused": "o",
+   "painted": 0,
+   "sha256": "e9a15a094703faaea3fdf53af7e04da21717008ab4bb228799712b2fced03c65"
+  },
+  "over": {
+   "focusVisible": false,
+   "focused": "b",
+   "painted": 2400,
+   "sha256": "f8626c455c2d9a0bbccf13c6d4aceb69d7bde8b852eb6d68aebee6fe5285ec27"
+  },
+  "path-kept": {
+   "focusVisible": false,
+   "focused": "b",
+   "painted": 625,
+   "sha256": "b9049aa6d33588f9fac1996cccf505ed67b2d3c5ba36341e984a4061c8a93a84"
+  },
+  "path2d": {
+   "focusVisible": false,
+   "focused": "b",
+   "painted": 474,
+   "sha256": "7079f4eb951ffc1930e4f0b540a7b36b6a2d3ec096c9d80923a1732a5e444e90"
+  },
+  "path2d-unfocused": {
+   "focusVisible": false,
+   "focused": null,
+   "painted": 0,
+   "sha256": "e9a15a094703faaea3fdf53af7e04da21717008ab4bb228799712b2fced03c65"
+  },
+  "scaled": {
+   "focusVisible": false,
+   "focused": "b",
+   "painted": 910,
+   "sha256": "2c0b4315153467bf52e10779534ab519af4e4f55c325a6f45f4c3531571fd4e3"
+  },
+  "singular": {
+   "focusVisible": false,
+   "focused": "b",
+   "painted": 0,
+   "sha256": "e9a15a094703faaea3fdf53af7e04da21717008ab4bb228799712b2fced03c65"
+  },
+  "state": {
+   "focusVisible": false,
+   "focused": "b",
+   "painted": 560,
+   "sha256": "e5b25024e4e2d55a7b398283d4ea24cba5b552566d69125889b241f8a1accd92"
+  },
+  "tab-key": {
+   "focusVisible": true,
+   "focused": "b",
+   "painted": 560,
+   "sha256": "e5b25024e4e2d55a7b398283d4ea24cba5b552566d69125889b241f8a1accd92"
+  },
+  "tabindex-div": {
+   "focusVisible": false,
+   "focused": "d",
+   "painted": 560,
+   "sha256": "e5b25024e4e2d55a7b398283d4ea24cba5b552566d69125889b241f8a1accd92"
+  },
+  "transform": {
+   "focusVisible": false,
+   "focused": "b",
+   "painted": 472,
+   "sha256": "6785f287c8ceab8ee979141016e46791013a7dd700f73369edf1f93f6bdef3d5"
+  },
+  "twice": {
+   "focusVisible": false,
+   "focused": "b",
+   "painted": 560,
+   "sha256": "20c0bd6fbac07ae104a17bc89d56b8c810d87e9717ddd357c83a6f39374a3701"
+  },
+  "unfocused": {
+   "focusVisible": false,
+   "focused": null,
+   "painted": 0,
+   "sha256": "e9a15a094703faaea3fdf53af7e04da21717008ab4bb228799712b2fced03c65"
+  }
+ },
+ "chromeSha256": "5a261cd9e0fa71f40fa5df4b9841da4f3311f9175d2e5868c27cb510ccd28505",
+ "chromium": "147.0.7727.50",
+ "height": 40,
+ "platform": "windows",
+ "width": 60
+}

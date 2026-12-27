@@ -1,0 +1,70 @@
+{"fontFace":"CanvasSans","file":"DejaVuSans.ttf","weight":"400"}
+{"canvas":"tile","width":6,"height":6}
+{"canvas":"tile","set":"fillStyle","value":"#e62"}
+{"canvas":"tile","call":"fillRect","args":[0,0,3,3]}
+{"canvas":"tile","set":"fillStyle","value":"rgba(30, 60, 200, 0.5)"}
+{"canvas":"tile","call":"fillRect","args":[3,3,3,3]}
+{"canvas":"text","width":90,"height":40}
+{"canvas":"text","set":"font","value":"20px CanvasSans"}
+{"canvas":"text","set":"filter","value":"blur(1px) hue-rotate(90deg)"}
+{"canvas":"text","set":"fillStyle","value":"#c30"}
+{"canvas":"text","call":"fillText","args":["Fg",4,24]}
+{"canvas":"text","set":"filter","value":"drop-shadow(2px 3px 1px #08f)"}
+{"canvas":"text","set":"strokeStyle","value":"#393"}
+{"canvas":"text","call":"strokeText","args":["Ab",44,30]}
+{"canvas":"text-shadow","width":90,"height":40}
+{"canvas":"text-shadow","set":"font","value":"20px CanvasSans"}
+{"canvas":"text-shadow","set":"shadowColor","value":"rgba(0, 0, 0, 0.7)"}
+{"canvas":"text-shadow","set":"shadowOffsetX","value":3}
+{"canvas":"text-shadow","set":"shadowOffsetY","value":2}
+{"canvas":"text-shadow","set":"filter","value":"invert(1)"}
+{"canvas":"text-shadow","set":"fillStyle","value":"#c30"}
+{"canvas":"text-shadow","call":"fillText","args":["Text",6,26]}
+{"canvas":"tile","call":"createPattern","args":[{"canvasImage":"tile"},"repeat"],"store":"pat"}
+{"canvas":"pattern","width":60,"height":50}
+{"canvas":"pattern","set":"filter","value":"grayscale(0.7) blur(0.8px)"}
+{"canvas":"pattern","set":"fillStyle","value":{"pattern":"pat"}}
+{"canvas":"pattern","call":"fillRect","args":[6,6,40,30]}
+{"canvas":"pattern-shadow","width":60,"height":50}
+{"canvas":"pattern-shadow","set":"filter","value":"contrast(1.8)"}
+{"canvas":"pattern-shadow","set":"shadowColor","value":"#00f"}
+{"canvas":"pattern-shadow","set":"shadowOffsetX","value":5}
+{"canvas":"pattern-shadow","set":"shadowOffsetY","value":5}
+{"canvas":"pattern-shadow","set":"fillStyle","value":{"pattern":"pat"}}
+{"canvas":"pattern-shadow","call":"fillRect","args":[6,6,30,26]}
+{"canvas":"gradient","width":60,"height":50}
+{"canvas":"gradient","call":"createLinearGradient","args":[0,0,60,0],"store":"g"}
+{"gradient":"g","addColorStop":[0,"#f00"]}
+{"gradient":"g","addColorStop":[1,"rgba(0, 0, 255, 0.4)"]}
+{"canvas":"gradient","set":"filter","value":"sepia(0.8) drop-shadow(0px 4px 2px black)"}
+{"canvas":"gradient","set":"fillStyle","value":{"gradient":"g"}}
+{"canvas":"gradient","call":"fillRect","args":[5,5,50,30]}
+{"canvas":"dashed-stroke","width":60,"height":50}
+{"canvas":"dashed-stroke","set":"filter","value":"saturate(4) blur(0.5px)"}
+{"canvas":"dashed-stroke","call":"setLineDash","args":[[4,3]]}
+{"canvas":"dashed-stroke","set":"lineWidth","value":4}
+{"canvas":"dashed-stroke","set":"strokeStyle","value":"#a5c"}
+{"canvas":"dashed-stroke","call":"beginPath","args":[]}
+{"canvas":"dashed-stroke","call":"moveTo","args":[5,10]}
+{"canvas":"dashed-stroke","call":"lineTo","args":[55,40]}
+{"canvas":"dashed-stroke","call":"stroke","args":[]}
+{"canvas":"image-composite","width":60,"height":50}
+{"canvas":"image-composite","set":"fillStyle","value":"#8cf"}
+{"canvas":"image-composite","call":"fillRect","args":[0,0,40,50]}
+{"canvas":"image-composite","set":"globalCompositeOperation","value":"destination-out"}
+{"canvas":"image-composite","set":"filter","value":"blur(2px)"}
+{"canvas":"image-composite","call":"drawImage","args":[{"canvasImage":"tile"},10,10,30,30]}
+{"canvas":"opacity-zero","width":60,"height":50}
+{"canvas":"opacity-zero","set":"filter","value":"opacity(0)"}
+{"canvas":"opacity-zero","set":"fillStyle","value":"#26a"}
+{"canvas":"opacity-zero","call":"fillRect","args":[10,10,20,20]}
+{"canvas":"url-missing","width":60,"height":50}
+{"canvas":"url-missing","set":"filter","value":"url(#missing)"}
+{"canvas":"url-missing","set":"fillStyle","value":"#26a"}
+{"canvas":"url-missing","call":"fillRect","args":[10,10,20,20]}
+{"canvas":"url-missing","get":"filter"}
+{"canvas":"url-chain","width":60,"height":50}
+{"canvas":"url-chain","set":"filter","value":"url(#missing) blur(2px)"}
+{"canvas":"url-chain","set":"fillStyle","value":"#26a"}
+{"canvas":"url-chain","call":"fillRect","args":[10,10,20,20]}
+{"canvas":"url-chain","get":"filter"}

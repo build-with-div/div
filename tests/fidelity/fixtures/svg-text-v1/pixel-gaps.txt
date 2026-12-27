@@ -2,14 +2,14 @@
 # channel difference>, each under a comment giving its cause and owner.
 # crates/div-svg/tests/text_corpus.rs fails on an unlisted difference, on a listed one whose
 # numbers change, and on a listed case that is now exact. Every gap below is owned outside the
-# SVG lane; div-svg does not work around it.
+# SVG track; div-svg does not work around it.
 
 # Linux: 264 of 290 captures exact.
 
 # T6 residue, rotated and skewed glyphs, engine (div-text shaping/web_font_outlines.rs): since
 # T6, Div leaves web-font glyphs unhinted unless the device matrix is axis-aligned, as Chromium's
 # Fontations scaler does, which made run/italic exact and cut every case below (list/rotate 1x:
-# 483 to 66 pixels). The glyphs still differ at some edges. Cause: unmeasured; the engine lane
+# 483 to 66 pixels). The glyphs still differ at some edges. Cause: unmeasured; the engine track
 # measures it after T5 and T6.
 linux 1x anchor/end-rotate 84 56
 linux 1x chart/rotated-ticks 259 40
@@ -39,14 +39,10 @@ linux 2x xf/skew 208 64
 # unchanged: a non-uniform scale is axis-aligned, so the glyphs stay hinted. A lead for the
 # measurement: the Fontations scaler hints at the matrix's vertical scale and maps the outline
 # by the rest (computeMatrices, kVertical).
-linux 1x xf/scale-nonuniform 578 144
-linux 1x xf/viewbox-none 578 144
-linux 2x xf/scale-nonuniform 1526 255
-linux 2x xf/viewbox-none 1526 255
 
 # Windows: 0 of 290 captures exact.
 
-# Windows text raster, fidelity lane (font edging and DirectWrite glyph masks): Chromium and Div
+# Windows text raster, fidelity track (font edging and DirectWrite glyph masks): Chromium and Div
 # both paint these web-font glyphs with LCD masks. In the cases inspected (run/geist-16-400 and
 # others) the ink, bounds and placement match; 282 of these 290 differ by at most 16 per
 # channel, a tone difference. Grayscale masks (glyphs above 48 px) differ by up to 9, and stroked

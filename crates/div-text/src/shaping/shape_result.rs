@@ -7,10 +7,7 @@
 use std::ops::Range;
 use std::sync::Arc;
 
-use skia_safe::{
-    font::Edging, utils::CustomTypefaceBuilder, FontHinting, FontMetrics, Matrix, PathBuilder,
-    Point, TextBlob, TextBlobBuilder,
-};
+use skia_safe::{font::Edging, FontHinting, Matrix, PathBuilder, Point, TextBlob, TextBlobBuilder};
 use skrifa::{
     instance::Size,
     outline::{
@@ -20,6 +17,7 @@ use skrifa::{
     FontRef, GlyphId as SkrifaGlyphId, MetadataProvider,
 };
 
+use super::clusters::{character_advances, clusters, glyph_range, part_of_run, Cluster};
 use crate::font::FontPlatformData;
 
 /// Selects the outline rasterizer used when a shaped run becomes a Skia
@@ -37,18 +35,6 @@ pub enum TextRasterPolicy {
     ChromiumAliased,
     /// Ordinary author text, respecting the resolved font hinting setting.
     ChromiumAuthorAliased,
-}
-
-/// Match Chromium's retained 10px LCD mask in the one fixed-point phase cell
-/// where direct Skia switches to the following cached mask early. Larger
-/// strikes use Skia's native phase boundary.
-fn chromium_lcd_raster_x(device_x: f32, font_size: f32) -> f32 {
-    let phase = device_x.rem_euclid(1.0);
-    if (font_size - 10.0).abs() < f32::EPSILON && (24.0 / 64.0..25.0 / 64.0).contains(&phase) {
-        device_x - phase + 1.0 / 3.0
-    } else {
-        device_x
-    }
 }
 
 /// The font a run's strike is built from: the resolved font itself, or an
@@ -163,12 +149,7 @@ fn run_raster<'a>(
 /// The x handed to Skia for a glyph whose origin is `local_x` from the blob
 /// origin. Monochrome runs keep their local positions. LCD runs select a
 /// mask phase from the enclosing device origin.
-fn raster_x(
-    local_x: f32,
-    device_origin_x: Option<f32>,
-    raster_policy: TextRasterPolicy,
-    font_size: f32,
-) -> f32 {
+fn raster_x(local_x: f32, device_origin_x: Option<f32>, raster_policy: TextRasterPolicy) -> f32 {
     if raster_policy == TextRasterPolicy::ChromiumAuthorAliased {
         return local_x;
     }
@@ -183,7 +164,7 @@ fn raster_x(
             // pixel boundary before Skia selects its LCD phase.
             device_x = (device_x * 64.0).round() / 64.0;
         }
-        chromium_lcd_raster_x(device_x, font_size) - origin
+        device_x - origin
     })
 }
 
@@ -256,43 +237,12 @@ fn fontations_compatible_font(
     glyphs: &[u16],
     raster_policy: TextRasterPolicy,
 ) -> Option<skia_safe::Font> {
-    let (font_data, ttc_index) = source_font.typeface().to_font_data()?;
-    let font_ref = FontRef::from_index(&font_data, ttc_index as u32).ok()?;
-    let outlines = font_ref.outline_glyphs();
+    use super::compatible_typefaces::{compatible_typeface, CompatibleKey, HintingKind};
     let size = source_font.size();
-    // The resolved typeface includes authored variation settings and derived
-    // weight, width, slant and optical size. Reading its original font bytes
-    // alone loses that instance and paints the default glyph outline.
-    let coordinates = source_font.typeface().variation_design_position()?;
-    let normalized_location = font_ref
-        .axes()
-        .location(coordinates.iter().map(|coordinate| {
-            (
-                skrifa::Tag::new(&(*coordinate.axis).to_be_bytes()),
-                coordinate.value,
-            )
-        }));
-    let location = skrifa::instance::LocationRef::from(&normalized_location);
-    let hinting = match raster_policy {
+    let kind = match raster_policy {
         TextRasterPolicy::ChromiumNativeControl
         | TextRasterPolicy::ChromiumAuthorLcd
-        | TextRasterPolicy::ChromiumEmbeddedDocument => {
-            let glyph_styles = GlyphStyles::new(&outlines);
-            HintingInstance::new(
-                &outlines,
-                Size::new(size),
-                location,
-                HintingOptions {
-                    engine: Engine::Auto(Some(glyph_styles)),
-                    target: Target::Smooth {
-                        mode: SmoothMode::Light,
-                        symmetric_rendering: true,
-                        preserve_linear_metrics: false,
-                    },
-                },
-            )
-            .ok()?
-        }
+        | TextRasterPolicy::ChromiumEmbeddedDocument => HintingKind::Light,
         // An explicitly unhinted resolved strike must keep its original
         // outline. Monochrome coverage alone does not enable outline fitting.
         // Chromium's aliased Ahem strike is the exception: it is grid-fitted
@@ -310,29 +260,73 @@ fn fontations_compatible_font(
             return None;
         }
         TextRasterPolicy::ChromiumAliased | TextRasterPolicy::ChromiumAuthorAliased => {
-            HintingInstance::new(
+            HintingKind::Strong
+        }
+        TextRasterPolicy::Skia => return None,
+    };
+    // The resolved typeface includes authored variation settings and derived
+    // weight, width, slant and optical size. Reading its original font bytes
+    // alone loses that instance and paints the default glyph outline.
+    let coordinates = source_font.typeface().variation_design_position()?;
+    let key = CompatibleKey {
+        typeface: source_font.typeface().unique_id(),
+        coordinates: coordinates
+            .iter()
+            .map(|coordinate| (*coordinate.axis, coordinate.value.to_bits()))
+            .collect(),
+        size_bits: size.to_bits(),
+        hinting: kind,
+    };
+    let typeface = compatible_typeface(key, glyphs, |missing| {
+        let (font_data, ttc_index) = source_font.typeface().to_font_data()?;
+        let font_ref = FontRef::from_index(&font_data, ttc_index as u32).ok()?;
+        let outlines = font_ref.outline_glyphs();
+        let normalized_location = font_ref
+            .axes()
+            .location(coordinates.iter().map(|coordinate| {
+                (
+                    skrifa::Tag::new(&(*coordinate.axis).to_be_bytes()),
+                    coordinate.value,
+                )
+            }));
+        let location = skrifa::instance::LocationRef::from(&normalized_location);
+        let hinting = match kind {
+            HintingKind::Light => {
+                let glyph_styles = GlyphStyles::new(&outlines);
+                HintingInstance::new(
+                    &outlines,
+                    Size::new(size),
+                    location,
+                    HintingOptions {
+                        engine: Engine::Auto(Some(glyph_styles)),
+                        target: Target::Smooth {
+                            mode: SmoothMode::Light,
+                            symmetric_rendering: true,
+                            preserve_linear_metrics: false,
+                        },
+                    },
+                )
+                .ok()?
+            }
+            HintingKind::Strong => HintingInstance::new(
                 &outlines,
                 Size::new(size),
                 location,
                 skrifa::outline::HintingMode::Strong,
             )
-            .ok()?
+            .ok()?,
+        };
+        let mut paths = Vec::with_capacity(missing.len());
+        for &glyph_id in missing {
+            let glyph = outlines.get(SkrifaGlyphId::new(glyph_id as u32))?;
+            let mut pen = SkiaPathPen::default();
+            glyph
+                .draw(DrawSettings::hinted(&hinting, false), &mut pen)
+                .ok()?;
+            paths.push((glyph_id, pen.0.detach()));
         }
-        TextRasterPolicy::Skia => return None,
-    };
-
-    let mut builder = CustomTypefaceBuilder::new();
-    builder.set_metrics(&FontMetrics::default(), 1.0);
-    for &glyph_id in glyphs {
-        let glyph = outlines.get(SkrifaGlyphId::new(glyph_id as u32))?;
-        let mut pen = SkiaPathPen::default();
-        glyph
-            .draw(DrawSettings::hinted(&hinting, false), &mut pen)
-            .ok()?;
-        let path = pen.0.detach();
-        builder.set_glyph(glyph_id, 0.0, &path);
-    }
-    let typeface = builder.detach()?;
+        Some(paths)
+    })?;
     let mut font = source_font.with_size(1.0)?;
     font.set_typeface(typeface);
     font.set_hinting(FontHinting::None);
@@ -415,6 +409,7 @@ pub struct ShapeResultRun {
     /// X/Y offset for each glyph (for combining marks, kerning adjustments).
     pub offsets: Vec<(f32, f32)>,
     /// Per-glyph cluster mapping: character index (relative to run start) each glyph belongs to.
+    /// In order: ascending, or descending in a right-to-left run.
     pub clusters: Vec<usize>,
     /// Start character index in original text.
     pub start_index: usize,
@@ -551,9 +546,11 @@ impl ShapeResult {
     /// character advances.
     fn rebuild_x_positions(&mut self) {
         let mut x = 0i64;
-        for i in 0..self.num_characters.min(self.character_data.len()) {
-            self.character_data[i].x_position = units_to_px(x);
-            x += px_to_nearest_units(self.char_advance_for(i));
+        let count = self.num_characters.min(self.character_data.len());
+        let advances = character_advances(&self.runs, count);
+        for (character, advance) in self.character_data.iter_mut().zip(advances) {
+            character.x_position = units_to_px(x);
+            x += px_to_nearest_units(advance);
         }
     }
 
@@ -689,35 +686,11 @@ impl ShapeResult {
             let clip_start = start.max(run_start);
             let clip_end = end.min(run_end);
 
-            // Find which glyphs correspond to the clipped character range.
-            // Use cluster data stored in the run to map characters to glyphs.
-            let (glyph_start, glyph_end) =
-                Self::glyph_range_for_char_range(run, clip_start - run_start, clip_end - run_start);
-
-            if glyph_start >= glyph_end {
-                continue;
-            }
-
-            sub_runs.push(ShapeResultRun {
-                font_data: Arc::clone(&run.font_data),
-                glyphs: run.glyphs[glyph_start..glyph_end].to_vec(),
-                advance_units: run.advance_units[glyph_start..glyph_end].to_vec(),
-                advances: run.advances[glyph_start..glyph_end].to_vec(),
-                offsets: run.offsets[glyph_start..glyph_end].to_vec(),
-                clusters: if !run.clusters.is_empty() {
-                    let char_offset = clip_start - run_start;
-                    run.clusters[glyph_start..glyph_end]
-                        .iter()
-                        .map(|c| c.saturating_sub(char_offset))
-                        .collect()
-                } else {
-                    Vec::new()
-                },
-                start_index: clip_start - start,
-                num_characters: clip_end - clip_start,
-                num_glyphs: glyph_end - glyph_start,
-                direction: run.direction,
-            });
+            sub_runs.extend(part_of_run(
+                run,
+                clip_start - run_start..clip_end - run_start,
+                clip_start - start,
+            ));
         }
 
         ShapeResult {
@@ -736,13 +709,7 @@ impl ShapeResult {
         self.to_text_blob_with_raster_policy(None, TextRasterPolicy::Skia)
     }
 
-    /// Build a text blob using Chromium's Linux 10px LCD phase boundary.
-    ///
-    /// Skia's direct FreeType path changes its cached RGB mask at 24/64 px,
-    /// while the pinned Chromium FreeType display-list path retains the prior
-    /// phase until 25/64 px. Positions in that single fixed-point cell are
-    /// represented at the middle third without changing logical advances or
-    /// fragment geometry.
+    /// Build a text blob for a run that starts at `device_origin_x`.
     pub fn to_text_blob_with_lcd_origin(&self, device_origin_x: Option<f32>) -> Option<TextBlob> {
         self.to_text_blob_with_raster_policy(device_origin_x, TextRasterPolicy::Skia)
     }
@@ -803,7 +770,6 @@ impl ShapeResult {
             }
             let (raster_policy, raster_font) =
                 run_raster(run, raster_policy, device_scale, device_matrix);
-            let font_size = run.font_data.sk_font().size();
             let (glyphs_out, positions_out) =
                 builder.alloc_run_pos(raster_font.font(), run.num_glyphs, None);
             glyphs_out.copy_from_slice(&run.glyphs);
@@ -811,7 +777,7 @@ impl ShapeResult {
             let mut x = run_x;
             for i in 0..run.num_glyphs {
                 let local_x = x + run.offsets[i].0;
-                let raster_x = raster_x(local_x, device_origin_x, raster_policy, font_size);
+                let raster_x = raster_x(local_x, device_origin_x, raster_policy);
                 positions_out[i] =
                     Point::new(raster_x * device_scale, run.offsets[i].1 * device_scale);
                 x += run.advances[i];
@@ -908,12 +874,11 @@ impl ShapeResult {
         for (run, glyphs) in pieces {
             let (raster_policy, raster_font) =
                 run_raster(run, raster_policy, device_scale, device_matrix);
-            let font_size = run.font_data.sk_font().size();
             let (glyphs_out, positions_out) =
                 builder.alloc_run_pos(raster_font.font(), glyphs.len(), None);
             glyphs_out.copy_from_slice(&run.glyphs[glyphs]);
             for (position, &(x, y)) in positions_out.iter_mut().zip(&mut placements) {
-                let raster_x = raster_x(x, device_origin_x, raster_policy, font_size);
+                let raster_x = raster_x(x, device_origin_x, raster_policy);
                 *position = Point::new(raster_x * device_scale, y * device_scale);
             }
             fingerprint.run(raster_font.font(), glyphs_out, positions_out);
@@ -942,41 +907,7 @@ impl ShapeResult {
         // Group glyphs with the same cluster value together. The coverage
         // of a cluster group is [cluster_value, next_different_cluster_value).
         if !run.clusters.is_empty() {
-            // Build sorted unique cluster values with their glyph indices.
-            let mut glyph_by_cluster: Vec<(usize, usize)> = run
-                .clusters
-                .iter()
-                .enumerate()
-                .map(|(gi, &c)| (c, gi))
-                .collect();
-            glyph_by_cluster.sort_by_key(|(c, gi)| (*c, *gi));
-
-            // Deduplicate cluster values to find distinct cluster boundaries.
-            let mut unique_clusters: Vec<usize> =
-                glyph_by_cluster.iter().map(|(c, _)| *c).collect();
-            unique_clusters.dedup();
-
-            let mut glyph_start = run.num_glyphs;
-            let mut glyph_end = 0;
-            for (_idx, &(cluster, gi)) in glyph_by_cluster.iter().enumerate() {
-                // Find the next *different* cluster value.
-                let unique_pos = unique_clusters.iter().position(|&c| c == cluster).unwrap();
-                let next_cluster = if unique_pos + 1 < unique_clusters.len() {
-                    unique_clusters[unique_pos + 1]
-                } else {
-                    run.num_characters
-                };
-                // Glyph covers characters [cluster, next_cluster).
-                // Include if it overlaps with [char_start, char_end).
-                if cluster < char_end && next_cluster > char_start {
-                    glyph_start = glyph_start.min(gi);
-                    glyph_end = glyph_end.max(gi + 1);
-                }
-            }
-            if glyph_start >= glyph_end {
-                return (0, 0);
-            }
-            return (glyph_start, glyph_end);
+            return glyph_range(&run.clusters, run.num_characters, char_start, char_end);
         }
 
         // For 1:1 mapping (common in Latin text):
@@ -1089,36 +1020,15 @@ impl ShapeResult {
                 // characters, add extra_per_gap * (N - 1) to the first glyph
                 // in the cluster group (if it's not covering the last character).
                 // Skip duplicate-cluster glyphs (don't add extra spacing).
-                let mut sorted_pairs: Vec<(usize, usize)> = run
-                    .clusters
-                    .iter()
-                    .enumerate()
-                    .map(|(gi, &c)| (c, gi))
-                    .collect();
-                sorted_pairs.sort_by_key(|(c, gi)| (*c, *gi));
-
-                let mut unique_clusters: Vec<usize> =
-                    sorted_pairs.iter().map(|(c, _)| *c).collect();
-                unique_clusters.dedup();
-
-                // Track which cluster groups we've already processed.
-                let mut processed_clusters = std::collections::HashSet::new();
-                for &(cluster, gi) in &sorted_pairs {
-                    if processed_clusters.contains(&cluster) {
-                        // Duplicate-cluster glyph — skip.
-                        continue;
-                    }
-                    processed_clusters.insert(cluster);
-
-                    let abs_cluster = run_start + cluster;
-                    let unique_pos = unique_clusters.iter().position(|&c| c == cluster).unwrap();
-                    let next_cluster = if unique_pos + 1 < unique_clusters.len() {
-                        unique_clusters[unique_pos + 1]
-                    } else {
-                        run.num_characters
-                    };
-                    let chars_covered = next_cluster - cluster;
-                    let abs_end = run_start + next_cluster;
+                for Cluster {
+                    characters,
+                    first_glyph,
+                    ..
+                } in clusters(run)
+                {
+                    let abs_cluster = run_start + characters.start;
+                    let chars_covered = characters.len();
+                    let abs_end = run_start + characters.end;
 
                     // Count gaps: each character boundary within/after this
                     // cluster contributes a gap, except the very last character
@@ -1140,7 +1050,7 @@ impl ShapeResult {
 
                     if gaps > 0 {
                         let gaps = i32::try_from(gaps).unwrap_or(i32::MAX);
-                        run.add_advance_units(gi, extra_units.saturating_mul(gaps));
+                        run.add_advance_units(first_glyph, extra_units.saturating_mul(gaps));
                     }
                 }
             } else if run.num_glyphs == run.num_characters {
@@ -1176,72 +1086,6 @@ impl ShapeResult {
             self.rebuild_x_positions();
         }
     }
-
-    /// Compute the advance width for a specific character from the glyph runs.
-    fn char_advance_for(&self, char_idx: usize) -> f32 {
-        for run in &self.runs {
-            let run_start = run.start_index;
-            let run_end = run.start_index + run.num_characters;
-            if char_idx >= run_start && char_idx < run_end {
-                let local_idx = char_idx - run_start;
-                if run.num_glyphs == run.num_characters {
-                    // For RTL runs, glyphs are in visual order so glyph
-                    // local_idx may map to a different character. Use cluster
-                    // data when available to find the correct glyph.
-                    if !run.clusters.is_empty() {
-                        for gi in 0..run.num_glyphs {
-                            if run.clusters[gi] == local_idx {
-                                return run.advances[gi];
-                            }
-                        }
-                    }
-                    return run.advances[local_idx];
-                } else {
-                    // Non-1:1 mapping: use cluster data for precise advance.
-                    // Issue 6 fix: distribute based on cluster boundaries
-                    // rather than averaging uniformly.
-                    if !run.clusters.is_empty() {
-                        // Build unique cluster groups and sum advances of
-                        // all glyphs sharing the same cluster value.
-                        let mut glyph_by_cluster: Vec<(usize, usize)> = run
-                            .clusters
-                            .iter()
-                            .enumerate()
-                            .map(|(gi, &c)| (c, gi))
-                            .collect();
-                        glyph_by_cluster.sort_by_key(|(c, _)| *c);
-
-                        let mut unique_clusters: Vec<usize> =
-                            glyph_by_cluster.iter().map(|(c, _)| *c).collect();
-                        unique_clusters.dedup();
-
-                        for (uc_idx, &uc) in unique_clusters.iter().enumerate() {
-                            let next_cluster = if uc_idx + 1 < unique_clusters.len() {
-                                unique_clusters[uc_idx + 1]
-                            } else {
-                                run.num_characters
-                            };
-                            if local_idx >= uc && local_idx < next_cluster {
-                                // Sum advances of all glyphs in this cluster group.
-                                let cluster_advance: f32 = run
-                                    .clusters
-                                    .iter()
-                                    .enumerate()
-                                    .filter(|(_, &c)| c == uc)
-                                    .map(|(gi, _)| run.advances[gi])
-                                    .sum();
-                                let chars_in_cluster = next_cluster - uc;
-                                return cluster_advance / chars_in_cluster as f32;
-                            }
-                        }
-                    }
-                    let total: f32 = run.advances.iter().sum();
-                    return total / run.num_characters.max(1) as f32;
-                }
-            }
-        }
-        0.0
-    }
 }
 impl std::fmt::Debug for ShapeResult {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -1268,7 +1112,53 @@ impl std::fmt::Debug for ShapeResultRun {
 
 #[cfg(test)]
 mod tests {
-    use super::chromium_lcd_raster_x;
+    /// The same glyphs of the same font drawn the same way get the same
+    /// typeface object in every frame, so a text blob of them keeps its
+    /// fingerprint (RFC 0006 A1, A4). New glyphs get a new typeface
+    /// and leave the first one as it was.
+    #[test]
+    fn compatible_fonts_reuse_one_typeface_per_glyph_set() {
+        use skia_safe::{Font, FontMgr};
+
+        // A live font client, as an engine holds one: when the last one goes
+        // (another test's), the cache is released.
+        let _client = crate::font::FontCollection::system();
+        let bytes = include_bytes!("../../fonts/DejaVuSans.ttf");
+        let face = FontMgr::default().new_from_data(bytes, None).unwrap();
+        let glyph = |c: char| face.unichar_to_glyph(c as i32);
+        let down = [glyph('d'), glyph('o'), glyph('w'), glyph('n')];
+        let up = [glyph('u'), glyph('p')];
+        for policy in [
+            super::TextRasterPolicy::ChromiumNativeControl,
+            super::TextRasterPolicy::ChromiumEmbeddedDocument,
+            super::TextRasterPolicy::ChromiumAliased,
+        ] {
+            let source = Font::from_typeface(&face, 13.0);
+            let id = |glyphs: &[u16]| {
+                super::fontations_compatible_font(&source, glyphs, policy)
+                    .unwrap()
+                    .typeface()
+                    .unique_id()
+            };
+            let first = id(&down);
+            assert_eq!(id(&down), first, "{policy:?}");
+            assert_eq!(
+                id(&[down[3], down[0], down[1], down[2]]),
+                first,
+                "{policy:?}"
+            );
+            let other = id(&up);
+            assert_ne!(other, first, "{policy:?}");
+            assert_eq!(id(&down), first, "{policy:?}");
+            let font = super::fontations_compatible_font(&source, &down, policy).unwrap();
+            for g in down {
+                assert!(
+                    font.get_path(g).is_some_and(|path| !path.is_empty()),
+                    "{policy:?} {g}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn aliased_ahem_is_grid_fitted_up_to_skias_atlas_limit() {
@@ -1384,14 +1274,5 @@ mod tests {
                 );
             }
         }
-    }
-
-    #[test]
-    fn chromium_lcd_phase_retains_only_the_24_to_25_sixty_fourths_cell() {
-        let retained = chromium_lcd_raster_x(269.384_77, 10.0);
-        assert!((retained - (269.0 + 1.0 / 3.0)).abs() < 0.000_01);
-        assert_eq!(chromium_lcd_raster_x(269.390_625, 10.0), 269.390_625);
-        assert_eq!(chromium_lcd_raster_x(269.374_97, 10.0), 269.374_97);
-        assert_eq!(chromium_lcd_raster_x(269.384_77, 20.0), 269.384_77);
     }
 }

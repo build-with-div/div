@@ -82,6 +82,13 @@ pub fn text_blob_fingerprint(blob: &TextBlob) -> Option<u64> {
     FINGERPRINTS.with(|map| map.borrow().get(&blob.unique_id()).copied())
 }
 
+/// Registers `fingerprint` for a blob built by an earlier recording on this
+/// thread and drawn again without being rebuilt (a reused recording, RFC
+/// 0006 A4). The fingerprint must be the one its builder registered.
+pub fn register_text_blob_fingerprint(blob: &TextBlob, fingerprint: u64) {
+    FINGERPRINTS.with(|map| map.borrow_mut().insert(blob.unique_id(), fingerprint));
+}
+
 /// Forgets every registered blob; called when a recording starts.
 pub fn clear_text_blob_fingerprints() {
     FINGERPRINTS.with(|map| map.borrow_mut().clear());

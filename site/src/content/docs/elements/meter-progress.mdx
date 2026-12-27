@@ -3,7 +3,6 @@ title: meter and progress
 description: Native gauges for a measured value and for task progress.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import ElementTable from '../../../components/ElementTable.astro';
 import Example from '../../../components/Example.astro';
 
@@ -11,31 +10,33 @@ import Example from '../../../components/Example.astro';
 `<progress>` shows how far a task has come. Both are drawn natively as a
 track with a filled bar.
 
-<Example name="el_meter_progress" alt="A green Disk meter filled to 62 percent and a blue Upload progress bar filled to 30 percent, each with a label and value above it" />
+<Example name="el_meter_progress" browser alt="A yellow Disk meter filled to 82 percent and a blue Upload progress bar filled to 30 percent" />
 
 <ElementTable tags={['meter', 'progress']} links={false} />
 
-<Aside type="caution" title="Give them a size">
-Neither has a default size: unsized, they draw nothing. Set `width` and
-`height`, as in the example.
-</Aside>
+With [`StylePreset::BROWSER`](/elements/#two-starting-styles) they have the
+browser's size: a meter is 80 by 16 pixels and a progress bar 160 by 16, at a
+font size of 16px. Without a preset they are 0 by 0 and draw nothing until you
+set a `width` and `height`.
 
 ## Attributes
 
 | Attribute | On | Effect |
 | --- | --- | --- |
-| `value` | both | The value. |
-| `min`, `max` | `meter` | The range; 0 and 1 by default. |
-| `max` | `progress` | **Ignored**: the value is a fraction from 0 to 1, so write `value="0.3"` for 30%. |
-| `low`, `high`, `optimum` | `meter` | Ignored: the bar is always drawn in one color. |
-
-With no `value`, a `<progress>` is drawn empty; there is no indeterminate
-animation.
+| `value` | both | The value. A `<progress>` without one shows a moving bar: the task is running, but nobody knows how far it is. |
+| `max` | both | The end of the range; 1 by default. |
+| `min` | `meter` | The start of the range; 0 by default. |
+| `low`, `high`, `optimum` | `meter` | Which values are good. The bar is green when the value is in the best part of the range, yellow next to it and red two parts away. |
 
 ## Updating
 
-Attributes in `view!` are set once, so to move the bar as work progresses,
-set the attribute from code when your signal changes:
+An attribute follows the signals its value reads, so the bar moves by itself:
+
+```rust
+<progress value={done.get()} max="100"></progress>
+```
+
+From code, set the attribute:
 
 ```rust
 element.set_attribute("value", &format!("{:.2}", fraction))?;
@@ -43,17 +44,13 @@ element.set_attribute("value", &format!("{:.2}", fraction))?;
 
 ## Events and accessibility
 
-Both are focusable, which a browser's are not, and receive the usual
-pointer and focus events. The roles are `Meter` and `ProgressIndicator`; a
-meter's value is not yet exposed to assistive technology, so give it an
-`aria-label` that includes the value.
+Neither takes focus unless you give it a `tabindex`; both receive the usual
+pointer events. The roles are `Meter` and `ProgressIndicator`, with their
+value, minimum and maximum. Name them with a `<label>` or `aria-label`.
 
 ## Differences from HTML
 
 | HTML | Div |
 | --- | --- |
-| A default size | None |
-| `progress` uses `max` | `value` is 0 to 1 |
-| `meter` colors by `low`, `high`, `optimum` | One color |
-| Indeterminate progress animation | None |
-| Not focusable | Focusable |
+| Always start with a size | Only with the browser preset |
+| `padding` makes a meter's bar smaller | It does not |

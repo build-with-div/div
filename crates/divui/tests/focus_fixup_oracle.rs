@@ -27,6 +27,9 @@
 //! `Element::show_modal` (RFC 0015 PR 5). The engine replays them too,
 //! without their events (`crates/div-engine/tests/focus_fixup_oracle.rs`).
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::typed_style::parse_literal;
 use serde_json::{json, Value};

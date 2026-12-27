@@ -168,45 +168,58 @@ fn rtl_justification_exclude_two_trailing() {
 
 #[test]
 fn capitalize_ligature_ff() {
-    // U+FB00 ﬀ should titlecase to "Ff", not "FF"
+    // The ligature's simple titlecase is itself, so capitalize leaves it unchanged.
+    // Chrome 147, text-transform chromium-linux-capture-5.json.
     let result = div_text::apply_text_transform("\u{FB00}oo", TextTransform::Capitalize, None);
-    assert_eq!(result, "Ffoo");
+    assert_eq!(result, "\u{FB00}oo");
 }
 
 #[test]
 fn capitalize_ligature_fi() {
+    // The ligature's simple titlecase is itself, so capitalize leaves it unchanged.
+    // Chrome 147, text-transform chromium-linux-capture-5.json.
     let result = div_text::apply_text_transform("\u{FB01}nd", TextTransform::Capitalize, None);
-    assert_eq!(result, "Find");
+    assert_eq!(result, "\u{FB01}nd");
 }
 
 #[test]
 fn capitalize_ligature_fl() {
+    // The ligature's simple titlecase is itself, so capitalize leaves it unchanged.
+    // Chrome 147, text-transform chromium-linux-capture-5.json.
     let result = div_text::apply_text_transform("\u{FB02}ow", TextTransform::Capitalize, None);
-    assert_eq!(result, "Flow");
+    assert_eq!(result, "\u{FB02}ow");
 }
 
 #[test]
 fn capitalize_ligature_ffi() {
+    // The ligature's simple titlecase is itself, so capitalize leaves it unchanged.
+    // Chrome 147, text-transform chromium-linux-capture-5.json.
     let result = div_text::apply_text_transform("\u{FB03}ce", TextTransform::Capitalize, None);
-    assert_eq!(result, "Ffice");
+    assert_eq!(result, "\u{FB03}ce");
 }
 
 #[test]
 fn capitalize_ligature_ffl() {
+    // The ligature's simple titlecase is itself, so capitalize leaves it unchanged.
+    // Chrome 147, text-transform chromium-linux-capture-5.json.
     let result = div_text::apply_text_transform("\u{FB04}at", TextTransform::Capitalize, None);
-    assert_eq!(result, "Fflat");
+    assert_eq!(result, "\u{FB04}at");
 }
 
 #[test]
 fn capitalize_ligature_long_st() {
+    // The ligature's simple titlecase is itself, so capitalize leaves it unchanged.
+    // Chrome 147, text-transform chromium-linux-capture-5.json.
     let result = div_text::apply_text_transform("\u{FB05}ar", TextTransform::Capitalize, None);
-    assert_eq!(result, "Star");
+    assert_eq!(result, "\u{FB05}ar");
 }
 
 #[test]
 fn capitalize_ligature_st() {
+    // The ligature's simple titlecase is itself, so capitalize leaves it unchanged.
+    // Chrome 147, text-transform chromium-linux-capture-5.json.
     let result = div_text::apply_text_transform("\u{FB06}ep", TextTransform::Capitalize, None);
-    assert_eq!(result, "Step");
+    assert_eq!(result, "\u{FB06}ep");
 }
 
 #[test]

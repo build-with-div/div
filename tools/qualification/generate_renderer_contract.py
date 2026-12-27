@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs/renderer/generated/qualification-contract-v2.json"
 STYLE_OUT = ROOT / "docs/renderer/generated/author-style-inventory.json"
 JS_OUT = ROOT / "docs/renderer/generated/javascript-disposition.json"
-JS_AST_OUT = ROOT / "docs/renderer/generated/javascript-mutation-audit-v4.json"
+JS_AST_OUT = ROOT / "docs/renderer/generated/javascript-mutation-audit-v5.json"
 MUTATION_IDS_OUT = ROOT / "tools/qualification/manifests/mutation-candidates-v1.json"
 LEGACY = ROOT / "docs/v02/generated/baseline.json"
 LEGACY_SHA256 = "787cd40ae63d06d5933efa89a4eba65a70d6327673b8056b83cae76ef3606001"
@@ -38,7 +38,7 @@ MAPPING = ROOT / "tools/accountability/data/wpt_mapping.csv"
 FULL_MANIFEST = ROOT / "tools/qualification/manifests/complete-5731.json"
 FOCUSED_MANIFEST = ROOT / "tools/qualification/manifests/focused-raster.json"
 PRIMITIVE_MANIFEST = ROOT / "tools/qualification/manifests/primitive-raster.json"
-EXPANDED_MANIFEST = ROOT / "tools/qualification/manifests/expanded-v35.json"
+EXPANDED_MANIFEST = ROOT / "tools/qualification/manifests/expanded-v36.json"
 RESIDUAL_OWNERSHIP = ROOT / "tools/qualification/residual-ownership-v2.json"
 MEDIA_FIRST_FRAMES = ROOT / "docs/renderer/generated/media-first-frames-v1.json"
 WPT_ROOT = Path(
@@ -426,9 +426,17 @@ def style_inventory() -> dict[str, object]:
     # Include those consumers after moving snap resolution out of block layout;
     # every previously inventoried author field remains consumed, with thirteen
     # additional native interaction fields and typed text fill color now
-    # covered by the same strict gate.
-    if public_count != 217:
-        raise ValueError(f"expected 217 consumed author fields, found {public_count}")
+    # covered by the same strict gate, and the thirty-two SVG properties.
+    # The fourteen transition and animation longhands are read by the engine.
+    # Filters, blending, `isolation`, `color-scheme` and the individual
+    # transforms make eight more. Twenty-one others: the three-dimensional
+    # transform properties (`perspective`, `perspective-origin`,
+    # `transform-style`, `transform-box`, `backface-visibility`), the caret,
+    # accent and text stroke, `appearance`, `field-sizing`, `zoom`, the
+    # scroll and touch behaviours, `user-select`, `image-rendering`,
+    # `background-blend-mode`, `container-name` and the legacy box display.
+    if public_count != 292:
+        raise ValueError(f"expected 292 consumed author fields, found {public_count}")
     return {
         "schema_version": 1,
         "source": COMPUTED.relative_to(ROOT).as_posix(),

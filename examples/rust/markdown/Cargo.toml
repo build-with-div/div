@@ -1,0 +1,17 @@
+[package]
+name = "markdown"
+version = "0.2.0"
+edition = "2021"
+publish = false
+build = "../stack_reserve.rs"
+
+[features]
+default = []
+linux = ["divui/linux", "divui/dialog"]
+windows = ["divui/windows", "divui/dialog"]
+
+[dependencies]
+divui = { version = "=0.2.0", path = "../../../crates/divui", features = ["async"] }
+
+[dev-dependencies]
+divui = { version = "=0.2.0", path = "../../../crates/divui", features = ["testing"] }

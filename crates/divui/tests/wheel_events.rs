@@ -21,16 +21,6 @@ const WINDOWS: &str =
 const LINUX_X11: &str =
     include_str!("../../../tests/fidelity/fixtures/wheel-events-v1/chromium-linux-x11.json");
 
-/// Where Div and Chromium still differ: (fixture, scale, step, field, Div,
-/// Chromium). Each must still differ, so fixing one fails this test until
-/// its row is removed.
-const GAPS: &[(&str, &str, usize, &str, f64, f64)] = &[
-    // `device-scale-scroll-offset`: at 1.25x Chromium snaps the scroll
-    // offset to device pixels (50 CSS px is 62.5 device px, kept as 63, so
-    // 50.4 CSS px). Div keeps CSS pixels at every scale.
-    ("chromium-windows", "1.25", 3, "moved_y", 50.0, 50.399994),
-];
-
 #[derive(Debug, Clone, PartialEq)]
 struct Logged {
     target: Option<String>,
@@ -91,7 +81,8 @@ fn pair(value: &Value) -> (f64, f64) {
     (value[0].as_f64().unwrap(), value[1].as_f64().unwrap())
 }
 
-/// Every difference between Div and one oracle, as GAPS rows.
+/// Every difference between Div and one oracle: (fixture, scale, step, field,
+/// Div, Chromium).
 fn differences(name: &str, oracle: &Value) -> Vec<(String, String, usize, String, f64, f64)> {
     let mut found = Vec::new();
     for (scale_name, capture) in oracle["scales"].as_object().unwrap() {
@@ -249,33 +240,7 @@ fn native_wheel_input_matches_chromium() {
         assert_eq!(oracle["chromium"], "147.0.7727.50");
         found.extend(differences(name, &oracle));
     }
-    let gaps: Vec<_> = GAPS
-        .iter()
-        .map(|(name, scale, step, field, div, chromium)| {
-            ((*name, *scale, *step, *field), (*div, *chromium))
-        })
-        .collect();
-    for (name, scale, step, field, div, chromium) in &found {
-        let key = (name.as_str(), scale.as_str(), *step, field.as_str());
-        let gap = gaps.iter().find(|(gap, _)| *gap == key);
-        let Some((_, (gap_div, gap_chromium))) = gap else {
-            panic!("{name} {scale} step {step} {field}: Div {div}, Chromium {chromium}");
-        };
-        assert!(
-            (div - gap_div).abs() < 1e-3 && (chromium - gap_chromium).abs() < 1e-3,
-            "{name} {scale} step {step} {field}: Div {div}, Chromium {chromium}, \
-             but the gap says Div {gap_div}, Chromium {gap_chromium}"
-        );
-    }
-    for ((name, scale, step, field), _) in &gaps {
-        assert!(
-            found
-                .iter()
-                .any(|f| (f.0.as_str(), f.1.as_str(), f.2, f.3.as_str())
-                    == (*name, *scale, *step, *field)),
-            "gap {name} {scale} step {step} {field} is fixed: remove it"
-        );
-    }
+    assert!(found.is_empty(), "{found:#?}");
 }
 
 /// What the oracle cannot capture, from Chromium 147's source: Ctrl+wheel
@@ -364,13 +329,10 @@ const LIMIT_LINUX_X11: &str =
 /// A notch scrolls at most the scroller's client box, pixel-snapped in
 /// device pixels at its position: `capture_wheel_oracle.py --limit` placed
 /// a scroller at fractional tops and heights under the pointer, and one
-/// 120px X11 notch scrolled each from 0. Cases whose Chromium offset is
-/// not a whole CSS pixel are gap `device-scale-scroll-offset`: Div rounds
-/// an element's offset to whole CSS pixels at every scale.
+/// 120px X11 notch scrolled each from 0. Offsets are whole device pixels.
 #[test]
 fn the_scroll_limit_is_the_device_pixel_snapped_client_box() {
     let oracle: Value = serde_json::from_str(LIMIT_LINUX_X11).unwrap();
-    let mut compared = 0;
     for (scale_name, capture) in oracle["scales"].as_object().unwrap() {
         let scale: f64 = scale_name.parse().unwrap();
         let (width, height) = pair(&capture["viewport"]);
@@ -421,16 +383,11 @@ fn the_scroll_limit_is_the_device_pixel_snapped_client_box() {
             document.update_all().unwrap();
             let chromium = pair(&case["scroll"]).1;
             let div = scroller.scroll_top().unwrap();
-            if chromium.fract().abs() > 1e-4 {
-                // Gap `device-scale-scroll-offset`: Div keeps the whole
-                // CSS pixel nearest Chromium's device-pixel offset.
-                assert_eq!(div, chromium.round(), "{scale_name} top {top}: the gap");
-                assert_ne!(div, chromium, "{scale_name} top {top}: the gap now matches");
-            } else {
-                assert_eq!(div, chromium, "{scale_name} top {top}: the scrolled offset");
-                compared += 1;
-            }
+            assert_eq!(
+                f64::from(div as f32),
+                f64::from(chromium as f32),
+                "{scale_name} top {top}: the scrolled offset"
+            );
         }
     }
-    assert_eq!(compared, 9);
 }

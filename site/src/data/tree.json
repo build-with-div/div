@@ -1,0 +1,675 @@
+{
+  "shorthands": [
+    {
+      "name": "-webkit-line-clamp",
+      "first": "line-clamp"
+    },
+    {
+      "name": "line-clamp",
+      "first": "line-clamp"
+    },
+    {
+      "name": "margin",
+      "first": "margin-top"
+    },
+    {
+      "name": "padding",
+      "first": "padding-top"
+    },
+    {
+      "name": "inset",
+      "first": "top"
+    },
+    {
+      "name": "gap",
+      "first": "row-gap"
+    },
+    {
+      "name": "overflow",
+      "first": "overflow-x"
+    },
+    {
+      "name": "flex",
+      "first": "flex-grow"
+    },
+    {
+      "name": "flex-flow",
+      "first": "flex-direction"
+    },
+    {
+      "name": "place-content",
+      "first": "align-content"
+    },
+    {
+      "name": "place-items",
+      "first": "align-items"
+    },
+    {
+      "name": "place-self",
+      "first": "align-self"
+    },
+    {
+      "name": "border",
+      "first": "border-top-width"
+    },
+    {
+      "name": "border-top",
+      "first": "border-top-width"
+    },
+    {
+      "name": "border-right",
+      "first": "border-right-width"
+    },
+    {
+      "name": "border-bottom",
+      "first": "border-bottom-width"
+    },
+    {
+      "name": "border-left",
+      "first": "border-left-width"
+    },
+    {
+      "name": "border-width",
+      "first": "border-top-width"
+    },
+    {
+      "name": "border-style",
+      "first": "border-top-style"
+    },
+    {
+      "name": "border-color",
+      "first": "border-top-color"
+    },
+    {
+      "name": "border-radius",
+      "first": "border-top-left-radius-x"
+    },
+    {
+      "name": "border-top-left-radius",
+      "first": "border-top-left-radius-x"
+    },
+    {
+      "name": "border-top-right-radius",
+      "first": "border-top-right-radius-x"
+    },
+    {
+      "name": "border-bottom-right-radius",
+      "first": "border-bottom-right-radius-x"
+    },
+    {
+      "name": "border-bottom-left-radius",
+      "first": "border-bottom-left-radius-x"
+    },
+    {
+      "name": "border-start-start-radius",
+      "first": "border-start-start-radius-x"
+    },
+    {
+      "name": "border-start-end-radius",
+      "first": "border-start-end-radius-x"
+    },
+    {
+      "name": "border-end-start-radius",
+      "first": "border-end-start-radius-x"
+    },
+    {
+      "name": "border-end-end-radius",
+      "first": "border-end-end-radius-x"
+    },
+    {
+      "name": "margin-block",
+      "first": "margin-block-start"
+    },
+    {
+      "name": "margin-inline",
+      "first": "margin-inline-start"
+    },
+    {
+      "name": "padding-block",
+      "first": "padding-block-start"
+    },
+    {
+      "name": "padding-inline",
+      "first": "padding-inline-start"
+    },
+    {
+      "name": "inset-block",
+      "first": "inset-block-start"
+    },
+    {
+      "name": "inset-inline",
+      "first": "inset-inline-start"
+    },
+    {
+      "name": "border-block-width",
+      "first": "border-block-start-width"
+    },
+    {
+      "name": "border-inline-width",
+      "first": "border-inline-start-width"
+    },
+    {
+      "name": "border-block-style",
+      "first": "border-block-start-style"
+    },
+    {
+      "name": "border-inline-style",
+      "first": "border-inline-start-style"
+    },
+    {
+      "name": "border-block-color",
+      "first": "border-block-start-color"
+    },
+    {
+      "name": "border-inline-color",
+      "first": "border-inline-start-color"
+    },
+    {
+      "name": "border-block",
+      "first": "border-block-start-width"
+    },
+    {
+      "name": "border-inline",
+      "first": "border-inline-start-width"
+    },
+    {
+      "name": "border-block-start",
+      "first": "border-block-start-width"
+    },
+    {
+      "name": "border-block-end",
+      "first": "border-block-end-width"
+    },
+    {
+      "name": "border-inline-start",
+      "first": "border-inline-start-width"
+    },
+    {
+      "name": "border-inline-end",
+      "first": "border-inline-end-width"
+    },
+    {
+      "name": "scroll-margin",
+      "first": "scroll-margin-top"
+    },
+    {
+      "name": "scroll-padding",
+      "first": "scroll-padding-top"
+    },
+    {
+      "name": "scroll-snap-type",
+      "first": "scroll-snap-axis"
+    },
+    {
+      "name": "scrollbar-color",
+      "first": "scrollbar-thumb-color"
+    },
+    {
+      "name": "overscroll-behavior",
+      "first": "overscroll-behavior-x"
+    },
+    {
+      "name": "container",
+      "first": "container-name"
+    },
+    {
+      "name": "contain-intrinsic-size",
+      "first": "contain-intrinsic-width"
+    },
+    {
+      "name": "grid-template",
+      "first": "grid-template-areas"
+    },
+    {
+      "name": "grid",
+      "first": "grid-template-areas"
+    },
+    {
+      "name": "outline",
+      "first": "outline-width"
+    },
+    {
+      "name": "column-rule",
+      "first": "column-rule-width"
+    },
+    {
+      "name": "background",
+      "first": "background-layers"
+    },
+    {
+      "name": "background-image",
+      "first": "background-image"
+    },
+    {
+      "name": "background-position",
+      "first": "background-position-x"
+    },
+    {
+      "name": "background-clip",
+      "first": "background-clip-layers"
+    },
+    {
+      "name": "background-attachment",
+      "first": "background-attachment-layers"
+    },
+    {
+      "name": "mask",
+      "first": "mask-layers"
+    },
+    {
+      "name": "mask-image",
+      "first": "mask-layers"
+    },
+    {
+      "name": "-webkit-text-stroke",
+      "first": "-webkit-text-stroke-width"
+    },
+    {
+      "name": "scroll-margin-block",
+      "first": "scroll-margin-block-start"
+    },
+    {
+      "name": "scroll-margin-inline",
+      "first": "scroll-margin-inline-start"
+    },
+    {
+      "name": "scroll-padding-block",
+      "first": "scroll-padding-block-start"
+    },
+    {
+      "name": "scroll-padding-inline",
+      "first": "scroll-padding-inline-start"
+    },
+    {
+      "name": "overflow-clip-margin",
+      "first": "overflow-clip-margin"
+    },
+    {
+      "name": "border-image",
+      "first": "border-image"
+    },
+    {
+      "name": "font",
+      "first": "font-style"
+    },
+    {
+      "name": "transition",
+      "first": "transition-property"
+    },
+    {
+      "name": "animation",
+      "first": "animation-name"
+    },
+    {
+      "name": "list-style",
+      "first": "list-style-position"
+    },
+    {
+      "name": "grid-area",
+      "first": "grid-row"
+    },
+    {
+      "name": "columns",
+      "first": "column-width"
+    },
+    {
+      "name": "text-decoration",
+      "first": "text-decoration-line"
+    },
+    {
+      "name": "marker",
+      "first": "marker-start"
+    },
+    {
+      "name": "all",
+      "first": null
+    }
+  ],
+  "spelled": [
+    "list-style-type",
+    "-webkit-box-orient",
+    "-webkit-line-clamp"
+  ],
+  "components": [
+    "Accordion",
+    "AccordionContent",
+    "AccordionItem",
+    "AccordionTrigger",
+    "Alert",
+    "AlertDescription",
+    "AlertDialog",
+    "AlertDialogAction",
+    "AlertDialogCancel",
+    "AlertDialogContent",
+    "AlertDialogDescription",
+    "AlertDialogFooter",
+    "AlertDialogHeader",
+    "AlertDialogMedia",
+    "AlertDialogTitle",
+    "AlertDialogTrigger",
+    "AlertTitle",
+    "AspectRatio",
+    "Avatar",
+    "AvatarBadge",
+    "AvatarFallback",
+    "AvatarGroup",
+    "AvatarGroupCount",
+    "AvatarImage",
+    "Badge",
+    "Breadcrumb",
+    "BreadcrumbEllipsis",
+    "BreadcrumbItem",
+    "BreadcrumbLink",
+    "BreadcrumbList",
+    "BreadcrumbPage",
+    "BreadcrumbSeparator",
+    "Button",
+    "Card",
+    "CardAction",
+    "CardContent",
+    "CardDescription",
+    "CardFooter",
+    "CardHeader",
+    "CardTitle",
+    "Checkbox",
+    "Collapsible",
+    "CollapsibleContent",
+    "CollapsibleTrigger",
+    "Combobox",
+    "ComboboxContent",
+    "ComboboxItem",
+    "ComboboxTrigger",
+    "Command",
+    "CommandDialog",
+    "CommandEmpty",
+    "CommandGroup",
+    "CommandInput",
+    "CommandItem",
+    "CommandList",
+    "CommandSeparator",
+    "CommandShortcut",
+    "ContextMenu",
+    "ContextMenuCheckboxItem",
+    "ContextMenuContent",
+    "ContextMenuGroup",
+    "ContextMenuItem",
+    "ContextMenuLabel",
+    "ContextMenuRadioGroup",
+    "ContextMenuRadioItem",
+    "ContextMenuSeparator",
+    "ContextMenuShortcut",
+    "ContextMenuSub",
+    "ContextMenuSubContent",
+    "ContextMenuSubTrigger",
+    "ContextMenuTrigger",
+    "Dialog",
+    "Dialog",
+    "DialogClose",
+    "DialogClose",
+    "DialogContent",
+    "DialogContent",
+    "DialogDescription",
+    "DialogDescription",
+    "DialogFooter",
+    "DialogHeader",
+    "DialogTitle",
+    "DialogTitle",
+    "DialogTrigger",
+    "DialogTrigger",
+    "DropdownMenu",
+    "DropdownMenuCheckboxItem",
+    "DropdownMenuContent",
+    "DropdownMenuGroup",
+    "DropdownMenuItem",
+    "DropdownMenuLabel",
+    "DropdownMenuRadioGroup",
+    "DropdownMenuRadioItem",
+    "DropdownMenuSeparator",
+    "DropdownMenuShortcut",
+    "DropdownMenuSub",
+    "DropdownMenuSubContent",
+    "DropdownMenuSubTrigger",
+    "DropdownMenuTrigger",
+    "Field",
+    "FieldContent",
+    "FieldDescription",
+    "FieldError",
+    "FieldLabel",
+    "Form",
+    "HoverCard",
+    "HoverCardContent",
+    "HoverCardTrigger",
+    "Input",
+    "Kbd",
+    "KbdGroup",
+    "Label",
+    "LucideIcon",
+    "Menubar",
+    "MenubarCheckboxItem",
+    "MenubarContent",
+    "MenubarGroup",
+    "MenubarItem",
+    "MenubarLabel",
+    "MenubarMenu",
+    "MenubarRadioGroup",
+    "MenubarRadioItem",
+    "MenubarSeparator",
+    "MenubarShortcut",
+    "MenubarSub",
+    "MenubarSubContent",
+    "MenubarSubTrigger",
+    "MenubarTrigger",
+    "NavigationMenu",
+    "NavigationMenuContent",
+    "NavigationMenuItem",
+    "NavigationMenuLink",
+    "NavigationMenuList",
+    "NavigationMenuTrigger",
+    "Pagination",
+    "PaginationContent",
+    "PaginationEllipsis",
+    "PaginationItem",
+    "PaginationLink",
+    "PaginationNext",
+    "PaginationPrevious",
+    "Popover",
+    "PopoverContent",
+    "PopoverDescription",
+    "PopoverHeader",
+    "PopoverTitle",
+    "PopoverTrigger",
+    "Progress",
+    "RadioGroup",
+    "RadioGroupItem",
+    "ResizableHandle",
+    "ResizablePanel",
+    "ResizablePanelGroup",
+    "ScrollArea",
+    "Select",
+    "SelectContent",
+    "SelectGroup",
+    "SelectItem",
+    "SelectLabel",
+    "SelectSeparator",
+    "SelectTrigger",
+    "SelectValue",
+    "Separator",
+    "Sheet",
+    "SheetClose",
+    "SheetContent",
+    "SheetDescription",
+    "SheetFooter",
+    "SheetHeader",
+    "SheetTitle",
+    "SheetTrigger",
+    "Sidebar",
+    "SidebarContent",
+    "SidebarFooter",
+    "SidebarGroup",
+    "SidebarGroupLabel",
+    "SidebarHeader",
+    "SidebarInset",
+    "SidebarMenu",
+    "SidebarMenuButton",
+    "SidebarMenuItem",
+    "SidebarProvider",
+    "SidebarTrigger",
+    "Skeleton",
+    "Slider",
+    "Spinner",
+    "Switch",
+    "Table",
+    "TableBody",
+    "TableCaption",
+    "TableCell",
+    "TableFooter",
+    "TableHead",
+    "TableHeader",
+    "TableRow",
+    "Tabs",
+    "TabsContent",
+    "TabsList",
+    "TabsTrigger",
+    "Textarea",
+    "Toaster",
+    "Toggle",
+    "ToggleGroup",
+    "ToggleGroupItem",
+    "Tooltip",
+    "TooltipContent",
+    "TooltipTrigger"
+  ],
+  "svgElements": [
+    "a",
+    "circle",
+    "clipPath",
+    "defs",
+    "ellipse",
+    "foreignObject",
+    "g",
+    "image",
+    "line",
+    "linearGradient",
+    "marker",
+    "mask",
+    "path",
+    "pattern",
+    "polygon",
+    "polyline",
+    "radialGradient",
+    "rect",
+    "stop",
+    "svg",
+    "switch",
+    "symbol",
+    "text",
+    "textPath",
+    "tspan",
+    "use"
+  ],
+  "pseudoClasses": [
+    "-webkit-any-link",
+    "active",
+    "any-link",
+    "checked",
+    "disabled",
+    "empty",
+    "enabled",
+    "first-child",
+    "first-of-type",
+    "focus",
+    "focus-visible",
+    "focus-within",
+    "has",
+    "hover",
+    "indeterminate",
+    "invalid",
+    "is",
+    "lang",
+    "last-child",
+    "last-of-type",
+    "link",
+    "modal",
+    "not",
+    "nth-child",
+    "nth-last-child",
+    "nth-last-of-type",
+    "nth-of-type",
+    "only-child",
+    "only-of-type",
+    "open",
+    "optional",
+    "placeholder-shown",
+    "popover-open",
+    "read-only",
+    "read-write",
+    "required",
+    "root",
+    "scope",
+    "valid",
+    "visited",
+    "where"
+  ],
+  "pseudoElements": [
+    "after",
+    "backdrop",
+    "before",
+    "first-letter",
+    "first-line",
+    "marker",
+    "placeholder",
+    "selection"
+  ],
+  "ariaAttributes": [
+    "aria-activedescendant",
+    "aria-atomic",
+    "aria-autocomplete",
+    "aria-braillelabel",
+    "aria-brailleroledescription",
+    "aria-busy",
+    "aria-checked",
+    "aria-colcount",
+    "aria-colindex",
+    "aria-colspan",
+    "aria-controls",
+    "aria-current",
+    "aria-describedby",
+    "aria-description",
+    "aria-details",
+    "aria-disabled",
+    "aria-dropeffect",
+    "aria-errormessage",
+    "aria-expanded",
+    "aria-flowto",
+    "aria-haspopup",
+    "aria-hidden",
+    "aria-invalid",
+    "aria-keyshortcuts",
+    "aria-label",
+    "aria-labelledby",
+    "aria-level",
+    "aria-live",
+    "aria-modal",
+    "aria-multiline",
+    "aria-multiselectable",
+    "aria-orientation",
+    "aria-owns",
+    "aria-placeholder",
+    "aria-posinset",
+    "aria-pressed",
+    "aria-readonly",
+    "aria-relevant",
+    "aria-required",
+    "aria-roledescription",
+    "aria-rowcount",
+    "aria-rowindex",
+    "aria-rowspan",
+    "aria-selected",
+    "aria-setsize",
+    "aria-sort",
+    "aria-valuemax",
+    "aria-valuemin",
+    "aria-valuenow",
+    "aria-valuetext"
+  ]
+}

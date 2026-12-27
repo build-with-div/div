@@ -1,12 +1,13 @@
 //! Layout of the initial containing block and its native scrollport.
 
 use crate::layout_context::LayoutDocument;
+use crate::scrollbars::scrollbar_thickness;
 use crate::{block::block_layout_contents, ConstraintSpace, Fragment, ViewportScrollport};
 #[cfg(test)]
 use div_dom::Document;
 use div_dom::NodeId;
 use div_geometry::{LayoutUnit, PhysicalOffset, PhysicalRect, PhysicalSize};
-use div_style::{Overflow, ScrollbarWidth, WritingMode};
+use div_style::{Overflow, WritingMode};
 
 pub(crate) fn layout(doc: &dyn LayoutDocument, root: NodeId, space: &ConstraintSpace) -> Fragment {
     let source = if doc.body_overflow_is_propagated() {
@@ -33,11 +34,7 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, root: NodeId, space: &ConstraintS
     };
     let negative_y = !direction.is_horizontal()
         && (direction.is_rtl() != (style.writing_mode == WritingMode::SidewaysLr));
-    let thickness = LayoutUnit::from_i32(match style.scrollbar_width {
-        ScrollbarWidth::Auto => 15,
-        ScrollbarWidth::Thin => 10,
-        ScrollbarWidth::None => 0,
-    });
+    let thickness = scrollbar_thickness(style.scrollbar_width, doc.source_document().zoom());
     let outer_size = if space.writing_direction.is_horizontal() {
         PhysicalSize::new(space.available_inline_size, space.available_block_size)
     } else {

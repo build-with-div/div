@@ -1,0 +1,46 @@
+{"canvas":"fill","width":70,"height":60}
+{"canvas":"fill","set":"shadowColor","value":"rgba(0, 0, 0, 0.6)"}
+{"canvas":"fill","set":"shadowBlur","value":3}
+{"canvas":"fill","set":"shadowOffsetX","value":4}
+{"canvas":"fill","set":"shadowOffsetY","value":4}
+{"canvas":"fill","set":"fillStyle","value":"#3a3"}
+{"canvas":"fill","call":"beginPath","args":[]}
+{"canvas":"fill","call":"arc","args":[30,28,16,0,6.283185307179586,false]}
+{"canvas":"fill","call":"fill","args":["nonzero"]}
+{"canvas":"fill","call":"beginPath","args":[]}
+{"canvas":"fill","call":"rect","args":[40,30,20,20]}
+{"canvas":"fill","call":"rect","args":[45,35,10,10]}
+{"canvas":"fill","call":"fill","args":["evenodd"]}
+{"canvas":"stroke","width":70,"height":60}
+{"canvas":"stroke","set":"shadowColor","value":"rgba(0, 0, 200, 0.7)"}
+{"canvas":"stroke","set":"shadowBlur","value":2}
+{"canvas":"stroke","set":"shadowOffsetX","value":-3}
+{"canvas":"stroke","set":"shadowOffsetY","value":5}
+{"canvas":"stroke","set":"strokeStyle","value":"#c00"}
+{"canvas":"stroke","set":"lineWidth","value":4}
+{"canvas":"stroke","set":"lineJoin","value":"round"}
+{"canvas":"stroke","set":"lineCap","value":"round"}
+{"canvas":"stroke","call":"beginPath","args":[]}
+{"canvas":"stroke","call":"moveTo","args":[8,50]}
+{"canvas":"stroke","call":"bezierCurveTo","args":[20,5,45,60,62,12]}
+{"canvas":"stroke","call":"stroke","args":[]}
+{"canvas":"dash","width":70,"height":60}
+{"canvas":"dash","set":"shadowColor","value":"black"}
+{"canvas":"dash","set":"shadowBlur","value":1.5}
+{"canvas":"dash","set":"shadowOffsetX","value":2}
+{"canvas":"dash","set":"shadowOffsetY","value":2}
+{"canvas":"dash","set":"strokeStyle","value":"#06c"}
+{"canvas":"dash","set":"lineWidth","value":2}
+{"canvas":"dash","call":"setLineDash","args":[[6,2]]}
+{"canvas":"dash","set":"lineDashOffset","value":3}
+{"canvas":"dash","call":"strokeRect","args":[10,10,45,35]}
+{"canvas":"hairline","width":70,"height":60}
+{"canvas":"hairline","set":"shadowColor","value":"rgba(0, 0, 0, 0.5)"}
+{"canvas":"hairline","set":"shadowBlur","value":0}
+{"canvas":"hairline","set":"shadowOffsetX","value":1}
+{"canvas":"hairline","set":"shadowOffsetY","value":1}
+{"canvas":"hairline","set":"lineWidth","value":1}
+{"canvas":"hairline","call":"beginPath","args":[]}
+{"canvas":"hairline","call":"moveTo","args":[5.5,5.5]}
+{"canvas":"hairline","call":"lineTo","args":[60.5,50.5]}
+{"canvas":"hairline","call":"stroke","args":[]}

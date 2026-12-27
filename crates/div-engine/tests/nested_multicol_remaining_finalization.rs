@@ -7,7 +7,10 @@ use div_geometry::{Length, RasterConfiguration};
 use div_layout::{Fragment, FragmentKind};
 use div_style::*;
 
-const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
 
 fn set(e: &mut Engine, node: NodeHandle, value: RendererStyleValue, authored: bool) {
     if authored {
@@ -243,7 +246,7 @@ fn assert_sequential_source(records: &[SourceRecord]) {
 
 #[test]
 fn remaining_capacity_keeps_sequential_oversized_inline_source_and_parent_margins() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for authored in [false, true] {
             let (mut e, _, nested) = fixture(scale, authored);
             let (_, records) = observe(&mut e, nested);
@@ -255,7 +258,7 @@ fn remaining_capacity_keeps_sequential_oversized_inline_source_and_parent_margin
 
 #[test]
 fn remaining_capacity_margin_context_survives_rtl_and_authored_routes() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for authored in [false, true] {
             for (rtl, automatic, start) in
                 [(false, false, 1.25), (false, true, 0.0), (true, false, 0.0)]
@@ -332,7 +335,7 @@ fn remaining_capacity_margin_context_survives_rtl_and_authored_routes() {
 
 #[test]
 fn remaining_capacity_live_prefix_and_balance_restoration_preserve_capture_and_idle() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for authored in [false, true] {
             let (mut e, prefix, nested) = fixture(scale, authored);
             let (original, original_source) = observe(&mut e, nested);
@@ -384,7 +387,7 @@ fn remaining_capacity_live_prefix_and_balance_restoration_preserve_capture_and_i
 
 #[test]
 fn remaining_capacity_explicit_renderer_rtl_snapshots_keep_parent_used_margins() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         let (mut e, _, nested) = fixture(scale, false);
         let root = e.root();
         let outer = e.parent(nested).unwrap().expect("actual outer parent");

@@ -1,0 +1,105 @@
+//! What painting needs of the page's text selection: for each laid-out piece
+//! of text, the box to highlight and the colours in it.
+
+use crate::{Document, NodeId};
+use div_style::Color;
+use std::collections::HashMap;
+
+/// The selected part of one piece of text.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SelectedText {
+    /// Left, top, right and bottom of the highlight, from the top left corner
+    /// of the text's fragment.
+    pub rect: [f32; 4],
+    /// The line runs down the page.
+    pub vertical: bool,
+    /// The highlight.
+    pub background: Color,
+    /// The colour of the text on it, unless it keeps its own.
+    pub color: Option<Color>,
+}
+
+/// The colours of a selection.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SelectionColors {
+    /// The highlight.
+    pub background: Color,
+    /// The colour of the text on it, unless it keeps its own.
+    pub color: Option<Color>,
+}
+
+impl SelectionColors {
+    /// Chromium's colours where no rule sets others. The highlight is opaque
+    /// over white, and lets other backgrounds show.
+    pub fn initial() -> Self {
+        Self {
+            background: Color::from_rgba8(0, 65, 198, 204),
+            color: Some(Color::from_rgba8(255, 255, 255, 255)),
+        }
+    }
+}
+
+/// By text node and the piece's start in its inline formatting context.
+pub type SelectedPieces = HashMap<(NodeId, usize), SelectedText>;
+
+/// The fragment that owns the editing caret's paint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PageCaretOwner {
+    /// A shaped piece of text, identified by its start in the inline context.
+    Text(NodeId, usize),
+    /// A line's forced break, whose position is available in the line fragment.
+    Break(NodeId),
+    /// An empty element's own box.
+    Box(NodeId),
+}
+
+/// A collapsed editing selection to paint in the document's normal paint order.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PageCaret {
+    /// The fragment or break place this rectangle is relative to.
+    pub owner: PageCaretOwner,
+    /// Left, top, right and bottom in layout coordinates.
+    pub rect: [f32; 4],
+    /// Resolved CSS `caret-color`.
+    pub color: Color,
+}
+
+impl Document {
+    /// The visible editing caret, if any.
+    pub fn page_caret(&self) -> Option<PageCaret> {
+        self.page_caret
+    }
+
+    /// Update the caret for the next paint recording.
+    pub fn set_page_caret(&mut self, caret: Option<PageCaret>) {
+        self.page_caret = caret;
+    }
+
+    /// The selected part of a piece of `node`'s text.
+    pub fn selected_text(&self, node: NodeId, text_start: usize) -> Option<&SelectedText> {
+        if self.selected_text.is_empty() {
+            return None;
+        }
+        self.selected_text.get(&(node, text_start))
+    }
+
+    /// Every selected piece.
+    pub fn selected_pieces(&self) -> &SelectedPieces {
+        &self.selected_text
+    }
+
+    /// Replace what is painted as selected.
+    pub fn set_selected_pieces(&mut self, pieces: SelectedPieces) {
+        self.selected_text = pieces;
+    }
+
+    /// The text field with a selection, and the colours of that.
+    pub fn field_selection(&self) -> Option<(NodeId, SelectionColors)> {
+        self.field_selection
+    }
+
+    /// Replace the text field with a selection.
+    pub fn set_field_selection(&mut self, field: Option<(NodeId, SelectionColors)>) {
+        self.field_selection = field;
+    }
+}

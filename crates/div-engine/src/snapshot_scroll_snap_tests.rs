@@ -10,6 +10,16 @@ use div_style::{
     TransformOperation, WritingMode,
 };
 
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 #[derive(Clone, Copy)]
 enum Input {
     Native,
@@ -111,7 +121,7 @@ fn area(engine: &mut Engine, input: Input, content: NodeHandle, x: f32, y: f32) 
 
 #[test]
 fn computed_snapshots_and_native_declarations_share_initial_offsets_resnap_geometry_and_pixels() {
-    for scale in [1.0, 1.25, 1.5, 2.0] {
+    for scale in WHOLE_SCALES {
         let mut observed = Vec::new();
         for input in [Input::Native, Input::Snapshot, Input::Derived] {
             let (mut engine, origin, content) = fixture(input, scale);
@@ -310,7 +320,7 @@ fn snapshot_split_alignment_writing_modes_and_subpixel_transform_share_native_ge
 
 #[test]
 fn native_percentage_transform_snap_area_tracks_its_owned_reference_box() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in UNSCALED {
         let (mut engine, origin, content) = fixture(Input::Native, scale);
         let target = area(&mut engine, Input::Native, content, 40.0, 20.0);
         engine

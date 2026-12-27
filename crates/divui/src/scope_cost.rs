@@ -6,7 +6,6 @@
 use std::time::Instant;
 
 use crate::prelude::*;
-use crate::runtime::RUNTIME;
 
 /// The smallest component.
 #[component]
@@ -16,13 +15,7 @@ fn Leaf(index: u32) -> ViewNode {
 
 /// Scopes alive in the runtime.
 fn live_scopes() -> usize {
-    RUNTIME.with(|rt| {
-        rt.borrow()
-            .scopes
-            .iter()
-            .filter(|scope| scope.is_some())
-            .count()
-    })
+    crate::runtime::live_counts().2
 }
 
 #[test]

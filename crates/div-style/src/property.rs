@@ -4,6 +4,10 @@
 mod grid_literal;
 
 use crate::{
+    AnimationList, AnimationName, AnimationTime, CompositeOperation, Easing, FillMode,
+    IterationCount, PlayState, PlaybackDirection, TransitionBehavior, TransitionTarget,
+};
+use crate::{
     AnimationSnapshot, AspectRatio, BackgroundAttachment, BackgroundClip, BackgroundLayer,
     BlockEllipsis, BorderCollapse, BorderImage, BorderStyle, BoxDecorationBreak, BoxShadow,
     BoxSizing, BreakInside, BreakValue, CaptionSide, Clear, Color, ColumnFill, ColumnSpan,
@@ -15,23 +19,30 @@ use crate::{
     FontSynthesisShorthand, FontVariantAlternates, FontVariantCaps, FontVariantEastAsian,
     FontVariantEmoji, FontVariantLigatures, FontVariantNumeric, FontVariantPosition,
     FontVariantShorthand, FontVariation, FontVariationList, FontWeight, GeneratedContentItem,
-    GenericFontFamily, GridAutoFlow, GridPlacement, GridTemplateAreas, GridTrackList,
-    GridTrackSize, HangingPunctuation, HyphenateCharacter, HyphenationLimits, Hyphens,
-    InitialLetter, InitialLetterValue, ItemAlignment, ItemPosition, LineBreak, LineClamp,
-    LineHeight, LinearGradient, ListStylePosition, ListStyleType, MarginTrim, ObjectFit,
-    ObjectPosition, OpenTypeFeatureList, Overflow, OverflowAlignment, OverflowClipBox,
-    OverflowWrap, Position, PositionArea, QuotePair, Resize, RubyAlign, RubyOverhang, RubyPosition,
-    ScrollMarkerGroup, ScrollSnapAlign, ScrollSnapAxis, ScrollSnapStop, ScrollSnapStrictness,
-    ScrollTargetGroup, ScrollbarGutter, ScrollbarWidth, ShapeOutside, StyleColor, TabSize,
-    TableLayout, TextAlign, TextAlignLast, TextAutospace, TextBoxEdge, TextBoxShorthand,
-    TextBoxTrim, TextCombineUpright, TextDecorationLine, TextDecorationShorthand,
-    TextDecorationSkipInk, TextDecorationStyle, TextDecorationThickness, TextEmphasisFill,
-    TextEmphasisMark, TextEmphasisPosition, TextEmphasisShorthand, TextEmphasisStyle, TextJustify,
-    TextOrientation, TextOverflow, TextRendering, TextShadow, TextShadowList, TextSizeAdjust,
-    TextSpacingTrim, TextTransform, TextUnderlinePosition, TextWrap, TextWrapMode,
-    TextWrapShorthand, TextWrapStyle, Transform2D, TypographyValue, UnicodeBidi, VerticalAlign,
-    Visibility, WebkitBoxOrient, WhiteSpace, WhiteSpaceCollapse, WhiteSpaceShorthand, WordBreak,
-    WritingMode,
+    GridAutoFlow, GridPlacement, GridTemplateAreas, GridTrackList, GridTrackSize,
+    HangingPunctuation, HyphenateCharacter, HyphenationLimits, Hyphens, InitialLetter,
+    InitialLetterValue, ItemAlignment, ItemPosition, LineBreak, LineClamp, LineHeight,
+    LinearGradient, ListStylePosition, ListStyleType, MarginTrim, ObjectFit, ObjectPosition,
+    OpenTypeFeatureList, Overflow, OverflowAlignment, OverflowClipBox, OverflowWrap, Position,
+    PositionArea, QuotePair, Resize, RubyAlign, RubyOverhang, RubyPosition, ScrollMarkerGroup,
+    ScrollSnapAlign, ScrollSnapAxis, ScrollSnapStop, ScrollSnapStrictness, ScrollTargetGroup,
+    ScrollbarGutter, ScrollbarWidth, ShapeOutside, StyleColor, SvgDashArray, SvgDominantBaseline,
+    SvgFillRule, SvgLineCap, SvgLineJoin, SvgMaskType, SvgPaintOrder, SvgPaintValue, SvgReference,
+    SvgShapeRendering, SvgTextAnchor, SvgVectorEffect, TabSize, TableLayout, TextAlign,
+    TextAlignLast, TextAutospace, TextBoxEdge, TextBoxShorthand, TextBoxTrim, TextCombineUpright,
+    TextDecorationLine, TextDecorationShorthand, TextDecorationSkipInk, TextDecorationStyle,
+    TextDecorationThickness, TextEmphasisFill, TextEmphasisMark, TextEmphasisPosition,
+    TextEmphasisShorthand, TextEmphasisStyle, TextJustify, TextOrientation, TextOverflow,
+    TextRendering, TextShadow, TextShadowList, TextSizeAdjust, TextSpacingTrim, TextTransform,
+    TextUnderlinePosition, TextWrap, TextWrapMode, TextWrapShorthand, TextWrapStyle, Transform2D,
+    TypographyValue, UnicodeBidi, VerticalAlign, Visibility, WebkitBoxOrient, WhiteSpace,
+    WhiteSpaceCollapse, WhiteSpaceShorthand, WordBreak, WritingMode,
+};
+use crate::{
+    Appearance, BackfaceVisibility, BackgroundPosition, BackgroundRepeat, BackgroundSize,
+    BlendMode, ColorScheme, CssImage, FieldSizing, FilterOperation, ImageRendering, Isolation,
+    MaskComposite, OverscrollBehavior, PrintColorAdjust, Rotate, Scale, ScrollBehavior,
+    TouchAction, TransformBox, TransformStyle, Translate, UserSelect,
 };
 use div_geometry::{Length, LengthType, RasterConfiguration};
 
@@ -300,6 +311,36 @@ pub enum Cursor {
     Text,
     Move,
     NotAllowed,
+    None,
+    ContextMenu,
+    Help,
+    Progress,
+    Wait,
+    Cell,
+    Crosshair,
+    VerticalText,
+    Alias,
+    Copy,
+    NoDrop,
+    Grab,
+    Grabbing,
+    EResize,
+    NResize,
+    NeResize,
+    NwResize,
+    SResize,
+    SeResize,
+    SwResize,
+    WResize,
+    EwResize,
+    NsResize,
+    NeswResize,
+    NwseResize,
+    ColResize,
+    RowResize,
+    AllScroll,
+    ZoomIn,
+    ZoomOut,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -439,9 +480,18 @@ pub enum StyleValue {
     /// are known. `line-height` is the first property to accept one.
     #[cfg_attr(feature = "constructor-tokens", constructor_tokens(module = "math"))]
     Math(crate::math::MathFunction),
+    /// `outline-style: auto`: the browser's focus ring.
+    OutlineAuto,
+    /// A `font-size` or `font-weight` keyword that depends on the parent or
+    /// the family, resolved when the element's style is computed.
+    FontKeyword(crate::FontKeyword),
     /// A CSS-wide keyword: `inherit`, `initial`, `unset`, `revert` or
     /// `revert-layer`.
     Wide(crate::CssWideKeyword),
+    /// A checked value with relative lengths, `currentcolor` or other parts
+    /// that depend on the element, for a property whose typed value cannot
+    /// hold them.
+    Contextual(crate::ContextualValue),
     /// A value that contains `var()`, substituted and parsed with the
     /// property's grammar when the element's style is computed.
     Unparsed(crate::UnparsedValue),
@@ -477,7 +527,11 @@ impl StyleValue {
             }
             Self::CornerRadii(value) => edges(&value.0),
             Self::Transform(value) => crate::transform_depends_on_font_metrics(value),
+            Self::Renderer(RendererStyleValue::StrokeDasharray(value)) => {
+                value.0.iter().any(|dash| dash.depends_on_font_metrics())
+            }
             Self::Math(value) => value.depends_on_font_metrics(),
+            Self::Contextual(value) => value.depends_on_font_metrics(),
             _ => false,
         }
     }
@@ -729,10 +783,10 @@ fn invalid(property: StyleProperty, input: &str) -> LiteralError {
     ))
 }
 
-fn length(input: &str) -> Option<LengthValue> {
+pub(crate) fn length(input: &str) -> Option<LengthValue> {
     let input = input.trim();
     match input {
-        "0" => Some(LengthValue::px(0.0)),
+        _ if crate::literals_box::number(input) == Some(0.0) => Some(LengthValue::px(0.0)),
         "auto" => Some(LengthValue::auto()),
         "none" => Some(LengthValue::none()),
         _ => {
@@ -757,12 +811,94 @@ fn length(input: &str) -> Option<LengthValue> {
                     .and_then(|v| v.parse::<f32>().ok())
                     .filter(|value| value.is_finite())
                 {
-                    return Some(make(number));
+                    // `-0px` is `0px`.
+                    return Some(make(number + 0.0));
                 }
             }
-            None
+            crate::literals_box::absolute_length(input).or_else(|| calculated_length(input))
         }
     }
+}
+
+/// A math function of absolute lengths and percentages. One that keeps its
+/// `min()` or `max()` is only read for an element ([`crate::contextual`]).
+fn calculated_length(input: &str) -> Option<LengthValue> {
+    if !input.ends_with(')') && !input.contains('(') {
+        return None;
+    }
+    crate::css_math::length_percentage(input)
+        .filter(|length| length.tree().is_none() || crate::contextual::resolving())
+        .map(LengthValue::Computed)
+}
+
+/// `[ <url> [ <x> <y> ]? , ]* <keyword>`: Div draws no cursor from an image,
+/// so the keyword that stands in for one is the value.
+fn cursor_list(input: &str) -> Option<&str> {
+    let parts = crate::shorthand::parts(input);
+    let groups = crate::value_parts::comma_list(&parts)?;
+    let (last, images) = groups.split_last()?;
+    let image = |group: &&[crate::shorthand::Part]| {
+        let url = |part: &crate::shorthand::Part| {
+            crate::value_parts::function(part.text).is_some_and(|(name, _)| name == "url")
+        };
+        match group {
+            [image] => url(image),
+            [image, x, y] => {
+                url(image)
+                    && [x, y]
+                        .iter()
+                        .all(|n| crate::literals_box::number(n.text).is_some())
+            }
+            _ => false,
+        }
+    };
+    match last {
+        [keyword] if images.iter().all(image) => Some(keyword.text),
+        _ => None,
+    }
+}
+
+/// The cursor keywords of CSS UI 4, after `none` and its older ones.
+fn cursor_keyword(input: &str) -> Option<Cursor> {
+    crate::value_parts::keyword(
+        input,
+        &[
+            ("none", Cursor::None),
+            ("context-menu", Cursor::ContextMenu),
+            ("help", Cursor::Help),
+            ("progress", Cursor::Progress),
+            ("wait", Cursor::Wait),
+            ("cell", Cursor::Cell),
+            ("crosshair", Cursor::Crosshair),
+            ("vertical-text", Cursor::VerticalText),
+            ("alias", Cursor::Alias),
+            ("copy", Cursor::Copy),
+            ("no-drop", Cursor::NoDrop),
+            ("grab", Cursor::Grab),
+            ("grabbing", Cursor::Grabbing),
+            ("e-resize", Cursor::EResize),
+            ("n-resize", Cursor::NResize),
+            ("ne-resize", Cursor::NeResize),
+            ("nw-resize", Cursor::NwResize),
+            ("s-resize", Cursor::SResize),
+            ("se-resize", Cursor::SeResize),
+            ("sw-resize", Cursor::SwResize),
+            ("w-resize", Cursor::WResize),
+            ("ew-resize", Cursor::EwResize),
+            ("ns-resize", Cursor::NsResize),
+            ("nesw-resize", Cursor::NeswResize),
+            ("nwse-resize", Cursor::NwseResize),
+            ("col-resize", Cursor::ColResize),
+            ("row-resize", Cursor::RowResize),
+            ("all-scroll", Cursor::AllScroll),
+            ("zoom-in", Cursor::ZoomIn),
+            ("zoom-out", Cursor::ZoomOut),
+            ("-webkit-grab", Cursor::Grab),
+            ("-webkit-grabbing", Cursor::Grabbing),
+            ("-webkit-zoom-in", Cursor::ZoomIn),
+            ("-webkit-zoom-out", Cursor::ZoomOut),
+        ],
+    )
 }
 
 fn edges(input: &str) -> Option<Edges<LengthValue>> {
@@ -814,7 +950,7 @@ fn fixed_border_spacing(input: &str) -> Option<(Length, Length)> {
     tokens.next().is_none().then_some((horizontal, vertical))
 }
 
-fn overflow_literal(input: &str) -> Option<Overflow> {
+pub(crate) fn overflow_literal(input: &str) -> Option<Overflow> {
     match input {
         "visible" => Some(Overflow::Visible),
         "hidden" => Some(Overflow::Hidden),
@@ -841,7 +977,7 @@ fn alignment_words(input: &str) -> (OverflowAlignment, Vec<&str>) {
     (overflow, tokens)
 }
 
-fn item_alignment_literal(input: &str) -> Option<ItemAlignment> {
+pub(crate) fn item_alignment_literal(input: &str) -> Option<ItemAlignment> {
     let (overflow, words) = alignment_words(input);
     let position = match words.as_slice() {
         ["auto"] => ItemPosition::Auto,
@@ -877,7 +1013,7 @@ fn item_alignment_literal(input: &str) -> Option<ItemAlignment> {
     Some(ItemAlignment::with_overflow(position, overflow))
 }
 
-fn content_alignment_literal(input: &str) -> Option<ContentAlignment> {
+pub(crate) fn content_alignment_literal(input: &str) -> Option<ContentAlignment> {
     let (overflow, words) = alignment_words(input);
     let mut value = match words.as_slice() {
         ["normal"] => ContentAlignment::default(),
@@ -909,12 +1045,15 @@ fn content_alignment_literal(input: &str) -> Option<ContentAlignment> {
     Some(value)
 }
 
-fn color(input: &str) -> Option<Color> {
-    legacy_srgb_color(input).or_else(|| crate::color_function::color_function(input))
+pub(crate) fn color(input: &str) -> Option<Color> {
+    legacy_srgb_color(input)
+        .or_else(|| crate::hsl_color::hsl_color(input))
+        .or_else(|| crate::color_function::color_function(input))
+        .or_else(|| crate::color_spaces::color(input))
 }
 
 /// Parses a CSS `<color>` string as the `color` property does: hex, `rgb()`,
-/// named colours and the colour functions [`crate::Color`] resolves. Keywords
+/// `hsl()`, named colours and the colour functions [`crate::Color`] resolves. Keywords
 /// that need an element (`currentcolor`, system colours) return `None`. Used
 /// by `div-canvas` for `fillStyle` and `strokeStyle`.
 pub fn parse_css_color(input: &str) -> Option<Color> {
@@ -951,11 +1090,7 @@ pub(crate) fn legacy_srgb_color(input: &str) -> Option<Color> {
 /// calc(), relative colors, missing channels and other color spaces require
 /// the richer color representation and are not accepted by this helper.
 fn rgb_color_literal(input: &str) -> Option<Color> {
-    let (name, body) = input.split_once('(')?;
-    if !name.eq_ignore_ascii_case("rgb") && !name.eq_ignore_ascii_case("rgba") {
-        return None;
-    }
-    let body = body.strip_suffix(')')?;
+    let body = crate::hsl_color::function_body(input, &["rgb", "rgba"])?;
     let (channels, alpha): (Vec<&str>, Option<&str>) = if body.contains(',') {
         let mut values: Vec<_> = body.split(',').map(str::trim).collect();
         let alpha = match values.len() {
@@ -987,7 +1122,7 @@ fn rgb_color_literal(input: &str) -> Option<Color> {
         } else {
             token
         };
-        let value = rgb_decimal(number, false)?;
+        let value = crate::hsl_color::css_number(number)?;
         let value = if percentage {
             value / 100.0 * 255.0
         } else {
@@ -997,27 +1132,15 @@ fn rgb_color_literal(input: &str) -> Option<Color> {
     }
     let alpha = match alpha {
         None => 255,
-        Some(token) => (rgb_decimal(token, true)?.clamp(0.0, 1.0) * 255.0).round() as u8,
+        Some(token) => {
+            let value = match token.strip_suffix('%') {
+                Some(percent) => crate::hsl_color::css_number(percent)? / 100.0,
+                None => crate::hsl_color::css_number(token)?,
+            };
+            (value.clamp(0.0, 1.0) * 255.0).round() as u8
+        }
     };
     Some(Color::from_rgba8(rgb[0], rgb[1], rgb[2], alpha))
-}
-
-/// Decimal grammar used by the pinned simple rgb path; reject Rust's NaN/inf
-/// spellings, exponent and plus syntax rather than silently invent CSS tokens.
-fn rgb_decimal(input: &str, allow_leading_point: bool) -> Option<f64> {
-    let unsigned = input.strip_prefix('-').unwrap_or(input);
-    let (whole, fraction) = match unsigned.split_once('.') {
-        Some((whole, fraction)) => (whole, Some(fraction)),
-        None => (unsigned, None),
-    };
-    if (whole.is_empty() && (!allow_leading_point || fraction.is_none()))
-        || !whole.bytes().all(|c| c.is_ascii_digit())
-        || fraction.is_some_and(|part| part.is_empty() || !part.bytes().all(|c| c.is_ascii_digit()))
-    {
-        return None;
-    }
-    let value = input.parse::<f64>().ok()?;
-    value.is_finite().then_some(value)
 }
 
 fn border(input: &str) -> Option<Border> {
@@ -1054,37 +1177,6 @@ fn border(input: &str) -> Option<Border> {
         style,
         color,
     })
-}
-
-fn font_family_list(input: &str) -> Option<FontFamilyList> {
-    let mut families = Vec::new();
-    for raw in input.split(',') {
-        let value = raw.trim();
-        if value.is_empty() {
-            return None;
-        }
-        let generic = match value.to_ascii_lowercase().as_str() {
-            "serif" => Some(GenericFontFamily::Serif),
-            "sans-serif" => Some(GenericFontFamily::SansSerif),
-            "monospace" => Some(GenericFontFamily::Monospace),
-            "cursive" => Some(GenericFontFamily::Cursive),
-            "fantasy" => Some(GenericFontFamily::Fantasy),
-            "system-ui" => Some(GenericFontFamily::SystemUi),
-            "math" => Some(GenericFontFamily::Math),
-            "emoji" => Some(GenericFontFamily::Emoji),
-            "fangsong" => Some(GenericFontFamily::FangSong),
-            "ui-serif" => Some(GenericFontFamily::UiSerif),
-            "ui-sans-serif" => Some(GenericFontFamily::UiSansSerif),
-            "ui-monospace" => Some(GenericFontFamily::UiMonospace),
-            "ui-rounded" => Some(GenericFontFamily::UiRounded),
-            _ => None,
-        };
-        families.push(match generic {
-            Some(value) => crate::FontFamily::Generic(value),
-            None => crate::FontFamily::Named(value.trim_matches(['\'', '"']).to_owned()),
-        });
-    }
-    (!families.is_empty()).then_some(FontFamilyList { families })
 }
 
 fn opentype_tag(input: &str) -> Option<[u8; 4]> {
@@ -1363,7 +1455,7 @@ fn parse_font_shorthand(input: &str) -> Option<FontShorthand> {
         line_height?;
         family_start += 1;
     }
-    let family = font_family_list(&tokens.get(family_start..)?.join(" "))?;
+    let family = crate::font_keywords::family_literal(&tokens.get(family_start..)?.join(" "))?;
     let mut shorthand = FontShorthand::new(size.value(), family)?;
     shorthand.line_height = line_height.unwrap_or(LineHeight::Normal);
     for token in &tokens[..size_index] {
@@ -1506,7 +1598,7 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
             return function
                 .is_valid_for_line_height()
                 .then_some(StyleValue::Math(function));
-        } else if let Ok(value) = input.parse::<f32>() {
+        } else if let Some(value) = crate::literals_box::number(input) {
             LineHeight::Number(value)
         } else {
             match length(input)? {
@@ -1683,12 +1775,7 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
         P::TextDecorationThickness => TypographyValue::TextDecorationThickness(match input {
             "auto" => TextDecorationThickness::Auto,
             "from-font" => TextDecorationThickness::FromFont,
-            value => {
-                let LengthValue::Computed(value) = length(value)? else {
-                    return None;
-                };
-                TextDecorationThickness::Length(value.value())
-            }
+            _ => return None,
         }),
         P::TextDecorationSkipInk => TypographyValue::TextDecorationSkipInk(match input {
             "none" => TextDecorationSkipInk::None,
@@ -2060,32 +2147,27 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
 
 pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue, LiteralError> {
     use StyleProperty as P;
+    // A flow-relative property reads as its physical one.
+    let property = property.typed_as();
+    if let Some(keyword) = crate::FontKeyword::parse(property, input) {
+        return Ok(StyleValue::FontKeyword(keyword));
+    }
+    if property == P::OutlineStyle && input.trim() == "auto" {
+        return Ok(StyleValue::OutlineAuto);
+    }
+    if let Some(value) = crate::literals_components::literal(property, input)
+        .or_else(|| crate::background_literal::literal(property, input))
+        .or_else(|| crate::mask_literal::literal(property, input))
+        .or_else(|| crate::literals_box::literal(property, input))
+        .or_else(|| crate::border_literal::literal(property, input))
+        .or_else(|| crate::literals_misc::literal(property, input))
+        .or_else(|| crate::css_animations::literal(property, input))
+        .or_else(|| crate::svg_style::parse(property, input))
+    {
+        return value.ok_or_else(|| invalid(property, input));
+    }
     let result = match property {
-        P::Display => match input {
-            "none" => Some(Display::None),
-            "inline" => Some(Display::Inline),
-            "block" => Some(Display::Block),
-            "flex" => Some(Display::Flex),
-            "grid" => Some(Display::Grid),
-            "inline-block" => Some(Display::InlineBlock),
-            "inline-flex" => Some(Display::InlineFlex),
-            "inline-grid" => Some(Display::InlineGrid),
-            "flow-root" => Some(Display::FlowRoot),
-            "table" => Some(Display::Table),
-            "list-item" => Some(Display::ListItem),
-            "contents" => Some(Display::Contents),
-            "inline-table" => Some(Display::InlineTable),
-            "table-row-group" => Some(Display::TableRowGroup),
-            "table-header-group" => Some(Display::TableHeaderGroup),
-            "table-footer-group" => Some(Display::TableFooterGroup),
-            "table-row" => Some(Display::TableRow),
-            "table-cell" => Some(Display::TableCell),
-            "table-column-group" => Some(Display::TableColumnGroup),
-            "table-column" => Some(Display::TableColumn),
-            "table-caption" => Some(Display::TableCaption),
-            _ => None,
-        }
-        .map(StyleValue::Display),
+        P::Display => crate::display::parse(input).map(StyleValue::Display),
         P::Position => match input {
             "static" => Some(Position::Static),
             "relative" => Some(Position::Relative),
@@ -2125,21 +2207,6 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
         | P::MinHeight
         | P::MaxWidth
         | P::MaxHeight
-        | P::Left
-        | P::Top
-        | P::Right
-        | P::Bottom
-        | P::MarginTop
-        | P::MarginRight
-        | P::MarginBottom
-        | P::MarginLeft
-        | P::PaddingTop
-        | P::PaddingRight
-        | P::PaddingBottom
-        | P::PaddingLeft
-        | P::FlexBasis
-        | P::RowGap
-        | P::ColumnGap
         | P::FontSize
         | P::TextIndent
         | P::TextUnderlineOffset => length(input).map(StyleValue::Length),
@@ -2151,7 +2218,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
                 color(input).map(StyleValue::Color)
             }
         }
-        P::Opacity | P::FlexGrow | P::FlexShrink | P::LetterSpacing | P::WordSpacing => {
+        P::Opacity | P::LetterSpacing | P::WordSpacing => {
             if input == "normal" && matches!(property, P::LetterSpacing | P::WordSpacing) {
                 Some(StyleValue::Number(0.0))
             } else if matches!(property, P::LetterSpacing | P::WordSpacing) {
@@ -2193,8 +2260,6 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
             _ => None,
         }
         .map(StyleValue::FlexWrap),
-        P::AlignItems => item_alignment_literal(input).map(StyleValue::ItemAlignment),
-        P::JustifyContent => content_alignment_literal(input).map(StyleValue::ContentAlignment),
         P::Gap => {
             let v: Vec<_> = input
                 .split_whitespace()
@@ -2213,7 +2278,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
                 _ => None,
             }
         }
-        P::FontFamily => font_family_list(input).map(StyleValue::FontFamily),
+        P::FontFamily => crate::font_keywords::family_literal(input).map(StyleValue::FontFamily),
         P::FontWeight => match input {
             "normal" => Some(FontWeight::NORMAL),
             "bold" => Some(FontWeight::BOLD),
@@ -2238,7 +2303,8 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
             .filter(|value| value.is_valid_for_radius_axis())
             .map(StyleValue::Length),
         P::BorderRadius => edges(input).map(|v| StyleValue::CornerRadii(CornerRadii(v))),
-        P::Cursor => match input {
+        P::Cursor => match cursor_list(input).unwrap_or(input) {
+            input if cursor_keyword(input).is_some() => cursor_keyword(input),
             "auto" => Some(Cursor::Auto),
             "default" => Some(Cursor::Default),
             "pointer" => Some(Cursor::Pointer),
@@ -2248,12 +2314,20 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
             _ => None,
         }
         .map(StyleValue::Cursor),
-        P::ListStyleType => match input {
-            "none" => Some(ListStyleType::None),
-            "disc" => Some(ListStyleType::Disc),
+        P::Resize => match input {
+            "none" => Some(crate::Resize::None),
+            "both" => Some(crate::Resize::Both),
+            "horizontal" => Some(crate::Resize::Horizontal),
+            "vertical" => Some(crate::Resize::Vertical),
             _ => None,
         }
-        .map(StyleValue::ListStyle),
+        .map(|value| StyleValue::Renderer(RendererStyleValue::Resize(value))),
+        P::CaptionSide => match input {
+            "top" => Some(crate::CaptionSide::Top),
+            "bottom" => Some(crate::CaptionSide::Bottom),
+            _ => None,
+        }
+        .map(|value| StyleValue::Renderer(RendererStyleValue::CaptionSide(value))),
         P::Transform => crate::transform_literal::parse(input).map(StyleValue::Transform),
         P::PointerEvents => match input {
             "auto" => Some(PointerEvents::Auto),
@@ -2270,12 +2344,16 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
         P::BorderSpacing => fixed_border_spacing(input)
             .map(|value| StyleValue::Renderer(RendererStyleValue::BorderSpacing(value))),
         P::GridTemplateColumns => grid_literal::list(input)
+            .or_else(|| crate::grid_shorthands::track_list(input))
             .map(|value| StyleValue::Renderer(RendererStyleValue::GridTemplateColumns(value))),
         P::GridTemplateRows => grid_literal::list(input)
+            .or_else(|| crate::grid_shorthands::track_list(input))
             .map(|value| StyleValue::Renderer(RendererStyleValue::GridTemplateRows(value))),
         P::GridAutoColumns => grid_literal::sizes(input)
+            .or_else(|| crate::grid_shorthands::track_sizes(input))
             .map(|value| StyleValue::Renderer(RendererStyleValue::GridAutoColumns(value))),
         P::GridAutoRows => grid_literal::sizes(input)
+            .or_else(|| crate::grid_shorthands::track_sizes(input))
             .map(|value| StyleValue::Renderer(RendererStyleValue::GridAutoRows(value))),
         P::ColumnCount => {
             if input == "auto" {
@@ -2506,7 +2584,11 @@ fn apply_typography_to_computed(
         (P::WebkitFontSmoothing, TypographyValue::FontSmoothing(value)) => {
             style.fields.font_smoothing = *value
         }
-        (P::LineClamp, TypographyValue::LineClamp(value)) => style.fields.line_clamp = *value,
+        (P::LineClamp, TypographyValue::LineClamp(value)) => {
+            style.fields.line_clamp = *value;
+            style.fields.legacy_webkit_line_clamp = false;
+            style.compose_legacy_text_limits();
+        }
         (P::BlockEllipsis, TypographyValue::BlockEllipsis(value)) => {
             style.fields.block_ellipsis = value.clone()
         }
@@ -2602,6 +2684,26 @@ pub fn apply_to_computed(
         property,
         expected: property.metadata().value_kind,
     };
+    if let StyleValue::Contextual(contextual) = value {
+        // Without the Engine's font and colours: a check, or a style that is
+        // resolved again.
+        let context = crate::LengthContext::without_font(font_size, 16.0, viewport);
+        let value = contextual
+            .resolve(property, &context)
+            .ok_or_else(mismatch)?;
+        return apply_to_computed(style, property, &value, viewport);
+    }
+    if let Some(physical) = property.physical(style.fields.writing_mode, style.fields.direction) {
+        let value = crate::logical::retarget(physical, value);
+        return apply_to_computed(style, physical, &value, viewport);
+    }
+    if let Some(line) = crate::logical::grid_line_mut(style, property) {
+        *line = crate::logical::grid_line_of(property, value).ok_or_else(mismatch)?;
+        return Ok(property.metadata().invalidation);
+    }
+    if property == P::OutlineStyle {
+        style.fields.outline_auto = false;
+    }
     if let Some((corner, axis)) = property.radius_axis_coordinates() {
         let StyleValue::Length(value) = value else {
             return Err(mismatch());
@@ -2665,6 +2767,16 @@ pub fn apply_to_computed(
             );
         }
     }
+    if let (P::Fill | P::Stroke, Some(paint)) =
+        (property, crate::svg_style::color_paint(value, style.color))
+    {
+        let value = if property == P::Fill {
+            RendererStyleValue::Fill(paint)
+        } else {
+            RendererStyleValue::Stroke(paint)
+        };
+        return apply_to_computed(style, property, &StyleValue::Renderer(value), viewport);
+    }
     if let StyleValue::ColorExpression(expression) = value {
         if property.metadata().interpolation != InterpolationKind::Color || !expression.is_finite()
         {
@@ -2701,6 +2813,7 @@ pub fn apply_to_computed(
         style.fields.background_color = *color;
         return Ok(property.metadata().invalidation);
     }
+    style.reset_other_sources(property);
     if let (P::Transform, StyleValue::Renderer(RendererStyleValue::Transform(matrix))) =
         (property, value)
     {
@@ -2766,7 +2879,7 @@ pub fn apply_to_computed(
             .ok_or_else(mismatch);
     }
     match (property, value) {
-        (P::Display, StyleValue::Display(v)) => style.fields.display = *v,
+        (P::Display, StyleValue::Display(v)) => style.set_authored_display(*v),
         (P::Position, StyleValue::Position(v)) => style.fields.position = *v,
         (P::Overflow, StyleValue::Overflow(v)) => {
             style.fields.overflow_x = *v;
@@ -2790,7 +2903,9 @@ pub fn apply_to_computed(
         (P::MaxHeight, StyleValue::Length(v)) => {
             style.fields.max_height = resolve(*v).with_non_negative_calc()
         }
-        (_, StyleValue::Math(function)) if property.accepts_sizing_calc() => {
+        (_, StyleValue::Math(function))
+            if property.accepts_sizing_calc() || property.is_svg_length() =>
+        {
             // Without a selected font, the metric units use the same
             // fallbacks as `LengthValue::resolve`.
             let resolver = crate::math::MathResolver {
@@ -2801,7 +2916,9 @@ pub fn apply_to_computed(
                 ex: font_size * 0.5,
                 lh: font_size * 1.2,
             };
-            let length = function.sizing_length(&resolver).ok_or_else(mismatch)?;
+            let length = function
+                .length_for(property, &resolver)
+                .ok_or_else(mismatch)?;
             return apply_to_computed(
                 style,
                 property,
@@ -2886,8 +3003,45 @@ pub fn apply_to_computed(
             };
             style.fields.line_height = function.line_height(&resolver).ok_or_else(mismatch)?;
         }
+        (_, StyleValue::Length(v)) if crate::border_literal::is_line_width(property) => {
+            let width = resolve(*v);
+            if !width.is_fixed() || !width.value().is_finite() || width.value() < 0.0 {
+                return Err(mismatch());
+            }
+            let snapped = crate::border_literal::snap_line_width(width.value());
+            let invalidation =
+                apply_to_computed(style, property, &StyleValue::Integer(snapped), viewport)?;
+            if let Some(index) = crate::border_literal::line_width_index(property) {
+                style.fields.line_width_fractions[index] =
+                    crate::border_literal::line_width_fraction(width.value());
+            }
+            return Ok(invalidation);
+        }
+        (P::TextDecorationThickness, StyleValue::Length(v)) => {
+            let thickness = resolve(*v);
+            // A percentage is relative to 1em.
+            style.fields.text_decoration_thickness =
+                TextDecorationThickness::Length(if thickness.is_percent() {
+                    font_size * thickness.value() / 100.0
+                } else {
+                    thickness.value()
+                });
+        }
         (P::FontSize, StyleValue::Length(v)) => style.fields.font_size = resolve(*v).value(),
         (P::FontWeight, StyleValue::FontWeight(v)) => style.fields.font_weight = *v,
+        (P::OutlineStyle, StyleValue::OutlineAuto) => {
+            style.fields.outline_style = BorderStyle::Solid;
+            style.fields.outline_auto = true;
+        }
+        // Without a parent at hand, a font keyword is relative to the style.
+        (P::FontSize, StyleValue::FontKeyword(v)) => match v.size(style.fields.font_size, false) {
+            Some(size) => style.fields.font_size = size,
+            None => return Err(mismatch()),
+        },
+        (P::FontWeight, StyleValue::FontKeyword(v)) => match v.weight(style.fields.font_weight.0) {
+            Some(weight) => style.fields.font_weight = FontWeight(weight),
+            None => return Err(mismatch()),
+        },
         (P::LetterSpacing, StyleValue::Number(v)) => style.fields.letter_spacing = *v,
         (P::WordSpacing, StyleValue::Number(v)) => style.fields.word_spacing = *v,
         (P::TextIndent, StyleValue::Length(v)) => style.fields.text_indent = resolve(*v),
@@ -2909,23 +3063,28 @@ pub fn apply_to_computed(
                 P::BorderBottom => [false, false, true, false],
                 _ => [false, false, false, true],
             };
+            let width = crate::border_literal::snap_line_width(v.width);
+            for (index, _) in targets.iter().enumerate().filter(|(_, target)| **target) {
+                style.fields.line_width_fractions[index] =
+                    crate::border_literal::line_width_fraction(v.width);
+            }
             if targets[0] {
-                style.fields.border_top_width = v.width as i32;
+                style.fields.border_top_width = width;
                 style.fields.border_top_style = v.style;
                 style.fields.border_top_color = StyleColor::Resolved(v.color);
             }
             if targets[1] {
-                style.fields.border_right_width = v.width as i32;
+                style.fields.border_right_width = width;
                 style.fields.border_right_style = v.style;
                 style.fields.border_right_color = StyleColor::Resolved(v.color);
             }
             if targets[2] {
-                style.fields.border_bottom_width = v.width as i32;
+                style.fields.border_bottom_width = width;
                 style.fields.border_bottom_style = v.style;
                 style.fields.border_bottom_color = StyleColor::Resolved(v.color);
             }
             if targets[3] {
-                style.fields.border_left_width = v.width as i32;
+                style.fields.border_left_width = width;
                 style.fields.border_left_style = v.style;
                 style.fields.border_left_color = StyleColor::Resolved(v.color);
             }
@@ -2970,6 +3129,14 @@ pub fn apply_to_computed(
 /// underlying value without maintaining a second handwritten style model.
 pub fn value_from_computed(style: &ComputedStyle, property: StyleProperty) -> StyleValue {
     use StyleProperty as P;
+    if let Some(physical) = property.physical(style.fields.writing_mode, style.fields.direction) {
+        return value_from_computed(style, physical);
+    }
+    match property {
+        P::GridRowStart | P::GridRowEnd => return value_from_computed(style, P::GridRow),
+        P::GridColumnStart | P::GridColumnEnd => return value_from_computed(style, P::GridColumn),
+        _ => {}
+    }
     if let Some(value) = style.border_radius_axis_length(property) {
         return StyleValue::Length(value);
     }
@@ -3004,7 +3171,7 @@ pub fn value_from_computed(style: &ComputedStyle, property: StyleProperty) -> St
         })
     };
     match property {
-        P::Display => StyleValue::Display(style.fields.display),
+        P::Display => StyleValue::Display(style.resolved_display()),
         P::Position => StyleValue::Position(style.fields.position),
         P::Overflow => StyleValue::Overflow(style.fields.overflow_x),
         P::Width => length(style.fields.width),
@@ -3051,6 +3218,7 @@ pub fn value_from_computed(style: &ComputedStyle, property: StyleProperty) -> St
         P::RowGap => length(style.fields.row_gap.unwrap_or_else(Length::zero)),
         P::ColumnGap => length(style.fields.column_gap.unwrap_or_else(Length::zero)),
         P::FontFamily => StyleValue::FontFamily(style.fields.font_family.clone()),
+        P::OutlineStyle if style.fields.outline_auto => StyleValue::OutlineAuto,
         P::FontSize => StyleValue::Length(LengthValue::px(style.fields.font_size)),
         P::FontWeight => StyleValue::FontWeight(style.fields.font_weight),
         P::LetterSpacing => StyleValue::Number(style.fields.letter_spacing),
@@ -3397,7 +3565,6 @@ mod tests {
             "NaNpx",
             "infpx",
             "2em",
-            "calc(2px)",
         ] {
             assert!(
                 parse_literal(StyleProperty::BorderSpacing, literal).is_err(),
@@ -3466,6 +3633,14 @@ mod tests {
             ("rgb(-50 255 999 / 0.1)", Color::from_rgba8(0, 255, 255, 26)),
             ("rgba(0, 0, 0, -2)", Color::from_rgba8(0, 0, 0, 0)),
             ("rgba(0 0 0 / 2)", Color::from_rgba8(0, 0, 0, 255)),
+            ("rgb(1 2 3 / 50%)", Color::from_rgba8(1, 2, 3, 128)),
+            ("rgba(1, 2, 3, 12.5%)", Color::from_rgba8(1, 2, 3, 32)),
+            ("rgb(1 2 3 / -5%)", Color::from_rgba8(1, 2, 3, 0)),
+            ("rgb(1 2 3 / 150%)", Color::from_rgba8(1, 2, 3, 255)),
+            // CSS Syntax 3 number tokens: sign, leading point and exponent.
+            ("rgb(.5,0,0)", Color::from_rgba8(1, 0, 0, 255)),
+            ("rgb(+1,0,0)", Color::from_rgba8(1, 0, 0, 255)),
+            ("rgb(1e2,0,0)", Color::from_rgba8(100, 0, 0, 255)),
             ("#008080", Color::from_rgba8(0, 128, 128, 255)),
             ("teal", Color::from_rgba8(0, 128, 128, 255)),
         ] {
@@ -3505,25 +3680,33 @@ mod tests {
             "rgb(1,2,3 / .5)",
             "rgb(1 2 3 / .5 / .2)",
             "rgb(1, 2%, 3)",
-            "rgb(1 2% 3)",
             "rgb(NaN,0,0)",
             "rgb(inf,0,0)",
             "rgb(1.,0,0)",
-            "rgb(.5,0,0)",
-            "rgb(+1,0,0)",
-            "rgb(1e2,0,0)",
-            "rgb(1 2 3 / 50%)",
-            "rgb(none 0 0)",
-            "rgb(from teal r g b)",
-            "rgb(calc(1) 2 3)",
             "rgb (1,2,3)",
             "rgb(1,2,3) garbage",
-            "color(display-p3 1 0 0)",
         ] {
             assert!(
                 parse_literal(StyleProperty::Color, literal).is_err(),
                 "{literal}"
             );
+        }
+        // CSS Color 4 and 5: any number, mixed kinds, `none`, calculations and
+        // relative colours.
+        for (literal, red) in [
+            ("rgb(1 2% 3)", 1),
+            ("rgb(.5,0,0)", 1),
+            ("rgb(+1,0,0)", 1),
+            ("rgb(1e2,0,0)", 100),
+            ("rgb(none 0 0)", 0),
+            ("rgb(calc(1) 2 3)", 1),
+            ("rgb(from teal r g b)", 0),
+        ] {
+            let StyleValue::Color(color) = parse_literal(StyleProperty::Color, literal).unwrap()
+            else {
+                panic!("{literal}");
+            };
+            assert_eq!((color.r * 255.0).round() as i32, red, "{literal}");
         }
         assert!(matches!(
             parse_literal(StyleProperty::Color, "currentColor").unwrap(),
@@ -3616,10 +3799,11 @@ mod tests {
         assert_eq!(StyleProperty::ScrollPaddingTop as u16, 238);
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
-        assert_eq!(PROPERTY_METADATA.len(), 258);
+        assert_eq!(StyleProperty::BorderBottomLeftRadiusY as u16, 258);
+        assert_eq!(PROPERTY_METADATA.len(), 402);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
-            StyleProperty::BorderBottomLeftRadiusY
+            StyleProperty::OverscrollBehaviorBlock
         );
         for (index, metadata) in PROPERTY_METADATA.iter().enumerate() {
             let id = u16::try_from(index + 1).unwrap();
@@ -3637,7 +3821,10 @@ mod tests {
             assert_eq!(parsed.dropped.len(), 1, "{name}");
         }
         assert_eq!(StyleProperty::from_u16(0), None);
-        assert_eq!(StyleProperty::from_u16(259), None);
+        assert_eq!(
+            StyleProperty::from_u16(PROPERTY_METADATA.len() as u16 + 1),
+            None
+        );
         assert_eq!(
             StyleProperty::Opacity.metadata().invalidation,
             InvalidationClass::Composite
@@ -3690,11 +3877,16 @@ mod tests {
                 literal,
                 R::BorderLeftStyle(variant),
             );
-            check(
-                StyleProperty::OutlineStyle,
-                literal,
-                R::OutlineStyle(variant),
-            );
+            // CSS UI 4: `outline-style` has no `hidden`.
+            if literal == "hidden" {
+                assert!(parse_literal(StyleProperty::OutlineStyle, literal).is_err());
+            } else {
+                check(
+                    StyleProperty::OutlineStyle,
+                    literal,
+                    R::OutlineStyle(variant),
+                );
+            }
             check(
                 StyleProperty::ColumnRuleStyle,
                 literal,

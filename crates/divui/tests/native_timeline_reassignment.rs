@@ -1,6 +1,9 @@
 use div::prelude::*;
 use div::AnimationTimelineBinding;
 use std::{cell::RefCell, rc::Rc};
+#[path = "../../div-engine/tests/support/device_pixel_boxes.rs"]
+mod recorded;
+
 fn box_(d: &Document, p: &Element, w: f32, h: f32) -> Element {
     let n = Element::create(d, "div").unwrap();
     n.set_width(LengthValue::px(w)).unwrap();
@@ -40,6 +43,8 @@ fn options() -> AnimationOptions {
 fn borrowed_native_sources_rebind_existing_effect_and_repeat_exact_pixels() {
     for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
         let (d, a, b, t) = fixture(scale);
+        let recorded = recorded::values(scale, "timelines", "other_75");
+        let (percentage, progress) = (recorded[3], recorded[4]);
         let id = t
             .animate_on_scroll_range(
                 StyleProperty::Opacity,
@@ -74,9 +79,9 @@ fn borrowed_native_sources_rebind_existing_effect_and_repeat_exact_pixels() {
                 .unwrap()
                 .unwrap()
                 .current_time_percentage,
-            Some((1200.0 / 1_000_000.0) / ((100.0 * 16.0 / 1000.0) / 1000.0) * 100.0)
+            Some(percentage)
         );
-        assert_eq!(t.computed_style().unwrap().opacity, 0.75);
+        assert_eq!(t.computed_style().unwrap().opacity, progress as f32);
         let after = d.render_to_png_buffer().unwrap();
         assert_ne!(after, before);
         assert_eq!(d.render_to_png_buffer().unwrap(), after);
@@ -93,9 +98,9 @@ fn borrowed_native_sources_rebind_existing_effect_and_repeat_exact_pixels() {
             .is_none());
         assert_eq!(
             d.animation_state(id).unwrap().current_time_ms,
-            ((1200.0 / 1_000_000.0) / ((100.0 * 16.0 / 1000.0) / 1000.0)) * 1000.0
+            progress * 1000.0
         );
-        assert_eq!(t.computed_style().unwrap().opacity, 0.75);
+        assert_eq!(t.computed_style().unwrap().opacity, progress as f32);
     }
 }
 #[test]

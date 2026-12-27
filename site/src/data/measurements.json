@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Main set of web layout tests",
+    "about": "5,932 pages, each at four display scales",
+    "exact": 22860,
+    "total": 23728,
+    "date": "2026-12-26",
+    "commit": "a29554cfc786ae5a81468e69d6d5cf7105703106"
+  },
+  {
+    "name": "CSS grid tests",
+    "about": "1,051 pages, each at four display scales",
+    "exact": 3671,
+    "total": 4204,
+    "date": "2026-12-26",
+    "commit": "a29554cfc786ae5a81468e69d6d5cf7105703106"
+  },
+  {
+    "name": "Components at rest against shadcn/ui",
+    "about": "84 pages, each at four display scales, without open menus and dialogs",
+    "exact": 251,
+    "total": 336,
+    "date": "2026-12-26",
+    "commit": "245909e0a99ef7300fb8a296240d5b1192e38547"
+  }
+]

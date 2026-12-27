@@ -8,6 +8,9 @@
 //! the engine's dialog methods and compares the focused element after each
 //! call, exactly, for every case in the fixture.
 
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use std::collections::BTreeMap;
 
 use div_dom::ElementTag;

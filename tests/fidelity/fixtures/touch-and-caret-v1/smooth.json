@@ -1,0 +1,119 @@
+{
+"chromium": "147.0.7727.50",
+"platform": "linux",
+"input": "cdp",
+"chrome_sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+"page": [
+["spacer", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:780px;height:4000px;", {}, null],
+["smooth", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:20px;top:20px;width:200px;height:200px;scrollbar-width:none;overflow:auto;scroll-behavior:smooth", {}, null],
+["content", "smooth", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:3000px;height:8000px;", {}, null],
+["nested", "content", "div", "position:absolute;box-sizing:border-box;margin:0;left:50px;top:400px;width:150px;height:150px;scrollbar-width:none;overflow:auto", {}, null],
+["nestedContent", "nested", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:400px;height:600px;", {}, null],
+["field", "nestedContent", "input", "position:absolute;box-sizing:border-box;margin:0;left:20px;top:300px;width:80px;height:24px;border:0;padding:0", {}, null],
+["plain", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:300px;top:20px;width:200px;height:200px;scrollbar-width:none;overflow:auto", {}, null],
+["plainContent", "plain", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:3000px;height:8000px;", {}, null],
+["target", "plainContent", "div", "position:absolute;box-sizing:border-box;margin:0;left:50px;top:1000px;width:20px;height:20px;", {}, null]
+],
+"events": [],
+"viewports": {
+"1": [800, 457, 1]
+},
+"scales": {
+"1": {
+"auto_is_smooth": [
+{"action": ["scrollTo", "smooth", 0, 300], "offsets": "between", "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"smooth": [0, 300]}, "focused": "body"}
+],
+"instant": [
+{"action": ["scrollTo", "smooth", 0, 300, "instant"], "offsets": {"smooth": [0, 300]}, "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"smooth": [0, 300]}, "focused": "body"}
+],
+"smooth_on_plain": [
+{"action": ["scrollTo", "plain", 0, 300, "smooth"], "offsets": "between", "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"plain": [0, 300]}, "focused": "body"}
+],
+"auto_on_plain": [
+{"action": ["scrollTo", "plain", 0, 300, "auto"], "offsets": {"plain": [0, 300]}, "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"plain": [0, 300]}, "focused": "body"}
+],
+"scroll_top": [
+{"action": ["scrollTop", "smooth", 300], "offsets": "between", "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"smooth": [0, 300]}, "focused": "body"}
+],
+"scroll_by": [
+{"action": ["scrollBy", "smooth", 40, 300], "offsets": "between", "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"smooth": [40, 300]}, "focused": "body"}
+],
+"scroll_by_twice": [
+{"action": ["both", ["scrollBy", "smooth", 0, 300], ["scrollBy", "smooth", 0, 300]], "offsets": "between", "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"smooth": [0, 300]}, "focused": "body"}
+],
+"scroll_to_twice": [
+{"action": ["both", ["scrollTo", "smooth", 0, 300], ["scrollTo", "smooth", 0, 100]], "offsets": "between", "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"smooth": [0, 100]}, "focused": "body"}
+],
+"instant_cancels": [
+{"action": ["both", ["scrollTo", "smooth", 0, 300], ["scrollTo", "smooth", 0, 50, "instant"]], "offsets": {"smooth": [0, 50]}, "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"smooth": [0, 50]}, "focused": "body"}
+],
+"same_place_cancels": [
+{"action": ["both", ["scrollTo", "smooth", 0, 300], ["scrollTo", "smooth", 0, 0, "instant"]], "focused": "body"},
+{"action": ["wait", 1500], "focused": "body"}
+],
+"into_view": [
+{"action": ["scrollIntoView", "nested", null], "offsets": "between", "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"body": [0, 20], "smooth": [0, 400]}, "focused": "body"}
+],
+"into_view_instant": [
+{"action": ["scrollIntoView", "nested", "instant"], "offsets": {"body": [0, 20], "smooth": [0, 400]}, "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"body": [0, 20], "smooth": [0, 400]}, "focused": "body"}
+],
+"into_view_nested": [
+{"action": ["scrollIntoView", "field", null], "offsets": "between", "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"body": [0, 20], "smooth": [0, 400], "nested": [0, 300]}, "focused": "body"}
+],
+"into_view_smooth": [
+{"action": ["scrollIntoView", "target", "smooth"], "offsets": "between", "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"body": [0, 20], "plain": [0, 1000]}, "focused": "body"}
+],
+"into_view_plain": [
+{"action": ["scrollIntoView", "target", null], "offsets": {"body": [0, 20], "plain": [0, 1000]}, "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"body": [0, 20], "plain": [0, 1000]}, "focused": "body"}
+],
+"focus": [
+{"action": ["focus", "field", "scroll"], "offsets": "between", "focused": "field"},
+{"action": ["wait", 1500], "offsets": {"smooth": [0, 375], "nested": [0, 237]}, "focused": "field"}
+],
+"clamped": [
+{"action": ["scrollTo", "smooth", 0, 90000], "offsets": "between", "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"smooth": [0, 7800]}, "focused": "body"}
+],
+"root_from_body": [
+{"action": ["style", "body", "scroll-behavior", "smooth"], "focused": "body"},
+{"action": ["scrollTo", "body", 0, 500], "offsets": {"body": [0, 500]}, "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"body": [0, 500]}, "focused": "body"}
+],
+"root_from_html": [
+{"action": ["style", "html", "scroll-behavior", "smooth"], "focused": "body"},
+{"action": ["scrollTo", "body", 0, 500], "offsets": "between", "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"body": [0, 500]}, "focused": "body"}
+],
+"wheel_during": [
+{"action": ["both", ["scrollTo", "smooth", 0, 1000]], "offsets": "between", "focused": "body"},
+{"action": ["wheel", 100, 100, 0, 100], "offsets": {"smooth": [0, 1000]}, "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"smooth": [0, 1000]}, "focused": "body"}
+],
+"touch": [
+{"action": ["touch", "start", 100, 100], "focused": "body"},
+{"action": ["touch", "move", 100, 70], "offsets": "between", "focused": "body"},
+{"action": ["touch", "move", 100, 40], "offsets": {"smooth": [0, 45]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"smooth": [0, 45]}, "focused": "body"}
+],
+"remove_property": [
+{"action": ["scrollTo", "smooth", 0, 300], "offsets": "between", "focused": "body"},
+{"action": ["style", "smooth", "scroll-behavior", "auto"], "offsets": "between", "focused": "body"},
+{"action": ["wait", 1500], "offsets": {"smooth": [0, 300]}, "focused": "body"}
+]
+}
+}
+}

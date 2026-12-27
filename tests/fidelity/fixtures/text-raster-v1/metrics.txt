@@ -1,0 +1,163 @@
+# Fonts for metrics-*.json: platform | family | font size in px
+# For each, tools/qualification/capture_text_raster_oracle.py measures on a
+# line with "line-height: normal": the content height of the text, the distance
+# from its top to the baseline, and the height of the line; and the height of a
+# 20px line that holds the text beside a 15px strut of the platform's first font.
+web | Inter | 10
+web | Inter | 11
+web | Inter | 12
+web | Inter | 13
+web | Inter | 13.333
+web | Inter | 14
+web | Inter | 15
+web | Inter | 16
+web | Inter | 17
+web | Inter | 18
+web | Inter | 20
+web | Inter | 24
+web | Inter | 30
+web | Geist | 10
+web | Geist | 11
+web | Geist | 12
+web | Geist | 13
+web | Geist | 13.333
+web | Geist | 14
+web | Geist | 15
+web | Geist | 16
+web | Geist | 17
+web | Geist | 18
+web | Geist | 20
+web | Geist | 24
+web | Geist | 30
+web | Geist Mono | 10
+web | Geist Mono | 11
+web | Geist Mono | 12
+web | Geist Mono | 13
+web | Geist Mono | 13.333
+web | Geist Mono | 14
+web | Geist Mono | 15
+web | Geist Mono | 16
+web | Geist Mono | 17
+web | Geist Mono | 18
+web | Geist Mono | 20
+web | Geist Mono | 24
+web | Geist Mono | 30
+linux | DejaVu Sans | 10
+linux | DejaVu Sans | 11
+linux | DejaVu Sans | 12
+linux | DejaVu Sans | 13
+linux | DejaVu Sans | 13.333
+linux | DejaVu Sans | 14
+linux | DejaVu Sans | 15
+linux | DejaVu Sans | 16
+linux | DejaVu Sans | 17
+linux | DejaVu Sans | 18
+linux | DejaVu Sans | 20
+linux | DejaVu Sans | 24
+linux | DejaVu Sans | 30
+linux | DejaVu Serif | 10
+linux | DejaVu Serif | 11
+linux | DejaVu Serif | 12
+linux | DejaVu Serif | 13
+linux | DejaVu Serif | 13.333
+linux | DejaVu Serif | 14
+linux | DejaVu Serif | 15
+linux | DejaVu Serif | 16
+linux | DejaVu Serif | 17
+linux | DejaVu Serif | 18
+linux | DejaVu Serif | 20
+linux | DejaVu Serif | 24
+linux | DejaVu Serif | 30
+linux | DejaVu Sans Mono | 10
+linux | DejaVu Sans Mono | 11
+linux | DejaVu Sans Mono | 12
+linux | DejaVu Sans Mono | 13
+linux | DejaVu Sans Mono | 13.333
+linux | DejaVu Sans Mono | 14
+linux | DejaVu Sans Mono | 15
+linux | DejaVu Sans Mono | 16
+linux | DejaVu Sans Mono | 17
+linux | DejaVu Sans Mono | 18
+linux | DejaVu Sans Mono | 20
+linux | DejaVu Sans Mono | 24
+linux | DejaVu Sans Mono | 30
+windows | Segoe UI | 10
+windows | Segoe UI | 11
+windows | Segoe UI | 12
+windows | Segoe UI | 13
+windows | Segoe UI | 13.333
+windows | Segoe UI | 14
+windows | Segoe UI | 15
+windows | Segoe UI | 16
+windows | Segoe UI | 17
+windows | Segoe UI | 18
+windows | Segoe UI | 20
+windows | Segoe UI | 24
+windows | Segoe UI | 30
+windows | Consolas | 10
+windows | Consolas | 11
+windows | Consolas | 12
+windows | Consolas | 13
+windows | Consolas | 13.333
+windows | Consolas | 14
+windows | Consolas | 15
+windows | Consolas | 16
+windows | Consolas | 17
+windows | Consolas | 18
+windows | Consolas | 20
+windows | Consolas | 24
+windows | Consolas | 30
+windows | Arial | 10
+windows | Arial | 11
+windows | Arial | 12
+windows | Arial | 13
+windows | Arial | 13.333
+windows | Arial | 14
+windows | Arial | 15
+windows | Arial | 16
+windows | Arial | 17
+windows | Arial | 18
+windows | Arial | 20
+windows | Arial | 24
+windows | Arial | 30
+windows | Times New Roman | 10
+windows | Times New Roman | 11
+windows | Times New Roman | 12
+windows | Times New Roman | 13
+windows | Times New Roman | 13.333
+windows | Times New Roman | 14
+windows | Times New Roman | 15
+windows | Times New Roman | 16
+windows | Times New Roman | 17
+windows | Times New Roman | 18
+windows | Times New Roman | 20
+windows | Times New Roman | 24
+windows | Times New Roman | 30
+windows | monospace | 12
+windows | monospace | 13
+windows | monospace | 14
+windows | monospace | 15
+windows | monospace | 16
+windows | monospace | 18
+windows | monospace | 24
+windows | sans-serif | 12
+windows | sans-serif | 13
+windows | sans-serif | 14
+windows | sans-serif | 15
+windows | sans-serif | 16
+windows | sans-serif | 18
+windows | sans-serif | 24
+windows | serif | 12
+windows | serif | 13
+windows | serif | 14
+windows | serif | 15
+windows | serif | 16
+windows | serif | 18
+windows | serif | 24
+windows | system-ui | 12
+windows | system-ui | 13
+windows | system-ui | 14
+windows | system-ui | 15
+windows | system-ui | 16
+windows | system-ui | 18
+windows | system-ui | 24

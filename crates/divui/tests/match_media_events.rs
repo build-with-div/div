@@ -290,3 +290,31 @@ fn a_listener_outliving_its_document_is_stale() {
     assert!(list.on_change(|_| {}).is_err());
     handle.remove().unwrap();
 }
+
+#[test]
+fn mouse_availability_changes_hover_and_pointer_queries() {
+    // Media Queries Level 4 §7.2–7.3: hover and pointer with a mouse or no device.
+    let doc = Document::new(320, 240).unwrap();
+    let mouse = doc
+        .match_media(
+            "(hover: hover) and (any-hover: hover) and (pointer: fine) and (any-pointer: fine)",
+        )
+        .unwrap();
+    let no_pointer = doc
+        .match_media(
+            "(hover: none) and (any-hover: none) and (pointer: none) and (any-pointer: none)",
+        )
+        .unwrap();
+    let fired = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&fired);
+    mouse
+        .on_change(move |event| sink.borrow_mut().push(event.matches()))
+        .unwrap();
+    for (i, available) in [true, false, true].into_iter().enumerate() {
+        doc.set_mouse_available(available).unwrap();
+        doc.begin_frame(i as f64 * 16.0).unwrap();
+        assert_eq!(mouse.matches().unwrap(), available);
+        assert_eq!(no_pointer.matches().unwrap(), !available);
+    }
+    assert_eq!(*fired.borrow(), [false, true]);
+}

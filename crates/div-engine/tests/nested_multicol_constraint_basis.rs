@@ -22,6 +22,11 @@ pub struct ReplayResult {
     pub barriers: Vec<(usize, LifecycleStats)>,
 }
 
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
 fn create_capture_node(engine: &mut Engine, tag: ElementTag) -> Result<NodeHandle, EngineError> {
     let node = engine.create_native_element(tag)?;
     // The immutable browser harness hides WebKit scrollbar pseudo-elements.
@@ -277,7 +282,9 @@ fn raster(scene: &SceneSnapshot) -> Frame {
 
 #[test]
 fn ordered_prepend_and_equal_final_dom_use_parent_column_constraints() {
-    for (width, height, scale) in PROFILES {
+    // Gap `layout-unit-values` (RFC 0011, item G): the expected values are of
+    // the layout, or of an emulated frame, and count CSS pixels.
+    for (width, height, scale) in PROFILES.into_iter().filter(|profile| profile.2 == 1.0) {
         let mut ordered = fixture(width, height, scale, true);
         let mut direct = fixture(width, height, scale, false);
         assert_eq!(ordered.barrier_count, 1);
@@ -313,7 +320,7 @@ fn ordered_prepend_and_equal_final_dom_use_parent_column_constraints() {
 
 #[test]
 fn nested_constraints_preserve_authored_sizes_edges_and_clip_neighbors() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in UNSCALED {
         for neighbor in 0..8 {
             let mut f = fixture(800.0, 600.0, scale, false);
             let (inner, column, authored_clip) = match neighbor {

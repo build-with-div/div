@@ -5,6 +5,8 @@
 //! the two drift apart. Apps get them through `.cargo/config.toml`, so plain
 //! `cargo build` produces the same Skia as `div dev` and `div build`.
 
+use std::path::Path;
+
 macro_rules! gn_args {
     ($extra:literal) => {
         concat!(
@@ -63,12 +65,18 @@ pub const WINDOWS_ENV: &[(&str, &str)] = &[("SKIA_GN_ARGS", WINDOWS_GN_ARGS)];
 /// Other platforms (macOS): the Linux options, without Linux's compilers.
 const OTHER_ENV: &[(&str, &str)] = &[("SKIA_GN_ARGS", GN_ARGS)];
 
+/// How every generated `.cargo/config.toml` starts.
+const MARKER: &str = "# Written by `div new`";
+
 /// `.cargo/config.toml` for an app created on `os` (`std::env::consts::OS`).
 pub fn cargo_config(os: &str) -> String {
-    let mut config = String::from(
-        "# Written by `div new`. Div's pixels depend on how Skia is\n\
-         # compiled; these match the framework's CI. Variables already set in\n\
-         # the environment take precedence.\n\
+    let mut config = String::from(MARKER);
+    config.push_str(
+        ". Div's pixels depend on how Skia is\n\
+         # compiled; these match the framework's CI on the system that wrote this\n\
+         # file. After moving the project to another system run `div dev` or\n\
+         # `div build` once, which rewrites it; plain `cargo build` does not.\n\
+         # Variables already set in the environment take precedence.\n\
          [env]\n",
     );
     let platform = match os {
@@ -82,6 +90,40 @@ pub fn cargo_config(os: &str) -> String {
         config.push_str(&format!("{name} = '{value}'\n"));
     }
     config
+}
+
+/// Make a generated `.cargo/config.toml` fit this system before `div dev`
+/// or `div build` compiles. Cargo's `[env]` has no per-system form, so a
+/// project created on another system carries that system's flags. Only a
+/// file still exactly as `div new` wrote it is replaced; an edited one is
+/// left alone, with a warning.
+pub fn adapt_config(app: &Path, os: &str) -> Result<(), String> {
+    let path = app.join(".cargo/config.toml");
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text.replace("\r\n", "\n"),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(format!("cannot read {}: {error}", path.display())),
+    };
+    if !text.starts_with(MARKER) || text == cargo_config(os) {
+        return Ok(());
+    }
+    if ["linux", "windows", "macos"]
+        .iter()
+        .any(|other| text == cargo_config(other))
+    {
+        std::fs::write(&path, cargo_config(os))
+            .map_err(|error| format!("cannot write {}: {error}", path.display()))?;
+        println!(
+            "div: rewrote {} with this system's Skia flags",
+            path.display()
+        );
+    } else {
+        eprintln!(
+            "div: {} was edited; check its Skia flags fit this system",
+            path.display()
+        );
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -175,5 +217,22 @@ mod tests {
         let macos = cargo_config("macos");
         assert!(macos.contains(&format!("SKIA_GN_ARGS = '{GN_ARGS}'\n")));
         assert!(!macos.contains("CC = "));
+    }
+
+    #[test]
+    fn another_systems_generated_config_is_rewritten_and_an_edited_one_kept() {
+        let app = std::env::temp_dir().join(format!("div-cli-config-{}", std::process::id()));
+        let path = app.join(".cargo/config.toml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, cargo_config("linux").replace('\n', "\r\n")).unwrap();
+        adapt_config(&app, "windows").unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            cargo_config("windows")
+        );
+        let edited = cargo_config("linux") + "EXTRA = '1'\n";
+        std::fs::write(&path, &edited).unwrap();
+        adapt_config(&app, "windows").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), edited);
     }
 }

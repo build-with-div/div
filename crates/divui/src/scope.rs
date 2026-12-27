@@ -1,57 +1,58 @@
-//! Reactive scopes — group effects for batch disposal (e.g., component unmount).
+//! Reactive scopes: they own signals, memos, effects, cleanups and context
+//! values, and free them together, for example when a component goes away.
 
-use crate::runtime::{ScopeId, RUNTIME};
+#![forbid(unsafe_code)]
 
-/// Create a new reactive scope. Effects created while `f` executes are
-/// automatically associated with this scope and will be disposed when the
-/// scope is disposed.
+use crate::runtime::{self, ScopeId};
+
+/// Create a new reactive scope and run `f` in it. The scope owns every
+/// signal, memo, effect, cleanup, context value and nested scope that `f`
+/// creates, and frees them when it is disposed. It is itself owned by the
+/// scope that is current now, if any, and disposed with it.
 ///
-/// Returns the [`ScopeId`] so the caller can dispose it later.
+/// Every component runs in a scope of its own, and so does every run of an
+/// effect, so a scope created in an effect ends before the effect's next run.
+///
+/// Returns the [`ScopeId`] so the caller can dispose it earlier. If `f`
+/// panics, the scope is disposed before the panic continues.
 pub fn create_scope(f: impl FnOnce()) -> ScopeId {
-    let id = RUNTIME.with(|rt| rt.borrow_mut().create_scope_raw());
-
-    // Set as current scope, run f, restore previous scope
-    let prev_scope = RUNTIME.with(|rt| {
-        let mut rt = rt.borrow_mut();
-        let prev = rt.current_scope;
-        rt.current_scope = Some(id);
-        prev
-    });
-
-    f();
-
-    RUNTIME.with(|rt| {
-        rt.borrow_mut().current_scope = prev_scope;
-    });
-
-    id
+    runtime::create_scope_in(runtime::current_scope(), f)
 }
 
-/// Dispose a scope and all its effects, child scopes, and cleanups.
+/// Dispose a scope and everything it owns, nested scopes first.
+///
+/// All its effects stop before the first cleanup runs, and its signals and
+/// memos are freed after the last one, so a cleanup can still read and write
+/// them. Effects outside the scope that depend on what a cleanup writes run
+/// once the scope is gone.
+///
+/// An effect may dispose the scope it belongs to while it runs: the run goes
+/// on to its end, and what it creates after that is freed when it ends.
+/// Disposing a scope that is already gone does nothing.
 pub fn dispose_scope(id: ScopeId) {
-    let released = RUNTIME.with(|rt| rt.borrow_mut().dispose_scope_raw(id));
-    // Provided values may hold signals or scopes; drop them outside the borrow.
-    drop(released);
+    runtime::dispose(id);
 }
 
-/// Register a cleanup function in the current scope. The function will be
-/// called when the scope is disposed.
+/// Register a cleanup function in the current scope. It runs once, when the
+/// scope is disposed; inside an effect, that is before the effect runs again
+/// or when the effect is disposed.
+///
+/// A cleanup may use signals and memos freely. It runs with no current scope
+/// and no current effect: it subscribes nothing, and what it creates belongs
+/// to no scope.
 ///
 /// If there is no current scope, the closure is intentionally leaked to keep
 /// its captures (e.g., `TextNode` handles) alive for the application lifetime.
 pub fn on_cleanup(f: impl FnOnce() + 'static) {
-    let boxed: Box<dyn FnOnce()> = Box::new(f);
-    RUNTIME.with(|rt| {
-        let mut rt = rt.borrow_mut();
-        if let Some(scope_id) = rt.current_scope {
-            if let Some(Some(scope_slot)) = rt.scopes.get_mut(scope_id.0 as usize) {
-                scope_slot.cleanups.push(boxed);
-                return;
-            }
-        }
-        // No active scope — leak the closure so its captures (e.g., TextNode
-        // handles) stay alive for the application lifetime. DOM cleanup
-        // relies on divui_element_remove_all_child_nodes().
-        std::mem::forget(boxed);
-    });
+    runtime::add_cleanup(Box::new(f));
+}
+
+/// Create a scope from inside an effect that outlives the effect's run: it
+/// belongs to `owner`, the scope the effect was created in. `Show` and `For`
+/// keep their content in such scopes while their effect runs again, and
+/// dispose them themselves.
+///
+/// `f` runs untracked: the content's own effects follow the signals it reads.
+pub(crate) fn create_kept_scope(owner: Option<ScopeId>, f: impl FnOnce()) -> ScopeId {
+    runtime::create_scope_in(owner, || runtime::untracked(f))
 }

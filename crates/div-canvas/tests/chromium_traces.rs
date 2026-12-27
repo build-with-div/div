@@ -12,12 +12,13 @@
 //! class, chosen by this machine's RCPPS fingerprint. An unknown fingerprint
 //! fails: no skip, no nearest class, no tolerance.
 
-#[path = "support/rcpps.rs"]
-mod rcpps;
+#[path = "support/cpu_class.rs"]
+mod cpu_class;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use cpu_class::{class_for, rcpps};
 use div_canvas::trace;
 use serde_json::Value;
 
@@ -88,6 +89,19 @@ fn bundled_font(file: &str) -> Option<Vec<u8>> {
     .ok()
 }
 
+/// An `image` line's file: one of the fixture's `images`, which the capture
+/// embeds from the same directory.
+fn fixture_image(file: &str) -> Option<Vec<u8>> {
+    if file.contains(['/', '\\']) || file.starts_with('.') {
+        return None;
+    }
+    fs::read(fixture().join("images").join(file)).ok()
+}
+
+/// Traces with no capture yet on one platform: named gaps, reported and not
+/// compared there. An entry fails once that capture exists.
+const AWAITING_CAPTURE: &[(&str, &str)] = &[];
+
 /// Canvases (`trace.canvas`) and observations (`trace#index`) known to
 /// differ from one platform's Chromium, each with its cause. They are still
 /// replayed and compared: a listed entry must keep differing (it is removed
@@ -100,12 +114,38 @@ const KNOWN_GAPS: &[(&str, &str, &str)] = &[
          (the 2x1.5 scaled text's first ink row moves); div-text web-font \
          outlines under a transform, engine track",
     ),
-    ("linux", "text-measure-spaces#78", NBSP_WORD_SPACING),
-    ("windows", "text-measure-spaces#78", NBSP_WORD_SPACING),
+    ("linux", "draw-image-shadow.s", DROP_SHADOW_LAYER),
+    ("linux", "pattern-sources.psh", DROP_SHADOW_LAYER),
+    ("windows", "draw-image-shadow.s", DROP_SHADOW_LAYER),
+    ("windows", "pattern-sources.psh", DROP_SHADOW_LAYER),
+    ("linux", "gradient-conic-more.css-colors", OKLAB_STOPS),
+    ("linux", "gradient-conic-more.hsl-oklab", OKLAB_STOPS),
+    ("linux", "gradient-conic-more.rgb-oklab", OKLAB_STOPS),
+    ("linux", "gradient-conic-more.srgb-oklab", OKLAB_STOPS),
+    ("linux", "gradient-conic-more.wide-gamut", OKLAB_STOPS),
+    ("windows", "gradient-conic-more.css-colors", OKLAB_STOPS),
+    ("windows", "gradient-conic-more.hsl-oklab", OKLAB_STOPS),
+    ("windows", "gradient-conic-more.rgb-oklab", OKLAB_STOPS),
+    ("windows", "gradient-conic-more.srgb-oklab", OKLAB_STOPS),
+    ("windows", "gradient-conic-more.wide-gamut", OKLAB_STOPS),
 ];
 
-const NBSP_WORD_SPACING: &str = "word-spacing on U+00A0: div-text's `apply_spacing` adds \
-     it to U+0020 only, and Chromium also adds it to a no-break space; engine track";
+/// A conic gradient interpolated in OKLab (a stop that is not legacy sRGB):
+/// 1 to 7 of 1536 pixels differ by 1 in one channel (Linux: `css-colors` 3,
+/// `hsl-oklab` 5, `rgb-oklab` 6, `srgb-oklab` 5, `wide-gamut` 1; Windows:
+/// 1, 5, 7, 5 and 1). The stops'
+/// colours and offsets match (the same canvases with legacy stops are
+/// identical); Div hands Skia each stop as unclamped sRGB floats, converted
+/// from the stop's own space in double precision. Cause not isolated;
+/// owned by div-canvas.
+const OKLAB_STOPS: &str = "OKLab-interpolated conic gradient: a few pixels 1 off in a channel";
+
+/// A non-opaque image's or a pattern's shadow is a drop-shadow image filter
+/// on a layer. The draw order, colour and geometry follow Chromium, yet some
+/// pixels of the layer (shadow and image alike) differ by 1 in a channel
+/// (43 of 4500 in `draw-image-shadow.s`, only under the rotated draw; 248 of
+/// 2400 in `pattern-sources.psh`). Cause not found; owned by div-canvas.
+const DROP_SHADOW_LAYER: &str = "drop-shadow filter layer: some pixels 1 off in a channel";
 
 /// `cpu-classes.json`: each class's fingerprint, and the canvases that have
 /// one oracle per class.
@@ -119,40 +159,15 @@ fn cpu_classes() -> CpuClasses {
         &fs::read_to_string(fixture().join("cpu-classes.json")).expect("read cpu-classes.json"),
     )
     .expect("parse cpu-classes.json");
-    let classes = json["classes"]
-        .as_object()
-        .expect("classes")
-        .iter()
-        .map(|(fingerprint, class)| {
-            (
-                u64::from_str_radix(fingerprint, 16).expect("hex fingerprint"),
-                class.as_str().expect("class name").to_owned(),
-            )
-        })
-        .collect();
     let canvases = json["canvases"]
         .as_array()
         .expect("canvases")
         .iter()
         .map(|key| key.as_str().expect("canvas key").to_owned())
         .collect();
-    CpuClasses { classes, canvases }
-}
-
-/// The one class `fingerprint` selects, or why there is none.
-fn class_for(cpu: &CpuClasses, fingerprint: Option<u64>) -> Result<&str, String> {
-    let Some(fingerprint) = fingerprint else {
-        return Err("no RCPPS fingerprint on this CPU (no AVX)".to_owned());
-    };
-    let mut matching = cpu.classes.iter().filter(|(f, _)| *f == fingerprint);
-    match (matching.next(), matching.next()) {
-        (Some((_, class)), None) => Ok(class),
-        (None, _) => Err(format!(
-            "unknown RCPPS fingerprint {fingerprint:016x}: no Chromium oracle for this CPU class"
-        )),
-        (Some(_), Some(_)) => Err(format!(
-            "RCPPS fingerprint {fingerprint:016x} names more than one class"
-        )),
+    CpuClasses {
+        classes: cpu_class::classes(&json),
+        canvases,
     }
 }
 
@@ -165,7 +180,7 @@ fn oracle_png(
     fingerprint: Option<u64>,
 ) -> Result<PathBuf, String> {
     let file = if cpu.canvases.iter().any(|k| k == key) {
-        format!("{key}.{}.png", class_for(cpu, fingerprint)?)
+        format!("{key}.{}.png", class_for(&cpu.classes, fingerprint)?)
     } else {
         format!("{key}.png")
     };
@@ -210,12 +225,24 @@ fn traces_match_chromium() {
     for path in &traces {
         let name = path.file_stem().unwrap().to_str().unwrap();
         let expected = &oracle["traces"][name];
+        if AWAITING_CAPTURE.contains(&(platform, name)) {
+            assert!(
+                !expected.is_object(),
+                "{name}: now has a {platform} capture; remove it from AWAITING_CAPTURE"
+            );
+            known.push(format!("{name}: not compared; no {platform} capture yet"));
+            continue;
+        }
         assert!(
             expected.is_object(),
             "{name}: no Chromium capture; rerun capture_canvas_traces.py"
         );
-        let replay = trace::replay_with_fonts(&fs::read_to_string(path).unwrap(), &bundled_font)
-            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        let replay = trace::replay_with_files(
+            &fs::read_to_string(path).unwrap(),
+            &bundled_font,
+            &fixture_image,
+        )
+        .unwrap_or_else(|e| panic!("{name}: {e}"));
 
         let want = expected["observations"].as_array().expect("observations");
         if want.len() != replay.observations.len() {
@@ -338,11 +365,14 @@ fn a_fingerprint_selects_exactly_one_oracle() {
     );
     assert_eq!(names, ["amd", "intel"]);
     for (fingerprint, class) in &cpu.classes {
-        assert_eq!(class_for(&cpu, Some(*fingerprint)), Ok(class.as_str()));
+        assert_eq!(
+            class_for(&cpu.classes, Some(*fingerprint)),
+            Ok(class.as_str())
+        );
     }
-    let unknown = class_for(&cpu, Some(0x0123_4567_89ab_cdef)).unwrap_err();
+    let unknown = class_for(&cpu.classes, Some(0x0123_4567_89ab_cdef)).unwrap_err();
     assert!(unknown.contains("0123456789abcdef"), "{unknown}");
-    assert!(class_for(&cpu, None).is_err());
+    assert!(class_for(&cpu.classes, None).is_err());
 
     // Each listed canvas has exactly one file per class on each platform,
     // and no class-free file to fall back on.

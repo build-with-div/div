@@ -1,0 +1,86 @@
+/* Div's user-agent style sheet: tables. Its source and licence are those of
+ * html.css beside it: the HTML Standard, section 15.3.8 "Tables" (Living
+ * Standard, last updated 20 November 2026).
+ *
+ * Where Chromium 147's computed style differs, the rule follows it
+ * (tests/fidelity/fixtures/ua-defaults-v1, cases `table` to `table-hidden`):
+ * a table's border colour is gray and its cells take it, `frame` and
+ * `bordercolor` give solid borders, and a hidden row is `display: none`.
+ *
+ * What depends on a number, a colour or the table around a cell (`border`,
+ * `cellpadding`, `cellspacing`, `bgcolor`, `width`, `height`) is in
+ * div-engine's html_hints.rs, with the centring of `th`. */
+
+table { display: table; }
+caption { display: table-caption; }
+colgroup { display: table-column-group; }
+col { display: table-column; }
+thead { display: table-header-group; }
+tbody { display: table-row-group; }
+tfoot { display: table-footer-group; }
+tr { display: table-row; }
+td, th { display: table-cell; }
+:is(table, caption, colgroup, col, thead, tbody, tfoot, tr, td, th)[hidden] {
+  display: none;
+}
+
+table {
+  box-sizing: border-box;
+  border-spacing: 2px;
+  border-collapse: separate;
+  border-color: gray;
+  text-indent: 0;
+}
+td, th { padding: 1px; }
+th { font-weight: bold; }
+caption { text-align: center; }
+thead, tbody, tfoot, table > tr { vertical-align: middle; }
+tr, td, th { vertical-align: inherit; }
+thead, tbody, tfoot, tr { border-color: inherit; }
+
+table[align=center i] { margin-left: auto; margin-right: auto; }
+caption[align=bottom i] { caption-side: bottom; }
+
+:is(thead, tbody, tfoot, tr, td, th)[align=left i] { text-align: left; }
+:is(thead, tbody, tfoot, tr, td, th)[align=right i] { text-align: right; }
+:is(thead, tbody, tfoot, tr, td, th):is([align=center i], [align=middle i], [align=absmiddle i]) {
+  text-align: center;
+}
+:is(thead, tbody, tfoot, tr, td, th)[align=justify i] { text-align: justify; }
+
+:is(thead, tbody, tfoot, tr, td, th)[valign=top i] { vertical-align: top; }
+:is(thead, tbody, tfoot, tr, td, th)[valign=middle i] { vertical-align: middle; }
+:is(thead, tbody, tfoot, tr, td, th)[valign=bottom i] { vertical-align: bottom; }
+:is(thead, tbody, tfoot, tr, td, th)[valign=baseline i] { vertical-align: baseline; }
+
+td[nowrap], th[nowrap] { white-space: nowrap; }
+
+table:is([rules=none i], [rules=groups i], [rules=rows i], [rules=cols i], [rules=all i]) {
+  border-style: hidden;
+  border-collapse: collapse;
+}
+table[rules=all i] > tr > :is(td, th),
+table[rules=all i] > :is(thead, tbody, tfoot) > tr > :is(td, th) {
+  border: 1px solid;
+  border-color: inherit;
+}
+table[rules=cols i] > tr > :is(td, th),
+table[rules=cols i] > :is(thead, tbody, tfoot) > tr > :is(td, th) {
+  border-width: 1px;
+  border-style: none solid;
+  border-color: inherit;
+}
+table[rules=rows i] > tr > :is(td, th),
+table[rules=rows i] > :is(thead, tbody, tfoot) > tr > :is(td, th) {
+  border-width: 1px;
+  border-style: solid none;
+  border-color: inherit;
+}
+table[rules=groups i] > colgroup {
+  border-left: 1px solid; border-right: 1px solid;
+  border-color: inherit;
+}
+table[rules=groups i] > :is(thead, tbody, tfoot) {
+  border-top: 1px solid; border-bottom: 1px solid;
+  border-color: inherit;
+}

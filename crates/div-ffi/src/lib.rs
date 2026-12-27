@@ -820,8 +820,18 @@ pub extern "C" fn divui_app_create(
                 reserved: 0,
             },
         };
+        let document = new_document(&document_config)?;
+        // A build without a desktop runtime never opens the app's window.
+        #[cfg(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        ))]
+        document
+            .native
+            .enter_window_for_native_facade()
+            .map_err(native_app::native_error)?;
         let state = Rc::new(AppState {
-            document: new_document(&document_config)?,
+            document,
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
                 all(feature = "windows", target_os = "windows")
@@ -3601,7 +3611,13 @@ fn c_enum(value: &StyleValue) -> Option<i32> {
             }
         }
         StyleValue::Cursor(value) => *value as i32,
-        StyleValue::ListStyle(value) => *value as i32,
+        // Texts have no number.
+        StyleValue::ListStyle(
+            div_style::ListStyleType::String(_) | div_style::ListStyleType::Unknown(_),
+        ) => return None,
+        StyleValue::ListStyle(value) => div_style::ListStyleType::NUMBERED
+            .iter()
+            .position(|kind| kind == value)? as i32,
         StyleValue::PointerEvents(value) => *value as i32,
         _ => return None,
     })

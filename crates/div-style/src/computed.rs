@@ -145,6 +145,8 @@ pub enum LineClamp {
     Auto,
     /// Clamp after this many lines.
     Lines(u32),
+    /// An authored count requiring a vertical legacy box.
+    LegacyLines(u32),
 }
 
 /// The marker shown at the end of the last line before a clamp
@@ -279,6 +281,12 @@ pub enum GradientColorSpace {
     Srgb,
     Hsl,
     Oklch,
+    Oklab,
+    SrgbLinear,
+    Hwb,
+    Lab,
+    Lch,
+    Around(crate::PolarColorSpace, crate::HueDirection),
 }
 
 /// `linear-gradient()` and `repeating-linear-gradient()` (CSS Images
@@ -556,6 +564,11 @@ pub struct ComputedStyleFields {
     pub device_scale_factor: f64,
     pub display: Display,
     pub list_item_is_flow_root: bool,
+    /// `display` before blockification (CSS Display 3 §2.7), where
+    /// blockification changed it. An absolutely positioned box still finds
+    /// its static position as the box it would have been in flow, which may
+    /// be inline-level.
+    pub original_display: Option<Display>,
     pub list_style_position: ListStylePosition,
     pub list_style_type: ListStyleType,
     pub position: Position,
@@ -601,6 +614,11 @@ pub struct ComputedStyleFields {
     pub border_right_width: i32,
     pub border_bottom_width: i32,
     pub border_left_width: i32,
+    /// The widths before they were rounded to whole CSS pixels, in the order
+    /// top, right, bottom, left, outline and column rule. `None` when the
+    /// width was whole. The root zoom multiplies these, so that a line is
+    /// rounded once, in device pixels.
+    pub line_width_fractions: [Option<f32>; 6],
     pub border_top_style: BorderStyle,
     pub border_right_style: BorderStyle,
     pub border_bottom_style: BorderStyle,
@@ -690,6 +708,52 @@ pub struct ComputedStyleFields {
     pub transform_origin: (Length, Length),
     pub filter_blur: f32,
     pub filter_grayscale: f32,
+    pub mask_images: Vec<Option<CssImage>>,
+    pub mask_positions: Vec<(BackgroundPosition, BackgroundPosition)>,
+    pub mask_sizes: Vec<BackgroundSize>,
+    pub mask_repeats: Vec<(BackgroundRepeat, BackgroundRepeat)>,
+    pub mask_origins: Vec<BackgroundClip>,
+    pub mask_clips: Vec<BackgroundClip>,
+    pub mask_composites: Vec<crate::MaskComposite>,
+    pub background_blend_modes: Vec<crate::BlendMode>,
+    pub perspective: Length,
+    pub perspective_origin: (Length, Length),
+    pub transform_style: crate::TransformStyle,
+    pub transform_box: crate::TransformBox,
+    pub backface_visibility: crate::BackfaceVisibility,
+    pub zoom: f32,
+    pub field_sizing: crate::FieldSizing,
+    pub print_color_adjust: crate::PrintColorAdjust,
+    pub text_stroke_width: Length,
+    pub text_stroke_color: StyleColor,
+    pub background_images: Vec<Option<CssImage>>,
+    pub webkit_box_display: bool,
+    pub background_position_x: Vec<BackgroundPosition>,
+    pub background_position_y: Vec<BackgroundPosition>,
+    pub background_sizes: Vec<BackgroundSize>,
+    pub background_repeats: Vec<(BackgroundRepeat, BackgroundRepeat)>,
+    pub background_origins: Vec<BackgroundClip>,
+    pub background_clips: Vec<BackgroundClip>,
+    pub background_attachments: Vec<BackgroundAttachment>,
+    pub filter: Vec<crate::FilterOperation>,
+    pub backdrop_filter: Vec<crate::FilterOperation>,
+    pub translate: Option<crate::Translate>,
+    pub rotate: Option<crate::Rotate>,
+    pub scale: Option<crate::Scale>,
+    pub mix_blend_mode: crate::BlendMode,
+    pub isolation: crate::Isolation,
+    pub will_change: Vec<String>,
+    pub user_select: crate::UserSelect,
+    pub touch_action: crate::TouchAction,
+    pub appearance: crate::Appearance,
+    pub color_scheme: crate::ColorScheme,
+    pub image_rendering: crate::ImageRendering,
+    pub caret_color: Option<StyleColor>,
+    pub accent_color: Option<StyleColor>,
+    pub scroll_behavior: crate::ScrollBehavior,
+    pub overscroll_behavior_x: crate::OverscrollBehavior,
+    pub overscroll_behavior_y: crate::OverscrollBehavior,
+    pub tap_highlight_color: Option<StyleColor>,
     pub clip_path_inset: Option<[Length; 4]>,
     pub shape_outside: ShapeOutside,
     pub shape_margin: Length,
@@ -803,7 +867,93 @@ pub struct ComputedStyleFields {
     pub initial_letter: Option<InitialLetter>,
     pub text_box_edge: TextBoxEdge,
     pub text_box_trim: TextBoxTrim,
+    /// CSS `fill`. Initial: `black`.
+    pub fill: crate::SvgPaintValue,
+    /// CSS `stroke`. Initial: `none`.
+    pub stroke: crate::SvgPaintValue,
+    /// CSS `fill-opacity`. Initial: `1`.
+    pub fill_opacity: f32,
+    /// CSS `stroke-opacity`. Initial: `1`.
+    pub stroke_opacity: f32,
+    /// CSS `fill-rule`. Initial: `nonzero`.
+    pub fill_rule: crate::SvgFillRule,
+    /// CSS `clip-rule`. Initial: `nonzero`.
+    pub clip_rule: crate::SvgFillRule,
+    /// CSS `stroke-width`. Initial: `1px`.
+    pub stroke_width: Length,
+    /// CSS `stroke-linecap`. Initial: `butt`.
+    pub stroke_linecap: crate::SvgLineCap,
+    /// CSS `stroke-linejoin`. Initial: `miter`.
+    pub stroke_linejoin: crate::SvgLineJoin,
+    /// CSS `stroke-miterlimit`. Initial: `4`.
+    pub stroke_miterlimit: f32,
+    /// CSS `stroke-dasharray`. Initial: `none`.
+    pub stroke_dasharray: crate::SvgDashArray,
+    /// CSS `stroke-dashoffset`. Initial: `0px`.
+    pub stroke_dashoffset: Length,
+    /// CSS `paint-order`. Initial: `normal`.
+    pub paint_order: crate::SvgPaintOrder,
+    /// CSS `vector-effect`. Initial: `none`.
+    pub vector_effect: crate::SvgVectorEffect,
+    /// CSS `shape-rendering`. Initial: `auto`.
+    pub shape_rendering: crate::SvgShapeRendering,
+    /// CSS `x`. Initial: `0px`.
+    pub svg_x: Length,
+    /// CSS `y`. Initial: `0px`.
+    pub svg_y: Length,
+    /// CSS `cx`. Initial: `0px`.
+    pub svg_cx: Length,
+    /// CSS `cy`. Initial: `0px`.
+    pub svg_cy: Length,
+    /// CSS `r`. Initial: `0px`.
+    pub svg_r: Length,
+    /// CSS `rx`. Initial: `auto`.
+    pub svg_rx: Length,
+    /// CSS `ry`. Initial: `auto`.
+    pub svg_ry: Length,
+    /// CSS `stop-color`. Initial: `black`.
+    pub stop_color: StyleColor,
+    /// CSS `stop-opacity`. Initial: `1`.
+    pub stop_opacity: f32,
+    /// CSS `text-anchor`. Initial: `start`.
+    pub text_anchor: crate::SvgTextAnchor,
+    /// CSS `dominant-baseline`. Initial: `auto`.
+    pub dominant_baseline: crate::SvgDominantBaseline,
+    /// CSS `clip-path`. Initial: `none`.
+    pub clip_path: crate::SvgReference,
+    /// CSS `mask-image`. Initial: `none`.
+    pub mask_image: crate::SvgReference,
+    /// CSS `mask-type`. Initial: `luminance`.
+    pub mask_type: crate::SvgMaskType,
+    /// CSS `marker-start`. Initial: `none`.
+    pub marker_start: crate::SvgReference,
+    /// CSS `marker-mid`. Initial: `none`.
+    pub marker_mid: crate::SvgReference,
+    /// CSS `marker-end`. Initial: `none`.
+    pub marker_end: crate::SvgReference,
     pub custom_properties: crate::CustomProperties,
+    pub font_size_basis: crate::FontSizeBasis,
+    /// `outline-style: auto`, the browser's focus ring; `outline_style` is then solid.
+    pub outline_auto: bool,
+    /// Whether the browser draws this form control's frame: no author sets
+    /// its background or border.
+    pub native_frame: bool,
+    /// The decorations ancestors and this element draw on its text.
+    pub decorations: crate::TextDecorations,
+    pub transition_property: crate::AnimationList<crate::TransitionTarget>,
+    pub transition_duration: crate::AnimationList<crate::AnimationTime>,
+    pub transition_timing_function: crate::AnimationList<crate::Easing>,
+    pub transition_delay: crate::AnimationList<crate::AnimationTime>,
+    pub transition_behavior: crate::AnimationList<crate::TransitionBehavior>,
+    pub animation_name: crate::AnimationList<crate::AnimationName>,
+    pub animation_duration: crate::AnimationList<crate::AnimationTime>,
+    pub animation_timing_function: crate::AnimationList<crate::Easing>,
+    pub animation_delay: crate::AnimationList<crate::AnimationTime>,
+    pub animation_iteration_count: crate::AnimationList<crate::IterationCount>,
+    pub animation_direction: crate::AnimationList<crate::PlaybackDirection>,
+    pub animation_fill_mode: crate::AnimationList<crate::FillMode>,
+    pub animation_play_state: crate::AnimationList<crate::PlayState>,
+    pub animation_composition: crate::AnimationList<crate::CompositeOperation>,
 }
 
 impl ComputedStyleFields {
@@ -818,6 +968,7 @@ impl ComputedStyleFields {
             device_scale_factor: 1.0,
             display: Display::Inline,
             list_item_is_flow_root: false,
+            original_display: None,
             list_style_position: ListStylePosition::Outside,
             list_style_type: ListStyleType::Disc,
             position: Position::Static,
@@ -882,6 +1033,7 @@ impl ComputedStyleFields {
             border_bottom_left_radius: (0.0, 0.0),
             border_radius_percent: [(false, false); 4],
             border_radius_lengths: [None; 4],
+            line_width_fractions: [None; 6],
             background_color: Color::TRANSPARENT,
             background_current_color: false,
             background_linear_gradient: None,
@@ -953,6 +1105,52 @@ impl ComputedStyleFields {
             transform_origin: (Length::percent(50.0), Length::percent(50.0)),
             filter_blur: 0.0,
             filter_grayscale: 0.0,
+            mask_images: Vec::new(),
+            mask_positions: Vec::new(),
+            mask_sizes: Vec::new(),
+            mask_repeats: Vec::new(),
+            mask_origins: Vec::new(),
+            mask_clips: Vec::new(),
+            mask_composites: Vec::new(),
+            background_blend_modes: Vec::new(),
+            perspective: Length::none(),
+            perspective_origin: (Length::percent(50.0), Length::percent(50.0)),
+            transform_style: crate::TransformStyle::Flat,
+            transform_box: crate::TransformBox::ViewBox,
+            backface_visibility: crate::BackfaceVisibility::Visible,
+            zoom: 1.0,
+            field_sizing: crate::FieldSizing::Fixed,
+            print_color_adjust: crate::PrintColorAdjust::Economy,
+            text_stroke_width: Length::zero(),
+            text_stroke_color: StyleColor::CurrentColor,
+            background_images: Vec::new(),
+            webkit_box_display: false,
+            background_position_x: Vec::new(),
+            background_position_y: Vec::new(),
+            background_sizes: Vec::new(),
+            background_repeats: Vec::new(),
+            background_origins: Vec::new(),
+            background_clips: Vec::new(),
+            background_attachments: Vec::new(),
+            filter: Vec::new(),
+            backdrop_filter: Vec::new(),
+            translate: None,
+            rotate: None,
+            scale: None,
+            mix_blend_mode: crate::BlendMode::Normal,
+            isolation: crate::Isolation::Auto,
+            will_change: Vec::new(),
+            user_select: crate::UserSelect::Auto,
+            touch_action: crate::TouchAction::default(),
+            appearance: crate::Appearance::None,
+            color_scheme: crate::ColorScheme::default(),
+            image_rendering: crate::ImageRendering::Auto,
+            caret_color: None,
+            accent_color: None,
+            scroll_behavior: crate::ScrollBehavior::Auto,
+            overscroll_behavior_x: crate::OverscrollBehavior::Auto,
+            overscroll_behavior_y: crate::OverscrollBehavior::Auto,
+            tap_highlight_color: None,
             clip_path_inset: None,
             shape_outside: ShapeOutside::default(),
             shape_margin: zero,
@@ -1066,7 +1264,57 @@ impl ComputedStyleFields {
             initial_letter: None,
             text_box_edge: TextBoxEdge::default(),
             text_box_trim: TextBoxTrim::default(),
+            fill: crate::SvgPaintValue::BLACK,
+            stroke: crate::SvgPaintValue::None,
+            fill_opacity: 1.0,
+            stroke_opacity: 1.0,
+            fill_rule: crate::SvgFillRule::NonZero,
+            clip_rule: crate::SvgFillRule::NonZero,
+            stroke_width: Length::px(1.0),
+            stroke_linecap: crate::SvgLineCap::Butt,
+            stroke_linejoin: crate::SvgLineJoin::Miter,
+            stroke_miterlimit: 4.0,
+            stroke_dasharray: crate::SvgDashArray(Vec::new()),
+            stroke_dashoffset: Length::px(0.0),
+            paint_order: crate::SvgPaintOrder::NORMAL,
+            vector_effect: crate::SvgVectorEffect::None,
+            shape_rendering: crate::SvgShapeRendering::Auto,
+            svg_x: Length::px(0.0),
+            svg_y: Length::px(0.0),
+            svg_cx: Length::px(0.0),
+            svg_cy: Length::px(0.0),
+            svg_r: Length::px(0.0),
+            svg_rx: Length::auto(),
+            svg_ry: Length::auto(),
+            stop_color: StyleColor::Resolved(Color::BLACK),
+            stop_opacity: 1.0,
+            text_anchor: crate::SvgTextAnchor::Start,
+            dominant_baseline: crate::SvgDominantBaseline::Auto,
+            clip_path: crate::SvgReference::None,
+            mask_image: crate::SvgReference::None,
+            mask_type: crate::SvgMaskType::Luminance,
+            marker_start: crate::SvgReference::None,
+            marker_mid: crate::SvgReference::None,
+            marker_end: crate::SvgReference::None,
             custom_properties: crate::CustomProperties::NONE,
+            font_size_basis: crate::FontSizeBasis::INITIAL,
+            outline_auto: false,
+            native_frame: false,
+            decorations: None,
+            transition_property: Default::default(),
+            transition_duration: Default::default(),
+            transition_timing_function: Default::default(),
+            transition_delay: Default::default(),
+            transition_behavior: Default::default(),
+            animation_name: Default::default(),
+            animation_duration: Default::default(),
+            animation_timing_function: Default::default(),
+            animation_delay: Default::default(),
+            animation_iteration_count: Default::default(),
+            animation_direction: Default::default(),
+            animation_fill_mode: Default::default(),
+            animation_play_state: Default::default(),
+            animation_composition: Default::default(),
         }
     }
 
@@ -1137,9 +1385,20 @@ fn radius_length(value: f32, is_percent: bool) -> Length {
     }
 }
 
-/// Whether some reference size gives the radius a positive length.
+/// The length of a radius on a reference box side of the given size.
+fn used_radius(radius: Length, reference: f32) -> f32 {
+    match radius.tree() {
+        Some(tree) => tree.evaluate(reference),
+        None => transform_length_for_reference_box(radius, reference),
+    }
+}
+
+/// Whether some reference size gives the radius a positive length. A math
+/// function that does not reduce to a sum counts as one that may.
 fn can_be_positive(radius: Length) -> bool {
-    if radius.is_calculated() {
+    if radius.tree().is_some() {
+        true
+    } else if radius.is_calculated() {
         radius.value() > 0.0 || radius.calc_offset() > 0.0
     } else {
         radius.value() > 0.0
@@ -1305,8 +1564,8 @@ impl ComputedStyle {
     pub fn border_radii_for_box(&self, (width, height): (f32, f32)) -> [(f32, f32); 4] {
         self.corner_radii().map(|(horizontal, vertical)| {
             (
-                transform_length_for_reference_box(horizontal, width).max(0.0),
-                transform_length_for_reference_box(vertical, height).max(0.0),
+                used_radius(horizontal, width).max(0.0),
+                used_radius(vertical, height).max(0.0),
             )
         })
     }
@@ -1369,6 +1628,12 @@ impl ComputedStyle {
         !self.is_out_of_flow()
     }
 
+    /// `display` as specified, before blockification (CSS Display 3 §2.7).
+    #[inline]
+    pub fn display_before_blockification(&self) -> Display {
+        self.original_display.unwrap_or(self.display)
+    }
+
     /// Whether the box is floated or absolutely positioned (CSS Display
     /// Level 3, glossary "out-of-flow").
     pub fn is_out_of_flow(&self) -> bool {
@@ -1428,11 +1693,23 @@ mod tests {
         let initial = ComputedStyle::initial();
         let mut compared = 0;
         for metadata in PROPERTY_METADATA {
+            // The mark of a row without an initial text. It is no value, but
+            // some grammars, such as that of a grid line, read any name.
+            if metadata.initial == "renderer-initial" {
+                continue;
+            }
             let Ok(value) = parse_literal(metadata.property, metadata.initial) else {
                 continue;
             };
             // The border shorthands resolve their colour when they are read.
             if matches!(value, StyleValue::Border(_)) {
+                continue;
+            }
+            // The text reads as the keyword `initial`, which only the cascade
+            // resolves: `auto` of `z-index` has no typed form.
+            if value == StyleValue::Wide(crate::CssWideKeyword::Initial) {
+                assert_eq!(metadata.property, crate::StyleProperty::ZIndex);
+                assert_eq!(initial.z_index, None);
                 continue;
             }
             let mut style = ComputedStyle::initial();

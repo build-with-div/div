@@ -1,0 +1,2 @@
+#t{width:100px;height:20px;background-color:#ff0000;opacity:1;transform:translateX(0px);transition:background-color 1s linear,width 500ms ease 100ms,transform 1s ease-in-out,opacity 200ms steps(4)}
+#t.on{background-color:#0000ff;width:300px;transform:translateX(100px) rotate(90deg);opacity:0}

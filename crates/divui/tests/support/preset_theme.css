@@ -1,0 +1,4 @@
+/* A theme as `style_preset.rs` uses it: the layer order and a token. */
+@layer theme, base, components;
+@layer theme { :root { --ink: rgb(1, 2, 3); } }
+@layer base { h1 { color: var(--ink); } }

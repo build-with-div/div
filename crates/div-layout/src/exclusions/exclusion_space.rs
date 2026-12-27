@@ -73,7 +73,7 @@ pub enum ClearType {
 /// matching Blink's `ExclusionSpace`.
 ///
 /// Source: `ExclusionSpace` in `exclusions/exclusion_space.h/cc`.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ExclusionSpace {
     /// Left float exclusions, sorted by block_start ascending.
     left_floats: Vec<ExclusionArea>,

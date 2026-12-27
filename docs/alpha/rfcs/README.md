@@ -2,7 +2,7 @@
 
 A change to an API or behavior that another track depends on is proposed
 here first, as one page named `NNNN-short-title.md` (next free number). See
-[track ownership](https://github.com/zhuowcui/open-ui/blob/29104c1575a21d9818ea60db238cf16ff125f03e/AGENTS.md#track-ownership).
+[track ownership](../../../AGENTS.md#track-ownership).
 
 Each RFC has four sections:
 

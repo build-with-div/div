@@ -174,8 +174,10 @@ mod tests {
                 divui_element_set_control_value(self.input, text(value)),
                 DivUiStatus::Ok
             );
+            // An `<input>` drops the line breaks of the value it is given.
+            let end = self.native().control_value().unwrap().unwrap().len();
             assert_eq!(
-                divui_element_set_selection(self.input, value.len(), value.len()),
+                divui_element_set_selection(self.input, end, end),
                 DivUiStatus::Ok
             );
         }

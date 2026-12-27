@@ -7,6 +7,9 @@ use div_style::{
     StyleValue, Transform3D, TransformList, TransformOperation,
 };
 
+#[path = "support/device_pixel_boxes.rs"]
+mod recorded;
+
 fn engine(scale: f64) -> Engine {
     Engine::new(ViewportMetrics::from_logical_size(320.0, 240.0, scale).unwrap()).unwrap()
 }
@@ -248,11 +251,16 @@ fn promoted_multicol_ancestor_transform_reaches_native_rectangles_and_input() {
             // Pinned .50, five scales: a real 20px source fits the 40px
             // column; Top(50px) moves its 4px fixed child from y=5 to y=55.
             assert_eq!(rectangles.len(), 1);
+            let case = if promoted {
+                "fragmented_20_moved"
+            } else {
+                "fragmented_20"
+            };
             for rect in &rectangles {
-                assert_eq!(rect.x, 25.0);
-                assert_eq!(rect.y, if promoted { 55.0 } else { 5.0 });
-                assert_eq!(rect.width, 4.0);
-                assert_eq!(rect.height, 4.0);
+                assert_eq!(
+                    [rect.x, rect.y, rect.width, rect.height],
+                    recorded::rects(scale, case, "child")[0]
+                );
             }
             let rect = rectangles[0];
             assert_eq!(e.hit_test(rect.x + 2.0, rect.y + 2.0).unwrap(), Some(child));

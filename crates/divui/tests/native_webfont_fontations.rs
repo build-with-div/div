@@ -12,7 +12,7 @@
 //! This test registers the same fonts through the public API, builds the
 //! same page with `RasterConfiguration::chromium_linux_lcd` (the census
 //! harness's real-font Fontconfig profile) and compares each 24px row with
-//! Chromium's, pixel for pixel. A row that is not exact is listed in
+//! Chromium's, pixel for pixel. A row that is not exact would be listed in
 //! `GAPS` with its own pixel count, so any change, better or worse, fails.
 //!
 //! On Windows the fixture holds the pinned Windows build's frames at scales
@@ -58,57 +58,9 @@ fn raster_configuration() -> RasterConfiguration {
     RasterConfiguration::chromium_windows_lcd()
 }
 
-// Rows that are not exact on Linux: (scale, row index, differing pixels).
-//
-// The frames above scale 1 are real zoom (`--force-device-scale-factor`,
-// RFC 0010): Blink lays the line boxes out in device pixels. Div lays out
-// in CSS px and replays paint at the scale, so its baselines can land one
-// device pixel away from Chromium's. In 11 of the 14 rows the glyph raster
-// is identical and the whole row is offset by one device pixel: Div's ink
-// is 1 device px higher (Geist Mono and Geist 650) or 1 device px lower
-// (Inter 16px), and shifting Div's row by that pixel leaves 0 differing
-// pixels. Owner: line-box layout in device pixels (engine, RFC 0011).
-//
-// Row 2, Inter 13px at 1.25, 1.5 and 2, was not exact under the emulated
-// oracle either: Div's first ink row is faint, as from a baseline at a
-// fractional device y, while Chromium's sits on a whole device pixel. A
-// one-pixel shift still leaves 1,339, 2,423 and 4,153 pixels. Chromium
-// uses `opsz` 14 (13px clamped to Inter's minimum) at every scale; Div gives
-// the same counts with `'opsz' 14` set explicitly, so optical sizing is not
-// the cause.
-#[cfg(target_os = "linux")]
-const GAPS: &[(&str, usize, usize)] = &[
-    ("1.25", 1, 3125),
-    ("1.25", 2, 2729),
-    ("1.25", 3, 3596),
-    ("1.25", 5, 3710),
-    ("1.5", 0, 3058),
-    ("1.5", 2, 3503),
-    ("1.5", 3, 4405),
-    ("1.5", 4, 3648),
-    ("2", 0, 4122),
-    ("2", 1, 5296),
-    ("2", 2, 4263),
-    ("2", 3, 6315),
-    ("2", 4, 4804),
-    ("2", 5, 6083),
-];
-
-// Rows that are not exact on Windows. Scale 1 is exact. At 2x the glyph
-// raster of every row is identical and the whole row is offset by one device
-// pixel, as on Linux: Div's ink is 1 device px higher (Geist Mono and Geist
-// 650) or lower (Inter, both sizes), and shifting Div's row by that pixel
-// leaves 0 differing pixels. Owner: line-box layout in device pixels
-// (engine, RFC 0011).
-#[cfg(windows)]
-const GAPS: &[(&str, usize, usize)] = &[
-    ("2", 0, 3969),
-    ("2", 1, 4751),
-    ("2", 2, 4622),
-    ("2", 3, 5742),
-    ("2", 4, 4542),
-    ("2", 5, 5735),
-];
+// Rows that are not exact: (scale, row index, differing pixels). The frames
+// above scale 1 are real zoom (`--force-device-scale-factor`, RFC 0010).
+const GAPS: &[(&str, usize, usize)] = &[];
 
 struct Line {
     font: &'static str,

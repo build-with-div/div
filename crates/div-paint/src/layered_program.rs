@@ -474,7 +474,9 @@ fn state_kind(operation: &ProgramOperation) -> PaintLayerStateKind {
         ProgramOperation::Save => K::Save,
         ProgramOperation::OpacityBarrier => K::OpacityBarrier,
         ProgramOperation::SaveLayerAlpha(..) => K::SaveLayerAlpha,
-        ProgramOperation::SaveLayer { .. } => K::SaveLayer,
+        ProgramOperation::SaveLayer { .. } | ProgramOperation::SaveLayerBackdrop(..) => {
+            K::SaveLayer
+        }
         ProgramOperation::Restore => K::Restore,
         ProgramOperation::RestoreTo(..) => K::RestoreTo,
         ProgramOperation::Translate(..) => K::Translate,

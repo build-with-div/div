@@ -6,6 +6,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "device_pixels.h"
 #include "divui.h"
 
 static void property(DivUiElement* e, DivUiStyleProperty id, const char* literal) {
@@ -84,11 +85,14 @@ static void run(double scale, const char* overflow, double final_y) {
   event.event_type = DIVUI_EVENT_CLICK;
   assert(divui_document_dispatch_event(d, target, &event) == DIVUI_OK);
   assert(state.calls == 1);
-  offset(outer, 70, final_y);
+  const double end_x = css_offset(rounded_device(70.0, scale), scale);
+  offset(outer, end_x, final_y);
   offset(inner, 0, strcmp(overflow, "clip") == 0 ? 0 : 40);
   DivUiRect bounds;
   assert(divui_element_get_bounds(target, &bounds) == DIVUI_OK);
-  assert(bounds.x == 120 && bounds.y == 90 && bounds.width == 20 && bounds.height == 20);
+  /* The target ends where the box does, 140 CSS pixels from the page's edge. */
+  assert(bounds.x == css_pixels(190.0 * scale - rounded_device(70.0, scale), scale));
+  assert(bounds.y == 90 && bounds.width == 20 && bounds.height == 20);
   assert(divui_element_scroll_to(outer, 0, 0) == DIVUI_OK);
   assert(divui_element_scroll_to(inner, 0, 0) == DIVUI_OK);
   assert(divui_element_smooth_scroll_into_view_v1(target, DIVUI_SCROLL_NEAREST,
@@ -96,7 +100,7 @@ static void run(double scale, const char* overflow, double final_y) {
                                                   100) == DIVUI_OK);
   offset(outer, 0, 0);
   assert(divui_document_set_animation_time(d, 100) == DIVUI_OK);
-  offset(outer, 70, final_y);
+  offset(outer, end_x, final_y);
   assert(divui_listener_destroy(listener) == DIVUI_OK);
   assert(divui_element_destroy(target) == DIVUI_OK);
   assert(divui_element_destroy(inner) == DIVUI_OK);

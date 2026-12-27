@@ -1,11 +1,43 @@
-//! Side-effect creation and batching.
+//! Side-effect creation, batching and untracked reads.
 
-use crate::runtime::{flush_pending, run_effect_standalone, EffectId, RUNTIME};
+#![forbid(unsafe_code)]
+
+use std::panic::Location;
+use std::rc::Rc;
+
+use crate::runtime;
 
 /// Create a side effect that re-runs whenever any signal it reads changes.
 ///
 /// The function executes **immediately once** upon creation, and then
 /// re-executes every time a dependency is updated.
+///
+/// # Order
+///
+/// Effects run after the change that triggered them: a write made outside any
+/// effect runs them before it returns, and a write made inside an effect, or
+/// inside [`batch`], runs them once that is over. An effect runs once for one
+/// change, and the memos it reads are up to date.
+///
+/// Triggered effects run in the order they were created. One that they
+/// trigger again runs again after the others, and an effect always runs
+/// before the effects it created.
+///
+/// An effect that writes what it reads runs again, up to 100 times for one
+/// change. If it is still triggered then, it is stopped until something else
+/// changes, and the error is reported to
+/// [`Document::on_error`](crate::Document::on_error), or on standard error,
+/// naming the line that created the effect.
+///
+/// # Ownership
+///
+/// The effect belongs to the current scope and stops with it. Each run has a
+/// scope of its own that is disposed before the next run, so signals, memos,
+/// effects and scopes created in a run end there, and an
+/// [`on_cleanup`](crate::on_cleanup) in the effect runs before every re-run.
+///
+/// A panic in the effect goes to whoever triggered the run, after the other
+/// triggered effects have run. An effect whose first run panics is removed.
 ///
 /// If a document is current when the effect is created (inside a view, a
 /// component or [`with_document`](crate::with_document)), every re-run makes
@@ -15,81 +47,58 @@ use crate::runtime::{flush_pending, run_effect_standalone, EffectId, RUNTIME};
 /// stops and its closure is dropped.
 ///
 /// # Example
-/// ```ignore
+/// ```
+/// use div::{create_effect, create_signal};
+///
 /// let count = create_signal(0);
 /// create_effect(move || {
 ///     println!("count = {}", count.get());
 /// });
 /// count.set(1); // prints "count = 1"
 /// ```
+#[track_caller]
 pub fn create_effect(f: impl Fn() + 'static) {
-    create_effect_raw(f);
+    runtime::create_computation(Rc::new(f), None, Location::caller());
 }
 
-/// Internal: allocate an effect slot and run it once, returning its id.
-pub(crate) fn create_effect_raw(f: impl Fn() + 'static) -> EffectId {
-    let document = crate::context::current_document_weak();
-    let id = RUNTIME.with(|rt| {
-        let mut rt = rt.borrow_mut();
-        let scope = rt.current_scope;
-        let id = if let Some(index) = rt.free_effects.pop() {
-            rt.effects[index as usize] = Some(crate::runtime::EffectSlot {
-                f: Box::new(f),
-                dependencies: Vec::new(),
-                scope,
-                active: true,
-                document,
-            });
-            EffectId(index)
-        } else {
-            let index = rt.effects.len() as u32;
-            rt.effects.push(Some(crate::runtime::EffectSlot {
-                f: Box::new(f),
-                dependencies: Vec::new(),
-                scope,
-                active: true,
-                document,
-            }));
-            EffectId(index)
-        };
-
-        // Register in current scope
-        if let Some(scope_id) = scope {
-            if let Some(Some(scope_slot)) = rt.scopes.get_mut(scope_id.0 as usize) {
-                scope_slot.effects.push(id);
-            }
-        }
-        id
-    });
-
-    // Run the effect once immediately (outside the borrow)
-    run_effect_standalone(id);
-    id
-}
-
-/// Run a batch of updates — effects are deferred until the batch ends.
+/// Run a batch of updates: effects are deferred until the batch ends.
 ///
 /// This is useful when making multiple signal updates that should only
 /// trigger effects once (with the final state), rather than once per update.
+/// A memo read inside the batch is already up to date. If `f` panics, the
+/// updates it made still trigger their effects before the panic continues.
 ///
 /// # Example
-/// ```ignore
+/// ```
+/// use div::{batch, create_effect, create_signal};
+///
 /// let a = create_signal(0);
 /// let b = create_signal(0);
-/// create_effect(move || { /* reads a and b */ });
+/// create_effect(move || println!("{}", a.get() + b.get()));
 ///
 /// batch(|| {
 ///     a.set(1);
 ///     b.set(2);
-/// }); // effect runs once here, not twice
+/// }); // the effect runs once here, not twice
 /// ```
 pub fn batch(f: impl FnOnce()) {
-    RUNTIME.with(|rt| {
-        rt.borrow_mut().batch_depth += 1;
-    });
-    f();
-    RUNTIME.with(|rt| {
-        rt.borrow_mut().batch_depth -= 1;
-    });
-    flush_pending();
+    runtime::deferred(f);
+}
+
+/// Run `f` without subscribing the running effect or memo to the signals it
+/// reads, and return its result.
+///
+/// # Example
+/// ```
+/// use div::{create_effect, create_signal, untrack};
+///
+/// let query = create_signal(String::new());
+/// let page = create_signal(1);
+/// // Runs when `query` changes, not when `page` does.
+/// create_effect(move || {
+///     println!("search {} from page {}", query.get(), untrack(|| page.get()));
+/// });
+/// ```
+pub fn untrack<R>(f: impl FnOnce() -> R) -> R {
+    runtime::untracked(f)
 }

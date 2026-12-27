@@ -39,8 +39,11 @@ use std::time::Duration;
 /// within (half its width and height either side).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DoubleClickSettings {
+    /// Maximum time between successive presses in a multi-click series.
     pub time: Duration,
+    /// Full width of the multi-click box, in device pixels.
     pub width: u32,
+    /// Full height of the multi-click box, in device pixels.
     pub height: u32,
 }
 
@@ -84,14 +87,17 @@ impl ClickCountRule {
 /// One mouse input, as the click counter sees it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ClickInput {
+    /// The kind of input delivered to the click counter.
     pub kind: PointerInputKind,
     /// The button pressed or released; ignored for other kinds.
     pub button: MouseButton,
     /// Whether any button is held after the input.
     pub buttons_held: bool,
+    /// Modifiers held when the input happened.
     pub modifiers: Modifiers,
     /// The point, in device pixels.
     pub x: f64,
+    /// Vertical coordinate of the input in device pixels.
     pub y: f64,
     /// When the input happened, on any clock that only moves forward.
     pub time: Duration,
@@ -121,6 +127,7 @@ pub struct ClickCounter {
 }
 
 impl ClickCounter {
+    /// Create a click counter with the given platform rule and thresholds.
     pub fn new(rule: ClickCountRule, settings: DoubleClickSettings) -> Self {
         Self {
             rule,
@@ -131,6 +138,7 @@ impl ClickCounter {
         }
     }
 
+    /// Return the rule used to count presses.
     pub fn rule(&self) -> ClickCountRule {
         self.rule
     }
@@ -260,6 +268,7 @@ struct Tap {
 }
 
 impl TapCounter {
+    /// Create a tap counter with no preceding touch history.
     pub fn new() -> Self {
         Self::default()
     }

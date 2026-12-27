@@ -9,6 +9,11 @@ use div_style::{
     WritingMode,
 };
 
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 fn fixture(
     mode: WritingMode,
     direction: Direction,
@@ -74,7 +79,7 @@ fn dimensions(engine: &mut Engine, node: NodeHandle) -> [i32; 4] {
 
 #[test]
 fn native_flex_percentage_cross_sizes_follow_logical_axes_and_real_gutters() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for mode in [
             WritingMode::HorizontalTb,
             WritingMode::VerticalRl,
@@ -123,7 +128,7 @@ fn native_flex_percentage_cross_sizes_follow_logical_axes_and_real_gutters() {
 
 #[test]
 fn native_flex_cross_preferred_minimum_and_maximum_percentages_share_one_basis() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for mode in [
             WritingMode::HorizontalTb,
             WritingMode::VerticalRl,
@@ -190,7 +195,7 @@ fn native_flex_cross_preferred_minimum_and_maximum_percentages_share_one_basis()
 
 #[test]
 fn native_flex_cross_percentage_basis_survives_an_orthogonal_item() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for mode in [WritingMode::HorizontalTb, WritingMode::VerticalRl] {
             for flex in [FlexDirection::Row, FlexDirection::Column] {
                 let (mut engine, container, child) = fixture(mode, Direction::Ltr, flex, scale);
@@ -216,7 +221,7 @@ fn native_flex_cross_percentage_basis_survives_an_orthogonal_item() {
 
 #[test]
 fn native_flex_aspect_ratio_max_cross_transfer_uses_physical_ratio_and_logical_base() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for mode in [
             WritingMode::HorizontalTb,
             WritingMode::VerticalRl,

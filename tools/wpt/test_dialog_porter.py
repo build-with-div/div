@@ -279,10 +279,35 @@ class DialogPorterTests(unittest.TestCase):
         self.assertNotIn("color", {name for name, _ in author})
         self.assertNotIn("Color::from_rgba8(255, 0, 0", rust.split("create_dialog")[1])
 
-    def test_dropped_backdrop_rules_are_noted(self):
+    def test_backdrop_rules_reach_the_modal_dialogs_backdrop(self):
+        parser = self.parse(
+            "<body><style>::backdrop { display: none }"
+            " #m::backdrop { background: green; top: 10px !important }"
+            " dialog:modal::backdrop { top: 20px }"
+            " #o::backdrop { width: 5px }</style>"
+            "<dialog id=m></dialog><dialog id=o></dialog></body>",
+            ir(show_modal("m"), show("o")),
+        )
+        modal = next(node for node in parser.root.children if node.attrs.get("id") == "m")
+        declarations, unported = parser.root.backdrop_declarations[id(modal)]
+        self.assertEqual(
+            declarations,
+            # Lowest priority first: the important `top` comes last and wins.
+            [("display", "none"), ("background-color", "green"), ("top", "10px")],
+        )
+        self.assertEqual(unported, [])
+        self.assertEqual(len(parser.root.backdrop_declarations), 1)
+
+    def test_uncarried_backdrop_rules_are_noted(self):
         with tempfile.TemporaryDirectory() as directory:
             path = pathlib.Path(directory) / "case.html"
-            for css, expected in [("dialog::backdrop { background: red }", True), ("", False)]:
+            for css, expected in [
+                ("dialog:first-child::backdrop { background: red }", True),
+                ("dialog::backdrop { background: var(--x) }", True),
+                ("dialog::backdrop { content: 'x' }", True),
+                ("dialog::backdrop { background: red }", False),
+                ("", False),
+            ]:
                 path.write_text(
                     f"<body><style>{css}</style><dialog id=d>x</dialog>"
                     "<script>d.showModal()</script></body>",
@@ -367,6 +392,12 @@ class AreaConfigTests(unittest.TestCase):
             inherited, {"letter-spacing": "3px", "color": "purple", "word-spacing": "2px"}
         )
 
+    def test_an_inherited_system_colour_becomes_its_light_scheme_value(self):
+        source = self.sheet(("dialog", ["color: CanvasText"]))
+        _selectors, inherited = PORT_WPT.parse_dialog_user_agent_rules(source)
+        self.assertEqual(inherited, {"color": "black"})
+        self.assertEqual(PORT_WPT.parse_color(PORT_WPT._DIALOG_UA_INHERITED["color"]), "Color::BLACK")
+
     def test_the_porter_takes_its_inherited_values_from_the_engine_sheet(self):
         expected = PORT_WPT.parse_dialog_user_agent_rules(
             PORT_WPT.DIALOG_RS.read_text(encoding="utf-8")
@@ -379,6 +410,7 @@ class AreaConfigTests(unittest.TestCase):
         COVERAGE.dialog_user_agent_guard(self.sheet(own, ("dialog:modal", ["opacity: 0.5"])))
         drifted = {
             "another element": self.sheet(own, ("div", ["opacity: 0.5"])),
+            "a colour the porter cannot pass on": self.sheet(("dialog", ["color: LinkText"])),
             "no rules": "pub(crate) const DIALOG_USER_AGENT_RULES: &[(&str, &str)] = &[\n];\n",
             "no block": "fn main() {}\n",
         }

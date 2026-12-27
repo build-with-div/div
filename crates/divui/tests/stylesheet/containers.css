@@ -1,0 +1,10 @@
+body { margin: 0 }
+.wide { container: card / inline-size; padding: 0 50px; width: 50% }
+.plain { width: 10px }
+.box { height: 20px; background-color: rgb(255, 0, 0); transition: background-color 1s }
+@container (min-width: 300px) { .box { background-color: rgb(0, 128, 0) } }
+@container card (200px <= width < 20em) { .named { color: rgb(0, 0, 255) } }
+@container (height > 0px) { .named { color: rgb(255, 0, 0) } }
+.wide { @container (width > 0px) { color: rgb(255, 0, 0) } }
+.box::before { content: ""; display: block; height: 5px }
+@container card (width >= 300px) { .box::before { background-color: rgb(0, 0, 255) } }

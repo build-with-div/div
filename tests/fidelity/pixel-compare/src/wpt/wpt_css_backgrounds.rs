@@ -84592,17 +84592,22 @@ fn css_backgrounds_border_image_outset_004(viewport: ViewportMetrics) -> Result<
 }
 
 // Source: css-backgrounds/border-image-repeat-1-ref.html
-fn css_backgrounds_border_image_repeat_1_ref(viewport: ViewportMetrics) -> Result<Engine, EngineError> {
+fn css_backgrounds_border_image_repeat_1_ref(
+    viewport: ViewportMetrics,
+) -> Result<Engine, EngineError> {
     let (mut doc, vp) = base_doc(viewport);
-    doc.set_style(vp, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
+    doc.set_style(
+        vp,
+        RendererStyleValue::FontFamily(FontFamilyList {
+            families: vec![
+                FontFamily::Named("Ahem".to_string()),
+                FontFamily::Named("Droid Sans Fallback".to_string()),
+                FontFamily::Named("Noto Sans Devanagari".to_string()),
+                FontFamily::Named("Noto Color Emoji".to_string()),
+                FontFamily::Named("DejaVu Sans".to_string()),
+            ],
+        }),
+    );
     doc.set_style(vp, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(vp, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(vp, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -84612,34 +84617,33 @@ fn css_backgrounds_border_image_repeat_1_ref(viewport: ViewportMetrics) -> Resul
     doc.set_style(vp, RendererStyleValue::PaddingBottom(Length::px(20.0)));
     doc.set_style(vp, RendererStyleValue::PaddingLeft(Length::px(20.0)));
     doc.set_style(vp, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(vp, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
+    doc.set_style(
+        vp,
+        RendererStyleValue::FontFamily(FontFamilyList {
+            families: vec![
+                FontFamily::Named("Ahem".to_string()),
+                FontFamily::Named("Droid Sans Fallback".to_string()),
+                FontFamily::Named("Noto Sans Devanagari".to_string()),
+                FontFamily::Named("Noto Color Emoji".to_string()),
+                FontFamily::Named("DejaVu Sans".to_string()),
+            ],
+        }),
+    );
     doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Svg);
-    doc.set_style(n1, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
+    let n1 = doc.create_svg_element("svg");
+    doc.set_style(
+        n1,
+        RendererStyleValue::FontFamily(FontFamilyList {
+            families: vec![
+                FontFamily::Named("Ahem".to_string()),
+                FontFamily::Named("Droid Sans Fallback".to_string()),
+                FontFamily::Named("Noto Sans Devanagari".to_string()),
+                FontFamily::Named("Noto Color Emoji".to_string()),
+                FontFamily::Named("DejaVu Sans".to_string()),
+            ],
+        }),
+    );
     doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::Width(Length::px(64.0)));
-    doc.set_style(n1, RendererStyleValue::Height(Length::px(48.0)));
-    doc.set_style(n1, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_style(n1, RendererStyleValue::OverflowX(Overflow::Hidden));
-    doc.set_style(n1, RendererStyleValue::OverflowY(Overflow::Hidden));
-    doc.set_style(n1, RendererStyleValue::OverflowClipBox(OverflowClipBox::ContentBox));
-    doc.set_style(n1, RendererStyleValue::Position(Position::Relative));
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -84649,204 +84653,92 @@ fn css_backgrounds_border_image_repeat_1_ref(viewport: ViewportMetrics) -> Resul
     doc.set_style(n1, RendererStyleValue::PaddingBottom(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::PaddingLeft(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(n1, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
+    doc.set_style(
+        n1,
+        RendererStyleValue::FontFamily(FontFamilyList {
+            families: vec![
+                FontFamily::Named("Ahem".to_string()),
+                FontFamily::Named("Droid Sans Fallback".to_string()),
+                FontFamily::Named("Noto Sans Devanagari".to_string()),
+                FontFamily::Named("Noto Color Emoji".to_string()),
+                FontFamily::Named("DejaVu Sans".to_string()),
+            ],
+        }),
+    );
     doc.append_child(vp, n1);
     doc.set_attribute(n1, "height", "48");
     doc.set_attribute(n1, "version", "1.1");
     doc.set_attribute(n1, "width", "64");
     doc.set_attribute(n1, "xmlns", "http://www.w3.org/2000/svg");
-    let n2 = doc.create_node(ElementTag::Div);
-    doc.set_style(n2, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
-    doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n2, RendererStyleValue::Display(Display::Contents));
-    doc.set_style(n2, RendererStyleValue::Color(Color::BLUE));
-    doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(n2, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
+    let n2 = doc.create_svg_element("g");
+    doc.set_author_declaration(n2, "margin", "0");
+    doc.set_author_declaration(n2, "padding", "0");
+    doc.set_author_declaration(n2, "box-sizing", "content-box");
+    doc.set_author_declaration(n2, "font-family", "Ahem, \"Droid Sans Fallback\", \"Noto Sans Devanagari\", \"Noto Color Emoji\", \"DejaVu Sans\"");
+    doc.set_author_declaration(n2, "font-weight", "normal");
+    doc.set_author_declaration(n2, "font-style", "normal");
+    doc.set_author_declaration(n2, "font-synthesis", "none");
+    doc.set_author_declaration(n2, "text-decoration", "none");
+    doc.set_author_declaration(n2, "list-style", "none");
+    doc.set_author_declaration(n2, "font-kerning", "none");
+    doc.set_author_declaration(n2, "font-variant-ligatures", "none");
     doc.append_child(n1, n2);
     doc.set_attribute(n2, "fill", "blue");
     doc.set_attribute(n2, "stroke-width", "0");
-    let n3 = doc.create_node(ElementTag::Div);
-    doc.set_style(n3, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
-    doc.set_style(n3, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n3, RendererStyleValue::Display(Display::Block));
-    doc.set_style(n3, RendererStyleValue::Position(Position::Absolute));
-    doc.set_style(n3, RendererStyleValue::Left(Length::px(2.0)));
-    doc.set_style(n3, RendererStyleValue::Top(Length::px(2.0)));
-    doc.set_style(n3, RendererStyleValue::Width(Length::px(4.0)));
-    doc.set_style(n3, RendererStyleValue::Height(Length::px(44.0)));
-    doc.set_style(n3, RendererStyleValue::BackgroundColor(doc.computed_style(n2).color));
-    doc.set_style(n3, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n3, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(n3, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
+    let n3 = doc.create_svg_element("path");
+    doc.set_author_declaration(n3, "margin", "0");
+    doc.set_author_declaration(n3, "padding", "0");
+    doc.set_author_declaration(n3, "box-sizing", "content-box");
+    doc.set_author_declaration(n3, "font-family", "Ahem, \"Droid Sans Fallback\", \"Noto Sans Devanagari\", \"Noto Color Emoji\", \"DejaVu Sans\"");
+    doc.set_author_declaration(n3, "font-weight", "normal");
+    doc.set_author_declaration(n3, "font-style", "normal");
+    doc.set_author_declaration(n3, "font-synthesis", "none");
+    doc.set_author_declaration(n3, "text-decoration", "none");
+    doc.set_author_declaration(n3, "list-style", "none");
+    doc.set_author_declaration(n3, "font-kerning", "none");
+    doc.set_author_declaration(n3, "font-variant-ligatures", "none");
     doc.append_child(n2, n3);
     doc.set_attribute(n3, "d", "M2 2h4v44H2z");
-    let n4 = doc.create_node(ElementTag::Div);
-    doc.set_style(n4, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
-    doc.set_style(n4, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n4, RendererStyleValue::Display(Display::Block));
-    doc.set_style(n4, RendererStyleValue::Position(Position::Absolute));
-    doc.set_style(n4, RendererStyleValue::Left(Length::px(2.0)));
-    doc.set_style(n4, RendererStyleValue::Top(Length::px(2.0)));
-    doc.set_style(n4, RendererStyleValue::Width(Length::px(60.0)));
-    doc.set_style(n4, RendererStyleValue::Height(Length::px(4.0)));
-    doc.set_style(n4, RendererStyleValue::BackgroundColor(doc.computed_style(n2).color));
-    doc.set_style(n4, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n4, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n4, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n4, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n4, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n4, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n4, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n4, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n4, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(n4, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
+    let n4 = doc.create_svg_element("path");
+    doc.set_author_declaration(n4, "margin", "0");
+    doc.set_author_declaration(n4, "padding", "0");
+    doc.set_author_declaration(n4, "box-sizing", "content-box");
+    doc.set_author_declaration(n4, "font-family", "Ahem, \"Droid Sans Fallback\", \"Noto Sans Devanagari\", \"Noto Color Emoji\", \"DejaVu Sans\"");
+    doc.set_author_declaration(n4, "font-weight", "normal");
+    doc.set_author_declaration(n4, "font-style", "normal");
+    doc.set_author_declaration(n4, "font-synthesis", "none");
+    doc.set_author_declaration(n4, "text-decoration", "none");
+    doc.set_author_declaration(n4, "list-style", "none");
+    doc.set_author_declaration(n4, "font-kerning", "none");
+    doc.set_author_declaration(n4, "font-variant-ligatures", "none");
     doc.append_child(n2, n4);
     doc.set_attribute(n4, "d", "M2 2h60v4H2z");
-    let n5 = doc.create_node(ElementTag::Div);
-    doc.set_style(n5, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
-    doc.set_style(n5, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n5, RendererStyleValue::Display(Display::Block));
-    doc.set_style(n5, RendererStyleValue::Position(Position::Absolute));
-    doc.set_style(n5, RendererStyleValue::Left(Length::px(58.0)));
-    doc.set_style(n5, RendererStyleValue::Top(Length::px(2.0)));
-    doc.set_style(n5, RendererStyleValue::Width(Length::px(4.0)));
-    doc.set_style(n5, RendererStyleValue::Height(Length::px(44.0)));
-    doc.set_style(n5, RendererStyleValue::BackgroundColor(doc.computed_style(n2).color));
-    doc.set_style(n5, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n5, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n5, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n5, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n5, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n5, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n5, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n5, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n5, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(n5, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
+    let n5 = doc.create_svg_element("path");
+    doc.set_author_declaration(n5, "margin", "0");
+    doc.set_author_declaration(n5, "padding", "0");
+    doc.set_author_declaration(n5, "box-sizing", "content-box");
+    doc.set_author_declaration(n5, "font-family", "Ahem, \"Droid Sans Fallback\", \"Noto Sans Devanagari\", \"Noto Color Emoji\", \"DejaVu Sans\"");
+    doc.set_author_declaration(n5, "font-weight", "normal");
+    doc.set_author_declaration(n5, "font-style", "normal");
+    doc.set_author_declaration(n5, "font-synthesis", "none");
+    doc.set_author_declaration(n5, "text-decoration", "none");
+    doc.set_author_declaration(n5, "list-style", "none");
+    doc.set_author_declaration(n5, "font-kerning", "none");
+    doc.set_author_declaration(n5, "font-variant-ligatures", "none");
     doc.append_child(n2, n5);
     doc.set_attribute(n5, "d", "M58 2h4v44h-4z");
-    let n6 = doc.create_node(ElementTag::Div);
-    doc.set_style(n6, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
-    doc.set_style(n6, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n6, RendererStyleValue::Display(Display::Block));
-    doc.set_style(n6, RendererStyleValue::Position(Position::Absolute));
-    doc.set_style(n6, RendererStyleValue::Left(Length::px(2.0)));
-    doc.set_style(n6, RendererStyleValue::Top(Length::px(42.0)));
-    doc.set_style(n6, RendererStyleValue::Width(Length::px(60.0)));
-    doc.set_style(n6, RendererStyleValue::Height(Length::px(4.0)));
-    doc.set_style(n6, RendererStyleValue::BackgroundColor(doc.computed_style(n2).color));
-    doc.set_style(n6, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n6, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n6, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n6, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n6, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n6, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n6, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n6, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n6, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(n6, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
+    let n6 = doc.create_svg_element("path");
+    doc.set_author_declaration(n6, "margin", "0");
+    doc.set_author_declaration(n6, "padding", "0");
+    doc.set_author_declaration(n6, "box-sizing", "content-box");
+    doc.set_author_declaration(n6, "font-family", "Ahem, \"Droid Sans Fallback\", \"Noto Sans Devanagari\", \"Noto Color Emoji\", \"DejaVu Sans\"");
+    doc.set_author_declaration(n6, "font-weight", "normal");
+    doc.set_author_declaration(n6, "font-style", "normal");
+    doc.set_author_declaration(n6, "font-synthesis", "none");
+    doc.set_author_declaration(n6, "text-decoration", "none");
+    doc.set_author_declaration(n6, "list-style", "none");
+    doc.set_author_declaration(n6, "font-kerning", "none");
+    doc.set_author_declaration(n6, "font-variant-ligatures", "none");
     doc.append_child(n2, n6);
     doc.set_attribute(n6, "d", "M2 42h60v4H2zM8");
     Ok(doc.into_engine())
@@ -87621,17 +87513,22 @@ fn css_backgrounds_inner_border_non_renderable(viewport: ViewportMetrics) -> Res
 }
 
 // Source: css-backgrounds/tiny-foreignObject-double-border-radius-crash.html
-fn css_backgrounds_tiny_foreignobject_double_border_radius_crash(viewport: ViewportMetrics) -> Result<Engine, EngineError> {
+fn css_backgrounds_tiny_foreignobject_double_border_radius_crash(
+    viewport: ViewportMetrics,
+) -> Result<Engine, EngineError> {
     let (mut doc, vp) = base_doc(viewport);
-    doc.set_style(vp, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
+    doc.set_style(
+        vp,
+        RendererStyleValue::FontFamily(FontFamilyList {
+            families: vec![
+                FontFamily::Named("Ahem".to_string()),
+                FontFamily::Named("Droid Sans Fallback".to_string()),
+                FontFamily::Named("Noto Sans Devanagari".to_string()),
+                FontFamily::Named("Noto Color Emoji".to_string()),
+                FontFamily::Named("DejaVu Sans".to_string()),
+            ],
+        }),
+    );
     doc.set_style(vp, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(vp, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(vp, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -87641,34 +87538,33 @@ fn css_backgrounds_tiny_foreignobject_double_border_radius_crash(viewport: Viewp
     doc.set_style(vp, RendererStyleValue::PaddingBottom(Length::px(20.0)));
     doc.set_style(vp, RendererStyleValue::PaddingLeft(Length::px(20.0)));
     doc.set_style(vp, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(vp, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
+    doc.set_style(
+        vp,
+        RendererStyleValue::FontFamily(FontFamilyList {
+            families: vec![
+                FontFamily::Named("Ahem".to_string()),
+                FontFamily::Named("Droid Sans Fallback".to_string()),
+                FontFamily::Named("Noto Sans Devanagari".to_string()),
+                FontFamily::Named("Noto Color Emoji".to_string()),
+                FontFamily::Named("DejaVu Sans".to_string()),
+            ],
+        }),
+    );
     doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Svg);
-    doc.set_style(n1, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
+    let n1 = doc.create_svg_element("svg");
+    doc.set_style(
+        n1,
+        RendererStyleValue::FontFamily(FontFamilyList {
+            families: vec![
+                FontFamily::Named("Ahem".to_string()),
+                FontFamily::Named("Droid Sans Fallback".to_string()),
+                FontFamily::Named("Noto Sans Devanagari".to_string()),
+                FontFamily::Named("Noto Color Emoji".to_string()),
+                FontFamily::Named("DejaVu Sans".to_string()),
+            ],
+        }),
+    );
     doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_style(n1, RendererStyleValue::OverflowX(Overflow::Hidden));
-    doc.set_style(n1, RendererStyleValue::OverflowY(Overflow::Hidden));
-    doc.set_style(n1, RendererStyleValue::OverflowClipBox(OverflowClipBox::ContentBox));
-    doc.set_style(n1, RendererStyleValue::Position(Position::Relative));
-    doc.set_style(n1, RendererStyleValue::Width(Length::px(300.0)));
-    doc.set_style(n1, RendererStyleValue::Height(Length::px(150.0)));
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -87678,62 +87574,35 @@ fn css_backgrounds_tiny_foreignobject_double_border_radius_crash(viewport: Viewp
     doc.set_style(n1, RendererStyleValue::PaddingBottom(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::PaddingLeft(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(n1, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
+    doc.set_style(
+        n1,
+        RendererStyleValue::FontFamily(FontFamilyList {
+            families: vec![
+                FontFamily::Named("Ahem".to_string()),
+                FontFamily::Named("Droid Sans Fallback".to_string()),
+                FontFamily::Named("Noto Sans Devanagari".to_string()),
+                FontFamily::Named("Noto Color Emoji".to_string()),
+                FontFamily::Named("DejaVu Sans".to_string()),
+            ],
+        }),
+    );
     doc.append_child(vp, n1);
-    let n2 = doc.create_node(ElementTag::Div);
-    doc.set_style(n2, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
-    doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n2, RendererStyleValue::Display(Display::Block));
-    doc.set_node_state(n2, RendererNodeState::SvgForeignObject(true));
-    doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n2, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(n2, RendererStyleValue::Width(Length::px(1.0)));
-    doc.set_style(n2, RendererStyleValue::Height(Length::px(1.0)));
-    doc.set_style(n2, RendererStyleValue::BorderLeftWidth(3));
-    doc.set_style(n2, RendererStyleValue::BorderLeftStyle(BorderStyle::Double));
-    doc.set_style(n2, RendererStyleValue::BorderLeftColor(StyleColor::Resolved(Color::BLACK)));
-    doc.set_style(n2, RendererStyleValue::BorderTopLeftRadius((1.0_f32, 1.0_f32)));
-    doc.set_style(n2, RendererStyleValue::BorderTopRightRadius((1.0_f32, 1.0_f32)));
-    doc.set_style(n2, RendererStyleValue::BorderBottomRightRadius((1.0_f32, 1.0_f32)));
-    doc.set_style(n2, RendererStyleValue::BorderBottomLeftRadius((1.0_f32, 1.0_f32)));
-    doc.set_style(n2, RendererStyleValue::BorderRadiusPercent([
-        (false, false),
-        (false, false),
-        (false, false),
-        (false, false),
-    ]));
-    doc.set_style(n2, RendererStyleValue::FontFamily(FontFamilyList {
-        families: vec![
-            FontFamily::Named("Ahem".to_string()),
-            FontFamily::Named("Droid Sans Fallback".to_string()),
-            FontFamily::Named("Noto Sans Devanagari".to_string()),
-            FontFamily::Named("Noto Color Emoji".to_string()),
-            FontFamily::Named("DejaVu Sans".to_string()),
-        ],
-    }));
+    let n2 = doc.create_svg_element("foreignObject");
+    doc.set_author_declaration(n2, "margin", "0");
+    doc.set_author_declaration(n2, "padding", "0");
+    doc.set_author_declaration(n2, "box-sizing", "content-box");
+    doc.set_author_declaration(n2, "width", "1px");
+    doc.set_author_declaration(n2, "height", "1px");
+    doc.set_author_declaration(n2, "border-left", "3px double black");
+    doc.set_author_declaration(n2, "border-radius", "1px");
+    doc.set_author_declaration(n2, "font-family", "Ahem, \"Droid Sans Fallback\", \"Noto Sans Devanagari\", \"Noto Color Emoji\", \"DejaVu Sans\"");
+    doc.set_author_declaration(n2, "font-weight", "normal");
+    doc.set_author_declaration(n2, "font-style", "normal");
+    doc.set_author_declaration(n2, "font-synthesis", "none");
+    doc.set_author_declaration(n2, "text-decoration", "none");
+    doc.set_author_declaration(n2, "list-style", "none");
+    doc.set_author_declaration(n2, "font-kerning", "none");
+    doc.set_author_declaration(n2, "font-variant-ligatures", "none");
     doc.append_child(n1, n2);
     doc.set_attribute(
         n2,

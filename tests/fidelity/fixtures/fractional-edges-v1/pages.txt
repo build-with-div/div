@@ -32,3 +32,41 @@ overflow | 0 | div | position: absolute; left: 20px; top: 21px; width: 50px; hei
 overflow | 1 | div | position: relative; width: 25px
 overflow | 2 | div | position: absolute; top: 0px; width: 5px; height: 10px; background-color: green
 overflow | 3 | div | width: 25px; height: 80px; background-color: green
+
+# An empty progress bar as shadcn/ui builds it: a clipping pill whose
+# full-width indicator is moved out by translateX(-100%). The bar's width is
+# not a whole number of pixels, and neither is the distance moved.
+progress-empty | 0 | div | position: absolute; left: 10px; top: 21px; width: 79.6px; height: 8px; border-radius: 9999px; overflow: hidden; background-color: rgba(23, 23, 23, 0.2)
+progress-empty | 1 | div | width: 100%; height: 100%; background-color: rgb(23, 23, 23); transform: translateX(-100%)
+progress-empty | 0 | div | position: absolute; left: 10px; top: 41px; width: 80px; height: 8px; border-radius: 9999px; overflow: hidden; background-color: rgba(23, 23, 23, 0.2)
+progress-empty | 1 | div | width: 100%; height: 100%; background-color: rgb(23, 23, 23); transform: translateX(-100%)
+progress-empty | 0 | div | position: absolute; left: 10px; top: 61px; width: 79.6px; height: 8px; overflow: hidden; background-color: rgba(23, 23, 23, 0.2)
+progress-empty | 1 | div | width: 100%; height: 100%; background-color: rgb(23, 23, 23); transform: translateX(-100%)
+
+# The same bar with its transition, at 0% and at 33%.
+progress-transition | 0 | div | position: absolute; left: 10px; top: 21px; width: 79.6px; height: 8px; border-radius: 9999px; overflow: hidden; background-color: rgba(23, 23, 23, 0.2)
+progress-transition | 1 | div | width: 100%; height: 100%; background-color: rgb(23, 23, 23); transform: translateX(-100%); transition-property: all; transition-duration: 150ms
+progress-transition | 0 | div | position: absolute; left: 10px; top: 41px; width: 79.6px; height: 8px; border-radius: 9999px; overflow: hidden; background-color: rgba(23, 23, 23, 0.2)
+progress-transition | 1 | div | width: 100%; height: 100%; background-color: rgb(23, 23, 23); transform: translateX(-67%); transition-property: all; transition-duration: 150ms
+
+# Scrollers' native scroll bars in each `color-scheme`: the scroller's own,
+# one inherited from its container, and a light scroller in a dark container.
+scroller-light | 0 | div | position: absolute; left: 10px; top: 5px; width: 100px; height: 70px; overflow: auto; color-scheme: light
+scroller-light | 1 | div | width: 200px; height: 200px
+scroller-dark | 0 | div | position: absolute; left: 10px; top: 5px; width: 100px; height: 70px; overflow: auto; color-scheme: dark
+scroller-dark | 1 | div | width: 200px; height: 200px
+scroller-inherits | 0 | div | position: absolute; left: 10px; top: 5px; width: 100px; height: 70px; color-scheme: dark; background-color: rgb(10, 10, 10)
+scroller-inherits | 1 | div | width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden
+scroller-inherits | 2 | div | height: 200px
+scroller-light-in-dark | 0 | div | position: absolute; left: 10px; top: 5px; width: 100px; height: 70px; color-scheme: dark; background-color: rgb(10, 10, 10)
+scroller-light-in-dark | 1 | div | width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; color-scheme: light
+scroller-light-in-dark | 2 | div | height: 200px
+
+# Thin scroll bars, and bars forced to show with nothing to scroll.
+scroller-thin | 0 | div | position: absolute; left: 10px; top: 5px; width: 100px; height: 70px; overflow: auto; scrollbar-width: thin
+scroller-thin | 1 | div | width: 200px; height: 200px
+scroller-forced | 0 | div | position: absolute; left: 10px; top: 5px; width: 100px; height: 70px; overflow: scroll
+scroller-forced-thin | 0 | div | position: absolute; left: 10px; top: 5px; width: 100px; height: 70px; overflow: scroll; scrollbar-width: thin
+# A thumb longer than the shortest one.
+scroller-long-thumb | 0 | div | position: absolute; left: 10px; top: 5px; width: 100px; height: 70px; overflow-x: hidden; overflow-y: auto
+scroller-long-thumb | 1 | div | height: 90px

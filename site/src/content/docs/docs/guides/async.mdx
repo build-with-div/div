@@ -1,0 +1,14 @@
+---
+title: "Guide: async work"
+description: A resource with loading and error states, and blocking work off the UI thread.
+---
+
+import Guide from '../../../../components/Guide.astro';
+
+<Guide name="async_work" />
+
+While a new fetch runs, `user.get()` keeps the last result; `user.loading()`
+says that one is running.
+
+Async work needs the `async` feature, which `desktop` includes. More:
+[Async tasks](/docs/services/async/) and [HTTP](/docs/services/http/).

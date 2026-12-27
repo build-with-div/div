@@ -1,0 +1,131 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "chrome_sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+ "text": "real-font profile (tools/accountability/run_all_pixel_comparisons.py)",
+ "settings": {
+  "grayscale": [
+   [
+    "rgba",
+    "const",
+    "none"
+   ]
+  ],
+  "no-hinting": [
+   [
+    "hinting",
+    "bool",
+    "false"
+   ]
+  ],
+  "medium-hinting": [
+   [
+    "hintstyle",
+    "const",
+    "hintmedium"
+   ]
+  ],
+  "full-hinting": [
+   [
+    "hintstyle",
+    "const",
+    "hintfull"
+   ]
+  ],
+  "autohint": [
+   [
+    "autohint",
+    "bool",
+    "true"
+   ],
+   [
+    "hintstyle",
+    "const",
+    "hintmedium"
+   ]
+  ],
+  "bgr": [
+   [
+    "rgba",
+    "const",
+    "bgr"
+   ]
+  ],
+  "vertical-rgb": [
+   [
+    "rgba",
+    "const",
+    "vrgb"
+   ]
+  ],
+  "vertical-bgr": [
+   [
+    "rgba",
+    "const",
+    "vbgr"
+   ]
+  ],
+  "aliased": [
+   [
+    "antialias",
+    "bool",
+    "false"
+   ]
+  ],
+  "no-rules": [],
+  "no-order": [
+   [
+    "hintstyle",
+    "const",
+    "hintslight"
+   ]
+  ]
+ },
+ "fonts": {
+  "InterVariable.woff2": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3",
+  "Geist-Variable.woff2": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e",
+  "GeistMono-Variable.woff2": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4"
+ },
+ "rows": {
+  "metrics.txt": "f39eb29ee6aeb7d8e1871f054ebc6051d93321bd5117d3927b2ed5c947a4d17f",
+  "settings.txt": "6e019dcad2b59e0f83b754f0256e647da66bdcf1058232de4d271f360682c4c3",
+  "system.txt": "ecff30f7e7ed1a1cc17036aa0172ad9c0f61939b3b7b8c3342356281e5f4bf1e",
+  "transform.txt": "778d7e5a323ec4cb901f8b264772ff2ccee7aaf4ac1563d52d9998bd440ae3ad",
+  "web.txt": "ed20253d42580f6ff57d8f46636f7c855385e981381599c2b8eece12a4db529a"
+ },
+ "files": {
+  "linux/settings-aliased-1.5.png": "29ad4ef4148f68871cae39d9cd2a92fe4bc29a6d1bf7de6d3af350d76a2f433b",
+  "linux/settings-aliased-1.png": "6751389a29625ae589ef1ccbc9f457809700e023b84c1df93a4979f7e48ca3e7",
+  "linux/settings-autohint-1.5.png": "c46eeccf2f671014ceaa6a0f7cad677f059d692c723367e98c72843021128a74",
+  "linux/settings-autohint-1.png": "f0965c053c41f605dfecf337cea15ec8e27c29a51049576ff6584824f4ca5c2a",
+  "linux/settings-bgr-1.5.png": "8993484f34d5b7327d1037399753d58261e900b58016f798adefe556123d08c1",
+  "linux/settings-bgr-1.png": "6c0b9a105dcc41127a0144c589dd4b0a5eabaa6d6aa72034d75de2f052c10c7c",
+  "linux/settings-full-hinting-1.5.png": "574f65108cbacc6304f12f93e5a9b9ebad2c06d774622a0cd9d5a6550a033737",
+  "linux/settings-full-hinting-1.png": "f3da13b23a62825f4e17506969e317e72fd9bc0d8565790a812b8227dfdfd14e",
+  "linux/settings-grayscale-1.5.png": "6ef708d793f80c64fd5729c5316ceeae5add71cfd7b472c55c0f88db9c685cdd",
+  "linux/settings-grayscale-1.png": "a7d396dc6f8f33eadbae5ea82b009024535fd1f040bfe7987779477b6bc5ea01",
+  "linux/settings-medium-hinting-1.5.png": "c79d2d178d59fe720f3187b173f52cf8a37f81b6c8be275f059e44db73f60ebf",
+  "linux/settings-medium-hinting-1.png": "8b5c5b8b5ec021b390ea9983c0acbbd71d5a42dcb63dbddb26a08f17da37c840",
+  "linux/settings-no-hinting-1.5.png": "e830e5178654ba8bea32c36af74e058526fc75239be268a2e7f1dcd95d7b6c3b",
+  "linux/settings-no-hinting-1.png": "3852da7296fbfd000cf8152ec04a9258abdff259047fd2d8f5c8a2ce424d000b",
+  "linux/settings-no-order-1.5.png": "6ef708d793f80c64fd5729c5316ceeae5add71cfd7b472c55c0f88db9c685cdd",
+  "linux/settings-no-order-1.png": "a7d396dc6f8f33eadbae5ea82b009024535fd1f040bfe7987779477b6bc5ea01",
+  "linux/settings-no-rules-1.5.png": "19dc7b82499a68478674089a6bdd4777c25321b66ae764e342429280fa0de9cc",
+  "linux/settings-no-rules-1.png": "d7f2f735c1c4decdd32919e4bc72f26ba70892771114b752ac9a161b83eef5f8",
+  "linux/settings-vertical-bgr-1.5.png": "83430234a4d92f5c829bfb77a62190dcb9d5ae273eb5380c22ff9669c4398591",
+  "linux/settings-vertical-bgr-1.png": "c75171555c76caf8bb2fbded734e9ba4eb4935436b34b07b9080f49cf616374f",
+  "linux/settings-vertical-rgb-1.5.png": "a48168132d795e9cc9991fd40ac6504949199856f62f5d75bb3ced1ffe4cc299",
+  "linux/settings-vertical-rgb-1.png": "8fc2cba270a7eebf2d663f3432b29c81f553ee51a7c6e1a734457dfb5ffbcd42",
+  "linux/system-1.25.png": "19a02b898a89f0c2a6e7889f99bd07c24ac98f5b5f37a5cd08028ee898d4ffa6",
+  "linux/system-1.5.png": "37583a52d3ed6322b57c2552774157b8111319c0f8d848749bce6c70da62cb77",
+  "linux/system-1.png": "36898551d274b67a5b765995ccc3a57c77e7262822f48e88639f46177788d899",
+  "linux/system-2.png": "dda8909ebaf51a78c2fe1c3660c5f5541ce53c2257073a3c64839b4c6e27fc15",
+  "linux/transform-1.25.png": "a3760e0835fe1939561dd1308c9d885f6ef3b2f664c20ea58a558d68cf72b0af",
+  "linux/transform-1.png": "fa66f72b85fb136a099077c6601b32facd0b7eba441347b42deaa9e2a932e63f",
+  "linux/transform-2.png": "a5d582db0ed2ffc1c30915c6588a04cfd17ac305fc25f37fbf57879d1705acdc",
+  "linux/web-1.25.png": "77fb1dbfc153240e825ce11413400ab24e2cc752aedbd0a48d8689df8df73a40",
+  "linux/web-1.5.png": "47ef1c62178c737dac17fb714b97f0954b09a3303a705a0d7907bfb42ec4b98f",
+  "linux/web-1.png": "74dc20e2415e77024aee754208cadfb1262b2f1d36fb4bd52608b7afbfc2e6c5",
+  "linux/web-2.png": "74249150901b3b94be6e30e776aa3f6f4e237ea8403d0fc3e831d5af419fd451"
+ }
+}

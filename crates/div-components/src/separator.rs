@@ -7,7 +7,7 @@
 
 use div::prelude::*;
 
-use crate::current_theme;
+use crate::theme::look;
 
 /// The separator's direction.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -36,7 +36,7 @@ impl Orientation {
 #[allow(non_snake_case)]
 #[component]
 pub fn Separator(orientation: Orientation) -> ViewNode {
-    let border = current_theme().border.color();
+    let border = look().border.css();
     match orientation {
         Orientation::Horizontal => view! {
             <div

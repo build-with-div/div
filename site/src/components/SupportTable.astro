@@ -1,0 +1,51 @@
+---
+// Counts of comparisons with Chrome, written by tools/site/support_matrix.py.
+import data from '../data/support.json';
+
+interface Props {
+  by: 'area' | 'property';
+}
+const { by } = Astro.props;
+const properties = Object.entries(data.properties as Record<string, number[]>);
+---
+
+<p>
+  Measured {data.date} at commit <code>{data.commit.slice(0, 10)}</code>, on Linux.
+</p>
+
+{by === 'area' ? (
+  <table>
+    <thead>
+      <tr>
+        <th>Area</th>
+        {data.profiles.map((profile) => <th>{profile.scale}x</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {data.areas.map((row) => (
+        <tr>
+          <td>{row.area}{row.suite === 'expanded' ? '' : ` (${row.suite} suite)`}</td>
+          {data.profiles.map((profile) => {
+            const cell = (row.profiles as Record<string, number[]>)[profile.name];
+            return <td>{cell ? `${cell[0]} of ${cell[1]}` : 'not measured'}</td>;
+          })}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+) : (
+  <table>
+    <thead>
+      <tr><th>Property or shorthand</th><th>Comparisons</th><th>Exact</th></tr>
+    </thead>
+    <tbody>
+      {properties.map(([name, [exact, total]]) => (
+        <tr>
+          <td><code>{name}</code></td>
+          <td>{total === 0 ? 'not measured' : total}</td>
+          <td>{total === 0 ? '' : exact}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+)}

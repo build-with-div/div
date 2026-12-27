@@ -15,6 +15,9 @@
 //! - **`layout_columns()`**: Lays out content across columns using break tokens.
 //! - **`balance_columns()`**: Binary search for the minimum balanced column height.
 
+pub(crate) mod baseline;
+pub(crate) mod intrinsic;
+
 use div_dom::NodeId;
 use div_geometry::{LayoutUnit, PhysicalOffset, PhysicalSize};
 use div_style::{BorderStyle, Color, ColumnFill, ColumnWrap, ComputedStyle};
@@ -723,28 +726,7 @@ pub fn balance_columns_with_margins(
 /// Children with break-inside: avoid are treated as unsplittable units.
 /// Children with forced_break_before always start a new column (except the
 /// first). Forced segments beyond the authored count create overflow columns.
-fn columns_needed_for_height(
-    child_block_sizes: &[LayoutUnit],
-    avoid_break_inside: &[bool],
-    height: LayoutUnit,
-    forced_break_before: &[bool],
-    column_count: u32,
-) -> u32 {
-    // Backward-compatible: effective_sizes already include margins.
-    let zeros = vec![LayoutUnit::zero(); child_block_sizes.len()];
-    let no_avoid = vec![false; child_block_sizes.len()];
-    columns_needed_for_height_with_margins(
-        child_block_sizes,
-        &zeros,
-        &zeros,
-        avoid_break_inside,
-        height,
-        forced_break_before,
-        column_count,
-        &no_avoid,
-    )
-}
-
+///
 /// Margin-aware column counting. Truncates top margins at the start of
 /// non-first columns per CSS Fragmentation §3.5.
 fn columns_needed_for_height_with_margins(

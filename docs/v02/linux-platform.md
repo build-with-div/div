@@ -2,14 +2,15 @@
 
 The `openui` crate keeps native dependencies behind its opt-in `linux` feature.
 Without that feature, `App::run` returns `PlatformUnavailable` and every
-headless API remains usable without linking X11, Wayland, D-Bus, or OpenGL
-libraries.
+headless API remains usable without linking X11, D-Bus, or OpenGL libraries.
 
-With `linux` enabled, `App::run` owns a winit 0.30 event loop supporting native
-X11 and Wayland. Window, pointer, touch, wheel, keyboard, scale, resize, focus,
-file-drop, and IME notifications are normalized into logical coordinates before
-entering the framework. Application callbacks run after platform and engine
-borrows have been released. Redraws are requested for input, resize, expose,
+With `linux` enabled, `App::run` owns a winit 0.30 event loop for X11. On a
+Wayland desktop the same X11 windows run through XWayland. Without an X11
+display, or without the library libxkbcommon-x11, `App::run` returns an error
+that names what is missing. Window, pointer, touch, wheel, keyboard, scale,
+resize, focus, file-drop, and IME notifications are normalized into logical
+coordinates before entering the framework. Application callbacks run after
+platform and engine borrows have been released. Redraws are requested for input, resize, expose,
 accessibility actions, active animation, or retained mutations from a platform
 callback; settled applications use winit's
 waiting control flow.
@@ -51,11 +52,9 @@ no new Skia raster work. A one-slot `SceneMailbox` coalesces queued immutable
 snapshots for render-thread integrations without allowing DOM or callbacks to
 cross the thread boundary.
 
-Clipboard ownership is backend-correct. X11 uses the CLIPBOARD selection and
-UTF8_STRING through x11rb. Pure Wayland uses the seat data device through
-smithay-clipboard; it does not require XWayland or the data-control protocol.
-Copy, cut, and paste synchronize the native clipboard with the engine editing
-pipeline.
+The clipboard is X11's CLIPBOARD selection with UTF8_STRING, through x11rb. On a
+Wayland desktop it goes through XWayland, like the windows. Copy, cut,
+and paste synchronize the native clipboard with the engine editing pipeline.
 
 The AccessKit winit adapter is created before the window is shown. Its Unix
 backend publishes the retained semantic tree over AT-SPI, and action requests

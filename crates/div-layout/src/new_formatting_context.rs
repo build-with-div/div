@@ -14,16 +14,13 @@
 //! - `compute_float_avoidance_offset()` — find position that avoids floats
 //! - `adjust_for_float_avoidance()` — compute adjusted position and available size
 
-use std::sync::Arc;
-
 use div_dom::NodeId;
 use div_geometry::{BfcOffset, LayoutUnit, MarginStrut, PhysicalSize};
 use div_style::ComputedStyle;
 
 use crate::constraint_space::{ConstraintSpace, ConstraintSpaceBuilder};
-use crate::exclusions::{ClearType, ExclusionSpace};
+use crate::exclusions::ExclusionSpace;
 use crate::fragment::Fragment;
-use crate::layout_result::LayoutResult;
 use crate::length_resolver::resolve_margin_or_padding;
 
 // ── 1. BFC creation detection ────────────────────────────────────────────

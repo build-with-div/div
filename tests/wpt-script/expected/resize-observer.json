@@ -62,6 +62,6 @@
     "message": "blocked-chain:test5"
    }
   },
-  "stopped": "surface:Image"
+  "stopped": "resource-unlisted:resources/image.png"
  }
 }

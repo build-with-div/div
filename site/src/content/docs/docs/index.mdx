@@ -13,8 +13,9 @@ paints your views itself, with Skia.
 
 **Div is not a browser.** There is no HTML document, no JavaScript and
 no webview. The tags in `view!` are Div's own native elements, which
-borrow HTML's names; they start unstyled, and some behave differently
-from their HTML namesakes. Knowing the elements is
+borrow HTML's names; they start unstyled unless the app asks for the browser's
+styles, as the templates do, and some behave differently from their HTML
+namesakes. Knowing the elements is
 the first step, so they have [their own reference](/elements/).
 
 <Aside type="caution" title="Alpha">
@@ -31,8 +32,8 @@ on crates.io yet. macOS is planned.
   [base elements](/elements/) are what every view is made of.
 - **Views** are Rust functions that return `view!` markup. Components are
   functions marked `#[component]`.
-- **Styles** are CSS properties and values, set on each element and
-  checked when the app compiles.
+- **Styles** are CSS, in a style sheet or on an element, and checked when the
+  app compiles.
 - **State** lives in signals. When a signal changes, the text and styles
   that read it update.
 - **App services**: windows, menus, file dialogs, clipboard, HTTP and async
@@ -54,7 +55,7 @@ on crates.io yet. macOS is planned.
 - [Styling reference](/reference/properties/): every supported
   property and value.
 - [Components](/components/): a library based on shadcn/ui
-  designs, built on the elements and still in progress.
+  designs, built on the elements.
 
 The Rust API reference is not published yet; `cargo doc --open` in your
 app builds it locally.

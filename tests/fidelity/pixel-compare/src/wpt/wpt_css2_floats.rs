@@ -61533,7 +61533,7 @@ fn css2_floats_crashtests_firefox_bug_1904409(
     );
     doc.set_node_state(n4, RendererNodeState::Text(Some("\nA\n".to_string())));
     doc.append_child(n3, n4);
-    let n5 = doc.create_node(ElementTag::Svg);
+    let n5 = doc.create_svg_element("svg");
     doc.set_style(
         n5,
         RendererStyleValue::FontFamily(FontFamilyList {
@@ -61547,17 +61547,6 @@ fn css2_floats_crashtests_firefox_bug_1904409(
         }),
     );
     doc.set_style(n5, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n5, RendererStyleValue::Position(Position::Relative));
-    doc.set_style(n5, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_style(n5, RendererStyleValue::OverflowX(Overflow::Hidden));
-    doc.set_style(n5, RendererStyleValue::OverflowY(Overflow::Hidden));
-    doc.set_style(
-        n5,
-        RendererStyleValue::OverflowClipBox(OverflowClipBox::ContentBox),
-    );
-    doc.set_style(n5, RendererStyleValue::Position(Position::Relative));
-    doc.set_style(n5, RendererStyleValue::Width(Length::px(300.0)));
-    doc.set_style(n5, RendererStyleValue::Height(Length::px(150.0)));
     doc.set_style(n5, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n5, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n5, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -61627,7 +61616,7 @@ fn css2_floats_crashtests_firefox_bug_1904409(
             ],
         }),
     );
-    doc.append_child(n5, n6);
+    doc.append_child(vp, n6);
     Ok(doc.into_engine())
 }
 

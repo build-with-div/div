@@ -1,0 +1,3 @@
+@keyframes a{from{width:100px} to{width:200px}}
+#t{width:50px;transition:width 1s linear;animation:a 2s linear}
+#t.on{width:80px}

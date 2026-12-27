@@ -1,0 +1,348 @@
+---
+// Every feature of Div with its state. The list is src/data/features.mjs and
+// the generated name lists; src/lib/features.mjs joins and checks them. The
+// page is complete without the script at the end, which adds the search, the
+// filters and the names in the mosaic.
+import SitePage from '../layouts/SitePage.astro';
+import '../styles/features.css';
+import * as written from '../data/features.mjs';
+import elements from '../data/elements.json';
+import properties from '../data/properties.json';
+import tree from '../data/tree.json';
+import measurements from '../data/measurements.json';
+import componentsPage from '../content/docs/components.mdx?raw';
+import { buildFeatures, states } from '../lib/features.mjs';
+import { pageOf } from '../lib/element-pages.mjs';
+import { base, repo } from '../lib/site';
+
+const { areas, count, total, errors } = buildFeatures(written, { elements, properties, tree });
+if (errors.length) throw new Error(`src/data/features.mjs:\n${errors.join('\n')}`);
+const { left, leftOut } = written;
+
+const number = (value: number) => value.toLocaleString('en-US');
+const day = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const sign = Object.fromEntries(states.map((state) => [state.key, state.sign]));
+const label = Object.fromEntries(states.map((state) => [state.key, state.label.toLowerCase()]));
+const address = (href: string) =>
+  href.startsWith('repo:') ? `${repo}/blob/main/${href.slice(5)}` : `${base}${href.replace(/^\//, '')}`;
+
+// Reference pages: one for each tag, a row for each property, a section for
+// some components.
+const rows = new Set(properties.properties.map((row) => row.property));
+const sections = [...componentsPage.matchAll(/^## (.+)$/gm)].map((match) => match[1].trim().toLowerCase());
+function reference(area: { from?: string }, item: { bare: string | null }) {
+  if (!item.bare) return undefined;
+  if (area.from === 'elements') return `${base}elements/${pageOf[item.bare]}/`;
+  if (area.from === 'properties' && rows.has(item.bare)) return `${base}reference/properties/#prop-${item.bare}`;
+  if (area.from === 'components') {
+    const section = sections.find((title) => title.split(' and ').includes(item.bare!.toLowerCase()));
+    return section && `${base}components/#${section.replace(/ /g, '-')}`;
+  }
+  return undefined;
+}
+
+// How much of the band's twelve columns an area takes.
+const width = (squares: number, name: string) => (squares > 300 ? 'x3' : squares > 100 || name === 'SVG' ? 'x2' : undefined);
+
+const title = 'Features: what works in Div today';
+const description = `Every feature of Div with its state: ${number(count.works)} of ${number(total)} work today. Elements, CSS, layout, text, canvas, components, windows and tools, with a search.`;
+---
+
+<SitePage title={title} description={description} path="features/">
+  <div class="ft-band">
+    <div class="container">
+      <div class="ft-top">
+        <h1>{number(count.works)} of {number(total)} features work in Div today</h1>
+        <ul class="ft-key" aria-label="States">
+          {states.map((state) => <li><i class={state.sign} aria-hidden="true"></i><b>{number(count[state.key])}</b> {state.count}</li>)}
+        </ul>
+      </div>
+      <nav class="ft-map" id="areas" aria-label="Areas">
+        {
+          areas.map((area) => (
+            <a href={`#${area.id}`} class={width(area.items.length, area.name)} aria-label={`${area.name}: ${area.count.works} of ${area.items.length} work`}>
+              <span class="ft-name">{area.name}<em>{area.items.length}</em></span>
+              <span class="ft-sq" aria-hidden="true" set:html={area.items.map((item) => `<i class="${sign[item.state]}"></i>`).join('')} />
+            </a>
+          ))
+        }
+        <p class="ft-hint">Every square is one feature. <span class="ft-js">Point at one, or tap it, to read its name.</span> Choose an area’s name to see its full list.</p>
+      </nav>
+    </div>
+  </div>
+
+  <div class="ft-bar ft-js">
+    <div class="container">
+      <form class="ft-tools" role="search">
+        <input id="ft-q" type="search" placeholder="Find a feature" aria-label="Find a feature" autocomplete="off" spellcheck="false" />
+        <button type="button" data-show="" aria-pressed="true">All</button>
+        {
+          states.map((state) => (
+            <button type="button" data-show={state.param} data-sign={state.sign} aria-pressed="false"><i class={state.sign} aria-hidden="true"></i>{state.label}</button>
+          ))
+        }
+      </form>
+      <p id="ft-said" role="status">{number(total)} features in {areas.length} areas</p>
+    </div>
+  </div>
+
+  <div class="container" id="ft-list" data-pagefind-body data-pagefind-meta="title:Features">
+    {
+      areas.map((area) => (
+        <section class:list={['ft-area', { mono: area.code }]} aria-labelledby={area.id}>
+          <div class="ft-head">
+            <div>
+              <h2 id={area.id}>{area.name}</h2>
+              <p>
+                {area.intro}{area.more && <>{' '}<a href={address(area.more.href)}>{area.more.label}</a></>}
+              </p>
+            </div>
+            <div class="ft-count">
+              <div aria-hidden="true">
+                {states.filter((state) => area.count[state.key]).map((state) => <u class={state.sign} style={`flex:${area.count[state.key]}`} />)}
+              </div>
+              <p>{states.filter((state) => area.count[state.key]).map((state) => `${area.count[state.key]} ${state.count}`).join(', ')}</p>
+            </div>
+            <a class="ft-up" href="#areas">All areas</a>
+          </div>
+          {area.groups.map((group) => (
+            <div class="ft-group">
+              <h3>{group.name}</h3>
+              <ul>
+                {group.items.map((item) => {
+                  const href = reference(area, item);
+                  return (
+                    <li class={sign[item.state]} data-find={item.find || undefined}>{href ? <a href={href}>{item.name}</a> : <span>{item.name}</span>}{item.note && <small>{item.note}</small>}<span class="ft-state">{label[item.state]}</span></li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </section>
+      ))
+    }
+    <section class="ft-area" aria-labelledby={left.id}>
+      <div class="ft-head">
+        <div>
+          <h2 id={left.id}>{left.name}</h2>
+          <p>{left.intro}</p>
+        </div>
+      </div>
+      <div class="ft-group ft-wide">
+        <ul>{left.names.map(([name, note, find]) => <li class="o" data-find={find}><span>{name}</span><small>{note}</small></li>)}</ul>
+      </div>
+    </section>
+  </div>
+
+  <div class="container">
+    <section class="ft-area" aria-labelledby="chrome">
+      <div class="ft-head">
+        <div>
+          <h2 id="chrome">How close it looks to Chrome</h2>
+          <p>
+            Pictures of whole pages that are the same as in Chrome 147 in every pixel. The rest differ in at least
+            one.{' '}<a href={`${base}docs/rendering/`}>How rendering is checked</a>
+          </p>
+        </div>
+      </div>
+      <ul class="ft-measured">
+        {
+          measurements.map((row) => (
+            <li>
+              <p><span>{row.name}</span><b>{number(row.exact)} of {number(row.total)}</b></p>
+              <div class="ft-track" aria-hidden="true"><u style={`width:${((row.exact / row.total) * 100).toFixed(1)}%`} /></div>
+              <small>{row.about}. Measured on {day(row.date)} at <a href={`${repo}/commit/${row.commit}`}><code>{row.commit.slice(0, 8)}</code></a>.</small>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+
+  <div class="ft-end">
+    <div class="container ft-two">
+      <section aria-labelledby="left-out">
+        <h2 id="left-out">Left out on purpose</h2>
+        <ul>{leftOut.map((entry) => [entry].flat()).map(([text, find]) => <li data-find={find}>{text}</li>)}</ul>
+      </section>
+      <section aria-labelledby="count">
+        <h2 id="count">How to read the count</h2>
+        <p>
+          This is a count of features, not of the work left. A single CSS property and a whole operating system are
+          one square each.
+        </p>
+        <p>
+          “Works” means that it is in the code and an app can use it. Small differences from Chrome are possible.
+          “Not yet” is what Chrome or other desktop apps have and Div does not.
+        </p>
+        <p>
+          Elements, CSS properties, components and ARIA attributes are read from Div’s source. The other entries
+          are{' '}<a href={`${repo}/blob/main/site/src/data/features.mjs`}>a list kept by hand</a> in the repository.
+        </p>
+      </section>
+    </div>
+  </div>
+  <p id="ft-tip" aria-hidden="true" hidden></p>
+</SitePage>
+
+<script>
+  const list = document.getElementById('ft-list')!;
+  const map = document.querySelector<HTMLElement>('.ft-map')!;
+  const bar = document.querySelector<HTMLElement>('.ft-bar')!;
+  const input = document.getElementById('ft-q') as HTMLInputElement;
+  const said = document.getElementById('ft-said')!;
+  const tip = document.getElementById('ft-tip')!;
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('.ft-tools button')];
+  const areas = [...list.querySelectorAll<HTMLElement>('.ft-area')];
+  const everything = said.textContent;
+
+  // One entry for each line of the list, with its square in the mosaic. The
+  // squares of an area are in the order of its list.
+  const drawn = [...map.querySelectorAll('.ft-sq')].map((box) => [...box.children] as HTMLElement[]);
+  const entries = areas.flatMap((area, at) => {
+    const head = area.querySelector('h2')!.textContent;
+    return [...area.querySelectorAll<HTMLLIElement>('li')].map((line, index) => {
+      const [name, note] = [line.children[0].textContent, line.querySelector('small')?.textContent ?? ''];
+      const group = line.closest('.ft-group')!.querySelector('h3')?.textContent ?? '';
+      return {
+        line,
+        square: drawn[at]?.[index],
+        sign: line.className,
+        label: `${name}: ${line.querySelector('.ft-state')?.textContent ?? ''}${note && `. ${note}`}`,
+        text: `${name} ${note} ${group} ${head} ${line.dataset.find ?? ''}`.toLowerCase(),
+      };
+    });
+  });
+  const bySquare = new Map(entries.map((entry) => [entry.square, entry]));
+  const leftOut = [...document.querySelectorAll<HTMLElement>('#left-out ~ ul li')].map((line) =>
+    `${line.textContent} ${line.dataset.find ?? ''}`.toLowerCase(),
+  );
+
+  let show = '';
+  const plural = (count: number, word: string) => `${count.toLocaleString('en-US')} ${word}${count === 1 ? '' : 's'}`;
+  function run() {
+    // "display: grid;" is a search for "display" and "grid", "fetch()" for "fetch".
+    const terms = input.value.toLowerCase().split(/[\s:;,]+/).map((term) => term.replace(/(.)\(\)$/, '$1')).filter(Boolean);
+    const holds = (text: string) => terms.every((term) => text.includes(term));
+    const sign = buttons.find((button) => button.dataset.show === show)?.dataset.sign;
+    let found = 0;
+    let others = 0;
+    for (const { line, square, sign: own, text } of entries) {
+      const ok = (!sign || own === sign) && holds(text);
+      line.hidden = !ok;
+      square?.classList.toggle('off', !ok);
+      if (ok) own === 'o' ? others++ : found++;
+    }
+    for (const box of list.querySelectorAll<HTMLElement>('.ft-group')) box.hidden = !box.querySelector('li:not([hidden])');
+    for (const area of areas) area.hidden = !area.querySelector('.ft-group:not([hidden])');
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.show === show));
+    if (!terms.length && !sign) said.textContent = everything;
+    else if (found || others) said.textContent = `${plural(found, 'feature')} found${others ? `, and ${others} left to your app or to other tools` : ''}`;
+    else said.textContent = `Nothing found${sign ? ' with this state' : ''}.`;
+    if (terms.length && leftOut.some(holds)) {
+      const link = Object.assign(document.createElement('a'), { href: '#left-out', textContent: 'Left out on purpose' });
+      said.append(found || others ? '. See also “' : ' See “', link, '”.');
+    } else if (!found && !others) said.append(sign ? ' Choose All to see the others.' : ' Try a shorter or another word.');
+  }
+
+  // Put the list right below the bar when its start is above it: the results
+  // are there, and not where the reader was in the longer list.
+  function toList(always = false) {
+    const top = list.getBoundingClientRect().top + scrollY - bar.offsetHeight - parseFloat(getComputedStyle(bar).top);
+    if (always || scrollY > top + 1) scrollTo({ top, behavior: 'instant' });
+  }
+
+  // The search and the filter are in the address: /features/?q=grid&show=works
+  let later = 0;
+  function write() {
+    clearTimeout(later);
+    const address = new URL(location.href);
+    for (const [key, value] of [['q', input.value.trim()], ['show', show]]) {
+      if (value) address.searchParams.set(key, value);
+      else address.searchParams.delete(key);
+    }
+    if (address.href !== location.href) history.replaceState(history.state, '', address);
+  }
+  function remember() {
+    clearTimeout(later);
+    later = window.setTimeout(write, 300);
+  }
+  function read() {
+    const query = new URLSearchParams(location.search);
+    input.value = query.get('q') ?? '';
+    const wanted = query.get('show') ?? '';
+    show = buttons.some((button) => button.dataset.show === wanted) ? wanted : '';
+    run();
+  }
+
+  input.addEventListener('input', () => (run(), toList(), remember()));
+  input.form!.addEventListener('submit', (event) => {
+    event.preventDefault();
+    // The keyboard of a phone would cover the results.
+    if (matchMedia('(pointer: coarse)').matches) input.blur();
+    toList(true);
+  });
+  input.form!.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest('button');
+    if (!button) return;
+    show = button.dataset.show!;
+    run();
+    toList();
+    remember();
+  });
+  addEventListener('popstate', read);
+
+  // The name of the square under the pointer or the finger.
+  function name(square: Element | null | undefined) {
+    const entry = square && bySquare.get(square as HTMLElement);
+    map.querySelector('.on')?.classList.remove('on');
+    tip.hidden = !entry;
+    if (!entry) return;
+    square.classList.add('on');
+    tip.textContent = entry.label;
+    const at = square.getBoundingClientRect();
+    const size = tip.getBoundingClientRect();
+    const x = Math.min(Math.max(at.x + at.width / 2 - size.width / 2, 8), document.documentElement.clientWidth - size.width - 8);
+    const y = at.y - size.height - 8;
+    tip.style.translate = `${Math.round(x)}px ${Math.round(y < 68 ? at.bottom + 8 : y)}px`;
+  }
+  /** The square at the pointer, or the nearest one: squares are small, and there are gaps between them. */
+  function under({ clientX: x, clientY: y, pointerType }: PointerEvent) {
+    const target = document.elementFromPoint(x, y);
+    const box = target?.closest('.ft-sq');
+    if (!box || target !== box) return box && target;
+    let [nearest, least]: [Element | null, number] = [null, pointerType === 'mouse' ? 12 : Infinity];
+    for (const square of box.children) {
+      const { left, right, top, bottom } = square.getBoundingClientRect();
+      const away = Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+      if (away < least) [nearest, least] = [square, away];
+    }
+    return nearest;
+  }
+  map.addEventListener('pointermove', (event) => name(under(event)));
+  map.addEventListener('pointerdown', (event) => name(under(event)));
+  map.addEventListener('pointerleave', (event) => event.pointerType === 'mouse' && name(null));
+  addEventListener('scroll', () => name(null), { passive: true });
+  document.addEventListener('pointerdown', (event) => {
+    if (!map.contains(event.target as Node)) name(null);
+  });
+  map.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest('a');
+    if (!link) return;
+    // A tap on the squares reads a name; the area's name is the link.
+    if (['touch', 'pen'].includes((event as PointerEvent).pointerType) && (event.target as Element).closest('.ft-sq')) return event.preventDefault();
+    // An area that the search hides comes back when it is chosen.
+    if (document.querySelector(link.hash)?.closest<HTMLElement>('.ft-area')?.hidden) {
+      input.value = show = '';
+      run();
+    }
+  });
+  // Going to a place on the page reads the address again, so it has to be up to date.
+  document.addEventListener('click', (event) => (event.target as Element).closest('a[href^="#"]') && write());
+  read();
+  // An address with a search or a filter starts at the list. A page that is
+  // loaded again or gone back to keeps its place.
+  const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  if ((input.value || show) && !location.hash && visit?.type === 'navigate') toList(true);
+</script>

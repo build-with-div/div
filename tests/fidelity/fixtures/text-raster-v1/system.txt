@@ -1,0 +1,74 @@
+# Rows for tools/qualification/capture_text_raster_oracle.py and
+# crates/divui/tests/text_raster_oracle.rs. "rows:" gives the page's width and
+# the height of a row in CSS pixels. A row is
+# element | font family | declarations | x | y | text
+# div: an absolutely positioned line of the row's height at x, y in the row.
+# svg: a <text> whose baseline starts at x, y in an <svg> that fills the row.
+rows: 420 44
+div | DejaVu Sans | font-size:10px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:10px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:12px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:12px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:14px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:14px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:16px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:16px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:18px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:18px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:20px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:20px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:24px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:24px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:30px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:30px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:32px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:32px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:10px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:10px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:12px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:12px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:14px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:14px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:16px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:16px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:18px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:18px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:20px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:20px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:24px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:24px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:30px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:30px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:32px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Serif | font-size:32px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:10px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:10px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:12px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:12px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:14px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:14px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:16px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:16px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:18px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:18px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:20px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:20px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:24px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:24px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:30px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:30px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:32px;font-weight:400 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans Mono | font-size:32px;font-weight:700 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:12.5px | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:13.333px | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:14px;opacity:0.5 | 4 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:14px | 4.3 | 0 | Hamburgefon 012 Qk
+div | DejaVu Sans | font-size:14px | 4 | 0.4 | Hamburgefon 012 Qk
+svg | DejaVu Sans | font-size:10px | 4 | 28 | Hamburgefon 012 Qk
+svg | DejaVu Sans | font-size:12px | 4 | 28 | Hamburgefon 012 Qk
+svg | DejaVu Sans | font-size:13px | 4 | 28 | Hamburgefon 012 Qk
+svg | DejaVu Sans | font-size:18px | 4 | 28 | Hamburgefon 012 Qk
+svg | DejaVu Sans Mono | font-size:10px | 4 | 28 | Hamburgefon 012 Qk
+svg | DejaVu Sans Mono | font-size:12px | 4 | 28 | Hamburgefon 012 Qk
+svg | DejaVu Sans Mono | font-size:13px | 4 | 28 | Hamburgefon 012 Qk
+svg | DejaVu Sans Mono | font-size:18px | 4 | 28 | Hamburgefon 012 Qk

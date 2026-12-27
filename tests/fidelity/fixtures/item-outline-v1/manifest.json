@@ -1,0 +1,11 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "viewport": [
+  450,
+  240
+ ],
+ "files": {
+  "1.png": "c3565b2f7aed0e349f630a2a5251db7d1eecf8fb7fb4bca8babef5dc6f47387c"
+ }
+}

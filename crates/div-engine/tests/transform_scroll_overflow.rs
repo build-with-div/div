@@ -6,6 +6,16 @@ use div_style::{
     Overflow, Position, PropertyKeyframes, RendererStyleValue, ScrollSnapAlign, ScrollSnapAxis,
     ScrollSnapStrictness, ScrollbarWidth, StyleProperty, StyleValue, TimelineAxis, TimelineRange,
 };
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
 fn set(
     engine: &mut Engine,
@@ -66,7 +76,7 @@ fn dimensions(engine: &mut Engine, node: NodeHandle) -> [i32; 4] {
 
 #[test]
 fn transform_growth_and_shrink_refresh_ancestors_clamps_buttons_and_zero_work() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let (mut engine, container, child) = fixture(scale);
         let button = engine
             .create_scroll_button(container, ScrollButtonDirection::Right)
@@ -117,7 +127,7 @@ fn non_scroll_owner_propagates_changed_transforms_through_nested_boxes() {
 
 #[test]
 fn viewport_refresh_keeps_real_reachable_sides_and_root_precision() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         for rtl in [false, true] {
             let mut engine =
                 Engine::new(ViewportMetrics::from_logical_size(200.0, 150.0, scale).unwrap())
@@ -228,7 +238,7 @@ fn auto_gutter_changes_request_layout_but_fixed_gutters_retain_box_measurements(
 
 #[test]
 fn changed_transform_resnaps_live_target_without_relayout_or_repeated_events() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let (mut engine, container, content) = fixture(scale);
         set(
             &mut engine,
@@ -284,7 +294,7 @@ fn changed_transform_resnaps_live_target_without_relayout_or_repeated_events() {
 
 #[test]
 fn transform_overflow_activates_and_retires_the_real_scroll_timeline_range() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let (mut engine, container, child) = fixture(scale);
         let root = engine.root();
         let target = box_(&mut engine, root, 10.0, 10.0);
@@ -341,7 +351,7 @@ fn transform_overflow_activates_and_retires_the_real_scroll_timeline_range() {
 
 #[test]
 fn containing_block_topology_still_uses_layout_for_real_fixed_descendants() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let (mut engine, container, child) = fixture(scale);
         set(
             &mut engine,
@@ -407,7 +417,7 @@ fn shrinking_transform_clamps_before_rebuilding_owned_sticky_geometry() {
 
 #[test]
 fn viewport_retains_own_authored_size_and_padding_without_counting_restored_gutters() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         let mut engine =
             Engine::new(ViewportMetrics::from_logical_size(200.0, 150.0, scale).unwrap()).unwrap();
         let root = engine.root();

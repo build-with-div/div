@@ -6,6 +6,13 @@ use div_style::{
     LengthValue, PropertyKeyframes, RendererStyleValue, StyleColor, StyleProperty, StyleValue,
 };
 
+#[path = "support/device_pixel_boxes.rs"]
+mod recorded;
+
+fn recorded_width(scale: f64, width: u32) -> f32 {
+    recorded::bounds(scale, "transforms", &format!("width_{width}"))[2]
+}
+
 fn fixture(scale: f64) -> (Engine, NodeHandle) {
     let mut engine =
         Engine::new(ViewportMetrics::from_logical_size(160.0, 120.0, scale).unwrap()).unwrap();
@@ -94,7 +101,8 @@ fn width_add_and_accumulate_mix_native_and_renderer_endpoints_without_losing_bas
             CompositeOperation::Accumulate,
         );
         assert_eq!(engine.computed_style(node).unwrap().width.value(), 22.0);
-        assert_eq!(engine.bounds(node).unwrap().unwrap().width, 22.0);
+        let width = engine.bounds(node).unwrap().unwrap().width;
+        assert_eq!(width, recorded_width(scale, 22));
         engine.cancel_animation(lower).unwrap();
         assert_eq!(engine.computed_style(node).unwrap().width.value(), 17.0);
         engine
@@ -102,7 +110,8 @@ fn width_add_and_accumulate_mix_native_and_renderer_endpoints_without_losing_bas
             .unwrap();
         assert_eq!(engine.computed_style(node).unwrap().width.value(), 27.0);
         engine.cancel_animation(upper).unwrap();
-        assert_eq!(engine.bounds(node).unwrap().unwrap().width, 20.0);
+        let width = engine.bounds(node).unwrap().unwrap().width;
+        assert_eq!(width, recorded_width(scale, 20));
     }
 }
 

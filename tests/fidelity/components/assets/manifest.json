@@ -39,6 +39,7 @@
     "chevron-left",
     "chevron-right",
     "chevron-up",
+    "chevrons-up-down",
     "circle",
     "circle-check",
     "grip-vertical",
@@ -136,6 +137,12 @@
       "package": "lucide-static@1.70.0",
       "source": "icons/chevron-up.svg",
       "sha256": "299b066c6cc40cc3482a0250b89758c5cb3d7bbe57c7e561aadfa94670c06436"
+    },
+    {
+      "file": "icons/lucide/chevrons-up-down.svg",
+      "package": "lucide-static@1.70.0",
+      "source": "icons/chevrons-up-down.svg",
+      "sha256": "d73095a4530773127fdf05aa24220df65605bcd7ad1419ea2a6af4d3819ee76d"
     },
     {
       "file": "icons/lucide/circle.svg",

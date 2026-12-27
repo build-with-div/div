@@ -10,9 +10,7 @@
 // Off Windows only the tests use the mapping.
 #![cfg_attr(not(all(feature = "windows", target_os = "windows")), allow(dead_code))]
 
-use div_geometry::{
-    RasterBackend, RasterConfiguration, RasterPixelGeometry, TextEdging, TextRasterConfiguration,
-};
+use div_geometry::{RasterConfiguration, RasterPixelGeometry, TextEdging, TextRasterConfiguration};
 
 /// Subpixel order, from `GetSubpixelRenderingGeometry`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,15 +89,14 @@ pub(crate) fn windows_raster_configuration(settings: WindowsTextSettings) -> Ras
             )
         }
     };
-    RasterConfiguration {
-        backend: RasterBackend::Skia,
-        author_text: text,
-        native_text: text,
-        embedded_text: text,
-        pixel_geometry,
-        gamma_milli,
-        contrast_milli,
-    }
+    let mut configuration = RasterConfiguration::chromium_windows_lcd();
+    configuration.author_text = text;
+    configuration.native_text = text;
+    configuration.embedded_text = text;
+    configuration.pixel_geometry = pixel_geometry;
+    configuration.gamma_milli = gamma_milli;
+    configuration.contrast_milli = contrast_milli;
+    configuration
 }
 
 /// The text raster configuration Chromium would use on this machine, for

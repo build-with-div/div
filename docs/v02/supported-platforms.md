@@ -2,8 +2,9 @@
 
 ## Supported
 
-Div v0.2 supports Linux x86_64 and aarch64 applications through native X11
-and native Wayland, plus platform-independent deterministic headless rendering.
+Div v0.2 supports Linux x86_64 and aarch64 applications through X11, plus
+platform-independent deterministic headless rendering. On a Wayland desktop the
+windows run through XWayland; Div has no Wayland windows of its own.
 The Linux runtime provides OpenGL acceleration with automatic software fallback.
 The safe Rust API and versioned C ABI are co-equal front ends to the same engine.
 

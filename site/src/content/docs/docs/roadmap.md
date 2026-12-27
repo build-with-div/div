@@ -4,34 +4,39 @@ description: What is in the first alpha and what comes next.
 ---
 
 Div is in its first alpha. Dates are not promised, and the plan can
-change.
+change. The [features page](/features/) lists everything with its state today.
 
 ## alpha.1: Windows and Linux
 
 **Ready to try**
 
-- The `divui` CLI: `new`, `dev` (rebuild and restart on save) and `build`.
-- Windows, menus, file dialogs, clipboard, async tasks and an HTTP client.
+- The `div` CLI: `new`, `dev` (rebuild and restart on save) and `build`.
+- HTML elements with their behavior: forms, labels, links, dialogs, popovers
+  and native controls, and a browser preset for their look.
+- Stylesheets with the cascade, layers, custom properties, media queries, and
+  states such as `:hover` and `:focus-visible`; transitions and animations.
+- Inline SVG and a 2D canvas.
+- Windows, a menu bar, context menus, file dialogs, clipboard, async tasks and
+  an HTTP client.
 - Headless UI tests with pixel snapshots.
-- A component library based on shadcn/ui designs, started: button, badge,
-  card, label and separator.
-- Modern CSS colors: `oklch()`, `oklab()` and `color-mix()`.
+- A [component library](/components/) based on shadcn/ui designs, with dialogs,
+  menus, select, tooltip and toast.
 
-**In progress**
+**Before the release**
 
-- Stylesheets and classes, state variants such as `:hover`, and theme
-  tokens.
-- More components, and dialogs drawn above the page.
-- Text that matches the browser to the pixel with web fonts such as Geist
-  and Inter.
-- A tutorial and an API reference on this site.
+- New measurements of how close the elements and components are to Chrome, at
+  each display scale.
+- A tested install on a clean machine.
+- Larger sample apps.
 
-## alpha.2
+## Later
 
 - macOS.
-- Select, tooltip, toast and other overlays.
-- Live reload of markup and styles.
-- Notifications and installers.
+- Reloading markup and styles without a restart.
+- Notifications and a tray icon.
+- A guide to making installers with existing Rust tools.
+- Video frames from your own player in a `video` element. Div will not include
+  a decoder or a player.
 
 Not promised in alpha: a stable API, signed installers or auto-update.
 

@@ -74,7 +74,8 @@ pub struct InlineItem {
     /// BiDi embedding level (0 = LTR default).
     pub bidi_level: u8,
 
-    /// Min/max intrinsic inline sizes for AtomicInline content.
+    /// Min/max intrinsic inline sizes for AtomicInline content: always the
+    /// content box, along the line, without the box's own padding and border.
     /// Used when CSS `width` is `auto` to resolve shrink-to-fit without
     /// clamping below an unbreakable min-content contribution.
     pub intrinsic_inline_size: Option<(f32, f32)>,

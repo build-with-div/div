@@ -4,6 +4,7 @@
 use div::prelude::*;
 use div::{FontAxisRange, FontStyleRange};
 use div_components::fonts::{register_fonts, BUNDLED_FONTS};
+use std::path::Path;
 
 const MANIFEST: &str = include_str!("../../../tests/fidelity/components/assets/manifest.json");
 
@@ -31,6 +32,29 @@ fn bundled_fonts_are_the_manifest_faces() {
             ),
             "{}",
             font.family
+        );
+    }
+}
+
+/// The crate carries the licences of what it bundles, so that they go where
+/// it goes: `div build` copies them from here.
+#[test]
+fn the_licences_in_the_crate_are_the_originals() {
+    let ours = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let originals = ours.join("../../tests/fidelity/components");
+    for (copy, original) in [
+        ("assets/fonts/geist/OFL.txt", "assets/fonts/geist/OFL.txt"),
+        ("assets/fonts/inter/OFL.txt", "assets/fonts/inter/OFL.txt"),
+        ("assets/icons/lucide/LICENSE", "assets/icons/lucide/LICENSE"),
+        (
+            "licences/LICENSE-shadcn-ui.md",
+            "reference/shadcn/LICENSE.md",
+        ),
+    ] {
+        assert_eq!(
+            std::fs::read(ours.join(copy)).unwrap(),
+            std::fs::read(originals.join(original)).unwrap(),
+            "{copy}"
         );
     }
 }

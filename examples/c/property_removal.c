@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "device_pixels.h"
 #include "divui.h"
 
 static DivUiUtf8 text(const char* value) {
@@ -89,7 +90,7 @@ static void check_removal(double scale) {
   property(child, DIVUI_STYLE_PROPERTY_HEIGHT, "5px");
   property(owner, DIVUI_STYLE_PROPERTY_PADDING, "1em");
   property(owner, DIVUI_STYLE_PROPERTY_PADDING_LEFT, "7px");
-  assert(bounds(child).x - bounds(owner).x == 7);
+  assert(bounds(child).x == css_pixels(7.0 * scale, scale) && bounds(owner).x == 0);
   remove_property(owner, DIVUI_STYLE_PROPERTY_PADDING_LEFT, 1);
   assert(bounds(child).x - bounds(owner).x == 0);
   assert(bounds(child).y - bounds(owner).y == 10);
@@ -101,17 +102,18 @@ static void check_removal(double scale) {
   assert(bounds(child).y - bounds(owner).y == 0);
   property(owner, DIVUI_STYLE_PROPERTY_DISPLAY, "none");
   remove_property(owner, DIVUI_STYLE_PROPERTY_DISPLAY, 1);
-  assert(bounds(owner).width == 120);
+  const float width = css_pixels(120.0 * scale, scale);
+  assert(bounds(owner).width == width);
 
   uint8_t unchanged = 99;
   assert(divui_element_remove_property(owner, DIVUI_STYLE_PROPERTY_WIDTH, NULL) ==
          DIVUI_ERROR_INVALID_ARGUMENT);
   assert(divui_element_remove_property(owner, (DivUiStyleProperty)INT32_MAX, &unchanged) ==
          DIVUI_ERROR_INVALID_ARGUMENT);
-  assert(unchanged == 99 && bounds(owner).width == 120);
+  assert(unchanged == 99 && bounds(owner).width == width);
   assert(divui_element_remove_property((DivUiElement*)document, DIVUI_STYLE_PROPERTY_WIDTH,
                                        &unchanged) == DIVUI_ERROR_INVALID_HANDLE);
-  assert(unchanged == 99 && bounds(owner).width == 120);
+  assert(unchanged == 99 && bounds(owner).width == width);
 
   /* The source reset stays masked by a real public width animation. */
   DivUiAnimationOptionsV1 options;
@@ -149,11 +151,11 @@ static void check_removal(double scale) {
   /* Raw em inheritance updates after source removal, without font idealization. */
   property(owner, DIVUI_STYLE_PROPERTY_FONT_SIZE, "30px");
   property(child, DIVUI_STYLE_PROPERTY_WIDTH, "2em");
-  assert(bounds(child).width == 60);
+  assert(bounds(child).width == css_pixels(60.0 * scale, scale));
   remove_property(owner, DIVUI_STYLE_PROPERTY_FONT_SIZE, 1);
   assert(bounds(child).width == 40);
   property(root, DIVUI_STYLE_PROPERTY_FONT_SIZE, "24px");
-  assert(bounds(child).width == 48);
+  assert(bounds(child).width == css_pixels(48.0 * scale, scale));
 
   property(owner, DIVUI_STYLE_PROPERTY_WIDTH, "77px");
   CallbackState state;

@@ -1,7 +1,12 @@
 //! CSS hyphenation support — Knuth-Liang algorithm + soft hyphen handling.
 //!
-//! Extracted from Chromium's AOSP Minikin hyphenator:
-//! `external/minikin/libs/minikin/Hyphenator.cpp`
+//! Derived from the Android Open Source Project's hyphenator as Chromium
+//! 147.0.7727.50 carries it:
+//! `third_party/blink/renderer/platform/text/hyphenation/hyphenator_aosp.cc`
+//! and `hyphenator_aosp.h` (ledger L0313 and L0314), used under the Apache
+//! License, Version 2.0. Div changed those files: this file and `trie.rs`
+//! are Div's version of them, in Rust. Their headers have the line:
+//! Copyright (C) 2015 The Android Open Source Project
 //!
 //! The Knuth-Liang algorithm uses a trie of patterns to determine valid
 //! hyphenation points in a word. Each pattern assigns priority values

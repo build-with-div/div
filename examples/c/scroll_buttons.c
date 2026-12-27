@@ -7,6 +7,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "device_pixels.h"
 #include "divui.h"
 
 #ifdef __cplusplus
@@ -137,7 +138,11 @@ static void run(double scale) {
   assert(divui_element_destroy(related) == DIVUI_OK);
   DivUiScrollButtonStateV1 initial = snapshot(button);
   assert(initial.enabled == 1 && initial.has_target == 1);
-  assert(initial.current_y == 0 && initial.target_y == 70);
+  /* A page is 87.5% of the box in whole device pixels. */
+  const double page = (double)(int64_t)(0.875 * 80.0 * scale);
+  const double pages[] = {css_offset(page, scale), css_offset(2.0 * page, scale),
+                          css_offset(3.0 * page, scale)};
+  assert(initial.current_y == 0 && initial.target_y == pages[0]);
   assert(initial.direction == DIVUI_SCROLL_BUTTON_DOWN);
   size_t reason_length = 1;
   assert(divui_scroll_button_copy_unavailable_reason_v1(button, NULL, 0, &reason_length) ==
@@ -169,7 +174,7 @@ static void run(double scale) {
   assert(callback.key_down == 0 && callback.key_up == 0);
   callback.cancel = 0;
   assert(divui_scroll_button_activate_v1(button) == DIVUI_OK);
-  assert(snapshot(button).current_y == 70);
+  assert(snapshot(button).current_y == pages[0]);
   assert(callback.clicks == 2 && callback.changes == 0);
   DivUiElement* focused = NULL;
   assert(divui_document_focused_element_v1(document, &focused) == DIVUI_OK);
@@ -179,28 +184,28 @@ static void run(double scale) {
   /* Pinned Chromium scroll-button defaults activate on keydown directly;
    * they do not synthesize a click or arm ordinary Button's Space-keyup path. */
   key(document, DIVUI_EVENT_KEY_DOWN, 32, " ");
-  assert(snapshot(button).current_y == 140);
+  assert(snapshot(button).current_y == pages[1]);
   assert(callback.clicks == 2 && callback.changes == 0);
   assert(callback.key_down == 1 && callback.key_up == 0);
   key(document, DIVUI_EVENT_KEY_UP, 32, " ");
-  assert(snapshot(button).current_y == 140);
+  assert(snapshot(button).current_y == pages[1]);
   assert(callback.clicks == 2 && callback.changes == 0);
   assert(callback.key_down == 1 && callback.key_up == 1);
   key(document, DIVUI_EVENT_KEY_DOWN, 13, "Enter");
-  assert(snapshot(button).current_y == 210);
+  assert(snapshot(button).current_y == pages[2]);
   assert(callback.clicks == 2 && callback.changes == 0);
   assert(callback.key_down == 2 && callback.key_up == 1);
   key(document, DIVUI_EVENT_KEY_UP, 13, "Enter");
-  assert(snapshot(button).current_y == 210);
+  assert(snapshot(button).current_y == pages[2]);
   assert(callback.clicks == 2 && callback.changes == 0);
   assert(callback.key_down == 2 && callback.key_up == 2);
   callback.cancel_key = 1;
   key(document, DIVUI_EVENT_KEY_DOWN, 32, " ");
-  assert(snapshot(button).current_y == 210);
+  assert(snapshot(button).current_y == pages[2]);
   assert(callback.clicks == 2 && callback.changes == 0);
   assert(callback.key_down == 3 && callback.key_up == 2);
   key(document, DIVUI_EVENT_KEY_UP, 32, " ");
-  assert(snapshot(button).current_y == 210);
+  assert(snapshot(button).current_y == pages[2]);
   assert(callback.clicks == 2 && callback.changes == 0);
   assert(callback.key_down == 3 && callback.key_up == 3);
   callback.cancel_key = 0;
@@ -208,7 +213,7 @@ static void run(double scale) {
   DivUiScrollButtonStateV1 disabled = snapshot(button);
   assert(disabled.enabled == 0 && disabled.availability == DIVUI_SCROLL_BUTTON_AUTHORED_DISABLED);
   assert(divui_scroll_button_activate_v1(button) == DIVUI_OK);
-  assert(snapshot(button).current_y == 210);
+  assert(snapshot(button).current_y == pages[2]);
   assert(callback.clicks == 2 && callback.changes == 0);
 
   for (unsigned i = 0; i < 5; ++i)
@@ -222,7 +227,7 @@ static void run(double scale) {
   assert(divui_element_destroy(origin) == DIVUI_OK);
   assert(divui_element_destroy(root) == DIVUI_OK);
   assert(divui_document_destroy(document) == DIVUI_OK);
-  assert(initial.current_y == 0 && disabled.current_y == 210);
+  assert(initial.current_y == 0 && disabled.current_y == pages[2]);
 }
 
 static DivUiElement* snap_area(DivUiDocument* document, DivUiElement* content, const char* x) {
@@ -297,7 +302,7 @@ static void run_snap(double scale) {
   assert(snapshot(button).current_x == 200);
   snap_target(button, DIVUI_SCROLL_BUTTON_CURRENT_SNAP, preferred);
   property(preferred, DIVUI_STYLE_PROPERTY_LEFT, "250px");
-  assert(snapshot(button).current_x == 250);
+  assert(snapshot(button).current_x == css_offset(rounded_device(250.0, scale), scale));
   snap_target(button, DIVUI_SCROLL_BUTTON_CURRENT_SNAP, preferred);
   property(preferred, DIVUI_STYLE_PROPERTY_DISPLAY, "none");
   assert(snapshot(button).current_x == 200);

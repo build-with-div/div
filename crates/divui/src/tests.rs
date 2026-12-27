@@ -379,10 +379,9 @@ fn memo_returns_cached_value() {
             s.get() + 1
         });
         assert_eq!(m.get(), 6);
-        assert_eq!(m.get(), 6); // second read — no recompute
-                                // The memo computes once eagerly and once in the effect's initial run
-                                // (needed to establish dependency tracking). Subsequent reads don't recompute.
-        assert_eq!(compute_count.get(), 2);
+        assert_eq!(m.get(), 6);
+        // It computed once, when it was created.
+        assert_eq!(compute_count.get(), 1);
     });
 }
 

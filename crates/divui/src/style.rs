@@ -2,6 +2,8 @@
 
 pub use div_compositor::SceneRect as Rect;
 
+use crate::error_text;
+
 /// Owned premultiplied RGBA8888 bitmap produced by the software compositor.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Bitmap {
@@ -18,33 +20,46 @@ impl Bitmap {
         &self.pixels
     }
 
+    /// Bitmap width in device pixels.
     pub fn width(&self) -> u32 {
         self.width
     }
 
+    /// Bitmap height in device pixels.
     pub fn height(&self) -> u32 {
         self.height
     }
 
+    /// Distance in bytes between the starts of adjacent bitmap rows.
     pub fn stride(&self) -> usize {
         self.stride
     }
 
+    /// Viewport metrics used to produce the bitmap.
     pub fn viewport(&self) -> div_engine::ViewportMetrics {
         self.viewport
     }
 }
 
-#[derive(Debug)]
+/// An error from a Div UI operation.
 pub enum Error {
+    /// An error raised by the underlying document engine.
     Engine(div_engine::EngineError),
+    /// An error creating or presenting the rendered frame.
     Compositor(div_compositor::CompositorError),
+    /// An error in animation data or options.
     Animation(div_style::AnimationError),
+    /// The authored tag name is not recognized.
     UnknownTag(String),
+    /// The operation would re-enter a document operation that is already in progress.
     ReentrantMutation,
+    /// The argument is not valid for this operation.
     InvalidArgument(&'static str),
+    /// An input/output operation failed.
     Io(std::io::Error),
+    /// The native platform facility is not available with this target or feature set.
     PlatformUnavailable,
+    /// A native platform operation failed, with a diagnostic from the platform layer.
     Platform(String),
     /// UI tasks were still running when a headless wait gave up.
     TasksStillRunning(usize),
@@ -54,6 +69,39 @@ pub enum Error {
     /// [`Element::show`](crate::Element::show) on a dialog that is open as
     /// a modal dialog. The text is divui's own.
     InvalidState(&'static str),
+    /// The user must press a key or a button first, as for
+    /// [`Element::show_picker`](crate::Element::show_picker).
+    NotAllowed(&'static str),
+    /// CSS text that is not a declaration Div can apply. The text names the
+    /// declaration and what is wrong with it.
+    InvalidStyle(String),
+    /// Bytes or a file that are not an image Div can show, and why.
+    InvalidImage(String),
+}
+
+/// The variant and the message. `fn main() -> Result<(), Error>` prints this
+/// text, so it says what went wrong and not only the variant.
+impl std::fmt::Debug for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let variant = match self {
+            Self::Engine(_) => "Engine",
+            Self::Compositor(_) => "Compositor",
+            Self::Animation(_) => "Animation",
+            Self::UnknownTag(_) => "UnknownTag",
+            Self::ReentrantMutation => "ReentrantMutation",
+            Self::InvalidArgument(_) => "InvalidArgument",
+            Self::Io(_) => "Io",
+            Self::PlatformUnavailable => "PlatformUnavailable",
+            Self::Platform(_) => "Platform",
+            Self::TasksStillRunning(_) => "TasksStillRunning",
+            Self::StyleSheet(_) => "StyleSheet",
+            Self::InvalidState(_) => "InvalidState",
+            Self::NotAllowed(_) => "NotAllowed",
+            Self::InvalidStyle(_) => "InvalidStyle",
+            Self::InvalidImage(_) => "InvalidImage",
+        };
+        write!(f, "{variant}: {self}")
+    }
 }
 
 impl std::fmt::Display for Error {
@@ -62,21 +110,19 @@ impl std::fmt::Display for Error {
             Self::Engine(error) => error.fmt(f),
             Self::Compositor(error) => error.fmt(f),
             Self::Animation(error) => error.fmt(f),
-            Self::UnknownTag(tag) => write!(f, "unknown element tag `{tag}`"),
-            Self::ReentrantMutation => {
-                f.write_str("a callback attempted a reentrant document mutation")
-            }
+            Self::UnknownTag(tag) => f.write_str(&error_text::unknown_tag(tag)),
+            Self::ReentrantMutation => f.write_str(error_text::REENTRANT_MUTATION),
             Self::InvalidArgument(message) => f.write_str(message),
             Self::Io(error) => error.fmt(f),
-            Self::PlatformUnavailable => {
-                f.write_str("the native platform runtime is not enabled in this build")
-            }
-            Self::Platform(message) => write!(f, "platform runtime failed: {message}"),
+            Self::PlatformUnavailable => f.write_str(error_text::PLATFORM_UNAVAILABLE),
+            Self::Platform(message) => f.write_str(message),
             Self::TasksStillRunning(count) => {
                 write!(f, "{count} UI task(s) were still running")
             }
             Self::StyleSheet(error) => error.fmt(f),
-            Self::InvalidState(message) => f.write_str(message),
+            Self::InvalidState(message) | Self::NotAllowed(message) => f.write_str(message),
+            Self::InvalidStyle(message) => f.write_str(message),
+            Self::InvalidImage(message) => write!(f, "image: {message}"),
         }
     }
 }

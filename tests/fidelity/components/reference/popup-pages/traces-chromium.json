@@ -1,0 +1,890 @@
+{
+ "schema": "div-components-popup-traces-chromium-v1",
+ "chrome": "Google Chrome 158.0.8127.88",
+ "traces_sha256": "ff03cf37d08d5298a31dbeff76d2dd8881a70e317ad1e23efdb1909b71897ac8",
+ "provenance": {
+  "commit": "31482a1373400f108e3bdb739f8772eb63150150",
+  "run": "51830139086",
+  "image": "ubuntu24",
+  "imageVersion": "20261129.29.1",
+  "node": "v22.18.0",
+  "inputs": {
+   "tests/fidelity/components/popup-traces.json": "ff03cf37d08d5298a31dbeff76d2dd8881a70e317ad1e23efdb1909b71897ac8",
+   "tests/fidelity/components/harness/reference_harness.py": "7eec11813a7746a6f4f6dbcb946925a96ad88abaf64594a714c4583874f8cb28",
+   "tests/fidelity/components/reference/package-lock.json": "1f1b02a57485f88c7ae80b17c0f7ca22c79f40f2dcb3474d4013ca81857cc906",
+   "tests/fidelity/components/reference/popups/fixtures.tsx": "33500a314941023b015863bec3f0e8348f3429c0115d6008aaa9a9b6f897a6bb",
+   "tests/fidelity/components/reference/popups/trace-entry.tsx": "d08a1e085747f5e08ae892475267e881b37fc69e31eeada269c7e6c5d0be2a93",
+   "tests/fidelity/components/reference/popups/trace-popups.mjs": "14baf489668a4e0d6b25de56ccc818674c425d6350f406a5f182ca558d71bf06"
+  },
+  "notes": [
+   "The runner's Chrome, not the pinned 147: behavior (attributes, focus), not pixels.",
+   "Animations and transitions off; each step settles as the harness's TRACE_SETTLE_SCRIPT."
+  ]
+ },
+ "rows": [
+  {
+   "trace": "dialog-keyboard",
+   "fixture": "popup-dialog",
+   "snapshots": [
+    {
+     "focused": "body",
+     "elements": [
+      {
+       "name": "dialog-trigger#0",
+       "attributes": {
+        "type": "button",
+        "data-state": "closed",
+        "data-variant": "outline",
+        "data-size": "default",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "false"
+       },
+       "children": 0,
+       "unlisted": []
+      }
+     ]
+    },
+    {
+     "focused": "dialog-trigger#0",
+     "elements": [
+      {
+       "name": "dialog-trigger#0",
+       "attributes": {
+        "type": "button",
+        "data-state": "closed",
+        "data-variant": "outline",
+        "data-size": "default",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "false"
+       },
+       "children": 0,
+       "unlisted": []
+      }
+     ]
+    },
+    {
+     "focused": "dialog-close#0",
+     "elements": [
+      {
+       "name": "dialog-trigger#0",
+       "attributes": {
+        "type": "button",
+        "aria-controls": "dialog-content#0",
+        "data-state": "open",
+        "data-variant": "outline",
+        "data-size": "default",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "true"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-overlay#0",
+       "attributes": {
+        "data-state": "open"
+       },
+       "children": 0,
+       "unlisted": [
+        "data-aria-hidden",
+        "aria-hidden"
+       ]
+      },
+      {
+       "name": "dialog-content#0",
+       "attributes": {
+        "role": "dialog",
+        "tabindex": "-1",
+        "aria-labelledby": "dialog-title#0",
+        "data-state": "open",
+        "aria-describedby": "dialog-description#0"
+       },
+       "children": 3,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-header#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-title#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-description#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-footer#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#0",
+       "attributes": {
+        "type": "button",
+        "data-variant": "outline",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "button#0",
+       "attributes": {
+        "data-variant": "default",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#1",
+       "attributes": {
+        "type": "button"
+       },
+       "children": 2,
+       "unlisted": []
+      }
+     ]
+    },
+    {
+     "focused": "button#0",
+     "elements": [
+      {
+       "name": "dialog-trigger#0",
+       "attributes": {
+        "type": "button",
+        "aria-controls": "dialog-content#0",
+        "data-state": "open",
+        "data-variant": "outline",
+        "data-size": "default",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "true"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-overlay#0",
+       "attributes": {
+        "data-state": "open"
+       },
+       "children": 0,
+       "unlisted": [
+        "data-aria-hidden",
+        "aria-hidden"
+       ]
+      },
+      {
+       "name": "dialog-content#0",
+       "attributes": {
+        "role": "dialog",
+        "tabindex": "-1",
+        "aria-labelledby": "dialog-title#0",
+        "data-state": "open",
+        "aria-describedby": "dialog-description#0"
+       },
+       "children": 3,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-header#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-title#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-description#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-footer#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#0",
+       "attributes": {
+        "type": "button",
+        "data-variant": "outline",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "button#0",
+       "attributes": {
+        "data-variant": "default",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#1",
+       "attributes": {
+        "type": "button"
+       },
+       "children": 2,
+       "unlisted": []
+      }
+     ]
+    },
+    {
+     "focused": "dialog-close#1",
+     "elements": [
+      {
+       "name": "dialog-trigger#0",
+       "attributes": {
+        "type": "button",
+        "aria-controls": "dialog-content#0",
+        "data-state": "open",
+        "data-variant": "outline",
+        "data-size": "default",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "true"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-overlay#0",
+       "attributes": {
+        "data-state": "open"
+       },
+       "children": 0,
+       "unlisted": [
+        "data-aria-hidden",
+        "aria-hidden"
+       ]
+      },
+      {
+       "name": "dialog-content#0",
+       "attributes": {
+        "role": "dialog",
+        "tabindex": "-1",
+        "aria-labelledby": "dialog-title#0",
+        "data-state": "open",
+        "aria-describedby": "dialog-description#0"
+       },
+       "children": 3,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-header#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-title#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-description#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-footer#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#0",
+       "attributes": {
+        "type": "button",
+        "data-variant": "outline",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "button#0",
+       "attributes": {
+        "data-variant": "default",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#1",
+       "attributes": {
+        "type": "button"
+       },
+       "children": 2,
+       "unlisted": []
+      }
+     ]
+    },
+    {
+     "focused": "dialog-close#0",
+     "elements": [
+      {
+       "name": "dialog-trigger#0",
+       "attributes": {
+        "type": "button",
+        "aria-controls": "dialog-content#0",
+        "data-state": "open",
+        "data-variant": "outline",
+        "data-size": "default",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "true"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-overlay#0",
+       "attributes": {
+        "data-state": "open"
+       },
+       "children": 0,
+       "unlisted": [
+        "data-aria-hidden",
+        "aria-hidden"
+       ]
+      },
+      {
+       "name": "dialog-content#0",
+       "attributes": {
+        "role": "dialog",
+        "tabindex": "-1",
+        "aria-labelledby": "dialog-title#0",
+        "data-state": "open",
+        "aria-describedby": "dialog-description#0"
+       },
+       "children": 3,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-header#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-title#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-description#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-footer#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#0",
+       "attributes": {
+        "type": "button",
+        "data-variant": "outline",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "button#0",
+       "attributes": {
+        "data-variant": "default",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#1",
+       "attributes": {
+        "type": "button"
+       },
+       "children": 2,
+       "unlisted": []
+      }
+     ]
+    },
+    {
+     "focused": "dialog-close#1",
+     "elements": [
+      {
+       "name": "dialog-trigger#0",
+       "attributes": {
+        "type": "button",
+        "aria-controls": "dialog-content#0",
+        "data-state": "open",
+        "data-variant": "outline",
+        "data-size": "default",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "true"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-overlay#0",
+       "attributes": {
+        "data-state": "open"
+       },
+       "children": 0,
+       "unlisted": [
+        "data-aria-hidden",
+        "aria-hidden"
+       ]
+      },
+      {
+       "name": "dialog-content#0",
+       "attributes": {
+        "role": "dialog",
+        "tabindex": "-1",
+        "aria-labelledby": "dialog-title#0",
+        "data-state": "open",
+        "aria-describedby": "dialog-description#0"
+       },
+       "children": 3,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-header#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-title#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-description#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-footer#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#0",
+       "attributes": {
+        "type": "button",
+        "data-variant": "outline",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "button#0",
+       "attributes": {
+        "data-variant": "default",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#1",
+       "attributes": {
+        "type": "button"
+       },
+       "children": 2,
+       "unlisted": []
+      }
+     ]
+    },
+    {
+     "focused": "dialog-trigger#0",
+     "elements": [
+      {
+       "name": "dialog-trigger#0",
+       "attributes": {
+        "type": "button",
+        "data-state": "closed",
+        "data-variant": "outline",
+        "data-size": "default",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "false"
+       },
+       "children": 0,
+       "unlisted": []
+      }
+     ]
+    },
+    {
+     "focused": "dialog-close#0",
+     "elements": [
+      {
+       "name": "dialog-trigger#0",
+       "attributes": {
+        "type": "button",
+        "aria-controls": "dialog-content#0",
+        "data-state": "open",
+        "data-variant": "outline",
+        "data-size": "default",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "true"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-overlay#0",
+       "attributes": {
+        "data-state": "open"
+       },
+       "children": 0,
+       "unlisted": [
+        "data-aria-hidden",
+        "aria-hidden"
+       ]
+      },
+      {
+       "name": "dialog-content#0",
+       "attributes": {
+        "role": "dialog",
+        "tabindex": "-1",
+        "aria-labelledby": "dialog-title#0",
+        "data-state": "open",
+        "aria-describedby": "dialog-description#0"
+       },
+       "children": 3,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-header#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-title#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-description#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-footer#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#0",
+       "attributes": {
+        "type": "button",
+        "data-variant": "outline",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "button#0",
+       "attributes": {
+        "data-variant": "default",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#1",
+       "attributes": {
+        "type": "button"
+       },
+       "children": 2,
+       "unlisted": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "trace": "dialog-pointer",
+   "fixture": "popup-dialog",
+   "snapshots": [
+    {
+     "focused": "body",
+     "elements": [
+      {
+       "name": "dialog-trigger#0",
+       "attributes": {
+        "type": "button",
+        "data-state": "closed",
+        "data-variant": "outline",
+        "data-size": "default",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "false"
+       },
+       "children": 0,
+       "unlisted": []
+      }
+     ]
+    },
+    {
+     "focused": "dialog-close#0",
+     "elements": [
+      {
+       "name": "dialog-trigger#0",
+       "attributes": {
+        "type": "button",
+        "aria-controls": "dialog-content#0",
+        "data-state": "open",
+        "data-variant": "outline",
+        "data-size": "default",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "true"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-overlay#0",
+       "attributes": {
+        "data-state": "open"
+       },
+       "children": 0,
+       "unlisted": [
+        "data-aria-hidden",
+        "aria-hidden"
+       ]
+      },
+      {
+       "name": "dialog-content#0",
+       "attributes": {
+        "role": "dialog",
+        "tabindex": "-1",
+        "aria-labelledby": "dialog-title#0",
+        "data-state": "open",
+        "aria-describedby": "dialog-description#0"
+       },
+       "children": 3,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-header#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-title#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-description#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-footer#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#0",
+       "attributes": {
+        "type": "button",
+        "data-variant": "outline",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "button#0",
+       "attributes": {
+        "data-variant": "default",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#1",
+       "attributes": {
+        "type": "button"
+       },
+       "children": 2,
+       "unlisted": []
+      }
+     ]
+    },
+    {
+     "focused": "dialog-trigger#0",
+     "elements": [
+      {
+       "name": "dialog-trigger#0",
+       "attributes": {
+        "type": "button",
+        "data-state": "closed",
+        "data-variant": "outline",
+        "data-size": "default",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "false"
+       },
+       "children": 0,
+       "unlisted": []
+      }
+     ]
+    },
+    {
+     "focused": "dialog-close#0",
+     "elements": [
+      {
+       "name": "dialog-trigger#0",
+       "attributes": {
+        "type": "button",
+        "aria-controls": "dialog-content#0",
+        "data-state": "open",
+        "data-variant": "outline",
+        "data-size": "default",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "true"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-overlay#0",
+       "attributes": {
+        "data-state": "open"
+       },
+       "children": 0,
+       "unlisted": [
+        "data-aria-hidden",
+        "aria-hidden"
+       ]
+      },
+      {
+       "name": "dialog-content#0",
+       "attributes": {
+        "role": "dialog",
+        "tabindex": "-1",
+        "aria-labelledby": "dialog-title#0",
+        "data-state": "open",
+        "aria-describedby": "dialog-description#0"
+       },
+       "children": 3,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-header#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-title#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-description#0",
+       "attributes": {},
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-footer#0",
+       "attributes": {},
+       "children": 2,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#0",
+       "attributes": {
+        "type": "button",
+        "data-variant": "outline",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "button#0",
+       "attributes": {
+        "data-variant": "default",
+        "data-size": "default"
+       },
+       "children": 0,
+       "unlisted": []
+      },
+      {
+       "name": "dialog-close#1",
+       "attributes": {
+        "type": "button"
+       },
+       "children": 2,
+       "unlisted": []
+      }
+     ]
+    },
+    {
+     "focused": "dialog-trigger#0",
+     "elements": [
+      {
+       "name": "dialog-trigger#0",
+       "attributes": {
+        "type": "button",
+        "data-state": "closed",
+        "data-variant": "outline",
+        "data-size": "default",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "false"
+       },
+       "children": 0,
+       "unlisted": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

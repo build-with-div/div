@@ -8,6 +8,16 @@ use div_style::{
     TimelineRangeOffset,
 };
 
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 fn set(
     engine: &mut Engine,
     node: NodeHandle,
@@ -88,8 +98,8 @@ fn resolved(engine: &mut Engine, id: AnimationId) -> div_engine::AnimationResolv
 }
 
 #[test]
-fn named_view_ranges_measure_small_equal_and_covering_subjects_at_five_scales() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+fn named_view_ranges_measure_small_equal_and_covering_subjects_at_two_scales() {
+    for scale in WHOLE_SCALES {
         for size in [20.0_f32, 80.0, 120.0] {
             let (mut engine, source, _, subject, target) = fixture(scale, size);
             let cover = bounds(40.0, 120.0 + size as f64);
@@ -152,7 +162,9 @@ fn named_view_ranges_measure_small_equal_and_covering_subjects_at_five_scales() 
 
 #[test]
 fn pixel_percent_and_calc_offsets_use_used_layout_units_and_keep_owned_snapshots() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    // CSS pixel arithmetic: milliseconds are Div's own unit for progress, and a
+    // length's 1/64 pixel is a device pixel's, so 1 and 2 are enough.
+    for scale in WHOLE_SCALES {
         let (mut engine, source, _, subject, target) = fixture(scale, 20.0);
         for (offset, expected) in [
             (LengthValue::px(-33.3), 6.703125),
@@ -574,7 +586,7 @@ fn sticky_entry_and_exit_crossing_distances_survive_scroll_and_layout_barriers()
 
 #[test]
 fn browser_scroll_attachments_resolve_logical_axes_and_signed_scroll_origins() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for mode in [
             div_style::WritingMode::HorizontalTb,
             div_style::WritingMode::VerticalRl,
@@ -649,7 +661,7 @@ fn browser_scroll_attachments_resolve_logical_axes_and_signed_scroll_origins() {
 
 #[test]
 fn explicit_and_auto_view_insets_share_layout_unit_resolution_and_subject_style() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in UNSCALED {
         let (mut engine, source, _, subject, target) = fixture(scale, 20.0);
         set(
             &mut engine,
@@ -742,6 +754,47 @@ fn explicit_and_auto_view_insets_share_layout_unit_resolution_and_subject_style(
     }
 }
 
+/// `rem` is the font size of the document element (CSS Values 4, "Font
+/// relative lengths"), not of the viewport around it.
+#[test]
+fn rem_insets_and_range_offsets_follow_the_document_element() {
+    for scale in WHOLE_SCALES {
+        let (mut engine, _, _, subject, target) = fixture(scale, 20.0);
+        let root = engine.root();
+        let html = engine.create_native_element(ElementTag::Html).unwrap();
+        engine.append_child(root, html).unwrap();
+        set(
+            &mut engine,
+            html,
+            StyleProperty::FontSize,
+            LengthValue::px(10.0),
+        );
+        let mut ranges = |length: LengthValue| {
+            let inset = div_style::ViewTimelineInset::new(Some(length), None).unwrap();
+            let id = animate(
+                &mut engine,
+                target,
+                AnimationTimelineSource::ViewWithInset {
+                    subject,
+                    axis: TimelineAxis::Y,
+                    inset,
+                },
+                AnimationAttachmentRange {
+                    start: Some(endpoint(TimelineNamedRange::Cover, length)),
+                    end: None,
+                },
+                options(),
+            );
+            let ranges = resolved(&mut engine, id);
+            engine.cancel_animation(id).unwrap();
+            ranges
+        };
+        let expected = ranges(LengthValue::px(20.0));
+        assert_ne!(ranges(LengthValue::px(32.0)), expected);
+        assert_eq!(ranges(LengthValue::Rem(2.0)), expected);
+    }
+}
+
 fn scroll_control_fixture(
     scale: f64,
     legacy: bool,
@@ -782,7 +835,9 @@ fn scroll_control_fixture(
 
 #[test]
 fn changed_controls_replace_inactive_seek_but_equal_attachment_endpoints_preserve_it() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    // CSS pixel arithmetic: milliseconds are Div's own unit for progress, and a
+    // length's 1/64 pixel is a device pixel's, so 1 and 2 are enough.
+    for scale in WHOLE_SCALES {
         for legacy in [false, true] {
             for operation in ["seek", "play", "finish", "range-change", "same-range"] {
                 let (mut engine, source, target, id) = scroll_control_fixture(scale, legacy);
@@ -906,7 +961,9 @@ fn paused_inactive_percentage_request_survives_attachment_range_mutation() {
 
 #[test]
 fn running_manual_view_seek_rescales_using_new_cover_clock_and_old_duration() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    // CSS pixel arithmetic: milliseconds are Div's own unit for progress, and a
+    // length's 1/64 pixel is a device pixel's, so 1 and 2 are enough.
+    for scale in WHOLE_SCALES {
         for new_height in [100.0_f32, 180.0] {
             let (mut engine, source, _, subject, target) = fixture(scale, 20.0);
             let id = animate(

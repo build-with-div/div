@@ -1,6 +1,7 @@
 //! Thread-local render context used by `view!` and reactive effects.
 
 use crate::document::DocumentInner;
+use crate::runtime::unowned;
 use crate::Document;
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
@@ -30,14 +31,41 @@ pub fn with_document<R>(document: &Document, operation: impl FnOnce() -> R) -> R
     })
 }
 
-/// Clone the current document for use by generated view code.
-pub fn current_document() -> Document {
-    RENDER_DOC.with(|current| {
-        current
-            .borrow()
-            .clone()
-            .expect("current_document() called outside with_document()")
+/// Run a callback the app registered with `document`: an event listener, a
+/// media query change, an error handler or a task. `document` is current while it runs, so
+/// `view!` works, and it runs [`unowned`]: an effect or a component body can run a
+/// listener, for example by focusing an element. The signals the listener reads
+/// must not subscribe that effect, and what the listener creates must not be
+/// disposed with that component.
+///
+/// A panic is reported, naming `context`, if the document's
+/// [`PanicPolicy`](crate::PanicPolicy) says so, and `None` returned.
+pub(crate) fn run_callback<R>(
+    document: &Document,
+    context: impl FnOnce() -> String,
+    callback: impl FnOnce() -> R,
+) -> Option<R> {
+    crate::panics::guard(Some(document), context, || {
+        with_document(document, || unowned(callback))
     })
+}
+
+/// Clone the current document for use by generated view code.
+///
+/// # Panics
+///
+/// When no document is current, naming the caller's place.
+#[track_caller]
+pub fn current_document() -> Document {
+    RENDER_DOC
+        .with(|current| current.borrow().clone())
+        .unwrap_or_else(|| {
+            panic!(
+                "no document is current here, so `view!` and `current_document()` cannot be \
+                 used: call this from the function given to `run` or `mount`, a component, an \
+                 effect or a listener, or wrap it in `with_document(&document, || ..)`"
+            )
+        })
 }
 
 /// A weak reference to the current document, if there is one. Effects keep

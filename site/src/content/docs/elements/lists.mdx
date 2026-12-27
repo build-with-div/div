@@ -1,67 +1,67 @@
 ---
 title: ul, ol and li
-description: Lists in Div. li is a list-item block with a disc marker; ul and ol are plain blocks.
+description: Lists with bullets and numbers, menu, and description lists.
 ---
 
 import ElementTable from '../../../components/ElementTable.astro';
 import Example from '../../../components/Example.astro';
 
-`<li>` is a block with `display: list-item`, which gives it a marker, a
-disc, outside its box. `<ul>` and `<ol>` are plain [block
+`<li>` has `display: list-item`, which gives it a marker outside its box: a
+bullet in a `<ul>`, a number in an `<ol>`. `<ul>` and `<ol>` are [block
 elements](/elements/div/) that hold the items.
 
-<Example name="el_lists" alt="A bulleted list of Flexbox, Grid and Web fonts, and a numbered list: 1. Install the CLI, 2. Create an app, 3. Run it" />
+<Example name="el_lists" browser alt="A bulleted list of Flexbox, Grid and Web fonts, a list numbered from 3 to 5, and a list with the markers a. and b." />
 
 <ElementTable tags={['ul', 'ol', 'li']} links={false} />
 
+With [`StylePreset::BROWSER`](/elements/#two-starting-styles), lists have the
+browser's margins and padding, `<ol>` counts, and bullets change with the depth
+of a list. Without a preset both are plain blocks with a disc before each
+item: set `list-style-type: decimal` and a `padding-left` yourself, because
+an outside marker sits to the left of the item.
+
 ## menu, dl, dt and dd
 
-`<menu>`, `<dl>`, `<dt>` and `<dd>` are also plain [block
-elements](/elements/div/). Div keeps their names but gives them no default
-style: `<menu>` has no list padding, `<dl>` has no margins, and `<dd>` is
-not indented.
+`<menu>` is a `<ul>` by another name. `<dl>` holds terms, `<dt>`, and their
+descriptions, `<dd>`. With the browser preset `<dl>` has margins and `<dd>` is
+indented; without it they are plain blocks.
 
 <ElementTable tags={['menu', 'dl', 'dt', 'dd']} links={false} />
 
 ## Markers
 
-The marker is set with the `list-style` property, which takes `disc` (the
-default) or `none`. There are no numbered markers: `<ol>` does not count
-its items, and `decimal` is not a value Div accepts. Write the numbers
-as text, as in the example, or put them in their own `<span>`.
-
-An outside marker sits to the left of the item, so a list with no padding
-draws its markers outside its own box. Give the list a `padding-left`, as
-in the example. `list-style-position` (`outside` or `inside`) is a typed
-style, set with `Element::set_list_style_position`.
-
-The marker itself can be styled through the `::marker` pseudo-element:
-`Element::set_pseudo_style(PseudoStyleTarget::Marker, &style)`.
+`list-style-type` takes `disc`, `circle`, `square`, `decimal`,
+`decimal-leading-zero`, `lower-alpha`, `upper-alpha`, `lower-roman`,
+`upper-roman`, `lower-greek`, a string in quotes, or `none`.
+`list-style-position` is `outside` or `inside`, and `list-style` sets both.
+Style the marker with `::marker`.
 
 ## Attributes and events
 
-None of their own. `value` on `<li>` and `start` or `reversed` on `<ol>`
-have no effect. Events are those of any block; see
-[div](/elements/div/#events).
+| Attribute | On | Effect |
+| --- | --- | --- |
+| `start` | `ol` | The first number. |
+| `reversed` | `ol` | Counts down. |
+| `value` | `li` | The number of this item; the next ones count on from it. |
+
+Events are those of any block; see [div](/elements/div/#events).
 
 ## Rendering a list from data
 
 Use `For`, which keeps one item per key and adds, removes and reorders
-items as the data changes. It returns a view that you mount into the list
-element; see [Events and state](/docs/concepts/events-and-state/)
-for a complete example.
+items as the data changes. See [Events and
+state](/docs/concepts/events-and-state/) for an example.
 
 ## Accessibility
 
-All of them are `GenericContainer`; there is no list or list-item role by
-default. Set `AccessibilityRole::List` and `ListItem` with
-`set_accessibility_role` when a screen reader should announce a list.
+`<ul>`, `<ol>` and `<menu>` have the `List` role and `<li>` `ListItem`, with
+its place in the list. The marker is a node of its own. `<dl>` is a
+`DescriptionList` of terms and definitions.
 
 ## Differences from HTML
 
 | HTML | Div |
 | --- | --- |
-| `ul` and `ol` have padding and margins | None: add `padding-left` for the markers |
-| `ol` numbers its items (`decimal`, `lower-alpha`…) | Only `disc` and `none`: write numbers as text |
-| List and list-item roles | `GenericContainer` |
-| `menu` has list padding; `dl` has margins; `dd` is indented | None: all are plain blocks |
+| Lists always have margins, padding and numbers | Only with the browser preset |
+| The counter styles of other scripts, and `@counter-style` | None |
+| `list-style-image` | None |

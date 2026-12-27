@@ -1,0 +1,408 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, no input, no network; innerText of each case, one block div per case built with the DOM, white-space: pre, DejaVu Sans 10px",
+ "record": "input and output as lists of code points in hexadecimal",
+ "results": [
+  {
+   "part": "T",
+   "test": "el_upper_eta_tonos",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ae"
+   ],
+   "output": [
+    "389"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "el_upper_greek_extended_iota_dialytika_oxia",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1fd3"
+   ],
+   "output": [
+    "3aa"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "el_upper_greek_extended_iota_dialytika_varia",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1fd2"
+   ],
+   "output": [
+    "3aa"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "el_upper_greek_extended_upsilon_dialytika_oxia",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1fe3"
+   ],
+   "output": [
+    "3ab"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "el_upper_greek_extended_upsilon_dialytika_varia",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1fe2"
+   ],
+   "output": [
+    "3ab"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "el_upper_precomposed_uppercase_eta_tonos",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "389"
+   ],
+   "output": [
+    "389"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "nl_capitalize_ij_digraph",
+   "transform": "capitalize",
+   "lang": "nl",
+   "input": [
+    "69",
+    "6a",
+    "73",
+    "73",
+    "65",
+    "6c",
+    "6d",
+    "65",
+    "65",
+    "72"
+   ],
+   "output": [
+    "49",
+    "6a",
+    "73",
+    "73",
+    "65",
+    "6c",
+    "6d",
+    "65",
+    "65",
+    "72"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "nl_capitalize_multiple_words",
+   "transform": "capitalize",
+   "lang": "nl",
+   "input": [
+    "69",
+    "6a",
+    "73",
+    "20",
+    "65",
+    "6e",
+    "20",
+    "69",
+    "6a",
+    "73",
+    "6a",
+    "65"
+   ],
+   "output": [
+    "49",
+    "6a",
+    "73",
+    "20",
+    "45",
+    "6e",
+    "20",
+    "49",
+    "6a",
+    "73",
+    "6a",
+    "65"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "nl_locale_with_region",
+   "transform": "capitalize",
+   "lang": "nl-NL",
+   "input": [
+    "69",
+    "6a",
+    "73",
+    "73",
+    "65",
+    "6c",
+    "6d",
+    "65",
+    "65",
+    "72"
+   ],
+   "output": [
+    "49",
+    "6a",
+    "73",
+    "73",
+    "65",
+    "6c",
+    "6d",
+    "65",
+    "65",
+    "72"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "tr_capitalize_istanbul",
+   "transform": "capitalize",
+   "lang": "tr",
+   "input": [
+    "69",
+    "73",
+    "74",
+    "61",
+    "6e",
+    "62",
+    "75",
+    "6c"
+   ],
+   "output": [
+    "49",
+    "73",
+    "74",
+    "61",
+    "6e",
+    "62",
+    "75",
+    "6c"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "tr_capitalize_multiple_words",
+   "transform": "capitalize",
+   "lang": "tr",
+   "input": [
+    "69",
+    "73",
+    "74",
+    "61",
+    "6e",
+    "62",
+    "75",
+    "6c",
+    "20",
+    "69",
+    "6c",
+    "e7",
+    "65",
+    "73",
+    "69"
+   ],
+   "output": [
+    "49",
+    "73",
+    "74",
+    "61",
+    "6e",
+    "62",
+    "75",
+    "6c",
+    "20",
+    "49",
+    "6c",
+    "e7",
+    "65",
+    "73",
+    "69"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "capitalize_ligature_ff",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "fb00",
+    "6f",
+    "6f"
+   ],
+   "output": [
+    "fb00",
+    "6f",
+    "6f"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "capitalize_ligature_ffi",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "fb03",
+    "63",
+    "65"
+   ],
+   "output": [
+    "fb03",
+    "63",
+    "65"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "capitalize_ligature_ffl",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "fb04",
+    "61",
+    "74"
+   ],
+   "output": [
+    "fb04",
+    "61",
+    "74"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "capitalize_ligature_fi",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "fb01",
+    "6e",
+    "64"
+   ],
+   "output": [
+    "fb01",
+    "6e",
+    "64"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "capitalize_ligature_fl",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "fb02",
+    "6f",
+    "77"
+   ],
+   "output": [
+    "fb02",
+    "6f",
+    "77"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "capitalize_ligature_long_st",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "fb05",
+    "61",
+    "72"
+   ],
+   "output": [
+    "fb05",
+    "61",
+    "72"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "capitalize_ligature_st",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "fb06",
+    "65",
+    "70"
+   ],
+   "output": [
+    "fb06",
+    "65",
+    "70"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "capitalize_armenian_ligature",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "587"
+   ],
+   "output": [
+    "587"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "capitalize_eszett_to_ss",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "73",
+    "74",
+    "72",
+    "61",
+    "df",
+    "65"
+   ],
+   "output": [
+    "53",
+    "74",
+    "72",
+    "61",
+    "df",
+    "65"
+   ]
+  },
+  {
+   "part": "T",
+   "test": "capitalize_eszett_to_ss",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "df",
+    "74",
+    "72",
+    "61",
+    "df",
+    "65"
+   ],
+   "output": [
+    "df",
+    "74",
+    "72",
+    "61",
+    "df",
+    "65"
+   ]
+  }
+ ]
+}

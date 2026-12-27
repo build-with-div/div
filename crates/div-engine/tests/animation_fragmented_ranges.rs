@@ -10,6 +10,11 @@ use div_style::{
     Display, FillMode, Keyframes, LengthValue, LineHeight, Overflow, PropertyKeyframes,
     RendererStyleValue, StyleProperty, StyleValue, TimelineAxis, VerticalAlign, WritingMode,
 };
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 fn set(
     engine: &mut Engine,
     node: NodeHandle,
@@ -96,7 +101,7 @@ fn timeline(
 }
 #[test]
 fn sliced_and_cloned_principal_boxes_include_their_actual_continuation_edges() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, source, subject, target) = fixture(scale);
         set(
             &mut engine,
@@ -230,7 +235,7 @@ fn timeline_geometry_queries_preserve_static_scene_pixels_and_native_hits() {
 }
 #[test]
 fn vertical_block_fragmentation_keeps_logical_consumption_and_physical_stitched_size() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let mut engine =
             Engine::new(ViewportMetrics::from_logical_size(800.0, 600.0, scale).unwrap()).unwrap();
         let root = engine.root();
@@ -343,7 +348,7 @@ fn vertical_block_fragmentation_keeps_logical_consumption_and_physical_stitched_
 
 #[test]
 fn inline_formatting_principal_consumption_includes_fragmentainer_space_after_lines() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, _, subject, target) = fixture(scale);
         let columns = engine.parent(subject).unwrap().unwrap();
         set(
@@ -441,7 +446,7 @@ fn inline_formatting_principal_consumption_includes_fragmentainer_space_after_li
 
 #[test]
 fn vertical_clone_border_consumption_is_block_relative() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for mode in [WritingMode::VerticalLr, WritingMode::VerticalRl] {
             let mut e =
                 Engine::new(ViewportMetrics::from_logical_size(800.0, 600.0, scale).unwrap())

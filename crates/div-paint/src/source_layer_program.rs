@@ -108,7 +108,7 @@ pub(crate) struct PaintSourceContextInput {
 
 /// Capture-only node references are bound to live generations before publication.
 /// Operation positions locate the exact state spine; they are never layer IDs.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub(crate) enum PaintSourceEventKind {
     EnterContext(PaintSourceContextInput),
     ExitContext,
@@ -128,7 +128,7 @@ pub(crate) enum PaintSourceEventKind {
     },
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub(crate) struct PaintSourceEvent {
     pub operation: usize,
     pub save_depth: usize,
@@ -714,14 +714,15 @@ impl SourceLayerProgram {
                 ProgramOperation::ClipRect(..)
                 | ProgramOperation::ClipRRect(..)
                 | ProgramOperation::ClipPath(..) => Some(SourcePaintPropertyKind::Clip),
-                ProgramOperation::SaveLayerAlpha(..) | ProgramOperation::SaveLayer { .. } => {
-                    Some(SourcePaintPropertyKind::Effect)
-                }
+                ProgramOperation::SaveLayerAlpha(..)
+                | ProgramOperation::SaveLayerBackdrop(..)
+                | ProgramOperation::SaveLayer { .. } => Some(SourcePaintPropertyKind::Effect),
                 _ => None,
             };
             match op {
                 ProgramOperation::Save
                 | ProgramOperation::SaveLayerAlpha(..)
+                | ProgramOperation::SaveLayerBackdrop(..)
                 | ProgramOperation::SaveLayer { .. } => stack.push(state.clone()),
                 ProgramOperation::Restore => {
                     state = stack.pop().ok_or(SourceLayerError::InvalidHierarchy)?
@@ -785,7 +786,7 @@ impl SourceLayerProgram {
                     ProgramOperation::ClipPath(p, ..) => Some(p.with_path(|p| *p.bounds())),
                     _ => None,
                 };
-                let alpha = if let ProgramOperation::SaveLayerAlpha(_, alpha) = op {
+                let alpha = if let ProgramOperation::SaveLayerAlpha(_, alpha, _) = op {
                     Some(*alpha)
                 } else {
                     None
@@ -1343,12 +1344,15 @@ fn extract(
     {
         match op {
             ProgramOperation::Save => internal_depth += 1,
-            ProgramOperation::SaveLayerAlpha(_, alpha) => {
+            ProgramOperation::SaveLayerAlpha(_, alpha, _) => {
                 if !alpha.is_finite() {
                     return Err(SourceLayerUnavailable::FilterDependency);
                 }
                 internal_depth += 1;
                 has_internal_properties = true;
+            }
+            ProgramOperation::SaveLayerBackdrop(..) => {
+                return Err(SourceLayerUnavailable::FilterDependency);
             }
             ProgramOperation::SaveLayer { paint, .. } => {
                 internal_depth += 1;

@@ -5,6 +5,7 @@
 //! positioned glyphs with cluster information for cursor placement and hit
 //! testing; advances stay in HarfBuzz's 16.16 units.
 
+use std::ops::Range;
 use std::sync::Arc;
 
 use skia_safe::GlyphId;
@@ -15,10 +16,17 @@ use crate::font::features::{collect_font_features, tag_to_u32};
 use crate::font::{Font, FontPlatformData};
 use div_style::{FontFeature, FontOrientation, TextAutospace, TextSpacingTrim};
 
+use super::clusters::character_advances;
 use super::harfbuzz;
+use super::spacing::SpacingContext;
+use super::steps;
+
+mod font_fallback;
+mod small_caps;
 use super::shape_result::{
     px_to_units, units_to_px, ShapeResult, ShapeResultCharacterData, ShapeResultRun, TextDirection,
 };
+use font_fallback::Replacement;
 
 /// Whether a Unicode script requires complex shaping (joining, reordering,
 /// or contextual forms) that makes cluster-boundary breaks unsafe.
@@ -448,7 +456,24 @@ impl TextShaper {
     ///
     /// Blink: `HarfBuzzShaper::Shape` in `harfbuzz_shaper.cc`.
     pub fn shape(&self, text: &str, font: &Font, direction: TextDirection) -> ShapeResult {
-        self.shape_spaced(text, font, direction, true)
+        self.shape_spaced(text, font, direction, true.into())
+    }
+
+    /// [`Self::shape`] for a piece of a longer text, whose cursive ranges
+    /// ([`cursive_ranges`](super::cursive_ranges)) are known: digits next to
+    /// an Arabic word get no letter spacing either.
+    pub fn shape_with_cursive_ranges(
+        &self,
+        text: &str,
+        font: &Font,
+        direction: TextDirection,
+        cursive: &[std::ops::Range<usize>],
+    ) -> ShapeResult {
+        let context = SpacingContext {
+            word_spacing_at_start: true,
+            cursive: Some(cursive),
+        };
+        self.shape_spaced(text, font, direction, context)
     }
 
     /// [`Self::shape`] for text whose first character starts a
@@ -460,7 +485,7 @@ impl TextShaper {
         font: &Font,
         direction: TextDirection,
     ) -> ShapeResult {
-        self.shape_spaced(text, font, direction, false)
+        self.shape_spaced(text, font, direction, false.into())
     }
 
     fn shape_spaced(
@@ -468,7 +493,7 @@ impl TextShaper {
         text: &str,
         font: &Font,
         direction: TextDirection,
-        word_spacing_at_start: bool,
+        spacing: SpacingContext<'_>,
     ) -> ShapeResult {
         if text.is_empty() {
             return ShapeResult::empty(direction);
@@ -498,13 +523,19 @@ impl TextShaper {
         let mut result =
             self.shape_with_font_data(text, Arc::clone(&font_data), font.description(), direction);
 
+        // The deterministic profile's runs already hold one face each.
+        if !deterministic_text_profile {
+            self.apply_cluster_faces(&mut result, text, font, direction, &font_data);
+        }
+        self.apply_unicode_ranges(&mut result, text, font, direction);
+
         // ── Font fallback for missing glyphs ────────────────────────────
         // Scan for runs with glyph_id == 0 (.notdef) and attempt to
         // re-shape those character ranges with fallback fonts.
         self.apply_font_fallback(&mut result, text, font, direction);
 
         // Apply letter spacing and word spacing from the font description.
-        Self::apply_spacing(&mut result, font, text, word_spacing_at_start);
+        Self::apply_spacing(&mut result, font, text, spacing);
 
         result
     }
@@ -547,10 +578,15 @@ impl TextShaper {
             .collect();
         let bidi_level = if direction.is_ltr() { 0 } else { 1 };
         let language = shaping_language(description);
+        // The point size is in CSS pixels, also when the text is laid out in
+        // the device pixels of a scaled display: a font's size-dependent
+        // tracking does not change with the display.
+        let display_scale = description.raster_configuration.display_scale();
+        let css_specified_size = (f64::from(description.specified_size) / display_scale) as f32;
         let runs = harfbuzz::shape(
             text,
             font_data.shaping_font(),
-            description.specified_size,
+            css_specified_size,
             bidi_level,
             &language,
             &features,
@@ -558,643 +594,133 @@ impl TextShaper {
         ShapeCollector::new(Arc::clone(&font_data), direction, runs).into_shape_result(text)
     }
 
-    /// Re-shape character ranges that have missing glyphs (glyph_id == 0)
-    /// using fonts from the fallback list.
-    ///
-    /// For each run, detects contiguous segments of missing glyphs, then
-    /// iterates through the fallback chain to find a font that covers those
-    /// characters. Successfully re-shaped segments replace the original run
-    /// data in-place.
-    fn apply_font_fallback(
+    /// Shape again, each with its own face, the grapheme clusters that a face
+    /// of the font other than `shaped_with` renders. The face of a cluster is
+    /// the first of the font's faces, in the order text tries them, whose
+    /// `unicode-range` and glyphs cover the whole cluster (CSS Fonts 4, §5.2
+    /// and §5.3 "Cluster matching"), so a web font restricted to some
+    /// characters draws only those, and a combining mark, joiner or variation
+    /// selector stays with its base. A cluster that `shaped_with` has no
+    /// glyph for, or that no face of the font covers, is left to the
+    /// missing-glyph fallback.
+    fn apply_cluster_faces(
+        &self,
+        result: &mut ShapeResult,
+        text: &str,
+        font: &Font,
+        direction: TextDirection,
+        shaped_with: &Arc<FontPlatformData>,
+    ) {
+        if font.fallback_count() < 2 {
+            return;
+        }
+        // (characters, bytes, face index), adjacent clusters of one face
+        // joined.
+        let mut segments: Vec<(Range<usize>, Range<usize>, usize)> = Vec::new();
+        let mut start = 0;
+        for (byte, cluster) in text.grapheme_indices(true) {
+            let length = cluster.chars().count();
+            steps::add(length);
+            // A cluster the first face has no glyph for keeps the
+            // missing-glyph fallback, which inserts its runs in the order
+            // Chrome adds their widths.
+            let drawable = cluster.chars().all(|character| {
+                !glyph_required_for_fallback(character)
+                    || shaped_with.sk_font().unichar_to_glyph(character as i32) != 0
+            });
+            if !drawable {
+                start += length;
+                continue;
+            }
+            if let Some(index) = font.fallback_index_for_text(cluster) {
+                let other_face = font
+                    .fallback_list()
+                    .get(index)
+                    .is_some_and(|face| !Arc::ptr_eq(face, shaped_with));
+                if other_face {
+                    let end = start + length;
+                    let byte_end = byte + cluster.len();
+                    match segments.last_mut() {
+                        Some((characters, bytes, last))
+                            if characters.end == start && *last == index =>
+                        {
+                            characters.end = end;
+                            bytes.end = byte_end;
+                        }
+                        _ => segments.push((start..end, byte..byte_end, index)),
+                    }
+                }
+            }
+            start += length;
+        }
+        if segments.is_empty() {
+            return;
+        }
+        let mut replacements = Vec::with_capacity(segments.len());
+        for (characters, bytes, index) in segments {
+            let Some(face) = font.fallback_list().get(index) else {
+                continue;
+            };
+            let shaped = self.shape_with_font_data(
+                &text[bytes],
+                Arc::clone(face),
+                font.description(),
+                direction,
+            );
+            if !shaped.runs.is_empty() {
+                replacements.push(Replacement {
+                    characters,
+                    runs: shaped.runs,
+                    face: Arc::clone(face),
+                });
+            }
+        }
+        Self::replace_runs(result, replacements);
+        Self::rebuild_character_data(result, text);
+        result.width = ShapeResult::width_of_inserted_runs(result.runs.iter());
+    }
+
+    /// Shape the characters again that belong to a face with a
+    /// `unicode-range` (CSS Fonts 4, section 5.3): such a face draws them
+    /// also when the first font has their glyphs.
+    fn apply_unicode_ranges(
         &self,
         result: &mut ShapeResult,
         text: &str,
         font: &Font,
         direction: TextDirection,
     ) {
-        let chars: Vec<char> = text.chars().collect();
-        let fallback_list = font.fallback_list();
-
-        // Collect segments (character ranges) with missing glyphs across all runs.
-        let mut missing_segments: Vec<(usize, usize)> = Vec::new(); // (char_start, char_end)
-        for run in &result.runs {
-            // Build a set of characters in this run that have glyph_id == 0.
-            let mut missing_chars = vec![false; run.num_characters];
-            for (gi, &glyph_id) in run.glyphs.iter().enumerate() {
-                if glyph_id == 0 {
-                    // Map this glyph to a character via cluster data.
-                    let local_char = if gi < run.clusters.len() {
-                        run.clusters[gi]
-                    } else if run.num_glyphs == run.num_characters {
-                        gi
-                    } else {
-                        continue;
-                    };
-                    if local_char < run.num_characters {
-                        missing_chars[local_char] = true;
-                    }
-                }
-            }
-
-            // Group contiguous missing characters into segments.
-            let mut seg_start: Option<usize> = None;
-            for (i, &missing) in missing_chars.iter().enumerate() {
-                if missing {
-                    if seg_start.is_none() {
-                        seg_start = Some(run.start_index + i);
-                    }
-                } else if let Some(start) = seg_start {
-                    missing_segments.push((start, run.start_index + i));
-                    seg_start = None;
-                }
-            }
-            if let Some(start) = seg_start {
-                missing_segments.push((start, run.start_index + run.num_characters));
-            }
-        }
-
-        if missing_segments.is_empty() {
+        let segments = font
+            .collection()
+            .unicode_range_segments(text, font.description());
+        if segments.is_empty() {
             return;
         }
-
-        // The shaped segments, and the fonts in the order Blink tries them:
-        // the result's width depends on the order the runs are inserted.
-        let mut shaped_segments: Vec<(usize, usize)> = result
-            .runs
-            .iter()
-            .map(|run| (run.start_index, run.start_index + run.num_characters))
-            .collect();
-        shaped_segments.sort_unstable();
-        let mut font_passes: Vec<Arc<FontPlatformData>> = result
-            .runs
-            .first()
-            .map(|run| Arc::clone(&run.font_data))
-            .into_iter()
-            .chain((1..fallback_list.len()).filter_map(|i| fallback_list.get(i).map(Arc::clone)))
-            .collect();
-
-        // A missing scalar expands to its complete extended grapheme cluster.
-        // This keeps combining sequences, emoji ZWJ sequences, Indic
-        // conjuncts, and variation selectors on one face.
-        let grapheme_ranges: Vec<(usize, usize)> = text
-            .grapheme_indices(true)
-            .map(|(byte_start, grapheme)| {
-                let start = text[..byte_start].chars().count();
-                (start, start + grapheme.chars().count())
-            })
-            .collect();
-        for segment in &mut missing_segments {
-            for &(start, end) in &grapheme_ranges {
-                if start < segment.1 && segment.0 < end {
-                    segment.0 = segment.0.min(start);
-                    segment.1 = segment.1.max(end);
-                }
+        let mut replacements = Vec::with_capacity(segments.len());
+        let (mut byte, mut start) = (0, 0);
+        for (range, face) in segments {
+            start += text[byte..range.start].chars().count();
+            let end = start + text[range.clone()].chars().count();
+            steps::add(end - start);
+            let characters = start..end;
+            (byte, start) = (range.end, end);
+            let shaped = self.shape_with_font_data(
+                &text[range],
+                Arc::clone(&face),
+                font.description(),
+                direction,
+            );
+            if !shaped.runs.is_empty() {
+                replacements.push(Replacement {
+                    characters,
+                    runs: shaped.runs,
+                    face,
+                });
             }
         }
-
-        // Merge overlapping/adjacent segments.
-        missing_segments.sort_by_key(|s| s.0);
-        let mut merged: Vec<(usize, usize)> = Vec::new();
-        for seg in missing_segments {
-            if let Some(last) = merged.last_mut() {
-                if seg.0 <= last.1 {
-                    last.1 = last.1.max(seg.1);
-                    continue;
-                }
-            }
-            merged.push(seg);
-        }
-
-        // For each missing segment, try fallback fonts (skip index 0 = primary).
-        for (seg_char_start, seg_char_end) in &merged {
-            // Extract the substring for this segment.
-            let byte_start: usize = chars[..*seg_char_start].iter().map(|c| c.len_utf8()).sum();
-            let byte_end: usize = byte_start
-                + chars[*seg_char_start..*seg_char_end]
-                    .iter()
-                    .map(|c| c.len_utf8())
-                    .sum::<usize>();
-            let segment_text = &text[byte_start..byte_end];
-
-            let mut segment_handled = false;
-
-            for fb_idx in 1..fallback_list.len() {
-                let fb_data = match fallback_list.get(fb_idx) {
-                    Some(fd) => fd,
-                    None => continue,
-                };
-
-                // Check if this fallback font covers the missing characters.
-                let mut covers = true;
-                for &ch in &chars[*seg_char_start..*seg_char_end] {
-                    if glyph_required_for_fallback(ch)
-                        && fb_data.sk_font().unichar_to_glyph(ch as i32) == 0
-                    {
-                        covers = false;
-                        break;
-                    }
-                }
-
-                if !covers {
-                    continue;
-                }
-
-                // Shape the segment with the fallback font.
-                // Wrapped in catch_unwind because Skia's shaper may panic
-                // for certain font/text combinations (e.g., fonts with
-                // incomplete shaping tables).
-                let fb_data_clone = Arc::clone(fb_data);
-                let segment_text_owned = segment_text.to_string();
-                let fb_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    self.shape_with_font_data(
-                        &segment_text_owned,
-                        fb_data_clone,
-                        font.description(),
-                        direction,
-                    )
-                }));
-
-                let fb_result = match fb_result {
-                    Ok(r) => r,
-                    Err(_) => continue, // Shaping panicked — skip this fallback font.
-                };
-
-                if fb_result.runs.is_empty() {
-                    continue;
-                }
-
-                // Verify fallback actually produced non-zero glyphs.
-                let has_real_glyphs = fb_result
-                    .runs
-                    .iter()
-                    .any(|r| r.glyphs.iter().any(|&g| g != 0));
-                if !has_real_glyphs {
-                    continue;
-                }
-
-                // Replace runs in the original result for this segment.
-                Self::splice_fallback_runs(
-                    result,
-                    *seg_char_start,
-                    *seg_char_end,
-                    fb_result,
-                    Arc::clone(fb_data),
-                );
-                segment_handled = true;
-                break; // This segment is handled.
-            }
-
-            // Platform fallback: ask the OS for fonts covering missing characters.
-            // Blink: FontCache::PlatformFallbackFontForCharacter.
-            //
-            // Unlike the font-family fallback above (which tries the first
-            // missing char), platform fallback iterates: after shaping with
-            // a fallback font, any remaining .notdef glyphs trigger another
-            // round of fallback with a different font, until all characters
-            // are covered or no more fonts are available.
-            if !segment_handled {
-                let desc = font.description();
-                let mut remaining_start = *seg_char_start;
-                let mut tried_codepoints: Vec<char> = Vec::new();
-
-                while remaining_start < *seg_char_end {
-                    // Find the first character in the remaining range that
-                    // still has a .notdef glyph (glyph ID 0) in the result.
-                    let first_missing_char = {
-                        let mut found = None;
-                        for ci in remaining_start..*seg_char_end {
-                            // Check if this character's glyph is .notdef in current result.
-                            let is_notdef = result.runs.iter().any(|r| {
-                                let run_end = r.start_index + r.num_characters;
-                                if ci >= r.start_index && ci < run_end {
-                                    let local = ci - r.start_index;
-                                    if r.num_glyphs == r.num_characters {
-                                        // For RTL runs with cluster data, glyphs are
-                                        // in visual order — find the glyph via cluster
-                                        // mapping rather than using direct index.
-                                        if !r.clusters.is_empty() {
-                                            (0..r.num_glyphs)
-                                                .find(|&gi| r.clusters[gi] == local)
-                                                .map(|gi| r.glyphs[gi])
-                                                .unwrap_or(0)
-                                                == 0
-                                        } else {
-                                            r.glyphs.get(local).copied() == Some(0)
-                                        }
-                                    } else if !r.clusters.is_empty() {
-                                        r.clusters.iter().enumerate().any(|(gi, &c)| {
-                                            c == local && r.glyphs.get(gi).copied() == Some(0)
-                                        })
-                                    } else {
-                                        false
-                                    }
-                                } else {
-                                    false
-                                }
-                            });
-                            if is_notdef {
-                                found = Some((ci, chars[ci]));
-                                break;
-                            }
-                        }
-                        found
-                    };
-
-                    let (missing_idx, missing_char) = match first_missing_char {
-                        Some(v) => v,
-                        None => break, // All characters covered.
-                    };
-
-                    // Avoid infinite loops: if we already tried this codepoint,
-                    // skip it and continue searching for other missing chars.
-                    if tried_codepoints.contains(&missing_char) {
-                        remaining_start = missing_idx + 1;
-                        continue;
-                    }
-                    tried_codepoints.push(missing_char);
-
-                    let platform_data = font.collection().fallback_for_text(segment_text, desc);
-
-                    let fb_data = match platform_data {
-                        Some(d) => d,
-                        None => break, // No more platform fonts available.
-                    };
-                    font_passes.push(Arc::clone(&fb_data));
-
-                    let fb_data_clone = Arc::clone(&fb_data);
-                    let segment_text_owned = segment_text.to_string();
-                    let fb_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        self.shape_with_font_data(
-                            &segment_text_owned,
-                            fb_data_clone,
-                            font.description(),
-                            direction,
-                        )
-                    }));
-
-                    if let Ok(fb_result) = fb_result {
-                        let has_real_glyphs = fb_result
-                            .runs
-                            .iter()
-                            .any(|r| r.glyphs.iter().any(|&g| g != 0));
-                        if has_real_glyphs && !fb_result.runs.is_empty() {
-                            // Only splice sub-ranges where the fallback has non-.notdef
-                            // glyphs AND the current result still has .notdef. This
-                            // prevents overwriting characters already resolved by a
-                            // previous fallback font.
-                            Self::selective_splice_fallback_runs(
-                                result,
-                                *seg_char_start,
-                                *seg_char_end,
-                                &fb_result,
-                                Arc::clone(&fb_data),
-                            );
-                        }
-                    }
-
-                    // Advance past this character to continue searching.
-                    remaining_start = missing_idx + 1;
-                }
-            }
-        }
-
-        // Rebuild total width and character_data from the updated runs.
+        Self::replace_runs(result, replacements);
         Self::rebuild_character_data(result, text);
-        result.width = Self::width_after_fallback(result, &shaped_segments, &font_passes);
-    }
-
-    /// A result's width after font fallback. Blink inserts a segment's runs
-    /// font by font, each font's in buffer (visual) order, before the next
-    /// segment's (`HarfBuzzShaper::ShapeSegment`, `ExtractShapeResults`).
-    fn width_after_fallback(
-        result: &ShapeResult,
-        segments: &[(usize, usize)],
-        font_passes: &[Arc<FontPlatformData>],
-    ) -> f32 {
-        let mut order: Vec<(usize, usize, i64, usize)> = result
-            .runs
-            .iter()
-            .enumerate()
-            .map(|(index, run)| {
-                let segment = segments
-                    .iter()
-                    .position(|&(start, end)| start <= run.start_index && run.start_index < end)
-                    .unwrap_or(segments.len());
-                let pass = font_passes
-                    .iter()
-                    .position(|font| Arc::ptr_eq(font, &run.font_data))
-                    .unwrap_or(font_passes.len());
-                let start = run.start_index as i64;
-                let scan = if run.direction == TextDirection::Rtl {
-                    -start
-                } else {
-                    start
-                };
-                (segment, pass, scan, index)
-            })
-            .collect();
-        order.sort_unstable();
-        ShapeResult::width_of_inserted_runs(order.iter().map(|&(.., index)| &result.runs[index]))
-    }
-
-    /// Splice fallback-shaped runs into the result, replacing the original
-    /// glyph data for the given character range.
-    fn splice_fallback_runs(
-        result: &mut ShapeResult,
-        seg_char_start: usize,
-        seg_char_end: usize,
-        fb_result: ShapeResult,
-        fb_font_data: Arc<FontPlatformData>,
-    ) {
-        // Build new runs list: keep original runs outside the segment,
-        // replace overlapping portions with fallback runs.
-        let mut new_runs: Vec<ShapeResultRun> = Vec::new();
-
-        for run in &result.runs {
-            let run_start = run.start_index;
-            let run_end = run.start_index + run.num_characters;
-
-            if run_end <= seg_char_start || run_start >= seg_char_end {
-                // No overlap — keep as-is.
-                new_runs.push(ShapeResultRun {
-                    font_data: Arc::clone(&run.font_data),
-                    glyphs: run.glyphs.clone(),
-                    advance_units: run.advance_units.clone(),
-                    advances: run.advances.clone(),
-                    offsets: run.offsets.clone(),
-                    clusters: run.clusters.clone(),
-                    start_index: run.start_index,
-                    num_characters: run.num_characters,
-                    num_glyphs: run.num_glyphs,
-                    direction: run.direction,
-                });
-                continue;
-            }
-
-            // Run overlaps with the segment. Split into up to 3 parts:
-            // [run_start..seg_char_start] (prefix), [segment] (replaced),
-            // [seg_char_end..run_end] (suffix).
-
-            // Prefix (original glyphs before segment)
-            if run_start < seg_char_start {
-                let prefix_chars = seg_char_start - run_start;
-                let (gs, ge) = ShapeResult::glyph_range_for_char_range(run, 0, prefix_chars);
-                if gs < ge {
-                    new_runs.push(ShapeResultRun {
-                        font_data: Arc::clone(&run.font_data),
-                        glyphs: run.glyphs[gs..ge].to_vec(),
-                        advance_units: run.advance_units[gs..ge].to_vec(),
-                        advances: run.advances[gs..ge].to_vec(),
-                        offsets: run.offsets[gs..ge].to_vec(),
-                        clusters: run.clusters[gs..ge].to_vec(),
-                        start_index: run_start,
-                        num_characters: prefix_chars,
-                        num_glyphs: ge - gs,
-                        direction: run.direction,
-                    });
-                }
-            }
-
-            // Suffix (original glyphs after segment)
-            if run_end > seg_char_end {
-                let suffix_local_start = seg_char_end - run_start;
-                let suffix_chars = run_end - seg_char_end;
-                let (gs, ge) = ShapeResult::glyph_range_for_char_range(
-                    run,
-                    suffix_local_start,
-                    suffix_local_start + suffix_chars,
-                );
-                if gs < ge {
-                    new_runs.push(ShapeResultRun {
-                        font_data: Arc::clone(&run.font_data),
-                        glyphs: run.glyphs[gs..ge].to_vec(),
-                        advance_units: run.advance_units[gs..ge].to_vec(),
-                        advances: run.advances[gs..ge].to_vec(),
-                        offsets: run.offsets[gs..ge].to_vec(),
-                        clusters: run.clusters[gs..ge]
-                            .iter()
-                            .map(|c| c.saturating_sub(suffix_local_start))
-                            .collect(),
-                        start_index: seg_char_end,
-                        num_characters: suffix_chars,
-                        num_glyphs: ge - gs,
-                        direction: run.direction,
-                    });
-                }
-            }
-        }
-
-        // Insert fallback runs (shifted to the correct start_index).
-        for fb_run in fb_result.runs {
-            new_runs.push(ShapeResultRun {
-                font_data: Arc::clone(&fb_font_data),
-                glyphs: fb_run.glyphs,
-                advance_units: fb_run.advance_units,
-                advances: fb_run.advances,
-                offsets: fb_run.offsets,
-                clusters: fb_run.clusters,
-                start_index: seg_char_start + fb_run.start_index,
-                num_characters: fb_run.num_characters,
-                num_glyphs: fb_run.num_glyphs,
-                direction: fb_run.direction,
-            });
-        }
-
-        // Sort runs by start_index.
-        new_runs.sort_by_key(|r| r.start_index);
-        result.runs = new_runs;
-    }
-
-    /// Selectively splice fallback runs: only replace character ranges where
-    /// the current result has .notdef AND the fallback has valid glyphs.
-    /// This prevents a later fallback font from overwriting characters already
-    /// resolved by an earlier fallback.
-    fn selective_splice_fallback_runs(
-        result: &mut ShapeResult,
-        seg_char_start: usize,
-        seg_char_end: usize,
-        fb_result: &ShapeResult,
-        fb_font_data: Arc<FontPlatformData>,
-    ) {
-        // Determine which characters in [seg_char_start..seg_char_end] are
-        // currently .notdef in the result.
-        let mut is_notdef_current = vec![false; seg_char_end - seg_char_start];
-        for ci in seg_char_start..seg_char_end {
-            let local_seg = ci - seg_char_start;
-            for r in result.runs.iter() {
-                let run_end = r.start_index + r.num_characters;
-                if ci >= r.start_index && ci < run_end {
-                    let local = ci - r.start_index;
-                    let glyph_is_notdef = if r.num_glyphs == r.num_characters {
-                        if !r.clusters.is_empty() {
-                            (0..r.num_glyphs)
-                                .find(|&gi| {
-                                    Self::char_in_cluster_span(
-                                        &r.clusters,
-                                        gi,
-                                        r.num_characters,
-                                        local,
-                                    )
-                                })
-                                .map(|gi| r.glyphs[gi])
-                                .unwrap_or(0)
-                                == 0
-                        } else {
-                            r.glyphs.get(local).copied() == Some(0)
-                        }
-                    } else if !r.clusters.is_empty() {
-                        !r.clusters.iter().enumerate().any(|(gi, &_c)| {
-                            Self::char_in_cluster_span(&r.clusters, gi, r.num_characters, local)
-                                && r.glyphs.get(gi).copied().unwrap_or(0) != 0
-                        })
-                    } else {
-                        false
-                    };
-                    if glyph_is_notdef {
-                        is_notdef_current[local_seg] = true;
-                    }
-                    break;
-                }
-            }
-        }
-
-        // Determine which characters the fallback has valid (non-.notdef) glyphs for.
-        let mut fb_has_glyph = vec![false; seg_char_end - seg_char_start];
-        for r in fb_result.runs.iter() {
-            let fb_run_abs_start = seg_char_start + r.start_index;
-            for ci_local in 0..r.num_characters {
-                let abs_ci = fb_run_abs_start + ci_local;
-                if abs_ci >= seg_char_end {
-                    break;
-                }
-                let seg_local = abs_ci - seg_char_start;
-                let glyph_ok = if r.num_glyphs == r.num_characters {
-                    if !r.clusters.is_empty() {
-                        (0..r.num_glyphs)
-                            .find(|&gi| {
-                                Self::char_in_cluster_span(
-                                    &r.clusters,
-                                    gi,
-                                    r.num_characters,
-                                    ci_local,
-                                )
-                            })
-                            .map(|gi| r.glyphs[gi] != 0)
-                            .unwrap_or(false)
-                    } else {
-                        r.glyphs.get(ci_local).copied().unwrap_or(0) != 0
-                    }
-                } else if !r.clusters.is_empty() {
-                    r.clusters.iter().enumerate().any(|(gi, &_c)| {
-                        Self::char_in_cluster_span(&r.clusters, gi, r.num_characters, ci_local)
-                            && r.glyphs.get(gi).copied().unwrap_or(0) != 0
-                    })
-                } else {
-                    false
-                };
-                if glyph_ok {
-                    fb_has_glyph[seg_local] = true;
-                }
-            }
-        }
-
-        // Find contiguous sub-ranges where both conditions hold.
-        let mut i = 0;
-        while i < is_notdef_current.len() {
-            if is_notdef_current[i] && fb_has_glyph[i] {
-                let start = i;
-                while i < is_notdef_current.len() && is_notdef_current[i] && fb_has_glyph[i] {
-                    i += 1;
-                }
-                let sub_start = seg_char_start + start;
-                let sub_end = seg_char_start + i;
-                // Build a sub-result from the fallback covering [sub_start..sub_end].
-                let sub_fb =
-                    Self::extract_sub_result(fb_result, seg_char_start, sub_start, sub_end);
-                Self::splice_fallback_runs(
-                    result,
-                    sub_start,
-                    sub_end,
-                    sub_fb,
-                    Arc::clone(&fb_font_data),
-                );
-            } else {
-                i += 1;
-            }
-        }
-    }
-
-    /// Check if character `local` falls within the cluster span of glyph `gi`.
-    /// A glyph at cluster `c` covers characters [c, next_distinct_cluster),
-    /// where next_distinct_cluster is the smallest value > c in the cluster
-    /// array, or `num_characters` if none exists.
-    fn char_in_cluster_span(
-        clusters: &[usize],
-        gi: usize,
-        num_characters: usize,
-        local: usize,
-    ) -> bool {
-        let base = clusters[gi];
-        if local < base {
-            return false;
-        }
-        let mut end = num_characters;
-        for &c in clusters.iter() {
-            if c > base && c < end {
-                end = c;
-            }
-        }
-        local < end
-    }
-
-    /// Extract a sub-ShapeResult from `fb_result` covering character range
-    /// [sub_start..sub_end] (absolute indices). `fb_base` is the absolute
-    /// start index the fb_result's runs are offset from.
-    fn extract_sub_result(
-        fb_result: &ShapeResult,
-        fb_base: usize,
-        sub_start: usize,
-        sub_end: usize,
-    ) -> ShapeResult {
-        let mut runs = Vec::new();
-        for r in &fb_result.runs {
-            let abs_run_start = fb_base + r.start_index;
-            let abs_run_end = abs_run_start + r.num_characters;
-            // Check overlap with [sub_start..sub_end].
-            if abs_run_end <= sub_start || abs_run_start >= sub_end {
-                continue;
-            }
-            let overlap_start = sub_start.max(abs_run_start);
-            let overlap_end = sub_end.min(abs_run_end);
-            let local_start = overlap_start - abs_run_start;
-            let local_end = overlap_end - abs_run_start;
-            let (gs, ge) = ShapeResult::glyph_range_for_char_range(r, local_start, local_end);
-            if gs < ge {
-                let new_start_index = overlap_start - sub_start;
-                runs.push(ShapeResultRun {
-                    font_data: Arc::clone(&r.font_data),
-                    glyphs: r.glyphs[gs..ge].to_vec(),
-                    advance_units: r.advance_units[gs..ge].to_vec(),
-                    advances: r.advances[gs..ge].to_vec(),
-                    offsets: r.offsets[gs..ge].to_vec(),
-                    clusters: r.clusters[gs..ge]
-                        .iter()
-                        .map(|c| c.saturating_sub(local_start))
-                        .collect(),
-                    start_index: new_start_index,
-                    num_characters: overlap_end - overlap_start,
-                    num_glyphs: ge - gs,
-                    direction: r.direction,
-                });
-            }
-        }
-        ShapeResult {
-            runs,
-            width: 0.0,
-            num_characters: sub_end - sub_start,
-            direction: fb_result.direction,
-            character_data: Vec::new(),
-        }
+        result.width = ShapeResult::width_of_inserted_runs(result.runs.iter());
     }
 
     /// Rebuild width and character_data from the current runs.
@@ -1299,7 +825,7 @@ impl TextShaper {
         result: &mut ShapeResult,
         font: &Font,
         text: &str,
-        word_spacing_at_start: bool,
+        spacing: SpacingContext<'_>,
     ) {
         let desc = font.description();
         let letter_spacing = desc.letter_spacing;
@@ -1327,13 +853,23 @@ impl TextShaper {
         let word_spacing = px_to_units(word_spacing);
         let mut extra_advance_per_char = vec![0i32; num_chars];
 
+        let mut starts = vec![false; num_chars];
+        for run in &result.runs {
+            for glyph in 0..run.num_glyphs {
+                let local = run.clusters.get(glyph).copied().unwrap_or(glyph);
+                if let Some(start) = starts.get_mut(run.start_index + local) {
+                    *start = true;
+                }
+            }
+        }
+        let letter_spaced = spacing.letter_spaced(text, &starts);
         for (char_idx, &ch) in chars.iter().enumerate() {
-            // Letter spacing: applied to every character.
-            extra_advance_per_char[char_idx] =
-                extra_advance_per_char[char_idx].saturating_add(letter_spacing);
+            if letter_spaced[char_idx] {
+                extra_advance_per_char[char_idx] =
+                    extra_advance_per_char[char_idx].saturating_add(letter_spacing);
+            }
 
-            // Word spacing: applied only to space characters (U+0020).
-            if ch == ' ' && (char_idx > 0 || word_spacing_at_start) {
+            if spacing.word_spaced(ch, char_idx) {
                 extra_advance_per_char[char_idx] =
                     extra_advance_per_char[char_idx].saturating_add(word_spacing);
             }
@@ -1383,7 +919,11 @@ impl TextShaper {
             let run_start = run.start_index;
             let run_chars = run.num_characters;
 
-            if run.num_glyphs == run_chars {
+            // A letter and its vowel sign can be two glyphs of one cluster,
+            // which gets its spacing once.
+            let one_glyph_each = run.num_glyphs == run_chars
+                && run.clusters.windows(2).all(|pair| pair[0] != pair[1]);
+            if one_glyph_each {
                 // 1:1 mapping — apply per glyph directly.
                 // For RTL runs, glyphs are in visual (reversed) order so glyph i
                 // does NOT correspond to character run_start + i. Use cluster data
@@ -1459,82 +999,20 @@ impl TextShaper {
         // running sum in 1/65536 px.
         if !result.character_data.is_empty() {
             let mut x = 0i64;
-            for i in 0..num_chars {
-                result.character_data[i].x_position = units_to_px(x);
-                // Compute per-character advance from runs.
-                let char_width = Self::char_advance_from_runs(&result.runs, i);
+            let advances = character_advances(&result.runs, num_chars);
+            for (character, char_width) in result.character_data.iter_mut().zip(advances) {
+                character.x_position = units_to_px(x);
                 x += (f64::from(char_width) * 65536.0).round() as i64;
             }
         }
     }
 
-    /// Compute the advance width for a specific character from the glyph runs.
-    ///
-    /// Uses the same dedup + advance-summing pattern as `ShapeResult::char_advance_for`:
-    /// deduplicate cluster values, sum all glyph advances sharing a cluster, then
-    /// distribute equally among covered characters.
+    /// The advance in px of one character of the text.
     fn char_advance_from_runs(runs: &[ShapeResultRun], char_idx: usize) -> f32 {
-        for run in runs {
-            let run_start = run.start_index;
-            let run_end = run.start_index + run.num_characters;
-            if char_idx >= run_start && char_idx < run_end {
-                let local_idx = char_idx - run_start;
-                if run.num_glyphs == run.num_characters {
-                    // For RTL runs, glyphs are in visual order so glyph
-                    // local_idx may map to a different character. Use cluster
-                    // data when available to find the correct glyph.
-                    if !run.clusters.is_empty() {
-                        for gi in 0..run.num_glyphs {
-                            if run.clusters[gi] == local_idx {
-                                return run.advances[gi];
-                            }
-                        }
-                    }
-                    return run.advances[local_idx];
-                } else {
-                    // Non-1:1 mapping: use cluster data for precise advance.
-                    // Deduplicate clusters and sum advances of all glyphs sharing
-                    // the same cluster value (matches char_advance_for in shape_result.rs).
-                    if !run.clusters.is_empty() {
-                        let mut glyph_by_cluster: Vec<(usize, usize)> = run
-                            .clusters
-                            .iter()
-                            .enumerate()
-                            .map(|(gi, &c)| (c, gi))
-                            .collect();
-                        glyph_by_cluster.sort_by_key(|(c, _)| *c);
-
-                        let mut unique_clusters: Vec<usize> =
-                            glyph_by_cluster.iter().map(|(c, _)| *c).collect();
-                        unique_clusters.dedup();
-
-                        for (uc_idx, &uc) in unique_clusters.iter().enumerate() {
-                            let next_cluster = if uc_idx + 1 < unique_clusters.len() {
-                                unique_clusters[uc_idx + 1]
-                            } else {
-                                run.num_characters
-                            };
-                            if local_idx >= uc && local_idx < next_cluster {
-                                // Sum advances of all glyphs in this cluster group.
-                                let cluster_advance: f32 = run
-                                    .clusters
-                                    .iter()
-                                    .enumerate()
-                                    .filter(|(_, &c)| c == uc)
-                                    .map(|(gi, _)| run.advances[gi])
-                                    .sum();
-                                let chars_in_cluster = next_cluster - uc;
-                                return cluster_advance / chars_in_cluster as f32;
-                            }
-                        }
-                    }
-                    // Fallback: distribute run width proportionally.
-                    let total: f32 = run.advances.iter().sum();
-                    return total / run.num_characters.max(1) as f32;
-                }
-            }
-        }
-        0.0
+        character_advances(runs, char_idx + 1)
+            .last()
+            .copied()
+            .unwrap_or(0.0)
     }
 }
 
@@ -1573,6 +1051,111 @@ impl std::fmt::Debug for TextShaper {
 mod tests {
     use super::*;
     use crate::font::{Font, FontDescription};
+
+    /// A collection with "Latin" (DejaVu Sans for U+20-7E), "Letters"
+    /// (DejaVu Sans for A-Z and a-z) and "Fb" (DejaVu Serif, every
+    /// character), as recorded with the pinned Chrome (record
+    /// docs/progress/2026-12-26-shaper-font-per-character.md).
+    fn composite_font(families: &[&str], size: f32) -> Font {
+        use crate::font::{FontCollection, FontFaceDescriptor, FontUnicodeRange};
+        let sans: Arc<[u8]> = Arc::from(&include_bytes!("../../fonts/DejaVuSans.ttf")[..]);
+        let serif: Arc<[u8]> = Arc::from(&include_bytes!("../../fonts/DejaVuSerif.ttf")[..]);
+        let collection = FontCollection::system();
+        let faces: [(&str, &Arc<[u8]>, &[(u32, u32)]); 3] = [
+            ("Latin", &sans, &[(0x20, 0x7e)]),
+            ("Letters", &sans, &[(0x41, 0x5a), (0x61, 0x7a)]),
+            ("Fb", &serif, &[]),
+        ];
+        for (family, bytes, ranges) in faces {
+            let mut descriptor = FontFaceDescriptor::new(family);
+            descriptor.unicode_ranges = ranges
+                .iter()
+                .map(|&(start, end)| FontUnicodeRange { start, end })
+                .collect();
+            collection
+                .register(Arc::clone(bytes), descriptor)
+                .expect("register a test face");
+        }
+        let mut description = FontDescription::default();
+        description.family = div_style::FontFamilyList {
+            families: families
+                .iter()
+                .map(|family| div_style::FontFamily::Named(family.to_string()))
+                .collect(),
+        };
+        description.size = size;
+        Font::new_in_collection(description, collection)
+    }
+
+    /// The family of the face that draws each character of `text`.
+    fn faces_per_character(result: &ShapeResult, text: &str) -> Vec<String> {
+        (0..text.chars().count())
+            .map(|index| {
+                result
+                    .runs
+                    .iter()
+                    .find(|run| {
+                        run.start_index <= index && index < run.start_index + run.num_characters
+                    })
+                    .map(|run| run.font_data.typeface().family_name())
+                    .unwrap_or_default()
+            })
+            .collect()
+    }
+
+    /// The face of each character and the width of mixed runs, as the
+    /// pinned Chrome 147 draws them at 20px and at 30 device pixels (scale
+    /// 1.5), widths in 1/64 px rounded up. "S" is DejaVu Sans, "F" DejaVu
+    /// Serif.
+    #[test]
+    fn each_cluster_takes_the_first_face_that_covers_it() {
+        let shaper = TextShaper::new();
+        let cases: [(&[&str], &str, &str, Option<(i32, i32)>); 6] = [
+            (
+                &["Latin", "Fb"],
+                "Abc \u{e9} xyz \u{3a9}",
+                "SSSSFSSSSSF",
+                Some((7619, 11428)),
+            ),
+            (
+                &["Latin", "Fb"],
+                "caf\u{e9} bar",
+                "SSSFSSSS",
+                Some((5227, 7840)),
+            ),
+            (
+                &["Letters", "Fb"],
+                "Hello w\u{f6}rld",
+                "SSSSSFSFSSS",
+                Some((7164, 10745)),
+            ),
+            (&["Letters", "Fb"], "Hello", "SSSSS", Some((3245, 4867))),
+            (&["Latin", "Fb"], "Abc xyz", "SSSSSSS", Some((4986, 7479))),
+            // Chrome keeps the kerning of "x" with the "e" it first shaped in
+            // DejaVu Sans; this width is a named gap.
+            (&["Latin", "Fb"], "xe\u{301}y", "SFFS", None),
+        ];
+        for (families, text, faces, widths) in cases {
+            for (index, size) in [20.0, 30.0].into_iter().enumerate() {
+                let font = composite_font(families, size);
+                let result = shaper.shape(text, &font, TextDirection::Ltr);
+                let actual: String = faces_per_character(&result, text)
+                    .iter()
+                    .map(|family| match family.as_str() {
+                        "DejaVu Sans" => 'S',
+                        "DejaVu Serif" => 'F',
+                        _ => '?',
+                    })
+                    .collect();
+                assert_eq!(actual, faces, "faces of {text:?} at {size}px");
+                if let Some(widths) = widths {
+                    let expected = if index == 0 { widths.0 } else { widths.1 };
+                    let width = (result.width * 64.0).ceil() as i32;
+                    assert_eq!(width, expected, "width of {text:?} at {size}px in 1/64 px");
+                }
+            }
+        }
+    }
 
     #[test]
     fn shape_basic_latin_produces_nonzero_glyphs() {
@@ -1883,7 +1466,7 @@ mod tests {
         desc.letter_spacing = 5.0;
         let spaced_font = Font::new(desc);
 
-        TextShaper::apply_spacing(&mut result, &spaced_font, "office", true);
+        TextShaper::apply_spacing(&mut result, &spaced_font, "office", true.into());
 
         // Glyph 0 (cluster 0, covers char 0): should get 1 × 5.0 = 5.0
         let eps = 0.01;
@@ -1892,10 +1475,11 @@ mod tests {
             "glyph 0 advance: expected 15.0, got {}",
             result.runs[0].advances[0]
         );
-        // Glyph 1 (cluster 1, covers chars 1-3): should get 3 × 5.0 = 15.0
+        // Glyph 1 (cluster 1, covers chars 1-3): the spacing once. Chromium
+        // widens an "ffi" ligature by one spacing (`text-spacing-v1`).
         assert!(
-            (result.runs[0].advances[1] - 35.0).abs() < eps,
-            "glyph 1 (ligature) advance: expected 35.0, got {}",
+            (result.runs[0].advances[1] - 25.0).abs() < eps,
+            "glyph 1 (ligature) advance: expected 25.0, got {}",
             result.runs[0].advances[1]
         );
         // Glyph 2 (cluster 4, covers char 4): should get 1 × 5.0 = 5.0
@@ -1910,10 +1494,10 @@ mod tests {
             "glyph 3 advance: expected 15.0, got {}",
             result.runs[0].advances[3]
         );
-        // Total extra = 6 × 5.0 = 30.0
+        // Total extra = 4 × 5.0 = 20.0
         assert!(
-            (result.width - 80.0).abs() < eps,
-            "total width: expected 80.0, got {}",
+            (result.width - 70.0).abs() < eps,
+            "total width: expected 70.0, got {}",
             result.width
         );
     }

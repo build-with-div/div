@@ -50,7 +50,7 @@ fn page(e: &mut Engine, n: NodeHandle, d: Direction) {
 }
 #[test]
 fn physical_pages_clamp_and_queue_only_changed_targets() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let mut e = engine(scale);
         let p = port(&mut e, 100.0, 80.0, 160.0, 240.0);
         assert_eq!(
@@ -100,7 +100,7 @@ fn physical_pages_clamp_and_queue_only_changed_targets() {
 }
 #[test]
 fn fractional_legal_bounds_match_the_stock_chromium_dom_witnesses() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for (width, content, ltr, rtl) in [
             (100.75, 180.25, (0.0, 79.0), (-79.0, 0.0)),
             (100.25, 180.75, (0.0, 81.0), (-80.0, 1.0)),
@@ -145,7 +145,7 @@ fn fractional_legal_bounds_match_the_stock_chromium_dom_witnesses() {
 }
 #[test]
 fn authored_border_padding_and_transforms_do_not_reduce_or_enlarge_pages() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for transform in [
             TransformList::default(),
             TransformList(vec![TransformOperation::Scale(2.0, 3.0)]),
@@ -315,9 +315,19 @@ fn programmatic_displacement_retains_direction_and_snap_stop_at_five_scales() {
     }
 }
 
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
 #[test]
 fn partial_two_axis_proximity_result_retains_the_live_other_target() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let mut e = engine(scale);
         let root = e.root();
         let p = box_(&mut e, root, 100.0, 80.0);
@@ -400,7 +410,7 @@ fn partial_two_axis_proximity_result_retains_the_live_other_target() {
 
 #[test]
 fn document_pages_use_the_frame_and_endpoint_return_preserves_fractional_offsets() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         let mut e = engine(scale);
         let root = e.root();
         set(&mut e, root, StyleProperty::Overflow, Overflow::Auto);

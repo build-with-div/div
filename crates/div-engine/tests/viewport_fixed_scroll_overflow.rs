@@ -8,6 +8,9 @@ use div_style::{
     StyleProperty, StyleValue,
 };
 
+#[path = "support/device_pixel_boxes.rs"]
+mod recorded;
+
 const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
 fn set(e: &mut Engine, n: NodeHandle, p: StyleProperty, value: impl Into<StyleValue>) {
     e.set_property(n, p, value.into()).unwrap();
@@ -96,7 +99,10 @@ fn actual_tall_sibling_has_one_viewport_bar_and_fixed_owner_at_both_widths() {
                     SourcePositioningReference::Viewport { .. }
                 ));
                 let bounds = e.bounds(fixed).unwrap().unwrap();
-                assert_eq!((bounds.width, bounds.height), (width as f32, 50.0));
+                assert_eq!(
+                    [bounds.x, bounds.y, bounds.width, bounds.height],
+                    recorded::bounds(scale, &format!("viewport_fixed_{width}"), "fixed")
+                );
                 let idle = e.stats();
                 let generation = e.scene().unwrap().generation();
                 assert_eq!(
@@ -141,9 +147,14 @@ fn transformed_containing_block_fixed_children_keep_real_both_bar_overflow() {
                 SourcePositioningReference::ContainingBox { .. }
             ));
             let bounds = e.bounds(fixed).unwrap().unwrap();
+            let step = if spacer {
+                "fixed_contained"
+            } else {
+                "fixed_contained_alone"
+            };
             assert_eq!(
-                (bounds.y, bounds.width, bounds.height),
-                (if spacer { 1000.0 } else { 0.0 }, 800.0, 50.0)
+                [bounds.x, bounds.y, bounds.width, bounds.height],
+                recorded::bounds(scale, "viewport_fixed_800", step)
             );
         }
     }
