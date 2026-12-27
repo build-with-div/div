@@ -310,7 +310,10 @@ mod tests {
                 "libclang-dev",
             ),
         ] {
-            assert!(how_to_get_on(tool, "windows").contains(on_windows), "{tool}");
+            assert!(
+                how_to_get_on(tool, "windows").contains(on_windows),
+                "{tool}"
+            );
             assert!(windows.contains(on_windows), "{tool}");
             let command = format!("`sudo apt install {package}`");
             assert!(how_to_get_on(tool, "linux").contains(&command), "{tool}");

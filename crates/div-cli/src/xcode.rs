@@ -12,7 +12,8 @@ pub const LIBCLANG: &str = "libclang.dylib";
 
 const COMMAND_LINE_TOOLS: &str = "/Library/Developer/CommandLineTools";
 const XCODE: &str = "/Applications/Xcode.app/Contents/Developer";
-pub const FIX: &str = "run `xcode-select --install` for Xcode's command line tools; Skia builds with \
+pub const FIX: &str =
+    "run `xcode-select --install` for Xcode's command line tools; Skia builds with \
                    their compiler and headers";
 
 /// The developer folder in use, as `xcode-select -p` prints it.
