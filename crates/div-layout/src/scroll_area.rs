@@ -458,7 +458,19 @@ fn in_flow_bounds(
         };
         line = Some(line.map_or(bounds, |line| union(line, bounds)));
     }
-    line.unwrap_or(PhysicalRect::new(offset, child.size))
+    let line = line.unwrap_or(PhysicalRect::new(offset, child.size));
+    // The padding follows the whole of a line that `text-overflow` cut
+    // (padded-line-scroll-v1, `ellipsis`).
+    match child.overflow_rect.filter(|_| writing_mode.is_horizontal()) {
+        Some(uncut) => {
+            let at = PhysicalOffset::new(
+                offset.left + uncut.offset.left,
+                offset.top + uncut.offset.top,
+            );
+            union(line, PhysicalRect::new(at, uncut.size))
+        }
+        None => line,
+    }
 }
 
 /// `eye` is the perspective the child is in, in its own coordinates.

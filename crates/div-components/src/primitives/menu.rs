@@ -174,7 +174,7 @@ struct Menu {
     quiet_close: Cell<bool>,
     /// Called with `true` for ArrowRight and `false` for ArrowLeft when
     /// the arrow leaves the menu sideways (a menubar's menu).
-    across: RefCell<Option<Rc<dyn Fn(bool)>>>,
+    across: RefCell<Option<Rc<dyn Fn(&MenuState, bool)>>>,
 }
 
 /// The state of one dropdown menu, shared by its parts. Clones share it.
@@ -414,7 +414,7 @@ impl MenuState {
     /// Call `across` when ArrowRight or ArrowLeft leaves the menu sideways:
     /// ArrowLeft in this menu, ArrowRight on an item that opens no submenu
     /// (here or in a submenu).
-    pub(crate) fn on_across(&self, across: impl Fn(bool) + 'static) {
+    pub(crate) fn on_across(&self, across: impl Fn(&MenuState, bool) + 'static) {
         *self.menu.across.borrow_mut() = Some(Rc::new(across));
     }
 
@@ -509,11 +509,16 @@ impl MenuState {
         set_attribute(&item, "role", "menuitem");
         set_attribute(&item, "id", &self.menu.trigger_id.borrow());
         self.adopt_trigger(&item);
-        let sub = self.clone();
+        // The parent keeps the action, and the submenu keeps its parent.
+        let sub = Rc::downgrade(&self.menu);
         parent.register_item(
             &item,
             disabled.clone(),
-            Rc::new(move || sub.open_sub(Entry::First)),
+            Rc::new(move || {
+                if let Some(menu) = sub.upgrade() {
+                    MenuState { menu }.open_sub(Entry::First);
+                }
+            }),
             Some(Rc::downgrade(&self.menu)),
         );
         let sub = self.clone();
@@ -807,6 +812,19 @@ impl MenuState {
             action: action.clone(),
             submenu,
         });
+        // The entry goes with the item. What it runs may hold the menu.
+        let menu = Rc::downgrade(&self.menu);
+        let mine = Rc::downgrade(&action);
+        on_cleanup(move || {
+            if let Some(menu) = menu.upgrade() {
+                let is_mine =
+                    |entry: &Item| std::ptr::addr_eq(Rc::as_ptr(&entry.action), mine.as_ptr());
+                let index = menu.items.borrow().iter().position(is_mine);
+                // Dropped after the borrow.
+                let entry = index.map(|index| menu.items.borrow_mut().remove(index));
+                drop(entry);
+            }
+        });
         let state = self.clone();
         let weak = item.downgrade();
         let is_trigger = opens.is_some();
@@ -926,7 +944,7 @@ impl MenuState {
                 let across = self.menu.across.borrow().clone();
                 if let Some(across) = across {
                     event.prevent_default();
-                    across(false);
+                    across(self, false);
                 }
                 return;
             }
@@ -935,10 +953,11 @@ impl MenuState {
                     event.prevent_default();
                     sub.open_sub(Entry::First);
                 } else {
-                    let across = self.root().menu.across.borrow().clone();
+                    let root = self.root();
+                    let across = root.menu.across.borrow().clone();
                     if let Some(across) = across {
                         event.prevent_default();
-                        across(true);
+                        across(&root, true);
                     }
                 }
                 return;

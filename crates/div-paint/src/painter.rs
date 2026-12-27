@@ -21,6 +21,7 @@
 //! (Chromium BSD), and viz's `software_renderer.cc` (Chromium BSD) for the
 //! composited draw.
 
+use crate::fixed_background::{viewport_area, ScrolledContents};
 use crate::theme_zoom::{line_width, ThemeScale};
 use div_dom::{
     Document, ElementTag, FormControlRole, NodeId, PseudoElementKind, ReplacedResourceKind,
@@ -1232,7 +1233,9 @@ pub(crate) fn paint_fragment_tracked(
         VIEWPORT_SCROLL_TRANSLATION.with(|translation| translation.set(None));
         canvas.save();
         canvas.translate((-x, -y));
+        let unscrolled = ScrolledContents::enter((-x, -y));
         paint_fragment_tracked(canvas, fragment, doc, offset);
+        drop(unscrolled);
         canvas.restore();
         VIEWPORT_SCROLL_TRANSLATION.with(|translation| translation.set(Some((x, y))));
         return;
@@ -2396,6 +2399,7 @@ fn paint_fragment_contents(
             },
         );
         canvas.translate(scroll_translation);
+        let _scrolled = ScrolledContents::enter(scroll_translation);
         let content = scrollport.content_rect;
         let bounds = Rect::from_ltrb(
             (abs_offset.left + content.x()).round().to_f32(),
@@ -5813,6 +5817,10 @@ fn paint_range_control(
     } else {
         ((value - min) / (max - min)).clamp(0.0, 1.0)
     };
+    // The lowest value is on the right where the text runs from right to left
+    // (HTML Standard, rendering, "The input element as a range control").
+    let mirrored = doc.node(fragment.node_id).style.direction == Direction::Rtl;
+    let from_left = if mirrored { 1.0 - fraction } else { fraction };
     let mut paint = Paint::default();
     paint.set_style(PaintStyle::Fill);
     paint.set_anti_alias(true);
@@ -5837,15 +5845,15 @@ fn paint_range_control(
         );
         canvas.draw_rrect(track_rrect, &paint);
 
-        let thumb_local_x = ((snapped_width - px(16.0)) * fraction).round();
+        let thumb_local_x = ((snapped_width - px(16.0)) * from_left).round();
+        let (filled_left, filled_right) = if mirrored {
+            (snapped_left + thumb_local_x + px(12.0), snapped_right)
+        } else {
+            (snapped_left, snapped_left + thumb_local_x + px(4.0))
+        };
         canvas.save();
         canvas.clip_rect(
-            Rect::from_ltrb(
-                snapped_left,
-                track.top,
-                snapped_left + thumb_local_x + px(4.0),
-                track.bottom,
-            ),
+            Rect::from_ltrb(filled_left, track.top, filled_right, track.bottom),
             ClipOp::Intersect,
             true,
         );
@@ -5875,7 +5883,7 @@ fn paint_range_control(
 
     // The UA thumb is a 16x16 part whose absolute frame is pixel-snapped;
     // NativeTheme paints its 0.5px-inset rounded rectangle with radius 8.
-    let thumb_left = (x + (width - px(16.0)) * fraction).round();
+    let thumb_left = (x + (width - px(16.0)) * from_left).round();
     let thumb_top = (y + (height - px(16.0)) / 2.0).round();
     let thumb_rect = Rect::from_xywh(
         thumb_left + px(0.5),
@@ -8744,6 +8752,7 @@ fn prepaint_collapsed_table_backgrounds(
     // Return to the fixed clip coordinate space before applying its mask.
     // Preserve the prior nonrounded phase's transform/scope sequence.
     let restore_scroll = rounded && translation.is_some_and(|value| value != (0.0, 0.0));
+    let scrolled = ScrolledContents::enter(translation.unwrap_or_default());
     if restore_scroll {
         canvas.save();
     }
@@ -8761,6 +8770,7 @@ fn prepaint_collapsed_table_backgrounds(
     for child in &fragment.children {
         prepaint_collapsed_table_backgrounds(canvas, child, doc, offset, phase);
     }
+    drop(scrolled);
     if restore_scroll {
         canvas.restore();
     }
@@ -12405,6 +12415,7 @@ fn paint_composited_scroll_contents(
     if translation != (0.0, 0.0) {
         surface.canvas().translate(translation);
     }
+    let scrolled = ScrolledContents::enter(translation);
     paint_children_with_stacking_order(
         surface.canvas(),
         &fragment.children,
@@ -12414,6 +12425,7 @@ fn paint_composited_scroll_contents(
         style.display.is_flex() && fragmented_flex_has_internal_four_way_junction(fragment),
         Some(fragment),
     );
+    drop(scrolled);
     surface.canvas().restore();
 
     let opaque_region = layer_opaque_region(&background_recording.annotations());
@@ -13214,6 +13226,7 @@ fn paint_with_overflow_clip(
             );
             canvas.translate(translation);
         }
+        let _scrolled = ScrolledContents::enter(translation);
         paint_children_with_stacking_order(
             canvas,
             &fragment.children,
@@ -17755,8 +17768,7 @@ pub(crate) fn paint_background_layers(
     for layer in style.background_layers.iter().rev() {
         let mut area = background_box_rect(layer.origin, border_rect, fragment);
         if layer.attachment == BackgroundAttachment::Fixed && !fixed_is_local_to_transform {
-            let (width, height) = VIEWPORT_SIZE.with(|size| *size.borrow());
-            area = Rect::from_xywh(0.0, 0.0, width, height);
+            area = viewport_area(VIEWPORT_SIZE.with(|size| *size.borrow()));
         }
         let mut clip =
             clip_override.unwrap_or_else(|| background_box_rect(layer.clip, border_rect, fragment));

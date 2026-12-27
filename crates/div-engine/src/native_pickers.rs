@@ -70,6 +70,15 @@ impl Steps {
         }
     }
 
+    /// The allowed value nearest to `value`, the higher of two that are as
+    /// near. `None` without limits.
+    fn nearest(&self, value: f64) -> Option<f64> {
+        let (min, max) = (self.min?, self.max?);
+        let (least, most) = self.ends();
+        let nearest = self.aligned(value.clamp(min, max), |steps| (steps + 0.5 + 1e-9).floor());
+        Some(nearest.clamp(least?, most?.max(least?)))
+    }
+
     /// The smallest and largest allowed values.
     fn ends(&self) -> (Option<f64>, Option<f64>) {
         (
@@ -140,7 +149,7 @@ pub(crate) fn number_text(kind: &str, value: f64) -> Option<String> {
         "week" => {
             let weeks = value.floor() as i64;
             // A week belongs to the year of its Thursday.
-            let (year, _, _) = civil(weeks * 7);
+            let (year, _, _) = civil(weeks.saturating_mul(7));
             (year >= 1).then(|| format!("{year:04}-W{:02}", weeks - first_week(year) + 1))
         }
         "time" => (0.0..86400.0).contains(&value).then(|| time(value)),
@@ -652,9 +661,74 @@ impl Engine {
         let steps = self.steps(handle).ok()??;
         let (min, max) = (steps.min?, steps.max?);
         let value = to_number("number", text).unwrap_or(min + (max - min) / 2.0);
-        let (least, most) = steps.ends();
-        let nearest = steps.aligned(value.clamp(min, max), |steps| (steps + 0.5 + 1e-9).floor());
-        number_text("range", nearest.clamp(least?, most?.max(least?)))
+        number_text("range", steps.nearest(value)?)
+    }
+
+    /// Give a range the value that its attributes leave after one of them
+    /// changed: the authored one or the middle, on a step within the limits,
+    /// in whatever order they came, as for an element in markup. A value that
+    /// the user or the page set stays and is only brought within the limits.
+    pub(crate) fn sanitize_range(&mut self, handle: NodeHandle) {
+        let Some(control) = self
+            .controls
+            .get(&handle.index)
+            .filter(|control| control.role == div_dom::FormControlRole::Range)
+        else {
+            return;
+        };
+        let authored = control.default_value.is_some() && !control.value_dirty;
+        let text = if control.value_dirty {
+            &control.value
+        } else {
+            control.default_value.as_deref().unwrap_or_default()
+        };
+        let (Some(value), Ok(node)) = (self.range_value(handle, text), self.resolve(handle)) else {
+            return;
+        };
+        // What the painter shows for the attribute, which holds the live value
+        // unless it is the authored one.
+        let shown = self.steps(handle).ok().flatten().and_then(|steps| {
+            let (min, max) = (steps.min?, steps.max?);
+            let written = self.document.attribute(node, "value");
+            let number = written.and_then(|text| to_number("number", text));
+            let shown = number.unwrap_or(min + (max - min) / 2.0).clamp(min, max);
+            number_text("range", shown)
+        });
+        if !authored && shown.as_deref() != Some(&value) {
+            self.write_engine_attribute(node, "value", Some(&value));
+        }
+        if let Some(control) = self.controls.get_mut(&handle.index) {
+            control.take_sanitized_value(value);
+        }
+    }
+
+    /// The value of a range at `fraction` of its way from the lowest value to
+    /// the highest. `None` for other controls.
+    pub(crate) fn range_number_at(
+        &self,
+        handle: NodeHandle,
+        fraction: f64,
+    ) -> Result<Option<f64>, EngineError> {
+        Ok(self.steps(handle)?.and_then(|steps| {
+            let (min, max) = (steps.min?, steps.max?);
+            steps.nearest(min + (max - min) * fraction)
+        }))
+    }
+
+    /// How far a range's value is from its lowest value (0) to its highest
+    /// (1), as the painter places the thumb.
+    pub(crate) fn range_position(&self, handle: NodeHandle) -> Result<f64, EngineError> {
+        let Some((min, max)) = self
+            .steps(handle)?
+            .and_then(|steps| Some((steps.min?, steps.max?)))
+            .filter(|(min, max)| max > min)
+        else {
+            return Ok(0.0);
+        };
+        let value = self
+            .field_number(handle)?
+            .unwrap_or(min + (max - min) / 2.0);
+        Ok(((value - min) / (max - min)).clamp(0.0, 1.0))
     }
 
     /// The colour an `<input type="color">` takes for `text`, as `#rrggbb`.
@@ -771,7 +845,7 @@ pub fn day_date(days: i64) -> (i64, i64, i64) {
 
 /// The ISO week number of the week `weeks` after the one of 1970-01-01.
 pub fn week_of_year(weeks: i64) -> i64 {
-    weeks - first_week(civil(weeks * 7).0) + 1
+    weeks - first_week(civil(weeks.saturating_mul(7)).0) + 1
 }
 
 #[cfg(test)]
@@ -791,6 +865,26 @@ mod tests {
         ] {
             let number = to_number(kind, text).unwrap();
             assert_eq!(number_text(kind, number).as_deref(), Some(text), "{kind}");
+        }
+    }
+
+    #[test]
+    fn a_number_outside_the_calendar_has_no_date() {
+        let last = to_number("date", "275760-09-13").unwrap();
+        assert_eq!(number_text("date", last).as_deref(), Some("275760-09-13"));
+        assert_eq!(number_text("date", last + 1.0), None);
+        let first = to_number("date", "0001-01-01").unwrap();
+        assert_eq!(number_text("date", first).as_deref(), Some("0001-01-01"));
+        assert_eq!(number_text("date", first - 1.0), None);
+        for kind in ["date", "week", "datetime-local"] {
+            for number in [f64::INFINITY, 1e300, 1e18, -1e18, -1e300, f64::NEG_INFINITY] {
+                // A text that no field takes counts as none.
+                let text = number_text(kind, number);
+                assert!(
+                    text.is_none_or(|text| to_number(kind, &text).is_none()),
+                    "{kind} {number}"
+                );
+            }
         }
     }
 }

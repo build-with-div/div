@@ -2570,6 +2570,35 @@ fn dispatch_pointer_update(
     Ok(Some(target))
 }
 
+/// Give a range the value the pointer dragged it to: `input` (16) for a new
+/// value, and `change` (17) at the end of a drag that changed it. Nothing
+/// where a callback destroyed the range.
+fn apply_range_drag(
+    state: &Rc<DocumentState>,
+    event: &DivUiEvent,
+    update: &div_engine::PointerUpdate,
+) -> Result<(), ApiError> {
+    let mut changed = Vec::new();
+    if let Some((range, fraction)) = update.range_value {
+        if node_is_live(state, range)?
+            && borrow_engine_mut(state)?.set_range_fraction(range, fraction)?
+        {
+            changed.push((range, 16));
+        }
+    }
+    changed.extend(update.range_change.map(|range| (range, 17)));
+    for (range, event_type) in changed {
+        if !node_is_live(state, range)? {
+            continue;
+        }
+        let mut sent = *event;
+        sent.event_type = event_type;
+        let address = element_address_or_null(state, range)?;
+        dispatch_event_to(state, range, address, &mut sent, false)?;
+    }
+    Ok(())
+}
+
 // SAFETY CONTRACT: `document` is live and `event` is readable/writable for its
 // declared size through all synchronous callbacks. The event type is pointer
 // down, up, or move; hit testing supplies the target.
@@ -2609,9 +2638,13 @@ pub extern "C" fn divui_document_dispatch_pointer_event(
             borrow_engine_mut(&state)?.end_pointer_capture(pointer);
         }
         let Some(target) = dispatched? else {
+            apply_range_drag(&state, event, &update)?;
             return Ok(());
         };
         if event.flags & DIVUI_EVENT_FLAG_DEFAULT_PREVENTED != 0 {
+            if kind == PointerEventKind::Down {
+                borrow_engine_mut(&state)?.forget_range_drag(event.pointer_id as u64);
+            }
             return Ok(());
         }
         // A callback can destroy the elements that the defaults are for.
@@ -2621,22 +2654,7 @@ pub extern "C" fn divui_document_dispatch_pointer_event(
                 .focus_pointer_element_for_native_facade(target)
                 .map_err(native_app::native_error)?;
         }
-        if let Some((changed, fraction)) = update.range_value {
-            let did_change = node_is_live(&state, changed)?
-                && borrow_engine_mut(&state)?.set_range_fraction(changed, fraction)?;
-            if did_change {
-                let mut input = *event;
-                input.event_type = 16;
-                let address = element_address_or_null(&state, changed)?;
-                dispatch_event_to(&state, changed, address, &mut input, false)?;
-            }
-            if kind == PointerEventKind::Up && node_is_live(&state, changed)? {
-                let mut change = *event;
-                change.event_type = 17;
-                let address = element_address_or_null(&state, changed)?;
-                dispatch_event_to(&state, changed, address, &mut change, false)?;
-            }
-        }
+        apply_range_drag(&state, event, &update)?;
         if let Some(activation) = update.activation {
             if node_is_live(&state, activation)? {
                 let mut click = *event;

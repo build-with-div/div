@@ -35,6 +35,8 @@ mod button;
 mod card;
 mod checkbox;
 #[cfg(test)]
+mod closed_window_tests;
+#[cfg(test)]
 mod closing_menu_tests;
 mod collapsible;
 mod combobox;
