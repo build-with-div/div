@@ -1,0 +1,5150 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, no input, no network; one HTML document parsed from `markup`; querySelectorAll and matches() per selector",
+ "record": "query: ids querySelectorAll returns in document order; count: their number; matches: probe ids (elements with an id) for which matches() holds; throws: the exception name when the selector is rejected",
+ "markup": "<!doctype html><meta charset=utf-8><body>\n<div id=v a=\"v\"></div>\n<div id=V a=\"V\"></div>\n<div id=empty a=\"\"></div>\n<div id=bare a></div>\n<div id=list a=\"x v y\"></div>\n<div id=listtab a=\"x&#9;v&#10;y\"></div>\n<div id=pad a=\"  v  \"></div>\n<div id=hy a=\"v-x\"></div>\n<div id=HY a=\"V-x\"></div>\n<div id=hyonly a=\"v-\"></div>\n<div id=vx a=\"vx\"></div>\n<div id=xv a=\"xv\"></div>\n<div id=xvx a=\"xvx\"></div>\n<div id=auml a=\"&auml;\"></div>\n<div id=Auml a=\"&Auml;\"></div>\n<div id=eacute a=\"&eacute;-x\"></div>\n<div id=kelvin a=\"&#x212A;\"></div>\n<div id=k a=\"k\"></div>\n<div id=sharp a=\"&szlig;\"></div>\n<div id=dotI a=\"&#x130;\"></div>\n<div id=upname A=\"v\"></div>\n<div id=none></div>\n<input id=itext type=\"TEXT\">\n<input id=ilow type=\"text\">\n<div id=dtype type=\"TEXT\"></div>\n<div id=len lang=\"EN-us\"></div>\n<div id=lenlow lang=\"en\"></div>\n<div id=drtl dir=\"RTL\"></div>\n<div id=dtitle title=\"Hello\"></div>\n<div id=ddata data-x=\"Hello\"></div>\n<svg id=svg type=\"TEXT\" viewBox=\"0 0 1 1\" a=\"V\"></svg>\n</body>",
+ "probes": [
+  "v",
+  "V",
+  "empty",
+  "bare",
+  "list",
+  "listtab",
+  "pad",
+  "hy",
+  "HY",
+  "hyonly",
+  "vx",
+  "xv",
+  "xvx",
+  "auml",
+  "Auml",
+  "eacute",
+  "kelvin",
+  "k",
+  "sharp",
+  "dotI",
+  "upname",
+  "none",
+  "itext",
+  "ilow",
+  "dtype",
+  "len",
+  "lenlow",
+  "drtl",
+  "dtitle",
+  "ddata",
+  "svg"
+ ],
+ "results": [
+  {
+   "selector": "[a]",
+   "count": 22,
+   "query": [
+    "v",
+    "V",
+    "empty",
+    "bare",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "auml",
+    "Auml",
+    "eacute",
+    "kelvin",
+    "k",
+    "sharp",
+    "dotI",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "empty",
+    "bare",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "auml",
+    "Auml",
+    "eacute",
+    "kelvin",
+    "k",
+    "sharp",
+    "dotI",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a i]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a I]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"v\"]",
+   "count": 2,
+   "query": [
+    "v",
+    "upname"
+   ],
+   "matches": [
+    "v",
+    "upname"
+   ]
+  },
+  {
+   "selector": "[a=\"v\" i]",
+   "count": 4,
+   "query": [
+    "v",
+    "V",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a=\"v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"v\" I]",
+   "count": 4,
+   "query": [
+    "v",
+    "V",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a=\"v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"V\"]",
+   "count": 2,
+   "query": [
+    "V",
+    "svg"
+   ],
+   "matches": [
+    "V",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a=\"V\" i]",
+   "count": 4,
+   "query": [
+    "v",
+    "V",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a=\"V\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"V\" I]",
+   "count": 4,
+   "query": [
+    "v",
+    "V",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a=\"V\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"\"]",
+   "count": 2,
+   "query": [
+    "empty",
+    "bare"
+   ],
+   "matches": [
+    "empty",
+    "bare"
+   ]
+  },
+  {
+   "selector": "[a=\"\" i]",
+   "count": 2,
+   "query": [
+    "empty",
+    "bare"
+   ],
+   "matches": [
+    "empty",
+    "bare"
+   ]
+  },
+  {
+   "selector": "[a=\"\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"\" I]",
+   "count": 2,
+   "query": [
+    "empty",
+    "bare"
+   ],
+   "matches": [
+    "empty",
+    "bare"
+   ]
+  },
+  {
+   "selector": "[a=\"\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"x\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"x\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"x\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"x\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"x\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"y\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"y\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"y\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"y\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"y\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"x v\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"x v\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"x v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"x v\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"x v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"v-\"]",
+   "count": 1,
+   "query": [
+    "hyonly"
+   ],
+   "matches": [
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a=\"v-\" i]",
+   "count": 1,
+   "query": [
+    "hyonly"
+   ],
+   "matches": [
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a=\"v-\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"v-\" I]",
+   "count": 1,
+   "query": [
+    "hyonly"
+   ],
+   "matches": [
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a=\"v-\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"-x\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"-x\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"-x\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"-x\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"-x\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\" v\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\" v\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\" v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\" v\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\" v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"ä\"]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a=\"ä\" i]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a=\"ä\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"ä\" I]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a=\"ä\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"Ä\"]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a=\"Ä\" i]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a=\"Ä\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"Ä\" I]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a=\"Ä\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"é\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"é\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"é\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"é\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"é\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"É\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"É\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"É\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"É\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"É\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"k\"]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a=\"k\" i]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a=\"k\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"k\" I]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a=\"k\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"K\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"K\" i]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a=\"K\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"K\" I]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a=\"K\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"ß\"]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a=\"ß\" i]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a=\"ß\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"ß\" I]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a=\"ß\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"i\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"i\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"i\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"i\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\"i\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"İ\"]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a=\"İ\" i]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a=\"İ\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"İ\" I]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a=\"İ\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"v\"]",
+   "count": 5,
+   "query": [
+    "v",
+    "list",
+    "listtab",
+    "pad",
+    "upname"
+   ],
+   "matches": [
+    "v",
+    "list",
+    "listtab",
+    "pad",
+    "upname"
+   ]
+  },
+  {
+   "selector": "[a~=\"v\" i]",
+   "count": 7,
+   "query": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a~=\"v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"v\" I]",
+   "count": 7,
+   "query": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a~=\"v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"V\"]",
+   "count": 2,
+   "query": [
+    "V",
+    "svg"
+   ],
+   "matches": [
+    "V",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a~=\"V\" i]",
+   "count": 7,
+   "query": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a~=\"V\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"V\" I]",
+   "count": 7,
+   "query": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a~=\"V\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"x\"]",
+   "count": 2,
+   "query": [
+    "list",
+    "listtab"
+   ],
+   "matches": [
+    "list",
+    "listtab"
+   ]
+  },
+  {
+   "selector": "[a~=\"x\" i]",
+   "count": 2,
+   "query": [
+    "list",
+    "listtab"
+   ],
+   "matches": [
+    "list",
+    "listtab"
+   ]
+  },
+  {
+   "selector": "[a~=\"x\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"x\" I]",
+   "count": 2,
+   "query": [
+    "list",
+    "listtab"
+   ],
+   "matches": [
+    "list",
+    "listtab"
+   ]
+  },
+  {
+   "selector": "[a~=\"x\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"y\"]",
+   "count": 2,
+   "query": [
+    "list",
+    "listtab"
+   ],
+   "matches": [
+    "list",
+    "listtab"
+   ]
+  },
+  {
+   "selector": "[a~=\"y\" i]",
+   "count": 2,
+   "query": [
+    "list",
+    "listtab"
+   ],
+   "matches": [
+    "list",
+    "listtab"
+   ]
+  },
+  {
+   "selector": "[a~=\"y\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"y\" I]",
+   "count": 2,
+   "query": [
+    "list",
+    "listtab"
+   ],
+   "matches": [
+    "list",
+    "listtab"
+   ]
+  },
+  {
+   "selector": "[a~=\"y\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"x v\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"x v\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"x v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"x v\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"x v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"v-\"]",
+   "count": 1,
+   "query": [
+    "hyonly"
+   ],
+   "matches": [
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a~=\"v-\" i]",
+   "count": 1,
+   "query": [
+    "hyonly"
+   ],
+   "matches": [
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a~=\"v-\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"v-\" I]",
+   "count": 1,
+   "query": [
+    "hyonly"
+   ],
+   "matches": [
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a~=\"v-\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"-x\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"-x\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"-x\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"-x\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"-x\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\" v\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\" v\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\" v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\" v\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\" v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"ä\"]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a~=\"ä\" i]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a~=\"ä\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"ä\" I]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a~=\"ä\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"Ä\"]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a~=\"Ä\" i]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a~=\"Ä\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"Ä\" I]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a~=\"Ä\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"é\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"é\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"é\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"é\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"é\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"É\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"É\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"É\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"É\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"É\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"k\"]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a~=\"k\" i]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a~=\"k\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"k\" I]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a~=\"k\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"K\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"K\" i]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a~=\"K\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"K\" I]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a~=\"K\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"ß\"]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a~=\"ß\" i]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a~=\"ß\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"ß\" I]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a~=\"ß\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"i\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"i\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"i\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"i\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"i\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"İ\"]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a~=\"İ\" i]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a~=\"İ\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a~=\"İ\" I]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a~=\"İ\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"v\"]",
+   "count": 4,
+   "query": [
+    "v",
+    "hy",
+    "hyonly",
+    "upname"
+   ],
+   "matches": [
+    "v",
+    "hy",
+    "hyonly",
+    "upname"
+   ]
+  },
+  {
+   "selector": "[a|=\"v\" i]",
+   "count": 7,
+   "query": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a|=\"v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"v\" I]",
+   "count": 7,
+   "query": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a|=\"v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"V\"]",
+   "count": 3,
+   "query": [
+    "V",
+    "HY",
+    "svg"
+   ],
+   "matches": [
+    "V",
+    "HY",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a|=\"V\" i]",
+   "count": 7,
+   "query": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a|=\"V\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"V\" I]",
+   "count": 7,
+   "query": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a|=\"V\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"\"]",
+   "count": 2,
+   "query": [
+    "empty",
+    "bare"
+   ],
+   "matches": [
+    "empty",
+    "bare"
+   ]
+  },
+  {
+   "selector": "[a|=\"\" i]",
+   "count": 2,
+   "query": [
+    "empty",
+    "bare"
+   ],
+   "matches": [
+    "empty",
+    "bare"
+   ]
+  },
+  {
+   "selector": "[a|=\"\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"\" I]",
+   "count": 2,
+   "query": [
+    "empty",
+    "bare"
+   ],
+   "matches": [
+    "empty",
+    "bare"
+   ]
+  },
+  {
+   "selector": "[a|=\"\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"x\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"x\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"x\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"x\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"x\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"y\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"y\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"y\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"y\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"y\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"x v\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"x v\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"x v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"x v\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"x v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"v-\"]",
+   "count": 1,
+   "query": [
+    "hyonly"
+   ],
+   "matches": [
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a|=\"v-\" i]",
+   "count": 1,
+   "query": [
+    "hyonly"
+   ],
+   "matches": [
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a|=\"v-\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"v-\" I]",
+   "count": 1,
+   "query": [
+    "hyonly"
+   ],
+   "matches": [
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a|=\"v-\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"-x\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"-x\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"-x\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"-x\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"-x\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\" v\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\" v\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\" v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\" v\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\" v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"ä\"]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a|=\"ä\" i]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a|=\"ä\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"ä\" I]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a|=\"ä\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"Ä\"]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a|=\"Ä\" i]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a|=\"Ä\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"Ä\" I]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a|=\"Ä\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"é\"]",
+   "count": 1,
+   "query": [
+    "eacute"
+   ],
+   "matches": [
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a|=\"é\" i]",
+   "count": 1,
+   "query": [
+    "eacute"
+   ],
+   "matches": [
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a|=\"é\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"é\" I]",
+   "count": 1,
+   "query": [
+    "eacute"
+   ],
+   "matches": [
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a|=\"é\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"É\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"É\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"É\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"É\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"É\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"k\"]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a|=\"k\" i]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a|=\"k\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"k\" I]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a|=\"k\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"K\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"K\" i]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a|=\"K\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"K\" I]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a|=\"K\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"ß\"]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a|=\"ß\" i]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a|=\"ß\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"ß\" I]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a|=\"ß\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"i\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"i\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"i\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"i\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"i\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"İ\"]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a|=\"İ\" i]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a|=\"İ\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a|=\"İ\" I]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a|=\"İ\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"v\"]",
+   "count": 5,
+   "query": [
+    "v",
+    "hy",
+    "hyonly",
+    "vx",
+    "upname"
+   ],
+   "matches": [
+    "v",
+    "hy",
+    "hyonly",
+    "vx",
+    "upname"
+   ]
+  },
+  {
+   "selector": "[a^=\"v\" i]",
+   "count": 8,
+   "query": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a^=\"v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"v\" I]",
+   "count": 8,
+   "query": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a^=\"v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"V\"]",
+   "count": 3,
+   "query": [
+    "V",
+    "HY",
+    "svg"
+   ],
+   "matches": [
+    "V",
+    "HY",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a^=\"V\" i]",
+   "count": 8,
+   "query": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a^=\"V\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"V\" I]",
+   "count": 8,
+   "query": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a^=\"V\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"x\"]",
+   "count": 4,
+   "query": [
+    "list",
+    "listtab",
+    "xv",
+    "xvx"
+   ],
+   "matches": [
+    "list",
+    "listtab",
+    "xv",
+    "xvx"
+   ]
+  },
+  {
+   "selector": "[a^=\"x\" i]",
+   "count": 4,
+   "query": [
+    "list",
+    "listtab",
+    "xv",
+    "xvx"
+   ],
+   "matches": [
+    "list",
+    "listtab",
+    "xv",
+    "xvx"
+   ]
+  },
+  {
+   "selector": "[a^=\"x\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"x\" I]",
+   "count": 4,
+   "query": [
+    "list",
+    "listtab",
+    "xv",
+    "xvx"
+   ],
+   "matches": [
+    "list",
+    "listtab",
+    "xv",
+    "xvx"
+   ]
+  },
+  {
+   "selector": "[a^=\"x\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"y\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"y\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"y\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"y\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"y\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"x v\"]",
+   "count": 1,
+   "query": [
+    "list"
+   ],
+   "matches": [
+    "list"
+   ]
+  },
+  {
+   "selector": "[a^=\"x v\" i]",
+   "count": 1,
+   "query": [
+    "list"
+   ],
+   "matches": [
+    "list"
+   ]
+  },
+  {
+   "selector": "[a^=\"x v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"x v\" I]",
+   "count": 1,
+   "query": [
+    "list"
+   ],
+   "matches": [
+    "list"
+   ]
+  },
+  {
+   "selector": "[a^=\"x v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"v-\"]",
+   "count": 2,
+   "query": [
+    "hy",
+    "hyonly"
+   ],
+   "matches": [
+    "hy",
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a^=\"v-\" i]",
+   "count": 3,
+   "query": [
+    "hy",
+    "HY",
+    "hyonly"
+   ],
+   "matches": [
+    "hy",
+    "HY",
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a^=\"v-\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"v-\" I]",
+   "count": 3,
+   "query": [
+    "hy",
+    "HY",
+    "hyonly"
+   ],
+   "matches": [
+    "hy",
+    "HY",
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a^=\"v-\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"-x\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"-x\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"-x\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"-x\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"-x\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\" v\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\" v\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\" v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\" v\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\" v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"ä\"]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a^=\"ä\" i]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a^=\"ä\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"ä\" I]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a^=\"ä\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"Ä\"]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a^=\"Ä\" i]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a^=\"Ä\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"Ä\" I]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a^=\"Ä\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"é\"]",
+   "count": 1,
+   "query": [
+    "eacute"
+   ],
+   "matches": [
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a^=\"é\" i]",
+   "count": 1,
+   "query": [
+    "eacute"
+   ],
+   "matches": [
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a^=\"é\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"é\" I]",
+   "count": 1,
+   "query": [
+    "eacute"
+   ],
+   "matches": [
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a^=\"é\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"É\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"É\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"É\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"É\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"É\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"k\"]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a^=\"k\" i]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a^=\"k\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"k\" I]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a^=\"k\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"K\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"K\" i]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a^=\"K\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"K\" I]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a^=\"K\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"ß\"]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a^=\"ß\" i]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a^=\"ß\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"ß\" I]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a^=\"ß\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"i\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"i\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"i\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"i\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"i\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"İ\"]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a^=\"İ\" i]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a^=\"İ\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a^=\"İ\" I]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a^=\"İ\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"v\"]",
+   "count": 3,
+   "query": [
+    "v",
+    "xv",
+    "upname"
+   ],
+   "matches": [
+    "v",
+    "xv",
+    "upname"
+   ]
+  },
+  {
+   "selector": "[a$=\"v\" i]",
+   "count": 5,
+   "query": [
+    "v",
+    "V",
+    "xv",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "xv",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a$=\"v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"v\" I]",
+   "count": 5,
+   "query": [
+    "v",
+    "V",
+    "xv",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "xv",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a$=\"v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"V\"]",
+   "count": 2,
+   "query": [
+    "V",
+    "svg"
+   ],
+   "matches": [
+    "V",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a$=\"V\" i]",
+   "count": 5,
+   "query": [
+    "v",
+    "V",
+    "xv",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "xv",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a$=\"V\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"V\" I]",
+   "count": 5,
+   "query": [
+    "v",
+    "V",
+    "xv",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "xv",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a$=\"V\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"x\"]",
+   "count": 5,
+   "query": [
+    "hy",
+    "HY",
+    "vx",
+    "xvx",
+    "eacute"
+   ],
+   "matches": [
+    "hy",
+    "HY",
+    "vx",
+    "xvx",
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a$=\"x\" i]",
+   "count": 5,
+   "query": [
+    "hy",
+    "HY",
+    "vx",
+    "xvx",
+    "eacute"
+   ],
+   "matches": [
+    "hy",
+    "HY",
+    "vx",
+    "xvx",
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a$=\"x\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"x\" I]",
+   "count": 5,
+   "query": [
+    "hy",
+    "HY",
+    "vx",
+    "xvx",
+    "eacute"
+   ],
+   "matches": [
+    "hy",
+    "HY",
+    "vx",
+    "xvx",
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a$=\"x\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"y\"]",
+   "count": 2,
+   "query": [
+    "list",
+    "listtab"
+   ],
+   "matches": [
+    "list",
+    "listtab"
+   ]
+  },
+  {
+   "selector": "[a$=\"y\" i]",
+   "count": 2,
+   "query": [
+    "list",
+    "listtab"
+   ],
+   "matches": [
+    "list",
+    "listtab"
+   ]
+  },
+  {
+   "selector": "[a$=\"y\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"y\" I]",
+   "count": 2,
+   "query": [
+    "list",
+    "listtab"
+   ],
+   "matches": [
+    "list",
+    "listtab"
+   ]
+  },
+  {
+   "selector": "[a$=\"y\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"x v\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"x v\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"x v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"x v\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"x v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"v-\"]",
+   "count": 1,
+   "query": [
+    "hyonly"
+   ],
+   "matches": [
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a$=\"v-\" i]",
+   "count": 1,
+   "query": [
+    "hyonly"
+   ],
+   "matches": [
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a$=\"v-\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"v-\" I]",
+   "count": 1,
+   "query": [
+    "hyonly"
+   ],
+   "matches": [
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a$=\"v-\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"-x\"]",
+   "count": 3,
+   "query": [
+    "hy",
+    "HY",
+    "eacute"
+   ],
+   "matches": [
+    "hy",
+    "HY",
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a$=\"-x\" i]",
+   "count": 3,
+   "query": [
+    "hy",
+    "HY",
+    "eacute"
+   ],
+   "matches": [
+    "hy",
+    "HY",
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a$=\"-x\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"-x\" I]",
+   "count": 3,
+   "query": [
+    "hy",
+    "HY",
+    "eacute"
+   ],
+   "matches": [
+    "hy",
+    "HY",
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a$=\"-x\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\" v\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\" v\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\" v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\" v\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\" v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"ä\"]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a$=\"ä\" i]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a$=\"ä\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"ä\" I]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a$=\"ä\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"Ä\"]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a$=\"Ä\" i]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a$=\"Ä\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"Ä\" I]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a$=\"Ä\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"é\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"é\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"é\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"é\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"é\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"É\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"É\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"É\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"É\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"É\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"k\"]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a$=\"k\" i]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a$=\"k\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"k\" I]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a$=\"k\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"K\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"K\" i]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a$=\"K\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"K\" I]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a$=\"K\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"ß\"]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a$=\"ß\" i]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a$=\"ß\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"ß\" I]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a$=\"ß\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"i\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"i\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"i\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"i\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"i\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"İ\"]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a$=\"İ\" i]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a$=\"İ\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a$=\"İ\" I]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a$=\"İ\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"v\"]",
+   "count": 10,
+   "query": [
+    "v",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "upname"
+   ],
+   "matches": [
+    "v",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "upname"
+   ]
+  },
+  {
+   "selector": "[a*=\"v\" i]",
+   "count": 13,
+   "query": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a*=\"v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"v\" I]",
+   "count": 13,
+   "query": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a*=\"v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"V\"]",
+   "count": 3,
+   "query": [
+    "V",
+    "HY",
+    "svg"
+   ],
+   "matches": [
+    "V",
+    "HY",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a*=\"V\" i]",
+   "count": 13,
+   "query": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a*=\"V\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"V\" I]",
+   "count": 13,
+   "query": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a*=\"V\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a*=\"\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a*=\"\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a*=\"\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"x\"]",
+   "count": 8,
+   "query": [
+    "list",
+    "listtab",
+    "hy",
+    "HY",
+    "vx",
+    "xv",
+    "xvx",
+    "eacute"
+   ],
+   "matches": [
+    "list",
+    "listtab",
+    "hy",
+    "HY",
+    "vx",
+    "xv",
+    "xvx",
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a*=\"x\" i]",
+   "count": 8,
+   "query": [
+    "list",
+    "listtab",
+    "hy",
+    "HY",
+    "vx",
+    "xv",
+    "xvx",
+    "eacute"
+   ],
+   "matches": [
+    "list",
+    "listtab",
+    "hy",
+    "HY",
+    "vx",
+    "xv",
+    "xvx",
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a*=\"x\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"x\" I]",
+   "count": 8,
+   "query": [
+    "list",
+    "listtab",
+    "hy",
+    "HY",
+    "vx",
+    "xv",
+    "xvx",
+    "eacute"
+   ],
+   "matches": [
+    "list",
+    "listtab",
+    "hy",
+    "HY",
+    "vx",
+    "xv",
+    "xvx",
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a*=\"x\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"y\"]",
+   "count": 2,
+   "query": [
+    "list",
+    "listtab"
+   ],
+   "matches": [
+    "list",
+    "listtab"
+   ]
+  },
+  {
+   "selector": "[a*=\"y\" i]",
+   "count": 2,
+   "query": [
+    "list",
+    "listtab"
+   ],
+   "matches": [
+    "list",
+    "listtab"
+   ]
+  },
+  {
+   "selector": "[a*=\"y\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"y\" I]",
+   "count": 2,
+   "query": [
+    "list",
+    "listtab"
+   ],
+   "matches": [
+    "list",
+    "listtab"
+   ]
+  },
+  {
+   "selector": "[a*=\"y\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"x v\"]",
+   "count": 1,
+   "query": [
+    "list"
+   ],
+   "matches": [
+    "list"
+   ]
+  },
+  {
+   "selector": "[a*=\"x v\" i]",
+   "count": 1,
+   "query": [
+    "list"
+   ],
+   "matches": [
+    "list"
+   ]
+  },
+  {
+   "selector": "[a*=\"x v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"x v\" I]",
+   "count": 1,
+   "query": [
+    "list"
+   ],
+   "matches": [
+    "list"
+   ]
+  },
+  {
+   "selector": "[a*=\"x v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"v-\"]",
+   "count": 2,
+   "query": [
+    "hy",
+    "hyonly"
+   ],
+   "matches": [
+    "hy",
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a*=\"v-\" i]",
+   "count": 3,
+   "query": [
+    "hy",
+    "HY",
+    "hyonly"
+   ],
+   "matches": [
+    "hy",
+    "HY",
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a*=\"v-\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"v-\" I]",
+   "count": 3,
+   "query": [
+    "hy",
+    "HY",
+    "hyonly"
+   ],
+   "matches": [
+    "hy",
+    "HY",
+    "hyonly"
+   ]
+  },
+  {
+   "selector": "[a*=\"v-\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"-x\"]",
+   "count": 3,
+   "query": [
+    "hy",
+    "HY",
+    "eacute"
+   ],
+   "matches": [
+    "hy",
+    "HY",
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a*=\"-x\" i]",
+   "count": 3,
+   "query": [
+    "hy",
+    "HY",
+    "eacute"
+   ],
+   "matches": [
+    "hy",
+    "HY",
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a*=\"-x\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"-x\" I]",
+   "count": 3,
+   "query": [
+    "hy",
+    "HY",
+    "eacute"
+   ],
+   "matches": [
+    "hy",
+    "HY",
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a*=\"-x\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\" v\"]",
+   "count": 2,
+   "query": [
+    "list",
+    "pad"
+   ],
+   "matches": [
+    "list",
+    "pad"
+   ]
+  },
+  {
+   "selector": "[a*=\" v\" i]",
+   "count": 2,
+   "query": [
+    "list",
+    "pad"
+   ],
+   "matches": [
+    "list",
+    "pad"
+   ]
+  },
+  {
+   "selector": "[a*=\" v\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\" v\" I]",
+   "count": 2,
+   "query": [
+    "list",
+    "pad"
+   ],
+   "matches": [
+    "list",
+    "pad"
+   ]
+  },
+  {
+   "selector": "[a*=\" v\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"ä\"]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a*=\"ä\" i]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a*=\"ä\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"ä\" I]",
+   "count": 1,
+   "query": [
+    "auml"
+   ],
+   "matches": [
+    "auml"
+   ]
+  },
+  {
+   "selector": "[a*=\"ä\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"Ä\"]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a*=\"Ä\" i]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a*=\"Ä\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"Ä\" I]",
+   "count": 1,
+   "query": [
+    "Auml"
+   ],
+   "matches": [
+    "Auml"
+   ]
+  },
+  {
+   "selector": "[a*=\"Ä\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"é\"]",
+   "count": 1,
+   "query": [
+    "eacute"
+   ],
+   "matches": [
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a*=\"é\" i]",
+   "count": 1,
+   "query": [
+    "eacute"
+   ],
+   "matches": [
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a*=\"é\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"é\" I]",
+   "count": 1,
+   "query": [
+    "eacute"
+   ],
+   "matches": [
+    "eacute"
+   ]
+  },
+  {
+   "selector": "[a*=\"é\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"É\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a*=\"É\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a*=\"É\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"É\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a*=\"É\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"k\"]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a*=\"k\" i]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a*=\"k\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"k\" I]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a*=\"k\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"K\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a*=\"K\" i]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a*=\"K\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"K\" I]",
+   "count": 1,
+   "query": [
+    "k"
+   ],
+   "matches": [
+    "k"
+   ]
+  },
+  {
+   "selector": "[a*=\"K\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"ß\"]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a*=\"ß\" i]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a*=\"ß\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"ß\" I]",
+   "count": 1,
+   "query": [
+    "sharp"
+   ],
+   "matches": [
+    "sharp"
+   ]
+  },
+  {
+   "selector": "[a*=\"ß\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"i\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a*=\"i\" i]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a*=\"i\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"i\" I]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a*=\"i\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"İ\"]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a*=\"İ\" i]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a*=\"İ\" s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a*=\"İ\" I]",
+   "count": 1,
+   "query": [
+    "dotI"
+   ],
+   "matches": [
+    "dotI"
+   ]
+  },
+  {
+   "selector": "[a*=\"İ\" S]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[A]",
+   "count": 22,
+   "query": [
+    "v",
+    "V",
+    "empty",
+    "bare",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "auml",
+    "Auml",
+    "eacute",
+    "kelvin",
+    "k",
+    "sharp",
+    "dotI",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "empty",
+    "bare",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "auml",
+    "Auml",
+    "eacute",
+    "kelvin",
+    "k",
+    "sharp",
+    "dotI",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a]",
+   "count": 22,
+   "query": [
+    "v",
+    "V",
+    "empty",
+    "bare",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "auml",
+    "Auml",
+    "eacute",
+    "kelvin",
+    "k",
+    "sharp",
+    "dotI",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "empty",
+    "bare",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "auml",
+    "Auml",
+    "eacute",
+    "kelvin",
+    "k",
+    "sharp",
+    "dotI",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a i]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=v x]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=\"v\" q]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[a=v ii]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[*|a]",
+   "count": 22,
+   "query": [
+    "v",
+    "V",
+    "empty",
+    "bare",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "auml",
+    "Auml",
+    "eacute",
+    "kelvin",
+    "k",
+    "sharp",
+    "dotI",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "empty",
+    "bare",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "auml",
+    "Auml",
+    "eacute",
+    "kelvin",
+    "k",
+    "sharp",
+    "dotI",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[|a]",
+   "count": 22,
+   "query": [
+    "v",
+    "V",
+    "empty",
+    "bare",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "auml",
+    "Auml",
+    "eacute",
+    "kelvin",
+    "k",
+    "sharp",
+    "dotI",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "empty",
+    "bare",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "auml",
+    "Auml",
+    "eacute",
+    "kelvin",
+    "k",
+    "sharp",
+    "dotI",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a='v'i]",
+   "count": 4,
+   "query": [
+    "v",
+    "V",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a=\"v\"i]",
+   "count": 4,
+   "query": [
+    "v",
+    "V",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a = v]",
+   "count": 2,
+   "query": [
+    "v",
+    "upname"
+   ],
+   "matches": [
+    "v",
+    "upname"
+   ]
+  },
+  {
+   "selector": "[ a ]",
+   "count": 22,
+   "query": [
+    "v",
+    "V",
+    "empty",
+    "bare",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "auml",
+    "Auml",
+    "eacute",
+    "kelvin",
+    "k",
+    "sharp",
+    "dotI",
+    "upname",
+    "svg"
+   ],
+   "matches": [
+    "v",
+    "V",
+    "empty",
+    "bare",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "auml",
+    "Auml",
+    "eacute",
+    "kelvin",
+    "k",
+    "sharp",
+    "dotI",
+    "upname",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a=-x]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a=\\76]",
+   "count": 2,
+   "query": [
+    "v",
+    "upname"
+   ],
+   "matches": [
+    "v",
+    "upname"
+   ]
+  },
+  {
+   "selector": "[a=\"\\76\"]",
+   "count": 2,
+   "query": [
+    "v",
+    "upname"
+   ],
+   "matches": [
+    "v",
+    "upname"
+   ]
+  },
+  {
+   "selector": "[a=v-x]",
+   "count": 1,
+   "query": [
+    "hy"
+   ],
+   "matches": [
+    "hy"
+   ]
+  },
+  {
+   "selector": "[type=text]",
+   "count": 4,
+   "query": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ],
+   "matches": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[type=TEXT]",
+   "count": 4,
+   "query": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ],
+   "matches": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[type=text s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[type=TEXT s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[type=text i]",
+   "count": 4,
+   "query": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ],
+   "matches": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[type^=te]",
+   "count": 4,
+   "query": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ],
+   "matches": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[type^=TE]",
+   "count": 4,
+   "query": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ],
+   "matches": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[type$=XT]",
+   "count": 4,
+   "query": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ],
+   "matches": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[type*=ex]",
+   "count": 4,
+   "query": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ],
+   "matches": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[type~=text]",
+   "count": 4,
+   "query": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ],
+   "matches": [
+    "itext",
+    "ilow",
+    "dtype",
+    "svg"
+   ]
+  },
+  {
+   "selector": "input[type=text]",
+   "count": 2,
+   "query": [
+    "itext",
+    "ilow"
+   ],
+   "matches": [
+    "itext",
+    "ilow"
+   ]
+  },
+  {
+   "selector": "div[type=text]",
+   "count": 1,
+   "query": [
+    "dtype"
+   ],
+   "matches": [
+    "dtype"
+   ]
+  },
+  {
+   "selector": "svg[type=text]",
+   "count": 1,
+   "query": [
+    "svg"
+   ],
+   "matches": [
+    "svg"
+   ]
+  },
+  {
+   "selector": "svg[type=TEXT]",
+   "count": 1,
+   "query": [
+    "svg"
+   ],
+   "matches": [
+    "svg"
+   ]
+  },
+  {
+   "selector": "[lang=en-us]",
+   "count": 1,
+   "query": [
+    "len"
+   ],
+   "matches": [
+    "len"
+   ]
+  },
+  {
+   "selector": "[lang|=en]",
+   "count": 2,
+   "query": [
+    "len",
+    "lenlow"
+   ],
+   "matches": [
+    "len",
+    "lenlow"
+   ]
+  },
+  {
+   "selector": "[lang|=EN]",
+   "count": 2,
+   "query": [
+    "len",
+    "lenlow"
+   ],
+   "matches": [
+    "len",
+    "lenlow"
+   ]
+  },
+  {
+   "selector": "[lang|=en s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[lang^=en]",
+   "count": 2,
+   "query": [
+    "len",
+    "lenlow"
+   ],
+   "matches": [
+    "len",
+    "lenlow"
+   ]
+  },
+  {
+   "selector": "[lang^=EN]",
+   "count": 2,
+   "query": [
+    "len",
+    "lenlow"
+   ],
+   "matches": [
+    "len",
+    "lenlow"
+   ]
+  },
+  {
+   "selector": "[dir=rtl]",
+   "count": 1,
+   "query": [
+    "drtl"
+   ],
+   "matches": [
+    "drtl"
+   ]
+  },
+  {
+   "selector": "[dir=rtl s]",
+   "throws": "SyntaxError"
+  },
+  {
+   "selector": "[dir=RTL]",
+   "count": 1,
+   "query": [
+    "drtl"
+   ],
+   "matches": [
+    "drtl"
+   ]
+  },
+  {
+   "selector": "[title=hello]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[title=hello i]",
+   "count": 1,
+   "query": [
+    "dtitle"
+   ],
+   "matches": [
+    "dtitle"
+   ]
+  },
+  {
+   "selector": "[data-x=hello]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[data-x=hello i]",
+   "count": 1,
+   "query": [
+    "ddata"
+   ],
+   "matches": [
+    "ddata"
+   ]
+  },
+  {
+   "selector": "[data-X]",
+   "count": 1,
+   "query": [
+    "ddata"
+   ],
+   "matches": [
+    "ddata"
+   ]
+  },
+  {
+   "selector": "[DATA-X=Hello]",
+   "count": 1,
+   "query": [
+    "ddata"
+   ],
+   "matches": [
+    "ddata"
+   ]
+  },
+  {
+   "selector": "[viewBox]",
+   "count": 1,
+   "query": [
+    "svg"
+   ],
+   "matches": [
+    "svg"
+   ]
+  },
+  {
+   "selector": "[viewbox]",
+   "count": 1,
+   "query": [
+    "svg"
+   ],
+   "matches": [
+    "svg"
+   ]
+  },
+  {
+   "selector": "[VIEWBOX]",
+   "count": 1,
+   "query": [
+    "svg"
+   ],
+   "matches": [
+    "svg"
+   ]
+  },
+  {
+   "selector": "svg[viewBox]",
+   "count": 1,
+   "query": [
+    "svg"
+   ],
+   "matches": [
+    "svg"
+   ]
+  },
+  {
+   "selector": "svg[viewbox]",
+   "count": 1,
+   "query": [
+    "svg"
+   ],
+   "matches": [
+    "svg"
+   ]
+  },
+  {
+   "selector": "[id=V]",
+   "count": 1,
+   "query": [
+    "V"
+   ],
+   "matches": [
+    "V"
+   ]
+  },
+  {
+   "selector": "[id=v]",
+   "count": 1,
+   "query": [
+    "v"
+   ],
+   "matches": [
+    "v"
+   ]
+  },
+  {
+   "selector": "[id=v i]",
+   "count": 2,
+   "query": [
+    "v",
+    "V"
+   ],
+   "matches": [
+    "v",
+    "V"
+   ]
+  },
+  {
+   "selector": "[a][a=v]",
+   "count": 2,
+   "query": [
+    "v",
+    "upname"
+   ],
+   "matches": [
+    "v",
+    "upname"
+   ]
+  },
+  {
+   "selector": "[a]:not([a=v])",
+   "count": 20,
+   "query": [
+    "V",
+    "empty",
+    "bare",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "auml",
+    "Auml",
+    "eacute",
+    "kelvin",
+    "k",
+    "sharp",
+    "dotI",
+    "svg"
+   ],
+   "matches": [
+    "V",
+    "empty",
+    "bare",
+    "list",
+    "listtab",
+    "pad",
+    "hy",
+    "HY",
+    "hyonly",
+    "vx",
+    "xv",
+    "xvx",
+    "auml",
+    "Auml",
+    "eacute",
+    "kelvin",
+    "k",
+    "sharp",
+    "dotI",
+    "svg"
+   ]
+  },
+  {
+   "selector": "[a~=\"\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a^=\"\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a$=\"\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a*=\"\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a|=\"\"]",
+   "count": 2,
+   "query": [
+    "empty",
+    "bare"
+   ],
+   "matches": [
+    "empty",
+    "bare"
+   ]
+  },
+  {
+   "selector": "[a~=\"x v\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  },
+  {
+   "selector": "[a~=\"\\9 v\"]",
+   "count": 0,
+   "query": [],
+   "matches": []
+  }
+ ]
+}
