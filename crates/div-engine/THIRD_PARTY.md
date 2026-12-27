@@ -20,6 +20,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0024 | `third_party/blink/renderer/core/dom/scroll_button_pseudo_element.cc` | 147.0.7727.50 | The Chromium Authors | `src/scroll_button.rs` |
 | L0034 | `third_party/blink/renderer/core/input/pointer_event_manager.cc` | 147.0.7727.50 | The Chromium Authors | `src/interaction.rs` and `src/lib.rs` |
 | L0059 | `third_party/blink/renderer/core/layout/geometry/physical_rect.h` | 147.0.7727.50 | The Chromium Authors | `src/hit_geometry.rs` and `src/lib.rs` |
+| L0099 | `third_party/blink/renderer/core/resize_observer/resize_observer_utilities.cc` | 147.0.7727.50 | The Chromium Authors | `src/resize_observation.rs` |
 | L0171 | `ui/gfx/geometry/clamp_float_geometry.h` | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/hit_geometry.rs` |
 | L0206 | `third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.cc` | 147.0.7727.50 | Copyright The Chromium Authors | `src/canvas_element.rs` |
 | L0216 | `third_party/blink/renderer/core/css/resolver/style_cascade.cc` (The revert/revert-layer rollback in crates/div-engine/src/rule_cascade.rs also draws on this file. That file is not listed, so that its other, unrelated port claims stay in the provenance baseline.) | 147.0.7727.50 | Copyright 2019 The Chromium Authors | `src/authored_source.rs` and `src/custom_properties.rs` |
@@ -105,7 +106,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### `third_party/blink/renderer/platform/geometry/layout_unit.h` (L0137)
 
-Revision 147.0.7727.50. Ported to `src/lib.rs` and `src/resize_observation.rs`.
+Revision 147.0.7727.50. Ported to `src/lib.rs`, `src/resize_observation.rs` and `src/scroll_button.rs`.
 
 The header of `third_party/blink/renderer/platform/geometry/layout_unit.h` at 147.0.7727.50.
 

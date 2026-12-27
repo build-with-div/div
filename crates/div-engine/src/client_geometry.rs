@@ -106,7 +106,7 @@ fn collect_sources(
     }
     if owns_box(document, fragment) {
         // Authored continuations remain separate boxes. Only the first source
-        // anchor is shared, matching LayoutBox's ordered physical fragments.
+        // anchor is shared, as in Chromium 147's order of a box's fragments.
         if sources
             .get(&fragment.node_id)
             .is_none_or(|source| !source.retained_box)

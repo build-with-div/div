@@ -147,6 +147,8 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
          ported to crates/div-paint/src/decoration_painter.rs, crates/div-paint/src/lib.rs
   L0097  third_party/blink/renderer/core/paint/text_painter.cc @ 147.0.7727.50
          ported to crates/div-paint/src/decoration_painter.rs, crates/div-paint/src/emphasis_painter.rs, crates/div-paint/src/lib.rs, crates/div-paint/src/painter.rs, crates/div-paint/src/text_painter.rs
+  L0099  third_party/blink/renderer/core/resize_observer/resize_observer_utilities.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/resize_observation.rs
   L0103  third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/readback.rs, crates/div-canvas/src/context/text_methods.rs, crates/div-canvas/src/text.rs
   L0104  third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc @ 147.0.7727.50
@@ -1168,7 +1170,7 @@ OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0137  third_party/blink/renderer/platform/geometry/layout_unit.h @ 147.0.7727.50
-         ported to crates/div-canvas/src/text.rs, crates/div-engine/src/lib.rs, crates/div-engine/src/resize_observation.rs, crates/div-geometry/src/layout_unit.rs, crates/div-layout/src/intrinsic_sizing.rs, crates/div-layout/src/scroll_area.rs, crates/div-paint/src/collapsed_table_painter.rs, crates/div-paint/src/image_resource.rs, crates/div-paint/src/painter.rs, crates/div-text/src/shaping/shape_result.rs, tools/wpt/port_wpt.py
+         ported to crates/div-canvas/src/text.rs, crates/div-engine/src/lib.rs, crates/div-engine/src/resize_observation.rs, crates/div-engine/src/scroll_button.rs, crates/div-geometry/src/layout_unit.rs, crates/div-layout/src/intrinsic_sizing.rs, crates/div-layout/src/scroll_area.rs, crates/div-paint/src/collapsed_table_painter.rs, crates/div-paint/src/image_resource.rs, crates/div-paint/src/painter.rs, crates/div-text/src/shaping/shape_result.rs, tools/wpt/port_wpt.py
 
 Copyright (c) 2012, Google Inc. All rights reserved.
 

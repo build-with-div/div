@@ -2061,10 +2061,10 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:71; licence header check of 2026-11-23"
-ported_to = []
-referenced_by = [
+ported_to = [
     "crates/div-engine/src/resize_observation.rs",
 ]
+referenced_by = []
 
 [[source]]
 id = "L0100"
@@ -2627,6 +2627,7 @@ ported_to = [
     "crates/div-canvas/src/text.rs",
     "crates/div-engine/src/lib.rs",
     "crates/div-engine/src/resize_observation.rs",
+    "crates/div-engine/src/scroll_button.rs",
     "crates/div-geometry/src/layout_unit.rs",
     "crates/div-layout/src/intrinsic_sizing.rs",
     "crates/div-layout/src/scroll_area.rs",
@@ -2637,7 +2638,6 @@ ported_to = [
     "tools/wpt/port_wpt.py",
 ]
 referenced_by = [
-    "crates/div-engine/src/scroll_button.rs",
     "tests/fidelity/components/harness/reference_harness.py",
 ]
 
