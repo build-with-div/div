@@ -26,6 +26,9 @@ impl Desktop for Notes {
         if request.title == "refused" {
             return Err("no".into());
         }
+        if request.title == "restarted" {
+            self.next = 0;
+        }
         self.next += 1;
         self.calls
             .lock()
@@ -133,6 +136,24 @@ fn a_refused_replacement_leaves_the_old_one() {
     assert_eq!(heard, [(1, Shown), (2, Failed("no".into())), (1, Closed)]);
 }
 
+/// A service that starts again gives the same numbers again.
+#[test]
+fn a_reused_number_belongs_to_the_new_notification() {
+    use NotificationEvent::{Clicked, Closed, Shown};
+    let (calls, heard) = run(vec![
+        Command::Show(10, request("a", "")),
+        Command::Show(11, request("restarted", "")),
+        Command::Happened(1, Clicked),
+        Command::Close(10),
+        Command::Close(11),
+    ]);
+    assert_eq!(calls, ["show 10 for None", "show 11 for None", "close 1"]);
+    assert_eq!(
+        heard,
+        [(10, Shown), (10, Closed), (11, Shown), (11, Clicked)]
+    );
+}
+
 #[test]
 fn asking_for_permission_answers_and_is_remembered() {
     let (sender, receiver) = mpsc::channel();
@@ -161,6 +182,37 @@ fn an_icon_is_written_once_and_repaired() {
     let files = std::fs::read_dir(&folder).unwrap().count();
     let _ = std::fs::remove_dir_all(&folder);
     assert_eq!(files, 1);
+}
+
+#[test]
+fn an_icon_goes_when_nothing_has_used_it_for_long() {
+    let folder = std::env::temp_dir().join(format!("div-notification-old-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let named = |letter: &str| format!("{}.png", letter.repeat(64));
+    let (old, used, the_apps) = (named("a"), named("b"), named("c"));
+    let unfinished = format!("{}.7.part", named("d"));
+    let now = SystemTime::now();
+    let names = [&old, &used, &the_apps, &unfinished, "holiday.png"];
+    for name in names {
+        std::fs::write(folder.join(name), "image").unwrap();
+        let file = std::fs::File::options()
+            .write(true)
+            .open(folder.join(name))
+            .unwrap();
+        file.set_modified(now - 2 * ICON_LIFE).unwrap();
+    }
+    let icon = NotificationIcon {
+        file_name: used.clone(),
+        bytes: Arc::from(&b"image"[..]),
+    };
+    icon_file(&folder, &icon).unwrap();
+    delete_old_icons(&folder, Some(&the_apps), now - ICON_LIFE);
+    let left: Vec<_> = names
+        .into_iter()
+        .filter(|name| folder.join(name).exists())
+        .collect();
+    let _ = std::fs::remove_dir_all(&folder);
+    assert_eq!(left, [used.as_str(), the_apps.as_str(), "holiday.png"]);
 }
 
 #[test]

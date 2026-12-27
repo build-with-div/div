@@ -461,6 +461,30 @@ fn a_listener_changes_the_page() {
     assert_eq!(app.by_id("clicks").text_content().unwrap(), "1");
 }
 
+/// What a listener owns may use the API when it goes with the app.
+#[test]
+fn a_listener_s_value_closes_a_notification_when_the_app_ends() {
+    struct Closes(Notification, Rc<RefCell<Option<NotificationPermission>>>);
+    impl Drop for Closes {
+        fn drop(&mut self) {
+            self.0.close();
+            *self.1.borrow_mut() = Some(Notification::permission());
+        }
+    }
+    let mut app = granted();
+    let options = NotificationOptions::default;
+    let progress = Notification::new("progress", options()).unwrap();
+    let done = Notification::new("done", options()).unwrap();
+    let dropped = Rc::new(RefCell::new(None));
+    let owned = Closes(progress, dropped.clone());
+    done.on_click(move |_| owned.0.close());
+    app.run_ready_tasks();
+    assert_eq!(app.notifications().len(), 2);
+    drop(app);
+    // No app is left to have a permission.
+    assert_eq!(dropped.take(), Some(NotificationPermission::Denied));
+}
+
 #[test]
 fn another_app_starts_with_an_empty_desktop() {
     let mut first = granted();

@@ -109,6 +109,7 @@ pub struct NotificationOptions {
 
 /// What a [`NotificationEvent`] reports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum NotificationEventKind {
     /// The desktop took the notification.
     Show,
@@ -350,8 +351,9 @@ impl Notification {
     /// come from the UI thread's queue, so a listener added right after
     /// [`new`](Self::new) misses none.
     ///
-    /// It outlives the component that adds it. A signal it uses has to live
-    /// as long: create it outside the component, or close the notification in
+    /// It outlives the component that adds it. Setting a signal that is gone
+    /// does nothing, but reading or updating one panics: create such a signal
+    /// outside the component, or close the notification in
     /// [`on_cleanup`](crate::on_cleanup).
     pub fn on(&self, kind: NotificationEventKind, listener: impl Fn(&NotificationEvent) + 'static) {
         // Nothing happens to a notification that is gone.

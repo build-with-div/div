@@ -6,6 +6,7 @@
 - **Tests for apps:** `TestApp` shows nothing and keeps the notifications; the test sets the permission, clicks and dismisses.
 - **Evidence:** `tests/fidelity/fixtures/notifications-v1`, a new capture of the pinned Chrome with a stand-in notification service. It decided four things: `silent` is a plain `bool`, `close()` before `show` does nothing, a click raises no window by itself, and `require_interaction` is also the urgency "critical".
 - **Also changed:** `WindowHandle::focus` shows a minimized window again. winit's `focus_window` has no effect on one.
+- **Image files:** the desktops read images from files, so Div writes them to `notifications` in the app's cache folder and deletes those that nothing has used for 30 days.
 - **Verify:**
   - `cargo test -p div-platform --features "windows notification" --lib notification` (on Linux `linux` for `windows`)
   - `DIV_REQUIRE_SESSION_BUS=1 dbus-run-session -- cargo test -p div-platform --features "linux notification" --test notification_service`

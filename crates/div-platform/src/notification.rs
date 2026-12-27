@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 #[cfg(target_os = "linux")]
 #[path = "notification/linux.rs"]
@@ -38,7 +38,9 @@ pub struct NotificationApp {
 /// a [`Notifier`] writes it to the app's cache folder.
 #[derive(Clone, PartialEq, Eq)]
 pub struct NotificationIcon {
-    /// A file name that differs for different bytes.
+    /// A file name that differs for different bytes: their SHA-256 in
+    /// hexadecimal, and an extension. A file with such a name is deleted
+    /// some time after its last use.
     pub file_name: String,
     pub bytes: Arc<[u8]>,
 }
@@ -101,6 +103,10 @@ pub type Listener = Arc<dyn Fn(u64, NotificationEvent) + Send + Sync>;
 /// How long a dropped [`Notifier`] waits for the desktop to take what was
 /// asked for before.
 const FINISH_LIMIT: Duration = Duration::from_secs(2);
+
+/// How long an image file stays after its last use, which has to be longer
+/// than a desktop keeps a notification.
+const ICON_LIFE: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 /// One desktop's notifications, used by one thread.
 trait Desktop: Sized {
@@ -165,6 +171,10 @@ impl Notifier {
             .name("div-notifications".into())
             .spawn(move || {
                 let _ends: Sender<()> = ends;
+                if let Some(before) = SystemTime::now().checked_sub(ICON_LIFE) {
+                    let keep = app.icon.as_ref().map(|icon| icon.file_name.as_str());
+                    delete_old_icons(&icons, keep, before);
+                }
                 let desktop = system::System::new(app, icons, from_desktop);
                 work(desktop, &received, &remembered, &*listener);
             })
@@ -260,6 +270,13 @@ fn work<D: Desktop>(
                         if let Some(index) = old {
                             live.remove(index);
                         }
+                        // A notification service that started again counts
+                        // from the beginning. What had this id is gone.
+                        let id = D::id(&shown);
+                        let gone = live.iter().position(|old| D::id(&old.shown) == id);
+                        if let Some(index) = gone {
+                            listener(live.remove(index).key, NotificationEvent::Closed);
+                        }
                         live.push(Live {
                             key,
                             tag: request.tag,
@@ -290,13 +307,20 @@ fn work<D: Desktop>(
     }
 }
 
-/// The file with `icon`'s bytes in `folder`, written if it is not there.
+/// The file with `icon`'s bytes in `folder`, written if it is not there. Its
+/// time of modification is that of its last use.
 fn icon_file(folder: &Path, icon: &NotificationIcon) -> std::io::Result<PathBuf> {
     let path = folder.join(&icon.file_name);
     let there = path
         .metadata()
         .is_ok_and(|file| file.is_file() && file.len() == icon.bytes.len() as u64);
-    if !there {
+    if there {
+        // If this fails, the file can go too early and is written again.
+        let _ = std::fs::File::options()
+            .write(true)
+            .open(&path)
+            .and_then(|file| file.set_modified(SystemTime::now()));
+    } else {
         std::fs::create_dir_all(folder)?;
         // Another instance of the app may read the file at the same time.
         let unfinished = folder.join(format!("{}.{}.part", icon.file_name, std::process::id()));
@@ -304,6 +328,32 @@ fn icon_file(folder: &Path, icon: &NotificationIcon) -> std::io::Result<PathBuf>
         std::fs::rename(&unfinished, &path)?;
     }
     Ok(path)
+}
+
+/// Delete the images in `folder` that were last used before `before`, except
+/// `keep`. The folder is in the app's own cache, so only files with the name
+/// of an image are touched ([`NotificationIcon::file_name`]).
+fn delete_old_icons(folder: &Path, keep: Option<&str>, before: SystemTime) {
+    let Ok(files) = std::fs::read_dir(folder) else {
+        return;
+    };
+    for file in files.flatten() {
+        let name = file.file_name();
+        let Some(name) = name.to_str().filter(|name| Some(*name) != keep) else {
+            continue;
+        };
+        let image = name.split_once('.').is_some_and(|(digest, _)| {
+            digest.len() == 64 && digest.bytes().all(|byte| byte.is_ascii_hexdigit())
+        });
+        let old = || {
+            file.metadata()
+                .is_ok_and(|file| file.is_file() && file.modified().is_ok_and(|used| used < before))
+        };
+        if image && old() {
+            // Another instance of the app may have deleted it first.
+            let _ = std::fs::remove_file(file.path());
+        }
+    }
 }
 
 /// The `file:` URI of an absolute path (RFC 8089).
