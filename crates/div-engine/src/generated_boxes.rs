@@ -381,12 +381,17 @@ impl Engine {
     fn write_markers(&mut self, mut markers: HashMap<NodeId, MarkerContent>) {
         let mut changed = false;
         let nodes: Vec<NodeId> = self.node_slots.keys().copied().collect();
+        // The items of a list show the same picture: read its size once.
+        let mut pictures = HashMap::new();
         for node in nodes {
             let content = markers.remove(&node).or_else(|| {
                 let style = &self.document.node(node).style;
                 match &style.list_style_image {
                     Some(CssImage::Raster(image)) if style.has_list_marker() => {
-                        self.natural_picture(*image).map(MarkerContent::Image)
+                        let picture = pictures
+                            .entry(*image)
+                            .or_insert_with(|| self.natural_picture(*image));
+                        picture.clone().map(MarkerContent::Image)
                     }
                     _ => None,
                 }
