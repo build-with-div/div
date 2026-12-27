@@ -3798,7 +3798,12 @@ mod tests {
                 style.border_collapse = collapse;
             });
             doc.update_resolved_style(group, |style| style.display = Display::TableColumnGroup);
-            doc.update_resolved_style(column, |style| style.display = Display::TableColumn);
+            // With a width, each of the columns is in use, whatever the cells
+            // say.
+            doc.update_resolved_style(column, |style| {
+                style.display = Display::TableColumn;
+                style.width = Length::px(20.0);
+            });
             doc.update_resolved_style(row, |style| style.display = Display::TableRow);
             doc.update_resolved_style(cell, |style| {
                 style.display = Display::TableCell;
