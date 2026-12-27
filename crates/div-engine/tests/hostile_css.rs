@@ -181,8 +181,14 @@ fn matching_is_that_of_the_definition() {
     for _ in 0..30 {
         let mut engine = engine();
         let mut tree: Vec<Element> = Vec::new();
-        for index in 0..24 {
-            let parent = (index > 0).then(|| index - 1 - below(index.min(4)));
+        for index in 0..24_usize {
+            // Often a sibling of the one before, so that there are rows long
+            // enough for a selector to fail at one place and match at another.
+            let parent = index.checked_sub(1).map(|last| match below(4) {
+                0 => last,
+                1 => last - below(index.min(4)),
+                _ => tree[last].parent.unwrap_or(last),
+            });
             let class = below(3);
             let parent_handle = parent.map_or(engine.root(), |parent| tree[parent].handle);
             let name = format!("c{class}");
