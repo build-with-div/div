@@ -42,7 +42,7 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0024  third_party/blink/renderer/core/dom/scroll_button_pseudo_element.cc @ 147.0.7727.50
          ported to crates/div-engine/src/scroll_button.rs
   L0025  third_party/blink/renderer/core/html/canvas/canvas_font_cache.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/shape_cache.rs
+         ported to crates/div-canvas/src/context/text_methods.rs, crates/div-canvas/src/shape_cache.rs
   L0028  third_party/blink/renderer/core/html/canvas/text_metrics.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/text.rs
   L0029  third_party/blink/renderer/core/html/canvas/unique_font_selector.cc @ 147.0.7727.50
@@ -110,7 +110,7 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0072  third_party/blink/renderer/core/layout/layout_text_combine.cc @ 147.0.7727.50
          ported to crates/div-layout/src/fragment.rs, crates/div-layout/src/inline/text_combine.rs
   L0073  third_party/blink/renderer/core/layout/length_utils.cc @ 147.0.7727.50
-         ported to crates/div-layout/src/block.rs, crates/div-layout/src/length_resolver.rs
+         ported to crates/div-layout/src/block.rs, crates/div-layout/src/inline/items_builder.rs, crates/div-layout/src/length_resolver.rs
   L0074  third_party/blink/renderer/core/layout/length_utils.h @ 147.0.7727.50
          ported to crates/div-layout/src/length_resolver.rs
   L0075  third_party/blink/renderer/core/layout/out_of_flow_layout_part.cc @ 147.0.7727.50
@@ -148,7 +148,7 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0103  third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/readback.rs, crates/div-canvas/src/context/text_methods.rs, crates/div-canvas/src/text.rs
   L0104  third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/image_methods.rs, crates/div-canvas/src/context/path2d_methods.rs, crates/div-canvas/src/image.rs
+         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/image_methods.rs, crates/div-canvas/src/context/path2d_methods.rs, crates/div-canvas/src/image.rs, crates/div-canvas/src/state.rs
   L0105  third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.h @ 147.0.7727.50
          ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/shadow.rs
   L0110  third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.cc @ 147.0.7727.50
@@ -176,7 +176,7 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0139  third_party/blink/renderer/platform/geometry/path_builder.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/path.rs
   L0140  third_party/blink/renderer/platform/geometry/skia_geometry_utils.h @ 147.0.7727.50
-         ported to crates/div-canvas/src/style.rs
+         ported to crates/div-canvas/src/math.rs, crates/div-canvas/src/style.rs
   L0142  third_party/blink/renderer/platform/graphics/canvas_resource_provider.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/context.rs
   L0150  third_party/blink/renderer/platform/runtime_enabled_features.json5 @ 147.0.7727.50
@@ -199,6 +199,8 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
          ported to crates/div-canvas/src/style.rs, crates/div-engine/src/hit_geometry.rs
   L0172  third_party/blink/renderer/core/paint/box_border_painter.cc @ 147.0.7727.50
          ported to crates/div-paint/src/painter.rs
+  L0173  third_party/blink/renderer/core/paint/table_painters.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/table.rs
   L0174  third_party/blink/renderer/core/layout/flex/flex_layout_algorithm.cc @ 147.0.7727.50
          ported to crates/div-layout/src/block.rs, crates/div-layout/src/flex/algorithm.rs, crates/div-layout/src/flex/alignment.rs, crates/div-layout/src/flex/intrinsic.rs, crates/div-layout/src/flex/mod.rs
   L0175  third_party/blink/renderer/core/layout/column_layout_algorithm.cc @ 147.0.7727.50
@@ -344,17 +346,19 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0388  third_party/blink/renderer/core/css/conditional_exp_node.cc @ 147.0.7727.50
          ported to crates/div-style/src/media_query.rs
   L0389  third_party/blink/renderer/core/css/css_length_resolver.cc @ 147.0.7727.50
-         ported to crates/div-style/src/math.rs, crates/div-style/src/media_query.rs
+         ported to crates/div-canvas/src/text.rs, crates/div-style/src/math.rs, crates/div-style/src/media_query.rs
   L0392  third_party/blink/renderer/core/css/css_value_clamping_utils.cc @ 147.0.7727.50
          ported to crates/div-style/src/math.rs
   L0394  third_party/blink/renderer/core/layout/box_fragment_builder.cc @ 147.0.7727.50
          ported to crates/div-layout/src/block.rs
+  L0395  third_party/blink/renderer/core/layout/geometry/layout_unit_diffuser.h @ 147.0.7727.50
+         ported to crates/div-layout/src/multicol/mod.rs
   L0398  third_party/blink/renderer/core/layout/logical_box_fragment.h @ 147.0.7727.50
          ported to crates/div-layout/src/block.rs, crates/div-layout/src/flex/algorithm.rs
   L0399  third_party/blink/renderer/core/layout/scrollable_overflow_calculator.h @ 147.0.7727.50
          ported to crates/div-layout/src/scroll_area.rs
   L0402  third_party/blink/renderer/platform/fonts/shaping/glyph_data.h @ 147.0.7727.50
-         ported to crates/div-text/src/shaping/shape_result.rs
+         ported to crates/div-text/src/shaping/shape_result.rs, crates/div-text/src/shaping/shaper.rs
   L0404  third_party/blink/renderer/platform/fonts/web_font_render_style.cc @ 147.0.7727.50
          ported to crates/div-text/src/font/platform.rs
   L0416  base/numerics/safe_conversions_impl.h @ 147.0.7727.50
@@ -377,8 +381,32 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
          ported to crates/div-engine/src/animation_timeline.rs
   L0429  third_party/blink/renderer/core/animation/timeline_range.cc @ 147.0.7727.50
          ported to crates/div-engine/src/animation_timeline.rs
+  L0430  third_party/blink/renderer/core/layout/forms/layout_fieldset.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/fieldset.rs
   L0433  third_party/blink/renderer/core/scroll/scroll_into_view_util.cc @ 147.0.7727.50
          ported to crates/div-engine/src/scroll_into_view.rs
+  L0435  cc/base/math_util.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/transform.rs
+  L0436  third_party/blink/renderer/core/css/properties/computed_style_utils.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/text.rs
+  L0437  third_party/blink/renderer/core/layout/exclusions/layout_opportunity.h @ 147.0.7727.50
+         ported to crates/div-layout/src/exclusions/exclusion_space.rs
+  L0438  third_party/blink/renderer/core/layout/forms/fieldset_layout_algorithm.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/fieldset.rs
+  L0439  third_party/blink/renderer/core/layout/fragmentation_utils.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/fragmentation/mod.rs
+  L0441  third_party/blink/renderer/core/layout/logical_box_fragment.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/inline/algorithm.rs
+  L0442  third_party/blink/renderer/core/layout/svg/layout_svg_foreign_object.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/block.rs
+  L0443  third_party/blink/renderer/core/layout/table/table_layout_algorithm.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/table.rs
+  L0444  third_party/blink/renderer/core/layout/table/table_layout_utils.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/table.rs
+  L0446  third_party/blink/renderer/platform/fonts/plain_text_node.h @ 147.0.7727.50
+         ported to crates/div-canvas/src/text.rs
+  L0449  third_party/blink/renderer/platform/graphics/blend_mode.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/state.rs
 
 Copyright 2015 The Chromium Authors
 
@@ -724,7 +752,7 @@ SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0111  third_party/blink/renderer/modules/canvas/canvas2d/canvas_style.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/state.rs, crates/div-canvas/src/style.rs
+         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/state.rs, crates/div-canvas/src/style.rs
   L0112  third_party/blink/renderer/modules/canvas/canvas2d/canvas_style.h @ 147.0.7727.50
          ported to crates/div-canvas/src/state.rs, crates/div-canvas/src/style.rs
 
@@ -1070,7 +1098,7 @@ OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0137  third_party/blink/renderer/platform/geometry/layout_unit.h @ 147.0.7727.50
-         ported to crates/div-engine/src/lib.rs, crates/div-engine/src/resize_observation.rs, crates/div-geometry/src/layout_unit.rs, crates/div-layout/src/intrinsic_sizing.rs, crates/div-layout/src/scroll_area.rs, crates/div-paint/src/collapsed_table_painter.rs, crates/div-paint/src/image_resource.rs, crates/div-text/src/shaping/shape_result.rs, tools/wpt/port_wpt.py
+         ported to crates/div-canvas/src/text.rs, crates/div-engine/src/lib.rs, crates/div-engine/src/resize_observation.rs, crates/div-geometry/src/layout_unit.rs, crates/div-layout/src/intrinsic_sizing.rs, crates/div-layout/src/scroll_area.rs, crates/div-paint/src/collapsed_table_painter.rs, crates/div-paint/src/image_resource.rs, crates/div-text/src/shaping/shape_result.rs, tools/wpt/port_wpt.py
 
 Copyright (c) 2012, Google Inc. All rights reserved.
 
@@ -1165,7 +1193,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0143  third_party/blink/renderer/platform/graphics/color.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/style.rs, crates/div-paint/src/collapsed_table_painter.rs, crates/div-style/src/animation_value.rs, crates/div-style/src/color_function.rs, tools/qualification/reproducers/oklch_chromium_emulation.py
+         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/style.rs, crates/div-paint/src/collapsed_table_painter.rs, crates/div-style/src/animation_value.rs, crates/div-style/src/color_function.rs, tools/qualification/reproducers/oklch_chromium_emulation.py
 
 Copyright (C) 2003, 2004, 2005, 2006, 2008 Apple Inc. All rights reserved.
 
@@ -2038,6 +2066,36 @@ TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
 THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 SUCH DAMAGE.
 
+------------------------------------------------------------------------------
+  L0445  third_party/blink/renderer/modules/accessibility/ax_object.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/accessibility.rs
+
+Copyright (C) 2008, 2009, 2011 Apple Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1.  Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+2.  Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+3.  Neither the name of Apple Computer, Inc. ("Apple") nor the names of
+    its contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY APPLE AND ITS CONTRIBUTORS "AS IS" AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL APPLE OR ITS CONTRIBUTORS BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 ==============================================================================
 Skia, as rust-skia's skia submodule
 ==============================================================================
@@ -2454,7 +2512,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0375  include/core/SkScalar.h @ 2b5c647f2843dae179b02e10e267403e6e80ce29
-         ported to crates/div-canvas/src/math.rs, crates/div-svg/src/arc.rs
+         ported to crates/div-canvas/src/math.rs, crates/div-canvas/src/text.rs, crates/div-svg/src/arc.rs
 
 Copyright 2006 The Android Open Source Project
 
@@ -2946,7 +3004,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0418  include/private/base/SkFloatingPoint.h @ 2b5c647f2843dae179b02e10e267403e6e80ce29
-         ported to crates/div-svg/src/arc.rs, crates/div-text/src/shaping/harfbuzz.rs
+         ported to crates/div-canvas/src/text.rs, crates/div-svg/src/arc.rs, crates/div-text/src/shaping/harfbuzz.rs
 
 Copyright 2006 The Android Open Source Project
 

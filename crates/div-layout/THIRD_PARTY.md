@@ -35,11 +35,12 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0069 | `third_party/blink/renderer/core/layout/inline/line_info.h` | 147.0.7727.50 | The Chromium Authors | `src/inline/line_info.rs` |
 | L0071 | `third_party/blink/renderer/core/layout/layout_result.h` | 147.0.7727.50 | The Chromium Authors | `src/fragment.rs` |
 | L0072 | `third_party/blink/renderer/core/layout/layout_text_combine.cc` | 147.0.7727.50 | The Chromium Authors | `src/fragment.rs` and `src/inline/text_combine.rs` |
-| L0073 | `third_party/blink/renderer/core/layout/length_utils.cc` | 147.0.7727.50 | The Chromium Authors | `src/block.rs` and `src/length_resolver.rs` |
+| L0073 | `third_party/blink/renderer/core/layout/length_utils.cc` | 147.0.7727.50 | The Chromium Authors | `src/block.rs`, `src/inline/items_builder.rs` and `src/length_resolver.rs` |
 | L0074 | `third_party/blink/renderer/core/layout/length_utils.h` | 147.0.7727.50 | The Chromium Authors | `src/length_resolver.rs` |
 | L0075 | `third_party/blink/renderer/core/layout/out_of_flow_layout_part.cc` | 147.0.7727.50 | The Chromium Authors | `src/block.rs` and `src/out_of_flow.rs` |
 | L0076 | `third_party/blink/renderer/core/layout/physical_fragment.h` | 147.0.7727.50 | The Chromium Authors | `src/fragment.rs` |
 | L0081 | `third_party/blink/renderer/core/layout/unpositioned_float.h` | 147.0.7727.50 | The Chromium Authors | `src/exclusions/float_utils.rs` |
+| L0173 | `third_party/blink/renderer/core/paint/table_painters.cc` | 147.0.7727.50 | The Chromium Authors | `src/table.rs` |
 | L0174 | `third_party/blink/renderer/core/layout/flex/flex_layout_algorithm.cc` | 147.0.7727.50 | Copyright 2018 The Chromium Authors | `src/block.rs`, `src/flex/algorithm.rs`, `src/flex/alignment.rs`, `src/flex/intrinsic.rs` and `src/flex/mod.rs` |
 | L0175 | `third_party/blink/renderer/core/layout/column_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/multicol/mod.rs` |
 | L0323 | `third_party/blink/renderer/core/layout/inline/inline_node.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/intrinsic_sizing.rs` |
@@ -51,8 +52,18 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0329 | `third_party/blink/renderer/core/layout/box_fragment_builder.h` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/scroll_area.rs` |
 | L0348 | `third_party/blink/renderer/core/page/scrolling/sticky_position_scrolling_constraints.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/sticky.rs` |
 | L0394 | `third_party/blink/renderer/core/layout/box_fragment_builder.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/block.rs` |
+| L0395 | `third_party/blink/renderer/core/layout/geometry/layout_unit_diffuser.h` | 147.0.7727.50 | Copyright 2025 The Chromium Authors | `src/multicol/mod.rs` |
 | L0398 | `third_party/blink/renderer/core/layout/logical_box_fragment.h` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/block.rs` and `src/flex/algorithm.rs` |
 | L0399 | `third_party/blink/renderer/core/layout/scrollable_overflow_calculator.h` | 147.0.7727.50 | Copyright 2020 The Chromium Authors | `src/scroll_area.rs` |
+| L0430 | `third_party/blink/renderer/core/layout/forms/layout_fieldset.cc` | 147.0.7727.50 | Copyright 2018 The Chromium Authors | `src/fieldset.rs` |
+| L0435 | `cc/base/math_util.cc` | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/transform.rs` |
+| L0437 | `third_party/blink/renderer/core/layout/exclusions/layout_opportunity.h` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/exclusions/exclusion_space.rs` |
+| L0438 | `third_party/blink/renderer/core/layout/forms/fieldset_layout_algorithm.cc` | 147.0.7727.50 | Copyright 2018 The Chromium Authors | `src/fieldset.rs` |
+| L0439 | `third_party/blink/renderer/core/layout/fragmentation_utils.cc` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/fragmentation/mod.rs` |
+| L0441 | `third_party/blink/renderer/core/layout/logical_box_fragment.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/inline/algorithm.rs` |
+| L0442 | `third_party/blink/renderer/core/layout/svg/layout_svg_foreign_object.cc` | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/block.rs` |
+| L0443 | `third_party/blink/renderer/core/layout/table/table_layout_algorithm.cc` | 147.0.7727.50 | Copyright 2020 The Chromium Authors | `src/table.rs` |
+| L0444 | `third_party/blink/renderer/core/layout/table/table_layout_utils.cc` | 147.0.7727.50 | Copyright 2020 The Chromium Authors | `src/table.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors
