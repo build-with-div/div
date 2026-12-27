@@ -147,7 +147,10 @@ impl Tray {
     }
 
     /// Show the icon until [`TrayHandle::remove`] or the end of the app.
-    /// Before the app runs, the icon waits for it.
+    /// Before the app runs, the icon waits for it. An app may start with an
+    /// icon and no window: declare none, and turn
+    /// [`exit_on_last_window_closed`](crate::AppSpec::exit_on_last_window_closed)
+    /// off.
     ///
     /// Fails if the image cannot be an icon. A desktop without a tray is not
     /// an error: see [`TrayHandle::is_available`].
@@ -235,8 +238,10 @@ impl TrayHandle {
     }
 
     /// Whether the desktop shows the icon now. It is false until the desktop
-    /// has answered, shortly after the app starts, and while the taskbar or
-    /// panel is gone. Read in an effect or a view, it is followed.
+    /// has answered, shortly after the app starts, and while a Linux panel is
+    /// gone. Windows does not say when its taskbar ends, only when it is back,
+    /// so there it stays true unless a change to the icon fails. Read in an
+    /// effect or a view, it is followed.
     pub fn is_available(&self) -> bool {
         with_entry(self.id, |entry| entry.available).is_some_and(|available| available.get())
     }

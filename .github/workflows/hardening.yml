@@ -137,7 +137,7 @@ jobs:
       - name: Run several windows and wake the loop from tasks on X11
         run: |
           cargo build --locked --package multi-window --package tasks --package clipboard --package dialogs \
-            --package menus --package fetch --features linux
+            --package menus --package tray --package fetch --features linux
           for backend in software opengl; do
             for test in multi_window wake clipboard no_display; do
               xvfb-run --auto-servernum env DIV_REQUIRE_DISPLAY=1 DIV_BACKEND="$backend" \
@@ -149,6 +149,7 @@ jobs:
               | grep -F 'Ok("Div clipboard example")'
             xvfb-run --auto-servernum env DIV_BACKEND="$backend" DIV_SMOKE_EXIT=1 target/debug/dialogs
             xvfb-run --auto-servernum env DIV_BACKEND="$backend" DIV_SMOKE_EXIT=1 target/debug/menus
+            xvfb-run --auto-servernum env DIV_BACKEND="$backend" DIV_SMOKE_EXIT=1 target/debug/tray
             xvfb-run --auto-servernum env DIV_BACKEND="$backend" DIV_SMOKE_EXIT=1 timeout 120 target/debug/fetch \
               | grep -F 'fetch: 200'
           done
@@ -157,7 +158,9 @@ jobs:
           cargo test --locked --package div-platform --features "linux dialog" --lib dialog
           DIV_REQUIRE_SESSION_BUS=1 dbus-run-session -- \
             cargo test --locked --package div-platform --features "linux dialog" --test dialog_portal
-      - name: Show a tray icon to a stand-in panel, without a session bus
+      - name: Show a tray icon to a stand-in panel, also on a session bus of its own
+        env:
+          DIV_REQUIRE_SESSION_BUS: "1"
         run: cargo test --locked --package div-platform --features "linux tray" --lib tray
       - name: Read the appearance settings from a stand-in portal, without a session bus
         # Twenty runs, stopping at the first failure: one local incremental

@@ -9,7 +9,7 @@ get them.
 ## Features
 
 `` unresolved import `div::http` `` or `` could not find `http` in `div` ``, or the
-same for `menu`, `dialog`, `task` or `testing`, means that a Cargo feature is
+same for `menu`, `tray`, `dialog`, `task` or `testing`, means that a Cargo feature is
 off. Add it to the `divui` line in `Cargo.toml`:
 
 | Feature | Gives |
@@ -17,11 +17,12 @@ off. Add it to the `divui` line in `Cargo.toml`:
 | `desktop` | Windows on the screen, `open_url`, `reveal` and the app's folders. Includes `async`. |
 | `async` | `div::task` and `create_resource` |
 | `menu` | `div::menu` and context menus. Includes `desktop`. |
+| `tray` | `div::tray`. Includes `menu`. |
 | `dialog` | `div::dialog`. Includes `desktop`. |
 | `http` | `div::http` and `Image::fetch`. Includes `async`. |
 | `testing` | `div::testing`, for [`[dev-dependencies]`](/docs/services/testing/). Includes `async`. |
 
-The `default` template has all of them. `minimal` and `shadcn` have `desktop`,
+The `default` template has all of them except `tray`. `minimal` and `shadcn` have `desktop`,
 and `shadcn` has `testing` for its tests.
 
 The package is named `divui`, and code imports it as `div`.

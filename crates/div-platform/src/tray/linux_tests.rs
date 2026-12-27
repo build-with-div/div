@@ -1,11 +1,15 @@
 //! A status notifier item against a stand-in panel, over a peer-to-peer
-//! connection: no session bus, and nothing reaches the user's panel.
+//! connection or a session bus that the test starts for itself. Nothing
+//! reaches the user's session bus or panel.
 
 use super::*;
 use crate::MenuEntry;
 use std::collections::HashMap;
+use std::io::{BufRead, BufReader};
 use std::os::unix::net::UnixStream;
+use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
+use std::time::Instant;
 use zbus::zvariant::{DynamicType, Value};
 
 type Properties = HashMap<String, OwnedValue>;
@@ -237,6 +241,46 @@ fn the_panel_reads_the_item_and_its_clicks_reach_the_app() {
 }
 
 #[test]
+fn an_item_without_a_menu_answers_for_all_its_properties() {
+    let desktop = Desktop::new(options(Vec::new()), true);
+    assert_eq!(desktop.told(), TrayEvent::Available(true));
+    let read = || {
+        let all = desktop.call(
+            ITEM_PATH,
+            "org.freedesktop.DBus.Properties",
+            "GetAll",
+            &(ITEM,),
+        );
+        let all: Properties = all.body().deserialize().expect("the properties");
+        let mut names: Vec<_> = all.into_keys().collect();
+        names.sort();
+        names
+    };
+    let mut names = [
+        "Category",
+        "IconName",
+        "IconPixmap",
+        "Id",
+        "ItemIsMenu",
+        "Status",
+        "Title",
+        "ToolTip",
+        "WindowId",
+    ]
+    .to_vec();
+    assert_eq!(read(), names);
+    desktop.command(TrayCommand::Show(options(vec![item(0, "Open")])));
+    desktop.command(TrayCommand::SetTooltip("Later".into()));
+    names.insert(5, "Menu");
+    let give_up = Instant::now() + Duration::from_secs(10);
+    while read() != names {
+        assert!(Instant::now() < give_up, "the item names its new menu");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    desktop.end();
+}
+
+#[test]
 fn a_change_at_run_time_is_announced() {
     let desktop = Desktop::new(options(Vec::new()), true);
     assert_eq!(desktop.told(), TrayEvent::Available(true));
@@ -444,4 +488,134 @@ fn without_a_session_bus_the_app_hears_that_there_is_no_icon() {
     on_bus(missing, ONE, options(Vec::new()), sender, work, notify);
     let told: Vec<_> = told.try_iter().collect();
     assert_eq!(told, [(ONE, TrayEvent::Available(false))]);
+}
+
+/// A session bus of the test's own.
+struct Bus {
+    daemon: Child,
+    address: String,
+}
+
+impl Bus {
+    /// `None` on a machine without `dbus-daemon`, unless
+    /// `DIV_REQUIRE_SESSION_BUS` is set.
+    fn start() -> Option<Self> {
+        let started = Command::new("dbus-daemon")
+            .args(["--session", "--nofork", "--print-address"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .spawn();
+        let mut daemon = match started {
+            Ok(daemon) => daemon,
+            Err(error) => {
+                assert!(
+                    std::env::var_os("DIV_REQUIRE_SESSION_BUS").is_none(),
+                    "dbus-daemon: {error}"
+                );
+                eprintln!("skipped: dbus-daemon does not start: {error}");
+                return None;
+            }
+        };
+        let mut address = String::new();
+        BufReader::new(daemon.stdout.take().expect("its output"))
+            .read_line(&mut address)
+            .expect("the address");
+        let address = address.trim().to_owned();
+        assert!(!address.is_empty(), "the bus says where it is");
+        Some(Self { daemon, address })
+    }
+
+    /// A panel that is its own watcher, as another process of the session.
+    fn panel(&self) -> (Connection, mpsc::Receiver<String>) {
+        let (sender, registered) = mpsc::channel();
+        let watcher = Watcher {
+            panel: Arc::new(Mutex::new(true)),
+            registered: sender,
+        };
+        let connection = Builder::address(self.address.as_str())
+            .and_then(|builder| builder.serve_at(WATCHER_PATH, watcher))
+            .and_then(|builder| builder.name(WATCHER))
+            .and_then(|builder| builder.build())
+            .expect("the watcher is on the bus");
+        (connection, registered)
+    }
+}
+
+impl Drop for Bus {
+    fn drop(&mut self) {
+        let _ = self.daemon.kill();
+        let _ = self.daemon.wait();
+    }
+}
+
+#[test]
+fn over_a_session_bus_the_icon_follows_the_panels_that_come_and_go() {
+    let Some(bus) = Bus::start() else {
+        return;
+    };
+    let (teller, told) = mpsc::channel();
+    let teller = Mutex::new(teller);
+    let notify: Notify = Arc::new(move |id, event| {
+        let _ = teller.lock().unwrap().send((id, event));
+    });
+    let wait = Duration::from_secs(10);
+    let next = || told.recv_timeout(wait).expect("the app is told something");
+    let (work, receiver) = channel();
+    let own = work.clone();
+    let address = bus.address.clone();
+    let icon = std::thread::spawn(move || {
+        let builder = Builder::address(address.as_str());
+        let options = options(vec![item(7, "Open")]);
+        on_bus(builder, ONE, options, own, receiver, notify);
+    });
+    assert_eq!(next(), (ONE, TrayEvent::Available(false)), "no panel yet");
+
+    let (panel, registered) = bus.panel();
+    let service = registered.recv_timeout(wait).expect("the item registers");
+    assert_eq!(service, format!("{ITEM}-{}-41", std::process::id()));
+    assert_eq!(next(), (ONE, TrayEvent::Available(true)));
+    let call = |path: &str, interface: &str, method: &str, id: i32| {
+        let name = Some(service.as_str());
+        let sent = match method {
+            "Event" => {
+                let body = (id, "clicked", Value::from(0i32), 0u32);
+                panel.call_method(name, path, Some(interface), method, &body)
+            }
+            _ => panel.call_method(name, path, Some(interface), method, &(0i32, 0i32)),
+        };
+        sent.unwrap_or_else(|error| panic!("{method}: {error}"));
+    };
+    call(ITEM_PATH, ITEM, "Activate", 0);
+    assert_eq!(next(), (ONE, TrayEvent::Click));
+    call(dbus_menu::PATH, dbus_menu::INTERFACE, "Event", 1);
+    assert_eq!(next(), (ONE, TrayEvent::MenuItem(7)));
+
+    // The panel ends and starts again.
+    panel.close().expect("the panel leaves the bus");
+    assert_eq!(next(), (ONE, TrayEvent::Available(false)));
+    let (panel, registered) = bus.panel();
+    assert_eq!(registered.recv_timeout(wait).as_ref(), Ok(&service));
+    assert_eq!(next(), (ONE, TrayEvent::Available(true)));
+
+    // A panel hears of the item's end from the bus.
+    work.send(Work::Command(TrayCommand::Remove))
+        .expect("the icon's thread");
+    icon.join().expect("the icon's thread ends");
+    let give_up = Instant::now() + wait;
+    loop {
+        let has = panel
+            .call_method(
+                Some(BUS),
+                "/org/freedesktop/DBus",
+                Some(BUS),
+                "NameHasOwner",
+                &(service.as_str(),),
+            )
+            .expect("the bus answers");
+        if !has.body().deserialize::<bool>().expect("an answer") {
+            break;
+        }
+        assert!(Instant::now() < give_up, "the item leaves the bus");
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }

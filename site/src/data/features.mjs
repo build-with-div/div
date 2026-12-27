@@ -760,7 +760,7 @@ export const areas = [
       'choosing a folder': 'folder picker directory file dialog',
       'context menus': 'right click',
       'opening links in the browser': 'open url',
-      'tray icon': 'system tray',
+      'tray icon': 'system tray notification area status bar',
       'global shortcuts': 'hotkeys',
     },
     groups: [
@@ -773,8 +773,11 @@ export const areas = [
       {
         name: 'System',
         works: ['opening links in the browser', 'showing a file in its folder', 'data, config and cache folders', 'time zone', 'light and dark setting', 'reduced motion setting', 'app identity for the taskbar'],
-        partly: [['accent color', 'On Windows, read when the app starts; on Linux the controls keep the default blue']],
-        notYet: ['notifications', 'tray icon', 'global shortcuts', 'printing', 'PDF export', 'camera, microphone and location'],
+        partly: [
+          ['accent color', 'On Windows, read when the app starts; on Linux the controls keep the default blue'],
+          ['tray icon', 'With a tooltip, a menu and clicks; on Linux only in panels that show status notifier items. Tested against stand-ins, not yet tried on real desktops'],
+        ],
+        notYet: ['notifications', 'global shortcuts', 'printing', 'PDF export', 'camera, microphone and location'],
       },
     ],
   },

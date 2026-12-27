@@ -792,6 +792,49 @@ mod desktop {
 
         /// The commands for one window whose icon is an SVG image, which
         /// cannot be one.
+        /// A tray icon keeps the app going without a window, and the loop
+        /// hears of it and answers.
+        #[cfg(feature = "tray")]
+        #[test]
+        fn an_app_without_a_window_lives_on_its_tray_icon_until_quit() {
+            use div_platform::tray::{TrayCommand, TrayEvent};
+            use div_platform::MenuEntry;
+            let icon = include_bytes!("../../../brand/icon/favicon-32.png");
+            let tray = crate::tray::Tray::new(crate::Image::from_bytes(icon).unwrap())
+                .on_click(|| {
+                    window::open(WindowSpec::new("from the tray"), || "Notes");
+                })
+                .menu(|| crate::menu::Menu::new().role(crate::menu::Role::Quit))
+                .show()
+                .unwrap();
+            let mut controller = controller();
+            controller.exit_on_last_window_closed = false;
+            let commands = controller.take_commands().unwrap();
+            let [WindowCommand::Tray(id, TrayCommand::Show(options))] = &commands[..] else {
+                panic!("the icon alone, not {commands:?}");
+            };
+            assert_eq!(options.title, "test", "the app's name");
+            let [MenuEntry::Item { id: quit, .. }] = options.menu[..] else {
+                panic!("one item, not {:?}", options.menu);
+            };
+            assert!(!controller.exit_requested(0));
+
+            controller
+                .tray_event(*id, TrayEvent::Available(true))
+                .unwrap();
+            assert!(tray.is_available());
+            controller.tray_event(*id, TrayEvent::Click).unwrap();
+            let commands = controller.take_commands().unwrap();
+            assert!(matches!(commands[..], [WindowCommand::Open { .. }]));
+            controller
+                .tray_event(*id, TrayEvent::MenuItem(quit))
+                .unwrap();
+            assert!(controller.exit_requested(1));
+            drop(commands);
+            crate::tray::reset();
+            window::reset();
+        }
+
         fn open_with_svg_icon(controller: &mut Controller) -> Result<Vec<WindowCommand>, String> {
             let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>"#;
             let icon = crate::Image::from_bytes(svg.as_bytes()).unwrap();

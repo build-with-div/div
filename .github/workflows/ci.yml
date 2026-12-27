@@ -436,10 +436,10 @@ jobs:
       - name: Build and smoke the Win32 desktop runtime
         if: steps.scope.outputs.scope != 'skip'
         run: |
-          features="div-platform/windows divui/windows div-ffi/windows hello/windows multi-window/windows tasks/windows clipboard/windows dialogs/windows menus/windows fetch/windows"
+          features="div-platform/windows divui/windows div-ffi/windows hello/windows multi-window/windows tasks/windows clipboard/windows dialogs/windows menus/windows tray/windows fetch/windows"
           $SKIA_CARGO build --locked \
             --package div-ffi --package hello --package multi-window --package tasks --package clipboard \
-            --package dialogs --package menus --package fetch --features "$features"
+            --package dialogs --package menus --package tray --package fetch --features "$features"
           # Includes the dialog test, which answers real common item dialogs,
           # and the menu test, which reads and chooses a native menu bar.
           $SKIA_CARGO test --locked --no-fail-fast \
@@ -452,6 +452,7 @@ jobs:
           DIV_BACKEND=software DIV_SMOKE_EXIT=1 "$CARGO_TARGET_DIR/debug/clipboard.exe" | grep -F 'Ok("Div clipboard example")'
           DIV_BACKEND=software DIV_SMOKE_EXIT=1 "$CARGO_TARGET_DIR/debug/dialogs.exe"
           DIV_BACKEND=software DIV_SMOKE_EXIT=1 "$CARGO_TARGET_DIR/debug/menus.exe"
+          DIV_BACKEND=software DIV_SMOKE_EXIT=1 "$CARGO_TARGET_DIR/debug/tray.exe"
           # Fetches from a server inside the example; no network is needed.
           DIV_BACKEND=software DIV_SMOKE_EXIT=1 timeout 120 "$CARGO_TARGET_DIR/debug/fetch.exe" | grep -F 'fetch: 200'
           python tools/ffi/verify_native_window.py \
