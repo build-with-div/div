@@ -45,6 +45,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0388 | `third_party/blink/renderer/core/css/conditional_exp_node.cc` | 147.0.7727.50 | Copyright 2025 The Chromium Authors | `src/media_query.rs` |
 | L0389 | `third_party/blink/renderer/core/css/css_length_resolver.cc` | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/media_query.rs` |
 | L0392 | `third_party/blink/renderer/core/css/css_value_clamping_utils.cc` | 147.0.7727.50 | Copyright 2021 The Chromium Authors | `src/math.rs` |
+| L0417 | `third_party/blink/renderer/core/css/parser/css_parser_fast_paths.cc` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/property.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors
@@ -211,7 +212,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### `third_party/blink/renderer/platform/graphics/color.h` (L0144)
 
-Revision 147.0.7727.50. Ported to `src/color.rs`.
+Revision 147.0.7727.50. Ported to `src/animation_value.rs` and `src/color.rs`.
 
 ```text
 Copyright (C) 2003, 2004, 2005, 2006, 2010 Apple Inc. All rights reserved.

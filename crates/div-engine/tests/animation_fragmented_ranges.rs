@@ -1,6 +1,7 @@
 //! Native retained layout owns fragmented View geometry; no HTML or script.
-//! Expectations are Chrome 147's sizes for fragmented boxes, including the
-//! border and padding of cloned box decorations.
+//! Expectations follow Chromium 147's sizing of fragmented boxes, including
+//! the border and padding of cloned box decorations; no recording backs
+//! them yet.
 use div_compositor::SoftwareCompositor;
 use div_dom::ElementTag;
 use div_engine::{AnimationTimelineSource, Engine, NodeHandle};

@@ -345,6 +345,10 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
          ported to crates/div-text/src/shaping/shape_result.rs
   L0404  third_party/blink/renderer/platform/fonts/web_font_render_style.cc @ 147.0.7727.50
          ported to crates/div-text/src/font/platform.rs
+  L0416  base/numerics/safe_conversions_impl.h @ 147.0.7727.50
+         ported to crates/div-canvas/src/context/readback.rs
+  L0417  third_party/blink/renderer/core/css/parser/css_parser_fast_paths.cc @ 147.0.7727.50
+         ported to crates/div-style/src/property.rs
 
 Copyright 2015 The Chromium Authors
 
@@ -1126,7 +1130,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0144  third_party/blink/renderer/platform/graphics/color.h @ 147.0.7727.50
-         ported to crates/div-style/src/color.rs
+         ported to crates/div-style/src/animation_value.rs, crates/div-style/src/color.rs
 
 Copyright (C) 2003, 2004, 2005, 2006, 2010 Apple Inc. All rights reserved.
 
@@ -2298,7 +2302,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0375  include/core/SkScalar.h @ 2b5c647f2843dae179b02e10e267403e6e80ce29
-         ported to crates/div-canvas/src/math.rs, crates/div-svg/src/arc.rs, crates/div-text/src/shaping/harfbuzz.rs
+         ported to crates/div-canvas/src/math.rs, crates/div-svg/src/arc.rs
 
 Copyright 2006 The Android Open Source Project
 
@@ -2752,6 +2756,47 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
          ported to tools/qualification/reproducers/oklch_chromium_emulation.py
 
 Copyright 2016 Google Inc.
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0418  include/private/base/SkFloatingPoint.h @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-svg/src/arc.rs, crates/div-text/src/shaping/harfbuzz.rs
+
+Copyright 2006 The Android Open Source Project
 
 Use of this source code is governed by a BSD-style license that can be
 found in the LICENSE file.

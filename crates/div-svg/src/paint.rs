@@ -21,7 +21,7 @@
 //!
 //! Which dash arrays draw, the `pathLength` scale ([`dash_scale_factor`])
 //! and the non-scaling stroke's transform, which the caller supplies, follow
-//! SVG 2 and are checked against Chromium's pixels (`tests/paint_corpus.rs`).
+//! SVG 2 and were settled against Chromium's pixels (`tests/paint_corpus.rs`).
 //!
 //! The canvas is whatever the caller records into, Div's display list or a
 //! raster surface; nothing here flushes, reads back or assumes it is the

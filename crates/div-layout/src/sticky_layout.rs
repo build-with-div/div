@@ -49,9 +49,9 @@ fn moved(mut rect: PhysicalRect, offset: PhysicalOffset) -> PhysicalRect {
 fn content(rect: PhysicalRect, padding: BoxStrut) -> PhysicalRect {
     rect.shrink(padding.top, padding.right, padding.bottom, padding.left)
 }
-/// A sticky length resolves a pure percentage in its own operation order,
-/// which differs from the general layout percentage resolver. Auto margins
-/// contribute zero here.
+/// A sticky length resolves a pure percentage in the operation order
+/// Chromium 147 uses for it, which differs from the general layout
+/// percentage resolver. Auto margins contribute zero here.
 fn minimum(length: &Length, basis: LayoutUnit) -> LayoutUnit {
     crate::sticky::resolve_sticky_length(length, basis)
 }

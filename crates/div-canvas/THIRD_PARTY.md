@@ -51,6 +51,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0250 | `cc/tiles/software_image_decode_cache_utils.cc` | 147.0.7727.50 | Copyright 2018 The Chromium Authors | `src/image.rs` |
 | L0370 | `ui/gfx/geometry/quad_f.h` | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/affine.rs` |
 | L0380 | `base/numerics/safe_conversions.h` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/context/readback.rs` and `src/math.rs` |
+| L0416 | `base/numerics/safe_conversions_impl.h` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/context/readback.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

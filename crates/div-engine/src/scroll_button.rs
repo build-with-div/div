@@ -236,7 +236,8 @@ fn length_pixels(length: Length, reference: f32) -> f32 {
 }
 
 fn layout_length_pixels(length: Length, reference: f32) -> f32 {
-    // Scroll margin lengths resolve through a truncating LayoutUnit conversion.
+    // As in Chromium 147, scroll margin lengths resolve through a truncating
+    // LayoutUnit conversion.
     LayoutUnit::from_f32(length_pixels(length, reference)).to_f32()
 }
 

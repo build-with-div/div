@@ -566,6 +566,12 @@ spdx = "BSD-3-Clause"
 file = "licensing/notices/skia-skrasterpipeline-cpp.txt"
 description = "The header of `src/core/SkRasterPipeline.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
 
+[[notice]]
+id = "skia-skfloatingpoint-h"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-skfloatingpoint-h.txt"
+description = "The header of `include/private/base/SkFloatingPoint.h` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
 [[source]]
 id = "L0001"
 upstream = "chromium"
@@ -2619,6 +2625,7 @@ spdx = "BSD-2-Clause"
 notice = "chromium-color-h"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:91; licence header check of 2026-11-23"
 ported_to = [
+    "crates/div-style/src/animation_value.rs",
     "crates/div-style/src/color.rs",
 ]
 referenced_by = [
@@ -5590,7 +5597,7 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-scrollable-area-cc"
 licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (header)"
-copyright = "2010, Google Inc."
+copyright = "2010, Google Inc.; 2008, 2011 Apple Inc."
 ported_to = [
     "crates/div-engine/src/keyboard_scroll.rs",
 ]
@@ -5704,9 +5711,10 @@ note = "the revision is the one read; the port's own revision is not recorded"
 ported_to = [
     "crates/div-canvas/src/math.rs",
     "crates/div-svg/src/arc.rs",
+]
+referenced_by = [
     "crates/div-text/src/shaping/harfbuzz.rs",
 ]
-referenced_by = []
 
 [[source]]
 id = "L0376"
@@ -6131,7 +6139,7 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-shape-result-run-h"
 licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (header)"
-copyright = "2012 Google Inc."
+copyright = "2012 Google Inc.; 2013 BlackBerry Limited."
 ported_to = [
 ]
 referenced_by = [
@@ -6161,7 +6169,7 @@ revision = "147.0.7727.50"
 spdx = "BSD-2-Clause"
 notice = "chromium-graphics-context-cc"
 licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-2-Clause (header)"
-copyright = "2003, 2004, 2005, 2006, 2009 Apple Inc."
+copyright = "2003, 2004, 2005, 2006, 2009 Apple Inc.; 2013 Google Inc."
 ported_to = [
 ]
 referenced_by = [
@@ -6324,6 +6332,53 @@ copyright = "2016 Google Inc."
 note = "the revision is the one read; the port's own revision is not recorded"
 ported_to = [
     "tools/qualification/reproducers/oklch_chromium_emulation.py",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0416"
+upstream = "chromium"
+path = "base/numerics/safe_conversions_impl.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2014 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/context/readback.rs",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0417"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/parser/css_parser_fast_paths.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2014 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/property.rs",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0418"
+upstream = "skia"
+path = "include/private/base/SkFloatingPoint.h"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-skfloatingpoint-h"
+licence_evidence = "Read on 2026-12-27 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: include/private/base/SkFloatingPoint.h (6945 bytes, sha256 f5a23b3a6af862ba964f5aabc0803ac1513158467e21e6e03f602fb6339463b1) has a leading comment block with the line Copyright 2006 The Android Open Source Project and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2006 The Android Open Source Project"
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-svg/src/arc.rs",
+    "crates/div-text/src/shaping/harfbuzz.rs",
 ]
 referenced_by = [
 ]

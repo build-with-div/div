@@ -14,8 +14,8 @@
 //! - a single mask reference that does not resolve leaves the element
 //!   unmasked (`HasSingleInvalidSVGMaskLayer`).
 //!
-//! Written from SVG 2 and CSS Masking, and checked against recordings of
-//! Chromium 147 by `tests/paint_corpus.rs`
+//! Written from SVG 2, CSS Masking and recordings of Chromium 147, and
+//! checked against those recordings by `tests/paint_corpus.rs`
 //! (`tests/fidelity/fixtures/svg-paint-v5`):
 //!
 //! - **The mask region.** `x`, `y`, `width` and `height` in `maskUnits`,

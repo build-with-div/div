@@ -12,8 +12,8 @@
 //! (`tests/fidelity/fixtures/svg-paint-v1` and `svg-paint-v2`).
 //!
 //! [`clip`] clips content to a resolved `clipPath` (V3a). It ports Blink's
-//! BSD `clip_path_clipper` and writes the rest from the specifications,
-//! compared with recordings of Chromium by the same test
+//! BSD `clip_path_clipper` and writes the rest from the specifications and
+//! recordings of Chromium, checked by the same test
 //! (`tests/fidelity/fixtures/svg-paint-v3`).
 //!
 //! [`paint_server`] builds the shaders of `linearGradient`, `radialGradient`
@@ -27,21 +27,21 @@
 //! (`tests/fidelity/fixtures/svg-paint-v5`).
 //!
 //! [`use_element`] places the instance of a `use` and gives a `symbol` or
-//! an `svg` instance its viewport (V3d), written from SVG 2 and compared
-//! with recordings of Chromium by the same test
+//! an `svg` instance its viewport (V3d), written from SVG 2 and recordings
+//! of Chromium, and checked by the same test
 //! (`tests/fidelity/fixtures/svg-paint-v6`), which also records the rules
 //! for building the instance tree.
 //!
 //! [`marker`] places markers (V3d): the vertices of a path and their
 //! directions, and the marker transform and viewport. Blink's marker
 //! painting is BSD and is followed by the caller; the rest is written from
-//! SVG 2 and compared with recordings of Chromium by the same test
+//! SVG 2 and recordings of Chromium, checked by the same test
 //! (`tests/fidelity/fixtures/svg-paint-v7`).
 //!
 //! [`text`] lays out `<text>` and `<tspan>`, answers the SVG text DOM
 //! queries (character positions, extents, rotations and the computed text
 //! length) and paints the glyphs. It is written from SVG 2 and the CSS
-//! specifications it refers to.
+//! specifications it refers to, and from recordings of Chromium.
 //! `tests/text_corpus.rs` checks the positions
 //! exactly and the pixels byte for byte against Chromium per OS
 //! (`tests/fidelity/fixtures/svg-text-v1`).

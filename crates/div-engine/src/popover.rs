@@ -3,7 +3,7 @@
 //! Standard's "The popover attribute" section (WHATWG HTML Living Standard,
 //! <https://html.spec.whatwg.org/multipage/popover.html>, © WHATWG, CC BY
 //! 4.0, as last updated 21 December 2026). Written from the specification
-//! and compared with recordings of pinned Chromium 147
+//! and recordings of pinned Chromium 147
 //! (`tests/fidelity/fixtures/popover-v1/chromium-windows.json`).
 //!
 //! The show and hide algorithms fire `beforetoggle` synchronously and run
