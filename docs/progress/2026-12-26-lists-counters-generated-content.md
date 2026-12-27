@@ -36,6 +36,7 @@ Chromium 147.0.7727.50 on Linux and the Ahem font:
 | `wraps` | The lines of balanced paragraphs with forced breaks |
 | `pictures` | The size of pictures in `content` |
 | `markers` | The place of marker pictures, of the item and of its text |
+| `scaled` | Some of these with two device pixels to a CSS pixel |
 
 Two runs gave the same bytes. The result is
 `tests/fidelity/fixtures/generated-lists-v1/chromium-linux.json`, which
@@ -56,7 +57,7 @@ Two runs gave the same bytes. The result is
   writes numbers for markers, `counter()` and `counters()`. Above the ranges in
   CSS Counter Styles 3 Chromium goes on for the Chinese, Korean, Armenian and
   Hebrew styles, and so does Div.
-- A `list-style-image` stands 7px from the text. One without a size, such as a
+- A `list-style-image` stands 7 device pixels from the text, at any scale. One without a size, such as a
   gradient, is a square of half the font's ascent. A picture that is missing
   leaves the bullet or number.
 - A marker that is taller than the first line of the item lowers that line, also
@@ -81,6 +82,9 @@ Two runs gave the same bytes. The result is
 - An item that has a `counter-reset: list-item` of its own: the counter then
   goes on for the next items in Div (CSS Lists 3, section 4.4.1), but not in
   Chromium.
+- Screen readers: Chromium leaves the name of a marker empty when its `content`
+  has a counter or a picture; Div gives the text. Chromium has a marker of two
+  spaces for a `list-style-image`, Div none.
 - `speak-as` in `@counter-style`, and `content: url()` on an element that is not
   a pseudo-element, have no effect.
 - Fonts at `http:` and `https:` URLs are not loaded.

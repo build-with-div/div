@@ -68,7 +68,8 @@ impl ShapedPiece {
     }
 }
 
-/// The space between the picture of `list-style-image` and the text.
+/// The space between the picture of `list-style-image` and the text, in device
+/// pixels: it does not grow with the scale (the group `scaled`).
 pub const IMAGE_GAP: f32 = 7.0;
 
 /// The size of a picture that states only a part of it, or nothing, in a
