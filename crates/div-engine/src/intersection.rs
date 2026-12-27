@@ -11,10 +11,11 @@
 use crate::hit_geometry::WorldTransform;
 use crate::{Engine, EngineError, NodeHandle};
 use div_compositor::SceneRect;
-use div_dom::NodeId;
+use div_dom::{ElementTag, Namespace, NodeId};
 use div_geometry::{PhysicalOffset, PhysicalRect};
 use div_layout::Fragment;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// One side of a `rootMargin` or a `scrollMargin`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -183,8 +184,10 @@ impl Around<'_> {
         );
         let rect = match fragment.scroll_area {
             Some(area) if area.is_scroll_container() => scene_rect(area.client_rect),
-            // `overflow-clip-margin` moves the edge that is painted.
-            _ if style.overflow_clip_margin != 0.0
+            // `overflow-clip-margin` moves the edge that is painted, and an
+            // `svg` clips at its content box.
+            _ if document.node(fragment.node_id).tag == ElementTag::Svg
+                || style.overflow_clip_margin != 0.0
                 || style.overflow_clip_box != div_style::OverflowClipBox::PaddingBox =>
             {
                 let (x, y, width, height) = painted.rect;
@@ -277,32 +280,29 @@ impl Engine {
             let Ok(target) = self.resolve(query.target) else {
                 continue;
             };
-            if self.node_is_connected(target) {
-                wanted.entry(target).or_default().push(index);
+            if let Some(owner) = self.measured_box(target) {
+                wanted.entry(owner).or_default().push(index);
             }
         }
         if wanted.is_empty() {
             return Ok(answers);
         }
-        // Boxes inside an inline `svg` are laid out on their own, so each such
+        // The HTML in an inline `svg` is laid out on its own, so each such
         // layout has its own walk.
-        let mut layouts: Vec<(&std::sync::Arc<Fragment>, WorldTransform)> = Vec::new();
-        for target in wanted.keys() {
-            let Some(layout) = self.layout_of(*target) else {
-                continue;
-            };
-            if !layouts
-                .iter()
-                .any(|(known, _)| std::sync::Arc::ptr_eq(known, layout))
-            {
-                layouts.push((layout, self.layout_world(*target)));
+        let mut layouts: Vec<(&Arc<Fragment>, NodeId)> = Vec::new();
+        for owner in wanted.keys() {
+            if let Some(layout) = self.layout_of(*owner) {
+                if !layouts.iter().any(|(known, _)| Arc::ptr_eq(known, layout)) {
+                    layouts.push((layout, *owner));
+                }
             }
         }
-        for (layout, world) in layouts {
+        for (layout, owner) in layouts {
             let mut path = Vec::new();
+            self.path_to_layout_of(owner, &mut path);
             self.answer_inside(
                 layout,
-                world,
+                self.layout_world(owner),
                 queries,
                 &mut wanted,
                 &mut path,
@@ -310,6 +310,62 @@ impl Engine {
             );
         }
         Ok(answers)
+    }
+
+    /// The node whose box holds `target`: the target, or the `svg` around a
+    /// shape, which has no box of its own.
+    fn measured_box(&self, target: NodeId) -> Option<NodeId> {
+        if !self.node_is_connected(target) {
+            return None;
+        }
+        let is_shape = |node: NodeId| {
+            self.document.node(node).namespace == Namespace::Svg
+                && !self.fragment_rects.contains_key(&node)
+        };
+        let mut owner = target;
+        while !owner.is_none() && is_shape(owner) {
+            owner = self.document.node(owner).parent;
+        }
+        (!owner.is_none()).then_some(owner)
+    }
+
+    /// The boxes around the layout that `node` is in: none for the page's own,
+    /// and those down to the `svg` for the layout of HTML in it.
+    fn path_to_layout_of<'a>(&'a self, node: NodeId, path: &mut Vec<Around<'a>>) {
+        let Some(html) = self.svg_html_around(node) else {
+            return;
+        };
+        let Some(svg) = self.measured_box(self.document.node(html).parent) else {
+            return;
+        };
+        self.path_to_layout_of(svg, path);
+        if let Some(layout) = self.layout_of(svg) {
+            self.path_to(layout, self.layout_world(svg), svg, path);
+        }
+    }
+
+    /// Add the boxes from `fragment` down to the first box of `node`, if it is
+    /// in there.
+    fn path_to<'a>(
+        &'a self,
+        fragment: &'a Fragment,
+        parent_world: WorldTransform,
+        node: NodeId,
+        path: &mut Vec<Around<'a>>,
+    ) -> bool {
+        let around = self.around(fragment, parent_world);
+        let world = around.world;
+        path.push(around);
+        if fragment.node_id == node && fragment.owns_element_box() {
+            return true;
+        }
+        for child in &fragment.children {
+            if self.path_to(child, self.child_world(fragment, child, world), node, path) {
+                return true;
+            }
+        }
+        path.pop();
+        false
     }
 
     /// The viewport's box without its scrollbars, in device pixels.
@@ -333,11 +389,7 @@ impl Engine {
     }
 
     /// Place `fragment` as the client rectangles do.
-    fn around<'a>(
-        &self,
-        fragment: &'a Fragment,
-        parent_world: WorldTransform,
-    ) -> Around<'a> {
+    fn around<'a>(&self, fragment: &'a Fragment, parent_world: WorldTransform) -> Around<'a> {
         let mut world = parent_world;
         for ancestor in &fragment.promoted_transform_ancestors {
             world = world
@@ -391,7 +443,7 @@ impl Engine {
     }
 
     fn answer_inside<'a>(
-        &self,
+        &'a self,
         fragment: &'a Fragment,
         parent_world: WorldTransform,
         queries: &[IntersectionQuery],
@@ -404,24 +456,15 @@ impl Engine {
         }
         let around = self.around(fragment, parent_world);
         let world = around.world;
+        path.push(around);
         if fragment.owns_element_box() {
-            if let Some(indices) = wanted.remove(&fragment.node_id) {
-                for index in indices {
-                    self.answer_question(&around, path, &queries[index], &mut answers[index]);
-                }
+            for index in wanted.remove(&fragment.node_id).unwrap_or_default() {
+                self.answer_question(path, &queries[index], &mut answers[index]);
             }
         }
-        path.push(around);
         for child in &fragment.children {
             let child_world = self.child_world(fragment, child, world);
-            self.answer_inside(
-                child,
-                child_world,
-                queries,
-                wanted,
-                path,
-                answers,
-            );
+            self.answer_inside(child, child_world, queries, wanted, path, answers);
         }
         path.pop();
     }
@@ -431,13 +474,21 @@ impl Engine {
     /// the clips and the target are there: a turned scroller leaves the box
     /// around it (`transformed` and `rotated_between` in
     /// `observer-events-v1`).
+    ///
+    /// `path` ends at the target's box, or at that of the `svg` which holds the
+    /// target.
     fn answer_question(
         &self,
-        target: &Around<'_>,
         path: &[Around<'_>],
         query: &IntersectionQuery,
         answer: &mut IntersectionGeometry,
     ) {
+        let (Ok(node), Some((last, before))) = (self.resolve(query.target), path.split_last())
+        else {
+            return;
+        };
+        let own_box = last.fragment.node_id == node;
+        let path = if own_box { before } else { path };
         let scale = self.device_px(1.0);
         let (from, root_rect, scrolls, space) = match query.root {
             // The layout root's own clip is the viewport.
@@ -463,7 +514,6 @@ impl Engine {
                 (index + 1, rect, root.scrolls(), root.world)
             }
         };
-        let node = target.fragment.node_id;
         let Some(bounds) = self.node_bounds(node) else {
             return;
         };
@@ -472,12 +522,13 @@ impl Engine {
         answer.root_bounds = mapped(root_bounds, space, WorldTransform::IDENTITY)
             .map_or(EMPTY, |rect| self.css_rect(rect));
         // Several boxes, as of a wrapped inline, are measured as one.
-        let one_box = self
-            .fragment_rects
-            .get(&node)
-            .is_some_and(|rects| rects.len() == 1);
+        let one_box = own_box
+            && self
+                .fragment_rects
+                .get(&node)
+                .is_some_and(|rects| rects.len() == 1);
         let mut shown = if one_box {
-            mapped(target.border_box(), target.world, space)
+            mapped(last.border_box(), last.world, space)
         } else {
             mapped(bounds, WorldTransform::IDENTITY, space)
         };
@@ -489,7 +540,7 @@ impl Engine {
             }
         };
         if one_box {
-            clip(target.clip_path(self), target.world);
+            clip(last.clip_path(self), last.world);
         }
         for around in path[from..].iter().rev() {
             let overflow = around.overflow_clip(self).map(|rect| {
@@ -503,7 +554,11 @@ impl Engine {
             clip(around.clip_path(self), around.world);
         }
         let root_clip = if scrolls {
-            grown(root_rect, &[&query.root_margin, &query.scroll_margin], scale)
+            grown(
+                root_rect,
+                &[&query.root_margin, &query.scroll_margin],
+                scale,
+            )
         } else {
             root_bounds
         };

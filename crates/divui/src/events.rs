@@ -336,8 +336,9 @@ impl Event {
                     self.state.bubbles,
                     self.state.cancelable,
                 );
-                Rc::get_mut(&mut event.state).expect("new event state").detail =
-                    Some(Rc::new(detail));
+                Rc::get_mut(&mut event.state)
+                    .expect("new event state")
+                    .detail = Some(Rc::new(detail));
                 self.state = event.state;
             }
         }

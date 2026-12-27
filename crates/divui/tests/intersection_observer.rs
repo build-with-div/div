@@ -48,7 +48,10 @@ impl Page {
         IntersectionObserver::new(
             &self.document,
             IntersectionObserverInit::default(),
-            move |entries, _| log.borrow_mut().push(format!("{name}:{}", summary(entries))),
+            move |entries, _| {
+                log.borrow_mut()
+                    .push(format!("{name}:{}", summary(entries)))
+            },
         )
         .unwrap()
     }
@@ -77,7 +80,10 @@ fn observers_report_in_their_order_and_each_on_its_own() {
     page.turn();
     assert_eq!(log.take(), ["first:below- seen+", "second:below-"]);
 
-    page.document.document_element().scroll_to(0.0, 900.0).unwrap();
+    page.document
+        .document_element()
+        .scroll_to(0.0, 900.0)
+        .unwrap();
     page.turn();
     assert_eq!(log.take(), ["first:below+ seen-", "second:below+"]);
 
@@ -141,10 +147,7 @@ fn a_callback_may_use_its_observer_and_change_the_page() {
                 // As a picture that loads once it shows.
                 observer.unobserve(&entry.target);
                 entry.target.set_attribute("data-loaded", "").unwrap();
-                entry
-                    .target
-                    .set_attribute("style", "display:none")
-                    .unwrap();
+                entry.target.set_attribute("style", "display:none").unwrap();
             }
         },
     )
@@ -154,7 +157,10 @@ fn a_callback_may_use_its_observer_and_change_the_page() {
         page.turn();
     }
     assert_eq!(calls.get(), 1);
-    assert_eq!(image.get_attribute("data-loaded").unwrap().as_deref(), Some(""));
+    assert_eq!(
+        image.get_attribute("data-loaded").unwrap().as_deref(),
+        Some("")
+    );
 }
 
 #[test]
@@ -197,26 +203,6 @@ fn a_removed_target_and_a_removed_root_do_no_harm() {
     page.document.body().append_child(&inner).unwrap();
     page.turn();
     assert_eq!(sizes.take(), [true, false]);
-}
-
-/// A named gap: Chromium measures shapes too.
-#[test]
-fn a_shape_in_an_svg_is_not_measured_yet() {
-    let page = Page::new();
-    let svg = Element::create(&page.document, "svg").unwrap();
-    svg.set_attribute("id", "svg").unwrap();
-    let rect = Element::create(&page.document, "rect").unwrap();
-    for (name, value) in [("id", "rect"), ("width", "50"), ("height", "50")] {
-        rect.set_attribute(name, value).unwrap();
-    }
-    svg.append_child(&rect).unwrap();
-    page.document.body().append_child(&svg).unwrap();
-    let log = Log::default();
-    let observer = page.observer("observer", &log);
-    observer.observe(&svg);
-    observer.observe(&rect);
-    page.turn();
-    assert_eq!(log.take(), ["observer:svg+ rect-"]);
 }
 
 #[test]
@@ -273,7 +259,10 @@ fn a_list_loads_more_when_its_end_comes_near() {
     turns(&mut app);
     assert_eq!(count(&app), 12);
     // Now it is 600 px down: 350 px of scrolling bring it to 250 px.
-    app.document().document_element().scroll_to(0.0, 350.0).unwrap();
+    app.document()
+        .document_element()
+        .scroll_to(0.0, 350.0)
+        .unwrap();
     turns(&mut app);
     assert_eq!(count(&app), 20);
 }

@@ -162,8 +162,8 @@ mod intersection_observer;
 pub use intersection_observer::{
     IntersectionObserver, IntersectionObserverEntry, IntersectionObserverInit,
 };
-mod selector_search;
 mod animation_timeline;
+mod selector_search;
 pub use animation_timeline::AnimationTimelineBinding;
 mod media_query_list;
 pub use media_query_list::{MediaQueryList, MediaQueryListEvent};

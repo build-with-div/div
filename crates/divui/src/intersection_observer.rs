@@ -11,7 +11,9 @@ use crate::document::{Document, DocumentInner};
 use crate::element::Element;
 use crate::style::Rect;
 use crate::Error;
-use div_engine::{Engine, IntersectionGeometry, IntersectionMargin, IntersectionMargins, IntersectionQuery};
+use div_engine::{
+    Engine, IntersectionGeometry, IntersectionMargin, IntersectionMargins, IntersectionQuery,
+};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -87,10 +89,6 @@ pub(crate) struct ObserverInner {
 ///
 /// `IntersectionObserver` is a handle: clones share one observer. When the
 /// last handle is dropped, the observer stops observing.
-///
-/// Observe HTML elements and `svg` elements. A shape inside an `svg` is
-/// always reported as not showing, and a scroller around an `svg` does not
-/// clip the HTML in its `foreignObject` yet.
 ///
 /// ```no_run
 /// use div::prelude::*;
@@ -455,7 +453,16 @@ mod tests {
             parse_margin("1px 2px 3px 4%"),
             Some([Px(1.0), Px(2.0), Px(3.0), Percent(4.0)])
         );
-        for wrong in ["10", "1em", "px", "%", "1px 1px 1px 1px 1px", "auto", "1px,2px", "é"] {
+        for wrong in [
+            "10",
+            "1em",
+            "px",
+            "%",
+            "1px 1px 1px 1px 1px",
+            "auto",
+            "1px,2px",
+            "é",
+        ] {
             assert_eq!(parse_margin(wrong), None, "{wrong}");
         }
     }

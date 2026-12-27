@@ -38,7 +38,8 @@ import capture_offset_metrics_oracle as offsets  # noqa: E402
 
 OUTPUT = ROOT / "tests/fidelity/fixtures/observer-events-v1/chromium-linux.json"
 
-# A box is [id, style, children]. Every box is a `div`.
+# A box is [id, style, children], a `div`, or [id, style, children, tag,
+# attributes] for an element of SVG.
 SCROLLER = "width:100px;height:100px;overflow:hidden;"
 TALL = [["before", "height:150px", []], ["target", "width:50px;height:40px", []],
         ["after", "height:300px", []]]
@@ -303,6 +304,27 @@ INTERSECTIONS = {
         "steps": [["scroll", "box", 0, 80], ["scroll", "root", 0, 20],
                   ["scroll", "root", 0, 100]],
     },
+    "svg_shape": {
+        "tree": [["svg", "display:block;width:200px;height:100px",
+                  [["target", "", [], "rect", {"x": 150, "y": 20, "width": 100, "height": 50}]],
+                  "svg", {}]],
+        "steps": [["style", "svg", "display:block;width:200px;height:100px;overflow:visible"]],
+    },
+    "svg_shape_in_a_scroller": {
+        "tree": [["box", SCROLLER,
+                  [["svg", "display:block;width:200px;height:300px",
+                    [["target", "", [], "circle", {"cx": 50, "cy": 140, "r": 30}]],
+                    "svg", {}]]]],
+        "steps": [["scroll", "box", 0, 40]],
+    },
+    "html_in_svg_in_a_scroller": {
+        "tree": [["box", SCROLLER,
+                  [["svg", "display:block;width:200px;height:300px",
+                    [["object", "", [["target", "width:50px;height:50px", []]],
+                      "foreignObject", {"x": 10, "y": 120, "width": 80, "height": 80}]],
+                    "svg", {}]]]],
+        "steps": [["scroll", "box", 0, 40]],
+    },
     "removed": {
         "tree": [["target", "width:50px;height:50px", []]],
         "steps": [["remove", "target"]],
@@ -385,8 +407,10 @@ const settle = async () => {
 };
 const box = id => id ? document.getElementById(id) : document.documentElement;
 function build(tree, parent) {
-  for (const [id, style, children] of tree) {
-    const element = document.createElement('div');
+  for (const [id, style, children, tag, attributes] of tree) {
+    const element = tag ? document.createElementNS('http://www.w3.org/2000/svg', tag)
+                        : document.createElement('div');
+    for (const name in attributes) element.setAttribute(name, attributes[name]);
     element.id = id;
     element.style.cssText = style;
     parent.append(element);
@@ -396,7 +420,7 @@ function build(tree, parent) {
 async function start(tree, scrollbars) {
   document.getElementById('bars').textContent =
       scrollbars ? '' : 'html { scrollbar-width: none }';
-  for (const element of [...document.body.querySelectorAll('div, main')]) element.remove();
+  for (const element of [...document.body.querySelectorAll('div, main, svg')]) element.remove();
   if (typeof tree === 'string') document.body.insertAdjacentHTML('beforeend', tree);
   else build(tree, document.body);
   document.documentElement.scrollTo(0, 0);

@@ -154,16 +154,12 @@ impl SelectionTasks {
             return Ok(());
         }
         let _guard = DispatchGuard(&self.dispatching);
-        let scrolls =
-            document.with_engine_mut(|engine| Ok(engine.drain_scroll_notifications()))?;
+        let scrolls = document.with_engine_mut(|engine| Ok(engine.drain_scroll_notifications()))?;
         self.schedule_scroll(scrolls)?;
         self.capture_and_dispatch_scroll_batch(document)
     }
 
-    fn schedule_scroll(
-        &self,
-        targets: Vec<(NodeHandle, ScrollNotification)>,
-    ) -> Result<(), Error> {
+    fn schedule_scroll(&self, targets: Vec<(NodeHandle, ScrollNotification)>) -> Result<(), Error> {
         if targets.is_empty() {
             return Ok(());
         }

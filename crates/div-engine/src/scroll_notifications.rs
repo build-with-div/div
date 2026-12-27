@@ -28,8 +28,7 @@ impl ScrollNotifications {
     }
 
     pub(crate) fn retire(&mut self, removed: &[NodeHandle]) {
-        self.pending
-            .retain(|(target, _)| !removed.contains(target));
+        self.pending.retain(|(target, _)| !removed.contains(target));
         self.known.retain(|(target, _)| !removed.contains(target));
     }
 }

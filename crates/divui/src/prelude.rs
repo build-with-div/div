@@ -16,10 +16,10 @@ pub use crate::document::{Document, FormData};
 pub use crate::element::{Element, WeakElement};
 pub use crate::error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
 pub use crate::events::*;
-pub use crate::keyboard::Key;
 pub use crate::intersection_observer::{
     IntersectionObserver, IntersectionObserverEntry, IntersectionObserverInit,
 };
+pub use crate::keyboard::Key;
 pub use crate::node::{Node, NodeType};
 pub use crate::node_ref::{create_node_ref, NodeRef};
 pub use crate::panics::PanicPolicy;

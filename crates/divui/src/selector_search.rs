@@ -9,9 +9,8 @@ use div_style::selector::Selector;
 const INVALID: Error = Error::InvalidArgument("the text is not a selector Div can match");
 
 fn parse(text: &str) -> Result<Vec<Selector>, Error> {
-    let (mut list, dropped) =
-        div_style::selector_parser::parse_selector_list_forgiving(text, None)
-            .map_err(|_| INVALID)?;
+    let (mut list, dropped) = div_style::selector_parser::parse_selector_list_forgiving(text, None)
+        .map_err(|_| INVALID)?;
     if !dropped.is_empty() {
         return Err(INVALID);
     }

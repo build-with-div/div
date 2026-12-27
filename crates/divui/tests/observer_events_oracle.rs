@@ -3,7 +3,7 @@
 //! `tools/qualification/capture_observer_events_oracle.py` recorded them.
 
 use div::prelude::*;
-use div::{ScrollToBehavior, ViewportMetrics};
+use div::{Namespace, ScrollToBehavior, ViewportMetrics};
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -35,8 +35,7 @@ impl Page {
 
     fn at_scale(scale: f64) -> Self {
         let viewport = ViewportMetrics::from_logical_size(400.0, 300.0, scale).unwrap();
-        let document =
-            Document::with_viewport_metrics(viewport).unwrap();
+        let document = Document::with_viewport_metrics(viewport).unwrap();
         document.body().set_attribute("style", "margin:0").unwrap();
         Self {
             document,
@@ -46,7 +45,13 @@ impl Page {
 
     fn build(&self, tree: &Value, parent: &Element) {
         for node in tree.as_array().unwrap() {
-            let element = Element::create(&self.document, "div").unwrap();
+            let element = match node[3].as_str() {
+                Some(tag) => Element::create_ns(&self.document, Namespace::Svg, tag).unwrap(),
+                None => Element::create(&self.document, "div").unwrap(),
+            };
+            for (name, value) in node[4].as_object().into_iter().flatten() {
+                element.set_attribute(name, &value.to_string()).unwrap();
+            }
             element.set_attribute("id", text(&node[0])).unwrap();
             element.set_attribute("style", text(&node[1])).unwrap();
             parent.append_child(&element).unwrap();
@@ -123,12 +128,7 @@ fn thresholds(value: &Value) -> Vec<f64> {
 }
 
 /// Run one recorded case and return what differs.
-fn intersection_differences(
-    name: &str,
-    scale: f64,
-    case: &Value,
-    recorded: &Value,
-) -> Vec<String> {
+fn intersection_differences(name: &str, scale: f64, case: &Value, recorded: &Value) -> Vec<String> {
     let page = Page::at_scale(scale);
     if case["scrollbars"].as_bool() != Some(true) {
         let root = page.document.document_element();
@@ -165,7 +165,9 @@ fn intersection_differences(
     for step in case["steps"].as_array().unwrap() {
         let target = page.find(text(&step[1]));
         match text(&step[0]) {
-            "scroll" => target.scroll_to(number(&step[2]), number(&step[3])).unwrap(),
+            "scroll" => target
+                .scroll_to(number(&step[2]), number(&step[3]))
+                .unwrap(),
             "style" => target.set_attribute("style", text(&step[2])).unwrap(),
             // The DOM's `remove()` keeps the element, as `detach` does.
             "remove" => target.detach().unwrap(),
@@ -181,24 +183,28 @@ fn intersection_differences(
         .enumerate()
         .filter_map(|(step, (own, recorded))| {
             let recorded = recorded_calls(recorded);
-            (*own != recorded)
-                .then(|| format!("{name} at {scale}, step {step}:\n  Chrome {recorded:?}\n  Div    {own:?}"))
+            (*own != recorded).then(|| {
+                format!("{name} at {scale}, step {step}:\n  Chrome {recorded:?}\n  Div    {own:?}")
+            })
         })
         .collect()
 }
 
-/// Where Div still differs, by case and device scale. Both causes only show
-/// at a fractional scale and are at most half a device pixel large:
+/// Where Div still differs, by case and device scale. The causes only show at
+/// a fractional scale and are at most half a device pixel large:
 ///
 /// - Chrome scrolls the page to whole device pixels; Div keeps the fraction
 ///   (`viewport`, `threshold_only_half`, `threshold_with_no_exact_number`).
 /// - Chrome places a transformed box on whole device pixels before it applies
 ///   the transform; Div does not (`rotated_target`).
-const NAMED_GAPS: [(&str, f64); 6] = [
+/// - Chrome's coordinates of HTML in an `svg` differ in the last digit of
+///   single precision, 80.00001 for 80 (`html_in_svg_in_a_scroller`).
+const NAMED_GAPS: [(&str, f64); 7] = [
     ("rotated_target", 1.25),
     ("threshold_only_half", 1.25),
     ("threshold_with_no_exact_number", 1.25),
     ("viewport", 1.25),
+    ("html_in_svg_in_a_scroller", 1.5),
     ("threshold_with_no_exact_number", 1.5),
     ("viewport", 1.5),
 ];
@@ -217,7 +223,10 @@ fn intersections_are_reported_as_in_chrome() {
         for (name, case) in oracle["cases"].as_object().unwrap() {
             let recorded = &oracle["chromium_results"][&results][name];
             let found = intersection_differences(name, scale, case, recorded);
-            match NAMED_GAPS.iter().find(|gap| **gap == (name.as_str(), scale)) {
+            match NAMED_GAPS
+                .iter()
+                .find(|gap| **gap == (name.as_str(), scale))
+            {
                 Some(gap) if !found.is_empty() => gaps.push(*gap),
                 _ => differences.extend(found),
             }
@@ -270,7 +279,9 @@ fn options_are_accepted_and_refused_as_in_chrome() {
             .is_null()
             .then(|| thresholds(&recorded["thresholds"]));
         if own != recorded {
-            differences.push(format!("thresholds {list}: Chrome {recorded:?}, Div {own:?}"));
+            differences.push(format!(
+                "thresholds {list}: Chrome {recorded:?}, Div {own:?}"
+            ));
         }
     }
     assert!(differences.is_empty(), "{}", differences.join("\n"));
@@ -302,7 +313,11 @@ fn scroll_log(style: &Value, steps: &Value, smooth: bool) -> Vec<Value> {
                     let target = event.target().unwrap();
                     // The page's own events have the document as their target.
                     let id = target.get_attribute("id").unwrap();
-                    let scroller = if id.is_some() { &target } else { &page_scroller };
+                    let scroller = if id.is_some() {
+                        &target
+                    } else {
+                        &page_scroller
+                    };
                     let top = scroller.scroll_top().unwrap();
                     log.borrow_mut().push(serde_json::json!([
                         event.event_type,
@@ -485,7 +500,9 @@ fn selectors_find_what_they_find_in_chrome() {
         };
         assert!(same, "{selectors}");
         // The page's own elements have no id; the capture leaves them out.
-        let ids = all.iter().filter_map(|found| found.get_attribute("id").unwrap());
+        let ids = all
+            .iter()
+            .filter_map(|found| found.get_attribute("id").unwrap());
         Some(ids.collect())
     });
     check("matches", &|from, selectors| {
@@ -511,7 +528,10 @@ fn a_custom_event_carries_its_data() {
 
     let page = Page::new();
     let child = Element::create(&page.document, "div").unwrap();
-    page.document.document_element().append_child(&child).unwrap();
+    page.document
+        .document_element()
+        .append_child(&child)
+        .unwrap();
     let seen: Rc<Cell<usize>> = Rc::default();
     let count = seen.clone();
     page.document
@@ -534,7 +554,10 @@ fn nothing_is_measured_or_reported_while_nothing_moves() {
     let page = Page::new();
     let target = Element::create(&page.document, "div").unwrap();
     target.set_attribute("style", "height:50px").unwrap();
-    page.document.document_element().append_child(&target).unwrap();
+    page.document
+        .document_element()
+        .append_child(&target)
+        .unwrap();
     let calls: Rc<Cell<usize>> = Rc::default();
     let count = calls.clone();
     let observer = IntersectionObserver::new(

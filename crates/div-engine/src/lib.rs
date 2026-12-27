@@ -60,6 +60,7 @@ mod inert_attribute;
 mod search_field;
 pub use datalist::Suggestion;
 pub use html_serialize::escape_html;
+mod intersection;
 mod links;
 mod match_media;
 mod node_tree;
@@ -72,7 +73,6 @@ mod progress_motion;
 mod range_drag;
 mod removed_nodes;
 mod rendered_text;
-mod intersection;
 mod resize_observation;
 mod rule_cascade;
 mod runtime_style;
@@ -110,16 +110,16 @@ pub use canvas_element::{CanvasContextSettings, CanvasSource};
 pub use focus_navigation::FocusAfterPress;
 pub use form_validation::Validity;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
+pub use intersection::{
+    IntersectionGeometry, IntersectionMargin, IntersectionMargins, IntersectionQuery,
+};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
 pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
-pub use scroll_notifications::ScrollNotification;
-pub use intersection::{
-    IntersectionGeometry, IntersectionMargin, IntersectionMargins, IntersectionQuery,
-};
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
+pub use scroll_notifications::ScrollNotification;
 
 pub use scroll_into_view::{ScrollAlignment, ScrollIntoViewContainer, ScrollIntoViewOptions};
 pub use scroll_motion::ScrollToBehavior;

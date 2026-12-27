@@ -160,8 +160,7 @@ pub(crate) struct DocumentInner {
     pub(crate) animation_events: RefCell<div_engine::AnimationEventQueue>,
     pub(crate) animation_frames: RefCell<crate::animation_frame::AnimationFrameCallbacks>,
     pub(crate) resize_observers: RefCell<crate::resize_observer::ResizeObservers>,
-    pub(crate) intersection_observers:
-        RefCell<crate::intersection_observer::IntersectionObservers>,
+    pub(crate) intersection_observers: RefCell<crate::intersection_observer::IntersectionObservers>,
     pub(crate) error_handlers: RefCell<crate::reported_error::ErrorHandlers>,
     pub(crate) panic_policy: Cell<Option<crate::PanicPolicy>>,
     pub(crate) error_view: RefCell<Option<crate::error_boundary::ErrorView>>,
@@ -1836,7 +1835,9 @@ impl Document {
         self.with_engine_mut(|engine| engine.autoscroll_page_selection().map(|_| ()))?;
         self.run_resize_steps()?;
         self.dispatch_pending_events()?;
-        self.inner.selection_tasks.dispatch_second_scroll_batch(self)?;
+        self.inner
+            .selection_tasks
+            .dispatch_second_scroll_batch(self)?;
         crate::media_query_list::report_changes(self)?;
         self.with_engine_mut(|engine| {
             engine.set_between_frames(false);
