@@ -29,7 +29,7 @@ the first release and keep the id for good.
 | --- | --- | --- |
 | Id | `App::new("…")` and `id` in `[package.metadata.div]` | A name of your own, such as `dev.example.notes`. For installers use only letters, digits, `-` and `.`; an underscore is not allowed. |
 | Name | `.name("…")` and `name` in `[package.metadata.div]` | What people see. It is used in file names too, so leave out `/ \ : * ? " < > \|`. |
-| Version | `version` in `[package]` | Three numbers, `1.2.3`. Raise it for every release. |
+| Version | `version` in `[package]` | Three numbers, `1.2.3`. Raise it for every release, then run `cargo update --workspace`: `Cargo.lock` has it too, and a `--locked` build stops when the two differ. |
 | Icon | `icon` in `[package.metadata.div]` | A square PNG, best 256 pixels or more. This is the icon of the file; for the window, give the same picture to [`App::icon`](/docs/services/images/#icons). |
 
 ```toml
@@ -116,6 +116,15 @@ you want:
 [package.metadata.packager]
 formats = ["nsis", "wix"]   # on Linux: "deb", "appimage", "pacman"
 ```
+
+The list counts on every system that uses this `Cargo.toml`. If you ship for
+Windows and Linux, `["all"]` makes every format of the system it runs on. To
+choose for each system, keep a second configuration file for one of them and
+name it with `--config`; `cargo packager --help` shows the tool's options.
+
+This page does not cover the Pacman package. It needs a list of its own, with
+Arch's package names: `depends` in the
+[`pacman` table](https://docs.rs/cargo-packager/0.11.8/cargo_packager/config/struct.PacmanConfig.html).
 
 ## Windows
 
@@ -340,7 +349,8 @@ itself later.
 
 - [ ] The id is your own, has no underscore and is the same in `App::new`,
       `[package.metadata.div]` and `[package.metadata.packager]`.
-- [ ] The version is new, and the name of the installer shows it.
+- [ ] The version is new, `Cargo.lock` has it too, and the name of the installer
+      shows it.
 - [ ] The icon is right in the installer, the start menu, the task bar and the
       window.
 - [ ] `cargo test` passes, and you built with `--locked`.

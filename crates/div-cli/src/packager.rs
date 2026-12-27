@@ -297,7 +297,11 @@ fn deb_packages_need_what_divs_own_programs_need() {
             .map(|(config, _)| config["deb"]["depends"].clone())
             .filter(Value::is_array),
     );
-    assert_eq!(lists.len(), 2, "one list in the template and one in the guide");
+    assert_eq!(
+        lists.len(),
+        2,
+        "one list in the template and one in the guide"
+    );
     for list in lists {
         let mut packages: Vec<_> = list.as_array().unwrap().iter().collect();
         packages.sort_unstable_by_key(|package| package.as_str());
