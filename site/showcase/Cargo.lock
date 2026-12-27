@@ -824,6 +824,7 @@ dependencies = [
  "futures-lite",
  "png",
  "rustls",
+ "rustls-platform-verifier",
  "serde",
  "serde_json",
  "ureq",
