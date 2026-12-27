@@ -1903,14 +1903,18 @@ impl Engine {
 
     /// RFC 0006 B gate, in debug builds: after a targeted sample every
     /// element's style, and every effect target's base style, equals a full
-    /// cascade of every root.
+    /// cascade of every root. Selectors are matched for an element when it
+    /// enters the document, so with style sheets only the document's own
+    /// tree can be compared.
     #[cfg(debug_assertions)]
     fn debug_assert_styles_match_full_cascade(&self) {
+        let document_root = self.document.root();
         let roots = self
             .slots
             .iter()
             .filter_map(|slot| slot.node)
             .filter(|node| self.document.node(*node).parent.is_none())
+            .filter(|node| *node == document_root || self.rule_set.is_empty())
             .collect::<Vec<_>>();
         let Ok(updates) = self.prepare_native_cascade_roots(&roots) else {
             return;

@@ -4,18 +4,32 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-struct Listed {
-    name: String,
-    longest: usize,
-    dictionary: String,
+pub struct Listed {
+    pub name: String,
+    pub longest: usize,
+    pub dictionary: String,
     folders: Vec<PathBuf>,
 }
 
-fn fuzz() -> &'static Path {
+impl Listed {
+    pub fn seeds(&self) -> Vec<PathBuf> {
+        let mut seeds: Vec<_> = self
+            .folders
+            .iter()
+            .flat_map(|folder| fs::read_dir(folder).unwrap())
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.is_file())
+            .collect();
+        seeds.sort();
+        seeds
+    }
+}
+
+pub fn fuzz() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR"))
 }
 
-fn listed() -> Vec<Listed> {
+pub fn listed() -> Vec<Listed> {
     fs::read_to_string(fuzz().join("targets.txt"))
         .unwrap()
         .lines()
@@ -40,15 +54,8 @@ fn replay(name: &str) {
         .into_iter()
         .find(|target| target.name == name)
         .unwrap();
-    let run = div_fuzz::target(name).unwrap();
-    let mut seeds: Vec<_> = target
-        .folders
-        .iter()
-        .flat_map(|folder| fs::read_dir(folder).unwrap())
-        .map(|entry| entry.unwrap().path())
-        .filter(|path| path.is_file())
-        .collect();
-    seeds.sort();
+    let run = crate::target(name).unwrap();
+    let seeds = target.seeds();
     assert!(!seeds.is_empty(), "{name} has no seeds");
     for seed in seeds {
         println!("{}", seed.display());
@@ -94,7 +101,7 @@ fn every_target_is_listed_and_replayed() {
     assert_eq!(built, names);
     for target in listed {
         let replayed = REPLAYED.contains(&target.name.as_str());
-        assert_eq!(replayed, div_fuzz::target(&target.name).is_some());
+        assert_eq!(replayed, crate::target(&target.name).is_some());
         assert_eq!(replayed, !target.folders.is_empty(), "{}", target.name);
         if target.dictionary != "-" {
             let path = fuzz().join(format!("dictionaries/{}.dict", target.dictionary));

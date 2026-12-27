@@ -7,7 +7,7 @@
 use crate::input::utf8;
 use div_dom::ElementTag;
 use div_engine::{Engine, NodeHandle, ViewportMetrics};
-use divui::{Document, Element};
+use div::{Document, Element};
 
 const NODES: usize = 96;
 const DEPTH: usize = 24;

@@ -2,7 +2,7 @@
 //! pointer input and calls from the app.
 
 use crate::input::Input;
-use divui::{
+use div::{
     Document, EditCommand, Element, Key, KeyEventType, Modifiers, PointerInput, PointerInputKind,
     RangeSelectionMode, SelectionDirection, TextDirection, TextUnit,
 };
@@ -82,8 +82,14 @@ const FIELDS: &[(&str, &[(&str, &str)])] = &[
 ];
 
 fn check(field: &Element) {
+    // The selection is in the text that shows: the value of a number field
+    // is empty while its text is no number yet. A password shows bullets.
+    let shown = match field.get_attribute("type") {
+        Ok(Some(kind)) if kind == "password" => field.control_value(),
+        _ => field.control_display_value(),
+    };
     // Not every field is a control.
-    let Ok(Some(value)) = field.control_value() else {
+    let Ok(Some(value)) = shown else {
         return;
     };
     if let Ok(Some((anchor, focus))) = field.selection() {

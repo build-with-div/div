@@ -183,12 +183,13 @@ pub(crate) fn blend_mode(mode: div_style::BlendMode) -> BlendMode {
 /// a group of its own (Compositing and Blending 1, section 3.1).
 fn holds_blending(fragment: &Fragment, doc: &Document) -> bool {
     fragment.children.iter().any(|child| {
-        let style = &doc.node(child.node_id).style;
-        if child.owns_element_box() && style.mix_blend_mode != div_style::BlendMode::Normal {
-            return true;
+        // A line or an anonymous box may have no node, and has no effect.
+        if !child.owns_element_box() {
+            return holds_blending(child, doc);
         }
-        let group = child.owns_element_box() && creates_group(style);
-        !group && holds_blending(child, doc)
+        let style = &doc.node(child.node_id).style;
+        style.mix_blend_mode != div_style::BlendMode::Normal
+            || !creates_group(style) && holds_blending(child, doc)
     })
 }
 

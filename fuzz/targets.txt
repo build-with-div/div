@@ -1,6 +1,6 @@
 # One target a line: its name, the longest input in bytes, its dictionary or
 # "-", and the folders its seeds are in, from the repository's root.
-# run.sh, tests/seeds.rs and the hardening workflow read this file.
+# run.sh, src/seeds.rs and the hardening workflow read this file.
 animation_sampling 512 - -
 event_sequences 4096 - -
 ffi_style_values 64 - -

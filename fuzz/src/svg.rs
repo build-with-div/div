@@ -13,7 +13,7 @@ pub fn svg_path_data(data: &[u8]) {
         let outline = geometry::path_from_data(&path);
         let bounds = geometry::bounding_box(&outline);
         let _ = geometry::contains_in_fill(&outline, Point::default(), FillRule::EvenOdd);
-        if path.segments.len() <= 64 && bounds.right.abs() < 1e6 && bounds.bottom.abs() < 1e6 {
+        if path.segments.len() <= 64 && bounds.width < 1e6 && bounds.height < 1e6 {
             let _ = geometry::stroke_outline(&outline, &StrokeStyle::default());
         }
         let _ = marker::marker_positions(&path.segments);

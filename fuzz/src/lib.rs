@@ -1,6 +1,6 @@
 //! The bodies of the fuzz targets that read text, files or a sequence of
 //! operations. `fuzz_targets/` hands each one libFuzzer's bytes, and
-//! `tests/seeds.rs` replays the seeds without libFuzzer.
+//! `seeds.rs` replays the seeds without libFuzzer.
 //!
 //! A body may only panic for a defect: a refused input is an ordinary
 //! outcome. Every body bounds its own work, so that a slow input is a defect
@@ -12,6 +12,10 @@ mod ffi;
 mod files;
 mod html;
 mod input;
+#[cfg(test)]
+mod random;
+#[cfg(test)]
+mod seeds;
 mod svg;
 mod text;
 

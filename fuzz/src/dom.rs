@@ -3,7 +3,7 @@
 
 use crate::input::Input;
 use div_style::stylesheet::StyleSheet;
-use divui::{Document, Element, Modifiers, PointerInput, PointerInputKind, ViewportMetrics};
+use div::{Document, Element, Modifiers, PointerInput, PointerInputKind, ViewportMetrics};
 
 const LIVE: usize = 40;
 const OPERATIONS: usize = 160;
@@ -231,7 +231,7 @@ const SHEETS: &[&str] = &[
 struct Page {
     document: Document,
     live: Vec<Element>,
-    sheets: Vec<divui::StyleSheetId>,
+    sheets: Vec<div::StyleSheetId>,
     time: f64,
     paints: usize,
 }
@@ -293,8 +293,9 @@ impl Page {
                 if input.flag() {
                     let _ = self.live[index].detach();
                 } else {
-                    let element = self.live.swap_remove(index);
-                    let _ = element.remove();
+                    let _ = self.live.swap_remove(index).remove();
+                    // What was in it cannot be used again either.
+                    self.live.retain(|element| element.is_connected().is_ok());
                 }
             }
             6..=8 => {
@@ -302,7 +303,7 @@ impl Page {
                 let style: Vec<_> = (0..=input.index(3))
                     .map(|_| input.pick(DECLARATIONS))
                     .collect();
-                element.set_attribute("style", &style.join(";")).unwrap();
+                let _ = element.set_attribute("style", &style.join(";"));
             }
             9 | 10 => {
                 let element = self.element(input);

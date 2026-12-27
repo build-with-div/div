@@ -131,6 +131,14 @@ impl Session {
         }
     }
 
+    /// A handle that stays the session's: it must be one of those it holds.
+    #[track_caller]
+    fn borrowed(&self, element: Option<*mut DivUiElement>) {
+        if let Some(element) = element.filter(|element| !element.is_null()) {
+            assert!(self.elements.contains(&element), "a handle of nobody's");
+        }
+    }
+
     fn step(&mut self, input: &mut Input<'_>) {
         let document = self.document;
         match input.byte() % 26 {
@@ -317,9 +325,12 @@ impl Session {
             23 => {
                 let (x, y) = (input.coordinate(), input.coordinate());
                 let hit = output(|out| divui_document_hit_test(document, x, y, out));
-                self.keep(hit);
-                let next = output(|out| divui_document_advance_focus(document, 1, out));
-                self.keep(next);
+                self.borrowed(hit);
+                let direction = input.pick(&[1, -1, 0]);
+                let next = output(|out| divui_document_advance_focus(document, direction, out));
+                self.borrowed(next);
+                let found = output(|out| divui_document_element_by_id(document, view("a"), out));
+                self.keep(found);
             }
             24 if self.paints < PAINTS => {
                 self.paints += 1;

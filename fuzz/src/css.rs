@@ -3,6 +3,7 @@
 use crate::input::utf8;
 use div_dom::ElementTag;
 use div_engine::{Engine, NodeHandle, ViewportMetrics};
+use div_style::selector::SelectorList;
 use div_style::selector_parser::{parse_selector_list, parse_selector_list_forgiving};
 use div_style::stylesheet::StyleSheet;
 use div_style::{
@@ -105,11 +106,11 @@ pub fn selectors(data: &[u8]) {
             .unwrap_or_else(|error| panic!("only the forgiving parser refuses it: {error:?}"));
         assert_eq!(list, kept, "the two parsers disagree");
         assert!(dropped.is_empty(), "{dropped:?}");
-        if let Ok(nested) = parse_selector_list(text, Some(&list)) {
+        if let Ok(nested) = parse_selector_list(text, Some(&SelectorList::new(list))) {
             lists.push(nested);
         }
     }
-    let parent = parse_selector_list("#a > .x, li", None).unwrap();
+    let parent = SelectorList::new(parse_selector_list("#a > .x, li", None).unwrap());
     if let Ok((nested, _)) = parse_selector_list_forgiving(text, Some(&parent)) {
         lists.push(nested);
     }
@@ -143,7 +144,8 @@ pub fn selectors(data: &[u8]) {
 const PAINTED: &[StyleProperty] = &[
     StyleProperty::Color,
     StyleProperty::BackgroundColor,
-    StyleProperty::BackgroundImage,
+    StyleProperty::BackgroundImages,
+    StyleProperty::BackgroundLayers,
     StyleProperty::MaskImage,
     StyleProperty::BoxShadow,
     StyleProperty::Filter,

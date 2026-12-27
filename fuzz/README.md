@@ -28,11 +28,11 @@ TOOLCHAIN=+nightly-2026-09-01 ./run.sh 60 stylesheets selectors   # or no name, 
 
 A crash is written to `artifacts/<target>/`. Repair the defect, and add the
 input, reduced with `cargo fuzz tmin`, to the target's folder in `seeds/`.
-`cargo test --test seeds` replays every seed on the stable toolchain, without
-libFuzzer.
+`cargo test --lib` replays every seed on the stable toolchain, without
+libFuzzer, on every system.
 
 A new target needs a `[[bin]]`, a line in `targets.txt`, seeds, and its name in
-`src/lib.rs` and `tests/seeds.rs`; the seed test checks that they agree.
+`src/lib.rs` and `src/seeds.rs`; the seed test checks that they agree.
 
 The nested `Cargo.lock` pins `libfuzzer-sys` and all transitive dependencies.
 Generated corpora and artifacts are local and ignored by Git.

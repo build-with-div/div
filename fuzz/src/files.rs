@@ -1,7 +1,7 @@
 //! Files an app gives Div: images and fonts.
 
 use crate::input::utf8;
-use divui::{Document, Element, FontFaceDescriptor, Image};
+use div::{Document, Element, FontFaceDescriptor, Image};
 
 /// Show an image file. Bytes that do not start like a file are the content
 /// of an `svg` element.
