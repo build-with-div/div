@@ -1,7 +1,7 @@
 //! A clamped block whose last line has a ruby annotation under it ends with
 //! the annotation. Pinned Linux Chromium 147.0.7727.50 gives the block 56px at
-//! device scales 1, 1.25, 1.5 and 2 (real zoom, 1280x720, Ahem): three lines
-//! of 16px and an annotation of 8px. WPT `css/css-overflow/line-clamp/
+//! device scales 1, 1.25, 1.5 and 2 (real zoom, 1280x720, Ahem, the prefixed
+//! property): three lines of 16px and an annotation of 8px. WPT `css/css-overflow/line-clamp/
 //! line-clamp-027.html` has the same lines.
 #![cfg(feature = "testing")]
 
@@ -37,8 +37,7 @@ fn a_clamped_block_ends_with_the_annotation_under_its_last_line() {
         let block = add(
             &document.body(),
             "div",
-            "font-family: Ahem; white-space: pre-wrap; display: -webkit-box; \
-             -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden",
+            "font-family: Ahem; white-space: pre-wrap; line-clamp: 3",
             "Line 1\nLine 2\n",
         );
         let ruby = add(&block, "ruby", "ruby-position: under", "Line 3");

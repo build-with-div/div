@@ -299,10 +299,7 @@ impl<'a> Painter<'a> {
         result.opacity = previous_opacity;
         let end = result.chars.len();
         if end > start {
-            if let Some(length) = source
-                .length(node, "textLength")
-                .filter(|_| !only_children)
-            {
+            if let Some(length) = source.length(node, "textLength").filter(|_| !only_children) {
                 let length = length.resolve(Axis::Horizontal, &context);
                 if length.is_finite() && length > 0.0 {
                     result.adjustments.push(LengthAdjustment {
