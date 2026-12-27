@@ -186,6 +186,39 @@ fn paint_tiles(canvas: &Canvas, doc: &Document, style: &ComputedStyle, area: Rec
 }
 
 #[test]
+fn only_the_visible_part_of_a_huge_picture_is_made() {
+    let kept = crate::image_resource::kept_patch_bytes;
+    // The view touches two steps of 512 pixels by one. The whole picture has
+    // 3,000 by 1,500 pixels.
+    let part = 1_024 * 512 * 4;
+    let made = |paint: &dyn Fn(&mut Surface)| {
+        let before = kept();
+        let mut view = surface(200, 150);
+        view.canvas().translate((-1_417.0, -803.0));
+        paint(&mut view);
+        kept() - before
+    };
+    for scale in [1.0, 1.5] {
+        let size = ((3_000.0 / scale) as i32, (1_500.0 / scale) as i32);
+        let (mut doc, fragment) = picture_box((90, 70), EncodedImageFormat::PNG, size, scale);
+        let bytes = made(&|view| paint_picture(view, &doc, &fragment, scale));
+        assert!((part..part + 4_096).contains(&bytes), "img at {scale}");
+
+        let id = register_noise(&mut doc, (91, 70), EncodedImageFormat::PNG);
+        let size = (size.0 as f32, size.1 as f32);
+        let style = tiled_style(id, Some(size), scale, |layer| {
+            layer.repeat_x = BackgroundRepeat::NoRepeat;
+            layer.repeat_y = BackgroundRepeat::NoRepeat;
+        });
+        let bytes = made(&|view| {
+            view.canvas().scale((scale as f32, scale as f32));
+            paint_tiles(view.canvas(), &doc, &style, Rect::from_wh(size.0, size.1));
+        });
+        assert!((part..part + 4_096).contains(&bytes), "background at {scale}");
+    }
+}
+
+#[test]
 fn many_tiles_at_once_have_the_pixels_of_each_tile_on_its_own() {
     let mut doc = Document::new();
     let mut compared = 0;
@@ -350,14 +383,20 @@ fn a_pixelated_pattern_has_the_same_pixels_as_its_tiles() {
                     Rect::from_xywh(4.0, 8.0, 120.0, 100.0),
                     Rect::from_xywh(4.4, 7.7, 119.3, 100.5),
                 ] {
-                    let mut style = tiled_style(id, Some(tile), scale, |_| {});
-                    style.update_derived(|style| {
-                        style.image_rendering = div_style::ImageRendering::Pixelated;
-                    });
-                    assert!(
-                        compare_with_each_tile(&doc, &style, area),
-                        "{natural:?} {format:?}, texels of {texel:?} at {scale}, {area:?}"
-                    );
+                    for repeat in [BackgroundRepeat::Repeat, BackgroundRepeat::Round] {
+                        let mut style = tiled_style(id, Some(tile), scale, |layer| {
+                            layer.repeat_x = repeat;
+                            layer.repeat_y = repeat;
+                        });
+                        style.update_derived(|style| {
+                            style.image_rendering = div_style::ImageRendering::Pixelated;
+                        });
+                        assert!(
+                            compare_with_each_tile(&doc, &style, area),
+                            "{natural:?} {format:?}, texels of {texel:?} at {scale}, {repeat:?}, \
+                             {area:?}"
+                        );
+                    }
                 }
             }
         }

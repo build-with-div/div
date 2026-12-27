@@ -16,7 +16,7 @@ use crate::svg::SvgImage;
 mod patch;
 
 #[cfg(test)]
-pub(crate) use patch::PATCH_PIXELS;
+pub(crate) use patch::{kept_patch_bytes, PATCH_PIXELS};
 pub(crate) use patch::{
     repeated_texels, tiled_patch, visible_physical_patch, visible_replaced_patch, PatchRules,
     PlacedPatch, TileGrid,

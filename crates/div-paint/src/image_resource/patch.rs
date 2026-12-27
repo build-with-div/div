@@ -13,6 +13,11 @@ use super::*;
 /// paint used go first, and a patch that finds no room is not kept.
 const PATCH_BUDGET: usize = 128 * 1024 * 1024;
 
+/// What a kept patch takes besides its pixels, rounded up: its key, which is
+/// held twice, the entries of the cache and Skia's image. Without it the cache
+/// would hold hundreds of thousands of patches of a few pixels.
+const PATCH_OVERHEAD: usize = 1024;
+
 /// The most pixels in one patch, 512 MB of them. Only a picture whose visible
 /// part is not known, inside a blur or in perspective, gets that large.
 pub(crate) const PATCH_PIXELS: i64 = 1 << 27;
@@ -44,6 +49,12 @@ pub(super) fn begin_paint() {
     PATCHES.with(|patches| patches.borrow_mut().begin_paint());
 }
 
+/// The bytes of patches this thread keeps.
+#[cfg(test)]
+pub(crate) fn kept_patch_bytes() -> usize {
+    PATCHES.with(|patches| patches.borrow().bytes())
+}
+
 fn kept_patch(
     key: PatchKey,
     make: impl FnOnce() -> Result<Image, String>,
@@ -52,7 +63,10 @@ fn kept_patch(
         return Ok(patch);
     }
     let patch = make()?;
-    let bytes = patch.image_info().compute_min_byte_size();
+    let bytes = patch
+        .image_info()
+        .compute_min_byte_size()
+        .saturating_add(PATCH_OVERHEAD);
     PATCHES.with(|patches| {
         patches
             .borrow_mut()
@@ -1564,14 +1578,25 @@ mod tests {
         };
         let first = make(0);
         assert_eq!(first, make(0));
-        let kept_bytes = || PATCHES.with(|patches| patches.borrow().bytes());
         for left in 1..40 {
             begin_paint();
             make(left);
-            assert!(kept_bytes() <= PATCH_BUDGET);
+            assert!(kept_patch_bytes() <= PATCH_BUDGET);
         }
-        assert!(kept_bytes() > PATCH_BUDGET / 2);
+        assert!(kept_patch_bytes() > PATCH_BUDGET / 2);
         assert_ne!(first, make(0));
+    }
+
+    #[test]
+    fn a_patch_of_one_pixel_counts_with_what_holds_it() {
+        let image = gradient(4, 4);
+        let rules = PatchRules::replaced(1.0, false, None);
+        for left in 0..100 {
+            let place = Rect::from_xywh(left as f32, 0.0, 1.0, 1.0);
+            visible_physical_patch(&image, Rect::from_wh(4.0, 4.0), place, &rules, Some)
+                .expect("patch");
+        }
+        assert_eq!(kept_patch_bytes(), 100 * (PATCH_OVERHEAD + 4));
     }
 
     #[test]

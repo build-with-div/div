@@ -90,6 +90,9 @@ impl<K: Clone + Eq + Hash, V: Clone> ByteLru<K, V> {
     /// that recent paints used. The values never take more than the budget.
     pub(crate) fn insert_within_budget(&mut self, key: K, value: V, bytes: usize) {
         self.remove(&key);
+        if bytes > self.budget {
+            return;
+        }
         while self.bytes.saturating_add(bytes) > self.budget {
             let Some(oldest) = self.oldest_unused() else {
                 return;
@@ -229,6 +232,8 @@ mod tests {
         assert_eq!(cache.reuse(&"a"), None);
         assert_eq!(cache.reuse(&"b"), Some(2));
         assert_eq!(cache.reuse(&"c"), Some(3));
+        // A value that never fits makes no other one go.
+        pass_paints(&mut cache);
         cache.insert_within_budget("d", 4, 101);
         assert_eq!(cache.reuse(&"d"), None);
         assert_eq!(cache.bytes(), 100);

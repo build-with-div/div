@@ -17305,8 +17305,11 @@ fn paint_many_raster_tiles(
                 SamplingOptions::from(FilterMode::Nearest),
                 &Matrix::scale_translate(scale, (*left, *top)),
             ));
-            // The canvas is clipped to the pixels the background may fill.
-            canvas.draw_rect(clip.with_outset((1.0, 1.0)), &paint);
+            // The canvas is clipped to the pixels the background may fill,
+            // but not for tiles rounded on both axes, which end at its edges.
+            let clipped = repeat.wrap_at_integral_scale_x || repeat.wrap_at_integral_scale_y;
+            let room = if clipped { 1.0 } else { 0.0 };
+            canvas.draw_rect(clip.with_outset((room, room)), &paint);
             return true;
         }
     }
@@ -18925,6 +18928,11 @@ pub(crate) fn paint_background_layers(
         let many_tiles =
             !repeated_generated_shader && xs.len().saturating_mul(ys.len()) > MANY_TILES;
         let (mut lefts, mut tops) = (&xs[..], &ys[..]);
+        if repeated_generated_shader {
+            // The first tile's shader paints all of them.
+            lefts = &lefts[..lefts.len().min(1)];
+            tops = &tops[..tops.len().min(1)];
+        }
         if let CssImage::Raster(id) = layer.image {
             if many_tiles {
                 lefts = without_slivers(&xs, tile_width, (clip.left, clip.right));
@@ -18967,14 +18975,11 @@ pub(crate) fn paint_background_layers(
         let shown = many_tiles
             .then(|| crate::visible_part::local_rect(canvas))
             .flatten();
-        for (y_index, top) in tops.iter().enumerate() {
+        for top in tops {
             if shown.is_some_and(|at| *top >= at.bottom || *top + tile_height <= at.top) {
                 continue;
             }
-            for (x_index, left) in lefts.iter().enumerate() {
-                if repeated_generated_shader && (x_index > 0 || y_index > 0) {
-                    continue;
-                }
+            for left in lefts {
                 if shown.is_some_and(|at| *left >= at.right || *left + tile_width <= at.left) {
                     continue;
                 }
