@@ -19,7 +19,8 @@ pub(crate) const PLATFORM_UNAVAILABLE: &str =
          `desktop` of `divui` in Cargo.toml, as in `divui = { version = \"..\", features = \
          [\"desktop\"] }`; without a window, `HeadlessApp` renders to an image"
     } else {
-        "Div opens windows and dialogs on Windows and Linux only; on this system \
+        "Div opens windows and dialogs on Windows and Linux only; on macOS the app's folders, links \
+         and the time zone need the feature `desktop` of `divui` in Cargo.toml; on this system \
          `HeadlessApp` renders to an image, and an app started with DIV_RENDER_PNG=picture.png \
          in its environment draws its first frame into that file"
     };

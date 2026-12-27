@@ -12,7 +12,7 @@ pub const LIBCLANG: &str = "libclang.dylib";
 
 const COMMAND_LINE_TOOLS: &str = "/Library/Developer/CommandLineTools";
 const XCODE: &str = "/Applications/Xcode.app/Contents/Developer";
-const FIX: &str = "run `xcode-select --install` for Xcode's command line tools; Skia builds with \
+pub const FIX: &str = "run `xcode-select --install` for Xcode's command line tools; Skia builds with \
                    their compiler and headers";
 
 /// The developer folder in use, as `xcode-select -p` prints it.
@@ -39,12 +39,13 @@ pub fn libclang_folders(developer: Option<&str>) -> Vec<PathBuf> {
         .collect()
 }
 
-/// What every check above cannot change. Said before an app is written, not
+/// What no installed tool changes. Said before an app is written, not
 /// when it is first started.
 pub fn windows() -> CheckResult {
     Err(
-        "Div opens no windows on macOS yet: an app builds, runs its tests, and draws its first \
-         frame into the file that DIV_RENDER_PNG names"
+        "Div opens no windows on macOS yet, and nobody has run it on a Mac: the code is written \
+         for an app that builds, runs its tests, and draws its first frame into the file that \
+         DIV_RENDER_PNG names"
             .to_owned(),
     )
 }

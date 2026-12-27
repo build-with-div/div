@@ -99,7 +99,7 @@ With `linux` or `windows` on macOS the library compiles without `desktop.rs`, so
 |---|---|---|
 | `Cargo.toml` | a feature `macos` and a dependency section for macOS: `winit`, `softbuffer`, `raw-window-handle`, `accesskit_winit`. Their macOS parts are in `Cargo.lock` already, so the licence check covers them | 4, S |
 | `lib.rs`, `divui`: `any(all(feature = "linux", target_os = "linux"), ...)` | one name for "this build has a window", set by a build script, before a third system is added in about 110 places | 4, M |
-| `desktop.rs` (2,290 lines) | the event loop on the main thread; software frames first. OpenGL is deprecated on macOS, so Metal comes later if measurements ask for it | 4, L |
+| `desktop.rs` (about 2,500 lines) | the event loop on the main thread; software frames first. OpenGL is deprecated on macOS, so Metal comes later if measurements ask for it | 4, L |
 | `key_names.rs`, `wheel.rs`, `click.rs`, `text_input.rs` | key names, wheel steps and momentum, the user's double-click time and caret blinking | 4, M |
 | `popup_windows.rs`, `native_window_icon.rs`, `window_icon.rs` | child windows without focus; the icon comes from the `.app`, not from the window | 4, S |
 | `preferences.rs`, `system_accent_color` in `lib.rs` | dark mode, reduced motion, accent color, and changes of them | 6, S |

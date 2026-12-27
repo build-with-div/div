@@ -35,7 +35,8 @@ These calls to the system need no window and are written for macOS:
 |---|---|
 | `paths::of`, `paths::current` | `data` and `config` in `~/Library/Application Support/<id>`, `cache` is `~/Library/Caches/<id>` |
 | `shell::open_url`, `shell::reveal` | `/usr/bin/open`, and `open -R` for a file |
-| `system_time_zone`, dates in local time | `TZ`, then `/etc/localtime` |
+| `system_time_zone` | `TZ`, then `/etc/localtime` |
+| today's date in a date picker | `/etc/localtime` alone, as on Linux: `TZ` does not change it |
 | `dialog` | the code compiles and a test can answer it; outside a test the result is `Error::PlatformUnavailable` |
 
 ## Try it
@@ -47,13 +48,14 @@ in `.github/workflows/macos.yml`, and `div new` writes the same into the
 
 ```bash
 xcode-select --install
-python3 -m pip install ninja==1.13.0
+python3 -m pip install ninja==1.13.0   # its folder must be on PATH
 cargo run -p hello          # writes hello.png
 cargo test -p div-text
 ```
 
 `div doctor` checks these tools, looks for libclang in the ones that
-`xcode-select` has chosen, and says that there are no windows yet. `div build`
+`xcode-select` has chosen, and says that there are no windows yet and that
+nothing has run on a Mac. A Rust for Intel Macs is an error there. `div build`
 makes a folder with the program, its assets and the notices, not an `.app`, and
 warns that the app's icon is not used.
 
