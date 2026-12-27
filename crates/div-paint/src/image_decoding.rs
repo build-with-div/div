@@ -30,8 +30,9 @@ const PIXELS_WITH_A_PAINT: usize = 512 * 512;
 /// frame is decoded, whatever its size.
 const FRAMES_IN_ONE_GO: usize = 8 * 1024 * 1024;
 
-/// The most pictures remembered that could not be decoded.
-const MOST_FAILED: usize = 1024;
+/// The most pictures remembered that could not be decoded: more than one page
+/// shows, or it would decode them in every frame.
+const MOST_FAILED: usize = 16 * 1024;
 
 thread_local! {
     static PAINTED: RefCell<PaintedImages> = RefCell::default();

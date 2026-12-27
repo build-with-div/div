@@ -2,7 +2,7 @@
 //! once the application has given the bytes, and let go some time after the
 //! last style that had it.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -37,6 +37,9 @@ pub(crate) struct CssImages {
     /// The images of this document's styles, and the latest of those that no
     /// style has any more.
     names: RefCell<HashMap<ImageResourceId, NamedImage>>,
+    /// The number of names at which those that came and went without an
+    /// update are looked for.
+    prune_at: Cell<usize>,
     /// [`div_style::image_releases`] when unused images were last looked for.
     releases: u64,
     /// Counts those looks.
@@ -47,13 +50,49 @@ struct NamedImage {
     url: Arc<ImageUrl>,
     /// How many bytes were loaded for it.
     bytes: usize,
-    /// There were no bytes for it.
-    missing: bool,
+    state: State,
     /// The look that first found it unused.
     unused_since: Option<u64>,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum State {
+    /// The next update asks for its bytes.
+    Wanted,
+    Loaded,
+    /// There were no bytes for it.
+    Missing,
+}
+
 impl CssImages {
+    /// Note that a style has the image `url` names.
+    fn want(&self, url: &Arc<ImageUrl>, loaded: bool) {
+        let mut names = self.names.borrow_mut();
+        // A window that draws no frames has no updates, and its page still
+        // changes.
+        if names.len() >= self.prune_at.get().max(2 * MOST_UNUSED) {
+            names.retain(|_, named| named.state == State::Loaded || named.url.is_used());
+            let left = |id: &ImageResourceId| names.contains_key(id);
+            self.wanted.borrow_mut().retain(left);
+            self.prune_at.set(2 * names.len());
+        }
+        let state = if loaded { State::Loaded } else { State::Wanted };
+        let mut new = false;
+        let named = names.entry(url.id()).or_insert_with(|| {
+            new = true;
+            NamedImage {
+                url: url.clone(),
+                bytes: 0,
+                state,
+                unused_since: None,
+            }
+        });
+        if !loaded && (new || named.state == State::Loaded) {
+            named.state = State::Wanted;
+            self.wanted.borrow_mut().push(url.id());
+        }
+    }
+
     /// How many URLs the document keeps.
     pub(crate) fn name_count(&self) -> usize {
         self.names.borrow().len()
@@ -107,7 +146,8 @@ impl Engine {
         let images = &mut self.css_images;
         let mut asked = false;
         for (id, named) in images.names.get_mut() {
-            if std::mem::take(&mut named.missing) {
+            if named.state == State::Missing {
+                named.state = State::Wanted;
                 images.wanted.get_mut().push(*id);
                 asked = true;
             }
@@ -131,16 +171,8 @@ impl Engine {
             let Some(url) = image.named() else {
                 continue;
             };
-            let mut names = self.css_images.names.borrow_mut();
-            let named = names.entry(image.id()).or_insert_with(|| NamedImage {
-                url: url.clone(),
-                bytes: 0,
-                missing: false,
-                unused_since: None,
-            });
-            if !named.missing && self.document.image_resource(image.id()).is_none() {
-                self.css_images.wanted.borrow_mut().push(image.id());
-            }
+            let loaded = self.document.image_resource(image.id()).is_some();
+            self.css_images.want(url, loaded);
         }
     }
 
@@ -148,18 +180,16 @@ impl Engine {
     /// that no style has any more.
     pub(crate) fn load_css_images(&mut self) {
         for id in std::mem::take(self.css_images.wanted.get_mut()) {
-            if self.document.image_resource(id).is_some() {
-                continue;
-            }
             let images = &mut self.css_images;
             let Some(named) = images.names.get_mut().get_mut(&id) else {
                 continue;
             };
             let loader = images.loader.as_ref();
             let Some(image) = loader.and_then(|load| load(named.url.as_str())) else {
-                named.missing = true;
+                named.state = State::Missing;
                 continue;
             };
+            named.state = State::Loaded;
             named.bytes = image.bytes.len();
             let resource = self.document.register_shown_image(
                 image.source,

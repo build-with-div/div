@@ -429,8 +429,7 @@ pub struct ConicGradient {
     derive(crate::constructor_tokens::ConstructorTokens)
 )]
 pub enum CssImage {
-    /// An image from the document's table, or one a URL names. It exists only
-    /// at run time.
+    /// An image from the document's table. It exists only at run time.
     #[cfg_attr(feature = "constructor-tokens", constructor_tokens(unsupported))]
     Raster(crate::RasterImage),
     LinearGradient(CssLinearGradient),

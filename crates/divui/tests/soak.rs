@@ -3,7 +3,7 @@
 //! windows open and close. No table or queue may grow with the number of
 //! rounds.
 //!
-//! [`soak`] reads every size after each round. The first rounds fill what has
+//! [`Sizes`] reads every size after each round. The first rounds fill what has
 //! a limit; after them no size may pass the largest one seen in them.
 
 #![cfg(feature = "testing")]
@@ -20,17 +20,52 @@ fn app() -> HeadlessApp {
     HeadlessApp::new(ViewportMetrics::from_physical_size(200, 120, 1.0).unwrap()).unwrap()
 }
 
-/// A picture no other number has.
+/// A picture no other number has, and no other test: a picture that another
+/// document in the program shows is in use.
 fn picture(number: usize) -> Image {
+    let test = std::thread::current().name().unwrap().to_owned();
     let svg = format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red"/><!--{number}--></svg>"#
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red"/><!--{test} {number}--></svg>"#
     );
     Image::from_bytes(svg.into_bytes()).unwrap()
 }
 
-/// Run `round` for `warm + rounds` rounds, each with a frame, and compare the
-/// sizes of the later ones with the largest of the first `warm`. Those named
-/// in `limited` have a limit in bytes that no test here reaches.
+/// The largest sizes of the first rounds.
+struct Sizes {
+    warm: usize,
+    largest: BTreeMap<&'static str, usize>,
+}
+
+impl Sizes {
+    fn new(warm: usize) -> Self {
+        Self {
+            warm,
+            largest: BTreeMap::new(),
+        }
+    }
+
+    /// Compare the sizes after a round with the largest of the first `warm`.
+    /// Those named in `limited` have a limit in bytes that no test here
+    /// reaches.
+    fn check(&mut self, document: &Document, number: usize, limited: &[&str]) {
+        for (name, size) in retained_sizes(document).unwrap() {
+            if number < self.warm {
+                let known = self.largest.entry(name).or_insert(size);
+                *known = size.max(*known);
+            } else if !limited.contains(&name) {
+                assert!(
+                    size <= self.largest[name],
+                    "{name}: {size} in round {number}, at most {} before round {}",
+                    self.largest[name],
+                    self.warm
+                );
+            }
+        }
+    }
+}
+
+/// Run `round` for `warm + rounds` rounds, each with a frame, and check the
+/// sizes after each.
 fn soak(
     app: &HeadlessApp,
     (warm, rounds): (usize, usize),
@@ -38,23 +73,12 @@ fn soak(
     mut round: impl FnMut(usize),
 ) {
     let document = app.document().clone();
-    let mut largest = BTreeMap::new();
+    let mut sizes = Sizes::new(warm);
     for number in 0..warm + rounds {
         round(number);
         document.begin_frame(number as f64 * 16.0).unwrap();
         document.dispatch_pending_events().unwrap();
-        for (name, size) in retained_sizes(&document).unwrap() {
-            if number < warm {
-                let known = largest.entry(name).or_insert(size);
-                *known = size.max(*known);
-            } else if !limited.contains(&name) {
-                assert!(
-                    size <= largest[name],
-                    "{name}: {size} in round {number}, at most {} before round {warm}",
-                    largest[name]
-                );
-            }
-        }
+        sizes.check(&document, number, limited);
     }
 }
 
@@ -232,8 +256,8 @@ fn pictures_go_with_the_last_element_that_shows_them() {
         },
     );
     // Two in use, and the latest 32 of the others.
-    assert!(size(&document, "image URLs") <= 34);
-    assert!(size(&document, "image resources") <= 34);
+    assert_eq!(size(&document, "image URLs"), 34);
+    assert_eq!(size(&document, "image resources"), 18);
 }
 
 #[test]
@@ -390,4 +414,46 @@ fn changes_without_a_frame_are_limited() {
     document.update_all().unwrap();
     let color = element.computed_style().unwrap().color;
     assert_eq!((color.r, color.g, color.b), (1.0, 0.0, 0.0));
+}
+
+/// Pages, text and pictures come and go for hours without a frame.
+#[test]
+fn a_minimized_window_keeps_nothing_more() {
+    let mut app = app();
+    let document = app.document().clone();
+    document.adopt_stylesheet(&states::SHEET).unwrap();
+    document.adopt_stylesheet(&motion::SHEET).unwrap();
+    let number = create_signal(0_usize);
+    app.mount(move || {
+        view! {
+            <p data-state={move || if number.get() % 2 == 0 { "on" } else { "off" }}>
+                {number.get()}
+            </p>
+            {For(
+                move || (number.get()..number.get() + 4).collect(),
+                |row| *row,
+                |row| {
+                    let image = picture(row);
+                    let style = format!("background: url({})", image.url());
+                    view! {
+                        <div class="in" style={style}>
+                            <button on:click={|_| ()}>{row}</button>
+                            <img src={image} />
+                        </div>
+                    }
+                },
+            )}
+        }
+    })
+    .unwrap();
+    document.update_all().unwrap();
+    let mut sizes = Sizes::new(500);
+    for round in 0..5_000 {
+        number.set(round);
+        document.dispatch_pending_events().unwrap();
+        sizes.check(&document, round, &[]);
+    }
+    // Shown again, it is the page of the last round.
+    app.render_at(5_000.0).unwrap();
+    assert!(document.body().text_content().unwrap().ends_with("5002"));
 }

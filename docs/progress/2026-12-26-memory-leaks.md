@@ -2,34 +2,51 @@
 
 26 December 2026.
 
-Every cache, queue and node-keyed table of `divui`, `div-engine`, `div-dom`,
-`div-style`, `div-text`, `div-paint`, `div-canvas` and `div-layout` was read
-for a limit or an owner. These had neither:
+The caches, queues and node-keyed tables of `divui`, `div-engine`, `div-dom`,
+`div-style`, `div-text`, `div-paint`, `div-canvas`, `div-layout` and
+`div-geometry` were read for a limit or an owner, and soak tests repeat what
+a long-running app does. A closed window's document and the queue of animation
+events are in `2026-12-26-hard-leaks.md` and `2026-12-26-hard-runtime.md`.
+These grew too:
 
-- **Images named by `url()` in CSS** stayed in the document, with their bytes,
-  and each URL stayed in a table of the process. A document now lets go of an
-  image when no style has its URL, once their number doubled (at least 32) or
-  8 MB were loaded, and the URL goes with the last document that has it.
-- **A closed window's document** stayed when a listener, error handler, media
-  query listener, frame callback or resource provider captured it or one of
-  its elements. An `App` now drops these callbacks when it ends.
-- **Animation events** waited for `drain_animation_events` without a limit.
-  The latest 4096 wait now.
+- **Images named by `url()` in CSS** stayed in the document with their bytes,
+  and each URL stayed in a table of the process. The style value counts its
+  URL now (`div_style::RasterImage`), so a picture stays as long as any style
+  has it, also in an element out of the page or a `ComputedStyle` the app
+  keeps. Of the others a document keeps the latest 32, up to 8 MB, so that a
+  picture under the pointer is not loaded each time.
 - **Changes while no frame is drawn**, as in a minimized window, were noted
-  again and again for the same element, for restyles and for layout.
-- **Pictures that do not decode** were remembered without a limit; now 1024.
+  again and again for the same element: for restyles, for layout and for
+  images to load.
+- **`min()`, `max()` and `clamp()` with a percentage** were looked up one by
+  one among all that the program had ever computed. They are hashed now.
+- **Pictures that do not decode** were remembered without a limit; now 16,384.
 - **The caches of decoded and vector pictures** counted no overhead, so tiny
   pictures could make hundreds of thousands of entries.
 
+`CssImage::Raster` holds a `RasterImage`; `id.into()` makes one from an
+`ImageResourceId`, and its `url()` replaces `url_of_image`.
+
 Verify: `cargo test -p divui --features async,http,testing --test soak --test
-long_running` and `cargo test -p div-components --test soak`.
-`div::testing::retained_sizes` reads the sizes, `live_documents` the documents.
+long_running`, `cargo test -p div-components --test soak`, and `--lib` of
+`div-style` (`image_url`), `div-geometry` (`calc`) and `div-dom`
+(`image_registry`). `div::testing::retained_sizes` reads the sizes,
+`live_documents` the documents.
 
 Named gaps:
 
-- A signal or effect made outside every scope, as in an event handler, lives
-  until the thread ends, and `on_cleanup` there never runs. This is documented.
+- A new value of `min()`, `max()` or `clamp()` with a percentage still stays
+  until the program ends, some 200 bytes each: `Length` is a plain copy
+  without an owner. The texts of `list-style-type` and counter names stay too.
+- A signal, effect or component made in an event handler without a scope lives
+  until its window closes or, without a component, until the thread ends.
 - A `Document` used without an `App` is not freed while one of its own
   listeners holds it.
-- A `ComputedStyle` the application keeps does not keep its images.
-- The native window layers of `div-platform` were not soaked.
+- A picture that another window still shows stays in every document that
+  showed it by `url()`.
+- The native window layers of `div-platform` were not soaked, and neither was
+  the C interface.
+
+## Sources
+
+Original work.
