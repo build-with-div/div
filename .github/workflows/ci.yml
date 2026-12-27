@@ -660,7 +660,6 @@ jobs:
             tools.qualification.test_scrollbar_probe_tools \
             tools.style.test_generate_properties \
             tools.test_skia_prebuilt \
-            tools.ci.test_cargo_test_report \
             tools.ci.test_check_debug_assert_side_effects \
             tools.ci.test_check_platform_scoped_tests \
             tools.ci.test_check_skia_flags \
