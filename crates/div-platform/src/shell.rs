@@ -352,7 +352,10 @@ mod tests {
         let path = "/Users/ada/a b; $(c).txt".as_ref();
         let command = macos_open(&["-R".as_ref(), path]);
         assert_eq!(command.get_program(), "/usr/bin/open");
-        assert_eq!(command.get_args().collect::<Vec<_>>(), ["-R".as_ref(), path]);
+        assert_eq!(
+            command.get_args().collect::<Vec<_>>(),
+            ["-R".as_ref(), path]
+        );
     }
 
     #[test]

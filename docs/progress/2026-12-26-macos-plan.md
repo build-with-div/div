@@ -166,5 +166,32 @@ cargo test -p div-canvas
 gh workflow run macos.yml --ref main    # after the workflow is on main
 ```
 
+The type check for the real target, on Linux without a Mac. It needs a nightly
+Rust with the component `rust-src`. Skia and ring compile C++ and C, which would
+need Apple's headers, so a Cargo configuration takes the place of their build
+scripts. `OUT_DIR` is a folder with a copy of `skia/bindings.rs` from a Linux
+build (`target/debug/build/skia-bindings-*/out/skia/`).
+
+```toml
+# macos-check.toml
+[target.aarch64-apple-darwin.skia]
+rustc-env = { OUT_DIR = "/path/to/folder" }
+[target.aarch64-apple-darwin.ring_core_0_17_14_]
+rustc-env = {}
+```
+
+```bash
+cargo +nightly check -Zbuild-std --target aarch64-apple-darwin \
+  --config macos-check.toml --keep-going --tests \
+  -p div-geometry -p div-style -p div-dom -p div-text -p div-layout -p div-paint \
+  -p div-svg -p div-canvas -p div-compositor -p div-engine -p div-macros \
+  -p div-platform -p divui -p div-cli \
+  --features divui/desktop,divui/dialog,divui/menu,divui/http,divui/testing
+```
+
+On 27 December 2026 it passed for these crates, `div-components`, `div-ffi` and
+the 21 examples with their window features. Linux's Skia bindings stand in for
+those of macOS there, so a difference between the two would not show.
+
 Sources: original work. The facts about rust-skia are from its build scripts at
 the revision pinned in `Cargo.toml` (MIT).
