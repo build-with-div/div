@@ -108,7 +108,10 @@ pub(crate) fn static_text_runs(semantics: &Semantics<'_>) -> StaticRuns {
                 for line in lines {
                     let value = &text[line.range.clone()];
                     for (part, _) in split(value, &[]) {
-                        push(&value[part.clone()], Some((line, value[..part.start].chars().count())));
+                        push(
+                            &value[part.clone()],
+                            Some((line, value[..part.start].chars().count())),
+                        );
                     }
                 }
             }
@@ -173,7 +176,10 @@ fn end_paragraph(run: Option<&mut Run>) {
     lengths.push(1);
     if let (Some(positions), Some(widths)) = (node.character_positions(), node.character_widths()) {
         let (mut positions, mut widths) = (positions.to_vec(), widths.to_vec());
-        let end = positions.last().zip(widths.last()).map_or(0.0, |(at, width)| at + width);
+        let end = positions
+            .last()
+            .zip(widths.last())
+            .map_or(0.0, |(at, width)| at + width);
         positions.push(end);
         widths.push(0.0);
         node.set_character_positions(positions);

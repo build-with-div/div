@@ -229,7 +229,10 @@ fn contrast_and_transparency_settings_match_their_words() {
         assert_eq!(matches("(prefers-contrast)", &values), index != 0);
     }
     assert!(!matches("(prefers-contrast: high)", &values));
-    assert!(matches("(prefers-reduced-transparency: no-preference)", &values));
+    assert!(matches(
+        "(prefers-reduced-transparency: no-preference)",
+        &values
+    ));
     assert!(!matches("(prefers-reduced-transparency)", &values));
     values.reduced_transparency = true;
     values.forced_colors = true;

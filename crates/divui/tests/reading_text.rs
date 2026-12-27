@@ -94,7 +94,11 @@ fn a_page_is_read_by_word_line_and_paragraph() {
     let paragraphs = pieces(&node, |at| at.forward_to_paragraph_start());
     assert_eq!(
         paragraphs,
-        ["News\n", "One two three\n", "Words that need more than one line\n"]
+        [
+            "News\n",
+            "One two three\n",
+            "Words that need more than one line\n"
+        ]
     );
     let words = pieces(&node, |at| at.forward_to_word_start());
     assert_eq!(words[..4], ["News\n", "One ", "two ", "three\n"]);

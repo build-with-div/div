@@ -103,7 +103,7 @@ PAINT = """(input) => {
   document.body.replaceChildren(...input.pictures.map((node, index) => {
     const cell = document.createElement('div');
     cell.style = `position: absolute; left: 0; top: ${index * input.cell[1]}px;`
-      + `width: ${input.cell[0]}px; height: ${input.cell[1]}px; ${input.font}`;
+      + `width: ${input.cell[0]}px; height: ${input.cell[1]}px; overflow: hidden; ${input.font}`;
     cell.append(make(node, false));
     return cell;
   }));

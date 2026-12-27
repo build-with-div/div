@@ -19,6 +19,7 @@
   optgroup:disabled { color: GrayText; }
   textarea:disabled, option:disabled { background-color: Field; }
   select { background-color: Field; }
+  select:disabled { opacity: 1; }
   fieldset { border-color: ButtonFace; }
 
   select:is([multiple], [size]:not([size="0"], [size="1"])) option:checked {

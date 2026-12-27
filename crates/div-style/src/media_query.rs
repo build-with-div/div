@@ -1689,9 +1689,7 @@ fn evaluate_feature(
         }
         F::PrefersReducedTransparency => match value {
             None => values.reduced_transparency,
-            Some(FeatureValue::Keyword(MediaKeyword::NoPreference)) => {
-                !values.reduced_transparency
-            }
+            Some(FeatureValue::Keyword(MediaKeyword::NoPreference)) => !values.reduced_transparency,
             Some(FeatureValue::Keyword(MediaKeyword::Reduce)) => values.reduced_transparency,
             Some(_) => false,
         },

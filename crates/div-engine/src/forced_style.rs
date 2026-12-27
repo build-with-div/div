@@ -65,7 +65,7 @@ impl Engine {
         if adjust != ForcedColorAdjust::Auto {
             return declarations;
         }
-        match div_style::force_colors(&declarations, user_agent, &palette) {
+        match div_style::force_colors(&declarations, user_agent, &palette, color) {
             Some(forced) => Cow::Owned(forced),
             None => declarations,
         }
@@ -79,11 +79,10 @@ impl Engine {
         parent: &ComputedStyle,
         inherited: Color,
     ) -> Color {
-        let winner = declarations.iter().rev().find(|contribution| {
-            contribution
-                .fields()
-                .contains(CanonicalStyleField::Color)
-        });
+        let winner = declarations
+            .iter()
+            .rev()
+            .find(|contribution| contribution.fields().contains(CanonicalStyleField::Color));
         match winner.map(AuthoredStyleContribution::value) {
             Some(StyleValue::Color(color)) => *color,
             Some(StyleValue::Contextual(value)) => {

@@ -231,13 +231,15 @@ fn winner(
 /// when there is nothing to take out.
 ///
 /// `declarations` are an element's winning values, with `var()` written in
-/// and logical properties made physical. A property goes back to the system
-/// colour the user agent alone gives it, or else to its initial value.
+/// and logical properties made physical; `inherited` is the `color` of an
+/// element that has none of its own. A property goes back to the system colour
+/// the user agent alone gives it, or else to its initial value.
 #[doc(hidden)]
 pub fn force_colors(
     declarations: &[AuthoredStyleContribution],
     user_agent: Option<&AuthoredStyleDeclarations>,
     palette: &ForcedColors,
+    inherited: Color,
 ) -> Option<Vec<AuthoredStyleContribution>> {
     let mut removed = CanonicalStyleFields::EMPTY;
     let mut given = Vec::new();
@@ -246,11 +248,34 @@ pub fn force_colors(
             .and_then(|own| winner(own.contributions(), property))
             .filter(|value| keeps_color(property, value))
     };
+    // `currentcolor` as a colour of its own: an `inset` border in the keyword
+    // is drawn in the greys of a control, which are no colours of the user's.
+    let current_border = |property| {
+        let named = |value| palette.named(value);
+        let color = match winner(declarations, StyleProperty::Color) {
+            None => inherited,
+            Some(value) if keeps_color(StyleProperty::Color, value) => {
+                named(value).unwrap_or(inherited)
+            }
+            Some(_) => own(StyleProperty::Color)
+                .and_then(named)
+                .unwrap_or_else(|| palette.canvas_text_color()),
+        };
+        border_color(property, StyleColor::Resolved(color))
+    };
     for property in COLORS {
         let Some(value) = winner(declarations, property) else {
+            if border_style(property).is_some_and(|style| winner(declarations, style).is_some()) {
+                given.extend(
+                    current_border(property)
+                        .map(|value| AuthoredStyleContribution::new(property, value)),
+                );
+            }
             continue;
         };
-        if keeps_color(property, value) {
+        if keeps_color(property, value)
+            && border_color(property, StyleColor::CurrentColor).as_ref() != Some(value)
+        {
             continue;
         }
         removed = removed.union(CanonicalStyleFields::for_property(property));
@@ -276,7 +301,10 @@ pub fn force_colors(
             StyleProperty::Stroke => Some(StyleValue::Renderer(RendererStyleValue::Stroke(
                 SvgPaintValue::Color(StyleColor::Resolved(palette.canvas_text_color())),
             ))),
-            _ => own(property).cloned(),
+            _ => own(property)
+                .filter(|_| !keeps_color(property, value))
+                .cloned()
+                .or_else(|| current_border(property)),
         };
         if let Some(value) = used {
             given.push(AuthoredStyleContribution::new(property, value));
@@ -287,7 +315,7 @@ pub fn force_colors(
             removed = removed.union(CanonicalStyleFields::for_property(property));
         }
     }
-    if removed.is_empty() {
+    if removed.is_empty() && given.is_empty() {
         return None;
     }
     let mut result: Vec<_> = declarations
@@ -296,6 +324,29 @@ pub fn force_colors(
         .collect();
     result.append(&mut given);
     Some(result)
+}
+
+/// The declaration that gives a border's side `color`. Nothing for another
+/// property.
+fn border_color(property: StyleProperty, color: StyleColor) -> Option<StyleValue> {
+    Some(StyleValue::Renderer(match property {
+        StyleProperty::BorderTopColor => RendererStyleValue::BorderTopColor(color),
+        StyleProperty::BorderRightColor => RendererStyleValue::BorderRightColor(color),
+        StyleProperty::BorderBottomColor => RendererStyleValue::BorderBottomColor(color),
+        StyleProperty::BorderLeftColor => RendererStyleValue::BorderLeftColor(color),
+        _ => return None,
+    }))
+}
+
+/// The style of the border's side that `property` colours.
+fn border_style(property: StyleProperty) -> Option<StyleProperty> {
+    match property {
+        StyleProperty::BorderTopColor => Some(StyleProperty::BorderTopStyle),
+        StyleProperty::BorderRightColor => Some(StyleProperty::BorderRightStyle),
+        StyleProperty::BorderBottomColor => Some(StyleProperty::BorderBottomStyle),
+        StyleProperty::BorderLeftColor => Some(StyleProperty::BorderLeftStyle),
+        _ => None,
+    }
 }
 
 /// Whether a value's colour stays: a system colour is the user's already, and

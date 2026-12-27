@@ -7,9 +7,7 @@ use crate::events::{
 };
 use crate::pointer::{PointerInput, PointerInputKind};
 use crate::style::{Bitmap, Error};
-use crate::{
-    ColorScheme, ContrastPreference, ForcedColors, MediaQueryList, NotificationPriority,
-};
+use crate::{ColorScheme, ContrastPreference, ForcedColors, MediaQueryList, NotificationPriority};
 use div_compositor::SoftwareCompositor;
 use div_dom::{ElementTag, FormControlRole};
 use div_engine::{

@@ -19,17 +19,33 @@ const CASES: &str = include_str!("../../../tests/fidelity/fixtures/forced-colors
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/forced-colors-v1/chromium-linux.json");
 
-const MEDIA: &str = "Chromium's emulation of `forced-colors` leaves `prefers-contrast` alone, which \
+const MEDIA: &str =
+    "Chromium's emulation of `forced-colors` leaves `prefers-contrast` alone, which \
     CSS Color Adjustment 1, section 3.1, ties to the colours";
 
 /// Environment, element, property and why Div differs.
 const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("forced, light", "(prefers-contrast)", "matches", MEDIA),
-    ("forced, light", "(prefers-contrast: more)", "matches", MEDIA),
-    ("forced, light", "(prefers-contrast: no-preference)", "matches", MEDIA),
+    (
+        "forced, light",
+        "(prefers-contrast: more)",
+        "matches",
+        MEDIA,
+    ),
+    (
+        "forced, light",
+        "(prefers-contrast: no-preference)",
+        "matches",
+        MEDIA,
+    ),
     ("forced, dark", "(prefers-contrast)", "matches", MEDIA),
     ("forced, dark", "(prefers-contrast: more)", "matches", MEDIA),
-    ("forced, dark", "(prefers-contrast: no-preference)", "matches", MEDIA),
+    (
+        "forced, dark",
+        "(prefers-contrast: no-preference)",
+        "matches",
+        MEDIA,
+    ),
 ];
 
 const KNOWN_PICTURES: &[(&str, &str, &str, &str)] = &[];
@@ -74,7 +90,12 @@ fn bytes(css: &str) -> Option<[u8; 4]> {
     let mut channel = || channels.next();
     let (red, green, blue) = (channel()?, channel()?, channel()?);
     let alpha = channel().unwrap_or(1.0);
-    Some([red as u8, green as u8, blue as u8, (alpha * 255.0).round() as u8])
+    Some([
+        red as u8,
+        green as u8,
+        blue as u8,
+        (alpha * 255.0).round() as u8,
+    ])
 }
 
 fn color(color: Color) -> [u8; 4] {
@@ -90,14 +111,20 @@ fn enter(document: &Document, environment: &Value) {
         [red, green, blue]
     };
     let accent = || {
-        let colors = environment["pictures"]["checked checkbox"].as_object().unwrap();
+        let colors = environment["pictures"]["checked checkbox"]
+            .as_object()
+            .unwrap();
         let (color, _) = colors.iter().find(|(_, count)| **count == 114).unwrap();
         let [red, green, blue, _] = bytes(color).unwrap();
         [red, green, blue]
     };
     let dark = environment["prefers-color-scheme"] == "dark";
     document
-        .set_color_scheme(if dark { ColorScheme::Dark } else { ColorScheme::Light })
+        .set_color_scheme(if dark {
+            ColorScheme::Dark
+        } else {
+            ColorScheme::Light
+        })
         .unwrap();
     let forced = environment["forced-colors"] == "active";
     document
@@ -193,7 +220,13 @@ fn elements_take_the_users_colours_where_chromium_does() {
             let text = query.as_str().unwrap();
             let ours = document.match_media(text).unwrap().matches().unwrap();
             let theirs = matching.contains(query);
-            report.check(name, text, "matches", &ours.to_string(), &theirs.to_string());
+            report.check(
+                name,
+                text,
+                "matches",
+                &ours.to_string(),
+                &theirs.to_string(),
+            );
         }
         for (id, expected) in environment["elements"].as_object().unwrap() {
             let element = document.element_by_id(id).unwrap().unwrap();
@@ -250,7 +283,7 @@ fn paint(
     for (index, node) in pictures.values().enumerate() {
         let cell = Element::create(&document, "div").unwrap();
         let place = format!(
-            "position: absolute; left: 0; top: {}px; width: {width}px; height: {height}px; {font}",
+            "position: absolute; left: 0; top: {}px; width: {width}px; height: {height}px; overflow: hidden; {font}",
             index * height
         );
         cell.set_attribute("style", &place).unwrap();
@@ -300,7 +333,10 @@ fn listed<'a>(colors: impl Iterator<Item = (&'a [u8; 3], &'a usize)>) -> String 
 /// Each control, scroll bar, border and picture has as many pixels of each
 /// colour as in Chromium.
 #[test]
-#[cfg_attr(not(target_os = "linux"), ignore = "linux-oracle: the controls of Linux")]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "linux-oracle: the controls of Linux"
+)]
 fn controls_and_boxes_are_drawn_in_the_users_colours() {
     let (cases, oracle) = load();
     let pictures = cases["pictures"].as_object().unwrap();
@@ -318,7 +354,10 @@ fn controls_and_boxes_are_drawn_in_the_users_colours() {
                 })
                 .collect();
             let changed = |mine: &BTreeMap<[u8; 3], usize>, other: &BTreeMap<[u8; 3], usize>| {
-                listed(mine.iter().filter(|(color, count)| other.get(*color) != Some(count)))
+                listed(
+                    mine.iter()
+                        .filter(|(color, count)| other.get(*color) != Some(count)),
+                )
             };
             let (left, right) = (changed(&ours, &theirs), changed(&theirs, &ours));
             report.check(name, picture, "pixels", &left, &right);
@@ -353,7 +392,13 @@ fn text_is_drawn_in_the_users_colours() {
                     [red, green, blue]
                 })
                 .collect();
-            report.check(name, text, "colours", &format!("{ours:?}"), &format!("{theirs:?}"));
+            report.check(
+                name,
+                text,
+                "colours",
+                &format!("{ours:?}"),
+                &format!("{theirs:?}"),
+            );
         }
     }
     report.finish(40);

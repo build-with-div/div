@@ -7917,10 +7917,6 @@ fn paint_children_with_stacking_order(
         return;
     }
 
-    if let Some(owner) = table_owner {
-        crate::text_backplate::paint(canvas, owner, doc, offset);
-    }
-
     // Classify children into buckets
     let mut negative_z: Vec<(i32, usize, StackingEntry)> = Vec::new(); // (z-index, doc_order, entry)
     let mut in_flow: Vec<usize> = Vec::new();
@@ -8226,6 +8222,14 @@ fn paint_children_with_stacking_order(
                 .borrow_mut()
                 .extend(prepainted_blocks.iter().copied());
         });
+    }
+
+    if let Some(block) = table_owner {
+        for area in crate::text_backplate::areas(block, doc, offset) {
+            let _source_item =
+                source_display_item(canvas, block, crate::PaintDisplayItemRole::Foreground);
+            crate::text_backplate::paint(canvas, area, doc);
+        }
     }
 
     // Outlines that must appear above a touching later sibling are deferred,

@@ -28,7 +28,10 @@ page in Chrome does:
 - System colors such as `Canvas`, `CanvasText`, `LinkText` and `ButtonFace`
   are the theme's.
 - The colors a style sheet gives text, backgrounds, borders and outlines give
-  way to them. Shadows and gradients go.
+  way to them, unless the style sheet names a system color. Shadows and
+  gradients go.
+- Buttons, fields, scroll bars and focus rings are drawn in the theme's colors.
+- A picture behind text stays, and the text gets a plain ground of `Canvas`.
 - An element with `forced-color-adjust: none` keeps its own colors, for
   example a color swatch. An `<svg>` picture keeps its colors by itself.
 

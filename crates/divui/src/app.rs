@@ -222,17 +222,15 @@ pub(crate) fn apply_system_preferences(
     } else {
         crate::ContrastPreference::NoPreference
     })?;
-    document.set_forced_colors(preferences.contrast_theme.map(|theme| {
-        crate::ForcedColors {
-            canvas: theme.window,
-            canvas_text: theme.window_text,
-            link_text: theme.hot_light,
-            gray_text: theme.gray_text,
-            highlight: theme.highlight,
-            highlight_text: theme.highlight_text,
-            button_face: theme.button_face,
-            button_text: theme.button_text,
-        }
+    document.set_forced_colors(preferences.contrast_theme.map(|theme| crate::ForcedColors {
+        canvas: theme.window,
+        canvas_text: theme.window_text,
+        link_text: theme.hot_light,
+        gray_text: theme.gray_text,
+        highlight: theme.highlight,
+        highlight_text: theme.highlight_text,
+        button_face: theme.button_face,
+        button_text: theme.button_text,
     }))?;
     document.set_color_scheme(if preferences.dark {
         crate::ColorScheme::Dark

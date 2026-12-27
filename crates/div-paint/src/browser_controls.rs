@@ -286,7 +286,8 @@ pub(super) fn disabled_accent(doc: &Document, node: NodeId) -> Color {
 
 /// The accent of a control in its state.
 pub(super) fn accent_color(doc: &Document, node: NodeId) -> Color {
-    if let Some(forced) = forced(doc) {
+    let own = doc.node(node).style.accent_color.is_some();
+    if let Some(forced) = forced(doc).filter(|_| !own) {
         return if state(doc, node) == State::Disabled {
             rgb(forced.gray_text)
         } else {
@@ -401,9 +402,7 @@ fn button_frame(doc: &Document, node: NodeId) -> Frame {
             edge_color(doc, node)
         },
         smooth: true,
-        disabled: state(doc, node) == State::Disabled
-            && !dark(doc, node)
-            && forced(doc).is_none(),
+        disabled: state(doc, node) == State::Disabled && !dark(doc, node) && forced(doc).is_none(),
     }
 }
 
@@ -788,7 +787,8 @@ fn paint_swatch(
         .attribute(fragment.node_id, "value")
         .and_then(simple_color)
         .unwrap_or(Color::BLACK);
-    canvas.draw_rect(swatch, &fill_paint(&gray(119, 255), opacity, false));
+    let edge = forced(doc).map_or(gray(119, 255), |forced| forced.canvas_text_color());
+    canvas.draw_rect(swatch, &fill_paint(&edge, opacity, false));
     canvas.draw_rect(inside, &fill_paint(&color, opacity, false));
 }
 
@@ -953,6 +953,9 @@ pub(super) enum MeterRank {
 
 /// The colours of a meter's edge and of the part without a value.
 pub(super) fn meter_colors(doc: &Document, node: NodeId) -> (Color, Color) {
+    if let Some(forced) = forced(doc) {
+        return (forced.canvas_text_color(), forced.canvas_color());
+    }
     if dark(doc, node) {
         (gray(133, 255), gray(DARK_FACE, 255))
     } else {
@@ -962,6 +965,13 @@ pub(super) fn meter_colors(doc: &Document, node: NodeId) -> (Color, Color) {
 
 /// The colour of a native meter's value.
 pub(super) fn meter_color(doc: &Document, node: NodeId, rank: MeterRank) -> Color {
+    if let Some(forced) = forced(doc) {
+        // `Highlight`, as opaque as the colour it takes the place of.
+        return Color {
+            a: 1.0,
+            ..forced.highlight_color()
+        };
+    }
     if dark(doc, node) {
         return match rank {
             MeterRank::Good => Color::from_rgba8(116, 179, 116, 255),

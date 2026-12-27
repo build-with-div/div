@@ -62,7 +62,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use div_dom::{ElementTag, Namespace, NodeId};
 use div_style::container_query::ContainerQuery;
 use div_style::media_query::{
-    ColorScheme, ContrastPreference, HoverCapability, MediaQueryListData, MediaValues, PointerAccuracy,
+    ColorScheme, ContrastPreference, HoverCapability, MediaQueryListData, MediaValues,
+    PointerAccuracy,
 };
 use div_style::registered_property::PropertyRegistration;
 use div_style::selector::{

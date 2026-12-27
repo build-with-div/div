@@ -293,7 +293,7 @@ export const areas = [
         name: 'Rules',
         works: words`@layer @property @keyframes`,
         partly: [
-          ['@media', 'Size, resolution, color scheme, reduced motion, pointer and forced colors; not prefers-contrast, display-mode, color-gamut and others'],
+          ['@media', 'Size, resolution, color scheme, reduced motion and transparency, contrast, pointer and forced colors; not display-mode, color-gamut and others'],
           ['@supports', 'Properties, selectors and font formats; font-tech() is missing'],
           ['@container', 'Size and style queries work; scroll-state queries do not'],
           ['@font-face', 'A sheet that is read while the app runs cannot load font files by url()'],
@@ -796,11 +796,12 @@ export const areas = [
           ['tables and lists', 'Roles, and the place in a list; the numbers, counts and spans of rows and columns are not passed on'],
           ['setting a slider’s value directly', 'For <input type=range>; the Slider component and role=slider only take steps'],
         ],
+        notYet: ['the whole page as one text'],
       },
       {
         name: 'The user’s settings',
         works: ['contrast themes (forced-colors)', 'prefers-contrast', 'prefers-reduced-transparency', 'prefers-reduced-motion', 'prefers-color-scheme'],
-        notYet: ['inverted-colors', 'a plain ground behind text on pictures in contrast themes'],
+        notYet: ['inverted-colors'],
       },
       { name: 'ARIA attributes', from: 'ariaAttributes' },
     ],

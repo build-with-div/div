@@ -1,11 +1,13 @@
 # Accessibility: contrast themes, reading a page's text, messages (26 December 2026)
 
-- **Contrast themes.** `forced-colors`, `prefers-contrast` and `prefers-reduced-transparency` are evaluated. While a Windows contrast theme is on,
-  system colours are the theme's, an author's colours, shadows and gradients give way to them, and `forced-color-adjust` keeps them
-  (`div-style/src/forced_colors.rs`, CSS Color Adjustment 1, section 3). Built-in controls, the canvas and scroll bars follow.
-  `Document::set_forced_colors` does the same for a test or a preview. Linux reads the portal's `contrast` setting.
-- **Page text.** Each line of the page's own text is a run with its words and the places of its characters
-  (`div-engine/src/static_text_runs.rs`), where before only text fields had them.
-- **Messages.** `Document::aria_notify`, the web's `ariaNotify()`, through a live region that is not on the page.
-- **Canvas focus.** An element whose focus `draw_focus_if_needed` draws has the place of the path.
-- **Braille.** `aria-braillelabel` and `aria-brailleroledescription` are passed on.
+- **Contrast themes.** `forced-colors`, `prefers-contrast` and `prefers-reduced-transparency` are evaluated, and `forced-color-adjust` works
+  (`div-style/src/forced_colors.rs`, `div-engine/src/forced_style.rs`). Built-in controls, scroll bars, focus rings, selections and the ground
+  behind text follow the theme. Windows reads the theme; Linux reads the portal's `contrast`. `Document::set_forced_colors` is for tests and previews.
+- **Reading.** Each line of page text and of a field is a run with words and character places, right-to-left lines too (`static_text_runs.rs`).
+- **Messages, braille, canvas.** `Document::aria_notify`, `aria-braillelabel`, `aria-brailleroledescription`, and the place of a focus ring drawn on a canvas.
+- **Evidence.** `tests/fidelity/fixtures/forced-colors-v1`: computed colours, pictures and texts of the pinned Chrome 147 with its emulated light and
+  dark palettes and without. Capture: `tools/qualification/capture_forced_colors_oracle.py`. Tests: `forced_colors_oracle`, `reading_text` (divui).
+- **Gaps.** Not compared with Chrome under a real Windows contrast theme, nor tried with a real screen reader. The emulated palettes give `CanvasText`
+  and `ButtonText` one colour, so an edge drawn in the wrong one of the two would pass. The emulation leaves `prefers-contrast` alone: its value under
+  a theme follows Media Queries 5. Vertical text and pieces of mixed direction have words but no character places. `inverted-colors` and the whole
+  page as one text are missing. The Linux bridge has no place for braille attributes and several states.

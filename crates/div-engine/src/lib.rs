@@ -27,9 +27,9 @@ mod date_fields;
 mod dialog;
 mod element_dimensions;
 mod focus_navigation;
-mod forced_style;
 mod font_face_sheet;
 mod font_size_defaults;
+mod forced_style;
 mod foreign_elements;
 mod form_validation;
 mod forms;
@@ -2630,9 +2630,7 @@ impl Engine {
                     _ => typed.push(contribution.clone()),
                 }
             }
-            if initial_color
-                && self.declares_dark(&typed, style.color_scheme)
-            {
+            if initial_color && self.declares_dark(&typed, style.color_scheme) {
                 style.update_derived(|fields| fields.color = div_style::Color::WHITE);
             }
             std::borrow::Cow::Owned(typed)

@@ -3,81 +3,139 @@
 //! behind all the text of a block's lines, below what its inline boxes draw
 //! (`forced-colors-v1`).
 
-use div_dom::Document;
+use div_dom::{Document, NodeId};
 use div_geometry::PhysicalOffset;
 use div_layout::{Fragment, FragmentKind};
-use div_style::{ComputedStyle, ForcedColorAdjust, Visibility};
+use div_style::{Display, Float, ForcedColorAdjust, Visibility};
 use skia_safe::{Canvas, Paint, Rect};
 
 use crate::painter::set_paint_css_color;
 
-/// Paint the ground for the text directly in `block`, whose content starts at
-/// `offset`.
-pub(crate) fn paint(canvas: &Canvas, block: &Fragment, doc: &Document, offset: PhysicalOffset) {
+/// The places of the text in the lines of `block`, whose content starts at
+/// `offset`: one for all of them, or one for each run of lines between the
+/// blocks among its children. Nothing outside forced colours, nothing for a box without lines of
+/// its own, and nothing where the block is hidden or keeps its colours; what an
+/// inline box in the lines says about either makes no difference.
+pub(crate) fn areas(block: &Fragment, doc: &Document, offset: PhysicalOffset) -> Vec<Rect> {
+    if doc.forced_colors.is_none() {
+        return Vec::new();
+    }
+    let mut areas = Vec::new();
+    let mut text = Text::default();
+    for child in block.children.iter() {
+        if is_line(child) {
+            for piece in child.children.iter() {
+                text.join(piece, at(child, offset));
+            }
+        } else if ends_lines(child, block, doc) {
+            areas.extend(text.area.take());
+        }
+    }
+    areas.extend(text.area);
+    let owner = if block.node_id.is_none() {
+        text.first.and_then(|text| around_text(doc, text))
+    } else {
+        Some(block.node_id)
+    };
+    let has_ground = owner.is_some_and(|owner| {
+        let style = &doc.node(owner).style;
+        style.visibility == Visibility::Visible
+            && style.forced_color_adjust == ForcedColorAdjust::Auto
+    });
+    if !has_ground {
+        areas.clear();
+    }
+    areas
+}
+
+/// Whether `child` is a block among the lines of `block`, so that the lines
+/// after it are another formatting context. One inside an inline box, a float
+/// and a box out of the flow are not.
+fn ends_lines(child: &Fragment, block: &Fragment, doc: &Document) -> bool {
+    if child.kind != FragmentKind::Box || child.node_id.is_none() || block.node_id.is_none() {
+        return false;
+    }
+    let data = doc.node(child.node_id);
+    if data.style.float != Float::None || data.style.position.is_absolutely_positioned() {
+        return false;
+    }
+    let mut parent = data.parent;
+    while !parent.is_none() && doc.node(parent).style.display == Display::Contents {
+        parent = doc.node(parent).parent;
+    }
+    parent == block.node_id
+}
+
+/// Lay the ground in `area`.
+pub(crate) fn paint(canvas: &Canvas, area: Rect, doc: &Document) {
     let Some(forced) = &doc.forced_colors else {
         return;
     };
-    if block.is_inline_box_fragment {
-        return;
-    }
-    let mut area = None;
-    for child in block.children.iter() {
-        join_text(child, doc, offset, &mut area);
-    }
-    let Some(area) = area else {
-        return;
-    };
     let mut paint = Paint::default();
-    paint.set_anti_alias(false);
+    paint.set_anti_alias(true);
     set_paint_css_color(&mut paint, &forced.canvas_color());
-    // Whole pixels, so that no edge of the picture shines through.
-    let ground = Rect::from_ltrb(
-        area.left.floor(),
-        area.top.floor(),
-        area.right.ceil(),
-        area.bottom.ceil(),
-    );
-    canvas.draw_rect(ground, &paint);
+    canvas.draw_rect(area, &paint);
 }
 
-fn join_text(
-    fragment: &Fragment,
-    doc: &Document,
-    parent: PhysicalOffset,
-    area: &mut Option<Rect>,
-) {
-    let left = parent.left + fragment.offset.left;
-    let top = parent.top + fragment.offset.top;
-    if fragment.is_inline_box_fragment {
-        for child in fragment.children.iter() {
-            join_text(child, doc, PhysicalOffset::new(left, top), area);
+/// A line is a box without an element that holds text or parts of inline
+/// boxes. An anonymous block holds lines and answers for them itself.
+fn is_line(fragment: &Fragment) -> bool {
+    fragment.kind == FragmentKind::Box
+        && fragment.node_id.is_none()
+        && fragment
+            .children
+            .iter()
+            .any(|child| child.kind == FragmentKind::Text || child.is_inline_box_fragment)
+}
+
+fn at(fragment: &Fragment, parent: PhysicalOffset) -> PhysicalOffset {
+    PhysicalOffset::new(
+        parent.left + fragment.offset.left,
+        parent.top + fragment.offset.top,
+    )
+}
+
+/// The element whose anonymous block holds the text of `node`.
+fn around_text(doc: &Document, node: NodeId) -> Option<NodeId> {
+    let mut node = doc.node(node).parent;
+    while !node.is_none() {
+        let data = doc.node(node);
+        if !matches!(data.style.display, Display::Inline | Display::Contents) {
+            return Some(node);
         }
-        return;
+        node = data.parent;
     }
-    if fragment.kind != FragmentKind::Text || !text_style(fragment, doc).is_some_and(has_ground) {
-        return;
-    }
-    let text = Rect::from_xywh(
-        left.to_f32(),
-        top.to_f32(),
-        fragment.size.width.to_f32(),
-        fragment.size.height.to_f32(),
-    );
-    if !text.is_empty() {
-        *area = Some(area.map_or(text, |area| Rect::join2(area, text)));
-    }
+    None
 }
 
-fn text_style<'a>(fragment: &'a Fragment, doc: &'a Document) -> Option<&'a ComputedStyle> {
-    if !fragment.node_id.is_none() {
-        Some(&doc.node(fragment.node_id).style)
-    } else if !fragment.text_style_source.is_none() {
-        Some(&doc.node(fragment.text_style_source).style)
-    } else {
-        fragment.inherited_style.as_deref()
-    }
+#[derive(Default)]
+struct Text {
+    area: Option<Rect>,
+    first: Option<NodeId>,
 }
 
-fn has_ground(style: &ComputedStyle) -> bool {
-    style.visibility == Visibility::Visible && style.forced_color_adjust == ForcedColorAdjust::Auto
+impl Text {
+    fn join(&mut self, fragment: &Fragment, parent: PhysicalOffset) {
+        let place = at(fragment, parent);
+        if fragment.is_inline_box_fragment {
+            for child in fragment.children.iter() {
+                self.join(child, place);
+            }
+            return;
+        }
+        let piece = Rect::from_xywh(
+            place.left.to_f32(),
+            place.top.to_f32(),
+            fragment.size.width.to_f32(),
+            fragment.size.height.to_f32(),
+        );
+        if fragment.kind != FragmentKind::Text || piece.is_empty() {
+            return;
+        }
+        self.area = Some(self.area.map_or(piece, |area| Rect::join2(area, piece)));
+        let node = [fragment.node_id, fragment.text_style_source]
+            .into_iter()
+            .find(|node| !node.is_none());
+        self.first = self.first.or(node);
+    }
 }
