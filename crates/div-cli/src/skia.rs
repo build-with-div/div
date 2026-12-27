@@ -68,6 +68,9 @@ pub const WINDOWS_ENV: &[(&str, &str)] = &[("SKIA_GN_ARGS", WINDOWS_GN_ARGS)];
 /// Other platforms (macOS): the Linux options, without Linux's compilers.
 const OTHER_ENV: &[(&str, &str)] = &[("SKIA_GN_ARGS", GN_ARGS)];
 
+/// The arguments in `GN_ARGS` that bring HarfBuzz into Skia.
+const HARFBUZZ_ARGS: &str = "skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false";
+
 /// How every generated `.cargo/config.toml` starts.
 const MARKER: &str = "# Written by `div new`";
 
@@ -107,7 +110,14 @@ pub fn adapt_config(app: &Path, os: &str) -> Result<(), String> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(error) => return Err(format!("cannot read {}: {error}", path.display())),
     };
-    if !text.starts_with(MARKER) || text == cargo_config(os) {
+    if text == cargo_config(os) {
+        return Ok(());
+    }
+    // A variable in the environment replaces the one in the file.
+    if std::env::var_os("SKIA_GN_ARGS").is_none() {
+        require_harfbuzz(&path, &text)?;
+    }
+    if !text.starts_with(MARKER) {
         return Ok(());
     }
     if ["linux", "windows", "macos"]
@@ -127,6 +137,27 @@ pub fn adapt_config(app: &Path, os: &str) -> Result<(), String> {
         );
     }
     Ok(())
+}
+
+/// Stop before a long build that cannot link: a file from before Div built
+/// Skia without ICU sets Skia's options, but not those that bring HarfBuzz.
+fn require_harfbuzz(path: &Path, config: &str) -> Result<(), String> {
+    // GN allows spaces around `=`, and so does TOML.
+    let settings: String = config
+        .lines()
+        .filter(|line| !line.trim_start().starts_with('#'))
+        .flat_map(str::split_whitespace)
+        .collect();
+    let complete = HARFBUZZ_ARGS
+        .split(' ')
+        .all(|argument| settings.contains(argument));
+    if complete || !settings.contains("SKIA_GN_ARGS=") {
+        return Ok(());
+    }
+    Err(format!(
+        "in {}, add `{HARFBUZZ_ARGS}` at the start of the value of SKIA_GN_ARGS: without it the app does not link",
+        path.display()
+    ))
 }
 
 #[cfg(test)]
@@ -220,6 +251,32 @@ mod tests {
         let macos = cargo_config("macos");
         assert!(macos.contains(&format!("SKIA_GN_ARGS = '{GN_ARGS}'\n")));
         assert!(!macos.contains("CC = "));
+    }
+
+    #[test]
+    fn an_older_config_says_what_to_add() {
+        let path = Path::new("config.toml");
+        for os in ["linux", "windows", "macos"] {
+            let config = cargo_config(os);
+            assert_eq!(require_harfbuzz(path, &config), Ok(()));
+            let old = config.replace(&format!("'{HARFBUZZ_ARGS} "), "'");
+            assert_ne!(old, config);
+            assert_eq!(
+                require_harfbuzz(path, &old).unwrap_err(),
+                "in config.toml, add `skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false` \
+                 at the start of the value of SKIA_GN_ARGS: without it the app does not link"
+            );
+            // What the sentence asks for is enough, however it is spaced.
+            let mended = old.replace(
+                "SKIA_GN_ARGS = '",
+                "SKIA_GN_ARGS = 'skia_pdf_subset_harfbuzz = true skia_use_system_harfbuzz = false ",
+            );
+            assert_eq!(require_harfbuzz(path, &mended), Ok(()));
+        }
+        // A file that leaves Skia's options to something else.
+        for other in ["", "[build]\njobs = 2\n", "[env]\n# SKIA_GN_ARGS = ''\n"] {
+            assert_eq!(require_harfbuzz(path, other), Ok(()));
+        }
     }
 
     #[test]
