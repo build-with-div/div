@@ -1,7 +1,8 @@
 # Skia without ICU, a trial on Linux (27 December 2026)
 
 Owning subsystems: `crates/div-text`, the Skia build arguments. Branch
-`try/skia-without-icu`, based on b935bf33c. Built and tested on Linux only.
+`try/skia-without-icu`, based on b935bf33c. All pixel and
+text results are from Linux.
 
 - **What needed ICU.** skia-safe's feature `textlayout` turns on Skia's
   modules skparagraph, skshaper and skunicode, and with them ICU. Div used one
@@ -28,8 +29,14 @@ Owning subsystems: `crates/div-text`, the Skia build arguments. Branch
 - `cargo test -p div-text -p div-canvas` on Linux without ICU: 1211 passed,
   0 failed, 0 ignored, `multi_run_width` among them.
 - 23 `divui` test targets about text, fonts and inline SVG on Linux: 61 passed.
-- `div-cli` on Windows: 59 passed. `profile_matches_both_ci_platforms` was left
-  out there, because that checkout had the old workflow.
+- Pixels: 564 WPT pages (480 with right-to-left, bidi, vertical or orthogonal
+  in their names, and all of `css_display`) at four scales. Div draws the same
+  pixels with and without ICU in all 2,256 comparisons; 2,106 of them equal
+  Chrome's on both sides. This is a subset check, not a census. Both sides were
+  measured with page list v35, to which the recorded Chrome frames belong.
+- `div-cli`: 60 passed on Linux and 59 on Windows. There,
+  `profile_matches_both_ci_platforms` was left out, because that checkout had
+  the old workflow.
 - Size on Windows: ICU's data file (10,468,208 bytes) is whole in a release
   program, 35.4 % of `chart-dashboard.exe` (29,545,984 bytes, 25 December).
   skia-safe refers to it wherever it draws a text blob.
@@ -37,7 +44,7 @@ Owning subsystems: `crates/div-text`, the Skia build arguments. Branch
   bytes with the old Skia and 25,181,688 with the new one. The linker had left
   ICU out before as well.
 
-Not run yet: the pixel comparison, `div-cli` on Linux, and Skia on Windows.
+Not run yet: a census pair, and anything that draws on Windows.
 
 ## Other ways
 
