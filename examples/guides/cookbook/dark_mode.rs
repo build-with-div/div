@@ -1,6 +1,7 @@
 //! A dark mode switch that starts from the system's colour scheme.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 use div::{stylesheet, ColorScheme};
 
