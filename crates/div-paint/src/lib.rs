@@ -19,6 +19,7 @@ pub mod data_url;
 pub mod decoration_painter;
 mod effects;
 pub mod emphasis_painter;
+mod fixed_background;
 mod focus_ring;
 pub mod image_decoding;
 mod image_memory;

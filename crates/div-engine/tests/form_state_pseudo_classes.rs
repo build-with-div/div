@@ -35,8 +35,9 @@ fn tag(name: &str) -> ElementTag {
     }
 }
 
-/// Build `spec` under `parent`; push each element with its id in document
-/// order.
+/// Build `spec` under `parent` in the order of the capture: an element goes
+/// into its parent with its attributes and children. Push each element with
+/// its id in document order.
 fn build(
     engine: &mut Engine,
     parent: NodeHandle,
@@ -46,7 +47,6 @@ fn build(
     let element = engine
         .create_native_element(tag(spec["tag"].as_str().unwrap()))
         .unwrap();
-    engine.append_child(parent, element).unwrap();
     for (name, value) in spec["attributes"].as_object().unwrap() {
         engine
             .set_attribute(element, name, value.as_str().unwrap())
@@ -59,6 +59,7 @@ fn build(
     for child in spec["children"].as_array().unwrap() {
         build(engine, element, child, out);
     }
+    engine.append_child(parent, element).unwrap();
 }
 
 fn fixture(oracle: &Value) -> (Engine, Vec<(NodeHandle, String)>) {

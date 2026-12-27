@@ -138,10 +138,16 @@ impl Engine {
                     self.raster_configuration,
                     self.viewport.device_scale_factor(),
                 );
+                let cascaded = self.cascaded_declarations(index)?;
+                let inherited;
+                let mut parent = parent;
                 if !slot.native_source.is_snapshot() {
+                    if node == self.rem_root() {
+                        inherited = self.root_inherits(&cascaded.declarations, parent);
+                        parent = &inherited;
+                    }
                     source.inherit_properties_from(parent);
                 }
-                let cascaded = self.cascaded_declarations(index)?;
                 let mut base = self.resolve_native_declarations(
                     source,
                     &cascaded.declarations,
@@ -490,7 +496,13 @@ impl Engine {
             self.raster_configuration,
             self.viewport.device_scale_factor(),
         );
+        let inherited;
+        let mut parent = parent;
         if !slot.native_source.is_snapshot() {
+            if node == self.rem_root() {
+                inherited = self.root_inherits(declarations, parent);
+                parent = &inherited;
+            }
             style.inherit_properties_from(parent);
         }
         let mut style = self.resolve_native_declarations(

@@ -704,41 +704,88 @@ impl Engine {
         Ok(supports && self.has_attribute(element, "required")?)
     }
 
-    /// The option's selectedness for a tree built from attributes, as HTML's
-    /// selectedness setting algorithm leaves it: in a single select the last
-    /// option with `selected` wins, and with none, a select whose display
-    /// size is 1 selects its first option that is not disabled.
+    /// Whether an option is one of its select's [`Self::selected_options`].
     pub(crate) fn option_selectedness(&self, option: NodeHandle) -> Result<bool, EngineError> {
-        let flagged = |node: NodeHandle| self.control(node).is_some_and(|control| control.selected);
-        let Some(select) = self.option_select(option)? else {
-            return Ok(flagged(option));
-        };
-        if self.has_attribute(select, "multiple")? {
-            return Ok(flagged(option));
+        match self.option_select(option)? {
+            Some(select) => Ok(self.selected_options(select)?.contains(&option)),
+            None => Ok(self.is_flagged_selected(option)),
         }
+    }
+
+    /// The options that are selected in a tree built from attributes, as
+    /// HTML's selectedness setting algorithm leaves them: in a single select
+    /// the last option with `selected` wins, and with none, a select whose
+    /// display size is 1 selects its first option that is not disabled.
+    pub(crate) fn selected_options(
+        &self,
+        select: NodeHandle,
+    ) -> Result<Vec<NodeHandle>, EngineError> {
         let options = self.list_of_options(select)?;
-        if let Some(last) = options.iter().rev().find(|node| flagged(**node)) {
-            return Ok(*last == option);
+        let mut selected = options.clone();
+        selected.retain(|option| self.is_flagged_selected(*option));
+        if !selected.is_empty() {
+            if !self.has_attribute(select, "multiple")? {
+                selected.drain(..selected.len() - 1);
+            }
+            return Ok(selected);
         }
-        let size = self
-            .attribute(select, "size")?
-            .and_then(|size| size.trim().parse::<u32>().ok())
-            .filter(|size| *size > 0)
-            .unwrap_or(1);
-        if size != 1 {
-            return Ok(false);
+        // It stays selected when the select shows more options later.
+        let settled = self
+            .control(select)
+            .and_then(|control| control.settled_option)
+            .filter(|option| options.contains(option));
+        Ok(match settled {
+            None if self.is_drop_down(select) => self.first_enabled_option(select)?,
+            settled => settled,
         }
-        for node in options {
-            if !self.is_effectively_disabled(node)? {
-                return Ok(node == option);
+        .into_iter()
+        .collect())
+    }
+
+    fn is_flagged_selected(&self, option: NodeHandle) -> bool {
+        self.control(option).is_some_and(|control| control.selected)
+    }
+
+    /// Looks no further than that option, so that a long list can be taken
+    /// out from its front one by one.
+    pub(crate) fn first_enabled_option(
+        &self,
+        select: NodeHandle,
+    ) -> Result<Option<NodeHandle>, EngineError> {
+        let children = |parent: NodeHandle| {
+            let nodes = self.document.children(self.resolve(parent)?);
+            Ok::<_, EngineError>(
+                nodes
+                    .filter_map(|node| self.node_slots.get(&node))
+                    .map(|index| self.handle_for_slot(*index)),
+            )
+        };
+        for child in children(select)? {
+            match self.element_tag(child)? {
+                ElementTag::Option if !self.is_effectively_disabled(child)? => {
+                    return Ok(Some(child));
+                }
+                ElementTag::OptGroup => {
+                    for option in children(child)? {
+                        if self.element_tag(option)? == ElementTag::Option
+                            && !self.is_effectively_disabled(option)?
+                        {
+                            return Ok(Some(option));
+                        }
+                    }
+                }
+                _ => {}
             }
         }
-        Ok(false)
+        Ok(None)
     }
 
     /// The select whose list of options holds `option`: its parent, or its
     /// optgroup parent's parent.
-    fn option_select(&self, option: NodeHandle) -> Result<Option<NodeHandle>, EngineError> {
+    pub(crate) fn option_select(
+        &self,
+        option: NodeHandle,
+    ) -> Result<Option<NodeHandle>, EngineError> {
         let Some(parent) = self.parent(option)? else {
             return Ok(None);
         };

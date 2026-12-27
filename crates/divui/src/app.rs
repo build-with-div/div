@@ -150,6 +150,7 @@ impl AppBuilder {
             options: self.options,
             engine_options: self.engine_options,
             root_scope: None,
+            owns_document: true,
             exit_requested: AppExitHandle::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
@@ -237,6 +238,8 @@ pub struct App {
     )]
     engine_options: Option<EngineOptions>,
     root_scope: Option<ScopeId>,
+    /// The app made the document, so the document ends with it.
+    owns_document: bool,
     exit_requested: AppExitHandle,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
@@ -344,6 +347,10 @@ impl App {
     }
 
     /// Borrow the app's document for DOM operations.
+    ///
+    /// When the app goes away, at the latest when its window closes, the
+    /// document ends: its listeners, effects and content are removed. A
+    /// document given to [`from_document`](Self::from_document) keeps them.
     pub fn document(&self) -> &Document {
         &self.document
     }
@@ -365,6 +372,7 @@ impl App {
             options,
             engine_options,
             root_scope: None,
+            owns_document: false,
             exit_requested: AppExitHandle::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
@@ -426,11 +434,15 @@ impl App {
         let shown = document.with_engine(|engine| engine.children(body.handle))??;
         let mut left = Ok(());
         let mut removed = Ok(());
-        crate::runtime::end_content(
-            self.root_scope.take(),
-            || left = document.blur_nodes(&shown),
-            || removed = body.remove_all_children(),
-        );
+        // The document is current, as it is for a cleanup that runs while the
+        // app does.
+        with_document(&document, || {
+            crate::runtime::end_content(
+                self.root_scope.take(),
+                || left = document.blur_nodes(&shown),
+                || removed = body.remove_all_children(),
+            );
+        });
         left.and(removed)?;
         let (scope, content) = with_document(&document, || {
             crate::error_boundary::build_region(
@@ -1074,10 +1086,22 @@ fn visual_generations(engine: &div_engine::Engine) -> [u64; 5] {
     ]
 }
 
+/// The window has closed. Its view's cleanups run first, on the whole page.
+/// Then the document ends, if the app made it: a listener that holds an
+/// element or the document would keep both in memory. An app that its thread
+/// drops at the very end, as one an effect owns, leaves that to the thread.
 impl Drop for App {
     fn drop(&mut self) {
+        let mut panics = crate::runtime::FirstPanic::default();
         if let Some(scope) = self.root_scope.take() {
-            dispose_scope(scope);
+            panics.run(|| with_document(&self.document, || dispose_scope(scope)));
+        }
+        if self.owns_document && !crate::context::thread_is_ending() {
+            panics.run(|| with_document(&self.document, || self.document.tear_down()));
+        }
+        // A second panic while one unwinds would end the process.
+        if !std::thread::panicking() {
+            panics.resume();
         }
     }
 }
@@ -1157,6 +1181,7 @@ impl HeadlessApp {
                     ..WindowOptions::default()
                 },
                 root_scope: None,
+                owns_document: true,
                 exit_requested: AppExitHandle::default(),
                 engine_options: Some(options),
                 #[cfg(any(

@@ -233,6 +233,7 @@ impl Document {
                 }
                 _ => {}
             }
+            self.apply_range_drag(&update, step.modifiers)?;
             return self.finish_pointer(&step, input.kind, None, &update);
         };
         if step.pointer_type == PointerType::Touch && step.first_down {
@@ -357,14 +358,16 @@ impl Document {
             self.dispatch_contextmenu(&step)?;
         }
         if !prevented {
-            if let Some((range, fraction)) = update.range_value {
-                if self.with_engine_mut(|engine| engine.set_range_fraction(range, fraction))? {
-                    self.dispatch_to(range, &Event::keyboard("input", 0, None, step.modifiers))?;
-                }
-                if input.kind == PointerInputKind::Up {
-                    self.dispatch_to(range, &Event::keyboard("change", 0, None, step.modifiers))?;
-                }
-            }
+            self.apply_range_drag(&update, step.modifiers)?;
+        } else if input.kind == PointerInputKind::Down
+            && step.changed == Some(MouseButton::Main)
+            && step.mouse_like()
+        {
+            // Taking hold of a slider's thumb is `mousedown`'s default action.
+            self.with_engine_mut(|engine| {
+                engine.forget_range_drag(step.id.engine());
+                Ok(())
+            })?;
         }
         let target = self.surviving_target(&path)?;
         self.finish_pointer(&step, input.kind, Some(target), &update)
