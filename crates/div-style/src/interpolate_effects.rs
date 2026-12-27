@@ -1,20 +1,20 @@
 //! Interpolation of `translate`, `rotate`, `scale`, filters, positions and
 //! sizes of backgrounds, masks and replaced content, the shapes of
-//! `clip-path`, `clip`, `perspective`, grid tracks, and the step of
-//! `display` that keeps an element drawn. Each function returns
-//! `None` for values that do not interpolate and change in one step.
+//! `clip-path`, `clip`, `perspective`, grid tracks, `aspect-ratio`,
+//! `caret-color`, `accent-color`, the axes of a variable font, and the step
+//! of `display` that keeps an element drawn. Each function returns `None` for
+//! values that do not interpolate and change in one step.
 
 use div_geometry::Length;
 
 use crate::clip_path::rest_of;
-use crate::interpolate_css::{
-    blend_color as color, blend_length, blend_number as number,
-};
+use crate::interpolate_css::{blend_color as color, blend_length, blend_number as number};
 use crate::{
-    BackgroundPosition, BackgroundSize, ClipRect, ClipShape, Color, Display, FilterOperation,
-    GridTrackBreadth, GridTrackComponent, GridTrackList, GridTrackSize, LengthValue,
-    ObjectPosition, RadialGradientSize, RendererStyleValue as R, Rotate, Scale, StyleProperty as P,
-    StyleValue, SvgReference, Translate,
+    AspectRatio, BackgroundPosition, BackgroundSize, ClipRect, ClipShape, Color, Display,
+    FilterOperation, FontVariation, FontVariationList, GridTrackBreadth, GridTrackComponent,
+    GridTrackList, GridTrackSize, LengthValue, ObjectPosition, RadialGradientSize,
+    RendererStyleValue as R, Rotate, Scale, StyleColor, StyleProperty as P, StyleValue,
+    SvgReference, Translate, TypographyValue,
 };
 
 fn length(from: Length, to: Length, progress: f64) -> Option<Length> {
@@ -96,7 +96,11 @@ fn rotate(from: &Option<Rotate>, to: &Option<Rotate>, progress: f64) -> Option<O
         }));
     };
     // A turn by nothing has every axis.
-    let axis = if from.degrees == 0.0 { to.axis } else { from.axis };
+    let axis = if from.degrees == 0.0 {
+        to.axis
+    } else {
+        from.axis
+    };
     let one_axis = a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-6);
     if one_axis || from.degrees == 0.0 || to.degrees == 0.0 {
         return Some(Some(Rotate { axis, degrees }));
@@ -188,7 +192,12 @@ fn filters(
                         blur: from_blur,
                         color: from_color,
                     },
-                    F::DropShadow { x, y, blur, color: to_color },
+                    F::DropShadow {
+                        x,
+                        y,
+                        blur,
+                        color: to_color,
+                    },
                 ) => F::DropShadow {
                     x: number(from_x, x, progress),
                     y: number(from_y, y, progress),
@@ -205,8 +214,9 @@ fn filters(
 fn offset(position: BackgroundPosition) -> Option<Length> {
     match position {
         BackgroundPosition::Percent(value) => Some(Length::percent(value)),
-        BackgroundPosition::Length(offset)
-        | BackgroundPosition::Edge { end: false, offset } => Some(offset),
+        BackgroundPosition::Length(offset) | BackgroundPosition::Edge { end: false, offset } => {
+            Some(offset)
+        }
         BackgroundPosition::Edge { end: true, offset } => rest_of(&[offset]),
     }
 }
@@ -240,11 +250,7 @@ const LONGEST_LIST: usize = 1024;
 
 /// A "repeatable list" (Web Animations 1): both lists repeat
 /// until they are equally long.
-fn repeated<T>(
-    from: &[T],
-    to: &[T],
-    item: impl Fn(&T, &T) -> Option<T>,
-) -> Option<Vec<T>> {
+fn repeated<T>(from: &[T], to: &[T], item: impl Fn(&T, &T) -> Option<T>) -> Option<Vec<T>> {
     if from.is_empty() || to.is_empty() {
         return None;
     }
@@ -474,6 +480,66 @@ fn track_list(from: &GridTrackList, to: &GridTrackList, progress: f64) -> Option
     }
 }
 
+/// `aspect-ratio`: two ratios move on a logarithmic scale (CSS Sizing 4); with
+/// `auto` at one end only, or a side of nothing, it steps.
+fn ratio(from: &AspectRatio, to: &AspectRatio, progress: f64) -> Option<AspectRatio> {
+    let quotient = |of: &AspectRatio| {
+        let quotient = f64::from(of.ratio.0) / f64::from(of.ratio.1);
+        (quotient.is_finite() && quotient > 0.0).then_some(quotient.ln())
+    };
+    if from.auto_flag != to.auto_flag {
+        return None;
+    }
+    let (from_log, to_log) = (quotient(from)?, quotient(to)?);
+    Some(AspectRatio {
+        ratio: (
+            (from_log + (to_log - from_log) * progress).exp() as f32,
+            1.0,
+        ),
+        auto_flag: from.auto_flag,
+    })
+}
+
+/// A color that may be `auto`, which steps. `currentcolor` steps as well: it
+/// is not known here.
+fn optional_color(
+    from: &Option<StyleColor>,
+    to: &Option<StyleColor>,
+    progress: f64,
+) -> Option<Option<StyleColor>> {
+    match (from, to) {
+        (Some(StyleColor::Resolved(from)), Some(StyleColor::Resolved(to))) => {
+            Some(Some(StyleColor::Resolved(color(*from, *to, progress))))
+        }
+        _ => None,
+    }
+}
+
+/// `font-variation-settings`: lists that name the same axes, in any order
+/// (CSS Fonts 4).
+fn axes(from: &StyleValue, to: &StyleValue, progress: f64) -> Option<StyleValue> {
+    let list = |value: &StyleValue| match value {
+        StyleValue::Typography(TypographyValue::FontVariations(list)) => Some(list.0.clone()),
+        StyleValue::Renderer(R::FontVariationSettings(list)) => Some(list.clone()),
+        _ => None,
+    };
+    let (from, to) = (list(from)?, list(to)?);
+    if from.is_empty() || from.len() != to.len() {
+        return None;
+    }
+    let axes = from.iter().map(|axis| {
+        let end = to.iter().find(|end| end.tag == axis.tag)?;
+        Some(FontVariation {
+            tag: axis.tag,
+            value: number(axis.value, end.value, progress),
+        })
+    });
+    let list = FontVariationList::new(axes.collect::<Option<Vec<_>>>()?)?;
+    Some(StyleValue::Typography(TypographyValue::FontVariations(
+        list,
+    )))
+}
+
 /// `display` with `none` at one end: the element is there until the end of the
 /// interpolation (CSS Display 4; `visual-effects-v1`, `popovers` and `motion`).
 fn display(from: Display, to: Display, progress: f64) -> Option<Display> {
@@ -512,6 +578,9 @@ pub(crate) fn interpolate(
     if property == P::Perspective {
         return perspective(from, to, progress);
     }
+    if property == P::FontVariationSettings {
+        return axes(from, to, progress);
+    }
     let (StyleValue::Renderer(from), StyleValue::Renderer(to)) = (from, to) else {
         return None;
     };
@@ -535,11 +604,9 @@ pub(crate) fn interpolate(
         (R::BackgroundPositionY(from), R::BackgroundPositionY(to)) => {
             R::BackgroundPositionY(positions(from, to)?)
         }
-        (R::MaskPositions(from), R::MaskPositions(to)) => R::MaskPositions(repeated(
-            from,
-            to,
-            |from, to| center(*from, *to, progress),
-        )?),
+        (R::MaskPositions(from), R::MaskPositions(to)) => {
+            R::MaskPositions(repeated(from, to, |from, to| center(*from, *to, progress))?)
+        }
         (R::BackgroundSizes(from), R::BackgroundSizes(to)) => R::BackgroundSizes(sizes(from, to)?),
         (R::MaskSizes(from), R::MaskSizes(to)) => R::MaskSizes(sizes(from, to)?),
         (R::PerspectiveOrigin(from), R::PerspectiveOrigin(to)) => R::PerspectiveOrigin((
@@ -550,10 +617,18 @@ pub(crate) fn interpolate(
             x: position(from.x, to.x, progress)?,
             y: position(from.y, to.y, progress)?,
         }),
-        (
-            R::ClipPath(SvgReference::Shape(from)),
-            R::ClipPath(SvgReference::Shape(to)),
-        ) => R::ClipPath(SvgReference::Shape(shape(from, to, progress)?)),
+        (R::ClipPath(SvgReference::Shape(from)), R::ClipPath(SvgReference::Shape(to))) => {
+            R::ClipPath(SvgReference::Shape(shape(from, to, progress)?))
+        }
+        (R::AspectRatio(Some(from)), R::AspectRatio(Some(to))) => {
+            R::AspectRatio(Some(ratio(from, to, progress)?))
+        }
+        (R::CaretColor(from), R::CaretColor(to)) => {
+            R::CaretColor(optional_color(from, to, progress)?)
+        }
+        (R::AccentColor(from), R::AccentColor(to)) => {
+            R::AccentColor(optional_color(from, to, progress)?)
+        }
         (R::Clip(Some(from)), R::Clip(Some(to))) => R::Clip(Some(clip(from, to, progress)?)),
         (R::GridTemplateColumns(from), R::GridTemplateColumns(to)) => {
             R::GridTemplateColumns(track_list(from, to, progress)?)

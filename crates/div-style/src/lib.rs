@@ -59,6 +59,7 @@ mod property;
 mod radius_axes;
 #[doc(hidden)]
 pub mod registered_property;
+mod scroll_timelines;
 pub mod selector;
 #[doc(hidden)]
 #[cfg(feature = "constructor-tokens")]
@@ -67,7 +68,6 @@ pub mod selector_parser;
 #[doc(hidden)]
 #[cfg(not(feature = "constructor-tokens"))]
 pub mod selector_parser;
-mod scroll_timelines;
 mod shadow_literal;
 mod shorthand;
 pub mod stylesheet;
@@ -109,9 +109,6 @@ pub use computed::{
 };
 pub use contextual::{ContextualValue, LengthContext};
 pub use css_animations::*;
-pub use scroll_timelines::{
-    AnimationRangeEdge, AnimationTimelineValue, TimelineScope, TimelineScroller,
-};
 pub use custom_property::*;
 pub use decorations::{TextDecoration, TextDecorations};
 pub use div_geometry::Length;
@@ -127,6 +124,9 @@ pub use layout_systems::*;
 pub use logical::settle as settle_virtual_properties;
 pub use property::*;
 pub use radius_axes::*;
+pub use scroll_timelines::{
+    AnimationRangeEdge, AnimationTimelineValue, TimelineScope, TimelineScroller,
+};
 #[doc(hidden)]
 pub use shorthand::{expand as expand_declaration, longhand as longhand_named};
 pub use shorthand::{Longhands, Shorthand};

@@ -14,9 +14,9 @@ use div_dom::NodeId;
 use div_style::{
     interpolable, is_animation_control, transition_properties, value_from_computed,
     AnimationDuration, AnimationOptions, AnimationPhase, AnimationTimelineValue,
-    AuthoredStyleDeclarations,
-    CanonicalStyleFields, ComputedStyle, CssKeyframe, Display, Easing, FillMode, Keyframes,
-    PlayState, PropertyKeyframes, StyleProperty, StyleValue, TransitionBehavior, TransitionTarget,
+    AuthoredStyleDeclarations, CanonicalStyleFields, ComputedStyle, CssKeyframe, Display, Easing,
+    FillMode, Keyframes, PlayState, PropertyKeyframes, StyleProperty, StyleValue,
+    TransitionBehavior, TransitionTarget,
 };
 use std::collections::{BTreeMap, HashMap, HashSet};
 

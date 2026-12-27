@@ -47,10 +47,19 @@ fn hits(document: &Document) -> Vec<Option<String>> {
 /// The first pixel that differs, with both colors.
 fn difference(a: &Document, b: &Document) -> Option<(usize, usize, Vec<u8>, Vec<u8>)> {
     let (a, b) = (a.render_to_bitmap().unwrap(), b.render_to_bitmap().unwrap());
-    let at = a.pixels().iter().zip(b.pixels()).position(|(a, b)| a != b)?;
+    let at = a
+        .pixels()
+        .iter()
+        .zip(b.pixels())
+        .position(|(a, b)| a != b)?;
     let start = at / 4 * 4;
     let pixel = |bitmap: &div::Bitmap| bitmap.pixels()[start..start + 4].to_vec();
-    Some((start % a.stride() / 4, start / a.stride(), pixel(&a), pixel(&b)))
+    Some((
+        start % a.stride() / 4,
+        start / a.stride(),
+        pixel(&a),
+        pixel(&b),
+    ))
 }
 
 #[test]
@@ -64,23 +73,63 @@ fn a_moving_box_is_drawn_and_hit_like_one_at_rest() {
         ("translate", "", "none", "60px 20px", "30px 10px"),
         ("rotate", "", "none", "90deg", "45deg"),
         ("scale", "", "none", "2", "1.5"),
-        ("translate", "transform: rotate(30deg)", "10px", "60px", "35px"),
-        ("transform", "translate: 20px; scale: 0.5", "none", "rotate(90deg)", "rotate(45deg)"),
+        (
+            "translate",
+            "transform: rotate(30deg)",
+            "10px",
+            "60px",
+            "35px",
+        ),
+        (
+            "transform",
+            "translate: 20px; scale: 0.5",
+            "none",
+            "rotate(90deg)",
+            "rotate(45deg)",
+        ),
         ("translate", "rotate: 30deg", "20px", "none", "10px"),
-        ("transform", "", "none", "translate(40px)", "translate(20px)"),
+        (
+            "transform",
+            "",
+            "none",
+            "translate(40px)",
+            "translate(20px)",
+        ),
         ("perspective", "", "100px", "300px", "200px"),
         ("filter", "", "none", "blur(8px)", "blur(4px)"),
         ("clip-path", "", "inset(0px)", "inset(20px)", "inset(10px)"),
-        ("background-position", &background, "0px 0px", "20px 10px", "10px 5px"),
-        ("background-size", &picture, "20px 20px", "40px 40px", "30px 30px"),
+        (
+            "background-position",
+            &background,
+            "0px 0px",
+            "20px 10px",
+            "10px 5px",
+        ),
+        (
+            "background-size",
+            &picture,
+            "20px 20px",
+            "40px 40px",
+            "30px 30px",
+        ),
         ("background-image", "", "none", STRIPES, STRIPES),
         ("mask-position", &mask, "0px 0px", "20px 10px", "10px 5px"),
         ("mask-size", &mask, "20px 20px", "40px 40px", "30px 30px"),
         ("margin-inline-start", "", "0px", "40px", "20px"),
         ("margin-inline", "", "0px", "40px", "20px"),
-        ("padding-inline-start", "direction: rtl", "0px", "40px", "20px"),
+        (
+            "padding-inline-start",
+            "direction: rtl",
+            "0px",
+            "40px",
+            "20px",
+        ),
     ] {
-        let behavior = if property == "background-image" { "allow-discrete" } else { "" };
+        let behavior = if property == "background-image" {
+            "allow-discrete"
+        } else {
+            ""
+        };
         let (moving, element) = page(&format!(
             "#t {{ {other}; {property}: {from};
                    transition: {property} 100ms linear {behavior} }}

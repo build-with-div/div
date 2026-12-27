@@ -2396,6 +2396,71 @@
    "display",
    "block",
    "flex"
+  ],
+  [
+   "aspect-ratio",
+   "1 / 1",
+   "4 / 1"
+  ],
+  [
+   "aspect-ratio",
+   "auto 1 / 1",
+   "auto 4 / 1"
+  ],
+  [
+   "aspect-ratio",
+   "auto 1 / 1",
+   "4 / 1"
+  ],
+  [
+   "aspect-ratio",
+   "auto",
+   "4 / 1"
+  ],
+  [
+   "caret-color",
+   "rgb(200, 0, 0)",
+   "rgb(0, 100, 0)"
+  ],
+  [
+   "accent-color",
+   "rgb(200, 0, 0)",
+   "rgb(0, 100, 0)"
+  ],
+  [
+   "accent-color",
+   "auto",
+   "rgb(0, 100, 0)"
+  ],
+  [
+   "font-variation-settings",
+   "\"wght\" 100",
+   "\"wght\" 500"
+  ],
+  [
+   "font-variation-settings",
+   "\"wdth\" 50, \"wght\" 100",
+   "\"wght\" 500, \"wdth\" 100"
+  ],
+  [
+   "font-variation-settings",
+   "\"wght\" 100",
+   "\"wdth\" 100"
+  ],
+  [
+   "font-variation-settings",
+   "normal",
+   "\"wght\" 500"
+  ],
+  [
+   "fill",
+   "rgb(200, 0, 0)",
+   "rgb(0, 100, 0)"
+  ],
+  [
+   "stroke",
+   "rgb(200, 0, 0)",
+   "rgb(0, 100, 0)"
   ]
  ],
  "tracks": {

@@ -41,9 +41,24 @@ and percentages alone.
 }
 ```
 
+`animation-timeline: none` holds the animation where it is.
+
 The `animation` shorthand sets the timeline back to time, so write
 `animation-timeline` after it. An animation that follows scrolling asks for no
 frames while nothing scrolls.
+
+## What moves
+
+Numbers, lengths, colors, shadows, transforms, filters, the shapes of
+`clip-path`, positions and sizes of backgrounds, and grid tracks move through
+the values in between. For two shapes, two lists of filters or two lists of
+tracks, both ends need the same kinds in the same order. Everything else, such
+as a keyword or a picture, changes in one step, and only a transition with
+`allow-discrete` waits with it.
+
+`translate`, `rotate` and `scale` are properties of their own, so two
+animations can move and turn one element at the same time. Like `transform`
+and `opacity` they need no new layout for a frame.
 
 More: [Styling](/docs/concepts/styling/) and
 [Dialogs](/docs/guides/dialogs/).

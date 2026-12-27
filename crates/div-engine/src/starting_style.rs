@@ -117,8 +117,8 @@ impl Engine {
                     self.animations.remove(&clock);
                 }
             }
-            moved |= !matches!(leaving.stage, Stage::Page)
-                && !matches!(stage, Some(Stage::Overlay(_)));
+            moved |=
+                !matches!(leaving.stage, Stage::Page) && !matches!(stage, Some(Stage::Overlay(_)));
             if let Some(stage) = stage {
                 self.top_layer_exits.push(LeavingElement {
                     element: leaving.element,

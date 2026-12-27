@@ -3,7 +3,7 @@
  "chrome_sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
  "platform": "linux",
  "inputs": {
-  "cases.json": "93f7785da0e8e491da96ebd91186c864337b784ba4ed1ea33dc74c25f0f11a52"
+  "cases.json": "79a5ca835b7b6789d6f129af1a16b87ddeadfb30b1faa11ff4f7cefe6ba264b2"
  },
  "syntax": [
   [
@@ -1584,6 +1584,149 @@
     "flex"
    ],
    false
+  ],
+  [
+   "aspect-ratio",
+   "1 / 1",
+   "4 / 1",
+   [
+    "1.41421 / 1",
+    "2 / 1",
+    "2.82843 / 1"
+   ],
+   true
+  ],
+  [
+   "aspect-ratio",
+   "auto 1 / 1",
+   "auto 4 / 1",
+   [
+    "auto 1.41421 / 1",
+    "auto 2 / 1",
+    "auto 2.82843 / 1"
+   ],
+   true
+  ],
+  [
+   "aspect-ratio",
+   "auto 1 / 1",
+   "4 / 1",
+   [
+    "auto 1 / 1",
+    "4 / 1",
+    "4 / 1"
+   ],
+   false
+  ],
+  [
+   "aspect-ratio",
+   "auto",
+   "4 / 1",
+   [
+    "auto",
+    "4 / 1",
+    "4 / 1"
+   ],
+   false
+  ],
+  [
+   "caret-color",
+   "rgb(200, 0, 0)",
+   "rgb(0, 100, 0)",
+   [
+    "rgb(150, 25, 0)",
+    "rgb(100, 50, 0)",
+    "rgb(50, 75, 0)"
+   ],
+   true
+  ],
+  [
+   "accent-color",
+   "rgb(200, 0, 0)",
+   "rgb(0, 100, 0)",
+   [
+    "rgb(150, 25, 0)",
+    "rgb(100, 50, 0)",
+    "rgb(50, 75, 0)"
+   ],
+   true
+  ],
+  [
+   "accent-color",
+   "auto",
+   "rgb(0, 100, 0)",
+   [
+    "auto",
+    "rgb(0, 100, 0)",
+    "rgb(0, 100, 0)"
+   ],
+   false
+  ],
+  [
+   "font-variation-settings",
+   "\"wght\" 100",
+   "\"wght\" 500",
+   [
+    "\"wght\" 200",
+    "\"wght\" 300",
+    "\"wght\" 400"
+   ],
+   true
+  ],
+  [
+   "font-variation-settings",
+   "\"wdth\" 50, \"wght\" 100",
+   "\"wght\" 500, \"wdth\" 100",
+   [
+    "\"wdth\" 62.5, \"wght\" 200",
+    "\"wdth\" 75, \"wght\" 300",
+    "\"wdth\" 87.5, \"wght\" 400"
+   ],
+   true
+  ],
+  [
+   "font-variation-settings",
+   "\"wght\" 100",
+   "\"wdth\" 100",
+   [
+    "\"wght\" 100",
+    "\"wdth\" 100",
+    "\"wdth\" 100"
+   ],
+   false
+  ],
+  [
+   "font-variation-settings",
+   "normal",
+   "\"wght\" 500",
+   [
+    "normal",
+    "\"wght\" 500",
+    "\"wght\" 500"
+   ],
+   false
+  ],
+  [
+   "fill",
+   "rgb(200, 0, 0)",
+   "rgb(0, 100, 0)",
+   [
+    "rgb(150, 25, 0)",
+    "rgb(100, 50, 0)",
+    "rgb(50, 75, 0)"
+   ],
+   true
+  ],
+  [
+   "stroke",
+   "rgb(200, 0, 0)",
+   "rgb(0, 100, 0)",
+   [
+    "rgb(150, 25, 0)",
+    "rgb(100, 50, 0)",
+    "rgb(50, 75, 0)"
+   ],
+   true
   ]
  ],
  "pictures": {

@@ -274,7 +274,9 @@ fn computed(element: &Element, property: &str) -> Vec<String> {
                     continue;
                 }
                 // Chromium writes a color in eight bits a channel.
-                let color = out.rfind("Color {").is_some_and(|at| !out[at..].contains('}'));
+                let color = out
+                    .rfind("Color {")
+                    .is_some_and(|at| !out[at..].contains('}'));
                 match digits.parse::<f32>().map(f64::from) {
                     Ok(value) if color => {
                         out.push_str(&number((value * 255.0).round() / 255.0));
@@ -316,7 +318,10 @@ fn animated_values_match_chromium() {
             let time = 250.0 * (index + 1) as f64;
             animated.document.begin_frame(time).unwrap();
             let actual = computed(&animated.elements["t"], property);
-            let still = styled(&format!("#t {{ {property}: {} }}", expected.as_str().unwrap()));
+            let still = styled(&format!(
+                "#t {{ {property}: {} }}",
+                expected.as_str().unwrap()
+            ));
             let wanted = computed(&still.elements["t"], property);
             // Chromium lists as many layers as the element has pictures.
             let same = actual.iter().zip(&wanted).all(|(actual, wanted)| {
