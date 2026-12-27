@@ -296,9 +296,10 @@ enum End {
 
 /// A message that waits for the stream.
 struct Waiting {
-    /// Where in the output its payload is.
-    start: usize,
-    end: usize,
+    /// Where its payload starts and ends, counted from the first byte of the
+    /// connection.
+    start: u64,
+    end: u64,
     /// The size of the message as the app gave it.
     size: u64,
     /// How much of that was reported as written.
@@ -311,6 +312,8 @@ struct Output {
     bytes: Vec<u8>,
     /// How many of `bytes` the stream took.
     taken: usize,
+    /// How many bytes the stream took since the connection opened.
+    sent: u64,
     messages: VecDeque<Waiting>,
     /// The stream may hold bytes that it has not sent.
     unflushed: bool,
@@ -341,8 +344,8 @@ impl Output {
             None => self.push(opcode, bytes)?,
         };
         self.messages.push_back(Waiting {
-            start,
-            end: self.bytes.len(),
+            start: self.sent + (start - self.taken) as u64,
+            end: self.sent + self.waiting().len() as u64,
             size: bytes.len() as u64,
             reported: 0,
         });
@@ -357,13 +360,14 @@ impl Output {
     /// of messages that were. A compressed message counts at its end.
     fn take(&mut self, count: usize) -> u64 {
         self.taken += count;
+        self.sent += count as u64;
         let mut written = 0;
         while let Some(message) = self.messages.front_mut() {
-            let done = self.taken >= message.end;
+            let done = self.sent >= message.end;
             let so_far = if done {
                 message.size
-            } else if message.size == (message.end - message.start) as u64 {
-                self.taken.saturating_sub(message.start) as u64
+            } else if message.size == message.end - message.start {
+                self.sent.saturating_sub(message.start)
             } else {
                 0
             };
@@ -380,6 +384,10 @@ impl Output {
             self.bytes.clear();
             // One large message should not hold its memory for good.
             self.bytes.shrink_to(CHUNK);
+        } else if self.taken >= CHUNK && self.taken >= self.bytes.len() / 2 {
+            // There may always be more to send, so do not wait for the end.
+            self.bytes.drain(..self.taken);
+            self.taken = 0;
         }
         written
     }
@@ -478,8 +486,17 @@ impl Connection {
         let payload = frame::close_payload(code, reason);
         self.output.push(frame::CLOSE, &payload)?;
         self.close_sent = true;
-        self.limit = Some(Timer::after(ANSWER_LIMIT));
+        self.limit_wait();
         Ok(())
+    }
+
+    /// Start to wait for the server, which has a Close frame or will get one.
+    fn limit_wait(&mut self) {
+        self.limit = Some(Timer::after(if self.received_close.is_some() {
+            END_LIMIT
+        } else {
+            ANSWER_LIMIT
+        }));
     }
 
     fn write(&mut self, cx: &mut Context<'_>) -> Result<bool, End> {
@@ -491,6 +508,10 @@ impl Connection {
                     let written = self.output.take(count);
                     if written > 0 {
                         self.shared.tell_ui(|state| state.written += written);
+                    }
+                    if self.close_sent {
+                        // The server cannot answer before it has everything.
+                        self.limit_wait();
                     }
                     return Ok(true);
                 }
@@ -562,8 +583,8 @@ impl Connection {
                         self.shared.lock().outgoing.clear();
                         self.send_close(code, &reason)?;
                     }
-                    self.limit = Some(Timer::after(END_LIMIT));
                     self.received_close = Some((code, reason));
+                    self.limit_wait();
                 }
             }
         }
@@ -655,6 +676,24 @@ mod tests {
             let seconds = fixture["scenarios"][name]["seconds"].as_u64();
             assert_eq!(seconds, Some(limit.as_secs()), "{name}");
         }
+    }
+
+    #[test]
+    fn output_that_never_runs_dry_does_not_pile_up() {
+        let mut output = Output::default();
+        let message = MessageData::Binary(vec![1; 10_000]);
+        let (mut given, mut written) = (0, 0);
+        for _ in 0..1000 {
+            while output.waiting().len() < CHUNK {
+                output.push_message(&message, None).unwrap();
+                given += 10_000;
+            }
+            written += output.take(9_999);
+            assert!(output.bytes.len() < 4 * CHUNK, "{}", output.bytes.len());
+        }
+        let left = output.waiting().len();
+        assert!(left > 0 && written < given);
+        assert_eq!(written + output.take(left), given);
     }
 
     #[test]

@@ -17,9 +17,9 @@
 mod server;
 mod wire;
 
+use div::StylePreset;
 use div::prelude::*;
 use div::websocket::{ReadyState, WebSocket};
-use div::StylePreset;
 
 stylesheet!(styles, "src/chat.css");
 
