@@ -112,10 +112,11 @@ gate.
 
 `zbus` before 6.9.0 stops reading from a connection when the header of a
 message has a field with an unknown code, and before 6.0 also when it has an
-unknown flag. On Linux, Div uses `zbus` 5.13.0 itself, for file dialogs and the
-appearance settings, and through AccessKit. No published `accesskit_unix` or
-`atspi` uses `zbus` 6 (crates.io, 27 December 2026), so a newer `zbus` in Div
-would leave the old one in the graph.
+unknown flag. On Linux, Div uses `zbus` 5.13.0 itself, for file dialogs, the
+appearance settings, opening links and showing a file in its folder, and through
+AccessKit. No published `accesskit_unix` or `atspi` uses `zbus` 6 (crates.io,
+27 December 2026), so a newer `zbus` in Div would leave the old one in the
+graph.
 
 `vendor/zbus-v5` is the official MIT licensed 5.13.0 crate with the correction
 of 6.9.0: a field with an unknown code is skipped without decoding its value,
@@ -130,10 +131,11 @@ any more. `cargo audit` does not look at vendored crates, so the correction is
 shown by the test `zbus_unknown_header` of `div-platform`, not by the check.
 
 **What this means for an app.** On Linux, a program on the same message bus can
-send one message that cuts an app with the uncorrected `zbus` off from the bus,
-if the bus passes such messages on. A file dialog that is open then fails, and
-until the app is restarted it no longer follows a change of the dark mode and
-screen readers can lose it. AccessKit and atspi have no release with the
+send one message that cuts an app with the uncorrected `zbus` off from the bus.
+The usual buses pass such a message on: dbus-broker one with an unknown field,
+and current versions of dbus-daemon one with an unknown flag. A file dialog that
+is open then fails, and until the app is restarted it no longer follows a change
+of the dark mode and screen readers can lose it. AccessKit and atspi have no release with the
 corrected `zbus` yet, and Cargo does not hand Div's `[patch]` on to an app, so
 the app needs the line itself, with the Div commit that its other lines name:
 
