@@ -228,3 +228,29 @@ fn a_tap_whose_mouse_events_destroy_the_button_clicks_nothing() {
         assert_eq!(*log.borrow(), [""; 0], "{event}");
     }
 }
+
+#[test]
+fn a_release_whose_target_is_destroyed_still_ends_the_press() {
+    for kind in [PointerInputKind::Up, PointerInputKind::Cancel] {
+        let document = document();
+        let source = add(&document, &document.body(), "div", 0, 0);
+        source.set_attribute("draggable", "true").unwrap();
+        let log = Log::default();
+        record(&source, "source", &["dragstart"], &log);
+        document.update_all().unwrap();
+        mouse(&document, PointerInputKind::Down, 50.0, 20.0);
+
+        // Something appears under the pointer and goes when it is entered.
+        let cover = add(&document, &document.body(), "div", 0, 0);
+        let gone = cover.clone();
+        cover
+            .on("pointerenter", move |_| gone.remove().unwrap())
+            .unwrap();
+        document.update_all().unwrap();
+        mouse(&document, kind, 50.0, 20.0);
+        // No button is held any more, so this drags nothing.
+        mouse(&document, PointerInputKind::Move, 90.0, 20.0);
+        assert_eq!(*log.borrow(), [""; 0], "{kind:?}");
+        assert!(cover.is_connected().is_err(), "{kind:?}");
+    }
+}

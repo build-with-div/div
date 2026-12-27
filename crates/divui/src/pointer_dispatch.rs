@@ -228,12 +228,7 @@ impl Document {
                     self.drag_page_text(step.x, step.y)?;
                     self.drag_list_box(step.y)?;
                 }
-                PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
-                    self.release_text()?;
-                    self.release_native_control()?;
-                    self.release_page_text()?;
-                }
-                _ => {}
+                kind => self.end_press(&step, kind)?,
             }
             self.apply_range_drag(&update, step.modifiers)?;
             return self.finish_pointer(&step, input.kind, None, &update);
@@ -254,6 +249,7 @@ impl Document {
         if name == "pointerdown" || name == "pointerup" {
             self.light_dismiss_popovers(target, name == "pointerdown")?;
             if !self.target_is_live(target)? {
+                self.end_press(&step, input.kind)?;
                 return self.finish_pointer(&step, input.kind, None, &update);
             }
         }
@@ -339,18 +335,7 @@ impl Document {
                 self.drag_page_text(step.x, step.y)?;
                 self.drag_list_box(step.y)?;
             }
-            PointerInputKind::Up if step.changed == Some(MouseButton::Main) => {
-                self.disarm_drag();
-                self.release_text()?;
-                self.release_native_control()?;
-                self.release_page_text()?;
-            }
-            PointerInputKind::Cancel => {
-                self.disarm_drag();
-                self.release_text()?;
-                self.release_page_text()?;
-            }
-            _ => {}
+            kind => self.end_press(&step, kind)?,
         }
         if CONTEXTMENU_ON_PRESS
             && step.mouse_like()
@@ -373,6 +358,21 @@ impl Document {
         }
         let target = self.surviving_target(&path)?;
         self.finish_pointer(&step, input.kind, Some(target), &update)
+    }
+
+    /// The main button's release, or a cancel, ends what its press began, also
+    /// where no element is left to get the event.
+    fn end_press(&self, step: &Step, kind: PointerInputKind) -> Result<(), Error> {
+        let released = kind == PointerInputKind::Up && step.changed == Some(MouseButton::Main);
+        if !released && kind != PointerInputKind::Cancel {
+            return Ok(());
+        }
+        self.disarm_drag();
+        self.release_text()?;
+        if released {
+            self.release_native_control()?;
+        }
+        self.release_page_text()
     }
 
     /// A mouse input while a drag runs: a move is a drag step, the last
