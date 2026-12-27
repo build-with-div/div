@@ -37,7 +37,7 @@ use div::ListenerHandle;
 use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
 use super::keys::Key;
-use super::popup::{place_box, top_layer_of, Align, Placement as Request};
+use super::popup::{mount_above, place_box, Align, Placement as Request};
 use super::roving_focus::{listen, set_attribute};
 use super::timer::{after, FrameTimer};
 use crate::css::set;
@@ -418,17 +418,12 @@ impl TooltipState {
                 .append_child(content)
                 .unwrap_or_else(|error| panic!("mount the tooltip content: {error}"));
         }
-        if !container.is_connected().unwrap_or(false) {
-            // In the open modal dialog holding the trigger, if any: the
-            // rest of the page is inert under it.
-            let parent = self
-                .trigger_element()
-                .and_then(|trigger| top_layer_of(&trigger))
-                .unwrap_or_else(|| document.body());
-            parent
-                .append_child(&container)
-                .unwrap_or_else(|error| panic!("mount the tooltip container: {error}"));
-        }
+        mount_above(
+            &container,
+            self.trigger_element().as_ref(),
+            &document.body(),
+        )
+        .unwrap_or_else(|error| panic!("mount the tooltip container: {error}"));
         if self.tooltip.escape.borrow().is_none() {
             let state = self.clone();
             let handle = document
@@ -484,14 +479,17 @@ impl TooltipState {
         let Some(container) = self.tooltip.container.borrow().clone() else {
             return;
         };
-        if !container.is_connected().unwrap_or(false) {
+        // Mounted, though maybe in a menu that left the document first: the
+        // container must not come back with it.
+        let is_mounted = |container: &Element| container.parent().ok().flatten().is_some();
+        if !is_mounted(&container) {
             return;
         }
         // A styled content animates out first (its `data-state` is
         // `closed`); opening again in the meantime keeps it.
         let state = self.clone();
         let detach = move || {
-            if !state.is_still_open() && container.is_connected().unwrap_or(false) {
+            if !state.is_still_open() && is_mounted(&container) {
                 container
                     .detach()
                     .unwrap_or_else(|error| panic!("unmount the tooltip: {error}"));

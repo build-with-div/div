@@ -411,7 +411,7 @@ fn border_reset_and_removal_do_not_revive_an_older_image_declaration() {
     let mut e = engine();
     let n = box_node(&mut e);
     let image = BorderImage {
-        source: CssImage::Raster(ImageResourceId(7)),
+        source: CssImage::Raster(ImageResourceId(7).into()),
         slice: std::array::from_fn(|_| BorderImageLength::Number(1.0)),
         fill: false,
         width: std::array::from_fn(|_| BorderImageLength::Number(1.0)),

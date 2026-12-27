@@ -132,19 +132,24 @@ pub(crate) fn distribute(columns: &[Column], target: LayoutUnit) -> Vec<LayoutUn
         .unwrap_or(widths)
 }
 
-/// Lets a cell widen the columns that it covers; `spacing` is the border
-/// spacing between two columns. Cells must come in the order of their spans.
-pub(crate) fn include_cell(columns: &mut [Column], cell: Column, spacing: LayoutUnit) {
-    let Some(between) = columns.len().checked_sub(1) else {
-        return;
-    };
-    if between == 0 {
-        columns[0].include(Column {
+/// Lets a cell widen the column that it is in, the first of `columns`.
+pub(crate) fn include_cell(columns: &mut [Column], cell: Column) {
+    if let Some(column) = columns.first_mut() {
+        column.include(Column {
             has_cells: true,
             ..cell
         });
-        return;
     }
+}
+
+/// Lets a cell with a `colspan` widen the columns that it covers; `spacing` is
+/// the border spacing between two columns. Such cells come after the others,
+/// in the order of their spans. A length on one doesn't make its columns fixed
+/// ones, also when it covers a single column that is in use.
+pub(crate) fn include_spanning_cell(columns: &mut [Column], cell: Column, spacing: LayoutUnit) {
+    let Some(between) = columns.len().checked_sub(1) else {
+        return;
+    };
     columns[0].has_cells = true;
     if let Some(percent) = cell.percent {
         share_percentage(columns, percent);

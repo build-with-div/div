@@ -64,18 +64,17 @@ fn layer_difference(style: &ComputedStyle, name: &str, chromium: &str) -> Option
             .then(|| format!("{name}: Chromium {chromium:?}, Div {div:?}"))
     }
     use div::typed_style::{
-        url_of_image, BackgroundPosition, BackgroundRepeat, BackgroundSize, CssImage,
-        RendererStyleValue as V, StyleValue,
+        BackgroundPosition, BackgroundRepeat, BackgroundSize, CssImage, RendererStyleValue as V,
+        StyleValue,
     };
     // An image keeps the address it was named by.
     if let Some(url) = chromium.strip_prefix("url(\"") {
         let url = url.strip_suffix("\")").unwrap();
         let found = match style.background_images()[..] {
-            [Some(CssImage::Raster(image))] => url_of_image(image),
+            [Some(CssImage::Raster(ref image))] => image.url(),
             _ => None,
         };
-        return (found.as_deref() != Some(url))
-            .then(|| format!("{name}: Chromium {url}, Div {found:?}"));
+        return (found != Some(url)).then(|| format!("{name}: Chromium {url}, Div {found:?}"));
     }
     let text = format!("{name}: {chromium}");
     let parsed = parse_style_attribute(&text);

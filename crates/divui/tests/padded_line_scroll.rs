@@ -9,14 +9,9 @@ use serde_json::Value;
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/padded-line-scroll-v1/chromium-linux.json");
 
-/// Not Chrome's yet, with what Div has: a line with a negative indent; text
-/// that may not wrap, beside a float that leaves it no room; and the text an
-/// ellipsis hides, which counts in Chrome.
-const GAPS: [(&str, [f64; 2]); 3] = [
-    ("negative-indent", [194.0, 57.0]),
-    ("float", [174.0, 57.0]),
-    ("ellipsis", [124.0, 72.0]),
-];
+/// Not Chrome's yet, with what Div has: a line with a negative indent, and
+/// text that may not wrap, beside a float that leaves it no room.
+const GAPS: [(&str, [f64; 2]); 2] = [("negative-indent", [194.0, 57.0]), ("float", [174.0, 57.0])];
 
 fn append(document: &Document, parent: &Element, content: &Value) {
     for part in content.as_array().unwrap() {

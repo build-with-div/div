@@ -43,7 +43,7 @@ struct ChangeListener {
 /// A list with `change` listeners. The document keeps it, as Chromium keeps
 /// a list with listeners alive, so `match_media(q)?.on_change(..)` keeps
 /// listening after the returned list is dropped.
-struct ListenedList {
+pub(crate) struct ListenedList {
     list: MediaQueryList,
     listeners: Vec<ChangeListener>,
 }
@@ -60,6 +60,12 @@ pub(crate) struct MediaQueryListeners {
 }
 
 impl MediaQueryListeners {
+    /// Take every list with listeners, for the caller to drop after the
+    /// registry's borrow: dropping a list uses the registry.
+    pub(crate) fn take_listeners(&mut self) -> Vec<ListenedList> {
+        std::mem::take(&mut self.listened)
+    }
+
     /// A media input changed. With live lists, the next frame must run, to
     /// report the change even when no style depends on it.
     pub(crate) fn note_input_change(&mut self) {
@@ -91,11 +97,6 @@ impl MediaQueryListeners {
                 .map(|listener| (listener.id, listener.callback.clone()))
                 .collect(),
         ))
-    }
-
-    /// Take every list with listeners out, for the caller to drop.
-    pub(crate) fn take_listened(&mut self) -> impl Sized {
-        std::mem::take(&mut self.listened)
     }
 
     /// Whether the listener `id` is still registered.

@@ -11,7 +11,7 @@ import Snippet from '../../../../components/Snippet.astro';
 
 | Function | Does |
 | --- | --- |
-| `clipboard::write_text(text)` | Puts text on the clipboard. It reports no error. |
+| `clipboard::write_text(text)` | Puts text on the clipboard. `Result<()>`: fails while another program keeps the clipboard in use. |
 | `clipboard::read_text()` | `Result<String>`: fails when the clipboard holds no text or is in use. |
 
 Text fields already cut, copy and paste with the usual shortcuts; you need

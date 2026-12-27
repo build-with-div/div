@@ -78,7 +78,7 @@ fn translucent_rounded_border_box(doc: &mut Document) -> Fragment {
             c.border_bottom_left_radius = radius;
         });
         s.update_derived(|c| {
-            c.background_layers = vec![BackgroundLayer::new(CssImage::Raster(unavailable))]
+            c.background_layers = vec![BackgroundLayer::new(CssImage::Raster(unavailable.into()))]
         });
     });
     doc.append_child(root, div);

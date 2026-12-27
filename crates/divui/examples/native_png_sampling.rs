@@ -39,7 +39,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             image.set_image_resource(resource, Some((intrinsic_width, intrinsic_height)))?
         }
         "background" => {
-            let mut layer = BackgroundLayer::new(CssImage::Raster(resource));
+            let mut layer = BackgroundLayer::new(CssImage::Raster(resource.into()));
             layer.repeat_x = BackgroundRepeat::NoRepeat;
             layer.repeat_y = BackgroundRepeat::NoRepeat;
             layer.size = BackgroundSize::Explicit(Length::percent(100.0), Length::percent(100.0));
@@ -56,7 +56,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             image.set_border_bottom(border(35.0))?;
             image.set_border_left(border(30.0))?;
             image.set_border_image(Some(BorderImage {
-                source: CssImage::Raster(resource),
+                source: CssImage::Raster(resource.into()),
                 slice: [5.0, 10.0, 15.0, 20.0].map(BorderImageLength::Number),
                 fill: false,
                 width: std::array::from_fn(|_| BorderImageLength::Number(1.0)),

@@ -56,6 +56,13 @@ pub(crate) struct ErrorHandlers {
     reporting: Rc<Cell<bool>>,
 }
 
+impl ErrorHandlers {
+    /// Take the handlers, for the caller to drop.
+    pub(crate) fn take_handlers(&mut self) -> Vec<Handler> {
+        std::mem::take(&mut self.handlers)
+    }
+}
+
 /// Write one line to standard error. A closed standard error, as in a
 /// Windows app without a console, is not an error.
 pub(crate) fn write_stderr(message: &dyn std::fmt::Display) {

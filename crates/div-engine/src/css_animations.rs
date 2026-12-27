@@ -163,11 +163,6 @@ impl CssAnimations {
         self.changed.insert(handle, None);
     }
 
-    /// The styles that changes since the last style change event replaced.
-    pub(crate) fn styles_before_change(&self) -> impl Iterator<Item = &ComputedStyle> {
-        self.changed.values().filter_map(Option::as_deref)
-    }
-
     pub(crate) fn has_events(&self) -> bool {
         !self.events.is_empty()
     }

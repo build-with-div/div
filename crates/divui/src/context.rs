@@ -12,23 +12,24 @@ thread_local! {
 
 /// Run a closure with a cloneable, lifetime-safe current document.
 pub fn with_document<R>(document: &Document, operation: impl FnOnce() -> R) -> R {
-    RENDER_DOC.with(|current| {
-        let previous = current.replace(Some(document.clone()));
-        struct Restore<'a> {
-            slot: &'a RefCell<Option<Document>>,
-            previous: Option<Document>,
+    struct Restore(Option<Document>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            let previous = self.0.take();
+            let _ = RENDER_DOC.try_with(|current| current.replace(previous));
         }
-        impl Drop for Restore<'_> {
-            fn drop(&mut self) {
-                self.slot.replace(self.previous.take());
-            }
-        }
-        let _restore = Restore {
-            slot: current,
-            previous,
-        };
-        operation()
-    })
+    }
+    // While the thread ends there may be no slot any more: then no document
+    // is current.
+    let previous = RENDER_DOC.try_with(|current| current.replace(Some(document.clone())));
+    let _restore = previous.ok().map(Restore);
+    operation()
+}
+
+/// Whether the thread is ending and has lost its reactive runtime or its
+/// current document. What it still drops cannot run the app's code.
+pub(crate) fn thread_is_ending() -> bool {
+    RENDER_DOC.try_with(|_| ()).is_err() || crate::runtime::with_runtime(|_| ()).is_none()
 }
 
 /// Run a callback the app registered with `document`: an event listener, a
@@ -51,13 +52,21 @@ pub(crate) fn run_callback<R>(
 }
 
 /// Clone the current document for use by generated view code.
+///
+/// # Panics
+///
+/// When no document is current, naming the caller's place.
+#[track_caller]
 pub fn current_document() -> Document {
-    RENDER_DOC.with(|current| {
-        current
-            .borrow()
-            .clone()
-            .expect("current_document() called outside with_document()")
-    })
+    RENDER_DOC
+        .with(|current| current.borrow().clone())
+        .unwrap_or_else(|| {
+            panic!(
+                "no document is current here, so `view!` and `current_document()` cannot be \
+                 used: call this from the function given to `run` or `mount`, a component, an \
+                 effect or a listener, or wrap it in `with_document(&document, || ..)`"
+            )
+        })
 }
 
 /// A weak reference to the current document, if there is one. Effects keep

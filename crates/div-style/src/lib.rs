@@ -3,6 +3,7 @@
 //! The property tables are generated from `property-schema.csv` and its
 //! companion files by `tools/style/generate_properties.py`.
 
+pub mod advice;
 mod animation;
 mod animation_value;
 mod authored_boxes;
@@ -112,10 +113,9 @@ pub use filter::FilterOperation;
 pub use font_size_keywords::*;
 pub use font_types::*;
 pub use hue_path::{HueDirection, PolarColorSpace};
+pub use image_url::RasterImage;
 #[doc(hidden)]
-pub use image_url::{
-    hold_image_url, image_for_url, image_url_count, is_image_url, release_image_url, url_of_image,
-};
+pub use image_url::{image_for_url, image_releases, ImageUrl};
 pub use inline_style::*;
 pub use interpolate_css::*;
 pub use layout_systems::*;

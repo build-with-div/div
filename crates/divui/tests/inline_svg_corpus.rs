@@ -167,7 +167,7 @@ fn build(document: &Document, body: &Element, case: &Value, scale: f64) -> Case 
         }
         element
             .set_background_layers(vec![background_layer(
-                CssImage::Raster(id),
+                CssImage::Raster(id.into()),
                 case["background"].as_str().unwrap(),
             )])
             .unwrap();

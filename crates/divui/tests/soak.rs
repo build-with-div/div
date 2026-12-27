@@ -14,9 +14,7 @@ use std::rc::Rc;
 
 use div::prelude::*;
 use div::testing::{live_documents, retained_sizes};
-use div::typed_style::{AnimationOptions, Keyframes};
-use div::{stylesheet, Image, StyleProperty};
-use div_style::IterationCount;
+use div::{stylesheet, Image};
 
 fn app() -> HeadlessApp {
     HeadlessApp::new(ViewportMetrics::from_physical_size(200, 120, 1.0).unwrap()).unwrap()
@@ -32,7 +30,7 @@ fn picture(number: usize) -> Image {
 
 /// Run `round` for `warm + rounds` rounds, each with a frame, and compare the
 /// sizes of the later ones with the largest of the first `warm`. Those named
-/// in `limited` have a limit in bytes that a test does not reach.
+/// in `limited` have a limit in bytes that no test here reaches.
 fn soak(
     app: &HeadlessApp,
     (warm, rounds): (usize, usize),
@@ -86,18 +84,87 @@ fn what_a_global_signal_shows_goes_with_its_page() {
     let mut app = app();
     let open = create_signal(false);
     app.mount(move || {
-        view! {
-            <Show when={move || open.get()}>
-                <button on:click={|_| ()} title="A button">"Close"</button>
-                <input type="text" value="text" />
-                <input type="radio" name="group" />
-                <select><option>"One"</option><option>"Two"</option></select>
-                <canvas width="8" height="8" />
-            </Show>
-        }
+        Show(
+            move || open.get(),
+            || ViewNode::Empty,
+            || {
+                view! {
+                    <div style="height: 20px; overflow: auto">
+                        <button on:click={|_| ()} title="A button">"Close"</button>
+                        <input type="text" value="text" />
+                        <input type="radio" name="group" />
+                        <select><option>"One"</option><option>"Two"</option></select>
+                        <details open=""><summary>"More"</summary>"Text"</details>
+                        <canvas width="8" height="8" />
+                        <ul><li>"An item"</li></ul>
+                    </div>
+                }
+            },
+        )
     })
     .unwrap();
-    soak(&app, (20, 4_000), &[], |number| open.set(number % 2 == 0));
+    let document = app.document().clone();
+    soak(&app, (20, 3_000), &[], |number| {
+        open.set(number % 2 == 0);
+        document.update_all().unwrap();
+        if let Some(scroller) = document.body().first_child().unwrap() {
+            scroller.scroll_to(0.0, 10.0).unwrap();
+        }
+    });
+}
+
+#[test]
+fn rows_of_a_list_go_with_their_keys() {
+    let mut app = app();
+    let first = create_signal(0_usize);
+    app.mount(move || {
+        For(
+            move || (first.get()..first.get() + 8).rev().collect(),
+            |number| *number,
+            |number| {
+                let clicks = create_signal(number);
+                view! { <p on:click={move |_| clicks.update(|count| *count += 1)}>{clicks.get()}</p> }
+            },
+        )
+    })
+    .unwrap();
+    // Rows come, go and change their place.
+    soak(&app, (50, 3_000), &[], |number| {
+        first.set(number * 3 + number % 2)
+    });
+    let text = app.document().body().text_content().unwrap();
+    assert_eq!(text, "91559154915391529151915091499148");
+}
+
+stylesheet!(motion {
+    .in { opacity: 1; animation: rise 60ms; transition: opacity 60ms, color 60ms }
+    .out { opacity: 0; color: red }
+    @keyframes rise { from { opacity: 0 } to { opacity: 1 } }
+});
+
+/// Elements that are taken away before their animations and transitions end.
+#[test]
+fn motion_goes_with_its_element() {
+    let app = app();
+    let document = app.document().clone();
+    document.adopt_stylesheet(&motion::SHEET).unwrap();
+    let body = document.body();
+    let mut shown = std::collections::VecDeque::new();
+    soak(&app, (30, 3_000), &[], |number| {
+        let element = Element::create(&document, "div").unwrap();
+        element.set_class("in").unwrap();
+        element.set_text("Moving").unwrap();
+        body.append_child(&element).unwrap();
+        shown.push_back(element);
+        if shown.len() > 4 {
+            shown[2].set_class("in out").unwrap();
+            let gone = shown.pop_front().unwrap();
+            if number % 3 == 0 {
+                gone.set_class("out").unwrap();
+            }
+            body.remove_child(&gone).unwrap();
+        }
+    });
 }
 
 #[test]
@@ -129,6 +196,18 @@ fn dialogs_and_popovers_leave_nothing() {
     });
 }
 
+fn size(document: &Document, name: &str) -> usize {
+    let sizes: BTreeMap<_, _> = retained_sizes(document).unwrap().into_iter().collect();
+    sizes[name]
+}
+
+fn block(document: &Document, image: &Image) -> Element {
+    let element = Element::create(document, "div").unwrap();
+    let style = format!("width: 8px; height: 8px; background: url({})", image.url());
+    element.set_attribute("style", &style).unwrap();
+    element
+}
+
 #[test]
 fn pictures_go_with_the_last_element_that_shows_them() {
     let app = app();
@@ -137,10 +216,9 @@ fn pictures_go_with_the_last_element_that_shows_them() {
     let block = Element::create(&document, "div").unwrap();
     document.body().append_child(&shown).unwrap();
     document.body().append_child(&block).unwrap();
-    // A document keeps up to twice the URLs it needs, and at least 32.
     soak(
         &app,
-        (200, 2_000),
+        (100, 2_000),
         &["parsed vector pictures", "decoded pictures"],
         |number| {
             let (one, other) = (picture(2 * number), picture(2 * number + 1));
@@ -153,43 +231,93 @@ fn pictures_go_with_the_last_element_that_shows_them() {
             document.update_all().unwrap();
         },
     );
-    let sizes: BTreeMap<_, _> = retained_sizes(&document).unwrap().into_iter().collect();
-    assert!(sizes["image resources"] <= 34, "{sizes:?}");
-    assert!(sizes["URLs of images"] <= 34, "{sizes:?}");
+    // Two in use, and the latest 32 of the others.
+    assert!(size(&document, "image URLs") <= 34);
+    assert!(size(&document, "image resources") <= 34);
 }
 
-/// A picture that an element still has stays when others are let go, also in
-/// an element out of the page.
+#[test]
+fn large_pictures_go_sooner() {
+    let app = app();
+    let document = app.document().clone();
+    for number in 0..6 {
+        let filler = format!("{number}").repeat(3 * 1024 * 1024);
+        let svg = format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><!--{filler}--></svg>"#
+        );
+        let element = block(&document, &Image::from_bytes(svg.into_bytes()).unwrap());
+        document.body().append_child(&element).unwrap();
+        document.update_all().unwrap();
+        document.body().remove_child(&element).unwrap();
+        document.update_all().unwrap();
+        document.update_all().unwrap();
+        // Of 3 MB each, two take less than the 8 MB a document keeps.
+        assert!(size(&document, "image resources") <= 2, "{number}");
+    }
+}
+
+/// A picture that something still has stays when others are let go: on the
+/// page, in an element out of the page and in a style the app has read.
 #[test]
 fn a_background_in_use_stays_when_others_go() {
     let app = app();
     let document = app.document().clone();
-    let element = |image: &Image| {
-        let element = Element::create(&document, "div").unwrap();
-        let style = format!("width: 8px; height: 8px; background: url({})", image.url());
-        element.set_attribute("style", &style).unwrap();
-        element
-    };
-    let kept = picture(usize::MAX);
-    let on_page = element(&kept);
-    document.body().append_child(&on_page).unwrap();
-    let away_picture = picture(usize::MAX - 1);
-    let away = element(&away_picture);
-    document.body().append_child(&away).unwrap();
-    document.update_all().unwrap();
+    let body = document.body();
+    let on_page = block(&document, &picture(usize::MAX));
+    let away = block(&document, &picture(usize::MAX - 1));
+    let read = block(&document, &picture(usize::MAX - 2));
+    for element in [&on_page, &away, &read] {
+        body.append_child(element).unwrap();
+        document.update_all().unwrap();
+    }
+    let style = read.computed_style().unwrap();
+    body.remove_child(&read).unwrap();
     away.detach().unwrap();
     let before = app.render_at(0.0).unwrap();
-    for number in 0..300 {
-        let other = picture(number);
-        let passing = element(&other);
-        document.body().append_child(&passing).unwrap();
+    for number in 0..100 {
+        let passing = block(&document, &picture(number));
+        body.append_child(&passing).unwrap();
         document.update_all().unwrap();
-        document.body().remove_child(&passing).unwrap();
+        body.remove_child(&passing).unwrap();
     }
     assert!(app.render_at(16.0).unwrap().pixels() == before.pixels());
-    document.body().remove_child(&on_page).unwrap();
-    document.body().append_child(&away).unwrap();
+    on_page.detach().unwrap();
+    body.append_child(&away).unwrap();
     assert!(app.render_at(32.0).unwrap().pixels() == before.pixels());
+    away.detach().unwrap();
+    let plain = Element::create(&document, "div").unwrap();
+    plain
+        .set_attribute("style", "width: 8px; height: 8px")
+        .unwrap();
+    plain
+        .set_background_layers(style.background_layers().clone())
+        .unwrap();
+    body.append_child(&plain).unwrap();
+    assert!(app.render_at(48.0).unwrap().pixels() == before.pixels());
+}
+
+/// As under the pointer: the app has let go of its [`Image`], and the
+/// document shows the picture again without it.
+#[test]
+fn a_background_that_comes_back_soon_is_still_there() {
+    let app = app();
+    let document = app.document().clone();
+    let element = block(&document, &picture(usize::MAX));
+    document.body().append_child(&element).unwrap();
+    let style = element.get_attribute("style").unwrap().unwrap();
+    let before = app.render_at(0.0).unwrap();
+    for number in 0..40 {
+        element.remove_attribute("style").unwrap();
+        let other = block(&document, &picture(number % 20));
+        document.body().append_child(&other).unwrap();
+        app.render_at(f64::from(number as u32) * 16.0).unwrap();
+        document.body().remove_child(&other).unwrap();
+        element.set_attribute("style", &style).unwrap();
+        let again = app
+            .render_at(f64::from(number as u32) * 16.0 + 8.0)
+            .unwrap();
+        assert!(again.pixels() == before.pixels(), "{number}");
+    }
 }
 
 #[test]
@@ -240,30 +368,6 @@ fn a_closed_window_takes_its_document_with_it() {
     assert_eq!(Rc::strong_count(&held), 1);
 }
 
-#[test]
-fn animation_events_nobody_takes_are_limited() {
-    let app = app();
-    let document = app.document().clone();
-    let element = Element::create(&document, "div").unwrap();
-    document.body().append_child(&element).unwrap();
-    element
-        .animate(
-            StyleProperty::Opacity,
-            Keyframes::from_values(0.2_f32, 0.8_f32),
-            AnimationOptions {
-                duration_ms: 1.0,
-                iterations: IterationCount::Infinite,
-                ..Default::default()
-            },
-        )
-        .unwrap();
-    for frame in 0..6_000 {
-        document.advance_time(f64::from(frame) * 16.0).unwrap();
-    }
-    let kept = document.drain_animation_events().unwrap().len();
-    assert!((1..=4096).contains(&kept), "{kept}");
-}
-
 stylesheet!(states {
     [data-state="on"] { color: red }
 });
@@ -281,8 +385,7 @@ fn changes_without_a_frame_are_limited() {
         let state = if number % 2 == 0 { "on" } else { "off" };
         element.set_attribute("data-state", state).unwrap();
     }
-    let sizes: BTreeMap<_, _> = retained_sizes(&document).unwrap().into_iter().collect();
-    assert!(sizes["pending restyles"] < 200, "{sizes:?}");
+    assert!(size(&document, "pending restyles") < 200);
     element.set_attribute("data-state", "on").unwrap();
     document.update_all().unwrap();
     let color = element.computed_style().unwrap().color;

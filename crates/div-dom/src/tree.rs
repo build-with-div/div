@@ -1412,12 +1412,6 @@ impl Document {
         self.nodes.len()
     }
 
-    /// The used and the computed style of every node, attached or not.
-    pub fn node_styles(&self) -> impl Iterator<Item = &ComputedStyle> {
-        let nodes = (0..self.nodes.len()).map(|index| &self.nodes[index]);
-        nodes.flat_map(|node| std::iter::once(&node.style).chain(node.computed.as_deref()))
-    }
-
     /// Number of arena entries currently available for reuse.
     pub fn reusable_node_count(&self) -> usize {
         self.free_nodes.len()
@@ -1585,8 +1579,8 @@ impl Document {
         self.image_resources.name(name, id);
     }
 
-    /// No style has `name` any more: the image it stands for goes, unless
-    /// something else shows it or it was registered for good.
+    /// Forget `name`: the image it stands for goes, unless something else
+    /// shows it or it was registered for good.
     pub fn unname_image_resource(&mut self, name: ImageResourceId) {
         self.image_resources.unname(name);
     }

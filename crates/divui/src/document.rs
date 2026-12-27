@@ -38,6 +38,8 @@ mod label_activation;
 mod listener_tests;
 #[path = "pointer_dispatch.rs"]
 mod pointer_dispatch;
+#[path = "range_drag.rs"]
+mod range_drag;
 #[cfg(test)]
 #[path = "raw_event_tests.rs"]
 mod raw_event_tests;
@@ -57,9 +59,6 @@ type ResourceProvider = dyn Fn(&str) -> Option<Vec<u8>>;
 #[cfg(feature = "ffi-integration")]
 type ForeignEventHandler =
     dyn Fn(NodeHandle, NodeHandle, &Event, Option<bool>) -> Result<(), Error>;
-
-/// How many animation events wait for [`Document::drain_animation_events`].
-const KEPT_ANIMATION_EVENTS: usize = 4096;
 
 static NEXT_LISTENER_REGISTRATION_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -158,7 +157,7 @@ pub(crate) struct DocumentInner {
     /// What the composition is doing, and the generation that does it.
     composition_step: Cell<(text_editing::CompositionStep, u64)>,
     modal_generation: Cell<u64>,
-    animation_events: RefCell<Vec<AnimationEvent>>,
+    pub(crate) animation_events: RefCell<div_engine::AnimationEventQueue>,
     pub(crate) animation_frames: RefCell<crate::animation_frame::AnimationFrameCallbacks>,
     pub(crate) resize_observers: RefCell<crate::resize_observer::ResizeObservers>,
     pub(crate) error_handlers: RefCell<crate::reported_error::ErrorHandlers>,
@@ -186,6 +185,7 @@ pub(crate) struct DocumentInner {
     pub(crate) scoped_styles: RefCell<HashSet<&'static str>>,
     #[cfg(feature = "testing")]
     _counted: crate::lifecycle_counts::CountedDocument,
+    pub(crate) lifetimes: crate::teardown::Lifetimes,
     #[cfg(feature = "ffi-integration")]
     foreign_event_handler: RefCell<Option<Rc<ForeignEventHandler>>>,
 }
@@ -250,6 +250,20 @@ fn legacy_pointer_input(
 }
 
 /// Cloneable owner reference for one retained native document.
+///
+/// # Nesting
+///
+/// Elements may nest 128 levels deep, and 32 in a debug build, on the 8 MiB
+/// of stack that a program's main thread has on Linux and macOS and in an app
+/// made with `div new`. Creating, moving and removing elements works at any
+/// depth, but drawing descends one call per level: a much deeper tree ends
+/// the program with a stack overflow, which [`PanicPolicy`](crate::PanicPolicy)
+/// cannot catch. Limit the depth where it follows from data, as in a comment
+/// thread or a tree view.
+///
+/// Multi-column boxes directly in each other, and `display: table-cell` boxes
+/// in each other without a table, take about twice as long to lay out with
+/// each level. Keep those below ten levels.
 #[derive(Clone)]
 pub struct Document {
     pub(crate) inner: Rc<DocumentInner>,
@@ -311,7 +325,7 @@ impl Document {
                 composition_generation: Cell::new(0),
                 composition_step: Default::default(),
                 modal_generation: Cell::new(0),
-                animation_events: RefCell::new(Vec::new()),
+                animation_events: RefCell::default(),
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
@@ -334,6 +348,7 @@ impl Document {
                 scoped_styles: RefCell::default(),
                 #[cfg(feature = "testing")]
                 _counted: Default::default(),
+                lifetimes: Default::default(),
                 #[cfg(feature = "ffi-integration")]
                 foreign_event_handler: RefCell::new(None),
             }),
@@ -377,7 +392,7 @@ impl Document {
                 composition_generation: Cell::new(0),
                 composition_step: Default::default(),
                 modal_generation: Cell::new(0),
-                animation_events: RefCell::new(Vec::new()),
+                animation_events: RefCell::default(),
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
@@ -400,6 +415,7 @@ impl Document {
                 scoped_styles: RefCell::default(),
                 #[cfg(feature = "testing")]
                 _counted: Default::default(),
+                lifetimes: Default::default(),
                 foreign_event_handler: RefCell::new(None),
             }),
         };
@@ -612,6 +628,19 @@ impl Document {
                 return engine.choose_option_value(target, value);
             }
             engine.set_control_value(target, value)
+        })
+    }
+    /// Give a control the value of a state that its own events write.
+    pub(crate) fn follow_control_value(
+        &self,
+        target: NodeHandle,
+        value: &str,
+    ) -> Result<(), Error> {
+        self.mutate_control(target, false, |engine| {
+            if engine.is_drop_down(target) || engine.is_list_box(target) {
+                return engine.choose_option_value(target, value);
+            }
+            engine.follow_control_value(target, value)
         })
     }
     pub(crate) fn set_selection(
@@ -957,9 +986,13 @@ impl Document {
         self.with_engine(|engine| engine.focused().unwrap_or(body))
     }
 
+    /// Take a node out of its parent for its caller to use again, so the end
+    /// of the scope that built it does not remove it.
     pub(crate) fn detach_node(&self, target: NodeHandle) -> Result<(), Error> {
         self.validate_document_root_move(target)?;
         self.with_engine(|engine| engine.validate_detach(target))??;
+        // Before the events: a listener may end that scope.
+        self.note_detached(target);
         self.popup_owner_leaves(target)?;
         self.blur_subtree_before_move(target)?;
         self.with_engine_mut(|engine| engine.detach(target))?;
@@ -1768,15 +1801,19 @@ impl Document {
         self.with_engine_mut(|engine| engine.cancel_smooth_scroll(animation))
     }
 
-    /// Take the animation events retained by this document, leaving the queue
-    /// empty. It retains the latest 4096.
+    /// Take the animation events retained by this document, leaving the queue empty.
+    ///
+    /// These are the events of [`Element::animate`] and its siblings, which
+    /// also reach listeners, so an app that listens does not need this. An
+    /// app that polls has to do so regularly: only the newest 65,536 events
+    /// are kept.
     pub fn drain_animation_events(&self) -> Result<Vec<AnimationEvent>, Error> {
         let mut events = self
             .inner
             .animation_events
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)?;
-        Ok(std::mem::take(&mut *events))
+        Ok(events.take())
     }
 
     /// Run the steps of one frame at `time_ms`, in the order of HTML's
@@ -1842,16 +1879,11 @@ impl Document {
                 &Event::keyboard(event_type, 0, None, Modifiers::NONE),
             )?;
         }
-        let mut kept = self
-            .inner
+        self.inner
             .animation_events
             .try_borrow_mut()
-            .map_err(|_| Error::ReentrantMutation)?;
-        kept.extend(events);
-        // Most applications listen and never take them.
-        let excess = kept.len().saturating_sub(KEPT_ANIMATION_EVENTS);
-        kept.drain(..excess);
-        drop(kept);
+            .map_err(|_| Error::ReentrantMutation)?
+            .extend(events);
         for event in self.with_engine_mut(|engine| Ok(engine.drain_css_animation_events()))? {
             if self.with_engine(|engine| engine.event_route(event.target).is_ok())? {
                 self.dispatch_to(event.target, &Event::css_animation(&event))?;
@@ -2094,13 +2126,16 @@ impl Document {
     }
 
     /// Whether the focused element handles a space keypress itself: text
-    /// editing inserts it, and buttons, checkboxes, radios and selects
-    /// handle it as their activation key.
+    /// editing inserts it, and buttons, checkboxes, radios, selects and
+    /// summaries handle it as their activation key.
     fn space_keypress_consumed(&self) -> Result<bool, Error> {
         let Some(focused) = self.with_engine(Engine::focused)? else {
             return Ok(false);
         };
-        if self.is_editable_target(focused)? || self.focused_editing_host()?.is_some() {
+        if self.is_editable_target(focused)?
+            || self.focused_editing_host()?.is_some()
+            || self.with_engine(|engine| engine.opens_details(focused))?
+        {
             return Ok(true);
         }
         let role = self.with_engine(|engine| {
@@ -2181,7 +2216,7 @@ impl Document {
             {
                 let activate = self.with_engine(|engine| {
                     engine.control_state(target).map(|state| {
-                        state.is_some_and(|state| match state.role {
+                        state.map_or(engine.opens_details(target), |state| match state.role {
                             FormControlRole::Button | FormControlRole::Checkbox => true,
                             FormControlRole::Radio => !state.checked,
                             _ => false,
@@ -2367,10 +2402,11 @@ impl Document {
             return Ok(KeyDefault::Handled);
         }
         if is_space {
-            if matches!(
+            if (matches!(
                 role,
                 Some(FormControlRole::Button | FormControlRole::Checkbox | FormControlRole::Radio)
-            ) && self.with_engine(Engine::focused)? == Some(target)
+            ) || self.with_engine(|engine| engine.opens_details(target))?)
+                && self.with_engine(Engine::focused)? == Some(target)
                 && self.with_engine(|engine| engine.can_focus(target))??
             {
                 let generation = self
@@ -2787,43 +2823,18 @@ impl Document {
         Ok(())
     }
 
-    /// Let go of the callbacks the application gave, when the app that owns
-    /// the document ends or its window closes. A callback often holds the
-    /// document or one of its elements, and the document holds the callback:
-    /// neither would ever be freed. The elements stay for who still has one.
-    pub(crate) fn release_callbacks(&self) {
-        let inner = &self.inner;
-        // Dropped after every borrow: what a callback captured can use the
-        // document in its `Drop`.
-        let listeners = inner
-            .listeners
-            .try_borrow_mut()
-            .map(|mut all| std::mem::take(&mut *all));
-        let frames = inner
-            .animation_frames
-            .try_borrow_mut()
-            .map(|mut all| all.take_all());
-        let errors = inner
-            .error_handlers
-            .try_borrow_mut()
-            .map(|mut all| std::mem::take(&mut *all));
-        let media = inner
-            .media_query_listeners
-            .try_borrow_mut()
-            .map(|mut all| all.take_listened());
-        let view = inner
-            .error_view
-            .try_borrow_mut()
-            .map(|mut view| view.take());
-        let provider = inner
-            .resource_provider
-            .try_borrow_mut()
-            .map(|mut provider| provider.take());
-        crate::runtime::drop_unowned((listeners, frames, errors, media, view, provider));
-    }
-
     pub(crate) fn remove_node(&self, handle: NodeHandle) -> Result<(), Error> {
         self.remove_nodes(&[handle])
+    }
+
+    /// Take the focus out of each node that still exists, with its events.
+    pub(crate) fn blur_nodes(&self, nodes: &[NodeHandle]) -> Result<(), Error> {
+        for node in nodes {
+            if self.target_is_live(*node)? {
+                self.blur_subtree_before_move(*node)?;
+            }
+        }
+        Ok(())
     }
 
     /// Remove and destroy several nodes. Nothing is removed when one of them
@@ -2832,12 +2843,8 @@ impl Document {
         for node in nodes {
             self.validate_document_root_move(*node)?;
         }
-        for node in nodes {
-            if self.target_is_live(*node)? {
-                // `blur` and `focusout` come while it is still in the document.
-                self.blur_subtree_before_move(*node)?;
-            }
-        }
+        // `blur` and `focusout` come while they are still in the document.
+        self.blur_nodes(nodes)?;
         // Their listeners can have removed some themselves.
         let mut live = Vec::with_capacity(nodes.len());
         for node in nodes {
@@ -2866,6 +2873,7 @@ impl Document {
         map.remove_nodes(&handles, &mut removed);
         drop(map);
         self.forget_removed_image_elements(&handles);
+        self.forget_reset_callbacks(&handles);
         drop(removed);
         Ok(())
     }

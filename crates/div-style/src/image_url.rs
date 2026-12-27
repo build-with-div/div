@@ -1,106 +1,162 @@
-//! Images that CSS names by URL.
+//! The images `url()` names in CSS (CSS Images 3, section 2.1).
 //!
-//! A style holds an image as an [`ImageResourceId`]. One that `url()` names
+//! A style holds an image by its identifier in the document's table. A URL
 //! gets an identifier of its own here, the same for the same URL, and a
-//! document finds the picture for it when it has loaded it.
+//! document finds the picture for it when it has loaded it. The URL lasts as
+//! long as a value or a document has it, so a program that shows new pictures
+//! for weeks doesn't collect their addresses, which can be whole `data:` URLs.
 
-use std::cell::RefCell;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError, Weak};
 
 use crate::css_tokens::{tokenize_spans, Token};
 use crate::ImageResourceId;
 
-/// Set in the identifiers of URLs. The images a document registers count from
+/// Set in the identifiers made here. A document counts its own images from
 /// zero.
 const NAMED: u32 = 1 << 31;
 
-struct Known {
+/// Every URL that has an identifier.
+static URLS: LazyLock<Mutex<HashMap<Arc<str>, Weak<ImageUrl>>>> = LazyLock::new(Mutex::default);
+
+/// How often the last value that had some URL went.
+static RELEASES: AtomicU64 = AtomicU64::new(0);
+
+fn table() -> MutexGuard<'static, HashMap<Arc<str>, Weak<ImageUrl>>> {
+    URLS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// A URL and its identifier. A document holds one to keep a picture nothing
+/// shows just now; that does not count as a use.
+#[doc(hidden)]
+#[derive(Debug)]
+pub struct ImageUrl {
+    id: ImageResourceId,
     url: Arc<str>,
-    /// The documents that keep the identifier.
-    holders: usize,
+    /// How many [`RasterImage`]s have it.
+    uses: AtomicUsize,
 }
 
-/// The URLs with an identifier. A document and its styles stay on one thread,
-/// so each thread has its own. An identifier is in no other thread's table
-/// and never names a second URL.
-#[derive(Default)]
-struct Urls {
-    known: HashMap<u32, Known>,
-    ids: HashMap<Arc<str>, u32>,
+impl ImageUrl {
+    pub fn id(&self) -> ImageResourceId {
+        self.id
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.url
+    }
+
+    /// Whether some style value has it, wherever that is kept.
+    pub fn is_used(&self) -> bool {
+        self.uses.load(Ordering::Relaxed) > 0
+    }
 }
 
-thread_local! {
-    static URLS: RefCell<Urls> = RefCell::default();
-}
-
-/// The identifier for the image `url` names.
-///
-/// It lasts until every document that [held](hold_image_url) it has
-/// [released](release_image_url) it; the URL has another one afterwards.
-#[doc(hidden)]
-pub fn image_for_url(url: &str) -> ImageResourceId {
-    static NEXT: AtomicU32 = AtomicU32::new(0);
-    URLS.with_borrow_mut(|urls| {
-        if let Some(&id) = urls.ids.get(url) {
-            return ImageResourceId::new(id);
+impl Drop for ImageUrl {
+    fn drop(&mut self) {
+        let mut urls = table();
+        // Another thread may have asked for the URL again since.
+        if urls
+            .get(&self.url)
+            .is_some_and(|known| known.strong_count() == 0)
+        {
+            urls.remove(&self.url);
         }
-        let number = NEXT.fetch_add(1, Ordering::Relaxed);
-        assert!(number < NAMED, "an identifier for the URL");
-        let id = NAMED | number;
-        let url: Arc<str> = Arc::from(url);
-        urls.ids.insert(url.clone(), id);
-        urls.known.insert(id, Known { url, holders: 0 });
-        ImageResourceId::new(id)
-    })
+    }
 }
 
-/// Whether `id` stands for a URL, and not for an image a document registered.
-#[doc(hidden)]
-pub fn is_image_url(id: ImageResourceId) -> bool {
-    id.0 & NAMED != 0
+/// The picture of an image value: one the document registered, or the one a
+/// URL names.
+#[derive(Debug)]
+pub struct RasterImage {
+    id: ImageResourceId,
+    url: Option<Arc<ImageUrl>>,
 }
 
-/// The URL `id` stands for, unless a document registered the image itself.
-#[doc(hidden)]
-pub fn url_of_image(id: ImageResourceId) -> Option<Arc<str>> {
-    URLS.with_borrow(|urls| urls.known.get(&id.0).map(|known| known.url.clone()))
+impl RasterImage {
+    /// What the document's table has the picture under.
+    pub fn id(&self) -> ImageResourceId {
+        self.id
+    }
+
+    /// The URL that names it. `None` for one the document registered.
+    pub fn url(&self) -> Option<&str> {
+        self.url.as_deref().map(ImageUrl::as_str)
+    }
+
+    #[doc(hidden)]
+    pub fn named(&self) -> Option<&Arc<ImageUrl>> {
+        self.url.as_ref()
+    }
 }
 
-/// Keep the URL of `id` for one more document, whose styles have it.
-#[doc(hidden)]
-pub fn hold_image_url(id: ImageResourceId) {
-    URLS.with_borrow_mut(|urls| {
-        if let Some(known) = urls.known.get_mut(&id.0) {
-            known.holders += 1;
+impl From<ImageResourceId> for RasterImage {
+    fn from(id: ImageResourceId) -> Self {
+        Self { id, url: None }
+    }
+}
+
+impl Clone for RasterImage {
+    fn clone(&self) -> Self {
+        if let Some(url) = &self.url {
+            url.uses.fetch_add(1, Ordering::Relaxed);
         }
-    });
+        Self {
+            id: self.id,
+            url: self.url.clone(),
+        }
+    }
 }
 
-/// One document less has `id` in its styles. The last one takes the URL with
-/// it.
-#[doc(hidden)]
-pub fn release_image_url(id: ImageResourceId) {
-    // A document can go after this thread's locals.
-    let _ = URLS.try_with(|urls| {
-        let mut urls = urls.borrow_mut();
-        let Some(known) = urls.known.get_mut(&id.0) else {
-            return;
-        };
-        known.holders = known.holders.saturating_sub(1);
-        if known.holders == 0 {
-            if let Some(known) = urls.known.remove(&id.0) {
-                urls.ids.remove(&known.url);
+impl Drop for RasterImage {
+    fn drop(&mut self) {
+        if let Some(url) = &self.url {
+            if url.uses.fetch_sub(1, Ordering::Relaxed) == 1 {
+                RELEASES.fetch_add(1, Ordering::Relaxed);
             }
         }
-    });
+    }
 }
 
-/// How many URLs this thread has an identifier for.
+/// A URL has one identifier at a time, so the identifiers decide.
+impl PartialEq for RasterImage {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+
+impl Eq for RasterImage {}
+
+/// The image `url` names.
 #[doc(hidden)]
-pub fn image_url_count() -> usize {
-    URLS.with_borrow(|urls| urls.known.len())
+pub fn image_for_url(url: &str) -> RasterImage {
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let mut urls = table();
+    let named = urls.get(url).and_then(Weak::upgrade).unwrap_or_else(|| {
+        // It starts again after two billion.
+        let id = ImageResourceId::new(NAMED | NEXT.fetch_add(1, Ordering::Relaxed));
+        let url: Arc<str> = Arc::from(url);
+        let named = Arc::new(ImageUrl {
+            id,
+            url: url.clone(),
+            uses: AtomicUsize::new(0),
+        });
+        urls.insert(url, Arc::downgrade(&named));
+        named
+    });
+    named.uses.fetch_add(1, Ordering::Relaxed);
+    RasterImage {
+        id: named.id,
+        url: Some(named),
+    }
+}
+
+/// A number that changes when the last value that had some URL goes: a
+/// document then looks for pictures it no longer needs.
+#[doc(hidden)]
+pub fn image_releases() -> u64 {
+    RELEASES.load(Ordering::Relaxed)
 }
 
 /// What `url()` in `text` names, if `text` is one `url()` and nothing else.
@@ -149,24 +205,42 @@ mod tests {
         let logo = image_for_url("logo.png");
         assert_eq!(image_for_url("logo.png"), logo);
         assert_ne!(image_for_url("other.png"), logo);
-        assert_eq!(url_of_image(logo).as_deref(), Some("logo.png"));
-        assert_eq!(url_of_image(ImageResourceId::new(0)), None);
+        assert_eq!(logo.url(), Some("logo.png"));
+        assert_eq!(RasterImage::from(ImageResourceId::new(0)).url(), None);
     }
 
     #[test]
-    fn a_url_goes_with_the_last_document_that_held_it() {
-        let before = image_url_count();
-        let first = image_for_url("held.png");
-        hold_image_url(first);
-        hold_image_url(first);
-        release_image_url(first);
-        assert_eq!(url_of_image(first).as_deref(), Some("held.png"));
-        assert_eq!(image_for_url("held.png"), first);
-        release_image_url(first);
-        assert_eq!(url_of_image(first), None);
-        assert_eq!(image_url_count(), before);
-        // What still has the old identifier finds nothing, not another URL.
-        assert_ne!(image_for_url("held.png"), first);
+    fn a_url_is_known_while_a_value_or_a_document_has_it() {
+        let known = |url: &str| table().contains_key(url);
+        let value = image_for_url("held.png");
+        let copy = value.clone();
+        let held = value.named().unwrap().clone();
+        let id = value.id();
+        drop(value);
+        assert!(held.is_used());
+        let before = image_releases();
+        drop(copy);
+        assert!(!held.is_used());
+        assert_ne!(image_releases(), before);
+        // A document that keeps the picture finds it again under the same
+        // identifier.
+        assert_eq!(image_for_url("held.png").id(), id);
+        assert!(known("held.png"));
+        drop(held);
+        assert!(!known("held.png"));
+        // The identifier never names a second URL.
+        assert_ne!(image_for_url("held.png").id(), id);
+    }
+
+    #[test]
+    fn a_url_is_the_same_image_on_every_thread() {
+        let here = image_for_url("threads.png");
+        let there = std::thread::spawn(|| image_for_url("threads.png"))
+            .join()
+            .unwrap();
+        assert_eq!(here, there);
+        drop(here);
+        assert_eq!(there.url(), Some("threads.png"));
     }
 
     #[test]

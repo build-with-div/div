@@ -3,6 +3,7 @@
 use div::create_resource;
 use div::http;
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 fn status_line(url: String) -> ViewNode {
@@ -32,6 +33,7 @@ fn status_line(url: String) -> ViewNode {
 }
 
 /// A server on this machine that answers one request with `status`.
+#[cfg(test)]
 fn serve_once(status: &'static str) -> String {
     use std::io::{Read, Write};
     let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a local port");

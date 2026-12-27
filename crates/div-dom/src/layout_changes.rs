@@ -6,9 +6,10 @@
 //! and changed back, is no change. The record is made at the arena itself:
 //! no caller has to report what it did.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::ops::{Index, IndexMut};
 
+use crate::list_ordinals::ItemNumbers;
 use crate::{Attribute, BrowserControl, ControlPart, Document, NodeData, NodeId};
 use div_style::{ComputedStyle, Display, FieldSizing, LineClamp, ListStylePosition, ListStyleType};
 
@@ -39,6 +40,8 @@ pub enum LayoutChange {
 pub(crate) struct NodeArena {
     nodes: Vec<NodeData>,
     journal: Option<Journal>,
+    /// The list items counted since a node was last touched.
+    numbers: RefCell<ItemNumbers>,
 }
 
 /// A copy is a document of its own, whose changes nobody has asked for yet.
@@ -68,6 +71,7 @@ impl NodeArena {
         Self {
             nodes: Vec::new(),
             journal: None,
+            numbers: RefCell::default(),
         }
     }
 
@@ -79,7 +83,12 @@ impl NodeArena {
         self.nodes.iter()
     }
 
+    pub(crate) fn numbers(&self) -> &RefCell<ItemNumbers> {
+        &self.numbers
+    }
+
     pub(crate) fn iter_mut(&mut self) -> std::slice::IterMut<'_, NodeData> {
+        self.numbers.get_mut().forget();
         self.everything_changed();
         self.nodes.iter_mut()
     }
@@ -128,6 +137,7 @@ impl Index<usize> for NodeArena {
 impl IndexMut<usize> for NodeArena {
     #[inline]
     fn index_mut(&mut self, index: usize) -> &mut NodeData {
+        self.numbers.get_mut().forget();
         if let Some(journal) = &mut self.journal {
             if !journal.everything && !journal.touched[index] {
                 journal.touched[index] = true;

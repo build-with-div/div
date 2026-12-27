@@ -163,7 +163,7 @@ fn emphasis_and_synthesis_leave_the_independent_position_longhands_intact() {
 
 fn border_image() -> BorderImage {
     BorderImage {
-        source: CssImage::Raster(ImageResourceId(7)),
+        source: CssImage::Raster(ImageResourceId(7).into()),
         slice: std::array::from_fn(|_| BorderImageLength::Number(1.0)),
         fill: false,
         width: std::array::from_fn(|_| BorderImageLength::Number(1.0)),
