@@ -16,7 +16,7 @@ The settings' names and meanings and every link on the page were checked again o
 
 ## Verification
 
-`cargo test -p div-cli`: 70 passed on Windows, 69 on Linux. `cargo test -p divui --features async,http,testing --test guides -- ship_your_app shipped_file`: 3 passed on Windows. The site was not built.
+`cargo test -p div-cli`: 70 passed on Windows. On Linux 69 passed before the last change, which made `--folder` ask for the notices too; the tests have not run there since. `cargo test -p divui --features async,http,testing --test guides -- ship_your_app shipped_file`: 2 passed on Windows; a third test is for Linux and has not run there. The site was not built.
 
 ## Named gaps
 
