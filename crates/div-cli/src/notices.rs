@@ -691,9 +691,7 @@ fn render(app: &str, version: &str, components: &[Component]) -> String {
         if let Some(remark) = &component.remark {
             let _ = writeln!(entries, "    {remark}");
         }
-        if used.is_empty() && pending(&component.name).is_some() {
-            // Its remark says why the text is missing and where it is.
-        } else if used.is_empty() {
+        if used.is_empty() {
             entries.push_str("    Its licence text was not found when the app was built.\n");
         } else {
             let used: Vec<String> = used.iter().map(usize::to_string).collect();
