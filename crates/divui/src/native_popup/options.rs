@@ -167,8 +167,9 @@ impl Popup {
 
 impl OptionList {
     /// Where the marked option is in the select's list of options now, which
-    /// a program may have changed since the list opened. `None` when it left
-    /// the select or can't be chosen any more.
+    /// a program may have changed since the list opened. An option that was
+    /// built again counts as the same when it is the only one with its text.
+    /// `None` when it left the select or can't be chosen any more.
     fn chosen_now(&self, page: &Document, select: NodeHandle) -> Result<Option<usize>, Error> {
         let Some(marked) = self
             .at
@@ -178,10 +179,16 @@ impl OptionList {
             return Ok(None);
         };
         let rows = page.with_engine(|engine| engine.select_rows(select))??;
-        Ok(rows
+        let now = rows
             .iter()
-            .find(|row| row.node == marked.node && !row.disabled)
-            .and_then(|row| row.index))
+            .find(|row| row.node == marked.node)
+            .or_else(|| {
+                let mut alike = rows
+                    .iter()
+                    .filter(|row| row.index.is_some() && row.label == marked.label);
+                alike.next().filter(|_| alike.next().is_none())
+            });
+        Ok(now.filter(|row| !row.disabled).and_then(|row| row.index))
     }
 }
 

@@ -124,6 +124,29 @@ fn an_open_list_does_not_choose_an_option_that_left_or_was_disabled() {
     }
 }
 
+/// A page that shows its options again from new data makes new elements.
+#[test]
+fn an_open_list_chooses_an_option_that_was_built_again() {
+    for (names, chosen) in [
+        (["X", "A", "B"], "B"),
+        // Which of two is meant can't be told.
+        (["B", "A", "B"], "A"),
+    ] {
+        let (mut app, select, options, heard) = open_select();
+        for option in options {
+            option.remove().unwrap();
+        }
+        for name in names {
+            child(&app, &select, "option", &[]).set_text(name).unwrap();
+        }
+        select.set_control_value("A").unwrap();
+        press_second_row(&mut app);
+        assert!(!select.is_picker_open().unwrap());
+        assert_eq!(value(&select), chosen);
+        assert_eq!(heard.borrow().is_empty(), chosen == "A");
+    }
+}
+
 #[test]
 fn a_suggestion_replaces_the_spaces_around_an_email_too() {
     let mut app = app();

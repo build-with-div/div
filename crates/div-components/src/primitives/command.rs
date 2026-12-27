@@ -601,29 +601,35 @@ impl CommandState {
             let slots: Vec<usize> = (0..children.len())
                 .filter(|&index| score_of(&children[index]).is_some())
                 .collect();
-            let first_order = self
+            let first_order: Vec<Element> = self
                 .command
                 .orders
                 .borrow()
                 .iter()
                 .find(|(known, _)| is(known, &parent))
-                .map(|(_, first)| first.clone())
+                .map(|(_, first)| first.iter().filter_map(WeakElement::upgrade).collect())
                 .unwrap_or_default();
             let rank = |element: &Element| {
                 first_order
                     .iter()
-                    .position(|known| is(known, element))
+                    .position(|known| same(known, element))
                     .unwrap_or(usize::MAX)
             };
-            let mut sortable: Vec<Element> = slots.iter().map(|&i| children[i].clone()).collect();
+            // Each score and rank is looked up once, not at every comparison.
+            let mut sortable: Vec<(f64, usize, Element)> = slots
+                .iter()
+                .map(|&i| {
+                    let child = &children[i];
+                    (score_of(child).unwrap_or(0.0), rank(child), child.clone())
+                })
+                .collect();
             sortable.sort_by(|a, b| {
-                let (sa, sb) = (score_of(a).unwrap_or(0.0), score_of(b).unwrap_or(0.0));
-                sb.partial_cmp(&sa)
+                b.0.partial_cmp(&a.0)
                     .unwrap_or(std::cmp::Ordering::Equal)
-                    .then(rank(a).cmp(&rank(b)))
+                    .then(a.1.cmp(&b.1))
             });
             let mut wanted = children.clone();
-            for (slot, element) in slots.iter().zip(sortable) {
+            for (slot, (_, _, element)) in slots.iter().zip(sortable) {
                 wanted[*slot] = element;
             }
             rearrange(&parent, &children, &wanted);
