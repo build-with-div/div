@@ -28,7 +28,7 @@ use crate::media_query::{parse_media_query_list, MediaQueryListData};
 use crate::registered_property::PropertyRegistration;
 use crate::selector::{PseudoClass, RelativeSelector, Selector, SelectorList, SimpleSelector};
 use crate::selector_parser::{parse_selector_list, parse_selector_list_forgiving};
-use crate::page_rule::{parse_page_selectors, MarginBox, MarginBoxRule, PageRule, PageSize};
+use crate::page_rule::{parse_page_selector, MarginBox, MarginBoxRule, PageRule, PageSize};
 use crate::stylesheet::{LayeredFontFace, LayeredPage, LayeredProperty};
 
 /// One style rule of the sheet, with nesting already resolved: its selectors
@@ -577,8 +577,8 @@ impl SheetParser<'_> {
         block: Range<usize>,
         scope: &Scope,
     ) {
-        let selectors = match parse_page_selectors(&self.text[prelude.clone()]) {
-            Ok(selectors) => selectors,
+        let selector = match parse_page_selector(&self.text[prelude.clone()]) {
+            Ok(selector) => selector,
             Err(message) => return self.error(message, trimmed_range(self.text, prelude)),
         };
         let source = (
@@ -589,8 +589,12 @@ impl SheetParser<'_> {
         let mut size = None;
         let mut declarations = Vec::new();
         let mut margin_boxes = Vec::new();
+        // A rule in the block is no declaration: what comes before the next
+        // `;` is left out with it (CSS Syntax 3).
+        let mut after_a_rule = false;
         for item in self.items_in(block, false) {
             match item {
+                Item::Declaration(_) if std::mem::take(&mut after_a_rule) => {}
                 Item::Declaration(range) => {
                     let range = trimmed_range(self.text, range);
                     let text = &self.text[range.clone()];
@@ -621,6 +625,7 @@ impl SheetParser<'_> {
                     }
                 }
                 Item::Qualified { prelude, .. } => {
+                    after_a_rule = true;
                     self.error("a rule inside `@page` has no meaning", prelude);
                 }
                 Item::AtRule {
@@ -662,7 +667,7 @@ impl SheetParser<'_> {
         let (style, important) = crate::stylesheet_ingest::styles(declarations);
         self.items.push(SheetItem::Page(LayeredPage {
             rule: PageRule {
-                selectors,
+                selector,
                 size,
                 style,
                 important,

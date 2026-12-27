@@ -202,6 +202,10 @@ mod sha256;
 pub use node_ref::{__call_ref, __forward_ref};
 pub use node_ref::{create_node_ref, ElementRef, NodeRef};
 pub mod pointer;
+mod printing;
+pub use printing::{
+    PageBitmap, PageMargins, PrintOptions, PrintedDocument, PrintedPage, PrintedText,
+};
 mod runtime_style;
 mod scoped_style;
 pub mod scroll_button;

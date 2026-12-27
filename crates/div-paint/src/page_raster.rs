@@ -94,26 +94,24 @@ impl PageBitmap {
 /// `offset`, in device pixels, cut off at its viewport's edges.
 pub fn raster_page(
     sheet: &RecordedPicture,
-    content: Option<(&RecordedPicture, (f32, f32))>,
+    (content, offset): (&RecordedPicture, (f32, f32)),
 ) -> Result<PageBitmap, String> {
     let mut surface = rasterize_picture(sheet)?;
-    if let Some((content, (x, y))) = content {
-        let canvas = surface.canvas();
-        let scale = content.viewport.device_scale_factor() as f32;
-        canvas.save();
-        canvas.translate((x, y));
-        canvas.clip_rect(
-            Rect::from_wh(
-                content.viewport.physical_width() as f32,
-                content.viewport.physical_height() as f32,
-            ),
-            ClipOp::Intersect,
-            false,
-        );
-        canvas.scale((scale, scale));
-        canvas.draw_picture(content.canonical_picture(), None, None);
-        canvas.restore();
-    }
+    let canvas = surface.canvas();
+    let scale = content.viewport.device_scale_factor() as f32;
+    canvas.save();
+    canvas.translate(offset);
+    canvas.clip_rect(
+        Rect::from_wh(
+            content.viewport.physical_width() as f32,
+            content.viewport.physical_height() as f32,
+        ),
+        ClipOp::Intersect,
+        false,
+    );
+    canvas.scale((scale, scale));
+    canvas.draw_picture(content.canonical_picture(), None, None);
+    canvas.restore();
     let mut page = PageBitmap {
         width: surface.width() as u32,
         height: surface.height() as u32,

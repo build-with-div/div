@@ -1683,7 +1683,6 @@ impl Engine {
     /// the device scale factor, the color scheme and the reduced-motion
     /// preference, and whether the platform reports a desktop mouse.
     pub(crate) fn media_values(&self) -> MediaValues {
-        // On paper the size is that of the page box (Media Queries 4, 4.1).
         let (width, height) = self.printing.unwrap_or(self.viewport.logical_size());
         let mut values = MediaValues::screen(width, height, self.viewport.device_scale_factor());
         values.print = self.printing.is_some();

@@ -7,18 +7,22 @@
 //! `@page` rules that match the page are ordinary rules. So units, counters,
 //! quotes and fonts work in them as they do in the document.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::fmt::Write;
 use std::sync::Arc;
 
 use div_dom::ElementTag;
-use div_geometry::{Length, RasterConfiguration, ViewportMetrics};
+use div_geometry::{LayoutUnit, Length, RasterConfiguration, ViewportMetrics};
 use div_layout::Fragment;
 use div_paint::RecordedPicture;
-use div_style::page_rule::{MarginBox, PageKind, PageRule};
+use div_style::page_rule::{MarginBox, PageKind, PageRule, PageSize};
 use div_style::selector::Selector;
 use div_style::selector_parser::parse_selector_list;
 use div_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
-use div_style::{RendererStyleValue, Style, StyleProperty, StyleValue, VerticalAlign};
+use div_style::{
+    BoxSizing, ComputedStyle, CounterOperation, RendererStyleValue, Style, StyleProperty,
+    StyleValue, VerticalAlign,
+};
 use div_text::FontCollection;
 
 use crate::{Engine, EngineError, EngineOptions, NodeHandle, PageMargins, StyleSheetId};
@@ -32,24 +36,30 @@ pub(crate) struct PageGeometry {
     margins: [f64; 4],
     /// The page area, which holds the document: left, top, width, height.
     pub(crate) area: [f64; 4],
+    /// Whether the `@page` rules leave no room for a page area. The page is
+    /// as if there were none then.
+    without_rules: bool,
 }
 
 /// What the elements are for, whatever the `@page` rules say. The page box
-/// is `#page`; `#probe` is one with its margins, for measuring them.
+/// is `#page`; `#probe` has its margins, edges and size, and `#size` the
+/// lengths of the `size` descriptor, for measuring them.
 const FIXED_RULES: &str = "\
     #page, #border { position: absolute !important; margin: 0 !important; \
         width: auto !important; height: auto !important; min-width: 0 !important; \
         min-height: 0 !important; max-width: none !important; max-height: none !important; \
         display: block !important; float: none !important; transform: none !important }\n\
     #page { inset: 0 !important; border: none !important; padding: 0 !important }\n\
+    #page, #border { counter-reset: none !important; \
+        counter-increment: none !important; counter-set: none !important }\n\
     #border { background: none !important }\n\
-    #probe { position: static !important; display: block !important; \
-        width: auto !important; height: auto !important; min-width: 0 !important; \
-        max-width: none !important; float: none !important }\n\
+    #probe, #size { position: static !important; display: block !important; \
+        float: none !important }\n\
     .slot { position: absolute; display: flex }\n\
     .box { display: flex !important; flex-direction: column !important; \
         position: static !important; float: none !important; flex: none !important }\n\
-    .box.grow { flex: 1 1 0px !important; min-width: 0 }\n";
+    .box.wide { flex: 1 1 0px !important; min-width: 0 !important; max-width: none !important }\n\
+    .box.high { height: auto !important; min-height: 0 !important; max-height: none !important }\n";
 
 #[derive(Clone, Copy)]
 struct MarginBoxNode {
@@ -64,6 +74,7 @@ struct Sheet {
     page: NodeHandle,
     border: NodeHandle,
     probe: NodeHandle,
+    size: NodeHandle,
     boxes: Vec<MarginBoxNode>,
     adopted: Option<StyleSheetId>,
     /// The page whose rules are adopted.
@@ -76,13 +87,14 @@ pub(crate) struct PageBoxes {
     rules: Vec<PageRule>,
     paper: (f64, f64),
     default_margins: PageMargins,
-    use_css_size: bool,
     /// Lays out at one device pixel per CSS pixel, to measure.
     measure: Sheet,
     /// Paints at the resolution of the output.
     paint: Sheet,
     scale: f64,
     geometry: HashMap<PageKind, PageGeometry>,
+    /// The counters that `@page` rules count from page to page.
+    counters: BTreeMap<String, i32>,
 }
 
 impl PageBoxes {
@@ -91,6 +103,7 @@ impl PageBoxes {
         fonts: &Arc<FontCollection>,
         raster_configuration: RasterConfiguration,
         options: &crate::PrintOptions,
+        html: &ComputedStyle,
     ) -> Result<Self, EngineError> {
         let paper = options.paper_size();
         let scale = options.scale();
@@ -98,11 +111,11 @@ impl PageBoxes {
             rules,
             paper,
             default_margins: options.margins,
-            use_css_size: options.use_css_page_size,
-            measure: Sheet::new(paper, 1.0, fonts, raster_configuration)?,
-            paint: Sheet::new(paper, scale, fonts, raster_configuration)?,
+            measure: Sheet::new(paper, 1.0, fonts, raster_configuration, html)?,
+            paint: Sheet::new(paper, scale, fonts, raster_configuration, html)?,
             scale,
             geometry: HashMap::new(),
+            counters: BTreeMap::new(),
         })
     }
 
@@ -118,19 +131,14 @@ impl PageBoxes {
         rules.into_iter().map(|(_, rule)| rule).collect()
     }
 
-    fn page_size(&self, page: &PageKind) -> (f64, f64) {
-        if !self.use_css_size {
-            return self.paper;
-        }
-        let sizes: Vec<_> = self
-            .rules_for(page)
-            .iter()
-            .filter_map(|rule| rule.size)
-            .collect();
+    /// The `size` descriptor that applies to `page`.
+    fn size_descriptor(&self, page: &PageKind) -> PageSize {
+        let rules = self.rules_for(page);
+        let sizes: Vec<_> = rules.iter().filter_map(|rule| rule.size.as_ref()).collect();
         let important = sizes.iter().rev().find(|(_, important)| *important);
         important
             .or(sizes.last())
-            .map_or(self.paper, |(size, _)| size.used(self.paper))
+            .map_or(PageSize::Auto, |(size, _)| size.clone())
     }
 
     /// Where the boxes of `page` are.
@@ -138,19 +146,60 @@ impl PageBoxes {
         if let Some(geometry) = self.geometry.get(page) {
             return Ok(*geometry);
         }
-        let size = self.page_size(page);
-        let rules = sheet_rules(&self.rules_for(page), self.default_margins)?;
+        let geometry = match self.geometry_by_rules(page)? {
+            Some(geometry) => geometry,
+            None => {
+                let (width, height) = self.paper;
+                let PageMargins {
+                    top,
+                    right,
+                    bottom,
+                    left,
+                } = self.default_margins;
+                PageGeometry {
+                    size: self.paper,
+                    margins: [top, right, bottom, left],
+                    area: [left, top, width - left - right, height - top - bottom],
+                    without_rules: true,
+                }
+            }
+        };
+        if !geometry.has_room() {
+            return Err(EngineError::Render(
+                "the margins leave no room on the page".into(),
+            ));
+        }
+        self.geometry.insert(page.clone(), geometry);
+        Ok(geometry)
+    }
+
+    /// The geometry that the `@page` rules give, or `None` if the page has no
+    /// size or no room for a page area.
+    fn geometry_by_rules(&mut self, page: &PageKind) -> Result<Option<PageGeometry>, EngineError> {
+        let descriptor = self.size_descriptor(page);
+        let rules = sheet_rules(&self.rules_for(page), &descriptor, self.default_margins)?;
         let sheet = &mut self.measure;
-        sheet.show(page, &rules, size, 1.0)?;
-        let style = sheet.engine.computed_style(sheet.probe)?;
-        // Of the page box, percentages of the upper and lower margins are of
-        // its height (section 6).
+        // Viewport units in `size` are of the paper.
+        sheet.show(page, &rules, self.paper, 1.0)?;
+        // Of the page box, percentages of the upper and lower edges are of its
+        // height (section 6).
         let used = |length: &Length, whole: f64| {
-            let whole = div_geometry::LayoutUnit::from_f64(whole);
-            let zero = div_geometry::LayoutUnit::zero();
+            let whole = LayoutUnit::from_f64(whole);
+            let zero = LayoutUnit::zero();
             div_layout::resolve_length(length, whole, zero, zero).to_f64()
         };
-        let (width, height) = size;
+        let (width, height) = match descriptor.used(self.paper) {
+            Some(size) => size,
+            None => {
+                let style = sheet.engine.computed_style(sheet.size)?;
+                (used(&style.width, 0.0), used(&style.height, 0.0))
+            }
+        };
+        if !(width >= 1.0 && height >= 1.0) {
+            return Ok(None);
+        }
+        sheet.show(page, &rules, (width, height), 1.0)?;
+        let style = sheet.engine.computed_style(sheet.probe)?;
         let margins = [
             used(&style.margin_top, height),
             used(&style.margin_right, width),
@@ -163,41 +212,98 @@ impl PageBoxes {
             f64::from(style.effective_border_bottom()) + used(&style.padding_bottom, height),
             f64::from(style.effective_border_left()) + used(&style.padding_left, width),
         ];
-        let area = [
-            margins[3] + edges[3],
-            margins[0] + edges[0],
-            width - margins[1] - margins[3] - edges[1] - edges[3],
-            height - margins[0] - margins[2] - edges[0] - edges[2],
-        ];
-        if !(area[2] >= 1.0 && area[3] >= 1.0) {
-            return Err(EngineError::Render(
-                "the margins leave no room on the page".into(),
-            ));
-        }
+        // `width` and `height` replace the page's size: it is then as large
+        // as the page area with what is around it.
+        let around = |size: &Length, whole: f64, start: usize, end: usize| {
+            if size.is_auto() {
+                return whole;
+            }
+            let inside = match style.box_sizing {
+                BoxSizing::BorderBox => 0.0,
+                BoxSizing::ContentBox => edges[start] + edges[end],
+            };
+            used(size, whole) + inside + margins[start] + margins[end]
+        };
+        let size = (
+            around(&style.width, width, 3, 1),
+            around(&style.height, height, 0, 2),
+        );
         let geometry = PageGeometry {
             size,
             margins,
-            area,
+            area: [
+                margins[3] + edges[3],
+                margins[0] + edges[0],
+                size.0 - margins[1] - margins[3] - edges[1] - edges[3],
+                size.1 - margins[0] - margins[2] - edges[0] - edges[2],
+            ],
+            without_rules: false,
         };
-        self.geometry.insert(page.clone(), geometry);
-        Ok(geometry)
+        Ok(geometry.has_room().then_some(geometry))
+    }
+
+    /// Count this page, as its element in the document would be counted: the
+    /// `page` counter goes up by one unless the `@page` rules say something
+    /// else about it. Returns what the page's boxes see.
+    ///
+    /// Chrome 147 keeps a counter that `counter-reset` starts to the page it
+    /// is on (the `counters-` cases of `tests/fidelity/fixtures/print-v1`).
+    fn count(&mut self) -> Result<BTreeMap<String, i32>, EngineError> {
+        let probe = self.measure.engine.computed_style(self.measure.probe)?;
+        let mut own: BTreeMap<String, i32> = BTreeMap::new();
+        for one in &probe.counter_reset {
+            own.insert(one.name.clone(), one.value);
+        }
+        let counts_page = own.contains_key("page")
+            || probe.counter_increment.iter().any(|one| one.name == "page");
+        let automatic = CounterOperation {
+            name: "page".into(),
+            value: 1,
+        };
+        let increments = probe
+            .counter_increment
+            .iter()
+            .chain((!counts_page).then_some(&automatic));
+        for one in increments {
+            let counter = match own.get_mut(&one.name) {
+                Some(counter) => counter,
+                None => self.counters.entry(one.name.clone()).or_default(),
+            };
+            *counter = counter.saturating_add(one.value);
+        }
+        for one in &probe.counter_set {
+            let counter = match own.get_mut(&one.name) {
+                Some(counter) => counter,
+                None => self.counters.entry(one.name.clone()).or_default(),
+            };
+            *counter = one.value;
+        }
+        let mut seen = self.counters.clone();
+        seen.extend(own);
+        Ok(seen)
     }
 
     /// Paint the boxes of page `number` of `total`, on white paper. Also
-    /// returns their layout, in device pixels.
+    /// returns their layout, in device pixels. The pages come in their order.
     pub(crate) fn paint(
         &mut self,
         page: &PageKind,
-        number: usize,
         total: usize,
     ) -> Result<(RecordedPicture, Arc<Fragment>), EngineError> {
         let geometry = self.geometry(page)?;
-        let rules = sheet_rules(&self.rules_for(page), self.default_margins)?;
-        let counters = format!("counter-reset: page {number} pages {total}");
+        let matching = if geometry.without_rules {
+            Vec::new()
+        } else {
+            self.rules_for(page)
+        };
+        let rules = sheet_rules(&matching, &PageSize::Auto, self.default_margins)?;
         for (sheet, scale) in [(&mut self.measure, 1.0), (&mut self.paint, self.scale)] {
             sheet.show(page, &rules, geometry.size, scale)?;
-            sheet.engine.set_attribute(sheet.page, "style", &counters)?;
         }
+        let mut counters = self.count()?;
+        counters.insert("pages".into(), i32::try_from(total).unwrap_or(i32::MAX));
+        self.measure.set_counters(&counters)?;
+        self.paint.set_counters(&counters)?;
         let slots = self.measure.slots(&geometry)?;
         self.paint.place(&geometry, &slots)?;
         let engine = &mut self.paint.engine;
@@ -213,13 +319,33 @@ impl PageBoxes {
     }
 }
 
+impl PageGeometry {
+    /// A page area without anything around it.
+    pub(crate) fn of_area((width, height): (f64, f64)) -> Self {
+        Self {
+            size: (width, height),
+            margins: [0.0; 4],
+            area: [0.0, 0.0, width.max(1.0), height.max(1.0)],
+            without_rules: true,
+        }
+    }
+
+    fn has_room(&self) -> bool {
+        self.area[2] >= 1.0 && self.area[3] >= 1.0
+    }
+}
+
 /// The rules for the elements of [`Sheet`], and the boxes with content.
 struct SheetRules {
     sheet: StyleSheet,
     generated: Vec<MarginBox>,
 }
 
-fn sheet_rules(rules: &[&PageRule], margins: PageMargins) -> Result<SheetRules, EngineError> {
+fn sheet_rules(
+    rules: &[&PageRule],
+    size: &PageSize,
+    margins: PageMargins,
+) -> Result<SheetRules, EngineError> {
     let mut sheet = StyleSheet::new(CascadeOrigin::Author);
     let PageMargins {
         top,
@@ -239,10 +365,13 @@ fn sheet_rules(rules: &[&PageRule], margins: PageMargins) -> Result<SheetRules, 
     for rule in rules {
         push(
             &mut sheet,
-            "#page, #border, #probe",
+            "#page, #border, #probe, #size",
             &rule.style,
             &rule.important,
         )?;
+    }
+    if let PageSize::Lengths(size) = size {
+        push(&mut sheet, "#size", &Style::default(), size)?;
     }
     // A box is generated if its `content` is neither `none` nor `normal`
     // (section 5.2). The declaration is for the text in the element.
@@ -344,6 +473,7 @@ impl Sheet {
         scale: f64,
         fonts: &Arc<FontCollection>,
         raster_configuration: RasterConfiguration,
+        html: &ComputedStyle,
     ) -> Result<Self, EngineError> {
         let options = EngineOptions {
             raster_configuration,
@@ -351,6 +481,8 @@ impl Sheet {
         let viewport = ViewportMetrics::from_logical_size(size.0, size.1, scale)?;
         let mut engine =
             Engine::new_with_font_collection_and_options(viewport, fonts.clone(), options)?;
+        engine.root_parent = Some(Box::new(html.clone()));
+        engine.publish_native_cascade(engine.document.root())?;
         let root = engine.root();
         let mut element = |parent, id: &str, class: &str| -> Result<NodeHandle, EngineError> {
             let node = engine.create_element(ElementTag::Div)?;
@@ -368,6 +500,7 @@ impl Sheet {
         // Not shown: only its style is read.
         let hidden = element(root, "", "slot")?;
         let probe = element(hidden, "probe", "")?;
+        let measured_size = element(hidden, "size", "")?;
         let mut boxes = Vec::new();
         for name in MarginBox::ALL {
             let slot = element(page, "", "slot")?;
@@ -384,6 +517,7 @@ impl Sheet {
             page,
             border,
             probe,
+            size: measured_size,
             boxes,
             adopted: None,
             kind: None,
@@ -482,7 +616,7 @@ impl Sheet {
         let mut sizes = [None; 3];
         for (name, size) in names.into_iter().zip(&mut sizes) {
             if self.generated.contains(&name) {
-                *size = Some(self.content_sizes(name, horizontal, depth)?);
+                *size = Some(self.content_sizes(name, horizontal, depth, available)?);
             }
         }
         let lengths = side_lengths(sizes, available);
@@ -498,26 +632,27 @@ impl Sheet {
     }
 
     /// The outer min-content and max-content size of a margin box along its
-    /// side of the page.
+    /// side of the page, which has `available` room.
     fn content_sizes(
         &mut self,
         name: MarginBox,
         horizontal: bool,
         depth: f64,
+        available: f64,
     ) -> Result<ContentSizes, EngineError> {
-        let (slot, content) = self
-            .boxes
-            .iter()
-            .find(|one| one.name == name)
-            .map(|one| (one.slot, one.content))
-            .ok_or(EngineError::StaleHandle)?;
-        let style = self.engine.computed_style(content)?;
-        let auto = if horizontal {
-            style.width.is_auto()
-        } else {
-            style.height.is_auto()
-        };
+        let MarginBoxNode { slot, content, .. } = self.margin_box(name)?;
+        // A percentage is of the whole side, not of the box's own part of it.
+        let length = self.length_along(content, horizontal, available)?;
         self.engine.set_attribute(content, "class", "box")?;
+        self.engine.set_attribute(
+            content,
+            "style",
+            match length {
+                Some(length) if horizontal => format!("width: {length}px !important"),
+                Some(length) => format!("height: {length}px !important"),
+                None => String::new(),
+            },
+        )?;
         let mut measure = |style: String| -> Result<f64, EngineError> {
             self.engine.set_attribute(slot, "style", style)?;
             let bounds = self.engine.bounds(slot)?;
@@ -525,20 +660,44 @@ impl Sheet {
                 f64::from(if horizontal { rect.width } else { rect.height })
             }))
         };
-        Ok(if horizontal {
-            ContentSizes {
-                min: measure("width: min-content".into())?,
-                max: measure("width: max-content".into())?,
-                auto,
-            }
+        let (min, max) = if horizontal {
+            (
+                measure("width: min-content".into())?,
+                measure("width: max-content".into())?,
+            )
         } else {
             let height = measure(format!("width: {depth}px"))?;
-            ContentSizes {
-                min: height,
-                max: height,
-                auto,
-            }
+            (height, height)
+        };
+        Ok(ContentSizes {
+            min,
+            max,
+            auto: length.is_none(),
         })
+    }
+
+    fn margin_box(&self, name: MarginBox) -> Result<MarginBoxNode, EngineError> {
+        let found = self.boxes.iter().find(|one| one.name == name);
+        found.copied().ok_or(EngineError::StaleHandle)
+    }
+
+    /// The used `width` or `height` of a margin box, `None` for `auto`.
+    fn length_along(
+        &self,
+        content: NodeHandle,
+        horizontal: bool,
+        available: f64,
+    ) -> Result<Option<f64>, EngineError> {
+        let style = self.engine.computed_style(content)?;
+        let length = if horizontal {
+            &style.width
+        } else {
+            &style.height
+        };
+        let zero = LayoutUnit::zero();
+        let whole = LayoutUnit::from_f64(available);
+        Ok((!length.is_auto())
+            .then(|| div_layout::resolve_length(length, whole, zero, zero).to_f64()))
     }
 
     /// Put the boxes where they are painted.
@@ -553,6 +712,8 @@ impl Sheet {
             "style",
             format!("top: {top}px; right: {right}px; bottom: {bottom}px; left: {left}px"),
         )?;
+        let across = geometry.size.0 - left - right;
+        let down = geometry.size.1 - top - bottom;
         for index in 0..self.boxes.len() {
             let MarginBoxNode {
                 name,
@@ -564,23 +725,75 @@ impl Sheet {
                 self.engine.set_attribute(slot, "style", "display: none")?;
                 continue;
             };
-            self.engine.set_attribute(
-                slot,
-                "style",
-                format!("left: {x}px; top: {y}px; width: {width}px; height: {height}px"),
-            )?;
-            // `vertical-align` places the content as in a table cell.
+            let sides = name.sides();
             let style = self.engine.computed_style(content)?;
-            let auto = style.width.is_auto();
-            let place = match style.vertical_align {
+            // `vertical-align` places the content as in a table cell.
+            let text = match style.vertical_align {
                 VerticalAlign::Middle => "center",
                 VerticalAlign::Bottom | VerticalAlign::TextBottom => "flex-end",
                 _ => "flex-start",
             };
-            self.engine
-                .set_attribute(content, "class", if auto { "box grow" } else { "box" })?;
-            self.engine
-                .set_attribute(content, "style", format!("justify-content: {place}"))?;
+            let auto = (style.width.is_auto(), style.height.is_auto());
+            // Across the margin, and in a corner both ways, a box with a size
+            // of its own lies at the page area.
+            let vertical = match sides {
+                _ if auto.1 => "stretch",
+                (_, Some(true)) => "flex-end",
+                _ => "flex-start",
+            };
+            let horizontal = match sides {
+                (Some(true), _) => "flex-end",
+                _ => "flex-start",
+            };
+            self.engine.set_attribute(
+                slot,
+                "style",
+                format!(
+                    "left: {x}px; top: {y}px; width: {width}px; height: {height}px; \
+                     align-items: {vertical}; justify-content: {horizontal}"
+                ),
+            )?;
+            // Along its side a box is as long as its slot, or has the length
+            // that the slot is made for.
+            let mut class = String::from("box");
+            let mut style = format!("justify-content: {text}");
+            if auto.0 {
+                class.push_str(" wide");
+            } else if sides.0.is_none() {
+                if let Some(length) = self.length_along(content, true, across)? {
+                    write!(style, "; width: {length}px !important").expect("a string");
+                }
+            }
+            if sides.1.is_none() {
+                match self.length_along(content, false, down)? {
+                    None => class.push_str(" high"),
+                    Some(length) => {
+                        write!(style, "; height: {length}px !important").expect("a string");
+                    }
+                }
+            }
+            self.engine.set_attribute(content, "class", &class)?;
+            self.engine.set_attribute(content, "style", &style)?;
+        }
+        Ok(())
+    }
+
+    /// What the margin boxes count from. Each has the counters to itself, so
+    /// that one which counts on changes nothing for the next.
+    fn set_counters(&mut self, counters: &BTreeMap<String, i32>) -> Result<(), EngineError> {
+        let counters = counters
+            .iter()
+            .map(|(name, value)| CounterOperation {
+                name: name.clone(),
+                value: *value,
+            })
+            .collect();
+        let style = Style::default().with_declaration(div_style::Declaration {
+            property: StyleProperty::CounterReset,
+            value: StyleValue::Renderer(RendererStyleValue::CounterReset(counters)),
+        });
+        for index in 0..self.boxes.len() {
+            self.engine.apply_style(self.boxes[index].slot, &style)?;
         }
         Ok(())
     }

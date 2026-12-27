@@ -26,34 +26,16 @@ const GAP: i32 = 1024;
 /// The largest coordinate the row may reach, below what layout can hold.
 const LAST_COORDINATE: f64 = 33_000_000.0;
 
-/// The page a forced break asks for (CSS Fragmentation 3, section 3.1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PageSide {
-    Left,
-    Right,
-    Recto,
-    Verso,
-}
-
-impl PageSide {
-    fn of(value: BreakValue) -> Option<Self> {
-        match value {
-            BreakValue::Left => Some(Self::Left),
-            BreakValue::Right => Some(Self::Right),
-            BreakValue::Recto => Some(Self::Recto),
-            BreakValue::Verso => Some(Self::Verso),
-            _ => None,
-        }
-    }
-}
-
 /// A page of the document's content.
 #[derive(Debug, Clone)]
 pub struct FlowPage {
     /// Its name, from the `page` property.
     pub name: Option<String>,
-    /// The side a forced break before it asks for.
-    pub side: Option<PageSide>,
+    /// Whether it starts where the document forces a page break, so that
+    /// nothing on it depends on the size of the pages before it.
+    pub starts_run: bool,
+    /// How far its content goes to the right, from the page area's left edge.
+    pub right_edge: LayoutUnit,
     root: Fragment,
     content: Vec<Fragment>,
 }
@@ -82,9 +64,9 @@ impl FlowPage {
 pub struct PagedStyles {
     overridden: Vec<(NodeId, OverriddenStyle)>,
     names: HashMap<NodeId, Option<String>>,
-    /// The boxes whose `break-before`, or `break-after` with `true`, asks for
-    /// a side.
-    sides: Vec<(NodeId, bool, PageSide)>,
+    /// The boxes that force a page break before them, or with `true` after
+    /// them.
+    forced: Vec<(NodeId, bool)>,
 }
 
 /// Breaks between boxes whose page names differ (CSS Paged Media 3, 9.1).
@@ -103,7 +85,7 @@ impl PagedStyles {
         let mut paged = Self {
             overridden: Vec::new(),
             names: std::mem::take(&mut breaks.names),
-            sides: Vec::new(),
+            forced: Vec::new(),
         };
         paged.override_breaks(doc, root, false, &breaks);
         let scrollers = [Some(root), doc.document_element(), doc.body_element()];
@@ -162,13 +144,15 @@ impl PagedStyles {
             let (before, after, inside) =
                 (style.break_before, style.break_after, style.break_inside);
             let below_columns = in_columns || has_columns(style);
-            for (value, is_after) in [(before, false), (after, true)] {
-                if let Some(side) = PageSide::of(value) {
-                    self.sides.push((node, is_after, side));
-                }
-            }
             let new_before = used_break(before, in_columns, breaks.before.contains(&node));
             let new_after = used_break(after, in_columns, breaks.after.contains(&node));
+            if !in_columns {
+                for (value, is_after) in [(new_before, false), (new_after, true)] {
+                    if value == BreakValue::Column {
+                        self.forced.push((node, is_after));
+                    }
+                }
+            }
             let new_inside = match inside {
                 BreakInside::AvoidPage => BreakInside::Avoid,
                 BreakInside::AvoidColumn if !in_columns => BreakInside::Auto,
@@ -227,10 +211,20 @@ fn page_names(
     let style = &doc.node(node).style;
     let own = style.page.as_ref().or(inherited).cloned();
     out.names.insert(node, own.clone());
+    // Where a break can come between two children (CSS Fragmentation 3, 4.1).
     let flows = matches!(
         style.display,
-        Display::Block | Display::FlowRoot | Display::ListItem
+        Display::Block
+            | Display::FlowRoot
+            | Display::ListItem
+            | Display::Flex
+            | Display::Grid
+            | Display::Table
+            | Display::TableRowGroup
+            | Display::TableHeaderGroup
+            | Display::TableFooterGroup
     ) || node == doc.root();
+    let holds_items = matches!(style.display, Display::Flex | Display::Grid);
     if !flows || has_columns(style) {
         return (own.clone(), own);
     }
@@ -254,7 +248,16 @@ fn page_names(
         {
             continue;
         }
-        let is_block = !is_text && data.style.display.is_block_level();
+        let is_block = !is_text
+            && (holds_items
+                || data.style.display.is_block_level()
+                || matches!(
+                    data.style.display,
+                    Display::TableRowGroup
+                        | Display::TableHeaderGroup
+                        | Display::TableFooterGroup
+                        | Display::TableRow
+                ));
         let (first, end) = if is_block {
             page_names(doc, child, own.as_ref(), out)
         } else {
@@ -283,7 +286,8 @@ pub fn can_inset_first_page(doc: &Document) -> bool {
 }
 
 /// Lay the document out in pages whose area is `area`, in device pixels. The
-/// first page's area is shorter by `first_inset`.
+/// first page's area is shorter by `first_inset`, or taller if that is below
+/// zero.
 pub fn layout_pages(
     doc: &mut Document,
     paged: &PagedStyles,
@@ -313,19 +317,21 @@ pub fn layout_pages(
             style.column_wrap = ColumnWrap::NoWrap;
         }),
     )];
-    let inset = first_inset > LayoutUnit::zero();
+    let inset = first_inset != LayoutUnit::zero();
     if let Some(html) = doc.document_element().filter(|_| inset) {
-        // Room at the start of the flow is room at the start of page 1 only.
+        // The flow starts later, or before the first page's start: that moves
+        // the content of page 1 only.
         overridden.push((
             html,
             doc.override_used_style(html, |style| {
-                let padding = crate::resolve_length(
-                    &style.padding_top,
-                    inline_size,
-                    LayoutUnit::zero(),
-                    LayoutUnit::zero(),
-                );
-                style.padding_top = Length::px((padding + first_inset).to_f32());
+                let zero = LayoutUnit::zero();
+                let edge = if first_inset > zero {
+                    &mut style.padding_top
+                } else {
+                    &mut style.margin_top
+                };
+                let own = crate::resolve_length(edge, inline_size, zero, zero);
+                *edge = Length::px((own + first_inset).to_f32());
             }),
         ));
     }
@@ -421,35 +427,80 @@ fn split(
             note_nodes(fragment, index, &mut starts, &mut ends);
         }
     }
-    let mut sides = vec![None; content.len()];
-    for &(node, after, side) in &paged.sides {
+    let mut starts_run = vec![false; content.len()];
+    for &(node, after) in &paged.forced {
         let page = if after {
             ends.get(&node).map(|page| page + 1)
         } else {
             starts.get(&node).copied()
         };
-        // The first page is where it is: no break can come before it.
-        if let Some(slot) = page.filter(|&page| page > 0).and_then(|page| sides.get_mut(page)) {
-            *slot = Some(side);
+        let Some(page) = page.filter(|&page| page > 0 && page < content.len()) else {
+            continue;
+        };
+        // Whether the break is where the page starts: the box, or the one
+        // after it, is what the page begins with.
+        let mut leading = content[page].iter().find(|child| in_flow(doc, child));
+        while let Some(fragment) = leading {
+            let id = fragment.node_id;
+            let begins = !id.is_none() && starts.get(&id) == Some(&page);
+            if begins && (after || id == node) {
+                starts_run[page] = true;
+                break;
+            }
+            leading = fragment.children.first();
         }
     }
     let mut name = None;
     Ok(content
         .into_iter()
-        .zip(sides)
-        .map(|(mut content, side)| {
+        .zip(starts_run)
+        .map(|(mut content, starts_run)| {
+            let mut starts_run = starts_run;
             if let Some(node) = content.iter().find_map(|child| first_node(doc, child)) {
-                name = paged.name_at(doc, node);
+                let own = paged.name_at(doc, node);
+                starts_run |= own != name;
+                name = own;
             }
+            let right_edge = content
+                .iter()
+                .map(|child| right_edge(child, child.offset.left))
+                .fold(LayoutUnit::zero(), LayoutUnit::max_of);
             content.extend(repeated.iter().cloned());
             FlowPage {
                 name: name.clone(),
-                side,
+                starts_run,
+                right_edge,
                 root: root.clone(),
                 content,
             }
         })
         .collect())
+}
+
+/// Whether a fragment on a page is of the document's flow, rather than a box
+/// that is positioned on the page.
+fn in_flow(doc: &Document, fragment: &Fragment) -> bool {
+    fragment.kind == FragmentKind::ColumnBox
+        || fragment.node_id.is_none()
+        || !doc.node(fragment.node_id).style.is_out_of_flow()
+}
+
+/// How far to the right a fragment at `left` can be seen.
+fn right_edge(fragment: &Fragment, left: LayoutUnit) -> LayoutUnit {
+    if fragment.kind == FragmentKind::ColumnBox {
+        return fragment
+            .children
+            .iter()
+            .map(|child| right_edge(child, left + child.offset.left))
+            .fold(left, LayoutUnit::max_of);
+    }
+    let border_box = left + fragment.size.width;
+    match fragment.overflow_rect {
+        Some(overflow) if !fragment.has_overflow_clip => {
+            border_box.max_of(left + overflow.offset.left + overflow.size.width)
+        }
+        _ => border_box,
+    }
 }
 
 fn note_nodes(

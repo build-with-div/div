@@ -62,8 +62,10 @@ pub use painter::{
     overflow_border_radius_reference_box, OverflowClipContour, OverflowClipContourPurpose,
     OverflowClipGeometry,
 };
+pub use page_raster::PageBitmap;
 #[doc(hidden)]
-pub use page_raster::{raster_page, record_page_area, PageBitmap};
+pub use page_raster::{raster_page, record_page_area};
+#[doc(hidden)]
 pub use partial_raster::{RasterUpdate, RetainedRaster};
 #[doc(hidden)]
 pub use recording_reuse::{

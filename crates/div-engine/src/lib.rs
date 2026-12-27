@@ -114,6 +114,7 @@ pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
+pub use div_paint::PageBitmap;
 pub use print::{PageMargins, PrintOptions, PrintedDocument, PrintedPage, PrintedText};
 pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
@@ -658,8 +659,12 @@ pub struct Engine {
     rule_set: rule_cascade::RuleSet,
     /// Interaction or form state changed under rules that read it.
     selector_restyle_pending: bool,
-    /// The page box in CSS pixels, while the document is laid out for paper.
+    /// The size `@media` rules see, in CSS pixels, while the document is laid
+    /// out for paper.
     printing: Option<(f64, f64)>,
+    /// What the root inherits from, instead of the initial style. The page
+    /// box inherits from the root element of the document it is for.
+    root_parent: Option<Box<div_style::ComputedStyle>>,
     _thread_affine: PhantomData<Rc<()>>,
 }
 
@@ -797,6 +802,7 @@ impl Engine {
             rule_set: Default::default(),
             selector_restyle_pending: false,
             printing: None,
+            root_parent: None,
             _thread_affine: PhantomData,
         })
     }

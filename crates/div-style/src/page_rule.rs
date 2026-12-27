@@ -5,13 +5,13 @@
 //! each page-margin box.
 
 use crate::css_tokens::{component_values, ComponentValue, Token};
-use crate::Style;
+use crate::{Style, StyleProperty};
 
 /// An `@page` rule.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PageRule {
-    /// The pages the rule is for; empty for every page.
-    pub selectors: Vec<PageSelector>,
+    /// The pages the rule is for.
+    pub selector: PageSelector,
     /// The `size` descriptor, and whether it is `!important`.
     pub size: Option<(PageSize, bool)>,
     /// The declarations for the page box: its margins, border, padding,
@@ -32,11 +32,15 @@ pub struct MarginBoxRule {
     pub important: Style,
 }
 
-/// One page selector (section 4.2): a page name, then pseudo-classes.
+/// A page selector (section 4.2): a page name, a pseudo-class, both, or
+/// nothing, for every page.
+///
+/// Chrome 147 reads no more than that: a rule with a list of selectors, or
+/// with two pseudo-classes, is left out.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PageSelector {
     pub name: Option<String>,
-    pub pseudo_classes: Vec<PagePseudoClass>,
+    pub pseudo_class: Option<PagePseudoClass>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -44,6 +48,8 @@ pub enum PagePseudoClass {
     First,
     Left,
     Right,
+    /// A page that is empty because a break asked for the other side. There
+    /// are none: `break-before: left` starts the next page, as in Chrome 147.
     Blank,
 }
 
@@ -55,7 +61,6 @@ pub struct PageKind {
     pub first: bool,
     /// A left page; the others are right pages.
     pub left: bool,
-    pub blank: bool,
 }
 
 impl PageSelector {
@@ -63,26 +68,22 @@ impl PageSelector {
         self.name
             .as_ref()
             .is_none_or(|name| page.name.as_ref() == Some(name))
-            && self.pseudo_classes.iter().all(|pseudo| match pseudo {
+            && self.pseudo_class.is_none_or(|pseudo| match pseudo {
                 PagePseudoClass::First => page.first,
                 PagePseudoClass::Left => page.left,
                 PagePseudoClass::Right => !page.left,
-                PagePseudoClass::Blank => page.blank,
+                PagePseudoClass::Blank => false,
             })
     }
 
-    /// The three counts that section 4.4 compares in turn: names, then
-    /// `:first` and `:blank`, then `:left` and `:right`.
-    pub fn specificity(&self) -> (usize, usize, usize) {
-        let sides = self
-            .pseudo_classes
-            .iter()
-            .filter(|one| matches!(one, PagePseudoClass::Left | PagePseudoClass::Right))
-            .count();
+    /// What section 4.4 compares in turn: a name, then `:first` or `:blank`,
+    /// then `:left` or `:right`.
+    pub fn specificity(&self) -> (bool, bool, bool) {
+        use PagePseudoClass::{Blank, First, Left, Right};
         (
-            usize::from(self.name.is_some()),
-            self.pseudo_classes.len() - sides,
-            sides,
+            self.name.is_some(),
+            matches!(self.pseudo_class, Some(First | Blank)),
+            matches!(self.pseudo_class, Some(Left | Right)),
         )
     }
 }
@@ -90,15 +91,10 @@ impl PageSelector {
 impl PageRule {
     /// The specificity the rule applies to `page` with, or `None` when it
     /// does not.
-    pub fn specificity_for(&self, page: &PageKind) -> Option<(usize, usize, usize)> {
-        if self.selectors.is_empty() {
-            return Some((0, 0, 0));
-        }
-        self.selectors
-            .iter()
-            .filter(|selector| selector.matches(page))
-            .map(PageSelector::specificity)
-            .max()
+    pub fn specificity_for(&self, page: &PageKind) -> Option<(bool, bool, bool)> {
+        self.selector
+            .matches(page)
+            .then(|| self.selector.specificity())
     }
 
     /// The rule as text: what is between `@page` and `{`, and what the braces
@@ -110,8 +106,8 @@ impl PageRule {
 
     /// A rule that `stylesheet!` has read before, from [`Self::source`].
     #[doc(hidden)]
-    pub fn from_source(selectors: &str, block: &str) -> Self {
-        let text = format!("@page {selectors} {{{block}}}");
+    pub fn from_source(selector: &str, block: &str) -> Self {
+        let text = format!("@page {selector} {{{block}}}");
         crate::stylesheet_parser::parse_stylesheet_as_browser(&text)
             .0
             .into_iter()
@@ -120,66 +116,61 @@ impl PageRule {
                 _ => None,
             })
             .unwrap_or_else(|| Self {
-                selectors: Vec::new(),
+                selector: PageSelector::default(),
                 size: None,
                 style: Style::default(),
                 important: Style::default(),
                 margin_boxes: Vec::new(),
-                source: (selectors.to_owned(), block.to_owned()),
+                source: (selector.to_owned(), block.to_owned()),
             })
     }
 }
 
-/// Read the selector list of an `@page` rule; empty text is no selector.
-pub(crate) fn parse_page_selectors(text: &str) -> Result<Vec<PageSelector>, String> {
-    let values = component_values(text.trim());
-    if values.is_empty() {
-        return Ok(Vec::new());
-    }
-    values
-        .split(|value| matches!(value, ComponentValue::Token(Token::Comma)))
-        .map(|part| {
-            page_selector(part).ok_or_else(|| format!("`{}` is not a page selector", text.trim()))
-        })
-        .collect()
+/// Read the selector of an `@page` rule; empty text is every page.
+pub(crate) fn parse_page_selector(text: &str) -> Result<PageSelector, String> {
+    let text = text.trim();
+    page_selector(&component_values(text)).ok_or_else(|| {
+        format!(
+            "`{text}` is not a page selector: a page name, `:first`, `:left`, `:right` or \
+             `:blank`, or a name with one of them, and no list, as in Chrome 147"
+        )
+    })
 }
 
-fn page_selector(values: &[ComponentValue]) -> Option<PageSelector> {
-    let first = values.iter().position(|value| !value.is_whitespace())?;
-    let last = values.iter().rposition(|value| !value.is_whitespace())?;
-    let mut values = &values[first..=last];
+fn page_selector(mut values: &[ComponentValue]) -> Option<PageSelector> {
     let mut selector = PageSelector::default();
-    if let Some(name) = values[0].ident() {
+    if let Some(name) = values.first().and_then(ComponentValue::ident) {
         if name.eq_ignore_ascii_case("auto") {
             return None;
         }
         selector.name = Some(name.to_owned());
         values = &values[1..];
     }
-    while let [ComponentValue::Token(Token::Colon), name, rest @ ..] = values {
-        selector
-            .pseudo_classes
-            .push(match name.ident()?.to_ascii_lowercase().as_str() {
-                "first" => PagePseudoClass::First,
-                "left" => PagePseudoClass::Left,
-                "right" => PagePseudoClass::Right,
-                "blank" => PagePseudoClass::Blank,
-                _ => return None,
-            });
+    if let [ComponentValue::Token(Token::Colon), name, rest @ ..] = values {
+        selector.pseudo_class = Some(match name.ident()?.to_ascii_lowercase().as_str() {
+            "first" => PagePseudoClass::First,
+            "left" => PagePseudoClass::Left,
+            "right" => PagePseudoClass::Right,
+            "blank" => PagePseudoClass::Blank,
+            _ => return None,
+        });
         values = rest;
     }
     values.is_empty().then_some(selector)
 }
 
 /// The `size` descriptor (section 7.1).
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum PageSize {
     /// The paper's size.
     Auto,
     /// The paper's size, turned if need be.
     Orientation(PageOrientation),
-    /// Width and height in CSS pixels.
-    Fixed(f64, f64),
+    /// The width and height of a named size, in CSS pixels.
+    Named(f64, f64),
+    /// The declarations of a `width` and a `height`, whose font-relative
+    /// units are of the page's font, and viewport units of the paper.
+    Lengths(Style),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -207,55 +198,97 @@ impl PageOrientation {
 }
 
 impl PageSize {
-    /// The page box for paper of this size, in CSS pixels.
-    pub fn used(self, paper: (f64, f64)) -> (f64, f64) {
+    /// The page's width and height for paper of this size, in CSS pixels;
+    /// `None` for lengths, which need a style to be computed.
+    pub fn used(&self, paper: (f64, f64)) -> Option<(f64, f64)> {
         match self {
-            Self::Auto => paper,
-            Self::Orientation(orientation) => orientation.turn(paper),
-            Self::Fixed(width, height) => (width, height),
+            Self::Auto => Some(paper),
+            Self::Orientation(orientation) => Some(orientation.turn(paper)),
+            Self::Named(width, height) => Some((*width, *height)),
+            Self::Lengths(_) => None,
         }
     }
 
     /// Read `auto | <length [0,∞]>{1,2} | [ <page-size> || [ portrait |
-    /// landscape ] ]`, with lengths in absolute units.
+    /// landscape ] ]`.
     pub fn from_css(text: &str) -> Option<Self> {
         let values = component_values(text.trim());
-        let parts: Vec<_> = values
+        let words: Option<Vec<_>> = values
             .iter()
             .filter(|value| !value.is_whitespace())
+            .map(|value| Some(value.ident()?.to_ascii_lowercase()))
             .collect();
-        match parts.as_slice() {
-            [one] => match one.ident() {
-                Some(word) => {
-                    let word = word.to_ascii_lowercase();
-                    if word == "auto" {
-                        return Some(Self::Auto);
-                    }
-                    if let Some(orientation) = PageOrientation::from_css(&word) {
-                        return Some(Self::Orientation(orientation));
-                    }
-                    named_size(&word).map(|(width, height)| Self::Fixed(width, height))
-                }
-                None => absolute_length(one).map(|side| Self::Fixed(side, side)),
+        let Some(words) = words else {
+            return lengths(text, &values);
+        };
+        match words.as_slice() {
+            [word] if word == "auto" => Some(Self::Auto),
+            [word] => match PageOrientation::from_css(word) {
+                Some(orientation) => Some(Self::Orientation(orientation)),
+                None => named_size(word).map(|(width, height)| Self::Named(width, height)),
             },
-            [first, second] => match (first.ident(), second.ident()) {
-                (Some(first), Some(second)) => {
-                    let (first, second) = (first.to_ascii_lowercase(), second.to_ascii_lowercase());
-                    let (size, orientation) = match PageOrientation::from_css(&first) {
-                        Some(orientation) => (named_size(&second)?, orientation),
-                        None => (named_size(&first)?, PageOrientation::from_css(&second)?),
-                    };
-                    let (width, height) = orientation.turn(size);
-                    Some(Self::Fixed(width, height))
-                }
-                _ => Some(Self::Fixed(
-                    absolute_length(first)?,
-                    absolute_length(second)?,
-                )),
-            },
+            [first, second] => {
+                let (size, orientation) = match PageOrientation::from_css(first) {
+                    Some(orientation) => (named_size(second)?, orientation),
+                    None => (named_size(first)?, PageOrientation::from_css(second)?),
+                };
+                let (width, height) = orientation.turn(size);
+                Some(Self::Named(width, height))
+            }
             _ => None,
         }
     }
+}
+
+/// One length for both sides, or the width and the height. The declarations
+/// of `width` and `height` read them, without the percentages and keywords
+/// that those take and `size` does not.
+fn lengths(text: &str, values: &[ComponentValue]) -> Option<PageSize> {
+    fn is_length(value: &ComponentValue) -> bool {
+        match value {
+            ComponentValue::Token(Token::Percentage(_) | Token::Ident(_)) => false,
+            ComponentValue::Token(_) => true,
+            ComponentValue::Function(_, inner) | ComponentValue::Block(_, inner) => {
+                inner.iter().all(is_length)
+            }
+        }
+    }
+    if !values.iter().all(is_length) {
+        return None;
+    }
+    let (width, height) = match split_at_spaces(text.trim()).as_slice() {
+        [both] => (*both, *both),
+        [width, height] => (*width, *height),
+        _ => return None,
+    };
+    let declared = |property, text: &str| {
+        let value = crate::parse_value(property, text).ok()?;
+        Some(crate::Declaration { property, value })
+    };
+    Some(PageSize::Lengths(
+        Style::default()
+            .with_declaration(declared(StyleProperty::Width, width)?)
+            .with_declaration(declared(StyleProperty::Height, height)?),
+    ))
+}
+
+/// The parts of `text` between spaces that are not in parentheses.
+fn split_at_spaces(text: &str) -> Vec<&str> {
+    let (mut parts, mut start, mut depth) = (Vec::new(), 0, 0);
+    for (at, character) in text.char_indices() {
+        match character {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            _ if depth == 0 && character.is_ascii_whitespace() => {
+                parts.push(&text[start..at]);
+                start = at + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(&text[start..]);
+    parts.retain(|part| !part.is_empty());
+    parts
 }
 
 const INCH: f64 = 96.0;
@@ -277,25 +310,6 @@ fn named_size(name: &str) -> Option<(f64, f64)> {
         _ => return None,
     };
     Some((width * unit, height * unit))
-}
-
-fn absolute_length(value: &ComponentValue) -> Option<f64> {
-    let (value, unit) = match value {
-        ComponentValue::Token(Token::Dimension { value, unit, .. }) => (*value, unit.as_str()),
-        ComponentValue::Token(Token::Number { value, .. }) if *value == 0.0 => (0.0, "px"),
-        _ => return None,
-    };
-    let pixels = match unit.to_ascii_lowercase().as_str() {
-        "px" => 1.0,
-        "cm" => MILLIMETRE * 10.0,
-        "mm" => MILLIMETRE,
-        "q" => MILLIMETRE / 4.0,
-        "in" => INCH,
-        "pt" => INCH / 72.0,
-        "pc" => INCH / 6.0,
-        _ => return None,
-    };
-    (value >= 0.0 && value.is_finite()).then_some(value * pixels)
 }
 
 /// The sixteen page-margin boxes (section 5), clockwise from the top left
@@ -368,6 +382,22 @@ impl MarginBox {
             .find(|one| one.css_name().eq_ignore_ascii_case(name))
     }
 
+    /// The margins the box is in: `Some(true)` for the left one, `Some(false)`
+    /// for the right one, and in the same way for the upper and lower one. A
+    /// corner is in two.
+    pub fn sides(self) -> (Option<bool>, Option<bool>) {
+        match self {
+            Self::TopLeftCorner => (Some(true), Some(true)),
+            Self::TopLeft | Self::TopCenter | Self::TopRight => (None, Some(true)),
+            Self::TopRightCorner => (Some(false), Some(true)),
+            Self::RightTop | Self::RightMiddle | Self::RightBottom => (Some(false), None),
+            Self::BottomRightCorner => (Some(false), Some(false)),
+            Self::BottomRight | Self::BottomCenter | Self::BottomLeft => (None, Some(false)),
+            Self::BottomLeftCorner => (Some(true), Some(false)),
+            Self::LeftBottom | Self::LeftMiddle | Self::LeftTop => (Some(true), None),
+        }
+    }
+
     /// The `text-align` and `vertical-align` the box starts with (section 5).
     pub fn default_alignment(self) -> (&'static str, &'static str) {
         match self {
@@ -398,31 +428,30 @@ mod tests {
     /// CSS Paged Media 3, section 7.1.
     #[test]
     fn sizes_are_lengths_names_and_orientations() {
-        let near = |text: &str, width: f64, height: f64| {
-            let Some(PageSize::Fixed(w, h)) = PageSize::from_css(text) else {
-                panic!("{text}");
-            };
-            assert!(
-                (w - width).abs() < 1e-9 && (h - height).abs() < 1e-9,
-                "{text}: {w} {h}"
-            );
+        let named = |text: &str| match PageSize::from_css(text) {
+            Some(PageSize::Named(width, height)) => (width, height),
+            other => panic!("{text}: {other:?}"),
         };
-        near("8.5in 11in", 816.0, 1056.0);
-        near("letter", 816.0, 1056.0);
-        near("Letter landscape", 1056.0, 816.0);
-        near("landscape ledger", 1632.0, 1056.0);
-        near("10cm", 100.0 * MILLIMETRE, 100.0 * MILLIMETRE);
-        near("A4", 210.0 * 96.0 / 25.4, 297.0 * 96.0 / 25.4);
-        near("72pt 6pc", 96.0, 96.0);
+        assert_eq!(named("letter"), (816.0, 1056.0));
+        assert_eq!(named("Letter landscape"), (1056.0, 816.0));
+        assert_eq!(named("landscape ledger"), (1632.0, 1056.0));
+        assert_eq!(named("A4"), (210.0 * MILLIMETRE, 297.0 * MILLIMETRE));
         assert_eq!(PageSize::from_css("auto"), Some(PageSize::Auto));
         let turned = PageSize::from_css("landscape").unwrap();
-        assert_eq!(turned.used((600.0, 800.0)), (800.0, 600.0));
+        assert_eq!(turned.used((600.0, 800.0)), Some((800.0, 600.0)));
+        for lengths in ["8.5in 11in", "10cm", "20em", "calc(3in + 1in) 3in", "50vw 0"] {
+            let Some(PageSize::Lengths(style)) = PageSize::from_css(lengths) else {
+                panic!("{lengths}");
+            };
+            assert_eq!(style.declarations().len(), 2, "{lengths}");
+        }
         for wrong in [
             "",
             "-1in",
             "a4 a5",
             "10px auto",
             "50%",
+            "calc(10px + 5%)",
             "a6",
             "1in 2in 3in",
             "10",
@@ -431,25 +460,29 @@ mod tests {
         }
     }
 
-    /// CSS Paged Media 3, sections 4.2 and 4.4.
+    /// CSS Paged Media 3, sections 4.2 and 4.4, as far as Chrome 147 reads
+    /// selectors (the `rules-` cases of `tests/fidelity/fixtures/print-v1`).
     #[test]
     fn selectors_match_and_rank() {
-        let selectors = parse_page_selectors("toc:first, :LEFT , index:blank:right").unwrap();
-        assert_eq!(selectors[0].specificity(), (1, 1, 0));
-        assert_eq!(selectors[1].specificity(), (0, 0, 1));
-        assert_eq!(selectors[2].specificity(), (1, 1, 1));
+        let read = |text| parse_page_selector(text).unwrap();
         let page = PageKind {
             name: Some("toc".into()),
             first: true,
             left: false,
-            blank: false,
         };
-        assert!(selectors[0].matches(&page));
-        assert!(!selectors[1].matches(&page));
-        assert!(!selectors[2].matches(&page));
-        assert!(parse_page_selectors("").unwrap().is_empty());
-        for wrong in ["auto", "a b", "a :first", ":middle", ":first,", "#a", ": left"] {
-            assert!(parse_page_selectors(wrong).is_err(), "{wrong}");
+        assert_eq!(read("toc:first").specificity(), (true, true, false));
+        assert_eq!(read(":LEFT").specificity(), (false, false, true));
+        assert!(read("").matches(&page));
+        assert!(read("toc").matches(&page));
+        assert!(read("toc:first").matches(&page));
+        assert!(read(":right").matches(&page));
+        assert!(!read("TOC").matches(&page));
+        assert!(!read("toc:left").matches(&page));
+        assert!(!read(":blank").matches(&page));
+        for wrong in [
+            "auto", "a b", "a :first", ":middle", ":first,", "#a", ": left", "a, b", ":first:left",
+        ] {
+            assert!(parse_page_selector(wrong).is_err(), "{wrong}");
         }
     }
 
@@ -460,8 +493,8 @@ mod tests {
              @top-left { content: 'x'; color: red !important } \
              @bottom-center { content: counter(page) } }",
         );
-        assert_eq!(rule.selectors[0].name.as_deref(), Some("cover"));
-        assert!(matches!(rule.size, Some((PageSize::Fixed(..), true))));
+        assert_eq!(rule.selector.name.as_deref(), Some("cover"));
+        assert!(matches!(rule.size, Some((PageSize::Named(..), true))));
         assert_eq!(rule.style.declarations().len(), 4);
         assert_eq!(rule.margin_boxes.len(), 2);
         assert_eq!(rule.margin_boxes[0].name, MarginBox::TopLeft);
@@ -474,6 +507,7 @@ mod tests {
     fn what_is_wrong_is_an_error_or_left_out() {
         for wrong in [
             "@page { size: a6 }",
+            "@page :first, :left { margin: 0 }",
             "@page :middle { margin: 0 }",
             "@page { @top-middle { content: 'x' } }",
             "@page { .a { color: red } }",
@@ -487,5 +521,14 @@ mod tests {
         assert_eq!((items.len(), errors.len()), (1, 2));
         let (items, errors) = parse_stylesheet_as_browser("@page :middle { margin: 0 }");
         assert_eq!((items.len(), errors.len()), (0, 1));
+        // The rule in the block takes the text up to the next `;` with it.
+        let nested = "@page { div { color: red } margin-left: 1px; margin-top: 2px }";
+        let (items, _) = parse_stylesheet_as_browser(nested);
+        let [SheetItem::Page(page)] = items.as_slice() else {
+            panic!("{items:?}");
+        };
+        let kept = page.rule.style.declarations();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].property, StyleProperty::MarginTop);
     }
 }
