@@ -404,6 +404,42 @@ spdx = "BSD-3-Clause"
 file = "licensing/notices/skia-skcolor-cpp.txt"
 description = "The header of `src/core/SkColor.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
 
+[[notice]]
+id = "chromium-web-font-render-style-h"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-web-font-render-style-h.txt"
+description = "The header of `third_party/blink/public/platform/web_font_render_style.h` at 147.0.7727.50."
+
+[[notice]]
+id = "chromium-svg-css"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-svg-css.txt"
+description = "The header of `third_party/blink/renderer/core/css/svg.css` at 147.0.7727.50."
+
+[[notice]]
+id = "skia-sknodrawcanvas-h"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-sknodrawcanvas-h.txt"
+description = "The header of `include/utils/SkNoDrawCanvas.h` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-skcanvas-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-skcanvas-cpp.txt"
+description = "The header of `src/core/SkCanvas.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-skpaint-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-skpaint-cpp.txt"
+description = "The header of `src/core/SkPaint.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-skrecordopts-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-skrecordopts-cpp.txt"
+description = "The header of `src/core/SkRecordOpts.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
 [[source]]
 id = "L0001"
 upstream = "chromium"
@@ -474,6 +510,7 @@ ported_to = [
     "crates/div-canvas/src/context.rs",
     "crates/div-canvas/src/context/image_methods.rs",
     "crates/div-canvas/src/image.rs",
+    "crates/div-paint/src/paint_record.rs",
 ]
 referenced_by = []
 
@@ -502,7 +539,9 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-svg-2026-11-17.txt:20"
-ported_to = []
+ported_to = [
+    "crates/div-paint/src/render.rs",
+]
 referenced_by = [
     "tools/ci/check_skia_flags.py",
 ]
@@ -911,6 +950,7 @@ ported_to = [
     "crates/div-layout/src/bfc_resolution.rs",
     "crates/div-layout/src/block.rs",
     "crates/div-layout/src/fragment.rs",
+    "crates/div-layout/src/margin_collapsing.rs",
 ]
 referenced_by = []
 
@@ -1194,6 +1234,7 @@ notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:47; licence header check of 2026-11-23"
 ported_to = [
     "crates/div-geometry/src/margin_strut.rs",
+    "crates/div-layout/src/margin_collapsing.rs",
 ]
 referenced_by = []
 
@@ -1590,9 +1631,10 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-svg-2026-11-17.txt:15; tools/svg/licence-audit-147.0.7727.50.tsv:225"
-ported_to = []
-referenced_by = [
+ported_to = [
     "crates/div-svg/src/paint.rs",
+]
+referenced_by = [
     "crates/div-svg/src/viewport.rs",
 ]
 
@@ -1619,10 +1661,10 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-svg-2026-11-17.txt:11; tools/svg/licence-audit-147.0.7727.50.tsv:234"
-ported_to = []
-referenced_by = [
+ported_to = [
     "crates/div-svg/src/paint.rs",
 ]
+referenced_by = []
 
 [[source]]
 id = "L0090"
@@ -1632,9 +1674,10 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-svg-2026-11-17.txt:9; tools/svg/licence-audit-147.0.7727.50.tsv:236"
-ported_to = []
-referenced_by = [
+ported_to = [
     "crates/div-svg/src/paint.rs",
+]
+referenced_by = [
     "crates/div-svg/src/paint_server.rs",
 ]
 
@@ -1646,10 +1689,10 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-svg-2026-11-17.txt:13; tools/svg/licence-audit-147.0.7727.50.tsv:238"
-ported_to = []
-referenced_by = [
+ported_to = [
     "crates/div-svg/src/paint.rs",
 ]
+referenced_by = []
 
 [[source]]
 id = "L0092"
@@ -1659,9 +1702,11 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-svg-2026-11-17.txt:7; tools/svg/licence-audit-147.0.7727.50.tsv:240"
-ported_to = []
-referenced_by = [
+ported_to = [
     "crates/div-svg/src/paint.rs",
+]
+referenced_by = [
+    "crates/div-svg/src/marker.rs",
 ]
 
 [[source]]
@@ -2031,6 +2076,7 @@ spdx = "BSD-3-Clause"
 notice = "chromium-font-platform-data-h"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:83; licence header check of 2026-11-23"
 ported_to = [
+    "crates/div-text/src/font/mod.rs",
     "crates/div-text/src/font/platform.rs",
 ]
 referenced_by = []
@@ -2361,10 +2407,9 @@ notice = "chromium-stroke-data-cc"
 licence_evidence = "out/chromium-ref/SOURCES.txt:157; tools/svg/licence-audit-147.0.7727.50.tsv:703; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 ported_to = [
     "crates/div-canvas/src/context.rs",
-]
-referenced_by = [
     "crates/div-svg/src/paint.rs",
 ]
+referenced_by = []
 
 [[source]]
 id = "L0142"
@@ -2424,6 +2469,7 @@ notice = "chromium-gradient-cc"
 licence_evidence = "out/chromium-ref/SOURCES.txt:159; tools/svg/licence-audit-147.0.7727.50.tsv:705; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 ported_to = [
     "crates/div-canvas/src/style.rs",
+    "crates/div-svg/src/paint.rs",
     "crates/div-svg/src/paint_server.rs",
     "tools/svg/README.md",
 ]
@@ -2618,6 +2664,7 @@ notice = "chromium-affine-transform-h"
 licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 ported_to = [
     "crates/div-canvas/src/affine.rs",
+    "crates/div-svg/src/paint.rs",
 ]
 referenced_by = []
 
@@ -3580,6 +3627,7 @@ licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause 
 copyright = "2017 The Chromium Authors"
 ported_to = [
     "crates/div-canvas/src/image.rs",
+    "crates/div-paint/src/paint_record.rs",
 ]
 referenced_by = []
 
@@ -4347,7 +4395,9 @@ note = "the revision is the one read; the port's own revision is not recorded"
 ported_to = [
     "crates/div-svg/src/arc.rs",
 ]
-referenced_by = []
+referenced_by = [
+    "crates/div-svg/src/geometry.rs",
+]
 
 [[source]]
 id = "L0301"
@@ -5050,6 +5100,237 @@ ported_to = [
     "tools/qualification/reproducers/oklch_chromium_emulation.py",
 ]
 referenced_by = []
+
+[[source]]
+id = "L0348"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/page/scrolling/sticky_position_scrolling_constraints.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2016 The Chromium Authors"
+ported_to = [
+    "crates/div-layout/src/sticky.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0349"
+upstream = "chromium"
+path = "third_party/blink/public/platform/web_font_render_style.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-web-font-render-style-h"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (header)"
+copyright = "2010, Google Inc."
+ported_to = [
+    "crates/div-text/src/font/render_settings.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0350"
+upstream = "chromium"
+path = "cc/paint/paint_op_buffer.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-paint/src/paint_record.rs",
+    "crates/div-paint/src/render.rs",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0351"
+upstream = "chromium"
+path = "cc/paint/paint_op_buffer_iterator.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-paint/src/paint_record.rs",
+]
+referenced_by = [
+    "crates/div-paint/src/damage.rs",
+]
+
+[[source]]
+id = "L0352"
+upstream = "chromium"
+path = "cc/paint/scoped_raster_flags.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-paint/src/paint_record.rs",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0353"
+upstream = "chromium"
+path = "cc/paint/solid_color_analyzer.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-paint/src/paint_record.rs",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0354"
+upstream = "chromium"
+path = "cc/trees/layer_tree_settings.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2011 The Chromium Authors"
+ported_to = [
+    "crates/div-paint/src/render.rs",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0355"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/svg.css"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-svg-css"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-2-Clause (header)"
+copyright = "2005, 2006 Apple Computer, Inc."
+ported_to = [
+    "crates/div-paint/src/svg/style.rs",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0356"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/graphics/compositing/paint_chunks_to_cc_layer.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-paint/src/paint_record.rs",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0357"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/graphics/paint/paint_controller.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2014 The Chromium Authors"
+ported_to = [
+    "crates/div-paint/src/damage.rs",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0358"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/graphics/paint/raster_invalidator.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2015 The Chromium Authors"
+ported_to = [
+    "crates/div-paint/src/damage.rs",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0359"
+upstream = "skia"
+path = "include/utils/SkNoDrawCanvas.h"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-sknodrawcanvas-h"
+licence_evidence = "Read on 2026-12-27 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: include/utils/SkNoDrawCanvas.h (3664 bytes, sha256 5dc9faebcf27de89f4d263f9c2b676b148a9579855958ee030cec862f7d40427) has a leading comment block with the line Copyright 2016 Google Inc. and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2016 Google Inc."
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+]
+referenced_by = [
+    "crates/div-paint/src/paint_record.rs",
+]
+
+[[source]]
+id = "L0360"
+upstream = "skia"
+path = "src/core/SkCanvas.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-skcanvas-cpp"
+licence_evidence = "Read on 2026-12-27 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/core/SkCanvas.cpp (119560 bytes, sha256 4bb08b43c9b027c64098b414986a7cde97748e0e7ef1b93083c4553e1a02bf6f) has a leading comment block with the line Copyright 2008 The Android Open Source Project and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2008 The Android Open Source Project"
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-paint/src/surface_program.rs",
+]
+referenced_by = [
+    "crates/div-paint/src/paint_record.rs",
+]
+
+[[source]]
+id = "L0361"
+upstream = "skia"
+path = "src/core/SkPaint.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-skpaint-cpp"
+licence_evidence = "Read on 2026-12-27 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/core/SkPaint.cpp (8828 bytes, sha256 b97762877762d445bae3e3cf37082b0e48402f72c4a995fa7e7b445499e66d92) has a leading comment block with the line Copyright 2006 The Android Open Source Project and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2006 The Android Open Source Project"
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+]
+referenced_by = [
+    "crates/div-paint/src/paint_record.rs",
+]
+
+[[source]]
+id = "L0362"
+upstream = "skia"
+path = "src/core/SkRecordOpts.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-skrecordopts-cpp"
+licence_evidence = "Read on 2026-12-27 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/core/SkRecordOpts.cpp (11119 bytes, sha256 ebda2dc7531a8af8a14411e090d6667bddacb28c5f7c58b60181a50866521078) has a leading comment block with the line Copyright 2014 Google Inc. and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2014 Google Inc."
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+]
+referenced_by = [
+    "crates/div-paint/src/damage.rs",
+    "crates/div-paint/src/paint_record.rs",
+]
 
 [[crate]]
 path = "crates/div-components"

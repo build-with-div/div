@@ -14,7 +14,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | Ledger id | File | Revision | Copyright | Ported to |
 | --- | --- | --- | --- | --- |
 | L0036 | `third_party/blink/renderer/core/layout/block_break_token.h` | 147.0.7727.50 | The Chromium Authors | `src/fragmentation/mod.rs` |
-| L0037 | `third_party/blink/renderer/core/layout/block_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/bfc_resolution.rs`, `src/block.rs` and `src/fragment.rs` |
+| L0037 | `third_party/blink/renderer/core/layout/block_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/bfc_resolution.rs`, `src/block.rs`, `src/fragment.rs` and `src/margin_collapsing.rs` |
 | L0038 | `third_party/blink/renderer/core/layout/block_layout_algorithm.h` | 147.0.7727.50 | The Chromium Authors | `src/inflow_position.rs` |
 | L0039 | `third_party/blink/renderer/core/layout/break_appeal.h` | 147.0.7727.50 | The Chromium Authors | `src/fragmentation/mod.rs` |
 | L0041 | `third_party/blink/renderer/core/layout/constraint_space.h` | 147.0.7727.50 | The Chromium Authors | `src/constraint_space.rs` |
@@ -26,6 +26,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0048 | `third_party/blink/renderer/core/layout/flex/line_flexer.cc` | 147.0.7727.50 | The Chromium Authors | `src/flex/line_flexer.rs` |
 | L0049 | `third_party/blink/renderer/core/layout/floats_utils.cc` | 147.0.7727.50 | The Chromium Authors | `src/exclusions/float_utils.rs` |
 | L0050 | `third_party/blink/renderer/core/layout/floats_utils.h` | 147.0.7727.50 | The Chromium Authors | `src/exclusions/float_utils.rs` |
+| L0058 | `third_party/blink/renderer/core/layout/geometry/margin_strut.h` | 147.0.7727.50 | The Chromium Authors | `src/margin_collapsing.rs` |
 | L0065 | `third_party/blink/renderer/core/layout/inline/inline_item.h` | 147.0.7727.50 | The Chromium Authors | `src/inline/items.rs` |
 | L0066 | `third_party/blink/renderer/core/layout/inline/inline_items_builder.cc` | 147.0.7727.50 | The Chromium Authors | `src/inline/items_builder.rs` |
 | L0067 | `third_party/blink/renderer/core/layout/inline/inline_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/inline/algorithm.rs` |
@@ -46,6 +47,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0327 | `third_party/blink/renderer/core/layout/physical_box_fragment.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/fragment.rs` |
 | L0328 | `third_party/blink/renderer/core/layout/scrollable_overflow_calculator.cc` | 147.0.7727.50 | Copyright 2020 The Chromium Authors | `src/scroll_area.rs` |
 | L0329 | `third_party/blink/renderer/core/layout/box_fragment_builder.h` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/scroll_area.rs` |
+| L0348 | `third_party/blink/renderer/core/page/scrolling/sticky_position_scrolling_constraints.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/sticky.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors
