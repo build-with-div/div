@@ -1695,6 +1695,23 @@ mod tests {
         (app, document)
     }
 
+    /// A window that showed a component's examples leaves nothing in memory.
+    #[test]
+    fn every_component_goes_with_its_window() {
+        let mut kept = Vec::new();
+        for entry in COMPONENTS {
+            let (app, document) = page(entry.name);
+            document.advance_time_by(1000.0).unwrap();
+            document.update_all().unwrap();
+            let root = document.document_element().downgrade();
+            drop((document, app));
+            if root.upgrade().is_some() {
+                kept.push(entry.name);
+            }
+        }
+        assert!(kept.is_empty(), "still in memory: {kept:?}");
+    }
+
     /// The colors, borders, shadows and corners of the components' elements
     /// and icons below `element`. The gallery's own boxes are left out: they
     /// write the colors of `current_theme()`.

@@ -13,7 +13,7 @@ pub(super) const XLINK: &str = "http://www.w3.org/1999/xlink";
 pub(super) const XML: &str = "http://www.w3.org/XML/1998/namespace";
 
 /// How deep elements may nest.
-const MAX_DEPTH: usize = 256;
+pub(super) const MAX_DEPTH: usize = 256;
 /// How deep an entity may refer to others.
 const MAX_ENTITY_DEPTH: usize = 16;
 /// How many bytes all entity references of a file may expand to.

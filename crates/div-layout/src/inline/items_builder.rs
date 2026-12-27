@@ -1652,12 +1652,6 @@ impl<'a> InlineItemsBuilder<'a> {
         } else if self.doc.node(node_id).tag == ElementTag::Ruby {
             self.compute_ruby_intrinsic_inline_size(node_id)
         } else if style.display.is_flex() {
-            let anonymous_forced_lines = self
-                .doc
-                .children(node_id)
-                .any(|child_id| self.doc.node(child_id).tag == ElementTag::Break)
-                .then(|| self.compute_intrinsic_inline_size(node_id))
-                .flatten();
             let sizes = crate::intrinsic_sizing::compute_intrinsic_block_sizes_with_layout(
                 self.doc, node_id,
             );
@@ -1681,9 +1675,7 @@ impl<'a> InlineItemsBuilder<'a> {
             } else {
                 sizes.max_content_block_size
             };
-            if anonymous_forced_lines.is_some_and(|width| width > 0.0) {
-                anonymous_forced_lines
-            } else if max_w > div_geometry::LayoutUnit::zero() {
+            if max_w > div_geometry::LayoutUnit::zero() {
                 Some((max_w.to_f32() - own_line_edges).max(0.0))
             } else {
                 self.compute_intrinsic_inline_size(node_id)

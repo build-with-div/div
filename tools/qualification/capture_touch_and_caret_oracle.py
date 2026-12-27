@@ -815,7 +815,8 @@ class Browser:
             self.held = name == "down" or (self.held and name != "up")
             self.call("Input.dispatchMouseEvent", {
                 "type": {"move": "mouseMoved", "down": "mousePressed", "up": "mouseReleased"}[name],
-                "x": x, "y": y, "button": "none" if name == "move" else "left",
+                # Chrome takes a move for a drag only if it names the button that is down.
+                "x": x, "y": y, "button": "left" if held or name == "up" else "none",
                 "buttons": int(held), "clickCount": int(name != "move"), "pointerType": "mouse"})
         elif kind == "wheel":
             _, x, y, dx, dy = action
