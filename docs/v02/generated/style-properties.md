@@ -317,9 +317,9 @@
 | 312 | `background-attachment-layers` | `background_attachments` | `Vec<BackgroundAttachment>` | `renderer-initial` | false | paint | discrete |
 | 313 | `filter` | `filter` | `Vec<FilterOperation>` | `renderer-initial` | false | layout | discrete |
 | 314 | `backdrop-filter` | `backdrop_filter` | `Vec<FilterOperation>` | `renderer-initial` | false | layout | discrete |
-| 315 | `translate` | `translate` | `Option<Translate>` | `renderer-initial` | false | layout | discrete |
-| 316 | `rotate` | `rotate` | `Option<Rotate>` | `renderer-initial` | false | layout | discrete |
-| 317 | `scale` | `scale` | `Option<Scale>` | `renderer-initial` | false | layout | discrete |
+| 315 | `translate` | `translate` | `Option<Translate>` | `renderer-initial` | false | composite | discrete |
+| 316 | `rotate` | `rotate` | `Option<Rotate>` | `renderer-initial` | false | composite | discrete |
+| 317 | `scale` | `scale` | `Option<Scale>` | `renderer-initial` | false | composite | discrete |
 | 318 | `mix-blend-mode` | `mix_blend_mode` | `BlendMode` | `renderer-initial` | false | paint | discrete |
 | 319 | `isolation` | `isolation` | `Isolation` | `renderer-initial` | false | paint | discrete |
 | 320 | `will-change` | `will_change` | `Vec<String>` | `renderer-initial` | false | layout | discrete |

@@ -890,6 +890,10 @@ impl ComputedStyle {
         &self.fields.overscroll_behavior_y
     }
     #[inline]
+    pub fn own_transform(&self) -> &Option<TransformList> {
+        &self.fields.own_transform
+    }
+    #[inline]
     pub fn padding_bottom(&self) -> &Length {
         &self.fields.padding_bottom
     }

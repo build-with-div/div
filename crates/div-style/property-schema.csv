@@ -313,9 +313,9 @@ id,rust_name,css_name,rust_type,value_kind,initial,inherited,invalidation,interp
 312,BackgroundAttachments,background-attachment-layers,Vec<BackgroundAttachment>,compound,renderer-initial,false,paint,discrete,background_attachments
 313,Filter,filter,Vec<FilterOperation>,compound,renderer-initial,false,layout,discrete,filter
 314,BackdropFilter,backdrop-filter,Vec<FilterOperation>,compound,renderer-initial,false,layout,discrete,backdrop_filter
-315,Translate,translate,Option<Translate>,compound,renderer-initial,false,layout,discrete,translate
-316,Rotate,rotate,Option<Rotate>,compound,renderer-initial,false,layout,discrete,rotate
-317,Scale,scale,Option<Scale>,compound,renderer-initial,false,layout,discrete,scale
+315,Translate,translate,Option<Translate>,compound,renderer-initial,false,composite,discrete,translate
+316,Rotate,rotate,Option<Rotate>,compound,renderer-initial,false,composite,discrete,rotate
+317,Scale,scale,Option<Scale>,compound,renderer-initial,false,composite,discrete,scale
 318,MixBlendMode,mix-blend-mode,BlendMode,compound,renderer-initial,false,paint,discrete,mix_blend_mode
 319,Isolation,isolation,Isolation,compound,renderer-initial,false,paint,discrete,isolation
 320,WillChange,will-change,Vec<String>,compound,renderer-initial,false,layout,discrete,will_change

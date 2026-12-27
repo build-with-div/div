@@ -318,3 +318,20 @@ scroll-padding-inline-start: auto
 scroll-padding-inline-end: 1.5rem
 overscroll-behavior-inline: none
 overscroll-behavior-block: contain
+
+# The old clip, and scroll timelines.
+clip: rect(1px, 20px, auto, 0)
+clip: rect(-1px 20px 3px 0)
+animation-timeline: none
+animation-timeline: scroll(root x), --reading
+animation-timeline: view(inline 10% 20px)
+animation-range-start: entry 10%
+animation-range-start: 20px
+animation-range-end: normal
+animation-range-end: contain, exit-crossing 50%
+scroll-timeline-name: --reading, none
+scroll-timeline-axis: inline, x
+view-timeline-name: --card
+view-timeline-axis: y
+view-timeline-inset: auto 10px, 20%
+timeline-scope: --reading, --card

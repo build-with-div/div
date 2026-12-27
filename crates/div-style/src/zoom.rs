@@ -387,6 +387,7 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         transform,
         native_transform,
         transform_matrix,
+        own_transform,
         transform_origin,
         filter_blur,
         clip_path_inset,
@@ -838,6 +839,9 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
 
     *transform = affine(*transform, zoom);
     if let Some(list) = native_transform {
+        *list = transform_list(list, zoom);
+    }
+    if let Some(list) = own_transform {
         *list = transform_list(list, zoom);
     }
     if let Some(matrix) = transform_matrix {

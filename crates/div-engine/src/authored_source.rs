@@ -288,9 +288,13 @@ impl Engine {
                 node == self.rem_root(),
             )?
         };
-        for (property, value) in
-            self.animation_values_for_node(index, &style, parent, root_font, viewport, false)
-        {
+        let effects =
+            self.animation_values_for_node(index, &style, parent, root_font, viewport, false);
+        let animated = !effects.is_empty();
+        if animated {
+            style.part_authored_boxes();
+        }
+        for (property, value) in effects {
             if cascaded
                 .important
                 .intersects(CanonicalStyleFields::for_property(property))
@@ -300,6 +304,9 @@ impl Engine {
             }
             div_style::apply_to_computed(&mut style, property, &value, viewport)
                 .map_err(|_| EngineError::PropertyType { property })?;
+        }
+        if animated {
+            style.compose_authored_boxes();
         }
         style.resolve_current_color_dependencies();
         Ok(style)

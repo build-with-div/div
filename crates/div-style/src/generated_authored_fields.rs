@@ -835,7 +835,7 @@ impl CanonicalStyleField {
             Self::FontWeight => { target.fields.font_weight = source.fields.font_weight.clone(); },
             Self::Cursor => {  },
             Self::ListStyleType => { target.fields.list_style_type = source.fields.list_style_type.clone(); },
-            Self::Transform => { target.fields.transform = source.fields.transform.clone(); target.fields.native_transform = source.fields.native_transform.clone(); target.fields.transform_matrix = source.fields.transform_matrix.clone(); },
+            Self::Transform => { target.fields.transform = source.fields.transform.clone(); target.fields.native_transform = source.fields.native_transform.clone(); target.fields.transform_matrix = source.fields.transform_matrix.clone(); target.fields.own_transform = source.fields.own_transform.clone(); },
             Self::PointerEvents => { target.fields.pointer_events = source.fields.pointer_events.clone(); },
             Self::Direction => { target.fields.direction = source.fields.direction.clone(); },
             Self::FontKerning => { target.fields.font_kerning = source.fields.font_kerning.clone(); },

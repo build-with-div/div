@@ -3123,6 +3123,7 @@ pub fn apply_to_computed(
                 Some(matrix)
             };
             style.fields.native_transform = Some(source);
+            style.fields.own_transform = None;
         }
         (P::Cursor, StyleValue::Cursor(_)) => {}
         (P::PointerEvents, StyleValue::PointerEvents(v)) => style.fields.pointer_events = *v,
@@ -3156,6 +3157,9 @@ pub fn value_from_computed(style: &ComputedStyle, property: StyleProperty) -> St
         return style.fields.text_fill_color.into();
     }
     if property == P::Transform {
+        if let Some(own) = &style.fields.own_transform {
+            return StyleValue::Transform(own.clone());
+        }
         return StyleValue::Transform(style.fields.native_transform.clone().unwrap_or_else(|| {
             if style.fields.transform == Transform2D::IDENTITY {
                 TransformList::default()

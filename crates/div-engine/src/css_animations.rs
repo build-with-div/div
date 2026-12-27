@@ -210,6 +210,13 @@ fn covered_longhands(property: StyleProperty) -> Vec<StyleProperty> {
         .collect()
 }
 
+/// The longhands `property` sets on an element with this style. A
+/// flow-relative name sets the side it means there.
+fn longhands_on(property: StyleProperty, style: &ComputedStyle) -> Vec<StyleProperty> {
+    let side = property.physical(style.writing_mode, style.direction);
+    covered_longhands(side.unwrap_or(property))
+}
+
 /// The CSS name events report. A corner radius is one CSS property with two
 /// internal axes.
 fn event_name(property: StyleProperty) -> &'static str {
@@ -751,7 +758,7 @@ impl Engine {
                 }
                 TransitionTarget::Property(name) => {
                     for property in transition_properties(name) {
-                        for longhand in covered_longhands(property) {
+                        for longhand in longhands_on(property, style) {
                             matched.insert(longhand as u16, index);
                         }
                     }
@@ -1113,12 +1120,7 @@ impl Engine {
             let composite = declares(StyleProperty::AnimationComposition)
                 .then(|| computed.animation_composition.at(0));
             for contribution in declarations.contributions() {
-                // A flow-relative name sets the side it means for this element.
-                let declared = contribution.property();
-                let declared = declared
-                    .physical(style.writing_mode, style.direction)
-                    .unwrap_or(declared);
-                for property in covered_longhands(declared) {
+                for property in longhands_on(contribution.property(), &style) {
                     let value = value_from_computed(&computed, property);
                     let keyframes = properties.entry(property as u16).or_default();
                     for offset in offsets {
