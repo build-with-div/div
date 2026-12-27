@@ -164,7 +164,8 @@
 /* Code and result */
 .hm-split {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  /* The longest line of the code fits from a window of 1152px on. */
+  grid-template-columns: minmax(0, 1.82fr) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
   margin-top: 32px;
@@ -330,6 +331,7 @@
 @media (max-width: 900px) {
   .hm-top,
   .hm-split,
+  .hm-count,
   .hm-compare {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -352,14 +354,18 @@
   }
 }
 @media (min-width: 641px) and (max-width: 900px) {
+  .hm-count ul {
+    grid-template-columns: repeat(4, auto);
+    column-gap: 28px;
+    justify-content: start;
+  }
   .hm-cells > :nth-child(2n + 1) {
     padding-left: 1px;
   }
 }
 @media (max-width: 640px) {
   .hm-cells,
-  .hm-tiles,
-  .hm-count {
+  .hm-tiles {
     grid-template-columns: minmax(0, 1fr);
   }
   .hm-cells > div {
@@ -372,5 +378,15 @@
   }
   .hm-narrow {
     display: block !important;
+  }
+}
+/* High contrast themes replace backgrounds, which would empty the squares. */
+@media (forced-colors: active) {
+  .hm-band i {
+    --c: CanvasText;
+  }
+  .hm-band i,
+  .hm-count i {
+    forced-color-adjust: none;
   }
 }

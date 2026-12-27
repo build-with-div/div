@@ -128,4 +128,12 @@ const room = (side: Dimension['side']) => `var(--room) * ${dimensions.some((line
       font-size: 11px;
     }
   }
+  /* High contrast themes remove gradients, which draw the lines. */
+  @media (forced-colors: active) {
+    .line::before,
+    .line::after {
+      forced-color-adjust: none;
+      color: CanvasText;
+    }
+  }
 </style>

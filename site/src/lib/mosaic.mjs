@@ -1,6 +1,6 @@
 // The squares of the feature list as one small SVG: a run of squares with the
-// same sign is one dashed line, so 1,567 features take a few kB and a handful
-// of elements, not one element each.
+// same sign is one dashed line, so the whole list takes a few kB and a handful
+// of elements, not one element for each feature.
 
 export const pitch = 11;
 export const size = 9;

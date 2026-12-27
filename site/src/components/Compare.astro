@@ -1,7 +1,7 @@
 ---
-// The example card drawn by Chromium (site/showcase/capture.py) and by Open
-// UI (site/showcase, scene example-divui), same size and scale. A range
-// input reveals one over the other.
+// The example card drawn by Chromium (site/showcase/capture.py) and by Div
+// (site/showcase, scene example-divui), same size and scale. A range input
+// reveals one over the other.
 import chromium from '../assets/showcase/example-chromium-light.png';
 import divui from '../assets/showcase/example-divui-light.png';
 const size = { width: divui.width / 2, height: divui.height / 2 };
@@ -64,6 +64,8 @@ const size = { width: divui.width / 2, height: divui.height / 2 };
     width: 0;
     border-left: 1px solid #a1a1aa;
     pointer-events: none;
+    /* High contrast themes would fill the arrows' transparent borders. */
+    forced-color-adjust: none;
   }
   .line span {
     position: absolute;

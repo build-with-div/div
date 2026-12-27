@@ -163,7 +163,7 @@ What the checks find:
 `find` in `features.mjs` holds other words that the search of the page finds
 an entry by, such as "dark mode" for "light and dark".
 
-`measurements.json` has the numbers of 25 December 2026. Replace them, with
+`measurements.json` has the numbers of 26 December 2026. Replace them, with
 their dates and commits, after the final measurement of the alpha.
 
 ## The home page
@@ -191,7 +191,7 @@ only ones are the theme switch, the copy button and the comparison slider.
 
 | Path | Page |
 | --- | --- |
-| `src/pages/index.astro` | Home: the band with an example app, code and result, features and the count, components, the browser comparison, call to action (see [below](#the-home-page)); its styles are in `src/styles/home.css` |
+| `src/pages/index.astro` | Home: the band with an example app, code and result, features and the count, components, the browser comparison, call to action (see [above](#the-home-page)); its styles are in `src/styles/home.css` |
 | `src/pages/features.astro` | Features: every feature with its state, a search and filters (see [above](#the-feature-list)); its styles are in `src/styles/features.css` |
 | `src/content/docs/docs/` | Introduction, getting started, rendering, roadmap, about |
 | `src/content/docs/docs/concepts/` | Core concepts: views, elements, styling, layout, text and fonts, events and state, apps and windows |
