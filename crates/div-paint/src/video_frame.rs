@@ -12,8 +12,8 @@ use div_layout::Fragment;
 use div_style::{ComputedStyle, Overflow, OverflowClipBox};
 use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::{
-    surfaces, AlphaType, Canvas, ClipOp, ColorType, Contains, FilterMode, Image, ImageInfo,
-    Matrix, MipmapMode, Paint, Rect, SamplingOptions,
+    surfaces, AlphaType, Canvas, ClipOp, ColorType, Contains, FilterMode, Image, ImageInfo, Matrix,
+    MipmapMode, Paint, Rect, SamplingOptions,
 };
 
 /// The frame of `height` rows of `width` pixels, each four bytes: red, green,
@@ -122,7 +122,10 @@ pub(crate) fn paint_video_frame(
     let matrix = canvas.local_to_device_as_3x3();
     // Only a picture that is turned or skewed has soft edges.
     let is_upright = matrix.is_scale_translate();
-    if let Some(snap) = is_upright.then(|| snap_to_device(&matrix, picture)).flatten() {
+    if let Some(snap) = is_upright
+        .then(|| snap_to_device(&matrix, picture))
+        .flatten()
+    {
         canvas.concat(&snap);
     }
     if clips && !style.has_border_radius() {

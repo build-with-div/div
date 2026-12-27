@@ -820,6 +820,7 @@
         "crates/div-paint/src/surface_program.rs",
         "crates/div-paint/src/text_control_painter.rs",
         "crates/div-paint/src/text_painter.rs",
+        "crates/div-paint/src/video_frame.rs",
         "crates/div-paint/src/visible_part.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/element_dimensions.rs",
@@ -1442,6 +1443,7 @@
         "crates/div-paint/src/surface_program.rs",
         "crates/div-paint/src/svg/text/layout.rs",
         "crates/div-paint/src/text_painter.rs",
+        "crates/div-paint/src/video_frame.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/rule_cascade.rs"
@@ -2579,6 +2581,7 @@
         "crates/div-paint/src/text_control_painter.rs",
         "crates/div-paint/src/theme_zoom.rs",
         "crates/div-paint/src/top_layer.rs",
+        "crates/div-paint/src/video_frame.rs",
         "crates/div-paint/src/visible_part.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/animation_timeline.rs",
@@ -2610,6 +2613,7 @@
         "crates/div-engine/src/text_caret.rs",
         "crates/div-engine/src/text_range.rs",
         "crates/div-engine/src/text_runs.rs",
+        "crates/div-engine/src/video_element.rs",
         "crates/div-engine/src/zoom.rs"
       ],
       "css_name": "height",
@@ -2810,6 +2814,7 @@
         "crates/div-paint/src/text_painter.rs",
         "crates/div-paint/src/theme_zoom.rs",
         "crates/div-paint/src/top_layer.rs",
+        "crates/div-paint/src/video_frame.rs",
         "crates/div-paint/src/visible_part.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/client_geometry.rs",
@@ -3403,7 +3408,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-paint/src/painter.rs"
+        "crates/div-paint/src/painter.rs",
+        "crates/div-engine/src/video_element.rs"
       ],
       "css_name": "object-fit",
       "field": "object_fit",
@@ -4090,6 +4096,7 @@
         "crates/div-paint/src/surface_program.rs",
         "crates/div-paint/src/text_control_painter.rs",
         "crates/div-paint/src/text_painter.rs",
+        "crates/div-paint/src/video_frame.rs",
         "crates/div-paint/src/visible_part.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/editing_caret.rs",
@@ -4201,6 +4208,7 @@
         "crates/div-paint/src/surface_program.rs",
         "crates/div-paint/src/text_painter.rs",
         "crates/div-paint/src/theme_zoom.rs",
+        "crates/div-paint/src/video_frame.rs",
         "crates/div-engine/src/form_validation.rs",
         "crates/div-engine/src/hit_geometry.rs"
       ],
@@ -5249,6 +5257,7 @@
         "crates/div-paint/src/text_painter.rs",
         "crates/div-paint/src/theme_zoom.rs",
         "crates/div-paint/src/top_layer.rs",
+        "crates/div-paint/src/video_frame.rs",
         "crates/div-paint/src/visible_part.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/client_geometry.rs",
@@ -5715,6 +5724,7 @@
         "crates/div-paint/src/text_control_painter.rs",
         "crates/div-paint/src/theme_zoom.rs",
         "crates/div-paint/src/top_layer.rs",
+        "crates/div-paint/src/video_frame.rs",
         "crates/div-paint/src/visible_part.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/animation_timeline.rs",
@@ -5750,6 +5760,7 @@
         "crates/div-engine/src/table_spans.rs",
         "crates/div-engine/src/text_caret.rs",
         "crates/div-engine/src/text_range.rs",
+        "crates/div-engine/src/video_element.rs",
         "crates/div-engine/src/zoom.rs"
       ],
       "css_name": "width",

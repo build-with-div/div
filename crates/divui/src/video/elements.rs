@@ -150,10 +150,14 @@ impl VideoElements {
     /// Whether an event or a poster waits for the next turn. The end of a
     /// source whose last frame is still to be drawn does not.
     pub(crate) fn is_pending(&self) -> bool {
-        let states = self.states.borrow();
         !self.events.borrow().is_empty()
             || !self.posters.borrow().is_empty()
-            || states.iter().any(|(_, state)| state.new_end().is_some())
+            || self.has_new_end()
+    }
+
+    fn has_new_end(&self) -> bool {
+        let states = self.states.borrow();
+        states.iter().any(|(_, state)| state.new_end().is_some())
     }
 
     fn has_new_frame(&self) -> bool {
@@ -346,6 +350,9 @@ impl Document {
             {
                 self.dispatch_to(target, &media_event(name))?;
             }
+        }
+        if videos.has_new_end() {
+            self.forget_dead_videos()?;
         }
         for target in videos.targets() {
             // A listener can have removed the element or its state.

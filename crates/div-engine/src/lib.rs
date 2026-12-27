@@ -107,7 +107,6 @@ pub use scroll_button::{
 };
 
 pub use canvas_element::{CanvasContextSettings, CanvasSource};
-pub use video_element::{VideoPicture, VideoPoster};
 pub use focus_navigation::FocusAfterPress;
 pub use form_validation::Validity;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
@@ -117,6 +116,7 @@ pub use offset_metrics::OffsetMetrics;
 pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
+pub use video_element::{VideoPicture, VideoPoster};
 
 pub use scroll_into_view::{ScrollAlignment, ScrollIntoViewContainer, ScrollIntoViewOptions};
 pub use scroll_motion::ScrollToBehavior;
