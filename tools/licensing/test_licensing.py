@@ -474,6 +474,22 @@ class LedgerAndNoticeTests(unittest.TestCase):
         self.assertIn("ported to crates/demo/src/b.rs in earlier versions; replaced in 0123456789ab", notice)
         self.assertIn("Own licence.", notice)
 
+    def test_a_new_record_may_list_the_file_of_a_retired_one_but_two_in_use_may_not(self):
+        text = (self.root / "licensing/ledger.toml").read_text()
+        start = text.index('[[source]]\nid = "L0002"')
+        old = text[start:text.index("\n\n", start) + 2]
+        self.retire("L0002", 'ported_to = ["crates/demo/src/b.rs"]\nreferenced_by = ["crates/other/src/lib.rs"]\n')
+        new = old.replace('id = "L0002"', 'id = "L0009"')
+        path = self.root / "licensing/ledger.toml"
+        text = path.read_text()
+        cut = text.index("[[material]]") if "[[material]]" in text else len(text)
+        path.write_text(text[:cut] + new + text[cut:])
+        self.assertTrue(self.load().source("L0002").retired)
+        path.write_text(path.read_text().replace(self.RETIRED, "", 1))
+        with self.assertRaises(common.LedgerError) as caught:
+            self.load()
+        self.assertIn("source L0009: third_party/x/b.h is listed twice", str(caught.exception))
+
     def test_a_retired_record_needs_a_commit(self):
         self.edit('ported_to = ["crates/demo/src/b.rs"]\n',
                   'ported_to = ["crates/demo/src/b.rs"]\nretired_in = "yesterday"\n')
