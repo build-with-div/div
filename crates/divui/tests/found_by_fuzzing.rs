@@ -1,0 +1,69 @@
+//! Pages on which a fuzz target of `fuzz/` found a panic, made small and
+//! written out. Each one lays out and paints now.
+
+use div::{Document, Element};
+
+fn append(document: &Document, parent: &Element, name: &str, style: &str) -> Element {
+    let element = Element::create(document, name).unwrap();
+    element.set_attribute("style", style).unwrap();
+    parent.append_child(&element).unwrap();
+    element
+}
+
+/// Paint `document`, and once more from nothing: the two must be the same.
+fn paint(document: &Document) -> div::Bitmap {
+    document.begin_frame(16.0).unwrap();
+    let kept = document.render_to_bitmap().unwrap();
+    assert!(kept == document.render_fresh_to_bitmap().unwrap());
+    kept
+}
+
+/// The search for a blend mode inside a group read the style of boxes that
+/// belong to no element.
+#[test]
+fn a_group_with_anonymous_boxes_next_to_a_blend_mode() {
+    let document = Document::new(60, 40).unwrap();
+    let body = document.body();
+    append(
+        &document,
+        &body,
+        "div",
+        "height: 5px; mix-blend-mode: multiply",
+    );
+    let group = append(&document, &body, "div", "opacity: 0.5");
+    group.append_text_node("text").unwrap();
+    append(&document, &group, "div", "display: table-cell; height: 5px");
+    paint(&document);
+    // The same, with the blend mode inside.
+    append(
+        &document,
+        &group,
+        "div",
+        "height: 5px; background: red; mix-blend-mode: multiply",
+    );
+    paint(&document);
+}
+
+/// Collapsed borders of a `<col>` behind the last cell were outside the grid.
+#[test]
+fn collapsed_borders_with_more_columns_than_cells() {
+    let document = Document::new(60, 40).unwrap();
+    let table = append(
+        &document,
+        &document.body(),
+        "table",
+        "border-collapse: collapse",
+    );
+    let group = append(&document, &table, "colgroup", "border: 2px solid red");
+    for _ in 0..3 {
+        append(&document, &group, "col", "border: 1px solid blue");
+    }
+    let row = append(&document, &append(&document, &table, "tbody", ""), "tr", "");
+    append(
+        &document,
+        &row,
+        "td",
+        "border: 1px solid; width: 10px; height: 10px",
+    );
+    paint(&document);
+}

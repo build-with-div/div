@@ -138,7 +138,13 @@ fn shrink(run: fn(&[u8]), bytes: &[u8], seen: &str, place: &Mutex<String>) -> Ve
         while start + part <= bytes.len() && started.elapsed() < Duration::from_secs(20) {
             let mut shorter = bytes.clone();
             shorter.drain(start..start + part);
-            if failure(run, &shorter, place).as_deref() == Some(seen) {
+            // On a new thread: a panic can leave the old one's state half changed.
+            let again = std::thread::scope(|scope| {
+                let run = || failure(run, &shorter, place);
+                let thread = std::thread::Builder::new().stack_size(STACK);
+                thread.spawn_scoped(scope, run).unwrap().join().unwrap()
+            });
+            if again.as_deref() == Some(seen) {
                 bytes = shorter;
             } else {
                 start += part;
@@ -162,7 +168,12 @@ struct Runner {
 
 impl Runner {
     /// Run changed inputs until `end`, or until one fails.
-    fn search(&self, random: &mut Random, end: Instant, known: &[String]) -> (usize, Option<String>) {
+    fn search(
+        &self,
+        random: &mut Random,
+        end: Instant,
+        known: &[String],
+    ) -> (usize, Option<String>) {
         let words = words(&self.target.dictionary);
         let mut pool: Vec<Vec<u8>> = self
             .target

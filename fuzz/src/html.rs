@@ -5,9 +5,9 @@
 //! the app.
 
 use crate::input::utf8;
+use div::{Document, Element};
 use div_dom::ElementTag;
 use div_engine::{Engine, NodeHandle, ViewportMetrics};
-use div::{Document, Element};
 
 const NODES: usize = 96;
 const DEPTH: usize = 24;

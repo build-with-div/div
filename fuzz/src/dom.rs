@@ -2,8 +2,8 @@
 //! testing and paint in between.
 
 use crate::input::Input;
-use div_style::stylesheet::StyleSheet;
 use div::{Document, Element, Modifiers, PointerInput, PointerInputKind, ViewportMetrics};
+use div_style::stylesheet::StyleSheet;
 
 const LIVE: usize = 40;
 const OPERATIONS: usize = 160;

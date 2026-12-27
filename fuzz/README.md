@@ -26,6 +26,15 @@ Then, from this directory:
 TOOLCHAIN=+nightly-2026-09-01 ./run.sh 60 stylesheets selectors   # or no name, for all
 ```
 
+Without libFuzzer, on every system and with the stable toolchain, one test
+changes the seeds at random. It doesn't see which code an input reaches, so it
+finds less:
+
+```sh
+DIV_FUZZ_SECONDS=60 DIV_FUZZ_TARGETS="stylesheets selectors" \
+  cargo test --lib random_inputs -- --ignored --nocapture
+```
+
 A crash is written to `artifacts/<target>/`. Repair the defect, and add the
 input, reduced with `cargo fuzz tmin`, to the target's folder in `seeds/`.
 `cargo test --lib` replays every seed on the stable toolchain, without
