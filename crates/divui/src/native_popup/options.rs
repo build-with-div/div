@@ -49,17 +49,23 @@ impl Typeahead {
         } else {
             self.text.clone()
         };
-        let options: Vec<_> = rows.iter().filter(|row| !row.disabled).collect();
-        let at = options
+        let at = rows
             .iter()
             .position(|row| row.index.is_some() && row.index == current);
-        let start = match at {
-            Some(at) if repeated => at + 1,
-            Some(at) => at,
-            None => 0,
-        };
+        let options: Vec<_> = rows
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.shown && !row.disabled)
+            .collect();
+        // The current option may be one that can't be chosen itself.
+        let start = at
+            .and_then(|at| {
+                let first = at + usize::from(repeated);
+                options.iter().position(|(place, _)| *place >= first)
+            })
+            .unwrap_or(0);
         (0..options.len())
-            .map(|step| options[(start + step) % options.len()])
+            .map(|step| options[(start + step) % options.len()].1)
             .find(|row| row.label.to_lowercase().starts_with(&wanted))
             .and_then(|row| row.index)
     }
@@ -96,30 +102,104 @@ pub(super) fn moved(rows: &[SelectRow], current: Option<usize>, count: isize) ->
     }
 }
 
-/// An open list of options.
-struct OptionList {
+/// The place `count` rows from the place `from` of an open list, over the
+/// rows that can't be chosen. A longer jump that ends on one goes on, or else
+/// back. `None` when nothing is that way.
+fn stepped(rows: &[SelectRow], from: Option<usize>, count: isize) -> Option<usize> {
+    let last = rows.len().checked_sub(1)?;
+    // From nothing a step up goes to the last option, and everything else
+    // counts from before the first.
+    let start = match from {
+        Some(from) => from as isize,
+        None if count == -1 => last as isize + 1,
+        None => -1,
+    };
+    let target = (start + count).clamp(0, last as isize) as usize;
+    let found = if count > 0 {
+        (target..=last)
+            .find(|place| can_be_chosen(&rows[*place]))
+            .or_else(|| (0..target).rev().find(|place| can_be_chosen(&rows[*place])))
+    } else {
+        (0..=target)
+            .rev()
+            .find(|place| can_be_chosen(&rows[*place]))
+            .or_else(|| (target..=last).find(|place| can_be_chosen(&rows[*place])))
+    }?;
+    // A step never turns round.
+    let onwards = match from {
+        Some(from) if count > 0 => found > from,
+        Some(from) => found < from,
+        None => true,
+    };
+    onwards.then_some(found)
+}
+
+fn can_be_chosen(row: &SelectRow) -> bool {
+    row.index.is_some() && row.shown && !row.disabled
+}
+
+/// How the text of a row looks.
+#[derive(Debug, Clone, PartialEq)]
+struct Look {
+    family: div_style::FontFamilyList,
+    size: f32,
+    weight: div_style::FontWeight,
+    style: div_style::FontStyleEnum,
+    right_to_left: bool,
+}
+
+/// What a list shows of its select.
+#[derive(Debug, Default, PartialEq)]
+struct Shown {
+    /// Every row, also the ones that aren't rendered. A place in the list is
+    /// a place in this.
     rows: Vec<SelectRow>,
-    elements: RefCell<Vec<Element>>,
-    /// The highlighted option.
+    looks: Vec<Look>,
+}
+
+impl Shown {
+    fn of(page: &Document, select: NodeHandle) -> Result<Self, Error> {
+        page.with_engine(|engine| {
+            let rows = engine.select_items(select)?;
+            let mut looks = Vec::with_capacity(rows.len());
+            for row in &rows {
+                let style = engine.computed_style(row.node)?;
+                looks.push(Look {
+                    family: style.font_family.clone(),
+                    size: style.font_size,
+                    weight: style.font_weight,
+                    style: style.font_style,
+                    right_to_left: style.direction == div_style::Direction::Rtl,
+                });
+            }
+            Ok::<_, div_engine::EngineError>(Self { rows, looks })
+        })?
+        .map_err(Error::from)
+    }
+}
+
+/// An open list of options. It follows its select: when the options change,
+/// what is marked stays at its place in the list, whichever option that is
+/// then (recorded in `native-popups-v1`, `lists-linux.json`).
+struct OptionList {
+    shown: RefCell<Shown>,
+    /// The rendered rows, each with its place.
+    elements: RefCell<Vec<(usize, Element)>>,
+    /// The place the list opened at. Keys go on from there when the marked
+    /// place is gone.
+    opened: Option<usize>,
+    /// The place that is marked.
     at: Cell<Option<usize>>,
-    /// Whether a key highlighted it. Closing the list keeps such a choice.
-    keyed: Cell<bool>,
+    /// The place a key marked last. Closing the list chooses what is there.
+    keyed: Cell<Option<usize>>,
     typeahead: RefCell<Typeahead>,
 }
 
 impl OptionList {
-    fn highlight(&self, popup: &Popup, at: Option<usize>, reveal: bool) -> Result<(), Error> {
-        if at == self.at.get() || at.is_none() {
-            return Ok(());
-        }
-        self.at.set(at);
-        self.show_highlight(popup, reveal)
-    }
-
     fn show_highlight(&self, popup: &Popup, reveal: bool) -> Result<(), Error> {
         let at = self.at.get();
-        for (row, element) in self.rows.iter().zip(self.elements.borrow().iter()) {
-            let on = at.is_some() && row.index == at;
+        for (place, element) in self.elements.borrow().iter() {
+            let on = at == Some(*place);
             if on != element.get_attribute("data-on")?.is_some() {
                 if on {
                     element.set_attribute("data-on", "")?;
@@ -135,11 +215,81 @@ impl OptionList {
     }
 
     fn key_move(&self, popup: &Popup, to: Option<usize>) -> Result<After, Error> {
-        if to.is_some() {
-            self.keyed.set(true);
+        if to.is_some() && to != self.at.get() {
+            self.keyed.set(to);
+            self.at.set(to);
+            self.show_highlight(popup, true)?;
         }
-        self.highlight(popup, to, true)?;
         Ok(After::Stay)
+    }
+
+    /// Whether there is an option at a place.
+    fn has_option(&self, place: usize) -> bool {
+        let shown = self.shown.borrow();
+        shown.rows.get(place).is_some_and(|row| row.index.is_some())
+    }
+
+    /// Where keys go on from.
+    fn from(&self) -> Option<usize> {
+        self.at
+            .get()
+            .or(self.opened.filter(|place| self.has_option(*place)))
+    }
+
+    /// Make the rows.
+    fn fill(&self, popup: &Popup) -> Result<(), Error> {
+        let shown = self.shown.borrow();
+        let mut elements = Vec::with_capacity(shown.rows.len());
+        for (place, (row, look)) in shown.rows.iter().zip(&shown.looks).enumerate() {
+            if !row.shown {
+                continue;
+            }
+            let class = match row {
+                SelectRow {
+                    separator: true, ..
+                } => "separator",
+                SelectRow { index: None, .. } => "row group",
+                SelectRow { disabled: true, .. } => "row off",
+                _ => "row",
+            };
+            let indent = if row.grouped {
+                "\u{a0}\u{a0}\u{a0}\u{a0}"
+            } else {
+                ""
+            };
+            let text = if row.separator {
+                String::new()
+            } else {
+                // An empty label still has a line.
+                format!("{indent}{}\u{200b}", row.label)
+            };
+            let element = popup.part(class, &text, &place.to_string())?;
+            if !row.separator {
+                element.set_font_family(look.family.clone())?;
+                element.set_font_size(div_style::LengthValue::px(look.size))?;
+                element.set_font_weight(look.weight)?;
+                element.set_font_style(look.style)?;
+                if look.right_to_left {
+                    element.set_attribute("dir", "rtl")?;
+                }
+            }
+            elements.push((place, element));
+        }
+        let rows: Vec<_> = elements
+            .iter()
+            .map(|(_, element)| element.clone())
+            .collect();
+        popup.show(&rows)?;
+        if rows.len() > ROWS {
+            popup.document.update_all()?;
+            if let [Some(first), Some(after)] =
+                [rows[0].bounding_rect()?, rows[ROWS].bounding_rect()?]
+            {
+                popup.most_height.set(after.y - first.y + 2.0);
+            }
+        }
+        *self.elements.borrow_mut() = elements;
+        Ok(())
     }
 }
 
@@ -165,33 +315,8 @@ impl Popup {
     }
 }
 
-impl OptionList {
-    /// Where the marked option is in the select's list of options now, which
-    /// a program may have changed since the list opened. An option that was
-    /// built again counts as the same when it is the only one with its text.
-    /// `None` when it left the select or can't be chosen any more.
-    fn chosen_now(&self, page: &Document, select: NodeHandle) -> Result<Option<usize>, Error> {
-        let Some(marked) = self
-            .at
-            .get()
-            .and_then(|at| self.rows.iter().find(|row| row.index == Some(at)))
-        else {
-            return Ok(None);
-        };
-        let rows = page.with_engine(|engine| engine.select_rows(select))??;
-        let now = rows.iter().find(|row| row.node == marked.node).or_else(|| {
-            let mut alike = rows
-                .iter()
-                .filter(|row| row.index.is_some() && row.label == marked.label);
-            alike.next().filter(|_| alike.next().is_none())
-        });
-        Ok(now.filter(|row| !row.disabled).and_then(|row| row.index))
-    }
-}
-
 impl Content for OptionList {
     fn key(&self, popup: &Popup, key: &PopupKey<'_>) -> Result<After, Error> {
-        let at = self.at.get();
         let page = ROWS as isize - 1;
         if key.is(27, "Escape")
             || key.is(115, "F4")
@@ -202,26 +327,33 @@ impl Content for OptionList {
         if key.is(13, "Enter") || key.is(9, "Tab") {
             return Ok(After::Close(Closing::Chosen));
         }
-        let to = if key.is(38, "ArrowUp") {
-            moved(&self.rows, at, -1)
-        } else if key.is(40, "ArrowDown") {
-            moved(&self.rows, at, 1)
-        } else if key.is(33, "PageUp") {
-            moved(&self.rows, at, -page)
-        } else if key.is(34, "PageDown") {
-            moved(&self.rows, at, page)
-        } else if key.is(36, "Home") {
-            moved(&self.rows, at, -(self.rows.len() as isize))
-        } else if key.is(35, "End") {
-            moved(&self.rows, at, self.rows.len() as isize)
-        } else if let Some(character) = key.character() {
-            let mut typeahead = self.typeahead.borrow_mut();
-            if character == ' ' && !typeahead.is_typing() {
-                return Ok(After::Stay);
+        let from = self.from();
+        let to = {
+            let rows = &self.shown.borrow().rows;
+            if key.is(38, "ArrowUp") {
+                stepped(rows, from, -1)
+            } else if key.is(40, "ArrowDown") {
+                stepped(rows, from, 1)
+            } else if key.is(33, "PageUp") {
+                stepped(rows, from, -page)
+            } else if key.is(34, "PageDown") {
+                stepped(rows, from, page)
+            } else if key.is(36, "Home") {
+                rows.iter().position(can_be_chosen)
+            } else if key.is(35, "End") {
+                rows.iter().rposition(can_be_chosen)
+            } else if let Some(character) = key.character() {
+                let mut typeahead = self.typeahead.borrow_mut();
+                if character == ' ' && !typeahead.is_typing() {
+                    return Ok(After::Stay);
+                }
+                let current = from.and_then(|place| rows[place].index);
+                typeahead
+                    .find(character, rows, current)
+                    .and_then(|found| rows.iter().position(|row| row.index == Some(found)))
+            } else {
+                None
             }
-            typeahead.find(character, &self.rows, at)
-        } else {
-            None
         };
         self.key_move(popup, to)
     }
@@ -233,29 +365,69 @@ impl Content for OptionList {
         part: Option<&str>,
         _at: (f32, f32),
     ) -> Result<After, Error> {
-        let option = part
+        let place = part
             .and_then(|part| part.parse().ok())
-            .and_then(|row: usize| self.rows.get(row))
-            .filter(|row| !row.disabled)
-            .and_then(|row| row.index);
-        if option.is_some() && option != self.at.get() {
-            self.keyed.set(false);
-            self.highlight(popup, option, false)?;
+            .filter(|place: &usize| {
+                let shown = self.shown.borrow();
+                shown.rows.get(*place).is_some_and(can_be_chosen)
+            });
+        if place.is_some() && place != self.at.get() {
+            self.keyed.set(None);
+            self.at.set(place);
+            self.show_highlight(popup, false)?;
         }
-        Ok(match (kind, option) {
+        Ok(match (kind, place) {
             (PointerInputKind::Up, Some(_)) => After::Close(Closing::Chosen),
             _ => After::Stay,
         })
+    }
+
+    /// Show the options as they are now.
+    fn refresh(&self, popup: &Popup) -> Result<After, Error> {
+        let Some(select) = popup.owner else {
+            return Ok(After::Stay);
+        };
+        if !popup.page.target_is_live(select)? {
+            return Ok(After::Stay);
+        }
+        popup.page.update_all()?;
+        // A select that shows its options itself opens no list.
+        if !popup
+            .page
+            .with_engine(|engine| engine.is_drop_down(select))?
+        {
+            return Ok(After::Close(Closing::Forgotten));
+        }
+        let now = Shown::of(&popup.page, select)?;
+        if now == *self.shown.borrow() {
+            return Ok(After::Stay);
+        }
+        self.shown.replace(now);
+        self.at
+            .set(self.at.get().filter(|place| self.has_option(*place)));
+        popup.refill(|popup| self.fill(popup))?;
+        self.show_highlight(popup, false)?;
+        Ok(After::Stay)
     }
 
     fn closed(&self, popup: &Popup, why: Closing) -> Result<(), Error> {
         let Some(select) = popup.owner else {
             return Ok(());
         };
-        let keeps = why == Closing::Chosen || why != Closing::Forgotten && self.keyed.get();
-        if keeps {
-            if let Some(at) = self.chosen_now(&popup.page, select)? {
-                popup.page.choose_as_user(select, &[at])?;
+        let place = match why {
+            Closing::Chosen => self.at.get(),
+            Closing::Key | Closing::Dismissed => self.keyed.get(),
+            Closing::Forgotten => None,
+        };
+        if let Some(place) = place {
+            let rows = popup
+                .page
+                .with_engine(|engine| engine.select_items(select))??;
+            let option = rows.get(place).and_then(|row| row.index);
+            // A place that a key marked and that has no option any more
+            // leaves nothing chosen.
+            if option.is_some() || why != Closing::Chosen {
+                popup.page.choose_as_user(select, option.as_slice())?;
             }
         }
         if why == Closing::Chosen && popup.page.target_is_live(select)? {
@@ -288,22 +460,23 @@ impl Document {
         else {
             return Ok(());
         };
-        let (rows, at, dark) = self.with_engine(|engine| {
+        let (chosen, dark) = self.with_engine(|engine| {
             Ok::<_, div_engine::EngineError>((
-                engine.select_rows(select)?,
                 engine.selected_indices(select)?.first().copied(),
                 engine.is_dark(select)?,
             ))
         })??;
-        let mut looks = Vec::with_capacity(rows.len());
-        for row in &rows {
-            looks.push(self.with_engine(|engine| engine.computed_style(row.node).cloned())??);
-        }
+        let shown = Shown::of(self, select)?;
+        let at = chosen.and_then(|chosen| {
+            let mut rows = shown.rows.iter();
+            rows.position(|row| row.index == Some(chosen))
+        });
         let list = Rc::new(OptionList {
-            rows,
+            shown: RefCell::new(shown),
             elements: RefCell::default(),
+            opened: at,
             at: Cell::new(at),
-            keyed: Cell::new(false),
+            keyed: Cell::new(None),
             typeahead: RefCell::default(),
         });
         let content: Rc<dyn Content> = list.clone();
@@ -312,53 +485,7 @@ impl Document {
             Anchor::Below(anchor),
             dark,
             content,
-            |popup| {
-                let mut elements = Vec::with_capacity(list.rows.len());
-                for (index, (row, look)) in list.rows.iter().zip(&looks).enumerate() {
-                    let class = match row {
-                        SelectRow {
-                            separator: true, ..
-                        } => "separator",
-                        SelectRow { index: None, .. } => "row group",
-                        SelectRow { disabled: true, .. } => "row off",
-                        _ => "row",
-                    };
-                    let indent = if row.grouped {
-                        "\u{a0}\u{a0}\u{a0}\u{a0}"
-                    } else {
-                        ""
-                    };
-                    let text = if row.separator {
-                        String::new()
-                    } else {
-                        // An empty label still has a line.
-                        format!("{indent}{}\u{200b}", row.label)
-                    };
-                    let element = popup.part(class, &text, &index.to_string())?;
-                    if !row.separator {
-                        element.set_font_family(look.font_family.clone())?;
-                        element.set_font_size(div_style::LengthValue::px(look.font_size))?;
-                        element.set_font_weight(look.font_weight)?;
-                        element.set_font_style(look.font_style)?;
-                        if look.direction == div_style::Direction::Rtl {
-                            element.set_attribute("dir", "rtl")?;
-                        }
-                    }
-                    elements.push(element);
-                }
-                popup.show(&elements)?;
-                if elements.len() > ROWS {
-                    popup.document.update_all()?;
-                    let rows = [&elements[0], &elements[ROWS]];
-                    if let [Some(first), Some(after)] =
-                        [rows[0].bounding_rect()?, rows[1].bounding_rect()?]
-                    {
-                        popup.most_height.set(after.y - first.y + 2.0);
-                    }
-                }
-                *list.elements.borrow_mut() = elements;
-                Ok(())
-            },
+            |popup| list.fill(popup),
         )?;
         list.show_highlight(&popup, true)
     }

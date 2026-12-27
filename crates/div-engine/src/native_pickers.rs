@@ -31,6 +31,8 @@ pub struct SelectRow {
     pub grouped: bool,
     /// Whether this is an `hr` between options.
     pub separator: bool,
+    /// Whether the row is rendered.
+    pub shown: bool,
 }
 
 /// How the keyboard moves a range (HTML leaves it to the browser).
@@ -191,41 +193,52 @@ impl Engine {
 
     /// The rows of a select's list, without the ones that aren't rendered.
     pub fn select_rows(&self, select: NodeHandle) -> Result<Vec<SelectRow>, EngineError> {
+        let mut rows = self.select_items(select)?;
+        rows.retain(|row| row.shown);
+        Ok(rows)
+    }
+
+    /// Every row of a select's list, also the ones that aren't rendered. An
+    /// open list counts its places in these.
+    pub fn select_items(&self, select: NodeHandle) -> Result<Vec<SelectRow>, EngineError> {
         let mut rows = Vec::new();
         let mut count = 0;
         for child in self.children(select)? {
+            let shown = self.is_shown_row(child)?;
             if self.document.node(self.resolve(child)?).local_name() == Some("hr") {
-                if self.is_shown_row(child)? {
-                    rows.push(SelectRow {
-                        node: child,
-                        label: String::new(),
-                        index: None,
-                        disabled: true,
-                        grouped: false,
-                        separator: true,
-                    });
-                }
+                rows.push(SelectRow {
+                    node: child,
+                    label: String::new(),
+                    index: None,
+                    disabled: true,
+                    grouped: false,
+                    separator: true,
+                    shown,
+                });
                 continue;
             }
             match self.element_tag(child)? {
-                ElementTag::Option => self.push_option_row(child, false, &mut count, &mut rows)?,
+                ElementTag::Option => {
+                    rows.push(self.option_row(child, false, shown, &mut count)?);
+                }
                 ElementTag::OptGroup => {
-                    if self.is_shown_row(child)? {
-                        rows.push(SelectRow {
-                            node: child,
-                            label: self
-                                .attribute(child, "label")?
-                                .unwrap_or_default()
-                                .to_owned(),
-                            index: None,
-                            disabled: true,
-                            grouped: false,
-                            separator: false,
-                        });
-                    }
+                    rows.push(SelectRow {
+                        node: child,
+                        label: self
+                            .attribute(child, "label")?
+                            .unwrap_or_default()
+                            .to_owned(),
+                        index: None,
+                        disabled: true,
+                        grouped: false,
+                        separator: false,
+                        shown,
+                    });
                     for option in self.children(child)? {
                         if self.element_tag(option)? == ElementTag::Option {
-                            self.push_option_row(option, true, &mut count, &mut rows)?;
+                            // Nothing in a group that isn't rendered is.
+                            let shown = shown && self.is_shown_row(option)?;
+                            rows.push(self.option_row(option, true, shown, &mut count)?);
                         }
                     }
                 }
@@ -235,26 +248,24 @@ impl Engine {
         Ok(rows)
     }
 
-    fn push_option_row(
+    fn option_row(
         &self,
         option: NodeHandle,
         grouped: bool,
+        shown: bool,
         count: &mut usize,
-        rows: &mut Vec<SelectRow>,
-    ) -> Result<(), EngineError> {
+    ) -> Result<SelectRow, EngineError> {
         let index = *count;
         *count += 1;
-        if self.is_shown_row(option)? {
-            rows.push(SelectRow {
-                node: option,
-                label: self.option_text(option)?,
-                index: Some(index),
-                disabled: self.is_effectively_disabled(option)?,
-                grouped,
-                separator: false,
-            });
-        }
-        Ok(())
+        Ok(SelectRow {
+            node: option,
+            label: self.option_text(option)?,
+            index: Some(index),
+            disabled: self.is_effectively_disabled(option)?,
+            grouped,
+            separator: false,
+            shown,
+        })
     }
 
     fn is_shown_row(&self, node: NodeHandle) -> Result<bool, EngineError> {
@@ -294,6 +305,9 @@ impl Engine {
             }
         }
         self.set_control_value(select, value)?;
+        if let Some(control) = self.controls.get_mut(&select.index) {
+            control.settled_option = None;
+        }
         self.note_selector_state_change();
         self.mark_dirty(div_style::InvalidationClass::Paint);
         Ok(self.selected_indices(select)? != before)

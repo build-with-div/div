@@ -112,6 +112,11 @@ pub(crate) trait Content {
         Ok(false)
     }
 
+    /// Follow what changed in the control since the popup was filled.
+    fn refresh(&self, _popup: &Popup) -> Result<After, Error> {
+        Ok(After::Stay)
+    }
+
     /// The popup is gone from the screen. Tell the control what was chosen.
     fn closed(&self, popup: &Popup, why: Closing) -> Result<(), Error>;
 }
@@ -441,6 +446,15 @@ impl Document {
         }
     }
 
+    /// Bring the innermost popup up to date with its control.
+    fn refresh_popup(&self) -> Result<(), Error> {
+        let Some(popup) = self.top_popup() else {
+            return Ok(());
+        };
+        let after = popup.content.clone().refresh(&popup)?;
+        self.finish_popup(after)
+    }
+
     /// Give a popup the pointer. Returns whether the page doesn't get it.
     pub(crate) fn popup_pointer(&self, input: &PointerInput) -> Result<bool, Error> {
         let popups = &self.inner.native_popups;
@@ -449,6 +463,7 @@ impl Document {
         } else if input.kind == PointerInputKind::Down {
             popups.closed_by_press.set(None);
         }
+        self.refresh_popup()?;
         if !self.has_open_popup() {
             popups.page_point.set((input.x, input.y));
             return Ok(false);
@@ -546,6 +561,9 @@ impl Document {
         name: Option<&str>,
         modifiers: Modifiers,
     ) -> Result<bool, Error> {
+        if event_type == KeyEventType::Down {
+            self.refresh_popup()?;
+        }
         let Some(popup) = self.top_popup() else {
             return Ok(false);
         };
@@ -635,7 +653,7 @@ impl Document {
         {
             return self.close_popups(Closing::Forgotten);
         }
-        Ok(())
+        self.refresh_popup()
     }
 
     /// Whether the press that is going on closed the popup of `control`.
@@ -645,6 +663,38 @@ impl Document {
 }
 
 impl Popup {
+    /// Let `fill` change what the popup shows, and then size and place it
+    /// again. It stays scrolled as far as it was.
+    pub(crate) fn refill(
+        &self,
+        fill: impl FnOnce(&Popup) -> Result<(), Error>,
+    ) -> Result<(), Error> {
+        let Some(owner) = self.owner else {
+            return Ok(());
+        };
+        let rects = self
+            .page
+            .with_engine_mut(|engine| engine.client_rects(owner))?;
+        let Some(anchor) = rects.first().copied() else {
+            return Ok(());
+        };
+        let viewport = self.page.with_engine(|engine| engine.viewport())?;
+        let top = self.panel.scroll_top()?;
+        self.document.set_viewport(viewport)?;
+        self.panel
+            .remove_property(div_style::StyleProperty::Width)?;
+        self.panel
+            .remove_property(div_style::StyleProperty::Height)?;
+        self.panel
+            .set_min_width(div_style::LengthValue::px(anchor.width))?;
+        self.most_height.set(f32::INFINITY);
+        fill(self)?;
+        self.arrange(viewport, &Anchor::Below(anchor))?;
+        self.document.update_all()?;
+        self.panel.scroll_to(0.0, top)?;
+        Ok(())
+    }
+
     /// Size the popup to what it shows and put it beside its anchor, on the
     /// screen's pixels and inside the window.
     fn arrange(&self, viewport: ViewportMetrics, anchor: &Anchor) -> Result<(), Error> {

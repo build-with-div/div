@@ -21,6 +21,8 @@ const VALUES: &str =
     include_str!("../../../tests/fidelity/fixtures/native-popups-v1/values-linux.json");
 const PICKERS: &str =
     include_str!("../../../tests/fidelity/fixtures/native-popups-v1/pickers-linux.json");
+const LISTS: &str =
+    include_str!("../../../tests/fidelity/fixtures/native-popups-v1/lists-linux.json");
 
 /// Steps where Div differs, as `case/step`, or whole cases, and why.
 const GAPS: &[(&str, &str)] = &[
@@ -239,6 +241,9 @@ impl Page {
                     .dispatch_key(KeyEventType::Up, key(&id), held, false)
                     .unwrap();
             }
+            // The short waits let Chromium's popup catch up, which Div's does
+            // with the next frame. The long ones end a typed word.
+            "wait" if number(1) < 1000.0 => {}
             "wait" => std::thread::sleep(std::time::Duration::from_millis(number(1) as u64)),
             "wheel_at" => {
                 let at = Point::new(number(1), number(2));
@@ -282,11 +287,36 @@ impl Page {
                 field.set_selection(0, end).unwrap();
             }
             "remove" => self.app.by_id(&id).remove().unwrap(),
+            "insert" => {
+                let node = match step[3].as_str() {
+                    Some(moved) => self.app.by_id(moved),
+                    None => build(self.app.document(), &step[3]),
+                };
+                let parent = self.app.by_id(&id);
+                match step[2].as_str() {
+                    Some(before) => parent.insert_before(&node, &self.app.by_id(before)),
+                    None => parent.append_child(&node),
+                }
+                .unwrap();
+            }
+            "text" => {
+                let text = step[2].as_str().unwrap();
+                self.app.by_id(&id).set_text(text).unwrap();
+            }
+            "together" => {
+                for step in &step[1..] {
+                    self.step(step);
+                }
+            }
             "attr" => {
                 let element = self.app.by_id(&id);
-                element
-                    .set_attribute(step[2].as_str().unwrap(), step[3].as_str().unwrap())
-                    .unwrap();
+                let name = step[2].as_str().unwrap();
+                match step[3].as_str() {
+                    Some(value) => element.set_attribute(name, value).unwrap(),
+                    None => {
+                        element.remove_attribute(name).unwrap();
+                    }
+                }
             }
             "set" => {
                 let element = self.app.by_id(&id);
@@ -443,6 +473,11 @@ fn open_pickers_do_what_chromium_records() {
 }
 
 /// What setting `value` makes of a text, and `valueAsNumber` of the result.
+#[test]
+fn open_lists_follow_their_options_as_chromium_records() {
+    compare(LISTS);
+}
+
 #[test]
 fn values_are_sanitized_as_chromium_records() {
     let fixture: Value = serde_json::from_str(VALUES).unwrap();

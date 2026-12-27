@@ -80,6 +80,7 @@ mod scroll_into_view;
 mod scroll_motion;
 mod scroll_notifications;
 mod scroll_overflow;
+mod select_choice;
 mod select_input;
 mod select_keys;
 mod selected_paint;
@@ -1270,6 +1271,7 @@ impl Engine {
         }
         self.validate_child_placement(parent, child)?;
         self.document.append_child(parent_node, child_node);
+        self.settle_placed_option(parent)?;
         self.move_selection_for_insertion(child_node);
         self.note_css_subtree(child_node);
         self.relocate_owned_scroll_buttons()?;
@@ -1472,12 +1474,21 @@ impl Engine {
         }
         self.move_selection_for_removal(child_node);
         let left = self.sibling_gap(child_node);
+        let bereft = if former_parent == parent_node {
+            None
+        } else {
+            self.select_losing_its_choice(child_node)?
+        };
         self.document.detach(child_node);
+        self.settle_bereft_select(bereft)?;
         self.remove_radio_subtree(child_node)?;
         if before.is_none() {
             self.document.append_child(parent_node, child_node);
         } else {
             self.document.insert_before(before, child_node);
+        }
+        if let Some(parent) = self.node_slots.get(&parent_node) {
+            self.settle_placed_option(self.handle_for_slot(*parent))?;
         }
         self.move_selection_for_insertion(child_node);
         self.note_css_subtree(child_node);
@@ -1718,7 +1729,9 @@ impl Engine {
         self.reset_subtree_scroll(node);
         self.move_selection_for_removal(node);
         let left = self.sibling_gap(node);
+        let bereft = self.select_losing_its_choice(node)?;
         self.document.detach(node);
+        self.settle_bereft_select(bereft)?;
         self.text_children_changed(former_parent)?;
         self.relocate_owned_scroll_buttons()?;
         let detached_handles: Vec<_> = descendants
@@ -1832,7 +1845,9 @@ impl Engine {
         let former_place = focus_navigation::NavigationStart::in_place_of(self, node, &descendants);
         self.move_selection_for_removal(node);
         let left = self.sibling_gap(node);
+        let bereft = self.select_losing_its_choice(node)?;
         self.document.detach(node);
+        self.settle_bereft_select(bereft)?;
         let removed_handles: Vec<_> = descendants
             .iter()
             .filter_map(|node| self.node_slots.get(node))

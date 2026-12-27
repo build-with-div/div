@@ -5413,11 +5413,15 @@ facts = [
     "pressing the lower arrow of a number field steps the value down with input at the press; the release fires change, then click",
     "in a range field the arrow keys step by 1, Page Up and Page Down by 10, End and Home go to the maximum and minimum, each with input then change",
     "a date field whose picker is opened with Alt+ArrowDown changes its value with input as the picker moves; the first Escape restores the old value with input and the second does nothing",
+    "when the options of an open list change, the choice stays at its place in the list, counting group labels, lines and hidden options; where no option is at the place any more Enter fires only click, the next arrow key goes on from the place the list opened at, and Escape leaves nothing chosen",
+    "the first enabled option of a drop-down stays selected when options are placed before it, when its group is disabled and when the select gets size or multiple; when it is removed the first enabled option of those left is selected",
 ]
-basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_native_popups_oracle.py, cases `controls` and `pickers`)."
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_native_popups_oracle.py, cases `controls`, `pickers` and `lists`)."
 used_by = [
     "crates/div-engine/src/native_pickers.rs",
+    "crates/div-engine/src/select_choice.rs",
     "crates/divui/src/native_popup.rs",
+    "crates/divui/src/native_popup/options.rs",
     "tests/fidelity/fixtures/native-popups-v1",
     "tools/qualification/capture_native_popups_oracle.py",
 ]

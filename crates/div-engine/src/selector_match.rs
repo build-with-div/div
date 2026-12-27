@@ -713,32 +713,40 @@ impl Engine {
         let Some(select) = self.option_select(option)? else {
             return Ok(flagged(option));
         };
-        if self.has_attribute(select, "multiple")? {
-            return Ok(flagged(option));
-        }
         let options = self.list_of_options(select)?;
-        if let Some(last) = options.iter().rev().find(|node| flagged(**node)) {
-            return Ok(*last == option);
+        let mut selected = options.iter().rev().filter(|node| flagged(**node));
+        if let Some(last) = selected.next() {
+            let multiple = self.has_attribute(select, "multiple")?;
+            return Ok(*last == option || multiple && flagged(option));
         }
-        let size = self
-            .attribute(select, "size")?
-            .and_then(|size| size.trim().parse::<u32>().ok())
-            .filter(|size| *size > 0)
-            .unwrap_or(1);
-        if size != 1 {
-            return Ok(false);
+        // It stays selected when the select shows more options later.
+        let settled = self
+            .control(select)
+            .and_then(|control| control.settled_option);
+        if let Some(settled) = settled.filter(|node| options.contains(node)) {
+            return Ok(settled == option);
         }
-        for node in options {
+        Ok(self.is_drop_down(select) && self.first_enabled_option(select)? == Some(option))
+    }
+
+    pub(crate) fn first_enabled_option(
+        &self,
+        select: NodeHandle,
+    ) -> Result<Option<NodeHandle>, EngineError> {
+        for node in self.list_of_options(select)? {
             if !self.is_effectively_disabled(node)? {
-                return Ok(node == option);
+                return Ok(Some(node));
             }
         }
-        Ok(false)
+        Ok(None)
     }
 
     /// The select whose list of options holds `option`: its parent, or its
     /// optgroup parent's parent.
-    fn option_select(&self, option: NodeHandle) -> Result<Option<NodeHandle>, EngineError> {
+    pub(crate) fn option_select(
+        &self,
+        option: NodeHandle,
+    ) -> Result<Option<NodeHandle>, EngineError> {
         let Some(parent) = self.parent(option)? else {
             return Ok(None);
         };

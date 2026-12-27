@@ -74,77 +74,97 @@ fn open_select() -> (
     (app, select, options, heard)
 }
 
-/// Press and release on the list's second row, which was B as it opened.
-fn press_second_row(app: &mut TestApp) {
-    let row = Point::new(60.0, 60.0);
+/// Press and release on a row of the list, the first one being 0.
+fn press_row(app: &mut TestApp, row: usize) {
+    let row = Point::new(60.0, 41.0 + 19.0 * row as f64);
     app.pointer_move(row, Modifiers::NONE);
     app.pointer_down(row, MouseButton::Main, Modifiers::NONE);
     app.pointer_up(row, MouseButton::Main, Modifiers::NONE);
     frame(app);
 }
 
+/// A press chooses the row it is on, in the list as it is by then.
 #[test]
 fn an_open_list_chooses_the_option_it_shows() {
     let (mut app, select, _, heard) = open_select();
-    press_second_row(&mut app);
+    press_row(&mut app, 1);
     assert_eq!(value(&select), "B");
     assert_eq!(*heard.borrow(), ["input", "change"]);
 
-    // One option more before them, or one less.
-    let (mut app, select, [first, ..], heard) = open_select();
-    let more = Element::create(app.document(), "option").unwrap();
-    more.set_text("X").unwrap();
-    select.insert_before(&more, &first).unwrap();
-    press_second_row(&mut app);
+    // One option more before them.
+    for (row, name) in ["X", "A", "B", "C"].into_iter().enumerate() {
+        let (mut app, select, [first, ..], heard) = open_select();
+        let more = Element::create(app.document(), "option").unwrap();
+        more.set_text("X").unwrap();
+        select.insert_before(&more, &first).unwrap();
+        frame(&mut app);
+        assert!(select.is_picker_open().unwrap());
+        press_row(&mut app, row);
+        assert!(!select.is_picker_open().unwrap());
+        assert_eq!(value(&select), name);
+        assert_eq!(select.selected_indices().unwrap(), [row]);
+        assert_eq!(heard.borrow().is_empty(), name == "A");
+    }
+
+    // One less, and new elements for the same options.
+    let (mut app, select, [_, second, _], _) = open_select();
+    second.remove().unwrap();
+    frame(&mut app);
+    press_row(&mut app, 1);
+    assert_eq!(value(&select), "C");
+    let (mut app, select, options, _) = open_select();
+    for option in options {
+        option.remove().unwrap();
+    }
+    for name in ["X", "A", "B"] {
+        child(&app, &select, "option", &[]).set_text(name).unwrap();
+    }
+    frame(&mut app);
+    press_row(&mut app, 2);
     assert_eq!(value(&select), "B");
-    assert_eq!(select.selected_indices().unwrap(), [2]);
-    assert_eq!(*heard.borrow(), ["input", "change"]);
-    let (mut app, select, [first, ..], _) = open_select();
-    first.remove().unwrap();
-    app.press(Key::ArrowDown);
-    app.press(Key::Enter);
-    assert_eq!(value(&select), "B");
-    assert_eq!(select.selected_indices().unwrap(), [0]);
 }
 
 #[test]
 fn an_open_list_does_not_choose_an_option_that_left_or_was_disabled() {
     for disables in [false, true] {
-        let (mut app, select, [_, second, _], heard) = open_select();
+        let (mut app, select, [_, second, third], heard) = open_select();
         if disables {
-            second.set_attribute("disabled", "").unwrap();
+            third.set_attribute("disabled", "").unwrap();
         } else {
             second.remove().unwrap();
         }
-        press_second_row(&mut app);
-        assert!(!select.is_picker_open().unwrap());
+        frame(&mut app);
+        press_row(&mut app, 2);
         assert_eq!(value(&select), "A");
         assert_eq!(select.selected_indices().unwrap(), [0]);
         assert!(heard.borrow().is_empty());
+        // A press on a row that can't be chosen leaves the list open, one
+        // where there is no row any more closes it.
+        assert_eq!(select.is_picker_open().unwrap(), disables);
     }
 }
 
-/// A page that shows its options again from new data makes new elements.
+/// A list that is made again stays where the user scrolled it.
 #[test]
-fn an_open_list_chooses_an_option_that_was_built_again() {
-    for (names, chosen) in [
-        (["X", "A", "B"], "B"),
-        // Which of two is meant can't be told.
-        (["B", "A", "B"], "A"),
-    ] {
-        let (mut app, select, options, heard) = open_select();
-        for option in options {
-            option.remove().unwrap();
+fn an_open_list_stays_scrolled_when_its_options_change() {
+    let chosen = |changes: bool| {
+        let (mut app, select, [first, ..], _) = open_select();
+        for index in 0..40 {
+            let option = child(&app, &select, "option", &[]);
+            option.set_text(&format!("Item {index}")).unwrap();
         }
-        for name in names {
-            child(&app, &select, "option", &[]).set_text(name).unwrap();
+        frame(&mut app);
+        app.press(Key::End);
+        frame(&mut app);
+        if changes {
+            first.set_text("Z").unwrap();
+            frame(&mut app);
         }
-        select.set_control_value("A").unwrap();
-        press_second_row(&mut app);
-        assert!(!select.is_picker_open().unwrap());
-        assert_eq!(value(&select), chosen);
-        assert_eq!(heard.borrow().is_empty(), chosen == "A");
-    }
+        press_row(&mut app, 2);
+        value(&select)
+    };
+    assert_eq!(chosen(true), chosen(false));
+    assert!(chosen(true).starts_with("Item 3"), "{}", chosen(true));
 }
 
 #[test]

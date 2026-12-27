@@ -251,6 +251,9 @@ pub struct ControlState {
     pub(crate) default_value: Option<String>,
     /// An option's authored `selected`, likewise.
     pub(crate) default_selected: bool,
+    /// The option of a drop-down select that HTML's selectedness setting
+    /// algorithm selected, which counts while no option has `selected`.
+    pub(crate) settled_option: Option<NodeHandle>,
     /// Whether the user, not a program, changed the value last, which
     /// `minlength` and `maxlength` ask.
     pub(crate) user_edited: bool,
@@ -313,6 +316,7 @@ impl ControlState {
             files: Vec::new(),
             default_value: None,
             default_selected: false,
+            settled_option: None,
         })
     }
 

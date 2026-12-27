@@ -330,6 +330,7 @@ impl Engine {
     /// on the select, which stands when no option has `selected`.
     fn reset_select(&mut self, select: NodeHandle) -> Result<(), EngineError> {
         self.reset_control_value(select)?;
+        self.settle(select)?;
         let options = self.list_of_options(select)?;
         for &option in &options {
             if let Some(control) = self.controls.get_mut(&option.index) {
