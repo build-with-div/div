@@ -298,7 +298,7 @@ fn a_box_does_not_scroll_to_the_spaces_that_hang_at_the_end_of_a_line() {
             holder.clone()
         };
         parent.append_text_node(text).unwrap();
-        [holder.scroll_width(), holder.scroll_height()].map(|size| size.unwrap().round())
+        [holder.scroll_width(), holder.scroll_height()].map(|size| size.unwrap())
     };
     for style in [
         "",
@@ -315,15 +315,12 @@ fn a_box_does_not_scroll_to_the_spaces_that_hang_at_the_end_of_a_line() {
                 "abcdefgh        \nij",
             ] {
                 let found = scroll(style, text, in_span);
-                assert_eq!(found, [100.0, 100.0], "{style} {text:?} {in_span}");
+                assert_eq!(found, [100, 100], "{style} {text:?} {in_span}");
             }
         }
     }
     // A word that is too long still counts, without the spaces after it.
-    assert_eq!(scroll("", "abcdefghijkl    ", false), [120.0, 100.0]);
+    assert_eq!(scroll("", "abcdefghijkl    ", false), [120, 100]);
     // Those of `pre` don't hang.
-    assert_eq!(
-        scroll("white-space:pre", "abcdefgh    ", false),
-        [120.0, 100.0]
-    );
+    assert_eq!(scroll("white-space:pre", "abcdefgh    ", false), [120, 100]);
 }
