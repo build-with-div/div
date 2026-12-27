@@ -91,7 +91,7 @@ impl crate::constructor_tokens::ConstructorTokens for SelectorList {
         root: &crate::constructor_tokens::TokenStream,
     ) -> Result<crate::constructor_tokens::TokenStream, crate::constructor_tokens::Unsupported>
     {
-        let list = crate::constructor_tokens::path(root, &["selector", "SelectorList", "new"]);
+        let list = crate::constructor_tokens::path(root, &["SelectorList", "new"]);
         let selectors = self
             .iter()
             .map(|selector| selector.constructor_tokens(root))
