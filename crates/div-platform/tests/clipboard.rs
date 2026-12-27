@@ -41,7 +41,13 @@ mod native {
                         .and_then(|()| clipboard.read_content())
                         .map_err(|error| error.to_string())
                         .and_then(|read| {
-                            if read == content {
+                            // Each system puts markup of its own around the
+                            // HTML, as programs expect it there.
+                            let html = content.html.as_deref().unwrap_or_default();
+                            let same = read.text == content.text
+                                && read.custom == content.custom
+                                && read.html.as_ref().is_some_and(|read| read.contains(html));
+                            if same {
                                 Ok(text)
                             } else {
                                 Err(format!("read back {read:?}"))

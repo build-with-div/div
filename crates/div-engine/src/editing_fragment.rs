@@ -562,14 +562,31 @@ impl Engine {
 
     fn insert_nodes(
         &mut self,
-        mut gap: PagePoint,
+        gap: PagePoint,
         nodes: &[NodeHandle],
     ) -> Result<PagePoint, EngineError> {
-        for node in nodes {
-            self.insert_editing_node(gap, *node)?;
-            gap.offset += 1;
+        let next = self.child_nodes(gap.node)?.get(gap.offset).copied();
+        self.insert_nodes_before(gap, next, nodes)
+    }
+
+    /// Insert nodes in front of `next`, the child after the gap. A caller
+    /// that puts many parts in one place looks it up once.
+    fn insert_nodes_before(
+        &mut self,
+        gap: PagePoint,
+        next: Option<NodeHandle>,
+        nodes: &[NodeHandle],
+    ) -> Result<PagePoint, EngineError> {
+        for &node in nodes {
+            match next {
+                Some(next) => self.host_edit_insert_before(gap.node, node, next)?,
+                None => self.host_edit_append(gap.node, node)?,
+            }
         }
-        Ok(gap)
+        Ok(PagePoint {
+            offset: gap.offset + nodes.len(),
+            ..gap
+        })
     }
 
     /// The gap in `block` itself at `point`, with the inline elements around
@@ -795,8 +812,9 @@ impl Engine {
                 self.split_inline(place.point, block)?
             };
             let count = parts.len();
+            let next = self.child_nodes(gap.node)?.get(gap.offset).copied();
             for (index, (nodes, is_block)) in parts.iter().enumerate() {
-                gap = self.insert_nodes(gap, nodes)?;
+                gap = self.insert_nodes_before(gap, next, nodes)?;
                 inserted.extend(nodes);
                 if index > 0 && !is_block {
                     self.keep_leading_space(block, nodes)?;
@@ -806,8 +824,8 @@ impl Engine {
                     None => ends_line && place.after,
                 };
                 if !is_block && apart {
-                    self.insert_editing_break(gap, false)?;
-                    gap.offset += 1;
+                    let line_end = self.create_native_element(ElementTag::Break)?;
+                    gap = self.insert_nodes_before(gap, next, &[line_end])?;
                 } else if index + 1 == count && !place.after && ends_line {
                     let beside = nodes
                         .last()
@@ -851,8 +869,9 @@ impl Engine {
             }
             gap.offset += 1;
         }
+        let mut between = Vec::new();
         for piece in pieces {
-            let nodes = match piece {
+            between.extend(match piece {
                 Piece::Line(nodes, end) if place.is_empty() => {
                     // Lines in an empty paragraph's place are paragraphs too.
                     if let Some(end) = end {
@@ -865,10 +884,10 @@ impl Engine {
                     vec![paragraph]
                 }
                 piece => piece.nodes(),
-            };
-            gap = self.insert_nodes(gap, &nodes)?;
-            inserted.extend(nodes);
+            });
         }
+        self.insert_nodes(gap, &between)?;
+        inserted.extend(between);
         if place.is_empty() {
             self.host_edit_remove(block)?;
         }
@@ -919,33 +938,53 @@ impl Engine {
         parent: NodeHandle,
         points: &mut [PagePoint],
     ) -> Result<(), EngineError> {
-        let mut index = 0;
-        loop {
-            let children = self.child_nodes(parent)?;
-            let (Some(&left), Some(&right)) = (children.get(index), children.get(index + 1)) else {
-                return Ok(());
-            };
-            if !self.is_editing_text(left) || !self.is_editing_text(right) {
-                index += 1;
+        let children = self.child_nodes(parent)?;
+        let before = points.to_vec();
+        let mut end = 0;
+        while end < children.len() {
+            let start = end;
+            end += 1;
+            if !self.is_editing_text(children[start]) {
                 continue;
             }
-            let mut text = self.text_data(left)?.to_owned();
-            let length = text.len();
-            text.push_str(self.text_data(right)?);
-            self.host_edit_set_text(left, text)?;
-            self.host_edit_remove(right)?;
-            for point in points.iter_mut() {
-                if point.node == right {
-                    point.node = left;
-                    point.offset += length;
-                } else if point.node == parent && point.offset == index + 1 {
-                    point.node = left;
-                    point.offset = length;
-                } else if point.node == parent && point.offset > index + 1 {
-                    point.offset -= 1;
+            while children
+                .get(end)
+                .is_some_and(|next| self.is_editing_text(*next))
+            {
+                end += 1;
+            }
+            let (first, others) = (children[start], &children[start + 1..end]);
+            if others.is_empty() {
+                continue;
+            }
+            let mut text = self.text_data(first)?.to_owned();
+            for (index, &other) in others.iter().enumerate() {
+                for (point, old) in points.iter_mut().zip(&before) {
+                    let within = if old.node == other {
+                        old.offset
+                    } else if old.node == parent && old.offset == start + 1 + index {
+                        0
+                    } else {
+                        continue;
+                    };
+                    *point = PagePoint {
+                        node: first,
+                        offset: text.len() + within,
+                    };
+                }
+                text.push_str(self.text_data(other)?);
+            }
+            for (point, old) in points.iter_mut().zip(&before) {
+                if old.node == parent && old.offset >= end {
+                    point.offset -= others.len();
                 }
             }
+            self.host_edit_set_text(first, text)?;
+            for &other in others {
+                self.host_edit_remove(other)?;
+            }
         }
+        Ok(())
     }
 
     /// The caret's place at the end of an inserted node.
@@ -1070,9 +1109,10 @@ impl Engine {
                 standing.push(node);
                 continue;
             }
-            for child in &children {
-                let gap = self.editing_gap_before(node)?;
-                self.insert_editing_node(gap, *child)?;
+            if let Some(parent) = self.parent(node)? {
+                for child in &children {
+                    self.host_edit_insert_before(parent, *child, node)?;
+                }
             }
             self.host_edit_remove(node)?;
             standing.extend(children);

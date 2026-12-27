@@ -1,4 +1,7 @@
-use super::{clean_html, parse_clean_html};
+use super::{clean_html, html_of, parse_clean_html, HtmlNode};
+use crate::html_paste::arrange_for_paste;
+use std::sync::mpsc;
+use std::time::Duration;
 
 /// Asserts what is left of each piece of HTML.
 fn cleans(cases: &[(&str, &str)]) {
@@ -35,7 +38,16 @@ fn scripts_go_in_every_spelling() {
         ("<math href=\"javascript:x()\">a</math>b", "b"),
         ("<template><script>x()</script></template>b", "b"),
         ("<iframe srcdoc=\"<script>x()</script>\"></iframe>b", "b"),
-        ("<xmp></xmp><b>a</b>", "<xmp></xmp><b>a</b>"),
+        ("<xmp></xmp><b>a</b>", "<pre></pre><b>a</b>"),
+        // No text of the result is markup in another place of a page.
+        (
+            "<select><xmp></select><b onclick=x()></xmp></select>",
+            "<select><pre>&lt;/select&gt;&lt;b onclick=x()&gt;</pre></select>",
+        ),
+        (
+            "<plaintext><script>x()</script>",
+            "<pre>&lt;script&gt;x()&lt;/script&gt;</pre>",
+        ),
     ]);
 }
 
@@ -54,6 +66,10 @@ fn event_attributes_go() {
         (
             "<input autofocus onfocus=x() value=v>",
             "<input value=\"v\">",
+        ),
+        (
+            "<b data-divui-focused='' data-x=1>a</b>",
+            "<b data-x=\"1\">a</b>",
         ),
     ]);
 }
@@ -157,6 +173,12 @@ fn nothing_loads() {
             "<p>a</p>",
         ),
         ("<p style=\"width: exp/**/ression(x())\">a</p>", "<p>a</p>"),
+        // The mark in the string starts no comment, and CR LF is one space.
+        ("<p style=\"list-style: '/*' url(x)\">a</p>", "<p>a</p>"),
+        (
+            "<p style=\"background: u\\72&#13;&#10;l(x)\">a</p>",
+            "<p>a</p>",
+        ),
         ("<p style=\"list-style: url(x\">a</p>", "<p>a</p>"),
         (
             "<p style=\"content: 'a;b'; color: red\">a</p>",
@@ -209,7 +231,62 @@ fn any_text_is_read_without_a_panic() {
     for tag in ["b", "div", "table", "p", "ul", "li", "a"] {
         let deep = format!("<{tag}>").repeat(20_000) + "x";
         let nodes = parse_clean_html(&deep);
-        let text: String = nodes.iter().map(super::HtmlNode::text_content).collect();
+        let text: String = nodes.iter().map(HtmlNode::text_content).collect();
         assert_eq!(text, "x", "{tag}");
     }
+}
+
+/// Runs `work` and fails when it takes far longer than its input explains.
+fn ends(name: &str, work: impl FnOnce() + Send + 'static) {
+    let (done, ended) = mpsc::channel();
+    std::thread::spawn(move || {
+        work();
+        let _ = done.send(());
+    });
+    assert!(
+        ended.recv_timeout(Duration::from_secs(60)).is_ok(),
+        "{name}: failed, or not done after a minute"
+    );
+}
+
+#[test]
+fn the_time_grows_with_the_length_only() {
+    ends("comments", || {
+        assert_eq!(clean_html(&("<!--a-->".repeat(150_000) + "x")), "x");
+    });
+    ends("attributes", || {
+        let many: String = (0..200_000).map(|at| format!(" a{at}")).collect();
+        let nodes = parse_clean_html(&format!("<b{many} a0=1>x</b>"));
+        assert_eq!(nodes[0].attribute("a0"), Some(""));
+    });
+    ends("formats", || {
+        let many: String = (0..40_000).map(|at| format!("<b a={at}>")).collect();
+        let nodes = parse_clean_html(&(many + "x"));
+        assert_eq!(nodes[0].text_content(), "x");
+    });
+}
+
+#[test]
+fn copied_formatting_has_a_limit_and_the_text_has_none() {
+    let formats: String = (0..1000).map(|at| format!("<b a={at}>")).collect();
+    let long = format!("<b title={}>", "x".repeat(50_000));
+    for html in [
+        format!("<p>{formats}{}", "<p>x".repeat(3000)),
+        format!("{long}{}", "<p>x</p>".repeat(3000)),
+        format!("{long}{}", "x<br>".repeat(3000)),
+        format!("{long}{}", "<p>x</b>".repeat(3000)),
+        format!("{}{}", "<b>".repeat(190), "<p>x</p>".repeat(3000)),
+    ] {
+        let nodes = arrange_for_paste(parse_clean_html(&html)).nodes;
+        let text: String = nodes.iter().map(HtmlNode::text_content).collect();
+        assert_eq!(text, "x".repeat(3000));
+        let length = html_of(&nodes).len();
+        assert!(length < 9 << 20, "{length} bytes from {}", html.len());
+    }
+    // A wrapper around all of a long page is on each of its paragraphs.
+    let page = format!("<b id=page>{}</b>", "<p>x</p>".repeat(10_000));
+    assert_eq!(
+        html_of(&arrange_for_paste(parse_clean_html(&page)).nodes),
+        "<p><b id=\"page\">x</b></p>".repeat(10_000)
+    );
 }

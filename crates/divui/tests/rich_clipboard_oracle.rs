@@ -683,6 +683,39 @@ fn a_paste_puts_the_formatted_text_in() {
     report.finish();
 }
 
+/// Another program can put anything on the clipboard: a paste keeps the text of
+/// elements nested without end, and layout has the stack it needs for them.
+#[test]
+fn a_paste_nested_without_end_goes_in() {
+    for tag in ["ul", "div", "table", "b", "<td><table>"] {
+        let html = match tag {
+            "<td><table>" => "<table><td>".repeat(5000),
+            tag => format!("<{tag}><li>").repeat(5000),
+        };
+        std::thread::Builder::new()
+            .stack_size(8 << 20)
+            .spawn(move || {
+                let document = document("");
+                let (host, _) = host(&document, "true", &json!([["p", {}, ["ab"]]]));
+                select(&document, &host, &json!([[0, 0], 1]));
+                document
+                    .set_clipboard_content(ClipboardContent {
+                        html: Some(html + "x"),
+                        ..ClipboardContent::default()
+                    })
+                    .unwrap();
+                press(&document, 'v');
+                assert_eq!(host.text_content().unwrap(), "axb");
+                assert!(host.bounding_rect().unwrap().is_some());
+                press(&document, 'z');
+                assert_eq!(inner_html(&host), "<p>ab</p>");
+            })
+            .unwrap()
+            .join()
+            .unwrap();
+    }
+}
+
 /// Drag what `items` says from another element to the middle of the host's
 /// first text. The data goes in as Chromium puts it, with one difference:
 /// Chromium adds a space on a side where two words would touch.

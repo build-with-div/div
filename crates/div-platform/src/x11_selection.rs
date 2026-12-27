@@ -177,7 +177,8 @@ fn lock<T>(value: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 struct Sending {
     requestor: Window,
     property: Atom,
-    target: Atom,
+    /// The type of the data.
+    kind: Atom,
     data: Vec<u8>,
     sent: usize,
 }
@@ -325,12 +326,18 @@ impl Server {
         let Some(data) = encode_linux_target(&content, &name) else {
             return Ok(false);
         };
+        // An answer to `TEXT` has the type of its encoding (ICCCM, 2.6.2).
+        let kind = if name == "TEXT" {
+            self.atom("UTF8_STRING")?
+        } else {
+            target
+        };
         if data.len() <= PART.min(self.connection.maximum_request_bytes() - 64) {
             self.connection.change_property8(
                 PropMode::REPLACE,
                 requestor,
                 property,
-                target,
+                kind,
                 &data,
             )?;
             return Ok(true);
@@ -353,7 +360,7 @@ impl Server {
         self.sending.push(Sending {
             requestor,
             property,
-            target,
+            kind,
             data,
             sent: 0,
         });
@@ -402,7 +409,7 @@ impl Server {
             PropMode::REPLACE,
             sending.requestor,
             sending.property,
-            sending.target,
+            sending.kind,
             &sending.data[sending.sent..end],
         )?;
         sending.sent = end;

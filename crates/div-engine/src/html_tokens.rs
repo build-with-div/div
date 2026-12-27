@@ -4,6 +4,11 @@
 //! It never fails: as the standard asks, every malformed input still gives
 //! tokens. Left out: named character references outside [`NAMED`] stay as
 //! they are written, and CDATA sections are comments everywhere.
+//!
+//! The text comes from other programs, so each step looks at a part of it
+//! once: the time grows with the length of the text and not faster.
+
+use std::collections::HashSet;
 
 /// One start or end tag.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -163,11 +168,7 @@ impl<'a> Reader<'a> {
                 return;
             }
         }
-        let end = [("-->", 3), ("--!>", 4)]
-            .into_iter()
-            .filter_map(|(end, length)| rest.find(end).map(|at| (at, length)))
-            .min();
-        let (comment, rest) = match end {
+        let (comment, rest) = match comment_end_at(rest) {
             Some((at, length)) => (&rest[..at], &rest[at + length..]),
             None => (rest, ""),
         };
@@ -203,6 +204,7 @@ impl<'a> Reader<'a> {
             ..Tag::default()
         };
         self.rest = &self.rest[end..];
+        let mut names = HashSet::new();
         loop {
             self.rest = self.rest.trim_start_matches(is_space);
             if let Some(rest) = self.rest.strip_prefix('>') {
@@ -225,7 +227,7 @@ impl<'a> Reader<'a> {
                 self.rest = "";
                 return None;
             };
-            if !tag.attributes.iter().any(|(known, _)| *known == name) {
+            if names.insert(name.clone()) {
                 tag.attributes.push((name, value));
             }
         }
@@ -263,6 +265,22 @@ impl<'a> Reader<'a> {
 
 fn replace_nul(text: &str) -> String {
     text.replace('\0', "\u{fffd}")
+}
+
+/// Where a comment's end starts, and how long the end is: `-->` or `--!>`.
+fn comment_end_at(text: &str) -> Option<(usize, usize)> {
+    let mut from = 0;
+    while let Some(at) = text[from..].find("--").map(|at| at + from) {
+        let after = &text[at + 2..];
+        if after.starts_with('>') {
+            return Some((at, 3));
+        }
+        if after.starts_with("!>") {
+            return Some((at, 4));
+        }
+        from = at + 1;
+    }
+    None
 }
 
 /// Where the end tag that closes a raw text element of `name` starts.
@@ -671,8 +689,8 @@ mod tests {
         assert_eq!(text("a<b title='x>"), "a");
         assert_eq!(text("a</"), "a</");
         assert_eq!(
-            tokenize("<!--a--><!--><?xml?><!--b--!></ c>"),
-            ["a", "", "?xml?", "b", " c"].map(|comment| Token::Comment(comment.into()))
+            tokenize("<!--a--><!--><?xml?><!--b--!></ c><!--d--!e--->"),
+            ["a", "", "?xml?", "b", " c", "d--!e-"].map(|comment| Token::Comment(comment.into()))
         );
         assert_eq!(text("a\r\nb\rc\0d"), "a\nb\ncd");
     }

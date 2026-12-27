@@ -126,6 +126,10 @@ pub fn read_text() -> Result<String, Error> {
 
 /// Everything on the clipboard that Div knows. A format it does not hold is
 /// missing. Fails if another program is using it.
+///
+/// The HTML is a whole document on Windows, with comments around the part that
+/// was copied, and on Linux it can start with a `meta` element, also when this
+/// app wrote it. [`clean_html`] gives the copied part.
 pub fn read() -> Result<ClipboardContent, Error> {
     CLIPBOARD.with(|clipboard| match &*clipboard.borrow() {
         Backend::Memory(content) => Ok(content.clone()),

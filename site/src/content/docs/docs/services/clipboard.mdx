@@ -66,7 +66,9 @@ fn listen(list: &Element) -> Result<(), div::Error> {
 ```
 
 `get_data` gives the HTML as the other program wrote it. Clean it before you
-show it.
+show it. `clipboard::read()` gives it like that too: on Windows it is a whole
+document with comments around the copied part, also when your app wrote it.
+`clean_html` returns the copied part.
 
 A password field sends no `copy` and no `cut`.
 
@@ -85,6 +87,7 @@ use a clipboard private to the UI thread, so tests do not touch yours.
 
 ## Not yet
 
+- Elements nested more than 60 deep are left out of a paste; their text stays.
 - Pictures and files on the clipboard.
 - A style sheet (`<style>`) inside pasted HTML is not applied; the styles on
   the elements are.

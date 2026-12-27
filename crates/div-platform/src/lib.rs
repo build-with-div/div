@@ -398,6 +398,8 @@ impl Clipboard {
     }
 
     /// The clipboard's text and HTML. A format it does not hold is `None`.
+    /// The HTML is all that the clipboard has, with what the system's format
+    /// puts around the copied part.
     /// Fails if another program is using it or the runtime has ended.
     pub fn read_content(&self) -> Result<ClipboardContent, PlatformError> {
         self.0

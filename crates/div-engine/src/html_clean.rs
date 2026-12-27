@@ -9,7 +9,12 @@
 use crate::escape_html;
 use crate::html_serialize::{RAW_TEXT, VOID};
 use crate::html_tokens::is_space;
-use crate::html_tree::{parse, Kind, Tree, DEEPEST, ROOT};
+use crate::html_tree::{parse, Kind, Tree, ROOT};
+
+/// Elements nested deeper than this go, and what they hold stays. Layout uses
+/// up to 50 kB of the stack for each block inside another in a debug build,
+/// and a program usually has 8 MB.
+const DEEPEST_KEPT: usize = 60;
 
 /// A node of parsed HTML that is in no document.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -206,15 +211,17 @@ fn collect(tree: &Tree, node: usize, fragment: &Fragment, depth: usize, out: &mu
     if is_dropped(name) {
         return;
     }
-    let mut children = Vec::new();
-    for &child in &tree.nodes[node].children {
-        collect(tree, child, fragment, depth + 1, &mut children);
-    }
-    let kept = node != ROOT
-        && depth <= DEEPEST
+    let can_stay = node != ROOT
+        && depth < DEEPEST_KEPT
         && !is_unwrapped(name)
         && is_element_name(name)
-        && (inside || encloses(name, &children));
+        && (inside || can_enclose(name));
+    let mut children = Vec::new();
+    for &child in &tree.nodes[node].children {
+        let depth = depth + usize::from(can_stay);
+        collect(tree, child, fragment, depth, &mut children);
+    }
+    let kept = can_stay && (inside || encloses(name, &children));
     if !kept {
         for child in children {
             match child {
@@ -225,6 +232,11 @@ fn collect(tree: &Tree, node: usize, fragment: &Fragment, depth: usize, out: &mu
         return;
     }
     let attributes = clean_attributes(name, attributes);
+    // Text that is markup in another place of a page is written as text.
+    let name = match name {
+        "xmp" | "plaintext" => "pre",
+        name => name,
+    };
     if name == "img"
         && !attributes
             .iter()
@@ -248,6 +260,45 @@ fn push_text(out: &mut Vec<HtmlNode>, text: &str) {
     }
 }
 
+/// Whether [`encloses`] can be true for an element of this name.
+fn can_enclose(name: &str) -> bool {
+    is_text_format(name)
+        || matches!(
+            name,
+            "ul" | "ol"
+                | "menu"
+                | "dl"
+                | "tr"
+                | "tbody"
+                | "thead"
+                | "tfoot"
+                | "table"
+                | "colgroup"
+        )
+}
+
+fn is_text_format(name: &str) -> bool {
+    matches!(
+        name,
+        "a" | "b"
+            | "code"
+            | "del"
+            | "em"
+            | "font"
+            | "i"
+            | "ins"
+            | "mark"
+            | "s"
+            | "small"
+            | "strike"
+            | "strong"
+            | "sub"
+            | "sup"
+            | "tt"
+            | "u"
+    )
+}
+
 /// Whether an element that starts before the fragment stays around it: the
 /// format of its text, and the list or table its items or cells are in.
 fn encloses(name: &str, children: &[HtmlNode]) -> bool {
@@ -258,8 +309,7 @@ fn encloses(name: &str, children: &[HtmlNode]) -> bool {
             .any(|child| names.contains(&child))
     };
     match name {
-        "a" | "b" | "code" | "del" | "em" | "font" | "i" | "ins" | "mark" | "s" | "small"
-        | "strike" | "strong" | "sub" | "sup" | "tt" | "u" => !children.is_empty(),
+        _ if is_text_format(name) => !children.is_empty(),
         "ul" | "ol" | "menu" => holds(&["li"]),
         "dl" => holds(&["dt", "dd"]),
         "tr" => holds(&["td", "th"]),
@@ -323,6 +373,10 @@ fn is_element_name(name: &str) -> bool {
             .all(|character| character.is_alphanumeric() || matches!(character, '-' | '_' | '.'))
 }
 
+/// The most attributes an element keeps. The document looks through all of
+/// them for each one it sets.
+const MOST_ATTRIBUTES: usize = 200;
+
 fn clean_attributes(element: &str, attributes: &[(String, String)]) -> Vec<(String, String)> {
     attributes
         .iter()
@@ -337,6 +391,7 @@ fn clean_attributes(element: &str, attributes: &[(String, String)]) -> Vec<(Stri
             }?;
             Some((name.clone(), value))
         })
+        .take(MOST_ATTRIBUTES)
         .collect()
 }
 
@@ -344,6 +399,8 @@ fn clean_attributes(element: &str, attributes: &[(String, String)]) -> Vec<(Stri
 /// elements of the app, and names that would not read back.
 fn is_dropped_attribute(name: &str) -> bool {
     name.starts_with("on")
+        // Div's own marks of the focus and the selection.
+        || name.starts_with("data-divui-")
         || !name.starts_with(|first: char| first.is_ascii_lowercase())
         || !name
             .chars()
@@ -505,10 +562,12 @@ pub(crate) fn split_declarations(style: &str) -> Vec<&str> {
 }
 
 /// Whether a declaration can load something or run a script. It reads the
-/// text with its escapes replaced and without comments, so that another way
-/// to write a function's name doesn't get past it.
+/// text with its escapes replaced, so that another way to write a function's
+/// name doesn't get past it, and both with and without comments: the start of
+/// one in a string would hide what comes after the string.
 fn loads(declaration: &str) -> bool {
-    let text = plain_css(declaration);
+    let with_comments = plain_css(declaration, true);
+    let text = plain_css(declaration, false);
     let functions = [
         "url(",
         "src(",
@@ -519,18 +578,21 @@ fn loads(declaration: &str) -> bool {
         "paint(",
         "expression(",
     ];
-    functions.iter().any(|function| text.contains(function))
+    functions
+        .iter()
+        .any(|function| text.contains(function) || with_comments.contains(function))
         || ["behavior", "-moz-binding", "@import"]
             .iter()
             .any(|name| text.trim_start().starts_with(name))
 }
 
-/// CSS in ASCII-lowercase with escapes replaced and comments removed.
-fn plain_css(text: &str) -> String {
+/// CSS in ASCII-lowercase with escapes replaced, and comments removed unless
+/// they are to stay.
+fn plain_css(text: &str, comments: bool) -> String {
     let mut plain = String::with_capacity(text.len());
     let mut characters = text.chars().peekable();
     while let Some(character) = characters.next() {
-        if character == '/' && characters.peek() == Some(&'*') {
+        if character == '/' && !comments && characters.peek() == Some(&'*') {
             characters.next();
             let mut last = ' ';
             for next in characters.by_ref() {
@@ -555,8 +617,9 @@ fn plain_css(text: &str) -> String {
                 // An escaped line break in a string is nothing.
                 plain.extend(characters.next().filter(|next| *next != '\n'));
             } else {
-                if characters.peek().copied().is_some_and(is_space) {
-                    characters.next();
+                // One white space ends the escape, and CR LF is one.
+                if characters.next_if(|next| is_space(*next)) == Some('\r') {
+                    characters.next_if_eq(&'\n');
                 }
                 plain.push(char::from_u32(code).unwrap_or('\u{fffd}'));
             }

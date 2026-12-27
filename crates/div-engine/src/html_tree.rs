@@ -9,8 +9,36 @@
 use crate::html_tokens::{is_space, tokenize, Tag, Token};
 
 /// Elements nested deeper than this go beside each other instead, so that a
-/// walk over the tree never runs out of stack.
+/// walk over the parsed tree never runs out of stack.
 pub(crate) const DEEPEST: usize = 200;
+
+/// How many bytes the copies of one paste's elements may take. HTML can ask
+/// for a copy of all its formatting in each of its paragraphs: 20 kB of it
+/// would grow to 45 MB. A page with a wrapper around ten thousand paragraphs
+/// stays below this.
+const MOST_COPIED: usize = 8 << 20;
+
+/// What is left for copies of elements.
+pub(crate) struct Copies(usize);
+
+impl Copies {
+    pub fn new() -> Self {
+        Self(MOST_COPIED)
+    }
+
+    /// Whether one more copy of this element is fine. After the first that is
+    /// not, none is.
+    pub fn take(&mut self, name: &str, attributes: &[(String, String)]) -> bool {
+        let texts = attributes.iter().map(|(name, value)| name.len() + value.len());
+        let size = 100 + name.len() + texts.sum::<usize>();
+        self.0 = self.0.saturating_sub(size);
+        self.0 > 0
+    }
+
+    fn are_gone(&self) -> bool {
+        self.0 == 0
+    }
+}
 
 pub(crate) const ROOT: usize = 0;
 
@@ -63,6 +91,7 @@ pub(crate) fn parse(html: &str) -> Tree {
         foster: false,
         skip_line_feed: false,
         form: None,
+        copies: Copies::new(),
     };
     for token in tokenize(html) {
         builder.token(token);
@@ -84,6 +113,7 @@ struct Builder {
     skip_line_feed: bool,
     /// The form that is not closed yet: another one inside it is nothing.
     form: Option<usize>,
+    copies: Copies,
 }
 
 /// Start tags of HTML that end an `svg` or `math` they are in (HTML, section
@@ -306,7 +336,7 @@ impl Builder {
         self.detach(node);
         let siblings = &mut self.tree.nodes[parent].children;
         let at = before
-            .and_then(|before| siblings.iter().position(|child| *child == before))
+            .and_then(|before| siblings.iter().rposition(|child| *child == before))
             .unwrap_or(siblings.len());
         siblings.insert(at, node);
         self.tree.nodes[node].parent = Some(parent);
@@ -345,7 +375,7 @@ impl Builder {
         let previous = match before {
             Some(before) => siblings
                 .iter()
-                .position(|child| *child == before)
+                .rposition(|child| *child == before)
                 .and_then(|at| at.checked_sub(1))
                 .map(|at| siblings[at]),
             None => siblings.last().copied(),
@@ -387,9 +417,18 @@ impl Builder {
         });
     }
 
-    /// A new element with the name and attributes of `node`.
+    /// A new element with the name and attributes of `node`; without the
+    /// attributes when there were too many copies.
     fn copy_of(&mut self, node: usize) -> usize {
-        let kind = self.tree.nodes[node].kind.clone();
+        let kind = match &self.tree.nodes[node].kind {
+            Kind::Element { name, attributes } if !self.copies.take(name, attributes) => {
+                Kind::Element {
+                    name: name.clone(),
+                    attributes: Vec::new(),
+                }
+            }
+            kind => kind.clone(),
+        };
         self.create(kind)
     }
 
@@ -451,20 +490,30 @@ impl Builder {
             .collect();
         if same.len() >= 3 {
             self.formatting.remove(same[0]);
+        } else if self.formatting.len() - from >= DEEPEST {
+            // More than can be open at a time are never opened again.
+            self.formatting.remove(from);
         }
         self.formatting.push(Some(node));
     }
 
     fn is_same_tag(&self, left: usize, right: usize) -> bool {
         let parts = |node: usize| match &self.tree.nodes[node].kind {
-            Kind::Element { name, attributes } => {
-                let mut attributes = attributes.clone();
-                attributes.sort();
-                Some((name.clone(), attributes))
-            }
+            Kind::Element { name, attributes } => Some((name, attributes)),
             _ => None,
         };
-        parts(left) == parts(right)
+        let (Some((name, left)), Some((other, right))) = (parts(left), parts(right)) else {
+            return false;
+        };
+        let sorted = |attributes: &[(String, String)]| {
+            let mut attributes = attributes.to_vec();
+            attributes.sort();
+            attributes
+        };
+        name == other && left.len() == right.len() && {
+            // Most have none or one, or the same in the same order.
+            left == right || left.len() > 1 && sorted(left) == sorted(right)
+        }
     }
 
     /// Where the entries after the last marker start.
@@ -485,6 +534,9 @@ impl Builder {
 
     /// Open again the formatting elements that something else closed.
     fn reconstruct(&mut self) {
+        if self.copies.are_gone() {
+            return;
+        }
         let from = self.after_marker();
         let first = (from..self.formatting.len())
             .rev()
@@ -496,6 +548,9 @@ impl Builder {
             else {
                 continue;
             };
+            if !self.copies.take(&name, &attributes) {
+                return;
+            }
             let node = self.open_element(Tag {
                 name,
                 attributes,
@@ -509,7 +564,8 @@ impl Builder {
     /// formatting element that may enclose blocks.
     fn adopt(&mut self, subject: &str) {
         let current = self.current();
-        if self.current_name() == subject && !self.formatting.contains(&Some(current)) {
+        let listed = |entry: &Formatting| *entry == Some(current);
+        if self.current_name() == subject && !self.formatting.iter().rev().any(listed) {
             self.open.pop();
             return;
         }
@@ -562,7 +618,7 @@ impl Builder {
             let mut listed = self
                 .formatting
                 .iter()
-                .position(|known| *known == Some(node));
+                .rposition(|known| *known == Some(node));
             if let Some(position) = listed.filter(|_| count > 3) {
                 self.formatting.remove(position);
                 if position < bookmark {
@@ -595,7 +651,7 @@ impl Builder {
         if let Some(position) = self
             .formatting
             .iter()
-            .position(|known| *known == Some(element))
+            .rposition(|known| *known == Some(element))
         {
             self.formatting.remove(position);
             if position < bookmark {

@@ -5,6 +5,7 @@
 
 use crate::html_clean::{split_declarations, HtmlNode};
 use crate::html_tokens::is_space;
+use crate::html_tree::Copies;
 
 /// What goes in an editing host.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -26,8 +27,10 @@ pub fn arrange_for_paste(mut nodes: Vec<HtmlNode>) -> PasteContent {
     if let Some(last) = last.filter(|_| ends_line) {
         nodes.truncate(last);
     }
+    let mut copies = Copies::new();
+    let lifted = lift_all(tidy(nodes, "", false), &mut copies);
     PasteContent {
-        nodes: split_at_breaks(lift_all(tidy(nodes, "", false))),
+        nodes: split_at_breaks(lifted, &mut copies),
         ends_line,
     }
 }
@@ -63,8 +66,26 @@ fn as_plain(name: String, attributes: &[(String, String)]) -> Option<String> {
     })
 }
 
+/// Nodes in a copy of an inline element, or as they are when there were too
+/// many copies: the text counts more than its format.
+fn wrapped(
+    name: &str,
+    attributes: &[(String, String)],
+    children: Vec<HtmlNode>,
+    copies: &mut Copies,
+) -> Vec<HtmlNode> {
+    if !copies.take(name, attributes) {
+        return children;
+    }
+    vec![HtmlNode::Element {
+        name: name.to_owned(),
+        attributes: attributes.to_vec(),
+        children,
+    }]
+}
+
 /// Bring a `br` inside inline elements to the top, by splitting them.
-fn split_at_breaks(nodes: Vec<HtmlNode>) -> Vec<HtmlNode> {
+fn split_at_breaks(nodes: Vec<HtmlNode>, copies: &mut Copies) -> Vec<HtmlNode> {
     let mut split = Vec::new();
     for node in nodes {
         if is_block(&node) || node.children().is_empty() || !holds_break(&node) {
@@ -80,16 +101,13 @@ fn split_at_breaks(nodes: Vec<HtmlNode>) -> Vec<HtmlNode> {
             continue;
         };
         let mut line = Vec::new();
-        let finish = |line: &mut Vec<HtmlNode>, split: &mut Vec<HtmlNode>| {
+        let children = split_at_breaks(children, copies);
+        let mut finish = |line: &mut Vec<HtmlNode>, split: &mut Vec<HtmlNode>| {
             if !line.is_empty() {
-                split.push(HtmlNode::Element {
-                    name: name.clone(),
-                    attributes: attributes.clone(),
-                    children: std::mem::take(line),
-                });
+                split.extend(wrapped(&name, &attributes, std::mem::take(line), copies));
             }
         };
-        for child in split_at_breaks(children) {
+        for child in children {
             if child.name() == Some("br") {
                 finish(&mut line, &mut split);
                 split.push(child);
@@ -274,10 +292,10 @@ fn collapse(text: &str) -> String {
     collapsed
 }
 
-fn lift_all(nodes: Vec<HtmlNode>) -> Vec<HtmlNode> {
+fn lift_all(nodes: Vec<HtmlNode>, copies: &mut Copies) -> Vec<HtmlNode> {
     let mut lifted = Vec::new();
     for node in nodes {
-        lift_blocks(node, &mut lifted);
+        lift_blocks(node, copies, &mut lifted);
     }
     lifted
 }
@@ -290,7 +308,7 @@ fn holds_block(node: &HtmlNode) -> bool {
 
 /// Move an inline element that encloses blocks into them: `<b><p>a</p></b>`
 /// becomes `<p><b>a</b></p>`.
-fn lift_blocks(node: HtmlNode, out: &mut Vec<HtmlNode>) {
+fn lift_blocks(node: HtmlNode, copies: &mut Copies, out: &mut Vec<HtmlNode>) {
     if !holds_block(&node) {
         out.push(node);
         return;
@@ -305,7 +323,7 @@ fn lift_blocks(node: HtmlNode, out: &mut Vec<HtmlNode>) {
     else {
         return;
     };
-    let lifted = lift_all(children);
+    let lifted = lift_all(children, copies);
     if stays {
         out.push(HtmlNode::Element {
             name,
@@ -314,29 +332,28 @@ fn lift_blocks(node: HtmlNode, out: &mut Vec<HtmlNode>) {
         });
         return;
     }
-    let wrap = |children: Vec<HtmlNode>| HtmlNode::Element {
-        name: name.clone(),
-        attributes: attributes.clone(),
-        children,
-    };
+    let mut wrap = |children| wrapped(&name, &attributes, children, copies);
     let mut line = Vec::new();
     for child in lifted {
         if is_block(&child) {
             if !line.is_empty() {
-                out.push(wrap(std::mem::take(&mut line)));
+                out.extend(wrap(std::mem::take(&mut line)));
             }
-            out.push(wrap_inside(child, &wrap));
+            out.push(wrap_inside(child, &mut wrap));
         } else {
             line.push(child);
         }
     }
     if !line.is_empty() {
-        out.push(wrap(line));
+        out.extend(wrap(line));
     }
 }
 
 /// Put a wrapper around the lines inside a block.
-fn wrap_inside(block: HtmlNode, wrap: &dyn Fn(Vec<HtmlNode>) -> HtmlNode) -> HtmlNode {
+fn wrap_inside(
+    block: HtmlNode,
+    wrap: &mut dyn FnMut(Vec<HtmlNode>) -> Vec<HtmlNode>,
+) -> HtmlNode {
     let HtmlNode::Element {
         name,
         attributes,
@@ -345,26 +362,26 @@ fn wrap_inside(block: HtmlNode, wrap: &dyn Fn(Vec<HtmlNode>) -> HtmlNode) -> Htm
     else {
         return block;
     };
-    let mut wrapped = Vec::new();
+    let mut inside = Vec::new();
     let mut line = Vec::new();
     let structure = holds_no_text(&name);
     for child in children {
         if structure || is_block(&child) {
             if !line.is_empty() {
-                wrapped.push(wrap(std::mem::take(&mut line)));
+                inside.extend(wrap(std::mem::take(&mut line)));
             }
-            wrapped.push(wrap_inside(child, wrap));
+            inside.push(wrap_inside(child, wrap));
         } else {
             line.push(child);
         }
     }
     if !line.is_empty() {
-        wrapped.push(wrap(line));
+        inside.extend(wrap(line));
     }
     HtmlNode::Element {
         name,
         attributes,
-        children: wrapped,
+        children: inside,
     }
 }
 

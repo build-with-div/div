@@ -10,7 +10,7 @@ use crate::html_serialize::VOID;
 use crate::html_tokens::is_space;
 use crate::page_text::{authored_children, PageText};
 use crate::{escape_html, Engine, EngineError, NodeHandle};
-use div_dom::{ElementTag, NodeId};
+use div_dom::{ElementTag, NodeData, NodeId};
 use div_geometry::LengthType;
 use div_style::{
     Color, ComputedStyle, Display, FontFamily, FontStyleEnum, FontVariantCaps,
@@ -227,17 +227,20 @@ impl Writer<'_> {
     /// nothing is.
     fn is_between_blocks(&self, node: NodeId) -> bool {
         let document = &self.engine.document;
-        let parent = document.node(node).parent;
-        let siblings: Vec<NodeId> = authored_children(document, parent).collect();
-        let at = siblings.iter().position(|sibling| *sibling == node);
-        let is_block = |at: Option<usize>| {
-            let sibling = at.and_then(|at| siblings.get(at));
-            let edge = document.node(parent).style.display.is_block_level();
-            sibling.map_or(edge, |node| {
-                document.node(*node).style.display.is_block_level()
-            })
+        let is_block = |step: fn(&NodeData) -> NodeId| {
+            let mut beside = step(document.node(node));
+            while !beside.is_none() && document.node(beside).pseudo_kind.is_some() {
+                beside = step(document.node(beside));
+            }
+            // At an edge the element around counts.
+            let shown = if beside.is_none() {
+                document.node(node).parent
+            } else {
+                beside
+            };
+            document.node(shown).style.display.is_block_level()
         };
-        at.is_some_and(|at| is_block(at.checked_sub(1)) || is_block(Some(at + 1)))
+        is_block(|node| node.prev_sibling) || is_block(|node| node.next_sibling)
     }
 
     /// The `style` attribute of a copied element: what the app's style sheets
