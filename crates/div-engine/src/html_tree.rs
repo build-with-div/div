@@ -29,7 +29,9 @@ impl Copies {
     /// Whether one more copy of this element is fine. After the first that is
     /// not, none is.
     pub fn take(&mut self, name: &str, attributes: &[(String, String)]) -> bool {
-        let texts = attributes.iter().map(|(name, value)| name.len() + value.len());
+        let texts = attributes
+            .iter()
+            .map(|(name, value)| name.len() + value.len());
         let size = 100 + name.len() + texts.sum::<usize>();
         self.0 = self.0.saturating_sub(size);
         self.0 > 0

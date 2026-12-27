@@ -350,10 +350,7 @@ fn lift_blocks(node: HtmlNode, copies: &mut Copies, out: &mut Vec<HtmlNode>) {
 }
 
 /// Put a wrapper around the lines inside a block.
-fn wrap_inside(
-    block: HtmlNode,
-    wrap: &mut dyn FnMut(Vec<HtmlNode>) -> Vec<HtmlNode>,
-) -> HtmlNode {
+fn wrap_inside(block: HtmlNode, wrap: &mut dyn FnMut(Vec<HtmlNode>) -> Vec<HtmlNode>) -> HtmlNode {
     let HtmlNode::Element {
         name,
         attributes,

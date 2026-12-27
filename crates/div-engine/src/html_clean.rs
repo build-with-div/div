@@ -265,15 +265,7 @@ fn can_enclose(name: &str) -> bool {
     is_text_format(name)
         || matches!(
             name,
-            "ul" | "ol"
-                | "menu"
-                | "dl"
-                | "tr"
-                | "tbody"
-                | "thead"
-                | "tfoot"
-                | "table"
-                | "colgroup"
+            "ul" | "ol" | "menu" | "dl" | "tr" | "tbody" | "thead" | "tfoot" | "table" | "colgroup"
         )
 }
 
