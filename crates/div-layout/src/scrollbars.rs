@@ -276,6 +276,7 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, node: NodeId, space: &ConstraintS
         || (!crate::scroll_area::is_scroll_container(doc, node) && !replaced)
     {
         let mut fragment = block_layout_contents(doc, node, space);
+        crate::opacity_groups::regroup(doc, &mut fragment);
         crate::layout_context::retain_layout_box(doc, node, &mut fragment);
         return fragment;
     }
@@ -289,6 +290,7 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, node: NodeId, space: &ConstraintS
         let mut current = space.clone();
         current.element_scrollbars = Some((node, scrollbars));
         let mut fragment = block_layout_contents(doc, node, &current);
+        crate::opacity_groups::regroup(doc, &mut fragment);
         crate::layout_context::retain_layout_box(doc, node, &mut fragment);
         fragment.element_scrollbars = Some(scrollbars);
         // LayoutBox clamps a left gutter to the physical content width. The

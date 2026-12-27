@@ -3,7 +3,8 @@
 //! of one of them. Run with
 //! `cargo test -p divui --features async,http,testing,dialog,menu --test site_pages`.
 //!
-//! The samples of `components.mdx` are in div-components' `site_page.rs`, and
+//! The samples of `components.mdx` and `docs/guides/shadcn.mdx` are in
+//! div-components' `site_page.rs`, and
 //! the guides' files in `guides.rs`.
 
 #![cfg(feature = "testing")]
@@ -143,8 +144,8 @@ fn every_rust_sample_of_a_page_is_compiled() {
     let mut count = 0;
     let mut unknown = Vec::new();
     for (page, text) in pages() {
-        // Its samples use div-components, which has a test of its own.
-        if page == "components.mdx" {
+        // Their samples use div-components, which has a test of its own.
+        if page == "components.mdx" || page.ends_with("/guides/shadcn.mdx") {
             continue;
         }
         for (line, sample) in rust_blocks(&text) {
