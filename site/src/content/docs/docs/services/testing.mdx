@@ -111,6 +111,22 @@ more stable.
 
 Apps made with `div new` already have tests like these in `tests/ui.rs`.
 
+## A picture of the whole app
+
+With the variable `DIV_RENDER_PNG` set to a file name, an app opens no window.
+It draws the first frame of its first window into that PNG file and ends, also
+on a machine without a screen:
+
+```bash
+DIV_RENDER_PNG=first-frame.png cargo run
+```
+
+```powershell
+$env:DIV_RENDER_PNG = "first-frame.png"; cargo run; Remove-Item Env:DIV_RENDER_PNG
+```
+
+The first line is for Linux and Git Bash, the second for PowerShell.
+
 ## Rendering without a test
 
 `HeadlessApp` renders a view to an image, for previews or documentation.
