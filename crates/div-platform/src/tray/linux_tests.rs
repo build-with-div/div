@@ -501,7 +501,12 @@ impl Bus {
     /// `DIV_REQUIRE_SESSION_BUS` is set.
     fn start() -> Option<Self> {
         let started = Command::new("dbus-daemon")
-            .args(["--session", "--nofork", "--print-address"])
+            .arg(concat!(
+                "--config-file=",
+                env!("CARGO_MANIFEST_DIR"),
+                "/src/tray/test_bus.conf"
+            ))
+            .args(["--nofork", "--print-address"])
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .spawn();
@@ -545,6 +550,11 @@ impl Drop for Bus {
     fn drop(&mut self) {
         let _ = self.daemon.kill();
         let _ = self.daemon.wait();
+        // A killed daemon leaves its socket behind.
+        let socket = self.address.strip_prefix("unix:path=");
+        if let Some(path) = socket.and_then(|rest| rest.split(',').next()) {
+            let _ = std::fs::remove_file(path);
+        }
     }
 }
 
