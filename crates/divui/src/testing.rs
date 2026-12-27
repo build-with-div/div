@@ -584,8 +584,9 @@ impl TestApp {
     }
 
     /// Run UI tasks, the timers and background work they await, and the
-    /// pending `scroll` events, until all are done. Panics after 30 s of
-    /// unfinished work.
+    /// pending `scroll` events and
+    /// [`IntersectionObserver`](crate::IntersectionObserver) reports, until
+    /// all are done. Panics after 30 s of unfinished work.
     pub fn run_until_idle(&mut self) {
         let deadline = Instant::now() + IDLE_TIMEOUT;
         loop {
@@ -608,7 +609,9 @@ impl TestApp {
     /// `scroll` events, animations, the callbacks of
     /// [`Document::request_animation_frame`](crate::Document::request_animation_frame),
     /// style and layout, and the [`ResizeObserver`](crate::ResizeObserver)
-    /// callbacks. Then run the UI tasks the frame made ready. The app
+    /// callbacks. Then run the UI tasks the frame made ready. What an
+    /// [`IntersectionObserver`](crate::IntersectionObserver) saw in the frame
+    /// is reported by the next one, or by [`Self::run_until_idle`]. The app
     /// starts at time 0.
     pub fn advance_frame(&mut self, delta_ms: f64) {
         self.app.advance_frame(delta_ms).expect("the frame runs");

@@ -129,7 +129,7 @@ list to load more when it comes near:
 
 ```rust
 let observer = IntersectionObserver::new(
-    &document,
+    &current_document(),
     IntersectionObserverInit {
         root_margin: "200px".into(),
         ..Default::default()
@@ -139,14 +139,26 @@ let observer = IntersectionObserver::new(
             load_more();
         }
     },
-)?;
-observer.observe(&end_of_list);
+)
+.unwrap();
+let watched = observer.clone();
 on_cleanup(move || observer.disconnect());
+
+view! {
+    <main>
+        // the rows
+        <div ref={move |end: &Element| watched.observe(end)} style="height:1px"></div>
+    </main>
+}
 ```
 
 Every target is reported once when it is first observed, and then when its
-visible share passes one of the `thresholds`. Keep the observer: it stops when
-its last handle is dropped. `on:scrollend` tells that a scroll has come to rest.
+visible share passes one of the `thresholds`. An element that keeps showing
+makes no new report, so load enough rows to push the end out of view. Keep the
+observer: it stops when its last handle is dropped.
+
+`scroll` follows an offset while it changes; `scrollend` comes once when the
+scroll is over, whether a script, a wheel or a finger made it.
 
 ## Your own events
 

@@ -91,11 +91,10 @@ pub(crate) struct ObserverInner {
 /// ```no_run
 /// use div::prelude::*;
 ///
-/// let document = current_document();
-/// let end = document.element_by_id("end-of-list").unwrap().unwrap();
+/// # fn list() -> impl IntoView {
 /// let page = create_signal(1);
 /// let observer = IntersectionObserver::new(
-///     &document,
+///     &current_document(),
 ///     IntersectionObserverInit {
 ///         root_margin: "200px".into(),
 ///         ..Default::default()
@@ -107,8 +106,15 @@ pub(crate) struct ObserverInner {
 ///     },
 /// )
 /// .unwrap();
-/// observer.observe(&end);
+/// let watched = observer.clone();
 /// on_cleanup(move || observer.disconnect());
+/// view! {
+///     <main>
+///         <p>{move || format!("pages: {}", page.get())}</p>
+///         <div ref={move |end: &Element| watched.observe(end)}></div>
+///     </main>
+/// }
+/// # }
 /// ```
 #[derive(Clone)]
 pub struct IntersectionObserver {
@@ -285,15 +291,7 @@ impl IntersectionObserver {
         let mut observations = self.inner.observations.borrow_mut();
         let mut records = self.inner.records.borrow_mut();
         for (observation, geometry) in observations.iter_mut().zip(answers) {
-            let area = |rect: Rect| rect.width * rect.height;
-            let target_area = area(geometry.target_rect);
-            let ratio = if !geometry.touches {
-                0.0
-            } else if target_area > 0.0 {
-                f64::from((area(geometry.intersection_rect) / target_area).min(1.0))
-            } else {
-                1.0
-            };
+            let ratio = f64::from(geometry.ratio);
             let passed = if geometry.touches {
                 let thresholds = &self.inner.thresholds;
                 thresholds.partition_point(|threshold| *threshold <= ratio)

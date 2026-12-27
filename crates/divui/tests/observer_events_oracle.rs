@@ -3,7 +3,7 @@
 //! `tools/qualification/capture_observer_events_oracle.py` recorded them.
 
 use div::prelude::*;
-use div::ScrollToBehavior;
+use div::{ScrollToBehavior, ViewportMetrics};
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -30,7 +30,13 @@ struct Page {
 
 impl Page {
     fn new() -> Self {
-        let document = Document::new(400, 300).unwrap();
+        Self::at_scale(1.0)
+    }
+
+    fn at_scale(scale: f64) -> Self {
+        let viewport = ViewportMetrics::from_logical_size(400.0, 300.0, scale).unwrap();
+        let document =
+            Document::with_viewport_metrics(viewport).unwrap();
         document.body().set_attribute("style", "margin:0").unwrap();
         Self {
             document,
@@ -117,8 +123,13 @@ fn thresholds(value: &Value) -> Vec<f64> {
 }
 
 /// Run one recorded case and return what differs.
-fn intersection_differences(name: &str, case: &Value, recorded: &Value) -> Vec<String> {
-    let page = Page::new();
+fn intersection_differences(
+    name: &str,
+    scale: f64,
+    case: &Value,
+    recorded: &Value,
+) -> Vec<String> {
+    let page = Page::at_scale(scale);
     if case["scrollbars"].as_bool() != Some(true) {
         let root = page.document.document_element();
         root.set_attribute("style", "scrollbar-width:none").unwrap();
@@ -171,20 +182,49 @@ fn intersection_differences(name: &str, case: &Value, recorded: &Value) -> Vec<S
         .filter_map(|(step, (own, recorded))| {
             let recorded = recorded_calls(recorded);
             (*own != recorded)
-                .then(|| format!("{name}, step {step}:\n  Chrome {recorded:?}\n  Div    {own:?}"))
+                .then(|| format!("{name} at {scale}, step {step}:\n  Chrome {recorded:?}\n  Div    {own:?}"))
         })
         .collect()
 }
+
+/// Where Div still differs, by case and device scale. Both causes only show
+/// at a fractional scale and are at most half a device pixel large:
+///
+/// - Chrome scrolls the page to whole device pixels; Div keeps the fraction
+///   (`viewport`, `threshold_only_half`, `threshold_with_no_exact_number`).
+/// - Chrome places a transformed box on whole device pixels before it applies
+///   the transform; Div does not (`rotated_target`).
+const NAMED_GAPS: [(&str, f64); 6] = [
+    ("rotated_target", 1.25),
+    ("threshold_only_half", 1.25),
+    ("threshold_with_no_exact_number", 1.25),
+    ("viewport", 1.25),
+    ("threshold_with_no_exact_number", 1.5),
+    ("viewport", 1.5),
+];
 
 #[test]
 fn intersections_are_reported_as_in_chrome() {
     let oracle = oracle();
     let mut differences = Vec::new();
-    for (name, case) in oracle["cases"].as_object().unwrap() {
-        let recorded = &oracle["chromium_results"]["intersections"][name];
-        differences.extend(intersection_differences(name, case, recorded));
+    let mut gaps = Vec::new();
+    let mut scales = vec![(1.0, "intersections".to_owned())];
+    for scale in oracle["scales"].as_array().unwrap() {
+        scales.push((number(scale), format!("intersections_at_{scale}")));
+    }
+    assert!(scales.len() > 1);
+    for (scale, results) in scales {
+        for (name, case) in oracle["cases"].as_object().unwrap() {
+            let recorded = &oracle["chromium_results"][&results][name];
+            let found = intersection_differences(name, scale, case, recorded);
+            match NAMED_GAPS.iter().find(|gap| **gap == (name.as_str(), scale)) {
+                Some(gap) if !found.is_empty() => gaps.push(*gap),
+                _ => differences.extend(found),
+            }
+        }
     }
     assert!(differences.is_empty(), "{}", differences.join("\n"));
+    assert_eq!(gaps, NAMED_GAPS, "a gap is closed: take it off the list");
 }
 
 #[test]

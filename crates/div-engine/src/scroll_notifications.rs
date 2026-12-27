@@ -88,15 +88,17 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::ScrollNotification::{Ended, Moved};
-    use crate::*;
+    use crate::{Engine, NodeHandle, ViewportMetrics};
+    use div_dom::ElementTag;
 
     fn scroller() -> (Engine, NodeHandle) {
-        let mut engine = Engine::new(400.0, 300.0, 1.0).unwrap();
+        let viewport = ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap();
+        let mut engine = Engine::new(viewport).unwrap();
         let root = engine.root();
         let make = |engine: &mut Engine, parent, style: &str| {
-            let node = engine.create_element(ElementTag::Div).unwrap();
+            let node = engine.create_native_element(ElementTag::Div).unwrap();
             engine.set_attribute(node, "style", style).unwrap();
-            engine.append(parent, node).unwrap();
+            engine.append_child(parent, node).unwrap();
             node
         };
         let port = make(&mut engine, root, "width:100px;height:100px;overflow:auto");
@@ -135,7 +137,7 @@ mod tests {
             let mut time = 0.0;
             for _ in 0..3 {
                 time += 16.0;
-                engine.advance_animations(time).unwrap();
+                engine.set_animation_time(time).unwrap();
             }
             assert_eq!(engine.drain_scroll_notifications(), [(port, Moved)]);
             if stopped {
@@ -143,7 +145,7 @@ mod tests {
                 assert_eq!(engine.drain_scroll_notifications(), [(port, Ended)]);
                 continue;
             }
-            engine.advance_animations(time + 60_000.0).unwrap();
+            engine.set_animation_time(time + 60_000.0).unwrap();
             assert_eq!(
                 engine.drain_scroll_notifications(),
                 [(port, Moved), (port, Ended)]
@@ -163,7 +165,7 @@ mod tests {
             );
         }
         // At the end nothing moves.
-        engine.scroll_wheel(port, 0.0, 9000.0).unwrap();
+        engine.scroll_to(port, 0.0, 9000.0).unwrap();
         engine.drain_scroll_notifications();
         engine.scroll_wheel(port, 0.0, 100.0).unwrap();
         assert!(!engine.has_pending_scroll_events());

@@ -12,7 +12,7 @@ use crate::hit_geometry::WorldTransform;
 use crate::{Engine, EngineError, NodeHandle};
 use div_compositor::SceneRect;
 use div_dom::NodeId;
-use div_geometry::PhysicalOffset;
+use div_geometry::{PhysicalOffset, PhysicalRect};
 use div_layout::Fragment;
 use std::collections::HashMap;
 
@@ -55,6 +55,9 @@ pub struct IntersectionGeometry {
     pub root_bounds: SceneRect,
     /// Whether the rectangles overlap or touch, even with no common area.
     pub touches: bool,
+    /// The share of the target's area that shows, measured in device pixels.
+    /// A target without an area has 1 while it touches the root.
+    pub ratio: f32,
 }
 
 const EMPTY: SceneRect = SceneRect {
@@ -71,6 +74,7 @@ impl Default for IntersectionGeometry {
             intersection_rect: EMPTY,
             root_bounds: EMPTY,
             touches: false,
+            ratio: 0.0,
         }
     }
 }
@@ -133,14 +137,20 @@ fn mapped(rect: SceneRect, from: WorldTransform, to: WorldTransform) -> Option<S
     )
 }
 
+fn scene_rect(rect: PhysicalRect) -> SceneRect {
+    SceneRect {
+        x: rect.offset.left.to_f32(),
+        y: rect.offset.top.to_f32(),
+        width: rect.size.width.to_f32(),
+        height: rect.size.height.to_f32(),
+    }
+}
+
 /// A box around the target, on the way down from the viewport.
 struct Around<'a> {
     fragment: &'a Fragment,
     /// From the fragment's own space to the viewport.
     world: WorldTransform,
-    /// The placement before transforms and scrolling, which clips are snapped
-    /// at.
-    paint_offset: PhysicalOffset,
 }
 
 impl Around<'_> {
@@ -151,24 +161,50 @@ impl Around<'_> {
             .is_some_and(|area| area.is_scroll_container())
     }
 
-    /// What its `overflow` leaves of its content.
+    /// What its `overflow` leaves of its content: the padding box without the
+    /// scrollbars. Unlike the clip that is painted, it is not moved to whole
+    /// device pixels (`fractional_scroller_between` in `observer-events-v1`).
     fn overflow_clip(&self, engine: &Engine) -> Option<SceneRect> {
         let fragment = self.fragment;
         if fragment.node_id.is_none() {
             return None;
         }
-        let style = fragment.layout_style(&engine.document.node(fragment.node_id).style);
-        if !div_paint::clips_overflow(fragment, style, &engine.document) {
+        let document = &engine.document;
+        let style = fragment.layout_style(&document.node(fragment.node_id).style);
+        if !div_paint::clips_overflow(fragment, style, document) {
             return None;
         }
-        let geometry = div_paint::compute_overflow_clip_geometry(
+        let painted = div_paint::compute_overflow_clip_geometry(
             fragment,
             style,
-            &engine.document,
-            self.paint_offset,
+            document,
+            PhysicalOffset::zero(),
             div_paint::OverflowClipContourPurpose::DirectFragmentHit,
         );
-        let (x, y, width, height) = geometry.rect;
+        let rect = match fragment.scroll_area {
+            Some(area) if area.is_scroll_container() => scene_rect(area.client_rect),
+            // `overflow-clip-margin` moves the edge that is painted.
+            _ if style.overflow_clip_margin != 0.0
+                || style.overflow_clip_box != div_style::OverflowClipBox::PaddingBox =>
+            {
+                let (x, y, width, height) = painted.rect;
+                SceneRect {
+                    x,
+                    y,
+                    width,
+                    height,
+                }
+            }
+            _ => {
+                let border = div_layout::ScrollArea::used_border(fragment);
+                let mut padding_box = fragment.border_box_rect();
+                padding_box.offset.left += border.left;
+                padding_box.offset.top += border.top;
+                padding_box.size.width -= border.left + border.right;
+                padding_box.size.height -= border.top + border.bottom;
+                scene_rect(padding_box)
+            }
+        };
         let along = |clips: bool, start: f32, size: f32| {
             if clips {
                 (start, size)
@@ -176,16 +212,8 @@ impl Around<'_> {
                 (-FAR, 2.0 * FAR)
             }
         };
-        let (x, width) = along(
-            geometry.clips_x,
-            x - self.paint_offset.left.to_f32(),
-            width,
-        );
-        let (y, height) = along(
-            geometry.clips_y,
-            y - self.paint_offset.top.to_f32(),
-            height,
-        );
+        let (x, width) = along(painted.clips_x, rect.x, rect.width);
+        let (y, height) = along(painted.clips_y, rect.y, rect.height);
         Some(SceneRect {
             x,
             y,
@@ -195,13 +223,7 @@ impl Around<'_> {
     }
 
     fn border_box(&self) -> SceneRect {
-        let border_box = self.fragment.border_box_rect();
-        SceneRect {
-            x: border_box.offset.left.to_f32(),
-            y: border_box.offset.top.to_f32(),
-            width: border_box.size.width.to_f32(),
-            height: border_box.size.height.to_f32(),
-        }
+        scene_rect(self.fragment.border_box_rect())
     }
 
     /// The smallest box around what its `clip-path` leaves.
@@ -281,7 +303,6 @@ impl Engine {
             self.answer_inside(
                 layout,
                 world,
-                PhysicalOffset::zero(),
                 queries,
                 &mut wanted,
                 &mut path,
@@ -316,7 +337,6 @@ impl Engine {
         &self,
         fragment: &'a Fragment,
         parent_world: WorldTransform,
-        parent_paint_offset: PhysicalOffset,
     ) -> Around<'a> {
         let mut world = parent_world;
         for ancestor in &fragment.promoted_transform_ancestors {
@@ -339,14 +359,7 @@ impl Engine {
                 world = world.then(WorldTransform(resolved.local_applied));
             }
         }
-        Around {
-            fragment,
-            world,
-            paint_offset: PhysicalOffset::new(
-                parent_paint_offset.left + fragment.offset.left,
-                parent_paint_offset.top + fragment.offset.top,
-            ),
-        }
+        Around { fragment, world }
     }
 
     /// The space `child` is placed in: flat unless the box keeps depth, and
@@ -377,12 +390,10 @@ impl Engine {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn answer_inside<'a>(
         &self,
         fragment: &'a Fragment,
         parent_world: WorldTransform,
-        parent_paint_offset: PhysicalOffset,
         queries: &[IntersectionQuery],
         wanted: &mut HashMap<NodeId, Vec<usize>>,
         path: &mut Vec<Around<'a>>,
@@ -391,8 +402,8 @@ impl Engine {
         if wanted.is_empty() {
             return;
         }
-        let around = self.around(fragment, parent_world, parent_paint_offset);
-        let (world, paint_offset) = (around.world, around.paint_offset);
+        let around = self.around(fragment, parent_world);
+        let world = around.world;
         if fragment.owns_element_box() {
             if let Some(indices) = wanted.remove(&fragment.node_id) {
                 for index in indices {
@@ -406,7 +417,6 @@ impl Engine {
             self.answer_inside(
                 child,
                 child_world,
-                paint_offset,
                 queries,
                 wanted,
                 path,
@@ -499,8 +509,15 @@ impl Engine {
         };
         clip(Some(root_clip), space);
         if let Some(shown) = shown.and_then(|rect| mapped(rect, space, WorldTransform::IDENTITY)) {
+            let area = |rect: SceneRect| rect.width * rect.height;
+            let whole = area(bounds);
             answer.intersection_rect = self.css_rect(shown);
             answer.touches = true;
+            answer.ratio = if whole > 0.0 {
+                (area(shown) / whole).min(1.0)
+            } else {
+                1.0
+            };
         }
     }
 }

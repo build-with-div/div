@@ -5,7 +5,8 @@
 
 - `intersections`: trees of boxes, an observer's options and steps that scroll
   or restyle a box; for each step the entries that the callback receives, or
-  `null` when it is not called.
+  `null` when it is not called. `intersections_at_1.25` and so on are the same
+  on a screen with more pixels.
 - `init`: which margins and thresholds the constructor accepts, and what it
   keeps or throws.
 - `scroll_ends`: the `scroll` and `scrollend` events of scripted scrolls, with
@@ -138,6 +139,17 @@ INTERSECTIONS = {
     "clip_path_between": {
         "tree": [["box", "width:100px;height:100px;clip-path:inset(10px 20px 30px 40px)",
                   [["target", "width:100px;height:100px", []]]]],
+        "steps": [],
+    },
+    "fractional_scroller_between": {
+        "tree": [["box", "width:100.3px;height:90.7px;margin:10.3px 0 0 10.3px;overflow:hidden",
+                  [["target", "width:200px;height:200px", []]]]],
+        "steps": [["scroll", "box", 10.5, 20.3]],
+    },
+    "fractional_clip_between": {
+        "tree": [["box", "width:100.3px;height:90.7px;margin:10.3px 0 0 10.3px;overflow:clip;"
+                         "border:1.7px solid",
+                  [["target", "width:200px;height:200px", []]]]],
         "steps": [],
     },
     "clip_path_circle": {
@@ -296,6 +308,8 @@ INTERSECTIONS = {
         "steps": [["remove", "target"]],
     },
 }
+# The device pixels of a CSS pixel that the intersections are recorded at besides 1.
+SCALES = [1.25, 1.5, 2]
 MARGINS = ["", "0", "0px", "10px", "-5px 10%", "1px 2px 3px", "1px 2px 3px 4px",
            "1px 2px 3px 4px 5px", "1em", "1.5px", "5PX", "auto", "calc(1px + 2px)", "1px,2px",
            "+3px", ".5px", "1e1px", "5 px", "1vw", "1cm"]
@@ -508,6 +522,37 @@ def without_smooth_frames(name: str, log: list) -> list:
     return kept
 
 
+class ZoomedChrome(offsets.LinuxChrome):
+    """The same page on a screen of `scale` device pixels for a CSS pixel."""
+
+    def __init__(self, chrome: Path, scale: float):
+        super().__init__(chrome)
+        self.scale = scale
+        launch = self.harness.device_scale_launch
+        self.harness.device_scale_launch = (
+            lambda width, height, _: launch(width, height, scale))
+
+    def load(self, html: Path) -> None:
+        self.client.command("Page.navigate", {"url": html.resolve().as_uri()})
+        self.evaluate(
+            "new Promise(resolve => { const done = () => requestAnimationFrame(() => "
+            "requestAnimationFrame(resolve));"
+            "if (document.readyState === 'complete') done();"
+            "else addEventListener('load', done, {once: true}); })", await_promise=True)
+        metrics = self.evaluate("[innerWidth, innerHeight, devicePixelRatio]")
+        if metrics != [400, 300, self.scale]:
+            raise RuntimeError(f"unexpected viewport: {metrics}")
+
+
+def run(browser, name, *arguments):
+    text = ", ".join(json.dumps(argument) for argument in arguments)
+    return browser.evaluate(f"{name}({text})", await_promise=True)
+
+
+def intersections(browser) -> dict:
+    return {name: run(browser, "intersections", test) for name, test in INTERSECTIONS.items()}
+
+
 def scroll_inputs(browser) -> dict:
     """The events of scrolls by hand, with consecutive equal ones as one."""
     command = browser.client.command
@@ -542,24 +587,22 @@ def capture(chrome: Path) -> dict:
             browser.load(page)
             browser.client.command("Emulation.setDeviceMetricsOverride", {
                 "width": 400, "height": 300, "deviceScaleFactor": 1, "mobile": False})
-
-            def run(name, *arguments):
-                text = ", ".join(json.dumps(argument) for argument in arguments)
-                return browser.evaluate(f"{name}({text})", await_promise=True)
-
             results = {
-                "intersections": {name: run("intersections", test)
-                                  for name, test in INTERSECTIONS.items()},
-                "margins": [run("init", {"rootMargin": text}) for text in MARGINS],
-                "scroll_margins": [run("init", {"scrollMargin": text}) for text in MARGINS],
-                "thresholds": [run("init", {"threshold": list_}) for list_ in THRESHOLDS],
+                "intersections": intersections(browser),
+                "margins": [run(browser, "init", {"rootMargin": text}) for text in MARGINS],
+                "scroll_margins": [run(browser, "init", {"scrollMargin": text}) for text in MARGINS],
+                "thresholds": [run(browser, "init", {"threshold": list_}) for list_ in THRESHOLDS],
                 "scroll_ends": {name: without_smooth_frames(name, run(
-                    "scrollEnds", steps, SCROLL_BOX)) for name, steps in SCROLL_ENDS.items()},
-                "selectors": run("selectors", SELECTOR_TREE, QUERIES, MATCHES, CLOSEST),
-                "custom_event": run("customEvent"),
+                    browser, "scrollEnds", steps, SCROLL_BOX)) for name, steps in SCROLL_ENDS.items()},
+                "selectors": run(browser, "selectors", SELECTOR_TREE, QUERIES, MATCHES, CLOSEST),
+                "custom_event": run(browser, "customEvent"),
             }
             results["scroll_inputs"] = scroll_inputs(browser)
-            return results
+        for scale in SCALES:
+            with ZoomedChrome(chrome, scale) as browser:
+                browser.load(page)
+                results[f"intersections_at_{scale}"] = intersections(browser)
+        return results
 
 
 def main() -> int:
@@ -582,6 +625,7 @@ def main() -> int:
         "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "platform": "linux",
         "viewport": [400, 300],
+        "scales": SCALES,
         "cases": INTERSECTIONS,
         "margin_texts": MARGINS,
         "threshold_lists": THRESHOLDS,
