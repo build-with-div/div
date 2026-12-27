@@ -1718,6 +1718,8 @@ impl Engine {
         }
         self.document.forced_colors = colors;
         self.note_media_change();
+        // A keyframe can name a system colour.
+        self.note_css_keyframes_change();
         self.evaluate_match_media_lists();
         // Every system colour changed, and with it what every element shows.
         let root = self.document.root();
@@ -2221,7 +2223,7 @@ impl Engine {
                 author_frame: false,
             });
         }
-        let matched = if self.rule_set.is_empty() {
+        let mut matched = if self.rule_set.is_empty() {
             Vec::new()
         } else {
             match slot.node.and_then(|node| self.generated_box(node)) {
@@ -2232,6 +2234,43 @@ impl Engine {
                 None => self.matched_rules(self.handle_for_slot(index), None)?,
             }
         };
+        let mut cascaded = self.cascade_matched(index, &matched)?;
+        let count = matched.len();
+        if self.document.forced_colors.is_some() {
+            self.leave_out_forced_colors(&mut matched);
+        }
+        if matched.len() < count {
+            let kept = self.cascade_matched(index, &matched)?;
+            let declarations = cascaded.declarations.to_mut();
+            declarations.set_kept(kept.declarations.into_owned());
+        }
+        Ok(cascaded)
+    }
+
+    /// Take out the user agent's rules that apply only because the user's own
+    /// colours are in use, except those that say something about
+    /// `forced-color-adjust`: an element that keeps the page's colours does
+    /// not have them (`forced-colors-v1`).
+    fn leave_out_forced_colors(&self, matched: &mut Vec<Matched>) {
+        let mut values = self.media_values();
+        values.forced_colors = false;
+        matched.retain(|m| {
+            let sheet = &self.rule_set.sheets[m.sheet as usize];
+            let rule = &sheet.rules[m.rule as usize];
+            let mut own = rule.normal.contributions().iter();
+            sheet.origin != CascadeOrigin::UserAgent
+                || rule.media.iter().all(|list| list.matches(&values))
+                || own.any(|own| own.property() == StyleProperty::ForcedColorAdjust)
+        });
+    }
+
+    /// The cascade of the rules `matched` with the slot's own declarations.
+    fn cascade_matched(
+        &self,
+        index: u32,
+        matched: &[Matched],
+    ) -> Result<Cascaded<'_>, EngineError> {
+        let slot = &self.slots[index as usize];
         let rules = &self.rule_set;
         let ordered = |origin: CascadeOrigin, important: bool| {
             let mut list: Vec<&Matched> = matched

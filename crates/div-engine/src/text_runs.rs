@@ -27,13 +27,13 @@ pub(crate) fn run_id(handle: NodeHandle, run: usize) -> NodeId {
     )
 }
 
-/// The control a run after the first belongs to.
+/// The control or the text of the page a run after the first belongs to.
 pub(crate) fn run_owner(engine: &Engine, id: NodeId) -> Option<NodeHandle> {
     let index = (id.0 >> 38 & 0xff_ffff) as u32;
-    let handle = engine
-        .controls
-        .contains_key(&index)
-        .then(|| engine.handle_for_slot(index))?;
+    let node = engine.slots.get(index as usize)?.node?;
+    let has_runs = engine.controls.contains_key(&index)
+        || engine.document.node(node).tag == div_dom::ElementTag::Text;
+    let handle = has_runs.then(|| engine.handle_for_slot(index))?;
     let run = (id.0 >> 18 & 0xf_ffff) as usize;
     (run_id(handle, run) == id).then_some(handle)
 }

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Capture what pinned Chromium 147 computes while the user's own colours are in use.
 
-`tests/fidelity/fixtures/forced-colors-v1/cases.json` has a page body and a list
-of media queries. A node is a string (text) or `[tag, {attribute: value}, child, ...]`.
+`tests/fidelity/fixtures/forced-colors-v1/cases.json` has a page body, a style
+sheet and a list of media queries. A node is a string (text) or `[tag, {attribute: value}, child, ...]`.
 The tool emulates `forced-colors` and `prefers-color-scheme` through CDP
 (`Emulation.setEmulatedMedia`), and records for each environment the system
 colours, the queries that match, and the colours of every element with an ID.
@@ -62,6 +62,9 @@ READ = """(input) => {
     for (const child of children) element.appendChild(make(child, svg));
     return element;
   };
+  const sheet = document.createElement('style');
+  sheet.textContent = input.style;
+  document.head.append(sheet);
   document.body.replaceChildren(...input.body.map((node) => make(node, false)));
   const probe = document.createElement('i');
   probe.style.forcedColorAdjust = 'none';
@@ -125,7 +128,7 @@ def load(client, url: str) -> None:
 
 
 def capture(client, url: str, cases: dict) -> list[dict]:
-    read = {"queries": cases["queries"], "body": cases["body"]}
+    read = {"queries": cases["queries"], "body": cases["body"], "style": cases["style"]}
     argument = json.dumps({**read, "colors": COLORS, "properties": PROPERTIES})
     results = []
     for environment in ENVIRONMENTS:
@@ -145,7 +148,7 @@ def capture(client, url: str, cases: dict) -> list[dict]:
                 **result["result"]["value"],
                 "pictures": {
                     name: printed(colors, 1)
-                    for name, colors in paint(client, url, cases["pictures"], "", "").items()
+                    for name, colors in paint(client, url, cases["pictures"], cases["style"], "").items()
                 },
                 "texts": {
                     name: list(printed(colors, SOLID))

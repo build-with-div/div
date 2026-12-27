@@ -269,20 +269,10 @@ impl ContextualValue {
     }
 
     /// Whether the value's colour is a system colour itself, not one made
-    /// from it in a function. `current` says whether `currentcolor` counts.
-    pub(crate) fn names_system_color(&self, current: bool) -> bool {
-        let mut depth = 0;
-        tokenize_spans(&self.text).iter().any(|(token, _)| {
-            match token {
-                Token::Function(_) | Token::OpenParen => depth += 1,
-                Token::CloseParen => depth -= 1,
-                _ => {}
-            }
-            depth == 0
-                && matches!(token, Token::Ident(name)
-                    if current && name.eq_ignore_ascii_case("currentcolor")
-                        || system_color(name, false).is_some())
-        })
+    /// from it in a function, except for the one `light-dark()` chooses.
+    /// `current` says whether `currentcolor` counts.
+    pub(crate) fn names_system_color(&self, current: bool, dark: bool) -> bool {
+        names_system_color(&self.text, current, dark)
     }
 
     /// The value with the element's colours written into it.
@@ -427,6 +417,67 @@ fn color_css(color: Color) -> String {
     )
 }
 
+fn names_system_color(text: &str, current: bool, dark: bool) -> bool {
+    let tokens = tokenize_spans(text);
+    let mut depth = 0;
+    let mut index = 0;
+    while let Some((token, _)) = tokens.get(index) {
+        match token {
+            Token::Function(name) if depth == 0 && name.eq_ignore_ascii_case("light-dark") => {
+                if let Some((chosen, close)) = light_dark(text, &tokens, index, dark) {
+                    if names_system_color(chosen, current, dark) {
+                        return true;
+                    }
+                    index = close;
+                }
+            }
+            Token::Function(_) | Token::OpenParen => depth += 1,
+            Token::CloseParen => depth -= 1,
+            Token::Ident(name) if depth == 0 => {
+                if current && name.eq_ignore_ascii_case("currentcolor")
+                    || system_color(name, false).is_some()
+                {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+        index += 1;
+    }
+    false
+}
+
+/// The side that the `light-dark()` at `index` chooses, and the index of its
+/// closing bracket.
+fn light_dark<'a>(
+    text: &'a str,
+    tokens: &[(Token, std::ops::Range<usize>)],
+    index: usize,
+    dark: bool,
+) -> Option<(&'a str, usize)> {
+    let close = matching_close(tokens, index);
+    let end = tokens
+        .get(close)
+        .map_or(text.len(), |(_, close)| close.start);
+    let mut depth = 0;
+    let (_, comma) = tokens[index + 1..close.min(tokens.len())]
+        .iter()
+        .find(|(token, _)| {
+            match token {
+                Token::Function(_) | Token::OpenParen => depth += 1,
+                Token::CloseParen => depth -= 1,
+                _ => {}
+            }
+            depth == 0 && *token == Token::Comma
+        })?;
+    let chosen = if dark {
+        &text[comma.end..end]
+    } else {
+        &text[tokens[index].1.end..comma.start]
+    };
+    Some((chosen.trim(), close))
+}
+
 fn write_colors(
     text: &str,
     current: Color,
@@ -452,30 +503,9 @@ fn write_colors(
                 }
             }
             Token::Function(name) if name.eq_ignore_ascii_case("light-dark") => {
-                let close = matching_close(&tokens, index);
-                let end = tokens
-                    .get(close)
-                    .map_or(text.len(), |(_, close)| close.start);
-                let mut depth = 0;
-                let comma = tokens[index + 1..close.min(tokens.len())]
-                    .iter()
-                    .find(|(token, _)| {
-                        match token {
-                            Token::Function(_) | Token::OpenParen => depth += 1,
-                            Token::CloseParen => depth -= 1,
-                            _ => {}
-                        }
-                        depth == 0 && *token == Token::Comma
-                    })
-                    .map(|(_, range)| range.clone());
-                if let Some(comma) = comma {
+                if let Some((chosen, close)) = light_dark(text, &tokens, index, dark) {
                     out.push_str(&text[copied..range.start]);
-                    let chosen = if dark {
-                        &text[comma.end..end]
-                    } else {
-                        &text[range.end..comma.start]
-                    };
-                    write_colors(chosen.trim(), current, dark, forced, out);
+                    write_colors(chosen, current, dark, forced, out);
                     copied = tokens.get(close).map_or(text.len(), |(_, close)| close.end);
                     index = close;
                 }

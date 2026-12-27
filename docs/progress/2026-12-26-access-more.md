@@ -10,4 +10,9 @@
 - **Gaps.** Not compared with Chrome under a real Windows contrast theme, nor tried with a real screen reader. The emulated palettes give `CanvasText`
   and `ButtonText` one colour, so an edge drawn in the wrong one of the two would pass. The emulation leaves `prefers-contrast` alone: its value under
   a theme follows Media Queries 5. Vertical text and pieces of mixed direction have words but no character places. `inverted-colors` and the whole
-  page as one text are missing. The Linux bridge has no place for braille attributes and several states.
+  page as one text are missing. The Linux bridge has no place for braille attributes and several states. A text that a screen reader asks to see
+  is scrolled into view whole, not the line it reads. A button inside a sentence divides it into three paragraphs, and an empty line made with `<br>`
+  is not read. The words of `aria_notify` stay in the tree until the next message. Options of a drop-down that are disabled are gray; Chrome leaves
+  their computed color alone.
+- **Pictures.** Ten round or see-through controls (`ROUND` in the test) are compared with a play of one color level and eight pixels: Chrome itself drew
+  one of them a level apart when the page got longer. All other pictures are compared exactly.

@@ -152,9 +152,9 @@ big { font-size: larger; }
 small { font-size: smaller; }
 
 a[href], area[href] {
-  color: LinkText; text-decoration: underline; cursor: pointer;
+  color: light-dark(#0000EE, #9E9EFF); text-decoration: underline; cursor: pointer;
 }
-a[href]:active, area[href]:active { color: ActiveText; }
+a[href]:active, area[href]:active { color: #FF0000; }
 
 :focus-visible { outline: auto 1px rgb(16, 16, 16); }
 a[href]:focus-visible { outline-offset: 1; }

@@ -275,6 +275,10 @@ impl Engine {
         } else {
             let mut declarations = cascaded.declarations.clone().into_owned();
             for (property, value) in font_effects {
+                if let Some(kept) = declarations.kept_mut() {
+                    kept.try_set_validated(property, value.clone())
+                        .map_err(|_| EngineError::AllocationFailure)?;
+                }
                 declarations
                     .try_set_validated(property, value)
                     .map_err(|_| EngineError::AllocationFailure)?;
@@ -288,6 +292,7 @@ impl Engine {
                 node == self.rem_root(),
             )?
         };
+        let own = self.document.forced_colors.map(|_| style.clone());
         for (property, value) in
             self.animation_values_for_node(index, &style, parent, root_font, viewport, false)
         {
@@ -298,6 +303,11 @@ impl Engine {
             {
                 continue;
             }
+            let value = match &own {
+                Some(own) => self.force_effect(property, value, own, &mut style),
+                None => Some(value),
+            };
+            let Some(value) = value else { continue };
             div_style::apply_to_computed(&mut style, property, &value, viewport)
                 .map_err(|_| EngineError::PropertyType { property })?;
         }

@@ -12,8 +12,8 @@ use accesskit_consumer::{NodeRef, Tree, TreeChangeHandler};
 use div::canvas::Path2D;
 use div::prelude::*;
 use div::{
-    AccessibilityLive as Live, AccessibilityRole as Role, CanvasRenderingContext2dSettings,
-    HtmlCanvasElement, NotificationPriority, StylePreset,
+    AccessibilityLive as Live, AccessibilityRole as Role, AriaNotifyPriority,
+    CanvasRenderingContext2dSettings, HtmlCanvasElement, StylePreset,
 };
 
 fn document() -> Document {
@@ -115,6 +115,37 @@ fn a_page_is_read_by_word_line_and_paragraph() {
     assert!(last.y0 >= first.y1, "{boxes:?}");
 }
 
+/// Kept line breaks give no empty line of their own, and a line has places
+/// though layout shows less than the text: a soft hyphen, a tab or what an
+/// ellipsis stands for.
+#[test]
+fn lines_have_places_where_layout_shows_something_else() {
+    let read = |style: &str, text: &str| {
+        let document = document();
+        let page = [("role", "document"), ("style", style)];
+        let page = add(&document, &document.body(), "div", &page);
+        page.append_text_node(text).unwrap();
+        let tree = tree(&document);
+        let node = find(&tree, |node| node.role() == Role::Document);
+        let lines = pieces(&node, |at| at.forward_to_line_start());
+        (lines, node.document_range().bounding_boxes())
+    };
+    let (lines, places) = read("white-space: pre", "one\n\tthree\n\nfive\n");
+    assert_eq!(lines, ["one\n", "\tthree\n", "\n", "five\n"]);
+    assert!(places[1].width() > places[0].width(), "{places:?}");
+
+    let (lines, places) = read("width: 60px", "extra\u{ad}ordinary");
+    assert_eq!(lines, ["extra\u{ad}", "ordinary\n"]);
+    assert_eq!(places.len(), 2);
+    assert!(places[1].y0 >= places[0].y1, "{places:?}");
+
+    let clipped = "width: 60px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis";
+    let (lines, places) = read(clipped, "more than there is room for");
+    assert_eq!(lines, ["more than there is room for\n"]);
+    assert_eq!(places.len(), 1);
+    assert!(places[0].width() > 0.0 && places[0].width() <= 60.0);
+}
+
 /// A character's own place, which a magnifier follows: "b" of "ab" starts
 /// where "a" ends.
 #[test]
@@ -125,6 +156,10 @@ fn characters_have_places() {
         .unwrap();
     let tree = tree(&document);
     let label = find(&tree, |node| node.role() == Role::Label);
+    assert_eq!(
+        label.bounding_box(),
+        label.document_range().bounding_boxes().first().copied()
+    );
     let start = label.document_range().start();
     let middle = start.forward_to_character_start();
     let place = |from: accesskit_consumer::TextPosition<'_>, to| {
@@ -204,7 +239,7 @@ fn a_notification_is_said_each_time() {
     document.aria_notify("Copied").unwrap();
     document.aria_notify("Saved").unwrap();
     document
-        .aria_notify_with("Connection lost", NotificationPriority::High)
+        .aria_notify_with("Connection lost", AriaNotifyPriority::High)
         .unwrap();
     document.aria_notify("  ").unwrap();
     assert_eq!(

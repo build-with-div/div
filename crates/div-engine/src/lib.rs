@@ -43,7 +43,7 @@ mod image_playback;
 mod initial_color;
 mod static_text_runs;
 mod subtree_walk;
-pub use announcements::NotificationPriority;
+pub use announcements::AriaNotifyPriority;
 pub use css_images::LoadedImage;
 pub use div_paint::data_url::{data_url_bytes, percent_decode, strip_scheme};
 #[doc(hidden)]
@@ -2598,6 +2598,7 @@ impl Engine {
         is_root: bool,
         lengths: &div_style::math::MathResolver,
     ) -> Result<ComputedStyle, EngineError> {
+        let declarations = self.declarations_in_use(declarations, &style);
         // Custom properties and `var()` first (RFC 0014 step 4), then the
         // CSS-wide keywords, whose fields no other live declaration owns.
         let (custom, substituted) = custom_properties::substitute(

@@ -113,7 +113,7 @@ pub use enums::*;
 pub use filter::FilterOperation;
 pub use font_size_keywords::*;
 pub use font_types::*;
-pub use forced_colors::{force_colors, forced_color_adjust, ForcedColors};
+pub use forced_colors::{force_colors, force_effect, forced_color_adjust, ForcedColors};
 pub use hue_path::{HueDirection, PolarColorSpace};
 pub use image_url::{image_for_url, url_of_image};
 pub use inline_style::*;

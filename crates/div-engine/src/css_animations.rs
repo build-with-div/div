@@ -1025,7 +1025,17 @@ impl Engine {
         // A keyframe's `var()` reads the element's own custom properties.
         parent.update_derived(|fields| {
             fields.custom_properties = style.custom_properties.clone();
+            fields.page_color = style.color;
         });
+        // An effect gives way to the user's own colours, not its keyframes:
+        // descendants can keep the page's (`force_effect`).
+        let mut style = style.clone();
+        if self.document.forced_colors.is_some() {
+            style.update_derived(|fields| {
+                fields.forced_color_adjust = div_style::ForcedColorAdjust::None;
+            });
+        }
+        let style = &style;
         let is_root = node == self.rem_root();
         let root_font = if is_root {
             ComputedStyle::initial().font_size

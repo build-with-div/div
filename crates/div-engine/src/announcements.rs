@@ -19,7 +19,7 @@ const WAITING: usize = 16;
 /// How soon a screen reader says an announcement: `AriaNotificationOptions`'
 /// `priority`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
-pub enum NotificationPriority {
+pub enum AriaNotifyPriority {
     /// After what is being said now.
     #[default]
     Normal,
@@ -29,7 +29,7 @@ pub enum NotificationPriority {
 
 #[derive(Debug, Default)]
 pub(crate) struct Announcements {
-    waiting: Vec<(NotificationPriority, String)>,
+    waiting: Vec<(AriaNotifyPriority, String)>,
     /// Whether they are in the tree an adapter has.
     told: bool,
     next: u64,
@@ -38,8 +38,8 @@ pub(crate) struct Announcements {
 impl Announcements {
     pub fn nodes(&self) -> Vec<(NodeId, Node)> {
         [
-            (NotificationPriority::High, Live::Assertive),
-            (NotificationPriority::Normal, Live::Polite),
+            (AriaNotifyPriority::High, Live::Assertive),
+            (AriaNotifyPriority::Normal, Live::Polite),
         ]
         .into_iter()
         .enumerate()
@@ -70,7 +70,7 @@ impl Announcements {
         self.told = true;
     }
 
-    fn add(&mut self, text: &str, priority: NotificationPriority) {
+    fn add(&mut self, text: &str, priority: AriaNotifyPriority) {
         if self.told {
             self.waiting.clear();
             self.told = false;
@@ -86,7 +86,7 @@ impl Announcements {
 impl Engine {
     /// Have a screen reader say `text`, which the page does not show. Text of
     /// white space alone says nothing.
-    pub fn aria_notify(&mut self, text: &str, priority: NotificationPriority) {
+    pub fn aria_notify(&mut self, text: &str, priority: AriaNotifyPriority) {
         if text.trim().is_empty() {
             return;
         }

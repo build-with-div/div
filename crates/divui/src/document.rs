@@ -7,7 +7,7 @@ use crate::events::{
 };
 use crate::pointer::{PointerInput, PointerInputKind};
 use crate::style::{Bitmap, Error};
-use crate::{ColorScheme, ContrastPreference, ForcedColors, MediaQueryList, NotificationPriority};
+use crate::{AriaNotifyPriority, ColorScheme, ContrastPreference, ForcedColors, MediaQueryList};
 use div_compositor::SoftwareCompositor;
 use div_dom::{ElementTag, FormControlRole};
 use div_engine::{
@@ -1369,17 +1369,16 @@ impl Document {
     ///
     /// For what happened without a visible sign, such as "Copied". A message
     /// that is on the page is better in a live region (`role="status"`).
+    ///
+    /// The text stays at the end of what a screen reader can read in the
+    /// window until the next message takes its place.
     pub fn aria_notify(&self, text: &str) -> Result<(), Error> {
-        self.aria_notify_with(text, NotificationPriority::Normal)
+        self.aria_notify_with(text, AriaNotifyPriority::Normal)
     }
 
     /// Have a screen reader say `text` in turn, or at once:
     /// `document.ariaNotify(text, { priority })`.
-    pub fn aria_notify_with(
-        &self,
-        text: &str,
-        priority: NotificationPriority,
-    ) -> Result<(), Error> {
+    pub fn aria_notify_with(&self, text: &str, priority: AriaNotifyPriority) -> Result<(), Error> {
         self.with_engine_mut(|engine| {
             engine.aria_notify(text, priority);
             Ok(())

@@ -254,7 +254,11 @@ impl Piece {
         }
         let (first, last) = (*characters.first()?, *characters.last()?);
         let backwards = self.is_rtl_at(first);
-        if (first..last).any(|at| self.is_rtl_at(at) != backwards) {
+        let other_way = |run: &div_text::ShapeResultRun| {
+            let end = run.start_index + run.num_characters;
+            run.start_index < last && end > first && run.direction.is_rtl() != backwards
+        };
+        if self.shape.runs.iter().any(other_way) {
             return None;
         }
         // A shape counts from the side its text starts at.

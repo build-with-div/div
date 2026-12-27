@@ -1,5 +1,5 @@
 use div::prelude::*;
-use div::{ForcedColors, NotificationPriority};
+use div::{AriaNotifyPriority, ForcedColors};
 
 fn copy_link(document: Document) -> ViewNode {
     let failed = document.clone();
@@ -10,7 +10,7 @@ fn copy_link(document: Document) -> ViewNode {
             </button>
             <button on:click={move |_| {
                 failed
-                    .aria_notify_with("Connection lost", NotificationPriority::High)
+                    .aria_notify_with("Connection lost", AriaNotifyPriority::High)
                     .unwrap();
             }}>
                 "Disconnect"

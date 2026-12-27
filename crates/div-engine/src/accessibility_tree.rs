@@ -133,6 +133,13 @@ impl Engine {
                         node.set_bounds(bounds);
                     }
                 }
+                if node.bounds().is_none() {
+                    // A text has no box of its own, only its lines have.
+                    let lines = runs.iter().filter_map(|(_, run)| run.bounds());
+                    if let Some(bounds) = lines.reduce(|a, b| a.union(b)) {
+                        node.set_bounds(bounds);
+                    }
+                }
                 node.set_children(runs.iter().map(|(id, _)| *id).collect::<Vec<_>>());
                 nodes.insert(id, node);
                 nodes.extend(runs);

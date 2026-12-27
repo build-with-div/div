@@ -421,6 +421,11 @@ impl Engine {
                 Ok(ActivationResult { changed: vec![] })
             }
             AccessibilityAction::ScrollIntoView => {
+                let node = self.resolve(handle)?;
+                if self.document.node(node).tag == ElementTag::Text {
+                    self.reveal_text(node)?;
+                    return Ok(ActivationResult { changed: vec![] });
+                }
                 self.scroll_into_view(
                     handle,
                     crate::ScrollIntoViewOptions {
@@ -954,6 +959,46 @@ mod tests {
         assert_eq!(selection.anchor.node, text_node_id(input));
         assert_eq!(selection.anchor.character_index, 1);
         assert_eq!(selection.focus.character_index, 2);
+    }
+
+    /// A screen reader asks for the line it reads, which is a run of the text.
+    #[test]
+    fn a_line_of_the_page_scrolls_its_text_into_view() {
+        let mut engine =
+            Engine::new(crate::ViewportMetrics::from_logical_size(200.0, 100.0, 1.0).unwrap())
+                .unwrap();
+        let scroller = engine.create_element(ElementTag::Div).unwrap();
+        engine.append_child(engine.root(), scroller).unwrap();
+        let style = "display: block; height: 100px; overflow: auto";
+        engine.set_attribute(scroller, "style", style).unwrap();
+        let mut texts = Vec::new();
+        for _ in 0..2 {
+            let block = engine.create_element(ElementTag::Div).unwrap();
+            engine.append_child(scroller, block).unwrap();
+            let style = "display: block; height: 400px; white-space: pre";
+            engine.set_attribute(block, "style", style).unwrap();
+            let text = engine.create_text("one\ntwo").unwrap();
+            engine.append_child(block, text).unwrap();
+            texts.push(text);
+        }
+        let update = engine.accessibility_update().unwrap();
+        for text in texts {
+            let runs = (0..2).map(|index| crate::text_runs::run_id(text, index));
+            for id in runs {
+                assert!(update.nodes.iter().any(|(own, _)| *own == id));
+                let request = ActionRequest {
+                    action: Action::ScrollIntoView,
+                    target_tree: TreeId::ROOT,
+                    target_node: id,
+                    data: None,
+                };
+                let (target, action) = engine.accessibility_action_from_request(&request).unwrap();
+                assert_eq!(target, text);
+                engine.perform_accessibility_action(target, action).unwrap();
+            }
+        }
+        // The second text starts at 400.
+        assert!(engine.scroll_offset(scroller).unwrap().1 > 300.0);
     }
 
     #[test]

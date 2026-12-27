@@ -266,6 +266,9 @@ pub struct AuthoredStyleDeclarations {
     /// What the user agent alone declares, kept while the user's own colours
     /// are in use: an author's colours go back to it.
     user_agent: Option<std::sync::Arc<AuthoredStyleDeclarations>>,
+    /// The same cascade without what the user agent says about the user's own
+    /// colours, when that makes a difference.
+    kept: Option<std::sync::Arc<AuthoredStyleDeclarations>>,
 }
 
 impl AuthoredStyleDeclarations {
@@ -278,6 +281,22 @@ impl AuthoredStyleDeclarations {
     /// Keep what the user agent alone declares.
     pub fn set_user_agent(&mut self, declarations: AuthoredStyleDeclarations) {
         self.user_agent = Some(std::sync::Arc::new(declarations));
+    }
+
+    /// The same declarations for an element that keeps the page's colours
+    /// while the user's own are in use, when they are others.
+    pub fn kept(&self) -> Option<&AuthoredStyleDeclarations> {
+        self.kept.as_deref()
+    }
+
+    /// Keep what an element that keeps the page's colours has.
+    pub fn set_kept(&mut self, declarations: AuthoredStyleDeclarations) {
+        self.kept = Some(std::sync::Arc::new(declarations));
+    }
+
+    /// [`Self::kept`], to change it along with these.
+    pub fn kept_mut(&mut self) -> Option<&mut AuthoredStyleDeclarations> {
+        self.kept.as_mut().map(std::sync::Arc::make_mut)
     }
 
     pub fn contributions(&self) -> &[AuthoredStyleContribution] {

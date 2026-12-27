@@ -16,9 +16,10 @@ word, line and paragraph.
 
 `Document::aria_notify` is the web's `document.ariaNotify()`: a screen reader
 says the text after what it is saying now, or at once with
-`NotificationPriority::High`. Use it for what has no visible sign. A message
+`AriaNotifyPriority::High`. Use it for what has no visible sign. A message
 that is on the page belongs in a live region (`role="status"` or
-`role="alert"`), which is announced by itself.
+`role="alert"`), which is announced by itself. The text stays at the end of what
+a screen reader can read in the window until the next message takes its place.
 
 ## Contrast themes
 
@@ -34,6 +35,7 @@ page in Chrome does:
 - A picture behind text stays, and the text gets a plain ground of `Canvas`.
 - An element with `forced-color-adjust: none` keeps its own colors, for
   example a color swatch. An `<svg>` picture keeps its colors by itself.
+  Buttons and fields have the theme's colors in it too, as they have in Chrome.
 
 What a theme takes away, such as a border that was only a shadow, you can put
 back in a media query:

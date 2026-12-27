@@ -53,7 +53,9 @@ const KNOWN_TEXTS: &[(&str, &str, &str, &str)] = &[];
 
 /// Controls with round corners, or drawn through an opacity. Div's raster gives
 /// some pixels of their edges another coverage and rounds some colours to the
-/// next level, in the page's own colours as well as in the user's. Their
+/// next level, in the page's own colours as well as in the user's. Chromium
+/// itself drew the disabled drop-down with some pixels a level away once there
+/// were more pictures below it. Their
 /// colours of [`EDGE`] pixels and more are compared, with one level and
 /// [`CORNERS`] pixels of play; all the other pictures are compared exactly.
 const ROUND: &[&str] = &[
@@ -111,16 +113,19 @@ fn append(document: &Document, parent: &Element, node: &Value, in_svg: bool) {
     parent.append_child(&element).unwrap();
 }
 
-/// `rgb(1, 2, 3)`, `rgba(1, 2, 3, 0.5)` or `color(srgb 0.1 0.2 0.3)` in bytes.
+/// `rgb(1, 2, 3)`, `rgba(1, 2, 3, 0.5)` or `color(srgb 0.1 0.2 0.3 / 0.5)` in
+/// bytes.
 fn bytes(css: &str) -> Option<[u8; 4]> {
     if let Some(numbers) = css.strip_prefix("color(srgb ") {
-        let channels: Vec<f32> = numbers
+        let mut channels: Vec<f32> = numbers
             .trim_end_matches(')')
             .split(' ')
+            .filter(|number| *number != "/")
             .map(|number| number.parse().unwrap())
             .collect();
-        let [red, green, blue] = <[f32; 3]>::try_from(channels).ok()?;
-        return Some([red, green, blue, 1.0].map(|channel| (channel * 255.0).round() as u8));
+        channels.resize(4, 1.0);
+        let channels = <[f32; 4]>::try_from(channels).ok()?;
+        return Some(channels.map(|channel| (channel * 255.0).round() as u8));
     }
     let numbers = css.strip_prefix("rgba(").or(css.strip_prefix("rgb("))?;
     let mut channels = numbers
@@ -243,6 +248,8 @@ fn elements_take_the_users_colours_where_chromium_does() {
     let (cases, oracle) = load();
     let document = Document::new(800, 600).unwrap();
     document.set_style_preset(StylePreset::BROWSER).unwrap();
+    let sheet = StyleSheet::parse(cases["style"].as_str().unwrap()).unwrap();
+    document.adopt_stylesheet(&sheet).unwrap();
     for node in cases["body"].as_array().unwrap() {
         append(&document, &document.body(), node, false);
     }
@@ -300,17 +307,11 @@ fn elements_take_the_users_colours_where_chromium_does() {
             }
         }
     }
-    report.finish(800);
+    report.finish(1500);
 }
 
-/// How many pixels of each picture's cell have which colour. An element whose
-/// ID starts with `select` has its text selected.
-fn paint(
-    environment: &Value,
-    pictures: &serde_json::Map<String, Value>,
-    style: &str,
-    font: &str,
-) -> Vec<BTreeMap<[u8; 3], usize>> {
+/// A document with each of the pictures in a cell of its own.
+fn cells(pictures: &serde_json::Map<String, Value>, style: &str, font: &str) -> Document {
     let (width, height) = CELL;
     let size = (400, (height * pictures.len()) as i32);
     let document = Document::new(size.0, size.1).unwrap();
@@ -318,7 +319,6 @@ fn paint(
     document
         .adopt_stylesheet(&StyleSheet::parse(style).unwrap())
         .unwrap();
-    enter(&document, environment);
     document.body().set_attribute("style", "margin: 0").unwrap();
     for (index, node) in pictures.values().enumerate() {
         let cell = Element::create(&document, "div").unwrap();
@@ -330,6 +330,20 @@ fn paint(
         document.body().append_child(&cell).unwrap();
         append(&document, &cell, node, false);
     }
+    document
+}
+
+/// How many pixels of each picture's cell have which colour. An element whose
+/// ID starts with `select` has its text selected.
+fn paint(
+    environment: &Value,
+    pictures: &serde_json::Map<String, Value>,
+    style: &str,
+    font: &str,
+) -> Vec<BTreeMap<[u8; 3], usize>> {
+    let (width, height) = CELL;
+    let document = cells(pictures, style, font);
+    enter(&document, environment);
     if let Some(element) = document.element_by_id("focus").unwrap() {
         let visible = FocusOptions {
             focus_visible: Some(true),
@@ -380,11 +394,12 @@ fn listed<'a>(colors: impl Iterator<Item = (&'a [u8; 3], &'a usize)>) -> String 
 fn controls_and_boxes_are_drawn_in_the_users_colours() {
     let (cases, oracle) = load();
     let pictures = cases["pictures"].as_object().unwrap();
+    let sheet = cases["style"].as_str().unwrap();
     let mut report = Report::new(KNOWN_PICTURES);
     let mut played = BTreeSet::new();
     for environment in oracle["environments"].as_array().unwrap() {
         let name = environment["name"].as_str().unwrap();
-        for (picture, ours) in pictures.keys().zip(paint(environment, pictures, "", "")) {
+        for (picture, ours) in pictures.keys().zip(paint(environment, pictures, sheet, "")) {
             let theirs: BTreeMap<[u8; 3], usize> = environment["pictures"][picture]
                 .as_object()
                 .unwrap()
@@ -410,7 +425,7 @@ fn controls_and_boxes_are_drawn_in_the_users_colours() {
     }
     // One that is the same after all belongs with the pictures compared exactly.
     assert_eq!(played, ROUND.iter().copied().collect());
-    report.finish(100);
+    report.finish(200);
 }
 
 /// Text, its lines and its selection have the colours they have in Chromium.
@@ -449,4 +464,37 @@ fn text_is_drawn_in_the_users_colours() {
         }
     }
     report.finish(40);
+}
+
+/// A theme that goes on, changes and goes off again leaves nothing behind: the
+/// document looks as a new one in the same colours does.
+#[test]
+fn a_living_document_follows_the_theme() {
+    let (cases, _) = load();
+    let pictures = cases["pictures"].as_object().unwrap();
+    let sheet = cases["style"].as_str().unwrap();
+    let living = cells(pictures, sheet, "");
+    let mut looks = Vec::new();
+    for theme in [
+        None,
+        Some(ForcedColors::DARK),
+        Some(ForcedColors::LIGHT),
+        None,
+    ] {
+        living.set_forced_colors(theme).unwrap();
+        let ours = living.render_to_bitmap().unwrap();
+        let fresh = cells(pictures, sheet, "");
+        fresh.set_forced_colors(theme).unwrap();
+        let theirs = fresh.render_to_bitmap().unwrap();
+        for (index, name) in pictures.keys().enumerate() {
+            let cell = index * CELL.1 * ours.stride()..(index + 1) * CELL.1 * ours.stride();
+            assert!(
+                ours.pixels()[cell.clone()] == theirs.pixels()[cell],
+                "{name} in {theme:?}"
+            );
+        }
+        looks.push(ours.pixels().to_vec());
+    }
+    assert!(looks[0] == looks[3]);
+    assert!(looks[0] != looks[1] && looks[1] != looks[2]);
 }

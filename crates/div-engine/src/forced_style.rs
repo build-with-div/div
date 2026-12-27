@@ -12,6 +12,21 @@ use div_style::{
 use crate::Engine;
 
 impl Engine {
+    /// The declarations of an element that inherits `style`: others when it
+    /// keeps the page's colours while the user's own are in use.
+    pub(crate) fn declarations_in_use<'a>(
+        &self,
+        declarations: &'a AuthoredStyleDeclarations,
+        style: &ComputedStyle,
+    ) -> &'a AuthoredStyleDeclarations {
+        let keeps = |kept: &&AuthoredStyleDeclarations| {
+            let own = kept.contributions();
+            div_style::forced_color_adjust(own, style.forced_color_adjust)
+                != ForcedColorAdjust::Auto
+        };
+        declarations.kept().filter(keeps).unwrap_or(declarations)
+    }
+
     /// `declarations` with the user's colours in place of the page's, as far
     /// as `forced-color-adjust` lets them.
     ///
@@ -35,7 +50,8 @@ impl Engine {
         } else {
             parent.page_color
         };
-        let page_color = self.page_color(&declarations, style, parent, inherited);
+        let dark = self.declares_dark(&declarations, style.color_scheme);
+        let page_color = self.page_color(&declarations, dark, parent, inherited);
         // The colour an element has without a declaration.
         let color = if initial {
             palette.canvas_text_color()
@@ -60,22 +76,60 @@ impl Engine {
                 style.accent_color = None;
                 style.scrollbar_track_color = None;
                 style.scrollbar_thumb_color = None;
+                // The keyword `inherit` can have brought these.
+                if style.background_color.a > 0.0 {
+                    style.background_color = Color {
+                        a: style.background_color.a,
+                        ..palette.canvas_color()
+                    };
+                }
+                style.border_top_color = StyleColor::CurrentColor;
+                style.border_right_color = StyleColor::CurrentColor;
+                style.border_bottom_color = StyleColor::CurrentColor;
+                style.border_left_color = StyleColor::CurrentColor;
+                style.outline_color = StyleColor::CurrentColor;
+                style.column_rule_color = StyleColor::CurrentColor;
+                style.text_decoration_color = StyleColor::CurrentColor;
+                style.box_shadow = Vec::new();
             }
         });
         if adjust != ForcedColorAdjust::Auto {
             return declarations;
         }
-        match div_style::force_colors(&declarations, user_agent, &palette, color) {
+        match div_style::force_colors(&declarations, user_agent, &palette, color, dark) {
             Some(forced) => Cow::Owned(forced),
             None => declarations,
         }
+    }
+
+    /// What an effect gives `property` while the user's own colours are in
+    /// use, or `None` when it gives way to them. `own` is the element's style
+    /// without effects.
+    pub(crate) fn force_effect(
+        &self,
+        property: StyleProperty,
+        value: StyleValue,
+        own: &ComputedStyle,
+        style: &mut ComputedStyle,
+    ) -> Option<StyleValue> {
+        let Some(palette) = &self.document.forced_colors else {
+            return Some(value);
+        };
+        if let (StyleProperty::Color, StyleValue::Color(color)) = (property, &value) {
+            // Descendants that keep the page's colours inherit it.
+            style.update_derived(|style| style.page_color = *color);
+        }
+        if own.forced_color_adjust != ForcedColorAdjust::Auto {
+            return Some(value);
+        }
+        div_style::force_effect(property, value, own, palette)
     }
 
     /// The `color` the page gives an element.
     fn page_color(
         &self,
         declarations: &[AuthoredStyleContribution],
-        style: &ComputedStyle,
+        dark: bool,
         parent: &ComputedStyle,
         inherited: Color,
     ) -> Color {
@@ -91,7 +145,6 @@ impl Engine {
                     parent.font_size,
                     self.css_viewport(),
                 );
-                let dark = self.declares_dark(declarations, style.color_scheme);
                 match value
                     .bind_colors(inherited, dark, self.document.forced_colors.as_ref())
                     .resolve(StyleProperty::Color, &context)

@@ -7,8 +7,9 @@
 
 use crate::media_query::{ColorScheme, ContrastPreference};
 use crate::{
-    AuthoredStyleContribution, AuthoredStyleDeclarations, CanonicalStyleFields, Color, CssImage,
-    ForcedColorAdjust, RendererStyleValue, StyleColor, StyleProperty, StyleValue, SvgPaintValue,
+    AuthoredStyleContribution, AuthoredStyleDeclarations, CanonicalStyleFields, Color,
+    ComputedStyle, CssImage, ForcedColorAdjust, RendererStyleValue, StyleColor, StyleProperty,
+    StyleValue, SvgPaintValue,
 };
 
 /// The colours of a contrast theme, as red, green and blue.
@@ -80,9 +81,11 @@ impl ForcedColors {
     /// The colour of a value that is one system colour and nothing else.
     fn named(&self, value: &StyleValue) -> Option<Color> {
         match value {
-            StyleValue::Contextual(value) => {
-                self.system_color(&value.as_str().trim().to_ascii_lowercase())
-            }
+            StyleValue::Contextual(value) => crate::system_colors::used_system_color(
+                value.as_str().trim(),
+                self.color_scheme() == Some(ColorScheme::Dark),
+                Some(self),
+            ),
             _ => None,
         }
     }
@@ -202,6 +205,33 @@ const DROPPED: [StyleProperty; 5] = [
     StyleProperty::ScrollbarThumbColor,
 ];
 
+/// What an effect may give `property` in place of `value`, on an element whose
+/// style without effects is `base`: `None` for a colour, a shadow or a picture
+/// drawn from colours, which give way as an author's do. A background keeps
+/// how opaque it is.
+#[doc(hidden)]
+pub fn force_effect(
+    property: StyleProperty,
+    value: StyleValue,
+    base: &ComputedStyle,
+    palette: &ForcedColors,
+) -> Option<StyleValue> {
+    if property == StyleProperty::BackgroundColor {
+        let own = base.background_color;
+        let color = if own.a == 0.0 {
+            palette.canvas_color()
+        } else {
+            own
+        };
+        return Some(StyleValue::Color(Color {
+            a: alpha(&value),
+            ..color
+        }));
+    }
+    let gives_way = COLORS.contains(&property) || DROPPED.contains(&property) && !stays(&value);
+    (!gives_way).then_some(value)
+}
+
 /// The `forced-color-adjust` of an element with these winning declarations.
 #[doc(hidden)]
 pub fn forced_color_adjust(
@@ -232,15 +262,18 @@ fn winner(
 ///
 /// `declarations` are an element's winning values, with `var()` written in
 /// and logical properties made physical; `inherited` is the `color` of an
-/// element that has none of its own. A property goes back to the system colour
-/// the user agent alone gives it, or else to its initial value.
+/// element that has none of its own, and `dark` its colour scheme. A property
+/// goes back to the system colour the user agent alone gives it, or else to its
+/// initial value.
 #[doc(hidden)]
 pub fn force_colors(
     declarations: &[AuthoredStyleContribution],
     user_agent: Option<&AuthoredStyleDeclarations>,
     palette: &ForcedColors,
     inherited: Color,
+    dark: bool,
 ) -> Option<Vec<AuthoredStyleContribution>> {
+    let keeps_color = |property, value: &StyleValue| keeps_color(property, value, dark);
     let mut removed = CanonicalStyleFields::EMPTY;
     let mut given = Vec::new();
     let own = |property| {
@@ -352,11 +385,11 @@ fn border_style(property: StyleProperty) -> Option<StyleProperty> {
 /// Whether a value's colour stays: a system colour is the user's already, and
 /// `currentcolor` follows a colour that is. A background in it would hide the
 /// text.
-fn keeps_color(property: StyleProperty, value: &StyleValue) -> bool {
+fn keeps_color(property: StyleProperty, value: &StyleValue, dark: bool) -> bool {
     match value {
         StyleValue::Wide(_) => true,
         StyleValue::Contextual(value) => {
-            value.names_system_color(property != StyleProperty::BackgroundColor)
+            value.names_system_color(property != StyleProperty::BackgroundColor, dark)
         }
         StyleValue::Renderer(value) => matches!(
             value,
