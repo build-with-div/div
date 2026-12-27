@@ -545,7 +545,7 @@ class CitationTests(unittest.TestCase):
 
     def test_claims_without_a_file(self):
         self.assertEqual(self.scan("// Fires nothing, as in Chromium.\n// Ported tests from Chromium.\n"), [])
-        found = self.scan("// As in Blink's `Document::UpdateActiveState`, the pressed\n")
+        found = self.scan("// As in Blink's `Widget::UpdatePressedState`, the pressed\n")
         self.assertEqual([(f.name, f.wording) for f in found], [(None, "port")])
         # A neighbouring upstream word on the line before does not count.
         self.assertEqual(self.scan("// legacy WebKit property\n// derived from the display value\n"), [])

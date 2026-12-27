@@ -14,6 +14,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | Ledger id | File | Revision | Copyright | Ported to |
 | --- | --- | --- | --- | --- |
 | L0009 | `skia/ext/skcms_ext.cc` | 147.0.7727.50 | The Chromium Authors | `src/color_function.rs` |
+| L0012 | `third_party/blink/renderer/core/animation/timing_calculations.cc` | 147.0.7727.50 | The Chromium Authors | `src/animation.rs` |
 | L0016 | `third_party/blink/renderer/core/css/css_math_function_value.cc` | 147.0.7727.50 | The Chromium Authors | `src/math.rs` |
 | L0021 | `third_party/blink/renderer/core/css/parser/conditional_parser.cc` | 147.0.7727.50 | The Chromium Authors | `src/media_query.rs` |
 | L0022 | `third_party/blink/renderer/core/css/parser/media_query_parser.cc` | 147.0.7727.50 | The Chromium Authors | `src/media_query.rs` |
@@ -29,7 +30,6 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0303 | `ui/gfx/geometry/quaternion.cc` (defines Quaternion::Slerp and Quaternion::Lerp) | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/transform_composition.rs` |
 | L0304 | `ui/gfx/geometry/transform_util.cc` (defines BlendDecomposedTransforms, which Transform::Blend calls) | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/transform_composition.rs` |
 | L0305 | `ui/gfx/geometry/decomposed_transform.h` (defines the DecomposedTransform components) | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/transform_composition.rs` |
-| L0331 | `third_party/blink/renderer/core/css/style_color.cc` | 147.0.7727.50 | Copyright 2015 The Chromium Authors | `src/color.rs` |
 | L0332 | `third_party/blink/renderer/core/css/media_values.cc` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/media_query.rs` |
 | L0333 | `third_party/blink/renderer/platform/geometry/blend.h` | 147.0.7727.50 | Copyright 2018 The Chromium Authors | `src/color_function.rs` |
 | L0334 | `ui/gfx/animation/keyframe/timing_function.cc` | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/animation.rs` |
@@ -39,8 +39,12 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0339 | `third_party/blink/renderer/core/animation/interpolable_color.cc` | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/animation_value.rs` |
 | L0340 | `third_party/blink/renderer/core/animation/css_color_interpolation_type.cc` | 147.0.7727.50 | Copyright 2015 The Chromium Authors | `src/animation_value.rs` |
 | L0341 | `third_party/blink/renderer/core/css/parser/css_parser_token_stream.h` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/css_tokens.rs` |
-| L0342 | `third_party/blink/renderer/core/css/parser/css_parser_token_stream.cc` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/css_tokens.rs` |
 | L0343 | `third_party/blink/renderer/core/css/parser/css_tokenizer.cc` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/css_tokens.rs` |
+| L0379 | `base/numerics/angle_conversions.h` | 147.0.7727.50 | Copyright 2024 The Chromium Authors | `src/color_function.rs` |
+| L0387 | `third_party/blink/renderer/core/animation/number_property_functions.cc` | 147.0.7727.50 | Copyright 2015 The Chromium Authors | `src/animation_value.rs` |
+| L0388 | `third_party/blink/renderer/core/css/conditional_exp_node.cc` | 147.0.7727.50 | Copyright 2025 The Chromium Authors | `src/media_query.rs` |
+| L0389 | `third_party/blink/renderer/core/css/css_length_resolver.cc` | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/media_query.rs` |
+| L0392 | `third_party/blink/renderer/core/css/css_value_clamping_utils.cc` | 147.0.7727.50 | Copyright 2021 The Chromium Authors | `src/math.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors
@@ -108,6 +112,41 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+### `third_party/blink/renderer/core/css/media_query_evaluator.cc` (L0019)
+
+Revision 147.0.7727.50. Ported to `src/media_query.rs`.
+
+The header of `third_party/blink/renderer/core/css/media_query_evaluator.cc` at 147.0.7727.50.
+
+```text
+CSS Media Query Evaluator
+
+Copyright (C) 2006 Kimmo Kinnunen <kimmo.t.kinnunen@nokia.com>.
+Copyright (C) 2013 Apple Inc. All rights reserved.
+Copyright (C) 2013 Intel Corporation. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
 ### `third_party/blink/renderer/core/css/media_query_exp.cc` (L0020)
 
 Revision 147.0.7727.50. Ported to `src/media_query.rs`.
@@ -143,7 +182,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### `third_party/blink/renderer/platform/graphics/color.cc` (L0143)
 
-Revision 147.0.7727.50. Ported to `src/color_function.rs`.
+Revision 147.0.7727.50. Ported to `src/animation_value.rs` and `src/color_function.rs`.
 
 ```text
 Copyright (C) 2003, 2004, 2005, 2006, 2008 Apple Inc. All rights reserved.
@@ -172,7 +211,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### `third_party/blink/renderer/platform/graphics/color.h` (L0144)
 
-Revision 147.0.7727.50. Ported to `src/color.rs` and `src/color_function_tests.rs`.
+Revision 147.0.7727.50. Ported to `src/color.rs`.
 
 ```text
 Copyright (C) 2003, 2004, 2005, 2006, 2010 Apple Inc. All rights reserved.
@@ -300,50 +339,14 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### `third_party/blink/renderer/core/animation/timing_calculations.h` (L0336)
-
-Revision 147.0.7727.50. Ported to `src/animation.rs`.
-
-The header of `third_party/blink/renderer/core/animation/timing_calculations.h` at 147.0.7727.50.
-
-```text
-Copyright (C) 2013 Google Inc. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-    * Redistributions of source code must retain the above copyright
-notice, this list of conditions and the following disclaimer.
-    * Redistributions in binary form must reproduce the above
-copyright notice, this list of conditions and the following disclaimer
-in the documentation and/or other materials provided with the
-distribution.
-    * Neither the name of Google Inc. nor the names of its
-contributors may be used to endorse or promote products derived from
-this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-```
-
-### `src/core/SkColor.cpp` (L0347)
+### `src/core/SkSwizzlePriv.h` (L0378)
 
 Revision 2b5c647f2843dae179b02e10e267403e6e80ce29. Ported to `src/color_function_tests.rs`.
 
-The header of `src/core/SkColor.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded.
+The header of `src/core/SkSwizzlePriv.h` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded.
 
 ```text
-Copyright 2006 The Android Open Source Project
+Copyright 2016 Google Inc.
 
 Use of this source code is governed by a BSD-style license that can be
 found in the LICENSE file.
@@ -381,14 +384,95 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### `src/core/SkSwizzlePriv.h` (L0378)
+### `third_party/blink/renderer/core/css/css_math_expression_node.h` (L0391)
 
-Revision 2b5c647f2843dae179b02e10e267403e6e80ce29. Ported to `src/color_function_tests.rs`.
+Revision 147.0.7727.50. Ported to `src/math.rs`.
 
-The header of `src/core/SkSwizzlePriv.h` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded.
+The header of `third_party/blink/renderer/core/css/css_math_expression_node.h` at 147.0.7727.50.
+
+```text
+Copyright (C) 2011, 2012 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+    * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### `include/core/SkColorSpace.h` (L0408)
+
+Revision 2b5c647f2843dae179b02e10e267403e6e80ce29. Ported to `src/color_function.rs`.
+
+The header of `include/core/SkColorSpace.h` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded.
 
 ```text
 Copyright 2016 Google Inc.
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### `include/private/base/SkFixed.h` (L0410)
+
+Revision 2b5c647f2843dae179b02e10e267403e6e80ce29. Ported to `src/color_function.rs`.
+
+The header of `include/private/base/SkFixed.h` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded.
+
+```text
+Copyright 2006 The Android Open Source Project
 
 Use of this source code is governed by a BSD-style license that can be
 found in the LICENSE file.

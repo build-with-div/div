@@ -14,12 +14,13 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | Ledger id | File | Revision | Copyright | Ported to |
 | --- | --- | --- | --- | --- |
 | L0036 | `third_party/blink/renderer/core/layout/block_break_token.h` | 147.0.7727.50 | The Chromium Authors | `src/fragmentation/mod.rs` |
-| L0037 | `third_party/blink/renderer/core/layout/block_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/bfc_resolution.rs`, `src/block.rs`, `src/fragment.rs` and `src/margin_collapsing.rs` |
+| L0037 | `third_party/blink/renderer/core/layout/block_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/bfc_resolution.rs`, `src/block.rs` and `src/margin_collapsing.rs` |
 | L0038 | `third_party/blink/renderer/core/layout/block_layout_algorithm.h` | 147.0.7727.50 | The Chromium Authors | `src/inflow_position.rs` |
 | L0039 | `third_party/blink/renderer/core/layout/break_appeal.h` | 147.0.7727.50 | The Chromium Authors | `src/fragmentation/mod.rs` |
 | L0041 | `third_party/blink/renderer/core/layout/constraint_space.h` | 147.0.7727.50 | The Chromium Authors | `src/constraint_space.rs` |
 | L0042 | `third_party/blink/renderer/core/layout/constraint_space_builder.h` | 147.0.7727.50 | The Chromium Authors | `src/constraint_space.rs` |
 | L0043 | `third_party/blink/renderer/core/layout/exclusions/exclusion_space.h` | 147.0.7727.50 | The Chromium Authors | `src/exclusions/mod.rs` |
+| L0044 | `third_party/blink/renderer/core/layout/flex/flex_child_iterator.cc` | 147.0.7727.50 | The Chromium Authors | `src/flex/algorithm.rs` |
 | L0045 | `third_party/blink/renderer/core/layout/flex/flex_item.h` | 147.0.7727.50 | The Chromium Authors | `src/flex/item.rs` |
 | L0046 | `third_party/blink/renderer/core/layout/flex/flex_line.h` | 147.0.7727.50 | The Chromium Authors | `src/flex/line.rs` |
 | L0047 | `third_party/blink/renderer/core/layout/flex/flex_line_breaker.cc` | 147.0.7727.50 | The Chromium Authors | `src/flex/line_breaker.rs` |
@@ -34,11 +35,12 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0069 | `third_party/blink/renderer/core/layout/inline/line_info.h` | 147.0.7727.50 | The Chromium Authors | `src/inline/line_info.rs` |
 | L0071 | `third_party/blink/renderer/core/layout/layout_result.h` | 147.0.7727.50 | The Chromium Authors | `src/fragment.rs` |
 | L0072 | `third_party/blink/renderer/core/layout/layout_text_combine.cc` | 147.0.7727.50 | The Chromium Authors | `src/fragment.rs` and `src/inline/text_combine.rs` |
-| L0073 | `third_party/blink/renderer/core/layout/length_utils.cc` | 147.0.7727.50 | The Chromium Authors | `src/length_resolver.rs` |
+| L0073 | `third_party/blink/renderer/core/layout/length_utils.cc` | 147.0.7727.50 | The Chromium Authors | `src/block.rs` and `src/length_resolver.rs` |
 | L0074 | `third_party/blink/renderer/core/layout/length_utils.h` | 147.0.7727.50 | The Chromium Authors | `src/length_resolver.rs` |
-| L0075 | `third_party/blink/renderer/core/layout/out_of_flow_layout_part.cc` | 147.0.7727.50 | The Chromium Authors | `src/out_of_flow.rs` |
+| L0075 | `third_party/blink/renderer/core/layout/out_of_flow_layout_part.cc` | 147.0.7727.50 | The Chromium Authors | `src/block.rs` and `src/out_of_flow.rs` |
+| L0076 | `third_party/blink/renderer/core/layout/physical_fragment.h` | 147.0.7727.50 | The Chromium Authors | `src/fragment.rs` |
 | L0081 | `third_party/blink/renderer/core/layout/unpositioned_float.h` | 147.0.7727.50 | The Chromium Authors | `src/exclusions/float_utils.rs` |
-| L0174 | `third_party/blink/renderer/core/layout/flex/flex_layout_algorithm.cc` | 147.0.7727.50 | Copyright 2018 The Chromium Authors | `src/flex/algorithm.rs`, `src/flex/alignment.rs`, `src/flex/intrinsic.rs` and `src/flex/mod.rs` |
+| L0174 | `third_party/blink/renderer/core/layout/flex/flex_layout_algorithm.cc` | 147.0.7727.50 | Copyright 2018 The Chromium Authors | `src/block.rs`, `src/flex/algorithm.rs`, `src/flex/alignment.rs`, `src/flex/intrinsic.rs` and `src/flex/mod.rs` |
 | L0175 | `third_party/blink/renderer/core/layout/column_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/multicol/mod.rs` |
 | L0323 | `third_party/blink/renderer/core/layout/inline/inline_node.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/intrinsic_sizing.rs` |
 | L0324 | `third_party/blink/renderer/core/layout/block_node.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/intrinsic_sizing.rs` |
@@ -48,6 +50,9 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0328 | `third_party/blink/renderer/core/layout/scrollable_overflow_calculator.cc` | 147.0.7727.50 | Copyright 2020 The Chromium Authors | `src/scroll_area.rs` |
 | L0329 | `third_party/blink/renderer/core/layout/box_fragment_builder.h` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/scroll_area.rs` |
 | L0348 | `third_party/blink/renderer/core/page/scrolling/sticky_position_scrolling_constraints.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/sticky.rs` |
+| L0394 | `third_party/blink/renderer/core/layout/box_fragment_builder.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/block.rs` |
+| L0398 | `third_party/blink/renderer/core/layout/logical_box_fragment.h` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/block.rs` and `src/flex/algorithm.rs` |
+| L0399 | `third_party/blink/renderer/core/layout/scrollable_overflow_calculator.h` | 147.0.7727.50 | Copyright 2020 The Chromium Authors | `src/scroll_area.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors
@@ -117,7 +122,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### `third_party/blink/renderer/platform/geometry/layout_unit.h` (L0137)
 
-Revision 147.0.7727.50. Ported to `src/intrinsic_sizing.rs`.
+Revision 147.0.7727.50. Ported to `src/intrinsic_sizing.rs` and `src/scroll_area.rs`.
 
 The header of `third_party/blink/renderer/platform/geometry/layout_unit.h` at 147.0.7727.50.
 

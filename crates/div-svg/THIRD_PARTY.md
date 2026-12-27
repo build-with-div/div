@@ -17,7 +17,6 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0086 | `third_party/blink/renderer/core/paint/css_mask_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/mask.rs` |
 | L0087 | `third_party/blink/renderer/core/paint/svg_container_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/paint.rs` |
 | L0088 | `third_party/blink/renderer/core/paint/svg_mask_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/mask.rs` |
-| L0089 | `third_party/blink/renderer/core/paint/svg_model_object_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/paint.rs` |
 | L0090 | `third_party/blink/renderer/core/paint/svg_object_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/paint.rs` |
 | L0091 | `third_party/blink/renderer/core/paint/svg_root_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/paint.rs` |
 | L0092 | `third_party/blink/renderer/core/paint/svg_shape_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/paint.rs` |
@@ -119,36 +118,6 @@ OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### `third_party/blink/renderer/platform/transforms/affine_transform.h` (L0159)
-
-Revision 147.0.7727.50. Ported to `src/paint.rs`.
-
-```text
-Copyright (C) 2005, 2006 Apple Computer, Inc.  All rights reserved.
-              2010 Dirk Schulze <krit@webkit.org>
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions
-are met:
-1. Redistributions of source code must retain the above copyright
-   notice, this list of conditions and the following disclaimer.
-2. Redistributions in binary form must reproduce the above copyright
-   notice, this list of conditions and the following disclaimer in the
-   documentation and/or other materials provided with the distribution.
-
-THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
-EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
-CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
-PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
-OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-```
-
 ### `src/core/SkPathBuilder.cpp` (L0300)
 
 Revision 2b5c647f2843dae179b02e10e267403e6e80ce29. Ported to `src/arc.rs`.
@@ -157,6 +126,51 @@ The header of `src/core/SkPathBuilder.cpp` as read at the revision above, then S
 
 ```text
 Copyright 2015 Google Inc.
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### `include/core/SkScalar.h` (L0375)
+
+Revision 2b5c647f2843dae179b02e10e267403e6e80ce29. Ported to `src/arc.rs`.
+
+The header of `include/core/SkScalar.h` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded.
+
+```text
+Copyright 2006 The Android Open Source Project
 
 Use of this source code is governed by a BSD-style license that can be
 found in the LICENSE file.

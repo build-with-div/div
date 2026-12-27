@@ -19,7 +19,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0025 | `third_party/blink/renderer/core/html/canvas/canvas_font_cache.cc` (font limit) | 147.0.7727.50 | Copyright 2015 The Chromium Authors | `src/shape_cache.rs` |
 | L0028 | `third_party/blink/renderer/core/html/canvas/text_metrics.cc` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/text.rs` |
 | L0029 | `third_party/blink/renderer/core/html/canvas/unique_font_selector.cc` | 147.0.7727.50 | Copyright 2025 The Chromium Authors | `src/shape_cache.rs` |
-| L0103 | `third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc` (text readback) | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/context/readback.rs`, `src/context/text_methods.rs` and `src/text.rs` |
+| L0103 | `third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc` (text readback) | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/context.rs`, `src/context/readback.rs`, `src/context/text_methods.rs` and `src/text.rs` |
 | L0104 | `third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc` | 147.0.7727.50 | Copyright 2025 The Chromium Authors | `src/context.rs`, `src/context/image_methods.rs`, `src/context/path2d_methods.rs` and `src/image.rs` |
 | L0105 | `third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.h` | 147.0.7727.50 | Copyright 2025 The Chromium Authors | `src/context.rs` and `src/shadow.rs` |
 | L0110 | `third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.cc` | 147.0.7727.50 | Copyright 2015 The Chromium Authors | `src/context/shadow_methods.rs`, `src/image.rs`, `src/shadow.rs`, `src/state.rs` and `src/text.rs` |
@@ -50,6 +50,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0249 | `cc/tiles/software_image_decode_cache.cc` | 147.0.7727.50 | Copyright 2015 The Chromium Authors | `src/image.rs` |
 | L0250 | `cc/tiles/software_image_decode_cache_utils.cc` | 147.0.7727.50 | Copyright 2018 The Chromium Authors | `src/image.rs` |
 | L0370 | `ui/gfx/geometry/quad_f.h` | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/affine.rs` |
+| L0380 | `base/numerics/safe_conversions.h` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/context/readback.rs` and `src/math.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

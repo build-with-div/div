@@ -28,6 +28,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0213 | `third_party/blink/renderer/platform/geometry/physical_size.h` (Cited under its path before it moved; the file is at this path at 147.) | 147.0.7727.50 | The Chromium Authors | `src/physical_size.rs` |
 | L0365 | `third_party/blink/renderer/core/layout/geometry/margin_strut.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/margin_strut.rs` |
 | L0366 | `third_party/blink/renderer/core/layout/geometry/physical_rect.cc` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/physical_rect.rs` |
+| L0380 | `base/numerics/safe_conversions.h` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/layout_unit.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

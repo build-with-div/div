@@ -1,6 +1,6 @@
 //! MinMaxSizes — min-content and max-content size pair.
 //!
-//! Extracted from Blink's `MinMaxSizes` (core/layout/geometry/min_max_sizes.h).
+//! Extracted from Blink's `MinMaxSizes` (core/layout/min_max_sizes.h).
 //! Used for intrinsic sizing and flex item min/max constraints.
 
 use crate::LayoutUnit;

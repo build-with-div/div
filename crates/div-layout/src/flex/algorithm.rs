@@ -402,7 +402,7 @@ pub(crate) fn flex_layout_contents(
         space,
     );
 
-    // ── Step B: Break into lines (Blink line_breaker.cc) ─────────────
+    // ── Step B: Break into lines (Blink flex/flex_line_breaker.cc) ───
     let mut flex_lines = break_into_lines(
         &flex_items,
         main_axis_inner_size,
