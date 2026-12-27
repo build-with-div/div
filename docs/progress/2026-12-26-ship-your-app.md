@@ -14,6 +14,10 @@ cargo-packager 0.11.8's documentation on docs.rs, its page on docs.crabnebula.de
 
 The settings' names and meanings and every link on the page were checked again on 27 December 2026.
 
+## Verification
+
+`cargo test -p div-cli`: 70 passed on Windows, 69 on Linux. `cargo test -p divui --features async,http,testing --test guides -- ship_your_app shipped_file`: 3 passed on Windows. The site was not built.
+
 ## Named gaps
 
 - **No installer has been made with these settings.** cargo-packager was not installed or run. The page says so at the top.
