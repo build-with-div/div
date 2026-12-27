@@ -55,11 +55,11 @@ cd my-app
 div dev         # opens the app; builds it again when you save a file
 ```
 
-Installing downloads about 2 GB, mostly the sources of the Skia graphics
-library, and warns about patches `not used in the crate graph`; that is
-expected. The first `div dev` compiles Skia. For the smallest template that took
-8 to 16 minutes on CI machines. In your code the package `divui` is called
-`div`: `use div::prelude::*`.
+Installing downloads about 850 MB (2 GB on disk), mostly the sources of the
+Skia graphics library, and warns about patches `not used in the crate graph`;
+that is expected. The first `div dev` compiles Skia. For the smallest template
+that took 8 to 16 minutes on CI machines. In your code the package `divui` is
+called `div`: `use div::prelude::*`.
 
 No screen, as over SSH or in a container? `DIV_RENDER_PNG=first-frame.png cargo run`
 draws the app's first frame into a picture instead of opening a window.

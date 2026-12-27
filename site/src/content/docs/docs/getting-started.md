@@ -69,10 +69,10 @@ cargo install --locked --git https://github.com/build-with-div/div div-cli
 div doctor
 ```
 
-This takes a few minutes and downloads about 2 GB, nearly all of it the
-sources of Skia, which your first app uses too. Cargo warns that several
-patches were `not used in the crate graph`. That is expected: they are for apps,
-not for the command.
+This takes a few minutes and downloads about 850 MB, which become 2 GB on disk.
+Nearly all of it is the sources of Skia, which your first app uses too. Cargo
+warns that several patches were `not used in the crate graph`. That is expected:
+they are for apps, not for the command.
 
 `div doctor` lists what a first build needs and how to get what is missing.
 A warning does not stop a build. It changes nothing on your system. If the
@@ -132,8 +132,8 @@ save. The first build compiles the Skia graphics library and takes a while:
 for the `minimal` template on CI machines it was about 8 to 11 minutes on
 Linux and 14 to 16 minutes on Windows. Later builds are much shorter.
 
-`div dev` keeps running when you close the window, and opens it again at your
-next change. Press Ctrl+C in the terminal to end it.
+`div dev` says so when you close the window, keeps running, and opens it again
+at your next change. Press Ctrl+C in the terminal to end it.
 
 ### Without a screen
 
