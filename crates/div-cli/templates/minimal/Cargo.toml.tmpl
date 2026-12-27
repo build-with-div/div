@@ -24,6 +24,11 @@ watch = []
 [profile.dev.package."*"]
 opt-level = 2
 
+# `div dev` and `cargo test` turn on different features, and without this line
+# Cargo would compile Skia once for each of them.
+[profile.dev.build-override]
+debug = false
+
 # On Linux, rust-skia compiles Skia at this package's opt-level, which is
 # part of the rendering configuration. Keep it equal in every profile so dev
 # and release builds draw the same pixels.

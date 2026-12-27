@@ -38,10 +38,12 @@ impl Watcher {
 
     /// Block until the watched files differ from `since` and then stay
     /// unchanged for a moment. Returns at once if they already differ, so a
-    /// change made during a build is not lost.
-    pub fn wait_for_change(&self, since: &Snapshot) -> Snapshot {
+    /// change made during a build is not lost. `meanwhile` runs before each
+    /// look at the files.
+    pub fn wait_for_change(&self, since: &Snapshot, mut meanwhile: impl FnMut()) -> Snapshot {
         let mut current = self.snapshot();
         while current == *since {
+            meanwhile();
             thread::sleep(POLL);
             current = self.snapshot();
         }
@@ -139,7 +141,7 @@ mod tests {
         let watcher = Watcher::new(vec![directory.join("src")]);
         let before = watcher.snapshot();
         fs::write(&file, "ab").unwrap();
-        let after = watcher.wait_for_change(&before);
+        let after = watcher.wait_for_change(&before, || {});
         assert_ne!(after, before);
         assert_eq!(after, watcher.snapshot());
         fs::remove_dir_all(&directory).unwrap();

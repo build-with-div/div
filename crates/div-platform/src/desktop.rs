@@ -2056,7 +2056,8 @@ fn require_x11_display() -> Result<(), PlatformError> {
          (DISPLAY is not set): install or turn on XWayland"
     } else {
         "no display: DISPLAY is not set. Start the app in a graphical session, or under a \
-         virtual one with `xvfb-run`; a headless document needs no display"
+         virtual one with `xvfb-run`. To see the app's first frame without a display, set \
+         DIV_RENDER_PNG to the name of a PNG file"
     };
     Err(PlatformError::Initialization(missing.into()))
 }
