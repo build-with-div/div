@@ -472,12 +472,12 @@ fn open_pickers_do_what_chromium_records() {
     compare(PICKERS);
 }
 
-/// What setting `value` makes of a text, and `valueAsNumber` of the result.
 #[test]
 fn open_lists_follow_their_options_as_chromium_records() {
     compare(LISTS);
 }
 
+/// What setting `value` makes of a text, and `valueAsNumber` of the result.
 #[test]
 fn values_are_sanitized_as_chromium_records() {
     let fixture: Value = serde_json::from_str(VALUES).unwrap();

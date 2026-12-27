@@ -14,6 +14,8 @@
   list box. When it leaves, the first enabled option is selected (HTML's selectedness setting algorithm). Before, Div looked for the first enabled option
   each time, and a select whose chosen option left showed none.
 - Options in a group with `display: none` are no rows any more.
+- The selected options of a select are found in one walk over its options, not one walk for each option. A frame with a closed select of 1,000 options
+  took 974 ms in a debug build on Windows and takes 7 ms.
 
 Evidence: `lists-linux.json` in `native-popups-v1`, 108 cases from pinned Chromium 147, each captured twice with the same result
 (`capture_native_popups_oracle.py --only lists`), and the HTML Standard, section 4.10.7.
@@ -27,3 +29,8 @@ Named gaps:
   until the pointer moves. Whether Chrome marks the row under a resting pointer after a change is open.
 - That the list stays scrolled, and moves with a select that moved, isn't recorded either. A select that only moves leaves its list where it is.
 - An option that a program takes out and puts back itself loses its selectedness unless it had been chosen or has `selected`; in HTML it keeps it.
+- A value that a program gave a select before its options came goes on waiting for its option: when that option leaves again, none is selected. After
+  the HTML Standard the first enabled one is.
+- An option with `selected` that comes after a program or the user has chosen another doesn't take over, as it does in the HTML Standard.
+- A list box that becomes a drop-down shows its first enabled option, but an option placed before that one later takes its place.
+- A list of 1,000 options takes seconds to open and to follow a change in a debug build; release builds weren't measured.

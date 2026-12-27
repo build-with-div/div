@@ -229,13 +229,7 @@ impl Engine {
                 }
             }
         }
-        let mut chosen = Vec::new();
-        for option in options {
-            if self.option_selectedness(option)? {
-                chosen.push(option);
-            }
-        }
-        Ok(chosen)
+        self.selected_options(select)
     }
 
     /// Whether `control` takes part in constraint validation: a field, box,

@@ -349,11 +349,9 @@ impl Engine {
         {
             return Ok(());
         }
-        for option in options {
-            if self.option_selectedness(option)? {
-                let value = self.option_value(option)?;
-                return self.set_control_value(select, value);
-            }
+        if let Some(&option) = self.selected_options(select)?.first() {
+            let value = self.option_value(option)?;
+            return self.set_control_value(select, value);
         }
         Ok(())
     }
