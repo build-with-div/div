@@ -1,11 +1,10 @@
 //! SVG geometry and painting for Div
 //! ([RFC 0009](../../docs/alpha/rfcs/0009-inline-svg.md)).
 //!
-//! Path data, basic shapes, lengths, transform lists and viewport transforms,
-//! producing what Chromium 147 produces. Blink's code for these is LGPL, so
-//! none of it is ported or read: the behaviour comes from SVG 2 and is
-//! checked against Chromium as a black box by `tests/geometry_corpus.rs`
-//! (oracle and known gaps: `tests/fidelity/fixtures/svg-geometry-v1`).
+//! Path data, basic shapes, lengths, transform lists and viewport transforms.
+//! They follow SVG 2; `tests/geometry_corpus.rs` compares their results with
+//! recordings of Chromium 147 (oracle and known gaps:
+//! `tests/fidelity/fixtures/svg-geometry-v1`).
 //!
 //! [`paint`] paints shapes onto a Skia canvas. It is ported from Blink's
 //! SVG painters, which are BSD-licensed, and is checked pixel for pixel

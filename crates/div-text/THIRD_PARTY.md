@@ -52,7 +52,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### `third_party/blink/renderer/platform/fonts/font_platform_data.h` (L0118)
 
-Revision 147.0.7727.50. Ported to `src/font/mod.rs` and `src/font/platform.rs`.
+Revision 147.0.7727.50. Ported to `src/font/platform.rs`.
 
 ```text
 Copyright (c) 2006, 2007, 2008, Google Inc. All rights reserved.

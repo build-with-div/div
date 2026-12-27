@@ -2076,7 +2076,6 @@ spdx = "BSD-3-Clause"
 notice = "chromium-font-platform-data-h"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:83; licence header check of 2026-11-23"
 ported_to = [
-    "crates/div-text/src/font/mod.rs",
     "crates/div-text/src/font/platform.rs",
 ]
 referenced_by = []

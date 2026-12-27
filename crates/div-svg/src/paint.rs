@@ -299,7 +299,7 @@ pub fn paint_shape<C: Canvas + ?Sized>(
 }
 
 /// `SVGObjectPainter::PreparePaint`. A paint server that applies to
-/// `reference_box` (the shape's fill box, `ReferenceBoxForEffects`) paints
+/// `reference_box` (the shape's fill box, which the caller computes) paints
 /// black with its shader, dithered, the opacity quantized to 8 bits as the
 /// paint's alpha; `additional` is the text painter's shader transform.
 /// Otherwise a colour, or a server's fallback colour, has its alpha

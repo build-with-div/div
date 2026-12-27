@@ -8,7 +8,6 @@ P crates/div-engine/src/lib.rs
 P crates/div-engine/src/rule_cascade.rs
 P crates/div-engine/src/selector_match.rs
 R crates/div-geometry/src/length.rs
-P crates/div-layout/src/fragment.rs
 P crates/div-layout/src/intrinsic_sizing.rs
 P crates/div-layout/src/scroll_area.rs
 P crates/div-style/src/math.rs
@@ -17,8 +16,6 @@ P crates/div-style/src/media_query_tests.rs
 P crates/div-style/src/selector.rs
 P crates/div-style/src/selector_parser.rs
 P crates/div-style/src/transform_composition.rs
-P crates/div-svg/src/lib.rs
-P crates/div-text/src/font/mod.rs
 P tests/wpt-script/src/runtime/input.rs
 P tools/wpt/port_wpt.py
 P tools/wpt_script/capture_chromium_subtests.py

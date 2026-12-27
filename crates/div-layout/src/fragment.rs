@@ -1004,9 +1004,6 @@ impl Fragment {
     }
 
     /// Create a new text fragment with a shape result.
-    ///
-    /// Blink: `PhysicalTextFragment` constructor in
-    /// `core/layout/physical_fragment.h`.
     pub fn new_text(
         node_id: NodeId,
         size: PhysicalSize,
