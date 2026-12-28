@@ -2,8 +2,8 @@
 """Record what pinned Chromium 147 prints: pages, their sizes and pictures.
 
 Every case is a style sheet and a tree for the body. A tree is a list: the tag,
-the `style` attribute, then its children; a child that is a string is text. The
-script prints the page with the DevTools protocol's `Page.printToPDF` and reads
+the `style` attribute or all attributes, then its children; a child that is a
+string is text. The script prints the page with the DevTools protocol's `Page.printToPDF` and reads
 the PDF back (`print_pdf_reader.py`). All text is in Ahem, whose letters are
 squares, so that each page is a list of filled rectangles, `[x, y, width,
 height, color]` in painting order; `text` is what the letters say, by line and
@@ -300,6 +300,147 @@ add("narrow-named-page", SMALL + "@page thin { size: 240px 200px }", box(0, 70),
     box(1, 70, "page: thin; width: 250px"), box(2, 210))
 
 # Margin boxes.
+# Documents as they are made: boxes in boxes, tables, columns of boxes.
+def text(count: int, style: str = "") -> list:
+    return ["div", style, *(part for index in range(count) for part in (FIVE[index % 5], ["br", ""]))]
+
+
+CARD = "border: 2px solid #101010; padding: 8px; margin: 10px 0; "
+IMAGE = "display: inline-block; width: 60px; height: 70px; background: #00a0c0"
+add("doc-forced-then-margin", SMALL, box(0), box(1, 40, "break-before: page; margin-top: 30px"),
+    box(2, 40, "margin-top: 20px"), ["div", "margin-top: 25px", box(3, 60, "break-before: page; margin-top: 10px")])
+add("doc-cards", SMALL, *(["div", CARD, box(index, 20), text(2)] for index in range(6)))
+add("doc-cards-whole", SMALL, *(["div", CARD + "break-inside: avoid", box(index, 20), text(2)] for index in range(6)))
+add("doc-cards-in-cards", SMALL, *(["div", CARD, ["div", CARD, box(index, 30), box(index + 1, 40)], text(3)]
+                               for index in range(4)))
+add("doc-cards-in-whole-cards", SMALL, *(["div", CARD + "break-inside: avoid", ["div", CARD, box(index, 30), text(1)],
+                                      box(index + 1, 20)] for index in range(4)))
+add("doc-heads", SMALL, *(part for index in range(5) for part in (
+    ["div", "break-after: avoid; background: #c0a000", "head"], text(3, "margin-bottom: 12px"))))
+add("doc-heads-in-sections", SMALL, *(["section", "margin: 14px 0; border-left: 4px solid #0000d0; padding-left: 6px",
+                                    ["h2", "font: 20px/1 Ahem; margin: 0 0 6px; break-after: avoid", "head"], text(3)]
+                                   for _ in range(5)))
+add("doc-list", SMALL, ["ul", "margin: 0; padding: 0 0 0 30px; list-style: none",
+                    *(["li", "margin: 7px 0; border-bottom: 1px solid #101010", word, ["br", ""], "ab"]
+                      for word in FIVE + FIVE)])
+add("doc-flex-rows", SMALL, *(["div", "display: flex; gap: 10px; margin-bottom: 10px",
+                           ["div", "flex: 1; border: 1px solid #101010", text(1 + index % 3)],
+                           ["div", "flex: 2; background: #00a0c0", text(2)]] for index in range(6)))
+add("doc-flex-row-long", SMALL, box(0, 30), ["div", "display: flex; gap: 10px; border: 3px solid #101010",
+    ["div", "flex: 1; background: #00a0c0", text(9)], ["div", "flex: 1; background: #c0a000", text(4)]], box(1, 20))
+add("doc-flex-row-long-start", SMALL, box(0, 30), ["div", "display: flex; align-items: flex-start",
+    ["div", "flex: 1; background: #00a0c0", text(9)], ["div", "flex: 1; background: #c0a000", text(4)]], box(1, 20))
+add("doc-flex-row-center", SMALL, box(0, 30), ["div", "display: flex; align-items: center",
+    ["div", "flex: 1; background: #00a0c0", text(5)], ["div", "flex: 1; background: #c0a000", text(2)]], box(1, 20))
+add("doc-flex-column", SMALL, ["div", "display: flex; flex-direction: column; gap: 10px",
+    *(["div", "border: 1px solid #101010", text(2)] for _ in range(6))], box(1, 20))
+add("doc-flex-column-grow", SMALL, ["div", "display: flex; flex-direction: column; min-height: 100vh",
+    box(0, 40), ["div", "flex: 1; background: #00a0c0", text(3)], box(1, 20)], box(2, 40))
+add("doc-flex-column-between", SMALL, ["div", "display: flex; flex-direction: column; height: 100vh; "
+    "justify-content: space-between; break-after: page", box(0, 40), box(1, 20)], box(2, 40))
+add("doc-flex-wrap", SMALL, ["div", "display: flex; flex-wrap: wrap; gap: 10px",
+    *(box(index, 70, "width: 80px") for index in range(8))], box(1, 20))
+add("doc-grid", SMALL, ["div", "display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px",
+    *(box(index, 70) for index in range(8))], box(1, 20))
+add("doc-grid-text", SMALL, ["div", "display: grid; grid-template-columns: 1fr 1fr; gap: 10px",
+    *(["div", f"background: {COLORS[index]}", text(1 + index % 4)] for index in range(8))], box(1, 20))
+add("doc-grid-long-item", SMALL, box(0, 40), ["div", "display: grid; grid-template-columns: 1fr 1fr; gap: 10px",
+    ["div", "background: #c0a000", text(9)], ["div", "background: #00a0c0", text(2)],
+    ["div", "background: #00a000", text(2)], ["div", "background: #804020", text(2)]], box(1, 20))
+add("doc-grid-row-span", SMALL, ["div", "display: grid; grid-template-columns: 1fr 1fr; gap: 10px",
+    ["div", "background: #c0a000; grid-row: span 3", text(2)], *(box(index, 70) for index in range(3))], box(1, 20))
+add("doc-inline-blocks", SMALL, ["div", "", *(["span", IMAGE] for _ in range(14))], box(1, 20))
+add("doc-inline-blocks-in-text", SMALL, text(3), ["div", "", "ab", ["span", IMAGE + "; height: 90px"], "ab"], text(4))
+add("doc-tables-collapsed", SMALL, ["table", "border-collapse: collapse; width: 100%", ["thead", "",
+    ["tr", "", ["th", "font-weight: 400; border: 2px solid #101010; padding: 4px; background: #c0a000", "ab"],
+     ["th", "font-weight: 400; border: 2px solid #101010; padding: 4px", "ab"]]], ["tbody", "",
+    *(["tr", "", ["td", "border: 2px solid #101010; padding: 4px", "ab"],
+       ["td", "border: 2px solid #101010; padding: 4px; background: #00a0c0", "abcd"]] for _ in range(12))]], box(1, 20))
+add("doc-table-lines", SMALL, ["table", "border-collapse: collapse; width: 100%", ["thead", "",
+    ["tr", "", ["th", "font-weight: 400; padding: 3px; border-bottom: 2px solid #c00000", "ab"],
+     ["th", "font-weight: 400; padding: 3px; border-bottom: 2px solid #c00000", "ab"]]], ["tbody", "",
+    *(["tr", "", ["td", "padding: 3px; border-bottom: 1px solid #101010", "ab"],
+       ["td", "padding: 3px; border-bottom: 1px solid #101010", "abcd"]] for _ in range(12))]], box(1, 20))
+add("doc-table-after-text", SMALL, text(5), ["table", TABLE + "; width: 100%", ["thead", "", row("23", 20)],
+    ["tbody", "", *(row("01", 40) for _ in range(6))]], text(2))
+add("doc-table-start-of-body-does-not-fit", SMALL, box(5, 130), ["table", TABLE + "; width: 100%",
+    ["thead", "", row("23", 20)], ["tbody", "", *(row("01", 40) for _ in range(4))]], text(2))
+add("doc-table-tall-cell", SMALL, ["table", TABLE + "; width: 100%", ["thead", "", row("23", 20)], ["tbody", "",
+    ["tr", "", ["td", "padding: 5px; background: #00a0c0; vertical-align: top", text(12)],
+     ["td", "padding: 5px; background: #c0a000; vertical-align: top", "ab"]], row("01", 40)]], text(2))
+add("doc-table-middle-cell", SMALL, box(5, 60), ["table", TABLE + "; width: 100%", ["tbody", "",
+    ["tr", "", ["td", "padding: 5px; background: #00a0c0", text(8)], ["td", "padding: 5px; background: #c0a000", "ab"]],
+    row("01", 40)]], text(2))
+add("doc-table-row-span", SMALL, box(5, 60), ["table", TABLE + "; width: 100%", ["tbody", "",
+    ["tr", "", ["td", {"rowspan": "3", "style": "padding: 0; background: #00a0c0; vertical-align: top"}, "ab"],
+     ["td", "padding: 0; height: 50px; background: #c0a000", "ab"]],
+    ["tr", "", ["td", "padding: 0; height: 50px; background: #00a000", "ab"]],
+    ["tr", "", ["td", "padding: 0; height: 50px; background: #c00000", "ab"]], row("01", 40)]], text(2))
+add("doc-table-bodies", SMALL, ["table", TABLE + "; width: 100%", *(["tbody", "break-inside: avoid", row("01", 30),
+    row("23", 30), row("45", 30)] for _ in range(4))])
+add("doc-table-caption", SMALL, ["table", TABLE + "; width: 100%", ["caption", "", "abc"], ["thead", "", row("23", 20)],
+    ["tbody", "", *(row("01", 40) for _ in range(6))]], text(2))
+add("doc-table-in-a-card", SMALL, box(5, 40), ["div", CARD, ["table", TABLE + "; width: 100%", ["thead", "", row("23", 20)],
+    ["tbody", "", *(row("01", 40) for _ in range(6))]], text(2)], box(1, 20))
+add("doc-positioned-in-a-card", SMALL, box(5, 90), ["div", CARD + "position: relative; height: 150px", text(4),
+    box(0, 20, "position: absolute; bottom: 5px; right: 5px; width: 20px"),
+    box(1, 20, "position: absolute; top: 5px; right: 5px; width: 20px")], box(2, 20))
+add("doc-positioned-in-a-growing-card", SMALL, box(5, 90), ["div", CARD + "position: relative", text(6),
+    ["div", "break-inside: avoid", text(4)],
+    box(0, 20, "position: absolute; bottom: 5px; right: 5px; width: 20px"),
+    box(1, 20, "position: absolute; top: 5px; right: 5px; width: 20px")], box(2, 20))
+add("doc-relative-boxes", SMALL, *(["div", "position: relative; left: 10px; top: 5px; background: #c0a000; "
+                                "margin-bottom: 12px", text(2)] for _ in range(6)))
+add("doc-hidden-overflow-auto-height", SMALL, box(5, 90), ["div", "overflow: hidden; border: 2px solid #101010", text(8)],
+    box(2, 20))
+add("doc-max-height", SMALL, box(5, 90), ["div", "max-height: 100px; overflow: hidden; background: #c0a000", text(8)],
+    box(2, 20))
+add("doc-visible-overflow", SMALL, box(5, 90), ["div", "height: 30px; background: #c0a000", text(8)], box(2, 20))
+add("doc-float-beside-text", SMALL, box(5, 90), box(0, 100, "float: left; width: 60px; margin-right: 10px"), text(9))
+add("doc-float-tall", SMALL, box(5, 90), box(0, 300, "float: right; width: 60px"), text(3), box(1, 20, "clear: both"))
+add("doc-floats-in-a-row", SMALL, ["div", "display: flow-root", *(box(index, 60, "float: left; width: 130px; margin: 5px")
+                                                                for index in range(8))], box(1, 20))
+add("doc-negative-margin", SMALL, box(5, 140), box(0, 60, "margin-top: -20px"), box(1, 60, "margin-top: -10px"),
+    box(2, 70, "margin-bottom: -30px"), box(3, 80))
+add("doc-padding-at-the-end", SMALL, *(["div", "padding-bottom: 50px; background: #c0a000", text(2)] for _ in range(5)))
+add("doc-padding-over-the-end", SMALL, box(0, 140), ["div", "padding: 40px 0; background: #c0a000", text(2)], box(1, 20))
+add("doc-break-in-a-whole-box", SMALL, box(0, 40), ["div", "break-inside: avoid; background: #c0a000", text(2),
+    box(1, 30, "break-before: page"), text(2)], box(2, 20))
+add("doc-breaks-in-nested-boxes", SMALL, ["div", CARD, ["div", CARD, text(1), box(1, 30, "break-after: page"), text(1)],
+    text(1)], ["div", CARD, text(1), ["div", "break-before: page", text(1)]], box(2, 20))
+add("doc-break-in-flex", SMALL, ["div", "display: flex", ["div", "flex: 1", text(1), box(1, 30, "break-before: page"),
+    text(1)], ["div", "flex: 1; background: #c0a000", text(3)]], box(2, 20))
+add("doc-break-in-grid", SMALL, ["div", "display: grid; grid-template-columns: 1fr 1fr", text(1),
+    ["div", "", text(1), box(1, 30, "break-before: page"), text(1)], text(1), text(1)], box(2, 20))
+add("doc-break-on-inline-block", SMALL, text(2), ["div", "display: inline-block; break-before: page", text(1)], text(1))
+add("doc-widows-and-heads", SMALL + "p { margin: 0 0 10px; orphans: 2; widows: 3 } h2 { font: 20px/1 Ahem; margin: 0; "
+    "break-after: avoid; color: #c00000 }", *(part for _ in range(4) for part in (["h2", "", "head"],
+    ["p", "", *(part for word in FIVE for part in (word, ["br", ""]))])))
+add("doc-long-paragraph-in-a-box", SMALL, box(5, 30), ["div", CARD + "font: 15px/22px Ahem", "ab cde f ghij klm " * 14],
+    box(2, 20))
+add("doc-line-heights", SMALL, *(["div", f"line-height: {height}px; background: {COLORS[index % 4]}", "ab"]
+                              for index, height in enumerate((30, 50, 27, 61, 33, 45, 52, 20, 38))))
+add("doc-fragments-of-pixels", SMALL, *(box(index, "height: 33.3px; ") for index in range(14)))
+add("doc-tall-image", SMALL, box(5, 90), ["canvas", "display: block; width: 100px; height: 120px; background: #c0a000"],
+    box(2, 20))
+add("doc-image-over-a-page", SMALL, box(5, 90), ["canvas", "display: block; width: 100px; height: 220px; background: #c0a000"],
+    box(2, 20))
+add("doc-grid-of-cards", SMALL, ["div", "display: grid; grid-template-columns: 1fr 1fr; gap: 12px",
+    *(["div", "break-inside: avoid; border: 2px solid #101010; padding: 5px", box(index, 25), text(1 + index % 3)]
+      for index in range(8))], box(1, 20))
+add("doc-min-height-page", SMALL, *(["section", "min-height: 100vh; background: " + COLORS[index], text(2 + 5 * index)]
+                                 for index in range(3)))
+add("doc-full-height-sections", SMALL, *(["section", "height: 100vh; background: " + COLORS[index], text(2)]
+                                      for index in range(3)))
+add("doc-details-of-an-invoice", "@page { size: 400px 300px; margin: 40px 30px 50px; @bottom-right { content: "
+    "counter(page) '-' counter(pages); font: 10px/1 Ahem } @top-left { content: 'ab'; font: 10px/1 Ahem } } "
+    "table { width: 100%; border-collapse: collapse; font: 10px/1 Ahem } td, th { padding: 6px 4px; "
+    "border-bottom: 1px solid #205080; text-align: left; font-weight: 400 } h1 { font: 30px/1 Ahem; margin: 0 0 20px } "
+    ".sum { break-inside: avoid; margin-top: 20px; border: 2px solid #101010; padding: 10px }",
+    ["h1", "", "abcdef"], text(2, "margin-bottom: 15px"), ["table", "", ["thead", "", ["tr", "background: #c0a000",
+        ["th", "", "abc"], ["th", "", "ab"], ["th", "", "a"]]], ["tbody", "", *(["tr", "", ["td", "", "abcd ab"],
+        ["td", "", "ab"], ["td", "", "a"]] for _ in range(17))]], ["div.sum", "", text(3)])
+
 BIG = "@page { size: 480px 400px; margin: 60px; font: 10px/1 Ahem; color: #101010 }\n"
 SIXTEEN = ("top-left-corner", "top-left", "top-center", "top-right", "top-right-corner", "right-top",
            "right-middle", "right-bottom", "bottom-right-corner", "bottom-right", "bottom-center",
@@ -399,7 +540,9 @@ BUILD = """(() => {
     const [tag, name] = tree[0].split('.');
     const element = document.createElement(tag);
     if (name) element.className = name;
-    if (tree[1]) element.style.cssText = tree[1];
+    if (typeof tree[1] === 'object') {
+      for (const [key, value] of Object.entries(tree[1])) element.setAttribute(key, value);
+    } else if (tree[1]) element.style.cssText = tree[1];
     parent.append(element);
     for (const child of tree.slice(2)) build(child, element);
   };

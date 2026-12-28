@@ -158,7 +158,7 @@ export const areas = [
           interactivity interest-delay interest-delay-start interest-delay-end interpolate-size lighting-color
           list-style-image mask-mode math-depth math-shift math-style object-view-box offset offset-anchor
           offset-distance offset-path offset-position offset-rotate overflow-anchor overflow-block overflow-inline
-          overlay page page-break-after page-break-before page-break-inside page-orientation position-try
+          overlay page-orientation position-try
           position-try-fallbacks position-try-order position-visibility reading-flow reading-order
           scroll-initial-target scroll-timeline scroll-timeline-axis scroll-timeline-name size speak timeline-scope
           timeline-trigger timeline-trigger-activation-range timeline-trigger-activation-range-start
@@ -248,7 +248,7 @@ export const areas = [
       'shape-margin': 'Read, but has no effect',
       'shape-image-threshold': 'Read, but has no effect',
       'scroll-target-group': 'Read, but has no effect',
-      'print-color-adjust': 'Read, but has no effect: there is no printing',
+      'print-color-adjust': 'Read, but has no effect: backgrounds are always printed',
       '-webkit-tap-highlight-color': 'Read, but has no effect',
     },
   },
@@ -296,9 +296,10 @@ export const areas = [
           ['@media', 'Size, resolution, color scheme, reduced motion, pointer and forced colors; not prefers-contrast, display-mode, color-gamut and others'],
           ['@supports', 'Properties, selectors and font formats; font-tech() is missing'],
           ['@container', 'Size and style queries work; scroll-state queries do not'],
+          ['@page', 'Names, :first, :left and :right, size, margins and the sixteen margin boxes, for Document::print; size does not take var()'],
           ['@font-face', 'A sheet that is read while the app runs cannot load font files by url()'],
         ],
-        notYet: words`@import @scope @starting-style @counter-style @namespace @page @position-try @view-transition @font-feature-values @font-palette-values @function`,
+        notYet: words`@import @scope @starting-style @counter-style @namespace @position-try @view-transition @font-feature-values @font-palette-values @function`,
       },
     ],
   },
@@ -772,9 +773,9 @@ export const areas = [
       { name: 'Menus and dialogs', works: ['menu bar', 'context menus', 'checked items and submenus', 'shortcuts', 'opening a file', 'opening several files', 'saving a file', 'choosing a folder'] },
       {
         name: 'System',
-        works: ['opening links in the browser', 'showing a file in its folder', 'data, config and cache folders', 'time zone', 'light and dark setting', 'reduced motion setting', 'app identity for the taskbar'],
+        works: ['opening links in the browser', 'showing a file in its folder', 'data, config and cache folders', 'time zone', 'light and dark setting', 'reduced motion setting', 'app identity for the taskbar', 'printing to a PDF file or pictures'],
         partly: [['accent color', 'On Windows, read when the app starts; on Linux the controls keep the default blue']],
-        notYet: ['notifications', 'tray icon', 'global shortcuts', 'printing', 'PDF export', 'camera, microphone and location'],
+        notYet: ['notifications', 'tray icon', 'global shortcuts', 'print dialog', 'camera, microphone and location'],
       },
     ],
   },

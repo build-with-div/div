@@ -15,7 +15,7 @@ use div_dom::NodeId;
 use div_geometry::{LayoutUnit, PhysicalSize, ViewportMetrics};
 use div_layout::pages::{lay_out, paginate, right_edge, PageBreaks, PagedFlow, PaperStyles};
 use div_layout::Fragment;
-use div_paint::{PageBitmap, RecordedPicture};
+use div_paint::{PageBitmap, PdfPage, RecordedPicture};
 use div_style::page_rule::PageKind;
 use div_style::{Direction, InvalidationClass};
 
@@ -212,6 +212,28 @@ fn joined(texts: &[PrintedText]) -> String {
 #[derive(Debug, Clone)]
 pub struct PrintedDocument {
     pub pages: Vec<PrintedPage>,
+    /// Pixels for an inch of paper.
+    resolution: f64,
+}
+
+impl PrintedDocument {
+    /// All pages as a PDF file. Text stays text, which a reader can search
+    /// and copy, and shapes stay shapes at any size; what PDF can't say, such
+    /// as a blur, is an image at the resolution of
+    /// [`PrintOptions::resolution`]. Links and headings are not marked.
+    pub fn to_pdf(&self, title: &str) -> Result<Vec<u8>, EngineError> {
+        let points = |length: f64| (length * 72.0 / INCH) as f32;
+        let pages: Vec<_> = self
+            .pages
+            .iter()
+            .map(|page| PdfPage {
+                size: (points(page.size.0), points(page.size.1)),
+                sheet: &page.sheet,
+                content: (&page.document.0, page.document.1),
+            })
+            .collect();
+        div_paint::write_pdf(&pages, title, self.resolution as f32).map_err(EngineError::Render)
+    }
 }
 
 /// A page before it is painted.
@@ -413,7 +435,10 @@ impl Engine {
             (flows, planned, _) = self.lay_out_pages(&mut boxes, &first, scale)?;
         }
         let pages = self.record_pages(&mut boxes, &flows, planned, scale)?;
-        Ok(PrintedDocument { pages })
+        Ok(PrintedDocument {
+            pages,
+            resolution: options.resolution,
+        })
     }
 
     /// Break the document into pages. Also returns how many times as wide as
@@ -482,7 +507,14 @@ impl Engine {
             // The text around the page is in the tree as well.
             let is_here = |[_, top, _, height]: [f64; 4]| {
                 let middle = top + height / 2.0;
-                (0.0..room).contains(&middle) || (top <= 0.0 && top + height >= room)
+                (0.0..room).contains(&middle) || (height > room && top < room && top + height > 0.0)
+            };
+            let sheet_size = (geometry.size.0 * scale, geometry.size.1 * scale);
+            let is_on_sheet = |[left, top, width, height]: [f64; 4]| {
+                left < sheet_size.0
+                    && top < sheet_size.1
+                    && left + width > 0.0
+                    && top + height > 0.0
             };
             type Shown<'a> = &'a dyn Fn([f64; 4]) -> bool;
             let text = |fragment: &Fragment, (x, y): (f64, f64), shown: Shown<'_>| {
@@ -524,7 +556,7 @@ impl Engine {
                     height: height as f32,
                 },
                 content: text(&tree, place, &is_here),
-                margin_content: text(&sheet_layout, (0.0, 0.0), &|_| true),
+                margin_content: text(&sheet_layout, (0.0, 0.0), &is_on_sheet),
                 sheet,
                 document: (recording, (place.0 as f32, place.1 as f32)),
             });

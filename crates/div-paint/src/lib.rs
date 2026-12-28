@@ -64,7 +64,7 @@ pub use painter::{
 };
 pub use page_raster::PageBitmap;
 #[doc(hidden)]
-pub use page_raster::{raster_page, record_page_area};
+pub use page_raster::{raster_page, record_page_area, write_pdf, PdfPage};
 #[doc(hidden)]
 pub use partial_raster::{RasterUpdate, RetainedRaster};
 #[doc(hidden)]

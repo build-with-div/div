@@ -8,7 +8,9 @@ use std::cell::Cell;
 use div_dom::Document;
 use div_geometry::ViewportMetrics;
 use div_layout::Fragment;
-use skia_safe::{AlphaType, ClipOp, ColorSpace, ColorType, EncodedImageFormat, ImageInfo, Rect};
+use skia_safe::{
+    pdf, AlphaType, ClipOp, ColorSpace, ColorType, EncodedImageFormat, ImageInfo, Rect,
+};
 
 use crate::{rasterize_picture, record_fragment, RecordedPicture};
 
@@ -97,7 +99,23 @@ pub fn raster_page(
     (content, offset): (&RecordedPicture, (f32, f32)),
 ) -> Result<PageBitmap, String> {
     let mut surface = rasterize_picture(sheet)?;
-    let canvas = surface.canvas();
+    draw_content(surface.canvas(), content, offset);
+    let mut page = PageBitmap {
+        width: surface.width() as u32,
+        height: surface.height() as u32,
+        pixels: Vec::new(),
+    };
+    let stride = page.width as usize * 4;
+    page.pixels = vec![0; stride * page.height as usize];
+    let info = page.info();
+    if !surface.read_pixels(&info, &mut page.pixels, stride, (0, 0)) {
+        return Err("the page's pixels could not be read".into());
+    }
+    Ok(page)
+}
+
+/// Draw a page's content on the page, which is in device pixels.
+fn draw_content(canvas: &skia_safe::Canvas, content: &RecordedPicture, offset: (f32, f32)) {
     let scale = content.viewport.device_scale_factor() as f32;
     canvas.save();
     canvas.translate(offset);
@@ -112,16 +130,49 @@ pub fn raster_page(
     canvas.scale((scale, scale));
     canvas.draw_picture(content.canonical_picture(), None, None);
     canvas.restore();
-    let mut page = PageBitmap {
-        width: surface.width() as u32,
-        height: surface.height() as u32,
-        pixels: Vec::new(),
+}
+
+/// A page for [`write_pdf`].
+pub struct PdfPage<'a> {
+    /// Its width and height in points, of which an inch has 72.
+    pub size: (f32, f32),
+    pub sheet: &'a RecordedPicture,
+    /// The content, and where it is in device pixels.
+    pub content: (&'a RecordedPicture, (f32, f32)),
+}
+
+/// Write pages as a PDF file. Text stays text and shapes stay shapes. What
+/// PDF has no words for, such as a blur, becomes an image with `resolution`
+/// pixels for an inch.
+pub fn write_pdf(pages: &[PdfPage<'_>], title: &str, resolution: f32) -> Result<Vec<u8>, String> {
+    let metadata = pdf::Metadata {
+        title: title.into(),
+        producer: "Div".into(),
+        raster_dpi: Some(resolution),
+        ..Default::default()
     };
-    let stride = page.width as usize * 4;
-    page.pixels = vec![0; stride * page.height as usize];
-    let info = page.info();
-    if !surface.read_pixels(&info, &mut page.pixels, stride, (0, 0)) {
-        return Err("the page's pixels could not be read".into());
+    let mut file = Vec::new();
+    let mut document = pdf::new_document(&mut file, Some(&metadata));
+    for page in pages {
+        let mut open = document.begin_page(page.size, None);
+        let canvas = open.canvas();
+        let device = page.sheet.viewport;
+        canvas.scale((
+            page.size.0 / device.physical_width() as f32,
+            page.size.1 / device.physical_height() as f32,
+        ));
+        canvas.save();
+        let scale = device.device_scale_factor() as f32;
+        canvas.scale((scale, scale));
+        canvas.draw_picture(page.sheet.canonical_picture(), None, None);
+        canvas.restore();
+        let (content, offset) = page.content;
+        draw_content(canvas, content, offset);
+        document = open.end_page();
     }
-    Ok(page)
+    document.close();
+    if file.is_empty() {
+        return Err("the PDF file could not be written".into());
+    }
+    Ok(file)
 }

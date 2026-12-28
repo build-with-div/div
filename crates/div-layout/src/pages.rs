@@ -9,11 +9,13 @@
 //! one page shows.
 
 use std::collections::{HashMap, HashSet};
+use std::ops::Range;
 
 use div_dom::{Document, FormControlRole, NodeId, OverriddenStyle};
 use div_geometry::{LayoutUnit, Length, PhysicalOffset, PhysicalRect, PhysicalSize};
 use div_style::{
-    BreakInside, BreakValue, Clear, ComputedStyle, Display, Float, Position, ScrollbarWidth,
+    BreakInside, BreakValue, Clear, ComputedStyle, Display, Float, Overflow, Position,
+    ScrollbarWidth, VerticalAlign,
 };
 
 use crate::{ConstraintSpace, Fragment, FragmentKind, FragmentTablePart};
@@ -336,6 +338,8 @@ pub fn paginate(
         breaks,
         height,
         pages: Vec::new(),
+        path: Vec::new(),
+        wanted: Vec::new(),
         failure: None,
     };
     paginator.add_page(breaks.first_name.clone(), false);
@@ -413,6 +417,12 @@ struct Paginator<'a> {
     breaks: &'a PageBreaks,
     height: &'a mut dyn FnMut(usize, Option<&String>) -> Result<LayoutUnit, String>,
     pages: Vec<FlowPage>,
+    /// The place in the tree of the box that is fitted: the index of each box
+    /// on the way there among its parent's children.
+    path: Vec<usize>,
+    /// The boxes that start a page so that the lower padding of a box around
+    /// them stays with what is above it.
+    wanted: Vec<Vec<usize>>,
     failure: Option<String>,
 }
 
@@ -556,16 +566,12 @@ impl Paginator<'_> {
         let end = self.end(page, area);
         let crosses = top + fragment.size.height > end;
         let forced = Self::marked(&self.breaks.forced_inside, fragment);
-        if !crosses && !forced && top + extent(fragment).1 <= end {
+        let wanted = self.wanted.iter().any(|one| one.starts_with(&self.path));
+        if !crosses && !forced && !wanted && top + extent(fragment).1 <= end {
             return Fit::Done;
         }
         let whole = self.is_whole(fragment);
-        let avoids = self.style(fragment).is_some_and(|style| {
-            matches!(
-                style.break_inside,
-                BreakInside::Avoid | BreakInside::AvoidPage
-            )
-        });
+        let avoids = self.style(fragment).is_some_and(avoids_breaks);
         if crosses && !must && (whole || avoids) {
             return Fit::Later;
         }
@@ -646,6 +652,12 @@ impl Paginator<'_> {
                     .is_some_and(|style| !style.is_out_of_flow() && style.float != Float::None)
             })
             .collect();
+        let float_end = |float: usize| {
+            let float: &Fragment = &originals[float];
+            flow_top(float) + float.size.height + float.margin.bottom
+        };
+        let scope = self.wanted.len();
+        let known = self.pages[page.min(self.pages.len())..].to_vec();
 
         let mut placed: Vec<Placed> = Vec::with_capacity(units.len());
         // The floats so far, and how much further down each one ends.
@@ -655,135 +667,289 @@ impl Paginator<'_> {
         let mut first = 0;
         let mut moved: Option<usize> = None;
         let mut index = 0;
-        while index < units.len() && self.failure.is_none() {
-            let unit = &units[index];
-            let is_repeated = unit.items.iter().any(|&item| repeated.has(item));
-            let area = if is_repeated { area } else { &rows };
-            let previous = placed.last().copied();
-            let mut shift = previous.map_or(zero, |previous| previous.shift);
-            let mut on = previous.map_or(page, |previous| previous.end_page);
-            for &float in &floats[beside.len()..] {
-                if float > unit.items[0] {
-                    break;
+        // The box's lower edge, and the place that the last page before it
+        // leaves empty.
+        let (bottom, hole) = loop {
+            while index < units.len() && self.failure.is_none() {
+                let unit = &units[index];
+                let is_repeated = unit.items.iter().any(|&item| repeated.has(item));
+                let area = if is_repeated { area } else { &rows };
+                let previous = placed.last().copied();
+                let mut shift = previous.map_or(zero, |previous| previous.shift);
+                let mut on = previous.map_or(page, |previous| previous.end_page);
+                for &float in &floats[beside.len()..] {
+                    if float > unit.items[0] {
+                        break;
+                    }
+                    let original = &originals[float];
+                    let more = self.fit_float(fragment, original, float, top, shift, on, area);
+                    beside.push((float, more));
                 }
-                let more = self.fit_float(fragment, &originals[float], float, top, shift, on, area);
-                beside.push((float, more));
-            }
-            let clears = |&item: &usize| {
-                self.style(&originals[item])
-                    .is_some_and(|style| style.clear != Clear::None)
-            };
-            if unit.items.iter().any(clears) {
-                let longest = beside.iter().map(|(_, more)| *more);
-                shift = longest.fold(shift, LayoutUnit::max_of);
-            }
-            let mut at = top + unit.top + shift;
-            if previous.is_some() && self.is_forced(&originals, &units, index) {
-                // The margin after a forced break stays (CSS Fragmentation 3,
-                // section 5.2).
-                let margins = unit.items.iter().map(|&item| originals[item].margin.top);
-                let margin = margins.fold(zero, LayoutUnit::max_of);
-                let gap = previous.map_or(zero, |previous| at - previous.end);
-                on += 1;
-                if self.pages.len() == on {
-                    let name = self.name_after(&originals, &units, index);
-                    self.add_page(name, true);
+                // The gap before what is under a float is no margin.
+                let is_under = self.goes_under_floats(&originals, unit) && {
+                    let above = index.checked_sub(1).map_or(zero, |above| units[above].bottom);
+                    let mut ends = beside.iter().map(|&(float, _)| float_end(float));
+                    ends.any(|end| end > above && end <= unit.top)
+                };
+                if is_under {
+                    let longest = beside.iter().map(|(_, more)| *more);
+                    shift = longest.fold(shift, LayoutUnit::max_of);
                 }
-                self.pages[on].starts_run = true;
-                at = self.start(on, area) + margin.min_of(gap.max_of(zero));
-                first = index;
-            } else if moved.take() == Some(index) {
-                on += 1;
-                at = self.start(on, area);
-                first = index;
-            } else if at > self.end(on, area)
-                || (at == self.end(on, area) && unit.bottom > unit.top)
-            {
-                // The page ends between the two. The margin there is cut off.
-                let before = self.break_before(
-                    fragment, &originals, &units, &repeated, index, first, must,
-                );
-                if index == 0 && must {
+                let mut at = top + unit.top + shift;
+                while is_under && at >= self.page(on).bottom() && self.failure.is_none() {
+                    on += 1;
+                    first = index;
+                }
+                if is_under {
+                    at = at.max_of(self.start(on, area));
+                }
+                let is_wanted = index > 0 && {
+                    let mut place = self.path.clone();
+                    place.push(unit.items[0]);
+                    self.wanted.contains(&place)
+                };
+                if previous.is_some() && self.is_forced(&originals, &units, index) {
+                    // The margin after a forced break stays (CSS Fragmentation
+                    // 3, section 5.2).
+                    let margins = unit.items.iter().map(|&item| originals[item].margin.top);
+                    let margin = margins.fold(zero, LayoutUnit::max_of);
+                    let gap = previous.map_or(zero, |previous| at - previous.end);
+                    on += 1;
+                    if self.pages.len() == on {
+                        let name = self.name_after(&originals, &units, index);
+                        self.add_page(name, true);
+                    }
+                    self.pages[on].starts_run = true;
+                    at = self.start(on, area) + margin.min_of(gap.max_of(zero));
+                    first = index;
+                } else if moved.take() == Some(index) || is_wanted {
                     on += 1;
                     at = self.start(on, area);
-                } else if let Some(before) = before {
-                    placed.truncate(before);
-                    beside.retain(|(float, _)| *float < units[before].items[0]);
-                    moved = Some(before);
-                    index = before;
-                    continue;
-                } else {
-                    return Fit::Later;
-                }
-            } else if index > 0 && placed[index - 1].goes_on(&self.pages, on) {
-                first = index;
-            }
-            let at_start = at <= self.start(on, area) || (previous.is_none() && must);
-            match self.fit_unit(fragment, &originals, unit, top, at, on, area, at_start) {
-                Some(done) => {
-                    placed.push(done);
-                    if is_repeated && index == 0 {
-                        rows.first = done.end_page;
-                    }
-                    index += 1;
-                }
-                None => {
+                    first = index;
+                } else if at > self.end(on, area)
+                    || (at == self.end(on, area) && unit.bottom > unit.top)
+                {
+                    // The page ends between the two. The margin there is cut
+                    // off.
                     let before = self.break_before(
                         fragment, &originals, &units, &repeated, index, first, must,
                     );
-                    let Some(before) = before else {
-                        return Fit::Later;
-                    };
-                    placed.truncate(before);
-                    beside.retain(|(float, _)| *float < units[before].items[0]);
-                    moved = Some(before);
-                    index = before;
+                    if index == 0 && must {
+                        on += 1;
+                        at = self.start(on, area);
+                    } else if let Some(before) = before {
+                        placed.truncate(before);
+                        beside.retain(|(float, _)| *float < units[before].items[0]);
+                        moved = Some(before);
+                        index = before;
+                        continue;
+                    } else {
+                        return self.later(scope, page, known);
+                    }
+                } else if index > 0 && placed[index - 1].goes_on(&self.pages, on) {
+                    first = index;
+                }
+                let at_start = at <= self.start(on, area) || (previous.is_none() && must);
+                let pages = self.pages[on..].to_vec();
+                match self.fit_unit(fragment, &originals, unit, top, at, on, area, at_start) {
+                    Some(done) => {
+                        placed.push(done);
+                        if is_repeated && index == 0 {
+                            rows.first = done.end_page;
+                        }
+                        index += 1;
+                    }
+                    None => {
+                        self.pages.truncate(on);
+                        self.pages.extend(pages);
+                        let before = self.break_before(
+                            fragment, &originals, &units, &repeated, index, first, must,
+                        );
+                        let Some(before) = before else {
+                            return self.later(scope, page, known);
+                        };
+                        placed.truncate(before);
+                        beside.retain(|(float, _)| *float < units[before].items[0]);
+                        moved = Some(before);
+                        index = before;
+                    }
                 }
             }
-        }
-        let (end, last_page) = placed
-            .last()
-            .map_or((top, page), |last| (last.end, last.end_page));
-        let shift = placed.last().map_or(zero, |last| last.shift);
-        for &float in &floats[beside.len()..] {
-            let original = &originals[float];
-            let more = self.fit_float(fragment, original, float, top, shift, last_page, &rows);
-            beside.push((float, more));
-        }
-
-        // How long the box is now.
-        let whole = self.end_of(top, height, page, area);
-        let mut bottom = match units.last() {
-            Some(unit) if self.grows(fragment) => {
-                let after = (height - unit.bottom).max_of(zero);
-                if self.may_have_room(fragment) {
-                    let own = fragment.padding.bottom + fragment.border.bottom;
-                    whole.max_of(self.end_of(end, own.min_of(after), last_page, area))
-                } else {
-                    self.end_of(end, after, last_page, area)
-                }
-            }
-            _ => whole,
-        };
-        if self.grows(fragment) {
-            for &(float, more) in &beside {
+            let (end, last_page) = placed
+                .last()
+                .map_or((top, page), |last| (last.end, last.end_page));
+            let shift = placed.last().map_or(zero, |last| last.shift);
+            for &float in &floats[beside.len()..] {
                 let original = &originals[float];
-                let from = flow_top(original) + original.size.height;
-                if from <= height {
+                let more = self.fit_float(fragment, original, float, top, shift, last_page, &rows);
+                beside.push((float, more));
+            }
+
+            // How long the box is now: its content, and then its lower padding
+            // and border, which stay with the content.
+            let edge = fragment.padding.bottom + fragment.border.bottom;
+            let after = units.last().map_or(zero, |unit| height - unit.bottom);
+            let mut is_solid = units.is_empty() || !self.grows(fragment);
+            let content = if is_solid {
+                self.end_of(top, height - edge, page, area)
+            } else if after > edge && self.has_least_height(fragment) {
+                is_solid = true;
+                self.end_of(top, height - edge, page, area).max_of(end)
+            } else if after < zero && self.style(fragment).is_some_and(has_most_height) {
+                is_solid = true;
+                self.end_of(top, height - edge, page, area)
+            } else if after < edge || self.is_stretched(fragment) {
+                end + (after - edge).min_of(zero)
+            } else {
+                // A margin, which a page's end cuts off.
+                let page_end = self.end(last_page, area);
+                (end + after - edge).min_of(page_end.max_of(end))
+            };
+            if edge <= zero || self.failure.is_some() {
+                break (content + edge, None);
+            }
+            let on = self.page_before(content, page);
+            let page_end = self.end(on, area);
+            if content + edge <= page_end || content > page_end {
+                break (content + edge, None);
+            }
+            let start = self.start(on, area);
+            let earlier = (!is_solid)
+                .then(|| self.last_break(fragment, top, (start, page_end), &mut self.path.clone()))
+                .flatten();
+            if let Some((_, earlier)) = earlier {
+                self.wanted.push(earlier);
+                fragment.children = originals.clone();
+                self.pages.truncate(page);
+                self.pages.extend(known.iter().cloned());
+                placed.clear();
+                beside.clear();
+                (first, index, moved) = (0, 0, None);
+                continue;
+            }
+            if !is_solid && on == page && !must {
+                return self.later(scope, page, known);
+            }
+            let next = self.start(on + 1, area);
+            let bottom = self.end_of(next, edge, on + 1, area);
+            break (bottom, Some((content, page_end)));
+        };
+        self.wanted.truncate(scope);
+
+        let mut bottom = bottom;
+        if self.grows(fragment) && !self.style(fragment).is_some_and(has_most_height) {
+            for &(float, more) in &beside {
+                if float_end(float) <= height {
                     bottom = bottom.max_of(top + height + more);
                 }
             }
         }
+        let last_page = placed.last().map_or(page, |last| last.end_page);
         let grown = bottom - top - height;
         self.move_positioned(fragment, &originals, &units, &placed, top, page, area, grown);
         for child in fragment.children.iter_mut().filter(|child| is_backdrop(child)) {
             lengthen(child, grown);
         }
         let header = placed.first().map_or(page, |header| header.end_page);
-        self.repeat_sections(fragment, &originals, &repeated, top, (page, header, last_page), area);
+        self.repeat_sections(fragment, &originals, &repeated, top, (header, last_page), area);
         lengthen(fragment, grown);
-        self.cut_decorations(fragment, top, page, area);
+        self.cut_decorations(fragment, top, page, area, hole);
         Fit::Done
+    }
+
+    /// Forget what was done for a box from `page` on that starts later.
+    fn later(&mut self, scope: usize, page: usize, known: Vec<FlowPage>) -> Fit {
+        self.wanted.truncate(scope);
+        self.pages.truncate(page);
+        self.pages.extend(known);
+        Fit::Later
+    }
+
+    /// Whether the unit can have a gap before it that comes from a float.
+    fn goes_under_floats(&self, children: &[Fragment], unit: &Unit) -> bool {
+        unit.items.iter().any(|&item| {
+            self.style(&children[item]).is_some_and(|style| {
+                style.clear != Clear::None
+                    || !matches!(style.display, Display::Block | Display::ListItem)
+                    || style.overflow_x != Overflow::Visible
+                    || style.overflow_y != Overflow::Visible
+            })
+        })
+    }
+
+    /// The last place on a page, from `start` to `end`, where the page could
+    /// end within a box, and how good it is: best between two blocks or lines,
+    /// then where `orphans` or `widows` say no, then where `break-before` or
+    /// `break-after` do. `path` leads to the box.
+    fn last_break(
+        &self,
+        fragment: &Fragment,
+        top: LayoutUnit,
+        (start, end): (LayoutUnit, LayoutUnit),
+        path: &mut Vec<usize>,
+    ) -> Option<(u8, Vec<usize>)> {
+        let repeats = |child: &Fragment| {
+            self.style(child).is_some_and(|style| {
+                matches!(
+                    style.display,
+                    Display::TableHeaderGroup | Display::TableFooterGroup
+                )
+            })
+        };
+        let children = &fragment.children;
+        if children.iter().any(repeats) {
+            return None;
+        }
+        let units = self.units(fragment);
+        let mut best: Option<(u8, Vec<usize>)> = None;
+        for index in (0..units.len()).rev() {
+            let unit = &units[index];
+            let at = top + unit.top;
+            if let [item] = unit.items[..] {
+                let child = &children[item];
+                let avoids = self.style(child).is_some_and(avoids_breaks);
+                if !avoids && !self.is_whole(child) && at < end {
+                    path.push(item);
+                    let inside = self.last_break(child, at, (start, end), path);
+                    path.pop();
+                    if let Some(inside) = inside {
+                        if best.as_ref().is_none_or(|best| inside.0 > best.0) {
+                            best = Some(inside);
+                        }
+                    }
+                }
+            }
+            if at <= start || index == 0 {
+                if at <= start {
+                    break;
+                }
+                continue;
+            }
+            let good = if self.are_lines(children, &units, index) {
+                let lines = self.lines_around(children, &units, index);
+                let on_page = (lines.start..index)
+                    .rev()
+                    .take_while(|&line| top + units[line].top >= start)
+                    .count();
+                let goes_on = index - on_page > lines.start;
+                let (orphans, widows) = self.orphans_and_widows(fragment);
+                match (goes_on || on_page >= orphans) && lines.end - index >= widows {
+                    true => 2,
+                    false if goes_on => continue,
+                    false => 1,
+                }
+            } else if self.avoids_between(children, &units, index) {
+                0
+            } else {
+                2
+            };
+            if at <= end && best.as_ref().is_none_or(|best| good > best.0) {
+                let mut place = path.clone();
+                place.push(unit.items[0]);
+                best = Some((good, place));
+            }
+        }
+        best
     }
 
     /// Whether the box is as long as what is in it.
@@ -794,15 +960,20 @@ impl Paginator<'_> {
             })
     }
 
-    /// Whether the box can be longer than what is in it, which leaves room
-    /// for that to move.
-    fn may_have_room(&self, fragment: &Fragment) -> bool {
-        fragment.table_part.is_some()
-            || self.style(fragment).is_some_and(|style| {
-                !(style.min_height.is_auto() || style.min_height == Length::px(0.0))
-                    || !style.display.is_block_level()
-                    || self.is_item(fragment)
-            })
+    /// Whether the box has a height that it is at least, which leaves room for
+    /// what is in it to move.
+    fn has_least_height(&self, fragment: &Fragment) -> bool {
+        self.style(fragment).is_some_and(|style| {
+            !style.height.is_auto()
+                || !(style.min_height.is_auto() || style.min_height == Length::px(0.0))
+        })
+    }
+
+    /// Whether the box is as long as those beside it, and no longer than its
+    /// content for itself.
+    fn is_stretched(&self, fragment: &Fragment) -> bool {
+        self.style(fragment)
+            .is_some_and(|style| style.display == Display::TableCell || self.is_item(fragment))
     }
 
     fn is_item(&self, fragment: &Fragment) -> bool {
@@ -829,34 +1000,46 @@ impl Paginator<'_> {
         at_start: bool,
     ) -> Option<Placed> {
         let mut items = Vec::with_capacity(unit.items.len());
+        let room = self.end(page, area) - at;
+        let crosses = unit.bottom - unit.top > room;
         let mut end = at;
         for &index in &unit.items {
             let original = &originals[index];
             let mut item = original.clone();
+            if crosses && matches!(original.table_part, Some(FragmentTablePart::Cell { .. })) {
+                self.align_to_top(&mut item);
+            }
             let mut top = at + (flow_top(original) - unit.top);
             let mut on = page;
             while top > self.end(on, area) && self.failure.is_none() {
                 on += 1;
             }
             let must = at_start && (top <= self.start(on, area) || unit.items.len() == 1);
-            if self.fit(&mut item, top, on, area, must) == Fit::Later {
-                if !at_start {
-                    return None;
-                }
+            self.path.push(index);
+            let mut fit = self.fit(&mut item, top, on, area, must);
+            if fit == Fit::Later && at_start {
                 on += 1;
                 top = self.start(on, area);
-                self.fit(&mut item, top, on, area, true);
+                fit = self.fit(&mut item, top, on, area, true);
+            }
+            self.path.pop();
+            if fit == Fit::Later {
+                return None;
             }
             end = end.max_of(top + item.size.height);
-            items.push((index, item, top));
+            items.push((index, item, top, on));
         }
-        for (index, mut item, top) in items {
+        if unit.items.len() > 1 && crosses {
+            // A height of the row's own.
+            end = end.max_of(self.end_of(at, unit.bottom - unit.top, page, area));
+        }
+        for (index, mut item, top, on) in items {
             let original = &originals[index];
             // What was stretched to the end of the row still is.
             let reached = flow_top(original) + original.size.height == unit.bottom;
             let bottom = top + item.size.height;
             if unit.items.len() > 1 && reached && bottom < end && self.grows(&item) {
-                lengthen(&mut item, end - bottom);
+                self.stretch(&mut item, end - bottom, top, on, area);
             }
             item.offset.top = original.offset.top + (top - origin - flow_top(original));
             fragment.children[index] = item;
@@ -867,6 +1050,26 @@ impl Paginator<'_> {
             end_page: self.page_before(end, page),
             shift: end - origin - unit.bottom,
         })
+    }
+
+    /// The content of a table cell that goes on over a page is at its top,
+    /// whatever `vertical-align` says.
+    fn align_to_top(&self, cell: &mut Fragment) {
+        let is_lower = self.style(cell).is_some_and(|style| {
+            matches!(
+                style.vertical_align,
+                VerticalAlign::Middle | VerticalAlign::Bottom
+            )
+        });
+        let units = if is_lower { self.units(cell) } else { Vec::new() };
+        let Some(first) = units.first() else {
+            return;
+        };
+        let margin = cell.children[first.items[0]].margin.top;
+        let by = first.top - margin - cell.padding.top - cell.border.top;
+        for child in cell.children.iter_mut() {
+            child.offset.top = child.offset.top - by;
+        }
     }
 
     /// Place a float, which moves nothing but what is cleared after it.
@@ -889,11 +1092,13 @@ impl Paginator<'_> {
             on += 1;
         }
         let at_start = top <= self.start(on, area);
+        self.path.push(index);
         if self.fit(&mut float, top, on, area, at_start) == Fit::Later {
             on += 1;
             top = self.start(on, area);
             self.fit(&mut float, top, on, area, true);
         }
+        self.path.pop();
         let moved = top - origin - flow_top(original);
         let more = moved + float.size.height - original.size.height;
         float.offset.top = original.offset.top + moved;
@@ -938,7 +1143,9 @@ impl Paginator<'_> {
             while top > self.end(on, area) && self.failure.is_none() {
                 on += 1;
             }
+            self.path.push(index);
             self.fit(&mut positioned, top, on, area, true);
+            self.path.pop();
             positioned.offset.top = from + moved;
             fragment.children[index] = positioned;
         }
@@ -964,6 +1171,37 @@ impl Paginator<'_> {
             .unwrap_or_else(|| self.pages.last().and_then(|page| page.name.clone()))
     }
 
+    fn avoids_between(&self, children: &[Fragment], units: &[Unit], index: usize) -> bool {
+        let is_in = |set: &HashSet<NodeId>, unit: &Unit| {
+            unit.items.iter().any(|&item| Self::marked(set, &children[item]))
+        };
+        is_in(&self.breaks.avoid_after, &units[index - 1])
+            || is_in(&self.breaks.avoid_before, &units[index])
+    }
+
+    /// Whether a unit and the one before it are lines of one paragraph.
+    fn are_lines(&self, children: &[Fragment], units: &[Unit], index: usize) -> bool {
+        let line = |index: usize| is_line(&children[units[index].items[0]]);
+        index > 0 && line(index - 1) && line(index)
+    }
+
+    /// The lines that follow each other around one.
+    fn lines_around(&self, children: &[Fragment], units: &[Unit], index: usize) -> Range<usize> {
+        let mut lines = index..index + 1;
+        while self.are_lines(children, units, lines.start) {
+            lines.start -= 1;
+        }
+        while lines.end < units.len() && self.are_lines(children, units, lines.end) {
+            lines.end += 1;
+        }
+        lines
+    }
+
+    fn orphans_and_widows(&self, fragment: &Fragment) -> (usize, usize) {
+        self.style(fragment)
+            .map_or((2, 2), |style| (style.orphans as usize, style.widows as usize))
+    }
+
     /// The unit that starts the next page when the one at `index` does not
     /// fit: itself, or an earlier one if the page should not end there. The
     /// units before `first` are on the pages before, or go over the break to
@@ -979,37 +1217,39 @@ impl Paginator<'_> {
         first: usize,
         must: bool,
     ) -> Option<usize> {
-        let is_in = |set: &HashSet<NodeId>, unit: &Unit| {
-            unit.items.iter().any(|&item| Self::marked(set, &children[item]))
-        };
-        let line = |index: usize| {
-            let unit = units.get(index);
-            unit.is_some_and(|unit| is_line(&children[unit.items[0]]))
-        };
-        let (orphans, widows) = self
-            .style(fragment)
-            .map_or((2, 2), |style| (style.orphans as usize, style.widows as usize));
+        let mut latest = index;
+        if self.are_lines(children, units, index) {
+            let lines = self.lines_around(children, units, index);
+            let start = lines.start.max(first);
+            let (orphans, widows) = self.orphans_and_widows(fragment);
+            let fit = index - start;
+            let starts_page = start == first && (first > 0 || must);
+            if fit >= orphans || starts_page || start > lines.start {
+                // `orphans` come before `widows`: a paragraph too short for
+                // both keeps the first.
+                let kept = (lines.end - start).saturating_sub(widows).min(fit);
+                return Some(start + kept.max(orphans.min(fit)).max(1));
+            }
+            latest = start;
+        }
         let is_good = |at: usize| {
-            if is_in(&self.breaks.avoid_after, &units[at - 1])
-                || is_in(&self.breaks.avoid_before, &units[at])
-                || units[at - 1].items.iter().any(|&item| repeated.header == Some(item))
-            {
+            let after_header = units[at - 1]
+                .items
+                .iter()
+                .any(|&item| repeated.header == Some(item));
+            if after_header || self.avoids_between(children, units, at) {
                 return false;
             }
-            if !(line(at - 1) && line(at)) {
+            if !self.are_lines(children, units, at) {
                 return true;
             }
-            let mut start = at;
-            while start > 0 && line(start - 1) {
-                start -= 1;
-            }
-            let after = (at..units.len()).take_while(|&one| line(one)).count();
+            let lines = self.lines_around(children, units, at);
+            let (orphans, widows) = self.orphans_and_widows(fragment);
             // Lines that go on from the page before are no orphans.
-            after >= widows && (start < first || at - start >= orphans)
+            lines.end - at >= widows && (lines.start < first || at - lines.start >= orphans)
         };
         let earliest = first.max(1);
-        // Where units before `first` end on this page, the break can be there.
-        let good = (earliest..=index)
+        let good = (earliest..=latest)
             .rev()
             .filter(|&at| at > first || at == index)
             .find(|&at| is_good(at));
@@ -1050,14 +1290,14 @@ impl Paginator<'_> {
     }
 
     /// Put copies of the header and footer on the pages that a table goes on
-    /// to: `pages` are the table's first one, that of its header and the last.
+    /// to, from the page of its header to the last.
     fn repeat_sections(
         &mut self,
         fragment: &mut Fragment,
         originals: &[Fragment],
         repeated: &Repeated,
         origin: LayoutUnit,
-        (_, header_page, last): (usize, usize, usize),
+        (header_page, last): (usize, usize),
         area: &Area<'_>,
     ) {
         if let Some(header) = repeated.header {
@@ -1076,43 +1316,119 @@ impl Paginator<'_> {
         }
     }
 
-    /// Leave out of a row, a cell and what is in it the places of the
-    /// repeated header and footer.
+    /// Leave out of a box the places of the repeated header and footer of the
+    /// table around it, and `hole`, the end of a page after its content.
     fn cut_decorations(
         &mut self,
         fragment: &mut Fragment,
         top: LayoutUnit,
-        mut page: usize,
+        page: usize,
         area: &Area<'_>,
+        hole: Option<(LayoutUnit, LayoutUnit)>,
     ) {
-        let zero = LayoutUnit::zero();
-        let mut is_cut = false;
-        let mut outer = Some(area);
-        while let Some(one) = outer {
-            is_cut |= one.head > zero || one.foot > zero;
-            outer = one.outer;
-        }
         let bottom = top + fragment.size.height;
-        if !is_cut || bottom <= self.end(page, area) {
+        if hole.is_none() && (!area.is_cut() || bottom <= self.end(page, area)) {
             return;
         }
         let mut parts = Vec::new();
+        for (start, end) in self.windows(top, bottom, page, area) {
+            match hole {
+                Some((from, to)) if from < end && to > start => {
+                    parts.push((start, from.max_of(start)));
+                    parts.push((to.min_of(end), end));
+                }
+                _ => parts.push((start, end)),
+            }
+        }
+        fragment.decoration_clip_rects = parts
+            .into_iter()
+            .filter(|(start, end)| end > start)
+            .map(|(start, end)| strip(fragment, start - top, end - top))
+            .collect();
+    }
+
+    /// Make a box longer that has its place, as the others beside it are.
+    fn stretch(
+        &mut self,
+        fragment: &mut Fragment,
+        by: LayoutUnit,
+        top: LayoutUnit,
+        page: usize,
+        area: &Area<'_>,
+    ) {
+        let before = top + fragment.size.height;
+        lengthen(fragment, by);
+        if fragment.decoration_clip_rects.is_empty() {
+            self.cut_decorations(fragment, top, page, area, None);
+            return;
+        }
+        let after = top + fragment.size.height;
+        for (start, end) in self.windows(top, after, page, area) {
+            let start = start.max_of(before);
+            if end <= start {
+                continue;
+            }
+            match fragment.decoration_clip_rects.last_mut() {
+                Some(last) if last.bottom() == start - top => {
+                    last.size.height = end - top - last.offset.top;
+                }
+                _ => {
+                    let part = strip(fragment, start - top, end - top);
+                    fragment.decoration_clip_rects.push(part);
+                }
+            }
+        }
+    }
+
+    /// The parts of the pages from `top` to `bottom` that are for `area`.
+    fn windows(
+        &mut self,
+        top: LayoutUnit,
+        bottom: LayoutUnit,
+        mut page: usize,
+        area: &Area<'_>,
+    ) -> Vec<(LayoutUnit, LayoutUnit)> {
+        let mut windows = Vec::new();
         while self.failure.is_none() {
             let start = self.start(page, area).max_of(top);
             let end = self.end(page, area).min_of(bottom);
             if end > start {
-                parts.push(PhysicalRect::new(
-                    PhysicalOffset::new(zero, start - top),
-                    PhysicalSize::new(fragment.size.width, end - start),
-                ));
+                windows.push((start, end));
             }
             if self.page(page).bottom() >= bottom {
                 break;
             }
             page += 1;
         }
-        fragment.decoration_clip_rects = parts;
+        windows
     }
+}
+
+impl Area<'_> {
+    /// Whether a header or a footer takes something from it.
+    fn is_cut(&self) -> bool {
+        let zero = LayoutUnit::zero();
+        self.head > zero || self.foot > zero || self.outer.is_some_and(Area::is_cut)
+    }
+}
+
+/// The part of a box from one height in it to another.
+fn strip(fragment: &Fragment, start: LayoutUnit, end: LayoutUnit) -> PhysicalRect {
+    PhysicalRect::new(
+        PhysicalOffset::new(LayoutUnit::zero(), start),
+        PhysicalSize::new(fragment.size.width, end - start),
+    )
+}
+
+fn has_most_height(style: &ComputedStyle) -> bool {
+    !style.max_height.is_none()
+}
+
+fn avoids_breaks(style: &ComputedStyle) -> bool {
+    matches!(
+        style.break_inside,
+        BreakInside::Avoid | BreakInside::AvoidPage
+    )
 }
 
 /// How much of a page a table's header or footer may take, at most, to be

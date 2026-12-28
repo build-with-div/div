@@ -1,6 +1,6 @@
-//! Printing a document into pages: `window.print()` as far as a picture of
-//! each page. What to do with the pages is the app's part: save them, show a
-//! preview or send them to a printer.
+//! Printing a document into pages: `window.print()` as far as the pages, as
+//! pictures and as a PDF file. What to do with them is the app's part: save
+//! them, show a preview or send them to a printer.
 
 pub use div_engine::{
     PageBitmap, PageMargins, PrintOptions, PrintedDocument, PrintedPage, PrintedText,
@@ -38,6 +38,8 @@ impl Document {
     /// assert_eq!(printed.pages.len(), 2);
     /// assert_eq!(printed.pages[1].text(), "Two");
     /// assert_eq!(printed.pages[1].margin_text(), "2");
+    /// let pdf: Vec<u8> = printed.to_pdf("Two pages")?;
+    /// # assert!(pdf.starts_with(b"%PDF-"));
     /// let png: Vec<u8> = printed.pages[1].to_png()?;
     /// # assert!(png.starts_with(b"\x89PNG"));
     /// # Ok::<(), Box<dyn std::error::Error>>(())

@@ -3,8 +3,12 @@
 //!
 //! The recording has each page as filled rectangles in painting order, read
 //! from the PDF that Chromium writes. This test paints them, and every pixel
-//! of Div's page must be the same. `PRINT_CASE=name` prints the cases whose
-//! names start with `name`; `PRINT_ORACLE=file` reads another recording.
+//! of Div's page must be the same. `DIV_PRINT_CASE=name` prints the cases whose
+//! names start with `name`; `DIV_PRINT_ORACLE=file` reads another recording.
+//! `DIV_PRINT_PDFS=directory` writes each case as a PDF file, which
+//! `tools/qualification/check_print_pdfs.py` compares with the same recording.
+
+use std::collections::BTreeMap;
 
 use div::prelude::*;
 use div::{FontFaceDescriptor, PageMargins, PrintOptions, StylePreset, StyleSheet};
@@ -28,9 +32,12 @@ fn append(document: &Document, parent: &Element, tree: &Value) {
     if !class.is_empty() {
         element.set_attribute("class", class).unwrap();
     }
-    element
-        .set_attribute("style", tree[1].as_str().unwrap())
-        .unwrap();
+    if let Some(style) = tree[1].as_str() {
+        element.set_attribute("style", style).unwrap();
+    }
+    for (name, value) in tree[1].as_object().into_iter().flatten() {
+        element.set_attribute(name, value.as_str().unwrap()).unwrap();
+    }
     parent.append_child(&element).unwrap();
     for child in &tree[2..] {
         append(document, &element, child);
@@ -129,11 +136,15 @@ fn difference(found: &div::PrintedPage, expected: &Value) -> Option<String> {
     ))
 }
 
-fn different(case: &Value) -> Vec<String> {
+fn different(name: &str, case: &Value) -> Vec<String> {
     let printed = match document(case).print(&options(case)) {
         Ok(printed) => printed,
         Err(error) => return vec![error.to_string()],
     };
+    if let Ok(directory) = std::env::var("DIV_PRINT_PDFS") {
+        let file = format!("{directory}/{}.pdf", name.replace(':', "="));
+        std::fs::write(file, printed.to_pdf(name).unwrap()).unwrap();
+    }
     let expected = case["pages"].as_array().unwrap();
     let mut wrong = Vec::new();
     if printed.pages.len() != expected.len() {
@@ -166,31 +177,48 @@ fn different(case: &Value) -> Vec<String> {
     wrong
 }
 
+/// What is different in each case, by its name. A few threads share the work.
+fn differences(cases: Vec<(&String, &Value)>) -> BTreeMap<String, Vec<String>> {
+    const THREADS: usize = 4;
+    let cases = &cases;
+    std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..THREADS)
+            .map(|start| {
+                scope.spawn(move || {
+                    let part = cases.iter().skip(start).step_by(THREADS);
+                    part.map(|(name, case)| (name.to_string(), different(name, case)))
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        let found = threads.into_iter().flat_map(|one| one.join().unwrap());
+        found.collect()
+    })
+}
+
 #[test]
 fn printed_pages_are_chromes() {
-    let other = std::env::var("PRINT_ORACLE").map(|path| std::fs::read_to_string(path).unwrap());
+    let other = std::env::var("DIV_PRINT_ORACLE").map(|path| std::fs::read_to_string(path).unwrap());
     let oracle: Value = serde_json::from_str(other.as_deref().unwrap_or(ORACLE)).unwrap();
     let gaps: Value = serde_json::from_str(GAPS).unwrap();
-    let only = std::env::var("PRINT_CASE").ok();
+    let only = std::env::var("DIV_PRINT_CASE").ok();
+    let cases = oracle["cases"].as_object().unwrap().iter();
+    let is_asked = |name: &str| only.as_ref().is_none_or(|only| name.starts_with(only));
+    let found = differences(cases.filter(|(name, _)| is_asked(name)).collect());
     let mut unexpected = Vec::new();
-    let mut found = 0;
-    for (name, case) in oracle["cases"].as_object().unwrap() {
-        if only.as_ref().is_some_and(|only| !name.starts_with(only)) {
-            continue;
-        }
-        let wrong = different(case);
-        let is_gap = gaps["cases"].get(name).is_some();
-        if only.is_some() || (other.is_ok() && !wrong.is_empty()) {
+    for (name, wrong) in &found {
+        if only.is_some() {
             println!("{name}: {}", wrong.join("; "));
         }
-        found += usize::from(wrong.is_empty());
-        if wrong.is_empty() == is_gap {
-            unexpected.push(match is_gap {
-                true => format!("{name} is Chrome's now: take it out of div-gaps.json"),
-                false => format!("{name}: {}", wrong.join("; ")),
-            });
+        match (wrong.is_empty(), gaps["cases"].get(name).is_some()) {
+            (true, true) => unexpected.push(format!(
+                "{name} is Chrome's now: take it out of div-gaps.json"
+            )),
+            (false, false) => unexpected.push(format!("{name}: {}", wrong.join("; "))),
+            _ => {}
         }
     }
-    println!("{found} cases are Chrome's");
+    let same = found.values().filter(|wrong| wrong.is_empty()).count();
+    println!("{same} cases are Chrome's");
     assert!(unexpected.is_empty(), "{}", unexpected.join("\n"));
 }
