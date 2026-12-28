@@ -75,7 +75,7 @@ with an app too. Text is gray, without colored edges, and is not hinted.
 | `math` | STIX Two Math |
 | `emoji` | Apple Color Emoji |
 
-Div chose these fonts. They are not taken from Chrome.
+These are Div's own choice. Which fonts Chrome uses on macOS is not recorded yet.
 
 In tests, use the fonts that Div brings along, as on the other systems:
 `FontCollection::deterministic_test()`.
