@@ -2319,7 +2319,7 @@ pub(crate) fn table_layout_contents(
         } else {
             maximum
         };
-        requested_grid_height = Some(requested_grid_height.unwrap_or(maximum).min_of(maximum));
+        requested_grid_height = requested_grid_height.map(|height| height.min_of(maximum));
     }
     let table_grid_block_is_definite = requested_grid_height.is_some();
     let requested_grid_height = requested_grid_height.unwrap_or(natural_grid_height);

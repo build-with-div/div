@@ -274,7 +274,10 @@ impl Document {
                 self.with_engine_mut(|engine| engine.pan_by(-moved.0, -moved.1))?;
                 Ok(true)
             }
-            PointerInputKind::Up | PointerInputKind::Cancel | PointerInputKind::Leave => {
+            PointerInputKind::Up
+            | PointerInputKind::Cancel
+            | PointerInputKind::Leave
+            | PointerInputKind::ReleaseMissed => {
                 let ended = self.with_pan(|slot| {
                     let pan = slot.as_mut()?;
                     let speed = if input.kind == PointerInputKind::Up && pan.fingers.len() == 1 {
@@ -388,12 +391,17 @@ impl Document {
     /// Bring hover up to date where the content moved under a resting mouse:
     /// boundary events at its last point, without a movement. Pinned Chromium
     /// 147 does so after a layout or a scroll (`hover.json`), also while a
-    /// button is held. Whether anything was sent or left.
+    /// button is held, and where a range that the mouse holds was disabled.
+    /// Whether anything was sent or left.
     pub(crate) fn refresh_hover(&self) -> Result<bool, Error> {
-        if !self.with_engine_mut(|engine| Ok(engine.take_content_moved()))?
-            || self.drag_active()
-            || self.has_open_popup()
-        {
+        let mouse = PointerId::MOUSE.engine();
+        let (moved, closed) = self.with_engine_mut(|engine| {
+            Ok((
+                engine.take_content_moved(),
+                engine.holds_closed_range(mouse),
+            ))
+        })?;
+        if !(moved || closed) || self.drag_active() || self.has_open_popup() {
             return Ok(false);
         }
         let Some(step) = self.resting_mouse()? else {

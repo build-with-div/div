@@ -333,7 +333,6 @@ class SkiaLibraries(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
-        self.decisions = demo_notices.load_decisions()
 
     def libraries(self, *names: str) -> Path:
         for name in names:
@@ -341,106 +340,39 @@ class SkiaLibraries(unittest.TestCase):
         return self.folder
 
     def test_each_library_brings_its_text(self) -> None:
-        out = self.libraries("libskia.a", "libskshaper.a", "libpng.a", "libjpeg.a", "libjpeg12.a", "libskia-bindings.a",
-                             "icudtl.dat")
-        found, problems = demo_notices.skia_components(out, None, self.decisions, ROOT)
+        out = self.libraries("libskia.a", "libskshaper.a", "libpng.a", "libjpeg.a", "libjpeg12.a", "libskia-bindings.a")
+        found = demo_notices.skia_components(out, ROOT)
         self.assertEqual([entry.name for entry in found], ["libjpeg-turbo", "libpng", "Skia"])
         self.assertTrue(all(body for entry in found for _, body in entry.texts))
-        self.assertEqual(problems, [])
 
     def test_an_unknown_library_stops_the_packaging(self) -> None:
-        with self.assertRaisesRegex(NoticeError, "mystery.lib"):
-            demo_notices.skia_components(self.libraries("skia.lib", "mystery.lib"), None, self.decisions, ROOT)
+        # Skia is built without ICU: a build that has it again stops here too.
+        for name in ("mystery.lib", "icu.lib"):
+            out = self.libraries("skia.lib", name)
+            with self.assertRaisesRegex(NoticeError, name):
+                demo_notices.skia_components(out, ROOT)
+            (out / name).unlink()
 
     def test_a_folder_without_skia_stops_the_packaging(self) -> None:
         with self.assertRaisesRegex(NoticeError, "no Skia"):
-            demo_notices.skia_components(self.libraries("png.lib"), None, self.decisions, ROOT)
+            demo_notices.skia_components(self.libraries("png.lib"), ROOT)
 
-    def test_icus_text_comes_from_skias_sources(self) -> None:
-        out = self.libraries("skia.lib", "icu.lib")
-        _, problems = demo_notices.skia_components(out, None, self.decisions, ROOT)
-        self.assertTrue(any("text is missing" in problem for problem in problems))
-        source = self.folder / "source"
-        (source / "third_party/externals/icu").mkdir(parents=True)
-        (source / "third_party/externals/icu/LICENSE").write_text("a stand-in")
-        found, problems = demo_notices.skia_components(out, source, self.decisions, ROOT)
-        self.assertEqual(found[0].texts[0][1], "a stand-in")
-        self.assertFalse(any("text is missing" in problem for problem in problems))
-
-    def test_an_approved_icu_text_is_still_checked(self) -> None:
-        source = self.folder / "source"
-        (source / "third_party/externals/icu").mkdir(parents=True)
-        file = source / "third_party/externals/icu/LICENSE"
-
-        def problems(text: str, copyleft: list[str]) -> list[str]:
-            file.write_text(text)
-            name = file.relative_to(source).as_posix()
-            decision = Decision("ICU", "74.2", "Unicode-3.0", [name], "approved", "Said why.", copyleft=copyleft)
-            return demo_notices.skia_components(None, source, {("ICU", "74.2"): decision}, ROOT)[1]
-
-        granted = "\nThis file is free software; you can redistribute it under the terms of the GNU " + "General Public License.\n"
-        self.assertEqual(problems("UNICODE LICENSE V3", []), [])
-        self.assertIn("is not the text of Unicode-3.0", problems("a stand-in", [])[0])
-        self.assertIn("places something under a copyleft licence", problems("UNICODE LICENSE V3" + granted, [])[0])
-        self.assertEqual(problems("UNICODE LICENSE V3" + granted, ["third_party/externals/icu/LICENSE"]), [])
-        self.assertIn("which it does not", problems("UNICODE LICENSE V3", ["third_party/externals/icu/LICENSE"])[0])
-
-    def test_icus_file_is_left_to_the_packing_until_the_build_brings_it(self) -> None:
-        name = "third_party/externals/icu/LICENSE"
-        source = self.folder / "source"
-        source.mkdir()
-
-        def look(status: str, libraries: Path | None = None) -> tuple[Component, list[str]]:
-            decision = Decision("ICU", "74.2", "Unicode-3.0", [name], status, "Said why.", copyleft=[name])
-            found, problems = demo_notices.skia_components(libraries, source, {("ICU", "74.2"): decision}, ROOT)
-            return next(entry for entry in found if entry.name == "ICU"), problems
-
-        # A folder that is not Skia's.
-        self.assertIn("text is missing", look("approved")[1][0])
-        # Skia as Cargo fetches it, without the folder that the build fills.
-        (source / "DEPS").touch()
-        entry, problems = look("approved")
-        self.assertEqual(problems, [])
-        self.assertIn(f"{name} was not looked at", entry.unread)
-        entry, problems = look("pending_user_decision")
-        self.assertEqual(len(problems), 2)
-        self.assertIn("waits for a decision", problems[0])
-        self.assertIn(f"its entry says that its file {name} places something under a copyleft licence", problems[1])
-        # The packing has a build, so there the file must be.
-        entry, problems = look("approved", self.libraries("skia.lib", "icu.lib"))
-        self.assertEqual(entry.unread, None)
-        self.assertEqual(problems, ["ICU 74.2: its licence text is missing; pass --skia-source with Skia's sources"])
-        # And so it must when the folder is there without it.
-        (source / "third_party/externals").mkdir(parents=True)
-        self.assertIn("text is missing", look("approved")[1][0])
     def test_before_a_build_every_library_is_looked_at(self) -> None:
-        found, problems = demo_notices.skia_components(None, None, self.decisions, ROOT)
+        found = demo_notices.skia_components(None, ROOT)
         self.assertEqual({entry.name for entry in found}, {name for _, name, *_ in demo_notices.SKIA_LIBRARIES})
-        self.assertEqual([problem for problem in problems if not problem.startswith("ICU 74.2: ")], [])
-        self.assertTrue(any("text is missing" in problem for problem in problems))
-
-    def test_the_command_texts_names_icu(self) -> None:
-        output = io.StringIO()
-        with mock.patch.object(demo_notices, "linked_packages", return_value=set()), \
-                mock.patch.object(demo_notices, "package_components", return_value=[]), \
-                mock.patch.object(demo_notices, "standard_library", return_value=(Component("Rust"), COMMIT)), \
-                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(output):
-            self.assertEqual(package_demos.main(["texts", "--system", "windows", "--offline"]), 1)
-        self.assertIn("ICU 74.2: its licence text is missing; pass --skia-source", output.getvalue())
+        self.assertTrue(all(body for entry in found for _, body in entry.texts))
 
     def test_the_command_texts_passes_before_a_build_when_all_is_approved(self) -> None:
-        (self.folder / "DEPS").touch()
-        approved = {key: dataclasses.replace(entry, status="approved") for key, entry in self.decisions.items()}
+        approved = {key: dataclasses.replace(entry, status="approved")
+                    for key, entry in demo_notices.load_decisions().items()}
         output = io.StringIO()
         with mock.patch.object(demo_notices, "linked_packages", return_value=set()), \
                 mock.patch.object(demo_notices, "package_components", return_value=[]), \
                 mock.patch.object(demo_notices, "standard_library", return_value=(Component("Rust"), COMMIT)), \
                 mock.patch.object(demo_notices, "load_decisions", return_value=approved), \
                 mock.patch.object(demo_notices, "load_open_rows", return_value=[]), \
-                mock.patch.object(demo_notices, "fetched_skia", return_value=self.folder), \
                 contextlib.redirect_stdout(output):
-            self.assertEqual(package_demos.main(["texts", "--system", "linux", "--offline", "--skia-source", "cargo"]), 0)
-        self.assertIn("ICU 74.2: its file third_party/externals/icu/LICENSE was not looked at", output.getvalue())
+            self.assertEqual(package_demos.main(["texts", "--system", "linux", "--offline"]), 0)
 
     def test_the_list_is_the_one_of_div_build(self) -> None:
         rust = (ROOT / "crates/div-cli/src/notices.rs").read_text(encoding="utf-8")
@@ -463,11 +395,10 @@ class Decisions(unittest.TestCase):
             self.assertTrue(decision.note.endswith("."), key)
             if decision.part_of:
                 self.assertIn(decision.part_of, {name for name, _ in locked})
-            elif decision.name != "ICU":
+            else:
                 self.assertIn(key, locked)
-            if decision.name != "ICU":
-                for file in decision.files:
-                    self.assertTrue((ROOT / file).is_file(), file)
+            for file in decision.files:
+                self.assertTrue((ROOT / file).is_file(), file)
 
         for title in demo_notices.load_comment_decisions():
             self.assertIn(tuple(title.split()), locked)
@@ -610,7 +541,7 @@ class OpenRows(unittest.TestCase):
         with mock.patch.object(demo_notices, "linked_packages", return_value=set()), \
                 mock.patch.object(demo_notices, "package_components", return_value=[]), \
                 mock.patch.object(demo_notices, "standard_library", return_value=(Component("Rust"), COMMIT)):
-            return demo_notices.collect(ROOT, [], "windows", self.folder if built else None, None, True)
+            return demo_notices.collect(ROOT, [], "windows", self.folder if built else None, True)
 
     def test_the_rows_of_the_repository(self) -> None:
         tables = tomllib.loads((ROOT / "licensing/dependencies.toml").read_text(encoding="utf-8"))
@@ -638,7 +569,6 @@ class OpenRows(unittest.TestCase):
 
     def test_the_command_texts_lists_both_kinds(self) -> None:
         rows = self.rows(self.PATTERNS, self.TOOL + "ships = false\n")
-        (self.folder / "DEPS").touch()
         approved = {key: dataclasses.replace(entry, status="approved")
                     for key, entry in demo_notices.load_decisions().items()}
 
@@ -649,9 +579,8 @@ class OpenRows(unittest.TestCase):
                     mock.patch.object(demo_notices, "standard_library", return_value=(Component("Rust"), COMMIT)), \
                     mock.patch.object(demo_notices, "load_decisions", return_value=approved), \
                     mock.patch.object(demo_notices, "load_open_rows", return_value=rows), \
-                    mock.patch.object(demo_notices, "fetched_skia", return_value=self.folder), \
                     contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
-                code = package_demos.main(["texts", "--system", "windows", "--offline", "--skia-source", "cargo"])
+                code = package_demos.main(["texts", "--system", "windows", "--offline"])
             return code, output.getvalue(), errors.getvalue()
 
         code, output, errors = run(rows)
@@ -729,7 +658,7 @@ class Packages(unittest.TestCase):
 
     def pack(self, system: str, output: str = "dist", leave_out: str | None = None, test_package: bool = False) -> Path:
         options = argparse.Namespace(
-            system=system, programs=self.programs(system, leave_out), skia_libraries=self.folder, skia_source=None,
+            system=system, programs=self.programs(system, leave_out), skia_libraries=self.folder,
             output=self.folder / output, built_with=[], offline=True, commit=COMMIT, epoch=1_700_000_000,
             test_package=test_package)
         with mock.patch.object(demo_notices, "collect", return_value=self.notices), \

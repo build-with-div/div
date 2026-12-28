@@ -50,18 +50,16 @@ TARGETS = {
 RULE = "=" * 78
 
 # Skia's static libraries, without `lib`: what each is, where it comes from
-# and its texts. ICU has no copy in the repository: its text is read from
-# Skia's own sources.
+# and its texts.
 SKIA_LIBRARIES = (
     (("skia", "skcms", "skottie", "skparagraph", "skresources", "sksg", "skshaper",
-      "skunicode_core", "skunicode_icu", "svg"),
+      "skunicode_core", "svg"),
      "Skia", "https://skia.org", ("LICENSE-skia",)),
     (("brotli",), "Brotli", "https://github.com/google/brotli", ("LICENSE-brotli",)),
     (("expat",), "Expat", "https://libexpat.github.io", ("LICENSE-expat",)),
     (("freetype", "freetype2"), "FreeType", "https://freetype.org", ("LICENSE-freetype-FTL.TXT",)),
     (("harfbuzz",), "HarfBuzz", "https://harfbuzz.github.io",
      ("LICENSE-harfbuzz", "LICENSE-harfbuzz-ms-use")),
-    (("icu",), "ICU", "https://icu.unicode.org", ()),
     (("jpeg", "jpeg12", "jpeg16"), "libjpeg-turbo", "https://libjpeg-turbo.org",
      ("LICENSE-libjpeg-turbo.md", "LICENSE-libjpeg-turbo-README.ijg")),
     (("png",), "libpng", "http://www.libpng.org/pub/png/libpng.html", ("LICENSE-libpng",)),
@@ -70,9 +68,6 @@ SKIA_LIBRARIES = (
     (("wuffs",), "Wuffs", "https://github.com/google/wuffs", ("LICENSE-wuffs",)),
     (("zlib",), "zlib", "https://zlib.net", ("LICENSE-zlib",)),
 )
-# Where Skia's sources have the libraries that are not Skia's own. Cargo does
-# not fetch this folder: Skia's build script does.
-SKIA_EXTERNALS = "third_party/externals"
 # rust-skia's own glue, which the package `skia-bindings` covers.
 SKIA_GLUE = "skia-bindings"
 
@@ -118,8 +113,6 @@ class Component:
     # place themselves under a copyleft licence.
     comments: list[SourceNotice] = field(default_factory=list)
     copyleft_sources: list[str] = field(default_factory=list)
-    # What was not looked at because only the build brings it.
-    unread: str | None = None
 
     @property
     def title(self) -> str:
@@ -506,8 +499,7 @@ def contained(linked: list[Component], decisions: dict[tuple[str, str], Decision
     return found, problems
 
 
-def skia_components(libraries: Path | None, source: Path | None, decisions: dict[tuple[str, str], Decision],
-                    root: Path) -> tuple[list[Component], list[str]]:
+def skia_components(libraries: Path | None, root: Path) -> list[Component]:
     """Skia and what is built into it, from the static libraries of its
     build. Before there is a build (`libraries` is None) it is everything
     that a build can have."""
@@ -517,7 +509,6 @@ def skia_components(libraries: Path | None, source: Path | None, decisions: dict
         names = [(path.stem.removeprefix("lib"), path.name) for path in sorted(libraries.iterdir())
                  if path.suffix in (".a", ".lib")]
     found: dict[str, Component] = {}
-    problems = []
     for library, file in names:
         if library == SKIA_GLUE:
             continue
@@ -530,55 +521,9 @@ def skia_components(libraries: Path | None, source: Path | None, decisions: dict
         entry = Component(name=name, source=url, remark=None if name == "Skia" else "Built into Skia.")
         entry.texts = [(copy, read_text(root / SKIA_COPIES / copy)) for copy in copies]
         found[name] = entry
-        if name == "ICU":
-            problems += settle_icu(entry, source, decisions, built=libraries is not None)
     if "Skia" not in found:
         raise NoticeError(f"no Skia libraries in {libraries.name}")
-    return list(found.values()), problems
-
-
-def settle_icu(entry: Component, source: Path | None, decisions: dict[tuple[str, str], Decision],
-               built: bool) -> list[str]:
-    """ICU's text, from Skia's sources. The build brings the file: before it,
-    only what the entry says can be reported, and `entry.unread` says so."""
-    decision = next((value for value in decisions.values() if value.name == "ICU"), None)
-    if decision is None:
-        raise NoticeError(f"{DECISIONS.name} has no entry for ICU")
-    entry.version, entry.licence = decision.version, decision.licence
-    entry.remark = f"Built into Skia. {decision.note}"
-    problems = []
-    if not decision.approved:
-        problems.append(f"{entry.title}: its licence text waits for a decision ({DECISIONS.name})")
-    name = decision.files[0]
-    if source is None or not (source / name).is_file():
-        to_come = source is not None and (source / "DEPS").is_file() and not (source / SKIA_EXTERNALS).exists()
-        if built or not to_come:
-            return [*problems, f"{entry.title}: its licence text is missing; pass --skia-source with Skia's sources"]
-        entry.unread = f"{entry.title}: its file {name} was not looked at: Skia's build fetches it, and `pack` checks it"
-        if name in decision.copyleft and not decision.approved:
-            problems.append(f"{entry.title}: its entry says that its file {name} places something under a copyleft licence")
-        return problems
-    body = read_text(source / name)
-    entry.texts = [(f"LICENSE of {entry.name} in Skia's sources", body)]
-    if under_copyleft(body):
-        entry.remark += " It places a part under a copyleft licence."
-        if not (decision.approved and name in decision.copyleft):
-            problems.append(f"{entry.title}: its file {name} places something under a copyleft licence")
-    elif name in decision.copyleft:
-        problems.append(f"{entry.title}: its entry says that its file {name} places something under a copyleft licence, "
-                        "which it does not")
-    if not covers(decision.licence, [body]):
-        problems.append(f"{entry.title}: its file {name} is not the text of {decision.licence}")
-    return problems
-
-
-def fetched_skia(root: Path, offline: bool = True) -> Path:
-    """Skia's sources, where Cargo puts them with rust-skia. Before the first
-    build of them there are no SKIA_EXTERNALS in it."""
-    network = ["--offline"] if offline else []
-    metadata = json.loads(cargo(root, "metadata", "--locked", *network, "--all-features", "--format-version", "1"))
-    manifest = next(package["manifest_path"] for package in metadata["packages"] if package["name"] == SKIA_GLUE)
-    return Path(manifest).with_name("skia")
+    return list(found.values())
 
 
 def standard_library(root: Path) -> tuple[Component, str]:
@@ -652,8 +597,7 @@ class Notices:
         return {(entry.name, entry.version) for entry in self.components}
 
 
-def collect(root: Path, packages: list[str], system: str, libraries: Path | None, source: Path | None = None,
-            offline: bool = False) -> Notices:
+def collect(root: Path, packages: list[str], system: str, libraries: Path | None, offline: bool = False) -> Notices:
     """The notices of `packages` built together for `system`. `libraries` is
     the folder with Skia's build, None before there is one."""
     decisions = load_decisions(root / "licensing" / DECISIONS.name)
@@ -669,9 +613,8 @@ def collect(root: Path, packages: list[str], system: str, libraries: Path | None
     problems += more
     if f"#{SKIA_REVISION}" not in (root / "Cargo.lock").read_text(encoding="utf-8"):
         raise NoticeError(f"the licence copies in {SKIA_COPIES} belong to another rust-skia than Cargo.lock's")
-    native, more = skia_components(libraries, source, decisions, root)
+    native = skia_components(libraries, root)
     components += native
-    problems += more
     more, elsewhere = open_decisions(open_rows, linked,
                                      None if libraries is None else {entry.name for entry in native})
     problems += more

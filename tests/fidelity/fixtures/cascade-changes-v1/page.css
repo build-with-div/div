@@ -1,0 +1,19 @@
+.on { opacity: 0.1 }
+.on .leaf { color: rgb(0, 0, 255) }
+.on + .next { margin-top: 1px }
+.on ~ .next .leaf { padding-left: 2px }
+.root:has(.on) > .first { font-size: 11px }
+#now { opacity: 0.2 }
+#now .leaf { color: rgb(0, 128, 0) }
+#now ~ .next { margin-top: 3px }
+.root:has(#now) .leaf { font-weight: 200 }
+[data-k] { padding-left: 4px }
+[data-k="2"] > .leaf { margin-top: 5px }
+[data-k="1"] ~ .next > .leaf { opacity: 0.3 }
+.root:has([data-k="2"]) { font-weight: 300 }
+.next:not(.on) { background-color: rgb(1, 2, 3) }
+[data-self] { opacity: 0.6 }
+[data-down] .leaf { opacity: 0.7 }
+[data-beside] ~ .next { opacity: 0.8 }
+.root:has([data-up]) { opacity: 0.9 }
+.root:has(.up) > .first { opacity: 0.4 }

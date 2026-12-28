@@ -596,7 +596,7 @@ impl CanvasRenderingContext2D {
     /// [`Self::parse_style_color`], keeping the colour's space.
     fn parse_style_spaced_color(&self, input: &str) -> Option<SpacedColor> {
         let trimmed = input.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\x0c' | '\r'));
-        div_style::parse_css_color_in_space(trimmed, Some(self.current_color))
+        canvas_color(trimmed, self.current_color)
     }
 
     pub fn set_fill_style(&mut self, color: &str) {
@@ -1394,11 +1394,23 @@ fn quad_contains(q: &[(f32, f32); 4], p: (f32, f32)) -> bool {
     !(pos && neg)
 }
 
+/// A canvas's colour string without the whitespace around it: a CSS colour, or
+/// one of the names that only colours outside CSS have. A system colour with a
+/// `-webkit-` name is one only inside a function
+/// (`tests/fidelity/fixtures/named-colors-v1`).
+fn canvas_color(input: &str, current: Color) -> Option<SpacedColor> {
+    if input.starts_with('-') {
+        return None;
+    }
+    div_style::parse_css_color_in_space(input, Some(current))
+        .or_else(|| Color::from_named_outside_css(input).map(SpacedColor::legacy))
+}
+
 /// `ParseCanvasColorString` for a canvas without a host element: HTML
 /// whitespace stripped, `currentcolor` resolving to black.
 pub(crate) fn parse_canvas_color(input: &str) -> Option<SpacedColor> {
     let trimmed = input.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\x0c' | '\r'));
-    div_style::parse_css_color_in_space(trimmed, Some(Color::BLACK))
+    canvas_color(trimmed, Color::BLACK)
 }
 
 /// A colour style's serialization: CSS Color 4 section 15 for a colour that

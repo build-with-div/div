@@ -1,0 +1,4432 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "sha256": {
+  "chrome": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848"
+ },
+ "method": "headless CDP at 400x300, --force-device-scale-factor above 1, no input, no network; each case set as the innerHTML of #host, scrollers reset, then #t.scrollIntoView(options) and two animation frames",
+ "page": "<!doctype html><meta charset=utf-8><style>\nhtml, body { margin: 0 }\nbody { width: 1200px; height: 1500px; position: relative }\n#s1 { position: absolute; left: 20px; top: 30px; width: 300px; height: 200px; overflow: auto;\n      scrollbar-width: none }\n#s2 { margin: 150px 0 0 40px; width: 200px; height: 120px; overflow: auto; scrollbar-width: none }\n.ib { display: inline-block; width: 50px; height: 20px; background: rgba(0, 0, 0, 0.2) }\n#t { position: absolute; width: 30px; height: 30px; background: green }\n</style><body><div id=host></div><script>\nconst frame = () => new Promise(resolve => requestAnimationFrame(resolve));\nconst settle = () => frame().then(frame);\nconst rect = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };\nwindow.setup = async html => {\n  document.getElementById('host').innerHTML = html;\n  await settle();\n};\nwindow.run = async options => {\n  const root = document.scrollingElement, s1 = document.getElementById('s1'),\n        s2 = document.getElementById('s2'), t = document.getElementById('t');\n  const reset = RESET;\n  for (const [e, [x, y]] of [[root, reset.root], [s1, reset.s1], [s2, reset.s2]]) {\n    e.scrollLeft = x; e.scrollTop = y;\n  }\n  await settle();\n  const before = [root, s1, s2].map(e => [e.scrollLeft, e.scrollTop]);\n  if (options === null) t.scrollIntoView(); else t.scrollIntoView(options);\n  await settle();\n  const cb = document.getElementById('cb');\n  return {\n    before,\n    root: [root.scrollLeft, root.scrollTop],\n    s1: [s1.scrollLeft, s1.scrollTop],\n    s2: [s2.scrollLeft, s2.scrollTop],\n    t: rect(t),\n    cb: cb ? Array.from(cb.getClientRects(), r => [r.left, r.top, r.width, r.height]) : null,\n  };\n};\n</script>",
+ "reset": {
+  "root": [
+   13,
+   7
+  ],
+  "s1": [
+   5,
+   37
+  ],
+  "s2": [
+   3,
+   11
+  ]
+ },
+ "options": [
+  null,
+  {
+   "block": "center"
+  },
+  {
+   "block": "center",
+   "inline": "center"
+  },
+  {
+   "block": "end",
+   "inline": "nearest"
+  }
+ ],
+ "record": "per call: before = [[scrollLeft, scrollTop]] of root, #s1, #s2 after the reset; root, s1, s2 = [scrollLeft, scrollTop] after the call; t = #t getBoundingClientRect [x, y, w, h]; cb = #cb getClientRects (null if none)",
+ "scales": {
+  "1": [
+   {
+    "case": "span-insets",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><span id=cb style=\"position:relative\"><span class=ib></span><span class=ib></span><span class=ib></span><span id=t style=\"left:10px;top:20px\"></span><span class=ib></span><span class=ib></span><span class=ib></span></span></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       30
+      ],
+      "s1": [
+       5,
+       150
+      ],
+      "s2": [
+       3,
+       340
+      ],
+      "t": [
+       109,
+       0,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        -20,
+        100,
+        0
+       ],
+       [
+        99,
+        0,
+        100,
+        0
+       ],
+       [
+        99,
+        20,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       110
+      ],
+      "s2": [
+       3,
+       295
+      ],
+      "t": [
+       109,
+       115,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        95,
+        100,
+        0
+       ],
+       [
+        99,
+        115,
+        100,
+        0
+       ],
+       [
+        99,
+        135,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       110
+      ],
+      "s2": [
+       0,
+       295
+      ],
+      "t": [
+       130,
+       115,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        120,
+        95,
+        100,
+        0
+       ],
+       [
+        120,
+        115,
+        100,
+        0
+       ],
+       [
+        120,
+        135,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       70
+      ],
+      "s2": [
+       3,
+       250
+      ],
+      "t": [
+       109,
+       200,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        180,
+        100,
+        0
+       ],
+       [
+        99,
+        200,
+        100,
+        0
+       ],
+       [
+        99,
+        220,
+        100,
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "case": "span-insets-s2-positioned",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"position:relative\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><span id=cb style=\"position:relative\"><span class=ib></span><span class=ib></span><span class=ib></span><span id=t style=\"left:10px;top:20px\"></span><span class=ib></span><span class=ib></span><span class=ib></span></span></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       30
+      ],
+      "s1": [
+       5,
+       150
+      ],
+      "s2": [
+       3,
+       340
+      ],
+      "t": [
+       109,
+       0,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        -20,
+        100,
+        0
+       ],
+       [
+        99,
+        0,
+        100,
+        0
+       ],
+       [
+        99,
+        20,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       110
+      ],
+      "s2": [
+       3,
+       295
+      ],
+      "t": [
+       109,
+       115,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        95,
+        100,
+        0
+       ],
+       [
+        99,
+        115,
+        100,
+        0
+       ],
+       [
+        99,
+        135,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       110
+      ],
+      "s2": [
+       0,
+       295
+      ],
+      "t": [
+       130,
+       115,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        120,
+        95,
+        100,
+        0
+       ],
+       [
+        120,
+        115,
+        100,
+        0
+       ],
+       [
+        120,
+        135,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       70
+      ],
+      "s2": [
+       3,
+       250
+      ],
+      "t": [
+       109,
+       200,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        180,
+        100,
+        0
+       ],
+       [
+        99,
+        200,
+        100,
+        0
+       ],
+       [
+        99,
+        220,
+        100,
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "case": "span-static",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><span id=cb style=\"position:relative\"><span class=ib></span><span class=ib></span><span class=ib></span><span id=t style=\"\"></span><span class=ib></span><span class=ib></span><span class=ib></span></span></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       30
+      ],
+      "s1": [
+       5,
+       150
+      ],
+      "s2": [
+       3,
+       320
+      ],
+      "t": [
+       149,
+       0,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        0,
+        100,
+        0
+       ],
+       [
+        99,
+        20,
+        100,
+        0
+       ],
+       [
+        99,
+        40,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       110
+      ],
+      "s2": [
+       3,
+       275
+      ],
+      "t": [
+       149,
+       115,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        115,
+        100,
+        0
+       ],
+       [
+        99,
+        135,
+        100,
+        0
+       ],
+       [
+        99,
+        155,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       110
+      ],
+      "s2": [
+       25,
+       275
+      ],
+      "t": [
+       145,
+       115,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        95,
+        115,
+        100,
+        0
+       ],
+       [
+        95,
+        135,
+        100,
+        0
+       ],
+       [
+        95,
+        155,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       70
+      ],
+      "s2": [
+       3,
+       230
+      ],
+      "t": [
+       149,
+       200,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        200,
+        100,
+        0
+       ],
+       [
+        99,
+        220,
+        100,
+        0
+       ],
+       [
+        99,
+        240,
+        100,
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "case": "span-right-bottom",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><span id=cb style=\"position:relative\"><span class=ib></span><span class=ib></span><span class=ib></span><span id=t style=\"right:5px;bottom:7px\"></span><span class=ib></span><span class=ib></span><span class=ib></span></span></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       30
+      ],
+      "s1": [
+       5,
+       150
+      ],
+      "s2": [
+       3,
+       323
+      ],
+      "t": [
+       164,
+       0,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        -3,
+        100,
+        0
+       ],
+       [
+        99,
+        17,
+        100,
+        0
+       ],
+       [
+        99,
+        37,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       110
+      ],
+      "s2": [
+       3,
+       278
+      ],
+      "t": [
+       164,
+       115,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        112,
+        100,
+        0
+       ],
+       [
+        99,
+        132,
+        100,
+        0
+       ],
+       [
+        99,
+        152,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       110
+      ],
+      "s2": [
+       40,
+       278
+      ],
+      "t": [
+       145,
+       115,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        80,
+        112,
+        100,
+        0
+       ],
+       [
+        80,
+        132,
+        100,
+        0
+       ],
+       [
+        80,
+        152,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       70
+      ],
+      "s2": [
+       3,
+       233
+      ],
+      "t": [
+       164,
+       200,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        197,
+        100,
+        0
+       ],
+       [
+        99,
+        217,
+        100,
+        0
+       ],
+       [
+        99,
+        237,
+        100,
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "case": "span-far-insets",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><span id=cb style=\"position:relative\"><span class=ib></span><span class=ib></span><span class=ib></span><span id=t style=\"left:250px;top:200px\"></span><span class=ib></span><span class=ib></span><span class=ib></span></span></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       30
+      ],
+      "s1": [
+       5,
+       150
+      ],
+      "s2": [
+       140,
+       520
+      ],
+      "t": [
+       212,
+       0,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        -38,
+        -200,
+        100,
+        0
+       ],
+       [
+        -38,
+        -180,
+        100,
+        0
+       ],
+       [
+        -38,
+        -160,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       110
+      ],
+      "s2": [
+       140,
+       475
+      ],
+      "t": [
+       212,
+       115,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        -38,
+        -85,
+        100,
+        0
+       ],
+       [
+        -38,
+        -65,
+        100,
+        0
+       ],
+       [
+        -38,
+        -45,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       110
+      ],
+      "s2": [
+       225,
+       475
+      ],
+      "t": [
+       145,
+       115,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        -105,
+        -85,
+        100,
+        0
+       ],
+       [
+        -105,
+        -65,
+        100,
+        0
+       ],
+       [
+        -105,
+        -45,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       70
+      ],
+      "s2": [
+       140,
+       430
+      ],
+      "t": [
+       212,
+       200,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        -38,
+        0,
+        100,
+        0
+       ],
+       [
+        -38,
+        20,
+        100,
+        0
+       ],
+       [
+        -38,
+        40,
+        100,
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "case": "span-fractional-insets",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><span id=cb style=\"position:relative\"><span class=ib></span><span class=ib></span><span class=ib></span><span id=t style=\"left:10.5px;top:20.3px\"></span><span class=ib></span><span class=ib></span><span class=ib></span></span></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       30
+      ],
+      "s1": [
+       5,
+       150
+      ],
+      "s2": [
+       3,
+       340
+      ],
+      "t": [
+       109.5,
+       0.296875,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        -20,
+        100,
+        0
+       ],
+       [
+        99,
+        0,
+        100,
+        0
+       ],
+       [
+        99,
+        20,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       110
+      ],
+      "s2": [
+       3,
+       295
+      ],
+      "t": [
+       109.5,
+       115.296875,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        95,
+        100,
+        0
+       ],
+       [
+        99,
+        115,
+        100,
+        0
+       ],
+       [
+        99,
+        135,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       110
+      ],
+      "s2": [
+       0,
+       295
+      ],
+      "t": [
+       130.5,
+       115.296875,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        120,
+        95,
+        100,
+        0
+       ],
+       [
+        120,
+        115,
+        100,
+        0
+       ],
+       [
+        120,
+        135,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       70
+      ],
+      "s2": [
+       3,
+       250
+      ],
+      "t": [
+       109.5,
+       200.296875,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99,
+        180,
+        100,
+        0
+       ],
+       [
+        99,
+        200,
+        100,
+        0
+       ],
+       [
+        99,
+        220,
+        100,
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "case": "contents-s2-positioned",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"position:relative\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><div id=dc style=\"display:contents;position:relative\"><div id=t style=\"left:250px;top:400px\"></div></div></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       30
+      ],
+      "s1": [
+       5,
+       150
+      ],
+      "s2": [
+       80,
+       400
+      ],
+      "t": [
+       212,
+       0,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       110
+      ],
+      "s2": [
+       80,
+       355
+      ],
+      "t": [
+       212,
+       115,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       110
+      ],
+      "s2": [
+       165,
+       355
+      ],
+      "t": [
+       145,
+       115,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       70
+      ],
+      "s2": [
+       80,
+       310
+      ],
+      "t": [
+       212,
+       200,
+       30,
+       30
+      ],
+      "cb": null
+     }
+    ]
+   },
+   {
+    "case": "contents-s1-positioned",
+    "html": "<div id=s1 style=\"position:relative\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><div id=dc style=\"display:contents;position:relative\"><div id=t style=\"left:250px;top:400px\"></div></div></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       30
+      ],
+      "s1": [
+       5,
+       400
+      ],
+      "s2": [
+       3,
+       11
+      ],
+      "t": [
+       252,
+       0,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       315
+      ],
+      "s2": [
+       3,
+       11
+      ],
+      "t": [
+       252,
+       115,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       115,
+       315
+      ],
+      "s2": [
+       3,
+       11
+      ],
+      "t": [
+       155,
+       115,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       230
+      ],
+      "s2": [
+       3,
+       11
+      ],
+      "t": [
+       252,
+       200,
+       30,
+       30
+      ],
+      "cb": null
+     }
+    ]
+   },
+   {
+    "case": "contents-s1-static-position",
+    "html": "<div id=s1 style=\"position:relative\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><div id=dc style=\"display:contents;position:relative\"><div id=t style=\"\"></div></div></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       30
+      ],
+      "s1": [
+       5,
+       450
+      ],
+      "s2": [
+       3,
+       11
+      ],
+      "t": [
+       102,
+       0,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       365
+      ],
+      "s2": [
+       3,
+       11
+      ],
+      "t": [
+       102,
+       115,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       365
+      ],
+      "s2": [
+       3,
+       11
+      ],
+      "t": [
+       120,
+       115,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       280
+      ],
+      "s2": [
+       3,
+       11
+      ],
+      "t": [
+       102,
+       200,
+       30,
+       30
+      ],
+      "cb": null
+     }
+    ]
+   },
+   {
+    "case": "contents-no-positioned-scroller",
+    "html": "<div id=s1 style=\"position:static\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><div id=dc style=\"display:contents;position:relative\"><div id=t style=\"left:600px;top:700px\"></div></div></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       245,
+       700
+      ],
+      "s1": [
+       5,
+       37
+      ],
+      "s2": [
+       3,
+       11
+      ],
+      "t": [
+       355,
+       0,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       245,
+       573
+      ],
+      "s1": [
+       5,
+       37
+      ],
+      "s2": [
+       3,
+       11
+      ],
+      "t": [
+       355,
+       127,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       423,
+       573
+      ],
+      "s1": [
+       5,
+       37
+      ],
+      "s2": [
+       3,
+       11
+      ],
+      "t": [
+       177,
+       127,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       245,
+       445
+      ],
+      "s1": [
+       5,
+       37
+      ],
+      "s2": [
+       3,
+       11
+      ],
+      "t": [
+       355,
+       255,
+       30,
+       30
+      ],
+      "cb": null
+     }
+    ]
+   },
+   {
+    "case": "contents-static-in-s2",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"position:relative\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><div id=dc style=\"display:contents;position:relative\"><div id=t style=\"\"></div></div></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       30
+      ],
+      "s1": [
+       5,
+       150
+      ],
+      "s2": [
+       3,
+       300
+      ],
+      "t": [
+       99,
+       0,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       110
+      ],
+      "s2": [
+       3,
+       255
+      ],
+      "t": [
+       99,
+       115,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       110
+      ],
+      "s2": [
+       0,
+       255
+      ],
+      "t": [
+       120,
+       115,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        13,
+        7
+       ],
+       [
+        5,
+        37
+       ],
+       [
+        3,
+        11
+       ]
+      ],
+      "root": [
+       13,
+       0
+      ],
+      "s1": [
+       5,
+       70
+      ],
+      "s2": [
+       3,
+       210
+      ],
+      "t": [
+       99,
+       200,
+       30,
+       30
+      ],
+      "cb": null
+     }
+    ]
+   }
+  ],
+  "1.25": [
+   {
+    "case": "span-insets",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><span id=cb style=\"position:relative\"><span class=ib></span><span class=ib></span><span class=ib></span><span id=t style=\"left:10px;top:20px\"></span><span class=ib></span><span class=ib></span><span class=ib></span></span></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       30.399999618530273
+      ],
+      "s1": [
+       4.800000190734863,
+       150.39999389648438
+      ],
+      "s2": [
+       3.200000047683716,
+       340
+      ],
+      "t": [
+       109.20000457763672,
+       -0.800000011920929,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        -20.80000114440918,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        -0.800000011920929,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        19.200000762939453,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       109.5999984741211
+      ],
+      "s2": [
+       3.200000047683716,
+       295.20001220703125
+      ],
+      "t": [
+       109.20000457763672,
+       115.20000457763672,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        95.20000457763672,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        115.20000457763672,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        135.1999969482422,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       109.5999984741211
+      ],
+      "s2": [
+       0,
+       295.20001220703125
+      ],
+      "t": [
+       130,
+       115.20000457763672,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        120,
+        95.20000457763672,
+        100,
+        0
+       ],
+       [
+        120,
+        115.20000457763672,
+        100,
+        0
+       ],
+       [
+        120,
+        135.1999969482422,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       69.5999984741211
+      ],
+      "s2": [
+       3.200000047683716,
+       250.39999389648438
+      ],
+      "t": [
+       109.20000457763672,
+       200,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        180,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        200,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        220,
+        100,
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "case": "span-insets-s2-positioned",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"position:relative\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><span id=cb style=\"position:relative\"><span class=ib></span><span class=ib></span><span class=ib></span><span id=t style=\"left:10px;top:20px\"></span><span class=ib></span><span class=ib></span><span class=ib></span></span></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       30.399999618530273
+      ],
+      "s1": [
+       4.800000190734863,
+       150.39999389648438
+      ],
+      "s2": [
+       3.200000047683716,
+       340
+      ],
+      "t": [
+       109.20000457763672,
+       -0.800000011920929,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        -20.80000114440918,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        -0.800000011920929,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        19.200000762939453,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       109.5999984741211
+      ],
+      "s2": [
+       3.200000047683716,
+       295.20001220703125
+      ],
+      "t": [
+       109.20000457763672,
+       115.20000457763672,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        95.20000457763672,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        115.20000457763672,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        135.1999969482422,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       109.5999984741211
+      ],
+      "s2": [
+       0,
+       295.20001220703125
+      ],
+      "t": [
+       130,
+       115.20000457763672,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        120,
+        95.20000457763672,
+        100,
+        0
+       ],
+       [
+        120,
+        115.20000457763672,
+        100,
+        0
+       ],
+       [
+        120,
+        135.1999969482422,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       69.5999984741211
+      ],
+      "s2": [
+       3.200000047683716,
+       250.39999389648438
+      ],
+      "t": [
+       109.20000457763672,
+       200,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        180,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        200,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        220,
+        100,
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "case": "span-static",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><span id=cb style=\"position:relative\"><span class=ib></span><span class=ib></span><span class=ib></span><span id=t style=\"\"></span><span class=ib></span><span class=ib></span><span class=ib></span></span></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       30.399999618530273
+      ],
+      "s1": [
+       4.800000190734863,
+       150.39999389648438
+      ],
+      "s2": [
+       3.200000047683716,
+       320
+      ],
+      "t": [
+       149.1999969482422,
+       -0.800000011920929,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        -0.800000011920929,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        19.200000762939453,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        39.20000076293945,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       109.5999984741211
+      ],
+      "s2": [
+       3.200000047683716,
+       275.20001220703125
+      ],
+      "t": [
+       149.1999969482422,
+       115.20000457763672,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        115.20000457763672,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        135.1999969482422,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        155.1999969482422,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       109.5999984741211
+      ],
+      "s2": [
+       24.799999237060547,
+       275.20001220703125
+      ],
+      "t": [
+       145.1999969482422,
+       115.20000457763672,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        95.20000457763672,
+        115.20000457763672,
+        100,
+        0
+       ],
+       [
+        95.20000457763672,
+        135.1999969482422,
+        100,
+        0
+       ],
+       [
+        95.20000457763672,
+        155.1999969482422,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       69.5999984741211
+      ],
+      "s2": [
+       3.200000047683716,
+       230.39999389648438
+      ],
+      "t": [
+       149.1999969482422,
+       200,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        200,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        220,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        240,
+        100,
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "case": "span-right-bottom",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><span id=cb style=\"position:relative\"><span class=ib></span><span class=ib></span><span class=ib></span><span id=t style=\"right:5px;bottom:7px\"></span><span class=ib></span><span class=ib></span><span class=ib></span></span></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       30.399999618530273
+      ],
+      "s1": [
+       4.800000190734863,
+       150.39999389648438
+      ],
+      "s2": [
+       3.200000047683716,
+       323.20001220703125
+      ],
+      "t": [
+       164.1999969482422,
+       -1,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        -4,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        16,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        36,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       109.5999984741211
+      ],
+      "s2": [
+       3.200000047683716,
+       278.3999938964844
+      ],
+      "t": [
+       164.1999969482422,
+       115,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        112,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        132,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        152,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       109.5999984741211
+      ],
+      "s2": [
+       40,
+       278.3999938964844
+      ],
+      "t": [
+       145,
+       115,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        80,
+        112,
+        100,
+        0
+       ],
+       [
+        80,
+        132,
+        100,
+        0
+       ],
+       [
+        80,
+        152,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       70.4000015258789
+      ],
+      "s2": [
+       3.200000047683716,
+       232.8000030517578
+      ],
+      "t": [
+       164.1999969482422,
+       199.8000030517578,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        196.8000030517578,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        216.8000030517578,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        236.8000030517578,
+        100,
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "case": "span-far-insets",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><span id=cb style=\"position:relative\"><span class=ib></span><span class=ib></span><span class=ib></span><span id=t style=\"left:250px;top:200px\"></span><span class=ib></span><span class=ib></span><span class=ib></span></span></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       30.399999618530273
+      ],
+      "s1": [
+       4.800000190734863,
+       150.39999389648438
+      ],
+      "s2": [
+       140,
+       520
+      ],
+      "t": [
+       212.40000915527344,
+       -0.800000011920929,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        -37.60000228881836,
+        -200.8000030517578,
+        100,
+        0
+       ],
+       [
+        -37.60000228881836,
+        -180.8000030517578,
+        100,
+        0
+       ],
+       [
+        -37.60000228881836,
+        -160.8000030517578,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       109.5999984741211
+      ],
+      "s2": [
+       140,
+       475.20001220703125
+      ],
+      "t": [
+       212.40000915527344,
+       115.20000457763672,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        -37.60000228881836,
+        -84.80000305175781,
+        100,
+        0
+       ],
+       [
+        -37.60000228881836,
+        -64.80000305175781,
+        100,
+        0
+       ],
+       [
+        -37.60000228881836,
+        -44.79999923706055,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       109.5999984741211
+      ],
+      "s2": [
+       224.8000030517578,
+       475.20001220703125
+      ],
+      "t": [
+       145.1999969482422,
+       115.20000457763672,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        -104.80000305175781,
+        -84.80000305175781,
+        100,
+        0
+       ],
+       [
+        -104.80000305175781,
+        -64.80000305175781,
+        100,
+        0
+       ],
+       [
+        -104.80000305175781,
+        -44.79999923706055,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       69.5999984741211
+      ],
+      "s2": [
+       140,
+       430.3999938964844
+      ],
+      "t": [
+       212.40000915527344,
+       200,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        -37.60000228881836,
+        0,
+        100,
+        0
+       ],
+       [
+        -37.60000228881836,
+        20,
+        100,
+        0
+       ],
+       [
+        -37.60000228881836,
+        40,
+        100,
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "case": "span-fractional-insets",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><span id=cb style=\"position:relative\"><span class=ib></span><span class=ib></span><span class=ib></span><span id=t style=\"left:10.5px;top:20.3px\"></span><span class=ib></span><span class=ib></span><span class=ib></span></span></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       30.399999618530273
+      ],
+      "s1": [
+       4.800000190734863,
+       150.39999389648438
+      ],
+      "s2": [
+       3.200000047683716,
+       340
+      ],
+      "t": [
+       109.70000457763672,
+       -0.5,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        -20.80000114440918,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        -0.800000011920929,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        19.200000762939453,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       110.4000015258789
+      ],
+      "s2": [
+       3.200000047683716,
+       295.20001220703125
+      ],
+      "t": [
+       109.70000457763672,
+       114.70000457763672,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        94.4000015258789,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        114.4000015258789,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        134.40000915527344,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       110.4000015258789
+      ],
+      "s2": [
+       0,
+       295.20001220703125
+      ],
+      "t": [
+       130.5,
+       114.70000457763672,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        120,
+        94.4000015258789,
+        100,
+        0
+       ],
+       [
+        120,
+        114.4000015258789,
+        100,
+        0
+       ],
+       [
+        120,
+        134.40000915527344,
+        100,
+        0
+       ]
+      ]
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       69.5999984741211
+      ],
+      "s2": [
+       3.200000047683716,
+       250.39999389648438
+      ],
+      "t": [
+       109.70000457763672,
+       200.3000030517578,
+       30,
+       30
+      ],
+      "cb": [
+       [
+        99.20000457763672,
+        180,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        200,
+        100,
+        0
+       ],
+       [
+        99.20000457763672,
+        220,
+        100,
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "case": "contents-s2-positioned",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"position:relative\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><div id=dc style=\"display:contents;position:relative\"><div id=t style=\"left:250px;top:400px\"></div></div></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       30.399999618530273
+      ],
+      "s1": [
+       4.800000190734863,
+       150.39999389648438
+      ],
+      "s2": [
+       80,
+       400
+      ],
+      "t": [
+       212.40000915527344,
+       -0.800000011920929,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       109.5999984741211
+      ],
+      "s2": [
+       80,
+       355.20001220703125
+      ],
+      "t": [
+       212.40000915527344,
+       115.20000457763672,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       109.5999984741211
+      ],
+      "s2": [
+       164.8000030517578,
+       355.20001220703125
+      ],
+      "t": [
+       145.1999969482422,
+       115.20000457763672,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       69.5999984741211
+      ],
+      "s2": [
+       80,
+       310.3999938964844
+      ],
+      "t": [
+       212.40000915527344,
+       200,
+       30,
+       30
+      ],
+      "cb": null
+     }
+    ]
+   },
+   {
+    "case": "contents-s1-positioned",
+    "html": "<div id=s1 style=\"position:relative\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><div id=dc style=\"display:contents;position:relative\"><div id=t style=\"left:250px;top:400px\"></div></div></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       30.399999618530273
+      ],
+      "s1": [
+       4.800000190734863,
+       400
+      ],
+      "s2": [
+       3.200000047683716,
+       11.199999809265137
+      ],
+      "t": [
+       252.40000915527344,
+       -0.4000000059604645,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       315.20001220703125
+      ],
+      "s2": [
+       3.200000047683716,
+       11.199999809265137
+      ],
+      "t": [
+       252.40000915527344,
+       114.80000305175781,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       115.19999694824219,
+       315.20001220703125
+      ],
+      "s2": [
+       3.200000047683716,
+       11.199999809265137
+      ],
+      "t": [
+       154.8000030517578,
+       114.80000305175781,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       230.39999389648438
+      ],
+      "s2": [
+       3.200000047683716,
+       11.199999809265137
+      ],
+      "t": [
+       252.40000915527344,
+       199.60000610351562,
+       30,
+       30
+      ],
+      "cb": null
+     }
+    ]
+   },
+   {
+    "case": "contents-s1-static-position",
+    "html": "<div id=s1 style=\"position:relative\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><div id=dc style=\"display:contents;position:relative\"><div id=t style=\"\"></div></div></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       30.399999618530273
+      ],
+      "s1": [
+       4.800000190734863,
+       450.3999938964844
+      ],
+      "s2": [
+       3.200000047683716,
+       11.199999809265137
+      ],
+      "t": [
+       102.4000015258789,
+       -0.800000011920929,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       364.79998779296875
+      ],
+      "s2": [
+       3.200000047683716,
+       11.199999809265137
+      ],
+      "t": [
+       102.4000015258789,
+       115.20000457763672,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       364.79998779296875
+      ],
+      "s2": [
+       3.200000047683716,
+       11.199999809265137
+      ],
+      "t": [
+       120,
+       115.20000457763672,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       280
+      ],
+      "s2": [
+       3.200000047683716,
+       11.199999809265137
+      ],
+      "t": [
+       102.4000015258789,
+       200,
+       30,
+       30
+      ],
+      "cb": null
+     }
+    ]
+   },
+   {
+    "case": "contents-no-positioned-scroller",
+    "html": "<div id=s1 style=\"position:static\"><div style=\"width:900px\"><div id=s2 style=\"\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><div id=dc style=\"display:contents;position:relative\"><div id=t style=\"left:600px;top:700px\"></div></div></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       245.60000610351562,
+       700
+      ],
+      "s1": [
+       4.800000190734863,
+       36.79999923706055
+      ],
+      "s2": [
+       3.200000047683716,
+       11.199999809265137
+      ],
+      "t": [
+       354.3999938964844,
+       0,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       245.60000610351562,
+       572.7999877929688
+      ],
+      "s1": [
+       4.800000190734863,
+       36.79999923706055
+      ],
+      "s2": [
+       3.200000047683716,
+       11.199999809265137
+      ],
+      "t": [
+       354.3999938964844,
+       127.20000457763672,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       422.3999938964844,
+       572.7999877929688
+      ],
+      "s1": [
+       4.800000190734863,
+       36.79999923706055
+      ],
+      "s2": [
+       3.200000047683716,
+       11.199999809265137
+      ],
+      "t": [
+       177.60000610351562,
+       127.20000457763672,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       245.60000610351562,
+       445.6000061035156
+      ],
+      "s1": [
+       4.800000190734863,
+       36.79999923706055
+      ],
+      "s2": [
+       3.200000047683716,
+       11.199999809265137
+      ],
+      "t": [
+       354.3999938964844,
+       254.40000915527344,
+       30,
+       30
+      ],
+      "cb": null
+     }
+    ]
+   },
+   {
+    "case": "contents-static-in-s2",
+    "html": "<div id=s1 style=\"\"><div style=\"width:900px\"><div id=s2 style=\"position:relative\"><div style=\"width:500px;height:900px\"><div style=\"height:300px\"></div><div id=line style=\"width:120px;font-size:0;line-height:0;margin-left:60px\"><div id=dc style=\"display:contents;position:relative\"><div id=t style=\"\"></div></div></div></div></div><div style=\"height:800px\"></div></div></div>",
+    "calls": [
+     {
+      "options": null,
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       30.399999618530273
+      ],
+      "s1": [
+       4.800000190734863,
+       150.39999389648438
+      ],
+      "s2": [
+       3.200000047683716,
+       300
+      ],
+      "t": [
+       99.20000457763672,
+       -0.800000011920929,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       109.5999984741211
+      ],
+      "s2": [
+       3.200000047683716,
+       255.1999969482422
+      ],
+      "t": [
+       99.20000457763672,
+       115.20000457763672,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "center",
+       "inline": "center"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       0,
+       0
+      ],
+      "s1": [
+       0,
+       109.5999984741211
+      ],
+      "s2": [
+       0,
+       255.1999969482422
+      ],
+      "t": [
+       120,
+       115.20000457763672,
+       30,
+       30
+      ],
+      "cb": null
+     },
+     {
+      "options": {
+       "block": "end",
+       "inline": "nearest"
+      },
+      "before": [
+       [
+        12.800000190734863,
+        7.199999809265137
+       ],
+       [
+        4.800000190734863,
+        36.79999923706055
+       ],
+       [
+        3.200000047683716,
+        11.199999809265137
+       ]
+      ],
+      "root": [
+       12.800000190734863,
+       0
+      ],
+      "s1": [
+       4.800000190734863,
+       69.5999984741211
+      ],
+      "s2": [
+       3.200000047683716,
+       210.39999389648438
+      ],
+      "t": [
+       99.20000457763672,
+       200,
+       30,
+       30
+      ],
+      "cb": null
+     }
+    ]
+   }
+  ]
+ }
+}

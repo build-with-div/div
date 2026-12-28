@@ -1,6 +1,6 @@
 //! Text glyph painting — extracted from Blink's `TextPainter`.
 //!
-//! Source: `core/paint/text_painter.cc`, `TextPainterBase::PaintDecorationsExceptLineThrough()`.
+//! Source: `core/paint/text_painter.cc`, `TextDecorationPainter::PaintExceptLineThrough()`.
 //!
 //! Renders shaped text glyphs onto a Skia canvas. The `ShapeResult` from
 //! HarfBuzz shaping is converted to a `TextBlob` and drawn at the text
@@ -178,7 +178,7 @@ pub(crate) fn paint_text_with_raster_policy_tracked(
         // For non-color glyphs, this is used directly. For color glyphs
         // (COLR/CPAL, CBDT/CBLC, sbix, SVG), Skia overrides this paint
         // color with the glyph's embedded palette colors automatically.
-        // Blink: TextPainterBase::UpdatePaint sets the fill color.
+        // Blink: UpdateGraphicsContext in text_painter.cc sets the fill color.
         let c = style.effective_text_fill_color();
         paint.set_color4f(Color4f::new(c.r, c.g, c.b, c.a), None::<&ColorSpace>);
 
@@ -394,7 +394,7 @@ fn text_blob_is_outside_device_clip(
 
 /// Paint text shadows behind text glyphs.
 ///
-/// Mirrors Blink's `TextPainterBase::PaintShadow()` which draws the text
+/// Mirrors Blink's `PrepareTextShadow()` and `CreateDrawLooper()`, which draw the text
 /// blob multiple times, once per shadow layer, offset and blurred.
 ///
 /// Blink applies shadows in reverse order (last declared = painted first,
@@ -435,7 +435,7 @@ pub(crate) fn paint_text_shadows_tracked(
         paint.set_color4f(Color4f::new(sc.r, sc.g, sc.b, sc.a), None::<&ColorSpace>);
 
         // Apply blur via Skia's MaskFilter.
-        // Blink: ApplyShadowBlurToFlags → SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, sigma)
+        // Blink: cc::DrawLooper::Layer::Apply → SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, sigma)
         if shadow.blur_radius > 0.0 {
             // Blink records the CSS blur in local coordinates. Respect the
             // canvas transform so device scale and authored transforms apply

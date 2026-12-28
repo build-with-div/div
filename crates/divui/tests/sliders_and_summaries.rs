@@ -160,8 +160,8 @@ fn other_buttons_leave_a_slider_alone() {
     assert_eq!((value(&range), taken(&log)), ("5".into(), vec![]));
 }
 
-// HTML Standard, rendering: "its lowest value is expected to be on the right
-// side if the 'direction' property has a computed value of rtl".
+// HTML Standard, rendering: with a computed `direction` of rtl, a range
+// control puts its lowest value on the right.
 #[test]
 fn a_right_to_left_slider_starts_on_the_right() {
     let mut app = app();
