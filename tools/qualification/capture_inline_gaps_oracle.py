@@ -107,6 +107,10 @@ def block(style: str, content: list) -> list:
     return ["div", style, content]
 
 
+def item(text: str) -> list:
+    return [["span", "", [text]]]
+
+
 def atomic(width: int, height: int = 20) -> list:
     return ["span", f"display:inline-block;width:{width}px;height:{height}px;vertical-align:top", []]
 
@@ -137,6 +141,28 @@ FLOATS = {
                           + [floating("left", 100, 30, True)] + words("XX")],
     "float-after-wide-line": ["", [floating("left", 40, 10)] + words("XXXXXXX")
                               + [floating("left", 100, 30, True)] + words("XX")],
+    "clear-right-inside-line": ["", [floating("right", 40, 10)] + words("XX", "XX")
+                                + [floating("right", 60, 30, True)] + words("XX")],
+    "clear-at-line-top": ["", [floating("left", 40, 20)] + words("XX") + [["br", "", []]]
+                          + words("XX") + [floating("left", 100, 30, True)] + words("XX")],
+    "no-room-beside-float": ["", [floating("left", 60, 30)] + words("XX")
+                             + [floating("left", 120, 30)] + words("XX")],
+    "room-beside-float": ["", [floating("left", 40, 30)] + words("XX")
+                          + [floating("left", 60, 30)] + words("XX")],
+    "after-block-wide-text": ["", [block("height:5px", [])] + words("XXXXXXX")
+                              + [floating("left", 100, 30)] + words("XX")],
+    "after-block-inside-line": ["", [block("height:5px", []), floating("left", 40, 10)]
+                                + words("XX", "XX") + [floating("left", 100, 30, True)] + words("XX")],
+    "word-over-elements": ["width:160px", item("XXXXXXX") + item("XX")],
+    "word-over-elements-moves": ["width:160px", ["XX "] + item("XXXX") + item("XXX")],
+    "word-over-comma": ["width:160px", ["XX "] + item("XXXXX") + [", XX"]],
+    "word-over-padding": ["width:160px", ["XX ", ["b", "padding:0 2px", ["XXX"]], "XXX XX", END]],
+    "word-over-after-atomic": ["width:160px", [atomic(40), "XX"] + item("XXXX") + item("X")],
+    "word-over-min-content": ["width:min-content", ["X"] + item("XX") + item("XXX") + [" X", END]],
+    "word-over-nowrap": ["width:160px", ["X ", ["b", "white-space:nowrap", ["XX XX"]], "XXX", END]],
+    "word-over-break-word": ["width:160px;overflow-wrap:break-word",
+                             ["X "] + item("XXXXX") + item("XXXXX")],
+    "word-over-then-space": ["width:160px", ["XXXXXX"] + item("XXXX ") + item("XX")],
     "tall-word": ["", LOWER + [block("", words("XX") + [" ", TALL, " "] + words("XX"))]],
     "tall-word-drops": ["", LOWER + [block("", words("XX", "XX") + [" ", TALL])]],
     "nowrap": ["", LEFT + [block("white-space:nowrap", FIVE)]],

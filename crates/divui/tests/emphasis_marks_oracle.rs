@@ -140,7 +140,7 @@ fn a_page_has_chromes_marks() {
             }
         }
     }
-    assert_eq!(checked, 57);
+    assert_eq!(checked, 58);
     assert!(
         wrong.is_empty(),
         "{} differ\n{}",

@@ -13,7 +13,7 @@ use serde_json::Value;
 
 /// How many boxes of each page there are, so that none is dropped unnoticed.
 const WIDTH_BOXES: usize = 39;
-const FLOAT_BOXES: usize = 44;
+const FLOAT_BOXES: usize = 59;
 
 fn append(document: &Document, parent: &Element, content: &Value, all: &mut Vec<Element>) {
     for part in content.as_array().unwrap() {

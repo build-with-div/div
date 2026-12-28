@@ -38,6 +38,7 @@ use crate::length_resolver::{resolve_length, resolve_margin_or_padding};
 use crate::out_of_flow::OutOfFlowCandidate;
 
 mod aspect_ratio_box_sizing;
+mod float_in_line;
 
 fn fragment_rect_for_node(
     fragments: &[Fragment],
@@ -2519,59 +2520,24 @@ pub(crate) fn block_layout_contents(
                             + source.line_height * crossed_clearing_breaks as i32;
                         cleared_float_shelf = Some(clearance.max_of(line_floor));
                     }
-                    let margin = resolve_margins_in_parent_axes(
-                        child_style,
+                    let line_top = source.block_offset
+                        + block_in_inline_source_advances
+                            .iter()
+                            .filter(|(item_index, _)| *item_index < placeholder.item_index)
+                            .fold(LayoutUnit::zero(), |sum, (_, advance)| sum + *advance);
+                    let computed_source_block = if float_in_line::starts_below_its_line(
+                        doc,
+                        child_id,
+                        &source,
+                        block_offset + line_top - content_edge,
                         child_available_inline,
-                        space.writing_direction,
-                    );
-                    let inline_length =
-                        inline_size_in_parent_axes(child_style, space.writing_direction);
-                    let estimated_border_box = if inline_length.is_auto() {
-                        crate::out_of_flow::compute_shrink_to_fit_width_with_layout(
-                            doc,
-                            child_id,
-                            child_available_inline,
-                        )
+                        space,
+                        &exclusion_space_inline,
+                    ) {
+                        line_top + source.line_height
                     } else {
-                        let specified = resolve_length(
-                            inline_length,
-                            child_available_inline,
-                            LayoutUnit::zero(),
-                            LayoutUnit::zero(),
-                        );
-                        if child_style.box_sizing == BoxSizing::BorderBox {
-                            specified
-                        } else {
-                            let child_border = resolve_border(child_style);
-                            let child_padding =
-                                resolve_padding(child_style, child_available_inline);
-                            let border_padding_inline = if space.writing_direction.is_horizontal() {
-                                child_border.left
-                                    + child_border.right
-                                    + child_padding.left
-                                    + child_padding.right
-                            } else {
-                                child_border.top
-                                    + child_border.bottom
-                                    + child_padding.top
-                                    + child_padding.bottom
-                            };
-                            specified + border_padding_inline
-                        }
+                        line_top
                     };
-                    let estimated_margin_box = (margin.left + estimated_border_box + margin.right)
-                        .clamp_negative_to_zero();
-                    let computed_source_block = if source.preceding_inline_size > LayoutUnit::zero()
-                        && source.preceding_inline_size + estimated_margin_box
-                            > child_available_inline
-                    {
-                        source.block_offset + source.line_height
-                    } else {
-                        source.block_offset
-                    } + block_in_inline_source_advances
-                        .iter()
-                        .filter(|(item_index, _)| *item_index < placeholder.item_index)
-                        .fold(LayoutUnit::zero(), |sum, (_, advance)| sum + *advance);
                     // An auto-clamped float whose outer width pushes its following
                     // text beyond the physical clamp edge has no retained line to
                     // participate in. Discard it with that continuation. A float
@@ -3684,7 +3650,22 @@ pub(crate) fn block_layout_contents(
                         preceding_item_index = placeholder.item_index;
                         let source_block = inline_run_float_positions
                             .get(&placeholder.node_id)
-                            .map(|source| source.block_offset)
+                            .map(|source| {
+                                let below = float_in_line::starts_below_its_line(
+                                    doc,
+                                    placeholder.node_id,
+                                    source,
+                                    block_offset + source.block_offset - content_edge,
+                                    child_available_inline,
+                                    space,
+                                    &exclusion_space_mixed,
+                                );
+                                if below {
+                                    source.block_offset + source.line_height
+                                } else {
+                                    source.block_offset
+                                }
+                            })
                             .unwrap_or_default();
                         let float_block_offset = (block_offset + source_block)
                             .max_of(content_edge + clearing_float_floor);

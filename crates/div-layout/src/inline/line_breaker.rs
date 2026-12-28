@@ -15,6 +15,8 @@
 //! - Forced breaks (`<br>`, newlines in pre/pre-line)
 //! - Trailing space stripping per CSS Text §4.1.3
 
+mod word_over_elements;
+
 use std::sync::Arc;
 
 use div_geometry::{LayoutUnit, Length, LengthType, WritingDirectionMode};
@@ -69,6 +71,9 @@ pub struct LineBreaker<'a> {
     char_map: Arc<ByteToCharMap>,
     /// Unicode break opportunities for complete, immutable logical text groups.
     logical_break_opportunities: std::collections::HashMap<usize, Vec<usize>>,
+    /// The byte up to which the text of the current line goes on without
+    /// wrapping: the end of a word that goes on in another element.
+    unbreakable_until: Option<usize>,
 }
 
 /// A place where a line can wrap inside a text item.
@@ -207,6 +212,7 @@ impl<'a> LineBreaker<'a> {
             preserve_leading_inline_fragment: false,
             char_map,
             logical_break_opportunities: std::collections::HashMap::new(),
+            unbreakable_until: None,
         }
     }
 
@@ -319,7 +325,14 @@ impl<'a> LineBreaker<'a> {
         line.text_align = self.text_align;
         let mut state = LineState::Continue;
 
-        while self.current_item < self.items_data.items.len() && state == LineState::Continue {
+        loop {
+            if state == LineState::Done || self.current_item >= self.items_data.items.len() {
+                self.repair_shaping_boundary_wrap(&mut line);
+                if !self.keep_word_over_elements(&mut line) {
+                    break;
+                }
+                state = LineState::Continue;
+            }
             let item = &self.items_data.items[self.current_item];
             match item.item_type {
                 InlineItemType::Text => {
@@ -449,7 +462,7 @@ impl<'a> LineBreaker<'a> {
             }
         }
 
-        self.repair_shaping_boundary_wrap(&mut line);
+        self.unbreakable_until = None;
 
         // Strip trailing collapsible spaces from the line
         strip_trailing_spaces(
@@ -762,6 +775,28 @@ impl<'a> LineBreaker<'a> {
         if text_start >= text_end {
             self.current_item += 1;
             self.current_text_offset = 0;
+            return;
+        }
+
+        // The rest of a word that began in another element.
+        if let Some(until) = self.unbreakable_until.filter(|&until| until > text_start) {
+            let end = until.min(text_end);
+            let inline_size = self.measure_text_range(item_index, text_start, end);
+            line.items.push(InlineItemResult {
+                item_index,
+                text_range: text_start..end,
+                inline_size,
+                shape_result: item.shape_result.clone(),
+                has_forced_break: false,
+                item_type: InlineItemType::Text,
+            });
+            line.used_width = line.used_width + inline_size;
+            if end == text_end {
+                self.current_item += 1;
+                self.current_text_offset = 0;
+            } else {
+                self.current_text_offset = end;
+            }
             return;
         }
 
