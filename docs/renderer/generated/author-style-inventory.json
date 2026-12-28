@@ -5903,6 +5903,7 @@
         "crates/div-engine/src/canvas_element.rs",
         "crates/div-engine/src/client_geometry/source_quads.rs",
         "crates/div-engine/src/container_queries.rs",
+        "crates/div-engine/src/control_geometry/text_control_natural_size.rs",
         "crates/div-engine/src/cursor_auto.rs",
         "crates/div-engine/src/details_summary.rs",
         "crates/div-engine/src/dialog.rs",
