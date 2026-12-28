@@ -197,7 +197,7 @@ export const areas = [
       'mask-clip': 'All boxes; no-clip is missing',
       opacity: 'Fades; but a fixed box in a see-through box is drawn at full strength, and so is an absolutely positioned one in see-through inline text; a see-through box that clips also cuts off a box placed outside it',
       clip: 'Cuts the element; but it also makes a stacking context, so z-index inside it no longer reaches outside',
-      'clip-path': 'Shapes are always measured from the border box; shape() is missing',
+      'clip-path': 'Shapes are always measured from the border box, and a fixed box inside is not cut; shape() is missing',
       'transform-box': 'On HTML boxes; SVG shapes always use the view box',
       'will-change': 'For transforms and filters; opacity and other names do not make a stacking context',
       'scroll-snap-type': 'Works for touch, buttons and scrolling from code; the wheel and the arrow keys snap at every step and can stay on one item',

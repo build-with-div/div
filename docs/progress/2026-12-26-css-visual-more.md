@@ -36,9 +36,10 @@ runs were identical. Record it again on Linux with `tools/qualification/capture_
 Tests: `visual_effects_oracle`, `composed_values_in_motion`, `starting_style`, `scroll_driven_styles`,
 `clip_property`, `typed_style_constructors` (all `divui`), `interpolate_effects` (`div-style`).
 
-On Windows 157 `divui` tests in 25 files, 136 `div-style`, 239 `div-engine`, 243 `div-macros` and `div-ffi` and 19
-`div-components` tests passed; on Linux 92 `divui` tests in 16 files. They were chosen by name; the whole suites and the
-comparison of all pages were not run.
+On Windows, 28 December: 463 tests in 64 files of `divui`, `div-engine` and `div-style`, 138 unit tests of `div-style`,
+`div-engine`, `div-macros` and `div-ffi`, and 32 tests in 5 files of `div-components` passed. On Linux, 27 December, before
+the last changes: 92 `divui` tests in 16 files. They were chosen by name; the whole suites and the comparison of all pages
+were not run.
 
 ## Differences that remain
 
@@ -48,6 +49,8 @@ comparison of all pages were not run.
   fails when one of them starts to match.
 - An element with a `clip` that applies is a stacking context. In Chromium it is none, so a `z-index` inside it
   still counts outside.
+- A fixed box inside an element with `clip-path` is not cut; CSS Masking 1 cuts it. The same holds for `clip`, where
+  Chromium was not recorded.
 - A transition of `overlay` sends no events; Chromium sends `transitionrun`, `transitionstart` and `transitionend` for it.
 - `path()` shapes with the same commands interpolate by CSS Shapes 1, and pictures fade into each other by CSS Images 4.
   Here both change in one step.
