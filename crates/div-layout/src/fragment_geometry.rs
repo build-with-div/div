@@ -114,54 +114,105 @@ pub(crate) fn record_subslice(fragment: &mut Fragment, consumed: LayoutUnit, has
     }
 }
 
-/// Finalize once after physical placement. This changes retained metadata only;
-/// it does not resize, translate, clip, decorate or reorder a fragment.
-pub(crate) fn populate(root: &mut Fragment) {
-    fn collect(fragment: &Fragment, boxes: &mut HashMap<(NodeId, bool), Vec<FragmentBoxGeometry>>) {
+/// A box: its node, and whether it is an anonymous one inside the node's own.
+type BoxKey = (NodeId, bool);
+
+fn box_key(fragment: &Fragment) -> BoxKey {
+    (fragment.node_id, fragment.anonymous_layout_box.is_some())
+}
+
+/// The geometry of the fragments of each box in a tree. Nearly every box has
+/// one fragment, which is found by its node's number.
+#[derive(Default)]
+struct BoxPieces<'a> {
+    whole: Vec<[Option<&'a FragmentBoxGeometry>; 2]>,
+    /// All fragments of the boxes that have several, in tree order.
+    split: HashMap<BoxKey, Vec<FragmentBoxGeometry>>,
+}
+
+impl<'a> BoxPieces<'a> {
+    fn collect(&mut self, fragment: &'a Fragment) {
         if fragment.owns_layout_box() && !fragment.is_inline_box_fragment {
-            if let Some(geometry) = fragment.box_geometry {
-                boxes
-                    .entry((fragment.node_id, fragment.anonymous_layout_box.is_some()))
-                    .or_default()
-                    .push(geometry);
+            if let Some(geometry) = &fragment.box_geometry {
+                self.add(box_key(fragment), geometry);
             }
         }
         for child in &fragment.children {
-            collect(child, boxes);
+            self.collect(child);
         }
     }
-    let mut boxes = HashMap::new();
-    collect(root, &mut boxes);
-    let sizes: HashMap<_, _> = boxes
-        .into_iter()
-        .map(|(node, mut records)| {
+
+    fn add(&mut self, key: BoxKey, geometry: &'a FragmentBoxGeometry) {
+        let (node, anonymous) = key;
+        if node.is_none() {
+            self.split.entry(key).or_default().push(*geometry);
+            return;
+        }
+        if self.whole.len() <= node.index() {
+            self.whole.resize(node.index() + 1, [None; 2]);
+        }
+        match &mut self.whole[node.index()][usize::from(anonymous)] {
+            Some(first) => self
+                .split
+                .entry(key)
+                .or_insert_with(|| vec![**first])
+                .push(*geometry),
+            free => *free = Some(geometry),
+        }
+    }
+
+    /// Puts the pieces of each split box in their order.
+    fn sort(&mut self) {
+        for records in self.split.values_mut() {
             if records.iter().any(|record| record.continuation_record) {
                 records.retain(|record| record.continuation_record);
             }
             records.sort_by_key(|record| record.consumed_block_size.raw());
-            let first = records[0];
-            let mut block = first.block_size;
-            for record in &records {
-                block = record.consumed_block_size + record.block_size;
-                if !record.has_next || record.is_repeated {
-                    break;
-                }
-            }
-            let size = WritingModeConverter::new(first.writing_direction, PhysicalSize::zero())
-                .to_physical_size(LogicalSize::new(first.inline_size, block));
-            (node, size)
-        })
-        .collect();
-    if sizes.is_empty() {
-        return;
+        }
     }
+
+    /// The size of a whole box, over all its fragments.
+    fn size(&self, key: BoxKey) -> Option<PhysicalSize> {
+        let (node, anonymous) = key;
+        let split = (!self.split.is_empty()).then(|| self.split.get(&key));
+        if let Some(records) = split.flatten() {
+            return Some(stitched_size(records));
+        }
+        if node.is_none() {
+            return None;
+        }
+        let whole = self.whole.get(node.index())?[usize::from(anonymous)]?;
+        Some(stitched_size(std::slice::from_ref(whole)))
+    }
+}
+
+fn stitched_size(records: &[FragmentBoxGeometry]) -> PhysicalSize {
+    let first = records[0];
+    let mut block = first.block_size;
+    for record in records {
+        block = record.consumed_block_size + record.block_size;
+        if !record.has_next || record.is_repeated {
+            break;
+        }
+    }
+    WritingModeConverter::new(first.writing_direction, PhysicalSize::zero())
+        .to_physical_size(LogicalSize::new(first.inline_size, block))
+}
+
+/// Finalize once after physical placement. This changes retained metadata only;
+/// it does not resize, translate, clip, decorate or reorder a fragment.
+pub(crate) fn populate(root: &mut Fragment) {
+    let mut pieces = BoxPieces::default();
+    pieces.collect(root);
+    pieces.sort();
     let published = FragmentChanges::find(root, |fragment| {
         let geometry = fragment
             .box_geometry
             .filter(|_| fragment.owns_layout_box())?;
-        let size = sizes.get(&(fragment.node_id, fragment.anonymous_layout_box.is_some()))?;
-        (geometry.stitched_size != *size).then_some(*size)
+        let size = pieces.size(box_key(fragment))?;
+        (geometry.stitched_size != size).then_some(size)
     });
+    drop(pieces);
     published.apply(root, |fragment, size| {
         if let Some(geometry) = fragment.box_geometry.as_mut() {
             geometry.stitched_size = size;
@@ -173,6 +224,45 @@ pub(crate) fn populate(root: &mut Fragment) {
 mod tests {
     use super::*;
     use div_dom::{Document, ElementTag};
+
+    /// Pieces stand in the tree in any order, among boxes with one fragment.
+    #[test]
+    fn every_piece_of_a_split_box_has_the_size_of_the_whole_box() {
+        let mut doc = Document::new();
+        let [root, split, single] = [(); 3].map(|()| doc.create_node(ElementTag::Div));
+        let lu = LayoutUnit::from_i32;
+        let direction = WritingDirectionMode::horizontal_ltr();
+        let mut tree = Fragment::new_box(root, PhysicalSize::new(lu(100), lu(300)));
+        capture_source(&mut tree, direction);
+        let mut add = |node, height, consumed, has_next| {
+            let mut fragment = Fragment::new_box(node, PhysicalSize::new(lu(100), lu(80)));
+            capture_source(&mut fragment, direction);
+            if node == split {
+                record_piece(&mut fragment, direction, lu(consumed), lu(height), has_next);
+            }
+            tree.children.push(fragment);
+        };
+        add(split, 30, 50, false);
+        add(single, 80, 0, false);
+        add(split, 50, 0, true);
+        populate(&mut tree);
+        let height = |fragment: &Fragment| fragment.box_geometry.unwrap().stitched_size.height;
+        assert_eq!(height(&tree), lu(300));
+        let heights: Vec<_> = tree.children.iter().map(height).collect();
+        assert_eq!(heights, [lu(80), lu(80), lu(80)]);
+
+        // The split box shrinks to one piece, and the other one grows.
+        tree.children.remove(0);
+        let last = &mut tree.children[1];
+        last.box_geometry = None;
+        capture_source(last, direction);
+        record_piece(last, direction, lu(0), lu(20), false);
+        tree.children[0].box_geometry.as_mut().unwrap().block_size = lu(95);
+        populate(&mut tree);
+        let heights: Vec<_> = tree.children.iter().map(height).collect();
+        assert_eq!(heights, [lu(95), lu(20)]);
+    }
+
     #[test]
     fn source_principal_origin_and_wrapper_survive_a_real_subslice() {
         let mut doc = Document::new();
