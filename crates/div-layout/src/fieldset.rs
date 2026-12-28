@@ -14,6 +14,8 @@ use div_geometry::{
 };
 use div_style::{BoxSizing, ComputedStyle, Display, Position, TextAlign};
 
+mod scrollbar_style;
+
 pub(crate) fn content_style(style: &ComputedStyle) -> ComputedStyle {
     ComputedStyle::for_anonymous_box(style).derive(|content| {
         content.display = if style.display.is_flex() {
@@ -61,11 +63,7 @@ pub(crate) fn content_style(style: &ComputedStyle) -> ComputedStyle {
         content.overflow_x = style.overflow_x;
         content.overflow_y = style.overflow_y;
         content.unicode_bidi = style.unicode_bidi;
-        // An anonymous box takes its scrollbar style from its parent
-        // (`PaintLayerScrollableArea` `ScrollbarStyleSource`).
-        content.scrollbar_width = style.scrollbar_width;
-        content.scrollbar_thumb_color = style.scrollbar_thumb_color;
-        content.scrollbar_track_color = style.scrollbar_track_color;
+        scrollbar_style::take_scrollbar_style(content, style);
     })
 }
 
