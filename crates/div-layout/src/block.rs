@@ -7789,9 +7789,9 @@ fn retain_wrapped_column_flex_monolithic_descendants_for_slice(
 
 /// Compute the minimum inline size for a new-FC child's float avoidance query.
 ///
-/// Per CSS 2.1 §9.5: "The border box of ... an element in normal flow that
-/// establishes a new block formatting context must not overlap the margin box
-/// of any floats in the same block formatting context."
+/// CSS 2.1 §9.5: an element in normal flow that starts a new block formatting
+/// context keeps its border box outside the margin boxes of the floats in its
+/// own formatting context.
 ///
 /// Compute the minimum inline size needed for a new formatting context child
 /// to fit in a layout opportunity next to floats.
@@ -21801,8 +21801,8 @@ fn layout_multicol(
         // Check for nested spanner extraction: if this non-spanner child
         // is a normal block container (not BFC-triggering), check whether
         // any of its immediate children have column-span: all.
-        // CSS Multicol §8: "a column spanning element only spans the columns
-        // of its nearest multicol container." If this child is itself a
+        // CSS Multicol §8: a spanner crosses only the columns of the closest
+        // multicol container around it. If this child is itself a
         // multicol container, its column-span:all children belong to IT,
         // not to the outer multicol. Do not extract them.
         let child_is_multicol =

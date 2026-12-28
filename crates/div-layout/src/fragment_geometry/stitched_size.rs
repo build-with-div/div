@@ -6,8 +6,8 @@
 //! earlier pieces took, how big this piece is and whether the box goes on
 //! (§5.3, splitting boxes). Once the whole document is placed, [`populate`]
 //! joins each box's pieces back together, as §5.4.1 does for
-//! `box-decoration-break: slice` ("as if the column boxes were glued together
-//! in the block flow direction"), and publishes the result on every piece as
+//! `box-decoration-break: slice` (the pieces laid end to end along the block
+//! axis, as one box), and publishes the result on every piece as
 //! `stitched_size`: the box's size as one unbroken box, in physical axes.
 //!
 //! The pinned Chrome 147 recording

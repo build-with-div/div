@@ -178,7 +178,7 @@ mod system {
                 SW_SHOWNORMAL,
             )
         };
-        // "If the function succeeds, it returns a value greater than 32."
+        // ShellExecuteW reports success with a value above 32.
         if result.0 as usize > 32 {
             Ok(())
         } else {

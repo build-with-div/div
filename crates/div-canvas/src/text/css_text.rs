@@ -16,8 +16,8 @@ use super::SpacingUnit;
 
 /// The canonical text of a `<length>` unit the spacing setters accepted.
 ///
-/// CSSOM, section 6.7.2 (`<length>`) writes the unit "in its canonical form
-/// as defined in its respective specification"; CSS Values 4, section 5.3
+/// CSSOM, section 6.7.2 (`<length>`) writes the unit the way the
+/// specification that defines it spells it; CSS Values 4, section 5.3
 /// makes unit identifiers ASCII case-insensitive, so the setter's spelling
 /// is not kept. Every unit is written in lower case: the
 /// `canvas-css-text-v1` recordings read back `1q` for `1Q`, and `1px`,
