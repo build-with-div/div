@@ -121,8 +121,8 @@ pub use layout_systems::*;
 pub use logical::settle as settle_virtual_properties;
 pub use property::*;
 pub use radius_axes::*;
-#[doc(hidden)]
 pub use shared_styles::SharedStyles;
+#[doc(hidden)]
 pub use shorthand::{expand as expand_declaration, longhand as longhand_named};
 pub use shorthand::{Longhands, Shorthand};
 #[doc(hidden)]
