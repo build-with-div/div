@@ -31,6 +31,14 @@ Cases:
 - `place-*`: boxes that were left out of all pieces in Div, or in more than
   one, and nested columns with a box that avoids breaks;
 - `empty-*`: columns that are balanced around nothing. Div did not end one;
+- `layout-*`: the boxes of two tests of `sp13r_multicol_tests.rs` in
+  `div-layout`, which name these cases. The line there has `font-size: 0`
+  here, so that the rect of its `br` does not depend on the fonts;
+- `image-*`: columns on an `img` without a picture. With an alternative text it
+  is not a replaced element, and takes neither the columns nor a size. Each
+  word has a line, in any font. A box of a case can have attributes as fourth;
+- `spanner-*`: a nested container that goes on in the next column because
+  nothing fits below its spanner, with edges, sizes and limits of its own;
 - `random-*`: pages of the random test in `column_work_tests.rs`, with their
   text left out. Chromium does not finish some others of them.
 
@@ -52,17 +60,24 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests/fidelity/fixtures/nested-columns-v1/chromium-linux.json"
 
 PAGE = """<!doctype html><meta charset=utf-8><style>html, body { margin: 0 }</style><body><script>
-const build = (parent, [tag, style, children]) => {
+const build = (parent, [tag, style, children, attributes]) => {
   const e = document.createElement(tag);
   e.setAttribute('style', style);
+  for (const [name, value] of Object.entries(attributes || {})) e.setAttribute(name, value);
   parent.append(e);
   for (const child of children) build(e, child);
 };
-window.measure = (width, boxes) => {
+window.measure = async (width, boxes) => {
   const root = document.createElement('div');
   root.style = `position:absolute;left:0;top:0;height:300px;display:flow-root;width:${width}px`;
   document.body.append(root);
   for (const box of boxes) build(root, box);
+  // An image has failed and shows its text some time after it was made.
+  if (root.querySelector('img')) {
+    const settled = image => image.complete || new Promise(done => image.onerror = image.onload = done);
+    await Promise.all(Array.from(root.querySelectorAll('img'), settled));
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  }
   const rect = r => [r.x, r.y, r.width, r.height];
   const out = Array.from(root.querySelectorAll('*'), e => Array.from(e.getClientRects(), rect));
   root.remove();
@@ -323,12 +338,68 @@ EMPTY = {
     "vertical": box("writing-mode:vertical-rl", box("column-count:3", box(
         "columns:4 40px;height:3.3px", box("break-before:column"), box("border-bottom:1px solid")))),
 }
+LAYOUT = {
+    # overconstrained_cloned_decoration_makes_content_progress_per_column
+    "cloned-edges": box("width:100px;height:5px;column-count:2;column-gap:0", box(
+        "height:10px;padding:4px 0;border:1px dotted;border-width:1px 0;box-decoration-break:clone")),
+    # nested_spanner_continuation_keeps_leaf_overflow_in_its_owned_row
+    "spanner-row": box(
+        "width:100px;height:110px;column-count:2;column-fill:auto;column-gap:0", box("height:60px"), box(
+            "column-count:2;column-fill:auto;column-gap:0", box("height:40px"), box(
+                "height:100px", box("column-span:all;height:20px"),
+                box("width:200%;line-height:50px;font-size:0", ["br", "", []]),
+                box("width:200%;height:50px")))),
+}
+
+
+def below_spanner(inner: str, *after: list, outer: str = "height:110px;column-fill:auto",
+                  last: str = "height:50px;contain:size") -> list:
+    """Columns with 10px left below the spanner, where `last` has no room."""
+    return box(f"width:100px;column-count:2;column-gap:0;{outer}", box("height:60px"), box(
+        f"column-count:2;column-fill:auto;column-gap:0;{inner}", box("height:40px"),
+        box("column-span:all;height:20px"), box(last)), *after)
+
+
+SPANNER = {
+    "direct": below_spanner(""),
+    "edges": below_spanner("padding:3px 0;border:1px solid;border-width:1px 0"),
+    "clone": below_spanner("padding:3px 0;box-decoration-break:clone"),
+    "balance": below_spanner("", outer="height:110px"),
+    "auto": below_spanner("", outer=""),
+    "height": below_spanner("height:130px"),
+    "height-less": below_spanner("height:45px"),
+    "limit": below_spanner("max-height:130px"),
+    "limit-less": below_spanner("max-height:45px"),
+    "least": below_spanner("min-height:130px"),
+    "after": below_spanner("", box("height:5px")),
+    "breakable": below_spanner("", last="height:50px"),
+}
+ALT = {"alt": "XXXXX XXXXX XXXXX XXXXX XXXXX"}
+
+
+def image(style: str, attributes: dict) -> list:
+    return box("width:100px;height:100px", ["img", "line-height:20px;" + style, [], attributes])
+
+
+IMAGE = {
+    "alt-columns": image("columns:5;width:300px;height:200px", {"src": "", **ALT}),
+    "alt-size": image("width:300px;height:200px", {"src": "", **ALT}),
+    "alt-only-columns": image("columns:5", {"src": "", **ALT}),
+    "alt-broken": image("columns:5;width:300px;height:200px", {"src": "data:,", **ALT}),
+    "alt-block": image("display:block;columns:5;width:300px;height:200px", {"src": "", **ALT}),
+    "alt-block-columns": image("display:block;columns:5", {"src": "", **ALT}),
+    "alt-inline-block": image("display:inline-block;columns:5", {"src": "", **ALT}),
+    "alt-column-width": image("columns:20px;column-gap:0", {"src": "", **ALT}),
+    "no-alt": image("columns:5;width:300px;height:200px", {"src": ""}),
+}
 CASES = [
     (f"{group}-{name}", width, [case])
     for group, width, cases in [
         ("columns", 300, COLUMNS), ("rows", 300, ROWS), ("clone", 300, CLONE),
         ("auto", 420, AUTO_CASES), ("table", 420, TABLES),
-        ("basis", 400, BASIS), ("place", 400, PLACE), ("empty", 100, EMPTY)]
+        ("basis", 400, BASIS), ("place", 400, PLACE), ("empty", 100, EMPTY),
+        ("layout", 300, LAYOUT), ("spanner", 300, SPANNER),
+        ("image", 300, IMAGE)]
     for name, case in cases.items()
 ] + [(name, 420, boxes) for name, boxes in RANDOM.items()]
 
@@ -338,7 +409,8 @@ def capture(chrome: Path, directory: Path) -> list:
     path.write_text(PAGE, encoding="utf-8")
     with offsets.LinuxChrome(chrome) as browser:
         browser.load(path)
-        return [browser.evaluate(f"measure({width},{json.dumps(boxes)})") for _, width, boxes in CASES]
+        return [browser.evaluate(f"measure({width},{json.dumps(boxes)})", await_promise=True)
+                for _, width, boxes in CASES]
 
 
 def main() -> int:
@@ -354,8 +426,8 @@ def main() -> int:
     header = {
         "chromium": offsets.CHROMIUM_VERSION,
         "platform": "linux",
-        "method": "headless CDP at 400x300 and 1x, no input, no network; the boxes [tag, style, children] "
-                  "of a case in an absolutely positioned flow-root at 0,0, `width` px wide and 300px high",
+        "method": "headless CDP at 400x300 and 1x, no input, no network; the boxes [tag, style, children, "
+                  "attributes] of a case in an absolutely positioned flow-root at 0,0, `width` px wide and 300px high",
         "record": "rects = getClientRects [x, y, w, h] in px of each box, in document order",
     }
     lines = [json.dumps({"case": name, "width": width, "boxes": boxes, "rects": rects}, separators=(",", ":"))

@@ -21,13 +21,17 @@ use crate::hyphenation::HyphenationRegistry;
 use crate::shaping::{steps, ShapeCache, ShapeCacheStats};
 use unicode_segmentation::UnicodeSegmentation;
 
+#[path = "installed_faces.rs"]
+mod installed_faces;
+use installed_faces::InstalledFaces;
+
 #[path = "system_family_misses.rs"]
 mod system_family_misses;
 use system_family_misses::SystemFamilyMisses;
 
 #[path = "untrusted_input.rs"]
 mod untrusted_input;
-use untrusted_input::{decoded_woff_size, installed_family, usable_locale, MAX_DECODED_FACE_BYTES};
+use untrusted_input::{decoded_woff_size, usable_locale, MAX_DECODED_FACE_BYTES};
 
 #[cfg_attr(not(windows), allow(dead_code))]
 #[path = "windows_generic_families.rs"]
@@ -370,6 +374,7 @@ struct CollectionState {
 pub struct FontCollection {
     id: u64,
     system: SendFontMgr,
+    installed: InstalledFaces,
     hyphenation_registry: Arc<HyphenationRegistry>,
     state: Mutex<CollectionState>,
     // Rust drops fields in declaration order. Retire the strike cache after
@@ -403,6 +408,7 @@ impl FontCollection {
         Arc::new(Self {
             id: NEXT_COLLECTION_ID.fetch_add(1, Ordering::Relaxed),
             system: SendFontMgr(FontMgr::default()),
+            installed: InstalledFaces::default(),
             hyphenation_registry: HyphenationRegistry::bundled(),
             state: Mutex::new(CollectionState {
                 generation: 1,
@@ -476,18 +482,15 @@ impl FontCollection {
     }
 
     /// Register an installed font as the face of an `@font-face` rule with
-    /// `local()`. `None` if no installed font has this family name.
+    /// `local()`. `None` if no usable installed font has this family name.
     pub fn register_local_sheet_face(
         &self,
         name: &str,
         mut descriptor: FontFaceDescriptor,
         limits: SheetFaceLimits,
     ) -> Option<Result<FontFaceHandle, FontCollectionError>> {
-        let mut family = installed_family(&self.system.0, name)?;
-        if family.count() == 0 {
-            return None;
-        }
-        let typeface = family.match_style(skia_safe::FontStyle::normal())?;
+        let mut family = self.installed.find(&self.system.0, name)?;
+        let typeface = family.closest(skia_safe::FontStyle::normal())?;
         let (bytes, index) = typeface.to_font_data()?;
         descriptor.face_index = u32::try_from(index).unwrap_or(0);
         Some(self.register_face(Arc::from(bytes), descriptor, false, Some(limits)))
@@ -847,32 +850,24 @@ impl FontCollection {
                 )
             })
             .or_else(|| {
-                let (mut family, count) = state.system_family_misses.lookup(family_name, || {
-                    let mut family = installed_family(&self.system.0, family_name)?;
-                    let mut count = family.count();
-                    if count == 0 {
-                        if let Some(alias) = platform_generic_alias(family_name) {
-                            family = self.system.0.match_family(alias);
-                            count = family.count();
-                        }
-                    }
-                    (count != 0).then_some((family, count))
+                let mut family = state.system_family_misses.lookup(family_name, || {
+                    self.installed
+                        .find(&self.system.0, family_name)
+                        .or_else(|| {
+                            let alias = platform_generic_alias(family_name)?;
+                            self.installed.find(&self.system.0, alias)
+                        })
                 })?;
-                let exact = (0..count).find(|&index| family.style(index).0 == requested);
-                exact
-                    .and_then(|index| family.new_typeface(index))
-                    .or_else(|| (count == 1).then(|| family.new_typeface(0)).flatten())
-                    .or_else(|| family.match_style(requested))
-                    .map(|typeface| {
-                        let source = FontSelectionSource::installed(
-                            self.id,
-                            state.generation,
-                            family_name,
-                            &typeface,
-                            false,
-                        );
-                        (typeface, None, source)
-                    })
+                family.select(requested).map(|typeface| {
+                    let source = FontSelectionSource::installed(
+                        self.id,
+                        state.generation,
+                        family_name,
+                        &typeface,
+                        false,
+                    );
+                    (typeface, None, source)
+                })
             })?;
         let palette = resolve_palette(
             &state.palettes,
@@ -942,8 +937,8 @@ impl FontCollection {
                 if of_family.peek().is_none() {
                     let typeface = installed[index].get_or_insert_with(|| {
                         let name = platform_generic_alias(family).unwrap_or(family);
-                        let mut styles = installed_family(&self.system.0, name)?;
-                        styles.match_style(skia_safe::FontStyle::normal())
+                        let mut styles = self.installed.find(&self.system.0, name)?;
+                        styles.closest(skia_safe::FontStyle::normal())
                     });
                     if typeface.as_ref().is_some_and(|typeface| {
                         painted
@@ -1066,13 +1061,13 @@ impl FontCollection {
                     };
                     families.iter().find_map(|family| {
                         painted.iter().find_map(|codepoint| {
-                            self.system
-                                .0
-                                .match_family_style_character(
+                            self.installed
+                                .for_character(
+                                    &self.system.0,
                                     family,
                                     requested,
                                     &locales,
-                                    *codepoint as i32,
+                                    *codepoint,
                                 )
                                 .filter(|typeface| {
                                     let id = typeface.unique_id().into();
@@ -1150,6 +1145,7 @@ impl Default for FontCollection {
         Self {
             id: NEXT_COLLECTION_ID.fetch_add(1, Ordering::Relaxed),
             system: SendFontMgr(FontMgr::default()),
+            installed: InstalledFaces::default(),
             hyphenation_registry: HyphenationRegistry::bundled(),
             state: Mutex::new(CollectionState {
                 generation: 1,

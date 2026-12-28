@@ -1200,7 +1200,8 @@
         "crates/div-layout/src/retained_tests.rs",
         "crates/div-layout/src/table.rs",
         "crates/div-layout/src/unused_columns.rs",
-        "crates/div-paint/src/painter.rs"
+        "crates/div-paint/src/painter.rs",
+        "crates/div-engine/src/image_fallback.rs"
       ],
       "css_name": "column-count",
       "field": "column_count",
@@ -1340,7 +1341,8 @@
         "crates/div-layout/src/multicol/intrinsic.rs",
         "crates/div-layout/src/multicol/mod.rs",
         "crates/div-layout/src/retained_tests.rs",
-        "crates/div-paint/src/painter.rs"
+        "crates/div-paint/src/painter.rs",
+        "crates/div-engine/src/image_fallback.rs"
       ],
       "css_name": "column-width",
       "field": "column_width",
@@ -5918,6 +5920,7 @@
         "crates/div-engine/src/canvas_element.rs",
         "crates/div-engine/src/client_geometry/source_quads.rs",
         "crates/div-engine/src/container_queries.rs",
+        "crates/div-engine/src/control_geometry/text_control_natural_size.rs",
         "crates/div-engine/src/cursor_auto.rs",
         "crates/div-engine/src/details_summary.rs",
         "crates/div-engine/src/dialog.rs",

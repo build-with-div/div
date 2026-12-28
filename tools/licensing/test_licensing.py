@@ -558,6 +558,20 @@ class CitationTests(unittest.TestCase):
     def test_app_style_sheets_are_not_upstream(self):
         self.assertEqual(self.scan('// stylesheet!(pub cards, "src/cards.css")\n'), [])
 
+    def test_engine_claims(self):
+        found = self.scan("// Linux Blink uses the face's average width.\nfn w() {}\n")
+        self.assertEqual([(f.line, f.name, f.wording) for f in found], [(1, None, "engine")])
+        found = self.scan("/// A specificity, packed as Blink packs it.\n")
+        self.assertEqual([f.wording for f in found], ["engine"])
+        # A recording named beside it shows the behaviour; a comparison is no claim.
+        self.assertEqual(self.scan("// Blink rounds the strut (`calc-v1`).\n"), [])
+        self.assertEqual(self.scan("// This is similar to\n// how Blink stores nodes.\n"), [])
+        # Chrome's and Skia's behaviour, and code, are not engine claims here.
+        self.assertEqual(self.scan("// Chrome rounds it; Skia draws it.\nlet s = \"Blink uses\";\n"), [])
+        # Tools, tests, benches and examples are left out.
+        for path in ("tools/x.py", "crates/demo/tests/a.rs", "crates/demo/src/a_tests.rs", "crates/demo/benches/b.rs"):
+            self.assertEqual(citations.scan_text(path, "// Blink uses it.\n", set(), set()), [])
+
 
 PROVENANCE_FILES = {
     "crates/demo/src/a.rs": "// Ported from Chromium's third_party/x/a.cc.\nfn a() {}\n",

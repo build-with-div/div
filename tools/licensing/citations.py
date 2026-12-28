@@ -49,6 +49,36 @@ PORT_WORDING = re.compile(
     r"verbatim|follows?\s+(?:Blink|Chromium|Skia|WebKit)'s|as\s+in\s+(?:Blink|Chromium|Skia|WebKit)'s)\b",
     re.I,
 )
+# Behaviour stated as an engine's own ("Linux Blink uses ...", "as Blink stores
+# it"), in a comment of Div's source. Tools, tests, benches and examples are left
+# out, and so is a comment that names a recording within WINDOW lines, which
+# shows the behaviour instead, and a comparison ("similar to how Blink ...").
+_ENGINE = r"(?:(?:Linux|Windows|Mac|macOS|Android|ChromeOS)\s+)?(?:Blink|WebKit|LayoutNG)"
+_ENGINE_VERB = (
+    r"(?:uses?|treats?|keeps?|stores?|appl(?:y|ies)|computes?|rounds?|clips?|snaps?|falls?\s+back|resolves?|"
+    r"draws?|paints?|selects?|picks?|clamps?|returns?|lays?\s+out|packs?|sorts?|caches?|shapes?|adds?|sets?|"
+    r"builds?|reads?|writes?|ignores?|skips?|maps?|converts?|truncates?|floors?|chooses?|places?|measures?|"
+    r"scales?|aligns?)"
+)
+ENGINE_CLAIM = re.compile(
+    r"\b" + _ENGINE + r"(?:'s(?:\s+[\w-]+){1,3})?\s+" + _ENGINE_VERB + r"\b|\bas\s+" + _ENGINE + r"\s+" + _ENGINE_VERB + r"\b"
+)
+ENGINE_COMPARISON = re.compile(r"\b(?:similar\s+to\s+how|like\s+how|unlike|compared\s+(?:to|with))\s+" + _ENGINE + r"\b",
+                               re.I)
+RECORDING_NAME = re.compile(r"\b[a-z0-9]+(?:-[a-z0-9]+)*-v\d+\b|tests/fidelity/fixtures/")
+_COMMENT = re.compile(r"(?://[/!]?|#|^\s*/?\*+)(.*)$")
+
+
+def engine_claims_apply(path: str) -> bool:
+    """Engine wording counts in Div's own source, not in tools, tests, benches or examples."""
+    pure = PurePosixPath(path)
+    if not path.startswith(("crates/", "include/")):
+        return False
+    if {"tests", "benches", "examples"} & set(pure.parts):
+        return False
+    return not pure.stem.endswith(("_tests", "_test")) and pure.stem != "tests"
+
+
 # Common system and toolchain headers that Div's C and FFI code names.
 SYSTEM_HEADERS = frozenset({
     "stdio.h", "stdlib.h", "stdint.h", "stddef.h", "stdbool.h", "string.h", "math.h", "assert.h",
@@ -88,7 +118,7 @@ class Finding:
     path: str
     line: int
     name: str | None
-    wording: str  # "port" or "reference"
+    wording: str  # "port", "reference" or "engine" (an engine's behaviour, no file)
 
     def key(self) -> str:
         return self.name if self.name is not None else f"<{self.wording} claim without a file>"
@@ -174,6 +204,20 @@ def scan_text(path: str, text: str, basenames: set[str], paths: set[str]) -> lis
         if any(i in cited_lines for i in range(max(0, index - WINDOW), index + WINDOW + 1)):
             continue
         findings.append(Finding(path, index + 1, None, "port"))
+    if engine_claims_apply(path):
+        claimed = {f.line for f in findings}
+        for index, line in enumerate(lines):
+            comment = _COMMENT.search(line)
+            if not comment or not ENGINE_CLAIM.search(comment.group(1)):
+                continue
+            before = _COMMENT.search(lines[index - 1]) if index else None
+            if ENGINE_COMPARISON.search((before.group(1) if before else "") + " " + comment.group(1)):
+                continue
+            if any(RECORDING_NAME.search(lines[i]) for i in range(max(0, index - WINDOW), min(len(lines), index + WINDOW + 1))):
+                continue
+            if any(abs(other - (index + 1)) <= WINDOW for other in claimed):
+                continue
+            findings.append(Finding(path, index + 1, None, "engine"))
     return findings
 
 
