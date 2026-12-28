@@ -98,9 +98,9 @@ note = "The package on crates.io has no licence file. It names Brendan Zabarausk
 name = "gl_generator"
 version = "0.14.0"
 licence = "Apache-2.0"
-files = ["LICENSE"]
-status = "pending_user_decision"
-note = "Code made from this package is compiled into the programs. The package on crates.io has no licence file. The text here is the common one of Apache-2.0."
+files = ["licensing/notices/gl-rs-LICENSE.txt"]
+status = "approved"
+note = "Code made from this package is compiled into the programs. The package on crates.io has no licence file. The text here is the file LICENSE of its repository gl-rs at the commit the package was published from, https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE."
 
 [[text]]
 name = "khronos_api"
