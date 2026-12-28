@@ -148,6 +148,7 @@ APPROVAL_CHANGES = ("remove", "downgrade", "keep", "exception")
 # their rest is over 10%. The base branch's copy of this list decides; any
 # other file needs a change to these rules first.
 EXCEPTIONS = frozenset((
+    "crates/div-geometry/src/length.rs",
     "crates/div-style/canonical-style-field-ids.csv",
     "crates/div-style/canonical-style-fields.csv",
     "crates/div-style/property-schema.csv",

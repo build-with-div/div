@@ -45,7 +45,16 @@ notices RUSTSEC-2026-0370, 0371 and 0372 for `zvariant`, `zbus_names` and
 25 October 2026 these three notices received a reviewed exemption that
 expires on 25 January 2027 and fails the gate once it is unused; see
 the review record `dependency-audit-zbus-exemption-2026-10-25.md` in the
-archived Open UI repository.
+archived Open UI repository. Checked again on 27 December 2026: the notices
+stay, because the newest releases (`accesskit_unix` 0.24.2, `atspi` 0.30.0)
+still require `zbus` 5.
+
+`cargo audit` compares only packages from crates.io with the advisories. It
+skips the crates under `vendor/`, so its pass says nothing about their code,
+and a new notice about one of them does not show up. What stands behind the
+vendored `zbus` is `vendor/zbus-v5/OPENUI-BACKPORT.json` and the test
+`zbus_unknown_header` of `div-platform`, which `hardening.yml` runs; see
+[Dependency review](v02/dependency-review.md#zbus-backport-rustsec-2026-0724).
 
 `.github/workflows/hardening.yml` additionally runs the 43-scenario application
 suite, Linux C API tests, and real Rust/C/C++ windows under Xvfb with software

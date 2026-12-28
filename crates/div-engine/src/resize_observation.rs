@@ -1,7 +1,7 @@
 //! Box sizes for `ResizeObserver` (RFC 0007, section 3).
 //!
 //! The engine answers what Chromium 147's `ResizeObservation` and
-//! `ResizeObserverEntry` read from a `LayoutBox`
+//! `ResizeObserverEntry` read from the element's box
 //! (`third_party/blink/renderer/core/resize_observer/`
 //! `resize_observer_utilities.cc` and `resize_observer_entry.cc`): the border
 //! and content box sizes in the element's writing mode, the content box in

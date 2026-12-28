@@ -20,8 +20,8 @@ fn union(a: PhysicalRect, b: PhysicalRect) -> PhysicalRect {
 }
 
 pub(crate) fn collect_boxes<'a>(fragment: &'a Fragment, node: NodeId, out: &mut Vec<&'a Fragment>) {
-    // A non-atomic inline's per-line boxes are LayoutInline geometry. They
-    // remain visible to client_rects, but are not CSSOM LayoutBox dimensions.
+    // A non-atomic inline's per-line boxes are inline geometry. They remain
+    // visible to client_rects, but give no CSSOM box dimensions.
     if fragment.node_id == node && fragment.owns_element_box() && !fragment.is_inline_box_fragment {
         out.push(fragment);
     }
@@ -341,8 +341,8 @@ impl Engine {
         }
         let style = &self.document.node(node).style;
         let mut dimensions = dimensions_for_boxes(&boxes, style);
-        // LayoutFieldset delegates virtual ScrollWidth/ScrollHeight to its
-        // content layout box. CSSOM client dimensions still read the wrapper.
+        // `LayoutFieldset::ScrollWidth()`/`ScrollHeight()` take the content
+        // box's. CSSOM client dimensions still read the wrapper.
         if self.document.node(node).tag == div_dom::ElementTag::Fieldset {
             fn content_boxes<'a>(
                 fragment: &'a Fragment,

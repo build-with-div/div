@@ -1,6 +1,8 @@
 //! Text shaping — glyph shaping with HarfBuzz, called directly (RFC 0013).
 //!
-//! Mirrors Blink's shaping subsystem (`platform/fonts/shaping/`).
+//! Mirrors Blink's shaping subsystem (`platform/fonts/shaping/`); the files
+//! that port or follow it name their sources, and the crate's `THIRD_PARTY.md`
+//! lists them with their notices.
 //! Takes text + font and produces positioned glyphs for rendering.
 //!
 //! Architecture:

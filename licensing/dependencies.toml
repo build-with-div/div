@@ -518,16 +518,16 @@ note = "Built into Skia. Of the subdirectories with a COPYING file of their own,
 name = "American English hyphenation patterns (hyph-en-us, in div-text)"
 source = "https://github.com/hyphenation/tex-hyphen at 5684c0f51c0b81133db2efbe60a408b4155a3ff5, hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-en-us.tex (34,128 bytes, sha256 f4ffcd96c5cbc886bdad23f95dcae8edc3cd3620eae62f7946eceda97c4e68f8, git blob bd9b757d89074e3e11b590311ce13ba6667544aa), downloaded on 26 December 2026"
 licence = "LicenseRef-hyph-en-us (the terms in the file's header: Copying and distribution of this file, with or without modification, are permitted in any medium without royalty provided the copyright notice and this notice are preserved.)"
-note = "crates/div-text/src/hyphenation/patterns.rs holds the same 4,938 patterns as the file's patterns block (compared on 26 December 2026) and is compiled into every program. The file's header has the line Copyright (C) 1990, 2004, 2005 Gerard D.C. Kuiken and says that it also contains the original patterns and hyphenations from Knuth's hyphen.tex. div build carries the line and the terms: crates/div-text/licences/LICENSE-hyph-en-us.txt. The terms are not on the allowlist."
-status = "pending_user_decision"
+note = "crates/div-text/src/hyphenation/patterns.rs holds the same 4,938 patterns as the file's patterns block (compared on 26 December 2026) and is compiled into every program. The file's header has the line Copyright (C) 1990, 2004, 2005 Gerard D.C. Kuiken and says that it also contains the original patterns and hyphenations from Knuth's hyphen.tex. div build carries the line and the terms: crates/div-text/licences/LICENSE-hyph-en-us.txt, and the ledger records it as M0022. The terms are not on the allowlist; the project owner approved them on 27 December 2026."
+status = "approved"
 ships = true
 
 [[bundled]]
 name = "libjpeg-turbo (in Skia)"
 source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/libjpeg-turbo at e14cbfaa85529d47f9f55b0f104a579c1061f9ad"
 licence = "IJG AND BSD-3-Clause AND Zlib (its LICENSE.md and README.ijg)"
-note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-libjpeg-turbo.md and LICENSE-libjpeg-turbo-README.ijg. IJG is not on the allowlist for Div's own code; no ledger row or decision records it yet."
-status = "pending_user_decision"
+note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-libjpeg-turbo.md and LICENSE-libjpeg-turbo-README.ijg. IJG is not on the allowlist for Div's own code; the project owner approved it for this library on 27 December 2026."
+status = "approved"
 ships = true
 skia_library = "libjpeg-turbo"
 
@@ -535,8 +535,8 @@ skia_library = "libjpeg-turbo"
 name = "libpng (in Skia)"
 source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/libpng at 4e3f57d50f552841550a36eabbb3fbcecacb7750"
 licence = "libpng-2.0 (PNG Reference Library License version 2)"
-note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-libpng. libpng-2.0 is not on the allowlist for Div's own code; no ledger row or decision records it yet."
-status = "pending_user_decision"
+note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-libpng. libpng-2.0 is not on the allowlist for Div's own code; the project owner approved it for this library on 27 December 2026."
+status = "approved"
 ships = true
 skia_library = "libpng"
 

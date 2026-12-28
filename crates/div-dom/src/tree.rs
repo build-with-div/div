@@ -562,8 +562,8 @@ impl NodeData {
 
 /// The document tree — an arena of nodes.
 ///
-/// This is the native equivalent of Blink's `Document` + DOM tree, but
-/// without any parsing, events, or script execution. It's just a tree.
+/// It holds what the DOM Standard calls a document and its node tree, without
+/// any parsing, events, or script execution. It's just a tree.
 ///
 /// Layout keeps results between layouts. The arena records every change of
 /// a node; whatever sets another field that layout reads has to report it
