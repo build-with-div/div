@@ -63,6 +63,31 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 """
 
 
+TWO_RESULTS = """\
+   Doc-tests hello
+
+running 2 tests
+test src/lib.rs - a (line 3) - compile fail ... FAILED
+test src/lib.rs - b (line 9) ... ok
+
+failures:
+
+---- src/lib.rs - a (line 3) stdout ----
+Test compiled successfully, but it's marked `compile_fail`.
+
+failures:
+    src/lib.rs - a (line 3)
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+running 1 test
+test src/lib.rs - c (line 20) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+"""
+
+
 class CargoTestReport(unittest.TestCase):
     def test_a_passing_program_is_only_counted(self) -> None:
         text = report(read(PASSING))
@@ -85,6 +110,11 @@ class CargoTestReport(unittest.TestCase):
         )
         self.assertFalse(programs[0].finished)
         self.assertIn("Stopped without a result", report(programs))
+
+    def test_a_second_result_does_not_hide_the_failures_of_the_first(self) -> None:
+        text = report(read(TWO_RESULTS))
+        self.assertIn("1 test programs: 2 passed, 1 failed, 0 ignored.", text)
+        self.assertEqual(text.count("- `src/lib.rs - a (line 3)"), 1)
 
     def test_colors_do_not_hide_a_failure(self) -> None:
         colored = FAILING.replace("FAILED", "\x1b[31mFAILED\x1b[m")

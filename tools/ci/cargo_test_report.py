@@ -22,7 +22,10 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 # with backslashes and `.exe`.
 RUNNING = re.compile(r"^\s*Running (?P<source>.+) \((?P<program>[^()]+)\)\s*$")
 DOC_TESTS = re.compile(r"^\s*Doc-tests (?P<crate>\S+)\s*$")
-FAILED = re.compile(r"^test (?P<name>.+?) \.\.\. FAILED\b")
+# The kind of a test follows its name here, but not in the list of failures.
+FAILED = re.compile(
+    r"^test (?P<name>.+?)(?: - (?:should panic|compile fail|compile))? \.\.\. FAILED\b"
+)
 # With several threads the word can stand on a line of its own, but the list
 # after the last `failures:` names every failed test.
 LISTED = re.compile(r"^    (?P<name>\S.*)$")
@@ -71,9 +74,11 @@ def read(log: str) -> list[Program]:
             programs[-1].add(match["name"])
         elif match := RESULT.match(line):
             current = programs[-1]
-            current.passed = int(match["passed"])
-            current.failed = int(match["failed"])
-            current.ignored = int(match["ignored"])
+            # Documentation tests of edition 2024 print one line for the merged
+            # tests and one for the others.
+            current.passed += int(match["passed"])
+            current.failed += int(match["failed"])
+            current.ignored += int(match["ignored"])
             current.finished = True
             listing = False
         elif line == "failures:":

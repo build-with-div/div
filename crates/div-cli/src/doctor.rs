@@ -109,31 +109,40 @@ fn checks() -> Vec<Check> {
 /// What the getting-started guide says to do for a missing tool on this
 /// system.
 fn how_to_get(tool: &str) -> &'static str {
-    how_to_get_on(tool, cfg!(windows))
+    how_to_get_on(tool, std::env::consts::OS)
 }
 
-fn how_to_get_on(tool: &str, windows: bool) -> &'static str {
-    match (tool, windows) {
-        ("git", true) => "install Git from https://git-scm.com",
-        ("git", false) => "run `sudo apt install git` (Fedora: `sudo dnf install git`)",
-        ("python", true) => {
+fn how_to_get_on(tool: &str, os: &str) -> &'static str {
+    match (tool, os) {
+        ("git" | "clang" | "libclang", "macos") => crate::xcode::FIX,
+        ("python", "macos") => {
+            "run `xcode-select --install`: Xcode's command line tools bring Python 3, and Skia's \
+             build scripts need it"
+        }
+        ("ninja", "macos") => {
+            "run `python3 -m pip install ninja` and put the folder it installs to on PATH, or run \
+             `brew install ninja`; Skia builds with it"
+        }
+        ("git", "windows") => "install Git from https://git-scm.com",
+        ("git", _) => "run `sudo apt install git` (Fedora: `sudo dnf install git`)",
+        ("python", "windows") => {
             "install Python 3 from https://www.python.org/downloads/ with \"Add python.exe to PATH\"; \
              Skia's build scripts need it"
         }
-        ("python", false) => {
+        ("python", _) => {
             "run `sudo apt install python3` (Fedora: `sudo dnf install python3`); Skia's build scripts need it"
         }
-        ("ninja", true) => "run `python -m pip install ninja`; Skia builds with it",
-        ("ninja", false) => {
+        ("ninja", "windows") => "run `python -m pip install ninja`; Skia builds with it",
+        ("ninja", _) => {
             "run `sudo apt install ninja-build` (Fedora: `sudo dnf install ninja-build`); Skia builds with it"
         }
-        ("clang" | "libclang", true) => {
+        ("clang" | "libclang", "windows") => {
             "install LLVM from https://github.com/llvm/llvm-project/releases; Skia and its Rust bindings need it"
         }
-        ("clang", false) => {
+        ("clang", _) => {
             "run `sudo apt install clang` (Fedora: `sudo dnf install clang`); Skia and its Rust bindings need it"
         }
-        ("libclang", false) => {
+        ("libclang", _) => {
             "run `sudo apt install libclang-dev` (Fedora: `sudo dnf install clang-devel`)"
         }
         _ => "install it",
@@ -301,12 +310,19 @@ mod tests {
                 "libclang-dev",
             ),
         ] {
-            assert!(how_to_get_on(tool, true).contains(on_windows), "{tool}");
+            assert!(
+                how_to_get_on(tool, "windows").contains(on_windows),
+                "{tool}"
+            );
             assert!(windows.contains(on_windows), "{tool}");
             let command = format!("`sudo apt install {package}`");
-            assert!(how_to_get_on(tool, false).contains(&command), "{tool}");
+            assert!(how_to_get_on(tool, "linux").contains(&command), "{tool}");
             let mut words = linux.split_whitespace();
             assert!(words.any(|word| word == package), "{tool}: {package}");
+            // A Mac has no apt.
+            let on_macos = how_to_get_on(tool, "macos");
+            assert!(on_macos.contains("run `"), "{tool}");
+            assert!(!on_macos.contains("sudo"), "{tool}");
         }
     }
 

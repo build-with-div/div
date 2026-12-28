@@ -22,10 +22,10 @@ fn system_result(os: &str, arch: &str) -> CheckResult {
         ("windows" | "linux", _) => Err(format!(
             "Div needs a 64-bit x86 processor so far; this Rust compiles for {arch}, where Skia's build stops"
         )),
-        ("macos", _) => Err(
-            "no Div app has run on macOS yet: the code for it compiles, and nothing more is known"
-                .into(),
-        ),
+        ("macos", "aarch64") => Ok("macOS on Apple silicon".into()),
+        ("macos", _) => Err(format!(
+            "on macOS Div is written for Apple silicon only; this Rust compiles for {arch}"
+        )),
         _ => Err(format!("Div runs on Windows and Linux, not on {os}")),
     }
 }
@@ -285,9 +285,10 @@ mod tests {
     fn systems_without_a_div_are_told_before_a_long_build() {
         assert!(system_result("windows", "x86_64").is_ok());
         assert!(system_result("linux", "x86_64").is_ok());
+        // What is missing there is a warning of its own (xcode.rs).
+        assert!(system_result("macos", "aarch64").is_ok());
         for (os, arch, reason) in [
-            ("macos", "aarch64", "has run on macOS yet"),
-            ("macos", "x86_64", "has run on macOS yet"),
+            ("macos", "x86_64", "Apple silicon only"),
             ("linux", "aarch64", "compiles for aarch64"),
             ("windows", "aarch64", "compiles for aarch64"),
             ("windows", "x86", "compiles for x86"),
@@ -298,6 +299,7 @@ mod tests {
         }
         assert!(crate::skia::GN_ARGS.contains("-msse3"));
         assert!(crate::skia::WINDOWS_GN_ARGS.contains("-msse3"));
+        assert!(!crate::skia::MACOS_GN_ARGS.contains("-msse3"));
     }
 
     #[test]

@@ -1,11 +1,7 @@
 //! File dialogs in a test: `TestApp::answer_file_dialog` gives the choice, and
 //! no native dialog opens.
 
-#![cfg(all(
-    feature = "testing",
-    feature = "dialog",
-    any(target_os = "linux", target_os = "windows")
-))]
+#![cfg(all(feature = "testing", feature = "dialog"))]
 
 use div::prelude::*;
 use div::task::spawn_local;
