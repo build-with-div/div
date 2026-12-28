@@ -109,6 +109,9 @@ panel with a loop of its own.
 - The Dock's icon is drawn from a picture of 128 pixels, so it is not sharp
   where it is shown larger.
 - Command with Up and Down scrolls nothing while no text has the caret.
+- Text that the system inserts without composing it first does not arrive, such
+  as a character from the emoji picker (Control-Command-Space): winit passes on
+  composed text and keys only.
 - Control with O and T does nothing. Access keys (`accesskey`) do not work.
 - `mousedown` for a click with Control has `button` 2. Which one Chrome has on
   macOS is not recorded.

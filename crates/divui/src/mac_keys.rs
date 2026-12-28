@@ -1,11 +1,11 @@
 //! The keys of text on macOS.
 //!
 //! Command does there what Control does on Windows and Linux, Option moves by
-//! words and Command to the ends of a line and of the text. Control with a
-//! letter edits too. Apple lists these keys under "Document shortcuts" in its
-//! guide "Mac keyboard shortcuts" (support.apple.com/102650). Command with
-//! Delete is the system's `deleteToBeginningOfLine:`. No recording of Chrome
-//! on macOS confirms them yet.
+//! words and paragraphs, and Command to the ends of a line and of the text.
+//! Control with a letter edits too. Apple lists these keys under "Document
+//! shortcuts" in its guide "Mac keyboard shortcuts" (support.apple.com/102650).
+//! Command with Delete is the system's `deleteToBeginningOfLine:`. No recording
+//! of Chrome on macOS confirms them yet.
 //!
 //! A window on macOS uses them. A document without a window has the same keys
 //! on every system.

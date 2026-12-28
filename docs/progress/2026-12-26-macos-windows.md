@@ -37,7 +37,24 @@ saturated. That follows from the color space it names, not from a measurement.
 
 ## Verification
 
-@@VERIFICATION@@
+No line of the macOS side has run. What was checked, on 28 December 2026:
+
+- **On Windows, tests:** the keys of the Mac (`divui`, `mac_keys`, 11 tests), what
+  the menu bar's items are called and which keys they take (`div-platform`,
+  `macos/menu_keys.rs`), the press with Control (`click.rs`), the extensions of a
+  file dialog, and the unit tests of `divui`, `div-platform`, `div-cli` and
+  `div-geometry`. The recordings of Chrome for text fields and editing hosts
+  still pass, so the other systems' keys are as before.
+- **For `aarch64-apple-darwin`, the type check** that [the
+  plan](2026-12-26-macos-plan.md#verify) describes, with the feature `macos` of
+  every crate and example. It found four errors after a merge, which are
+  repaired. @@CHECK@@
+
+```bash
+cargo test -p divui --features async,testing --lib mac_keys
+cargo test -p div-platform --features windows,dialog,menu --lib      # on Windows
+cargo test -p div-engine --lib paragraph_moves
+```
 
 ## Not checked on a Mac
 
