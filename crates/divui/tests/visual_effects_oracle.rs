@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 
 use div::typed_style::stylesheet::StyleSheet;
-use div::typed_style::{transition_properties, value_from_computed};
+use div::typed_style::{transition_properties, value_from_computed, Length};
 use div::{Document, Element};
 use serde_json::Value;
 
@@ -262,6 +262,7 @@ fn clips_are_drawn_as_in_chromium() {
 /// six digits that Chromium writes.
 fn computed(element: &Element, property: &str) -> Vec<String> {
     let style = element.computed_style().unwrap();
+    let nothing = format!("Length({:?})", Length::px(0.0)).replace("0.0", "0");
     transition_properties(property)
         .into_iter()
         .map(|longhand| {
@@ -289,13 +290,10 @@ fn computed(element: &Element, property: &str) -> Vec<String> {
                 out.push(c);
             }
             // Nothing is as much in percent as in pixels.
-            out.replace("Percent(0)", NOTHING)
+            out.replace("Percent(0)", &nothing)
         })
         .collect()
 }
-
-const NOTHING: &str = "Length(Length { value: 0, length_type: Fixed, calc_offset: 0, \
-                       non_negative: false, calc_tree: 0 })";
 
 fn styled(css: &str) -> Page {
     page(&serde_json::json!({ "css": css }))
