@@ -409,6 +409,7 @@ fn a_menu_of_a_dark_page_follows_a_contrast_theme() {
     let mut app = app(400.0, 300.0);
     let root = app.document().document_element();
     root.set_attribute("style", "color-scheme: dark").unwrap();
+    frame(&mut app);
     let menu = Menu::new()
         .item(MenuItem::new("Open"))
         .separator()
