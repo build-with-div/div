@@ -78,10 +78,15 @@ pub fn used_line_height_metrics(
     font_size: f32,
 ) -> UsedLineHeightMetrics {
     let line_height = used_line_height(metrics, line_height, font_size);
-    // Blink's ordinary line-height strut uses integer face metrics. For a
-    // one-device-pixel strut, retaining fractional face metrics until the
-    // final baseline snap avoids losing the entire negative half-leading to
-    // the earlier face-metric rounding step.
+    // A line's strut takes the face's ascent and descent rounded to whole
+    // pixels, as Chromium 147 shows in `ua-defaults-v1` (cases `line-loose`,
+    // `line-tight` and `line-number`, on Linux and Windows): DejaVu Sans at
+    // 16px has an ascent of 14.85px and a descent of 3.77px; its inline boxes
+    // are 19px tall, and the line heights match an ascent of 15px and a
+    // descent of 4px.
+    // For a one-device-pixel strut, retaining fractional face metrics until
+    // the final baseline snap avoids losing the entire negative half-leading
+    // to the earlier face-metric rounding step.
     let (font_ascent, font_descent) = if line_height <= 1.0 {
         (metrics.ascent, metrics.descent)
     } else {
