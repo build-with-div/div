@@ -70,10 +70,10 @@ fn viewport_frame(
 /// Each edge rounds on its own. The origin is the offset rounded; the size is
 /// where the far edge rounds to, less the rounded origin, measured from the
 /// offset's fraction so that a whole-pixel move of the box keeps its size. A
-/// box more than 1/16 px long never snaps to zero length. This is the same
-/// LayoutUnit snapping `painter.rs` uses for border boxes
-/// (`snapped_border_contour_rect`), and the fractional-edges-v1 Chrome frames
-/// show it (a 125 x 87.5 box at 12.5, 6.25 covers 13..138 x 6..94). It is
+/// box more than 1/16 px long never snaps to zero length. This is the
+/// rounding of Chromium 147's `SnapSizeToPixel` (`layout_unit.h`), which
+/// `painter.rs` also uses for border boxes (`snapped_border_contour_rect`),
+/// and the fractional-edges-v1 Chrome frames show it (a 125 x 87.5 box at 12.5, 6.25 covers 13..138 x 6..94). It is
 /// computed in integers, so it stays exact at offsets past 2^24 px, where a
 /// float rectangle loses whole pixels.
 pub(super) fn snapped_border_box(

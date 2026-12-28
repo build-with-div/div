@@ -2665,6 +2665,7 @@ ported_to = [
     "crates/div-paint/src/collapsed_table_painter.rs",
     "crates/div-paint/src/image_resource.rs",
     "crates/div-paint/src/painter.rs",
+    "crates/div-paint/src/scrollbar_frame.rs",
     "crates/div-text/src/shaping/shape_result.rs",
     "tools/wpt/port_wpt.py",
 ]
@@ -7254,6 +7255,7 @@ spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
 copyright = "2014 The Chromium Authors"
+note = "Since 4cf53740 (28 December 2026) no Div file names this file: the comment in crates/div-paint/src/painter.rs that named `ScrollableAreaPainter::PaintScrollbar` left with the lines that crates/div-paint/src/scrollbar_frame.rs replaced, a module whose own comment names CSS Overflow 3 and the Chrome 147 recording it rests on, tests/fidelity/fixtures/fractional-edges-v1."
 ported_to = [
 ]
 referenced_by = [
