@@ -849,6 +849,7 @@
         "crates/div-paint/src/textarea_resize.rs",
         "crates/div-paint/src/visible_part.rs",
         "crates/div-engine/src/animation_timeline.rs",
+        "crates/div-engine/src/client_geometry/source_quads.rs",
         "crates/div-engine/src/element_dimensions/overflow_extent.rs",
         "crates/div-engine/src/element_dimensions.rs",
         "crates/div-engine/src/focus_navigation.rs",
@@ -1857,6 +1858,7 @@
         "crates/div-engine/src/aria.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/canvas_element.rs",
+        "crates/div-engine/src/client_geometry/source_quads.rs",
         "crates/div-engine/src/compositor_scene.rs",
         "crates/div-engine/src/container_queries.rs",
         "crates/div-engine/src/css_animations.rs",
@@ -2669,7 +2671,7 @@
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/canvas_element.rs",
-        "crates/div-engine/src/client_geometry.rs",
+        "crates/div-engine/src/client_geometry/source_quads.rs",
         "crates/div-engine/src/container_queries.rs",
         "crates/div-engine/src/control_geometry.rs",
         "crates/div-engine/src/cursor_auto.rs",
@@ -3494,6 +3496,7 @@
         "crates/div-layout/src/transform.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/svg/style.rs",
+        "crates/div-engine/src/client_geometry/source_quads.rs",
         "crates/div-engine/src/scroll_button.rs",
         "crates/div-engine/src/snapshot_scroll_snap_tests.rs",
         "crates/div-engine/src/svg_html.rs"
@@ -3963,7 +3966,8 @@
       "consumers": [
         "crates/div-layout/src/retained_tests.rs",
         "crates/div-layout/src/scroll_area.rs",
-        "crates/div-paint/src/paint_order.rs"
+        "crates/div-paint/src/paint_order.rs",
+        "crates/div-engine/src/client_geometry/source_quads.rs"
       ],
       "css_name": "perspective",
       "field": "perspective",
@@ -4335,6 +4339,7 @@
         "crates/div-paint/src/surface_program.rs",
         "crates/div-paint/src/text_painter.rs",
         "crates/div-paint/src/theme_zoom.rs",
+        "crates/div-engine/src/client_geometry/source_quads.rs",
         "crates/div-engine/src/form_validation.rs",
         "crates/div-engine/src/hit_geometry.rs"
       ],
@@ -5392,6 +5397,7 @@
         "crates/div-paint/src/top_layer.rs",
         "crates/div-paint/src/visible_part.rs",
         "crates/div-engine/src/animation_timeline.rs",
+        "crates/div-engine/src/client_geometry/source_quads.rs",
         "crates/div-engine/src/client_geometry.rs",
         "crates/div-engine/src/compositor_scene.rs",
         "crates/div-engine/src/editing_caret.rs",
@@ -5445,7 +5451,7 @@
         "crates/div-paint/src/svg/references.rs",
         "crates/div-paint/src/svg/text/layout.rs",
         "crates/div-paint/src/svg/text.rs",
-        "crates/div-engine/src/client_geometry.rs",
+        "crates/div-engine/src/client_geometry/source_quads.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/svg_html.rs"
       ],
@@ -5488,6 +5494,7 @@
         "crates/div-layout/src/transform.rs",
         "crates/div-paint/src/svg/sheet.rs",
         "crates/div-paint/src/svg/style.rs",
+        "crates/div-engine/src/client_geometry/source_quads.rs",
         "crates/div-engine/src/svg_presentation.rs"
       ],
       "css_name": "transform-origin",
@@ -5500,7 +5507,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-paint/src/paint_order.rs"
+        "crates/div-paint/src/paint_order.rs",
+        "crates/div-engine/src/client_geometry/source_quads.rs"
       ],
       "css_name": "transform-style",
       "field": "transform_style",
@@ -5875,7 +5883,7 @@
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/browser_controls.rs",
         "crates/div-engine/src/canvas_element.rs",
-        "crates/div-engine/src/client_geometry.rs",
+        "crates/div-engine/src/client_geometry/source_quads.rs",
         "crates/div-engine/src/container_queries.rs",
         "crates/div-engine/src/control_geometry.rs",
         "crates/div-engine/src/cursor_auto.rs",
