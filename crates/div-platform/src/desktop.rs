@@ -2020,7 +2020,10 @@ impl<C: WindowController> Runtime<C> {
         // one, the next to get it brings its own.
         #[cfg(target_os = "macos")]
         {
-            let focused = self.windows.iter().position(|state| state.window.has_focus());
+            let focused = self
+                .windows
+                .iter()
+                .position(|state| state.window.has_focus());
             self.show_menu_bar(event_loop, focused);
         }
         let result = self

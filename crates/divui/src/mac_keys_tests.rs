@@ -204,7 +204,9 @@ fn option_types_and_runs_no_access_key() {
         document.body().append_child(&button).unwrap();
         let heard = Rc::new(RefCell::new(0));
         let into = heard.clone();
-        button.on("click", move |_| *into.borrow_mut() += 1).unwrap();
+        button
+            .on("click", move |_| *into.borrow_mut() += 1)
+            .unwrap();
         let input = field(&document, "input", "");
         document
             .dispatch_native_key(

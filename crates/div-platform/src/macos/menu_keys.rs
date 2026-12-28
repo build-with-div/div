@@ -142,7 +142,14 @@ mod tests {
     #[test]
     fn a_menu_takes_no_key_that_text_needs() {
         for shortcut in [
-            "N", "Shift+N", "Alt+N", "Del", "Enter", "Ctrl+\u{e9}", "F", "Cmd+",
+            "N",
+            "Shift+N",
+            "Alt+N",
+            "Del",
+            "Enter",
+            "Ctrl+\u{e9}",
+            "F",
+            "Cmd+",
         ] {
             assert!(accelerator(shortcut).is_none(), "{shortcut}");
         }
