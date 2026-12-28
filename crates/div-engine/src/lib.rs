@@ -3517,8 +3517,8 @@ impl Engine {
         };
         let user_x = area.overflow_x.is_scrollable();
         let user_y = area.overflow_y.is_scrollable();
-        // `PixelSnappedIntRect`: whole device pixels from the rounded start
-        // to the rounded end.
+        // Chromium 147's `ToPixelSnappedRect`: whole device pixels from the
+        // rounded start to the rounded end.
         let snapped = |start: f64, size: f64| {
             let round = |value: f64| (value + 0.5).floor();
             round(start + size) - round(start)
