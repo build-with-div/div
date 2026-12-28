@@ -157,6 +157,9 @@ jobs:
           cargo test --locked --package div-platform --features "linux dialog" --lib dialog
           DIV_REQUIRE_SESSION_BUS=1 dbus-run-session -- \
             cargo test --locked --package div-platform --features "linux dialog" --test dialog_portal
+      # cargo-audit skips the vendored zbus, so this is what shows its correction.
+      - name: Stay on the bus after a message with an unknown header field (RUSTSEC-2026-0724)
+        run: cargo test --locked --package div-platform --test zbus_unknown_header
       - name: Read the appearance settings from a stand-in portal, without a session bus
         # Twenty runs, stopping at the first failure: one local incremental
         # build aborted inside zbus's handshake, unexplained (see #164).

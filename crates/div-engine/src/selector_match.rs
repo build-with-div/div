@@ -980,14 +980,14 @@ pub(crate) fn is_html_space(c: char) -> bool {
     matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0C')
 }
 
-/// HTML 4.01 attributes whose values Blink compares ASCII
-/// case-insensitively in HTML documents (`HTMLDocument::
-/// IsCaseSensitiveAttribute`).
+/// The attributes whose values attribute selectors compare ASCII
+/// case-insensitively in HTML documents: the HTML Standard's list, in its
+/// order (§4.16.2, "Case-sensitivity of selectors").
 fn is_legacy_case_insensitive_attribute(name: &str) -> bool {
     matches!(
         name,
-        "accept-charset"
-            | "accept"
+        "accept"
+            | "accept-charset"
             | "align"
             | "alink"
             | "axis"

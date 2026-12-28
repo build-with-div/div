@@ -405,7 +405,7 @@ pub(crate) fn flex_layout_contents(
         space,
     );
 
-    // ── Step B: Break into lines (Blink line_breaker.cc) ─────────────
+    // ── Step B: Break into lines (Blink flex/flex_line_breaker.cc) ───
     let mut flex_lines = break_into_lines(
         &flex_items,
         main_axis_inner_size,
@@ -687,7 +687,8 @@ pub(crate) fn flex_layout_contents(
     // total_block_size may be larger than intrinsic_block_size (due to
     // min-height, stretch from parent, etc.). Recalculate so that
     // justify-content and column-reverse positioning use the real free space.
-    // Blink: LayoutColumnReverse() recalculates offsets using the resolved size.
+    // Blink's `FlexLayoutAlgorithm::PlaceFlexItems` flexes column lines to the
+    // size `MainAxisContentExtent` resolves.
     if is_column && effective_main_axis_inner_size.is_indefinite() {
         let resolved_main =
             (total_block_size - border_scrollbar_padding_block).clamp_negative_to_zero();
@@ -1184,7 +1185,7 @@ fn resolve_container_block_size_for_flex(
         // CSS Flexbox §9.7: When the flex container has a definite max main
         // size (max-height for column), use it as the available space for the
         // flex algorithm so that flex-shrink can produce negative free space.
-        // Blink: FlexLayoutAlgorithm::ComputeMainAxisAutoFallbackSize().
+        // Blink: FlexLayoutAlgorithm::MainAxisContentExtent().
         if let Some(max) = limits.max {
             return max.max_of(limits.min);
         }

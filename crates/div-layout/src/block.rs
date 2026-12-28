@@ -8062,7 +8062,7 @@ pub(crate) fn resolve_inline_size(
         //   3. the height resolves to a definite value (including after
         //      min-height/max-height clamping)
         //
-        // Chromium NG: ComputeInlineSizeFromAspectRatio() is called for any
+        // Chromium NG: InlineSizeFromAspectRatio() is called for any
         // element with a definite block size and aspect-ratio, regardless of
         // whether it's in a shrink-to-fit context.
         let ar_width = if style.width.is_auto() {
@@ -11319,7 +11319,7 @@ fn suppress_unowned_direct_spanner_decorations(
 }
 
 /// Blink paints a column rule only between two column fragments of the same
-/// fragment (`ColumnRulePainter`). When an ancestor fragmentainer slices a
+/// fragment (`BoxFragmentPainter::PaintColumnRules`). When an ancestor fragmentainer slices a
 /// nested multicol, a slice whose column holds no content in its block range
 /// has no column fragment there, so the rule beside it is not painted.
 fn retain_rules_between_content_columns(part: &mut Fragment) {

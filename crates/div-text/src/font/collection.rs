@@ -2126,6 +2126,8 @@ mod tests {
         );
     }
 
+    // The WOFF2 fixture is Geist, which this repository carries; the others
+    // come from web-platform-tests.
     #[test]
     fn pinned_wpt_font_containers_report_identical_owned_metadata() {
         let fixtures: &[(&str, &[u8], FontContainerFormat)] = &[

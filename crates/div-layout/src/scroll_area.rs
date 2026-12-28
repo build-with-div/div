@@ -19,7 +19,7 @@ use div_style::{
 pub struct ScrollArea {
     pub client_rect: PhysicalRect,
     pub content_rect: PhysicalRect,
-    /// Layout-box ClientLeft/ClientTop, excluding the principal box origin.
+    /// The left and top border offsets of the box, excluding the principal box origin.
     /// Chromium snaps content size at this phase before deriving legal offsets.
     pub contents_snap_origin: PhysicalOffset,
     pub overflow_x: Overflow,
