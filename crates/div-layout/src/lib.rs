@@ -32,6 +32,8 @@ pub use authored_projection::AuthoredProjection;
 pub mod field_content_size;
 pub mod fragmentation;
 pub mod grid;
+#[cfg(test)]
+mod heap_limit;
 pub mod inflow_position;
 pub mod inline;
 pub mod intrinsic_sizing;

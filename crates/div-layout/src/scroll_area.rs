@@ -260,7 +260,11 @@ fn is_scrollable_pair((x, y): (Overflow, Overflow)) -> bool {
 
 pub(crate) fn is_replaced_layout_box(doc: &dyn LayoutDocument, node: NodeId) -> bool {
     let item = doc.node(node);
-    replaced_box::has_replaced_box(item.tag, item.replaced.as_ref(), item.is_image_box())
+    // Children of an `img` are only ever its fallback content. Block layout
+    // lays them out, so the box is not replaced then, with or without the
+    // engine's mark (`image-alt-columns` of `nested-columns-v1`).
+    let image_box = item.is_image_box() && doc.children(node).next().is_none();
+    replaced_box::has_replaced_box(item.tag, item.replaced.as_ref(), image_box)
 }
 
 /// A textarea is sized like a replaced box but scrolls the text it edits.
