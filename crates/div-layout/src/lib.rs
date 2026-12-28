@@ -14,6 +14,8 @@ mod block_axis;
 pub mod browser_control;
 #[cfg(test)]
 mod column_work_tests;
+#[cfg(test)]
+mod heap_limit;
 mod compressible;
 mod constraint_space;
 mod containing_blocks;
