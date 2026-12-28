@@ -492,6 +492,39 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn pictures_that_do_not_decode_are_remembered_up_to_a_limit() {
+        for number in 0..MOST_FAILED + 10 {
+            keep(DecodedPicture {
+                sha256: number.to_string(),
+                form: DecodedForm::Intrinsic,
+                images: Vec::new(),
+            });
+            let last = DecodedImageKey {
+                sha256: number.to_string(),
+                form: DecodedForm::Intrinsic,
+            };
+            assert!(FAILED.with_borrow(|failed| failed.contains(&last)));
+        }
+        assert!(FAILED.with_borrow(|failed| failed.len() <= MOST_FAILED));
+    }
+
+    #[test]
+    fn tiny_pictures_do_not_fill_the_cache_with_entries() {
+        let file = gif_with_two_frames(1, 1);
+        let image = decode_frames(&file, 0, None).swap_remove(0);
+        for number in 0..140_000 {
+            let key = DecodedImageKey {
+                sha256: number.to_string(),
+                form: DecodedForm::Intrinsic,
+            };
+            cache_image(key, &image);
+        }
+        // Of 128 MB, each takes a kilobyte and its pixels.
+        let (pictures, _) = crate::image_resource::decoded_image_cache_entries();
+        assert!((100_000..128 * 1024).contains(&pictures), "{pictures}");
+    }
+
+    #[test]
     fn a_file_that_claims_a_huge_size_has_no_frames() {
         let file = gif_with_two_frames(65535, 65535);
         assert!(read_animation(&file).is_some());

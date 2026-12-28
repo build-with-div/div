@@ -22,6 +22,7 @@ pub struct LoadedImage {
     /// The name to keep the image under.
     pub source: String,
     pub mime_type: String,
+    /// The SHA-256 of the bytes, in hexadecimal.
     pub sha256: String,
     pub bytes: Vec<u8>,
 }

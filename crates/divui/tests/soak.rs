@@ -393,26 +393,30 @@ fn a_closed_window_takes_its_document_with_it() {
 }
 
 stylesheet!(states {
-    [data-state="on"] { color: red }
+    [data-state="on"], [value="on"] { color: red }
 });
 
-/// A minimized window draws no frames, and its page still changes.
+/// A minimized window draws no frames, and its page still changes. What the
+/// engine writes in an attribute, such as a field's `value`, restyles with the
+/// next frame.
 #[test]
 fn changes_without_a_frame_are_limited() {
     let app = app();
     let document = app.document().clone();
     document.adopt_stylesheet(&states::SHEET).unwrap();
-    let element = Element::create(&document, "div").unwrap();
-    document.body().append_child(&element).unwrap();
+    let field = Element::create(&document, "input").unwrap();
+    document.body().append_child(&field).unwrap();
     document.update_all().unwrap();
+    let mut most = 0;
     for number in 0..20_000 {
-        let state = if number % 2 == 0 { "on" } else { "off" };
-        element.set_attribute("data-state", state).unwrap();
+        let value = if number % 2 == 0 { "on" } else { "off" };
+        field.set_control_value(value).unwrap();
+        most = most.max(size(&document, "pending restyles"));
     }
-    assert!(size(&document, "pending restyles") < 200);
-    element.set_attribute("data-state", "on").unwrap();
+    assert!((1..200).contains(&most), "{most}");
+    field.set_control_value("on").unwrap();
     document.update_all().unwrap();
-    let color = element.computed_style().unwrap().color;
+    let color = field.computed_style().unwrap().color;
     assert_eq!((color.r, color.g, color.b), (1.0, 0.0, 0.0));
 }
 

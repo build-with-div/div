@@ -76,7 +76,7 @@ fn css_backgrounds_background_334(viewport: ViewportMetrics) -> Result<Engine, E
         .to_vec(),
     );
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -2369,7 +2369,7 @@ fn css_backgrounds_background_clip_root(viewport: ViewportMetrics) -> Result<Eng
         .to_vec(),
     );
     doc.set_style(html, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(html_background_image_0),
+        image: CssImage::Raster(html_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -4035,7 +4035,7 @@ fn css_backgrounds_background_image_005(viewport: ViewportMetrics) -> Result<Eng
         .to_vec(),
     );
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -4118,7 +4118,7 @@ fn css_backgrounds_background_image_006(viewport: ViewportMetrics) -> Result<Eng
     );
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![
         BackgroundLayer {
-            image: CssImage::Raster(n2_background_image_0),
+            image: CssImage::Raster(n2_background_image_0.into()),
             repeat_x: BackgroundRepeat::Repeat,
             repeat_y: BackgroundRepeat::Repeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -4129,7 +4129,7 @@ fn css_backgrounds_background_image_006(viewport: ViewportMetrics) -> Result<Eng
             attachment: BackgroundAttachment::Scroll,
         },
         BackgroundLayer {
-            image: CssImage::Raster(n2_background_image_1),
+            image: CssImage::Raster(n2_background_image_1.into()),
             repeat_x: BackgroundRepeat::Repeat,
             repeat_y: BackgroundRepeat::Repeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -4383,7 +4383,7 @@ fn css_backgrounds_background_image_cover_zoomed_1(viewport: ViewportMetrics) ->
     doc.set_style(n2, RendererStyleValue::Height(Length::px(201.6)));
     let n2_background_image_0 = doc.register_image_resource("css-backgrounds/support/40px-wide-20px-tall-green-rect.png", "image/png", "e9b1bf6e42430928746a02061391ad742ad258cd1392684066391df30eb95c14", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp13p/40px-wide-20px-tall-green-rect.png")).as_slice().to_vec());
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -6440,7 +6440,7 @@ fn css_backgrounds_background_repeat_round_002(viewport: ViewportMetrics) -> Res
         .to_vec(),
     );
     doc.set_style(html, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(html_background_image_0),
+        image: CssImage::Raster(html_background_image_0.into()),
         repeat_x: BackgroundRepeat::Round,
         repeat_y: BackgroundRepeat::Round,
         position_x: BackgroundPosition::Percent(0.0),
@@ -6513,7 +6513,7 @@ fn css_backgrounds_background_repeat_round_1_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -6630,7 +6630,7 @@ fn css_backgrounds_background_repeat_round_1a(viewport: ViewportMetrics) -> Resu
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Round,
         repeat_y: BackgroundRepeat::Round,
         position_x: BackgroundPosition::Percent(0.0),
@@ -6747,7 +6747,7 @@ fn css_backgrounds_background_repeat_round_1b(viewport: ViewportMetrics) -> Resu
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Round,
         repeat_y: BackgroundRepeat::Round,
         position_x: BackgroundPosition::Percent(0.0),
@@ -6864,7 +6864,7 @@ fn css_backgrounds_background_repeat_round_1c(viewport: ViewportMetrics) -> Resu
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Round,
         position_x: BackgroundPosition::Percent(0.0),
@@ -6981,7 +6981,7 @@ fn css_backgrounds_background_repeat_round_1d(viewport: ViewportMetrics) -> Resu
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Round,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -7098,7 +7098,7 @@ fn css_backgrounds_background_repeat_round_1e(viewport: ViewportMetrics) -> Resu
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Round,
         position_x: BackgroundPosition::Percent(0.0),
@@ -7215,7 +7215,7 @@ fn css_backgrounds_background_repeat_round_2_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -7332,7 +7332,7 @@ fn css_backgrounds_background_repeat_round_2(viewport: ViewportMetrics) -> Resul
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Round,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -7449,7 +7449,7 @@ fn css_backgrounds_background_repeat_round_3_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -7590,7 +7590,7 @@ fn css_backgrounds_background_repeat_round_3(viewport: ViewportMetrics) -> Resul
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::Round,
         position_x: BackgroundPosition::Percent(0.0),
@@ -7707,7 +7707,7 @@ fn css_backgrounds_background_repeat_round_4_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Length(Length::px(5.0)),
@@ -7824,7 +7824,7 @@ fn css_backgrounds_background_repeat_round_4(viewport: ViewportMetrics) -> Resul
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Round,
         repeat_y: BackgroundRepeat::Round,
         position_x: BackgroundPosition::Length(Length::px(5.0)),
@@ -7935,7 +7935,7 @@ fn css_backgrounds_background_repeat_round_empty_crash(viewport: ViewportMetrics
         vec![71, 73, 70, 56, 57, 97, 16, 0, 16, 0, 196, 0, 0, 228, 71, 28, 229, 82, 42, 231, 95, 58, 233, 107, 72, 234, 119, 88, 236, 131, 102, 238, 144, 118, 240, 156, 132, 241, 168, 149, 243, 180, 163, 245, 193, 179, 247, 205, 193, 248, 217, 209, 250, 229, 223, 252, 242, 239, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33, 249, 4, 9, 0, 0, 16, 0, 44, 0, 0, 0, 0, 16, 0, 16, 0, 0, 5, 85, 32, 36, 142, 100, 105, 66, 64, 10, 44, 39, 169, 174, 237, 248, 178, 101, 226, 170, 52, 164, 232, 64, 96, 236, 51, 200, 65, 0, 56, 20, 94, 129, 128, 138, 168, 82, 190, 158, 80, 2, 116, 10, 24, 136, 20, 135, 1, 84, 96, 176, 149, 12, 80, 171, 41, 65, 53, 148, 22, 175, 1, 88, 133, 32, 57, 83, 34, 102, 249, 26, 109, 161, 7, 68, 165, 4, 32, 116, 82],
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Round,
         repeat_y: BackgroundRepeat::Round,
         position_x: BackgroundPosition::Percent(0.0),
@@ -8016,7 +8016,7 @@ fn css_backgrounds_background_repeat_space_1_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -8053,7 +8053,7 @@ fn css_backgrounds_background_repeat_space_1_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n3, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n3_background_image_0),
+        image: CssImage::Raster(n3_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -8090,7 +8090,7 @@ fn css_backgrounds_background_repeat_space_1_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n4, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n4_background_image_0),
+        image: CssImage::Raster(n4_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -8127,7 +8127,7 @@ fn css_backgrounds_background_repeat_space_1_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n5, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n5_background_image_0),
+        image: CssImage::Raster(n5_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -8164,7 +8164,7 @@ fn css_backgrounds_background_repeat_space_1_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n6, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n6_background_image_0),
+        image: CssImage::Raster(n6_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -8201,7 +8201,7 @@ fn css_backgrounds_background_repeat_space_1_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n7, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n7_background_image_0),
+        image: CssImage::Raster(n7_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -8238,7 +8238,7 @@ fn css_backgrounds_background_repeat_space_1_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n8, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n8_background_image_0),
+        image: CssImage::Raster(n8_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -8275,7 +8275,7 @@ fn css_backgrounds_background_repeat_space_1_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n9, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n9_background_image_0),
+        image: CssImage::Raster(n9_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -8312,7 +8312,7 @@ fn css_backgrounds_background_repeat_space_1_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n10, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n10_background_image_0),
+        image: CssImage::Raster(n10_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -8985,7 +8985,7 @@ fn css_backgrounds_background_repeat_space_1a(viewport: ViewportMetrics) -> Resu
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Space,
         repeat_y: BackgroundRepeat::Space,
         position_x: BackgroundPosition::Percent(0.0),
@@ -9102,7 +9102,7 @@ fn css_backgrounds_background_repeat_space_1b(viewport: ViewportMetrics) -> Resu
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Space,
         repeat_y: BackgroundRepeat::Space,
         position_x: BackgroundPosition::Length(Length::px(15.0)),
@@ -9219,7 +9219,7 @@ fn css_backgrounds_background_repeat_space_1c(viewport: ViewportMetrics) -> Resu
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Space,
         repeat_y: BackgroundRepeat::Space,
         position_x: BackgroundPosition::Percent(0.0),
@@ -9336,7 +9336,7 @@ fn css_backgrounds_background_repeat_space_2_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Length(Length::px(5.0)),
@@ -9453,7 +9453,7 @@ fn css_backgrounds_background_repeat_space_2(viewport: ViewportMetrics) -> Resul
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Space,
         repeat_y: BackgroundRepeat::Space,
         position_x: BackgroundPosition::Length(Length::px(5.0)),
@@ -9586,7 +9586,7 @@ fn css_backgrounds_background_repeat_space_3_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -9624,7 +9624,7 @@ fn css_backgrounds_background_repeat_space_3_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n3, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n3_background_image_0),
+        image: CssImage::Raster(n3_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -9662,7 +9662,7 @@ fn css_backgrounds_background_repeat_space_3_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n4, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n4_background_image_0),
+        image: CssImage::Raster(n4_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -9728,7 +9728,7 @@ fn css_backgrounds_background_repeat_space_3_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n6, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n6_background_image_0),
+        image: CssImage::Raster(n6_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -9766,7 +9766,7 @@ fn css_backgrounds_background_repeat_space_3_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n7, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n7_background_image_0),
+        image: CssImage::Raster(n7_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -9804,7 +9804,7 @@ fn css_backgrounds_background_repeat_space_3_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n8, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n8_background_image_0),
+        image: CssImage::Raster(n8_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -10189,7 +10189,7 @@ fn css_backgrounds_background_repeat_space_3(viewport: ViewportMetrics) -> Resul
         .to_vec(),
     );
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::Space,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Length(Length::px(7.0)),
@@ -10252,7 +10252,7 @@ fn css_backgrounds_background_repeat_space_3(viewport: ViewportMetrics) -> Resul
         .to_vec(),
     );
     doc.set_style(n4, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n4_background_image_0),
+        image: CssImage::Raster(n4_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::Space,
         position_x: BackgroundPosition::Length(Length::px(40.0)),
@@ -10466,7 +10466,7 @@ fn css_backgrounds_background_repeat_space_4_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -10503,7 +10503,7 @@ fn css_backgrounds_background_repeat_space_4_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n3, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n3_background_image_0),
+        image: CssImage::Raster(n3_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -10540,7 +10540,7 @@ fn css_backgrounds_background_repeat_space_4_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n4, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n4_background_image_0),
+        image: CssImage::Raster(n4_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -10577,7 +10577,7 @@ fn css_backgrounds_background_repeat_space_4_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n5, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n5_background_image_0),
+        image: CssImage::Raster(n5_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -10614,7 +10614,7 @@ fn css_backgrounds_background_repeat_space_4_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n6, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n6_background_image_0),
+        image: CssImage::Raster(n6_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -10651,7 +10651,7 @@ fn css_backgrounds_background_repeat_space_4_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n7, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n7_background_image_0),
+        image: CssImage::Raster(n7_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -10688,7 +10688,7 @@ fn css_backgrounds_background_repeat_space_4_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n8, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n8_background_image_0),
+        image: CssImage::Raster(n8_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -10725,7 +10725,7 @@ fn css_backgrounds_background_repeat_space_4_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n9, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n9_background_image_0),
+        image: CssImage::Raster(n9_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -10762,7 +10762,7 @@ fn css_backgrounds_background_repeat_space_4_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n10, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n10_background_image_0),
+        image: CssImage::Raster(n10_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -11223,7 +11223,7 @@ fn css_backgrounds_background_repeat_space_4(viewport: ViewportMetrics) -> Resul
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Space,
         position_x: BackgroundPosition::Percent(0.0),
@@ -11356,7 +11356,7 @@ fn css_backgrounds_background_repeat_space_5_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -11393,7 +11393,7 @@ fn css_backgrounds_background_repeat_space_5_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n3, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n3_background_image_0),
+        image: CssImage::Raster(n3_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -11430,7 +11430,7 @@ fn css_backgrounds_background_repeat_space_5_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n4, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n4_background_image_0),
+        image: CssImage::Raster(n4_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -11467,7 +11467,7 @@ fn css_backgrounds_background_repeat_space_5_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n5, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n5_background_image_0),
+        image: CssImage::Raster(n5_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -11504,7 +11504,7 @@ fn css_backgrounds_background_repeat_space_5_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n6, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n6_background_image_0),
+        image: CssImage::Raster(n6_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -11541,7 +11541,7 @@ fn css_backgrounds_background_repeat_space_5_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n7, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n7_background_image_0),
+        image: CssImage::Raster(n7_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -11578,7 +11578,7 @@ fn css_backgrounds_background_repeat_space_5_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n8, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n8_background_image_0),
+        image: CssImage::Raster(n8_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -11615,7 +11615,7 @@ fn css_backgrounds_background_repeat_space_5_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n9, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n9_background_image_0),
+        image: CssImage::Raster(n9_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -11652,7 +11652,7 @@ fn css_backgrounds_background_repeat_space_5_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n10, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n10_background_image_0),
+        image: CssImage::Raster(n10_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -12113,7 +12113,7 @@ fn css_backgrounds_background_repeat_space_5(viewport: ViewportMetrics) -> Resul
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Space,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -12246,7 +12246,7 @@ fn css_backgrounds_background_repeat_space_6_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -12283,7 +12283,7 @@ fn css_backgrounds_background_repeat_space_6_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n3, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n3_background_image_0),
+        image: CssImage::Raster(n3_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -12320,7 +12320,7 @@ fn css_backgrounds_background_repeat_space_6_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n4, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n4_background_image_0),
+        image: CssImage::Raster(n4_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -12357,7 +12357,7 @@ fn css_backgrounds_background_repeat_space_6_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n5, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n5_background_image_0),
+        image: CssImage::Raster(n5_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -12394,7 +12394,7 @@ fn css_backgrounds_background_repeat_space_6_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n6, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n6_background_image_0),
+        image: CssImage::Raster(n6_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -12431,7 +12431,7 @@ fn css_backgrounds_background_repeat_space_6_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n7, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n7_background_image_0),
+        image: CssImage::Raster(n7_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -12468,7 +12468,7 @@ fn css_backgrounds_background_repeat_space_6_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n8, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n8_background_image_0),
+        image: CssImage::Raster(n8_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -12505,7 +12505,7 @@ fn css_backgrounds_background_repeat_space_6_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n9, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n9_background_image_0),
+        image: CssImage::Raster(n9_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -12542,7 +12542,7 @@ fn css_backgrounds_background_repeat_space_6_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n10, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n10_background_image_0),
+        image: CssImage::Raster(n10_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -13003,7 +13003,7 @@ fn css_backgrounds_background_repeat_space_6(viewport: ViewportMetrics) -> Resul
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Round,
         repeat_y: BackgroundRepeat::Space,
         position_x: BackgroundPosition::Percent(0.0),
@@ -13136,7 +13136,7 @@ fn css_backgrounds_background_repeat_space_7_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -13173,7 +13173,7 @@ fn css_backgrounds_background_repeat_space_7_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n3, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n3_background_image_0),
+        image: CssImage::Raster(n3_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -13210,7 +13210,7 @@ fn css_backgrounds_background_repeat_space_7_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n4, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n4_background_image_0),
+        image: CssImage::Raster(n4_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -13247,7 +13247,7 @@ fn css_backgrounds_background_repeat_space_7_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n5, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n5_background_image_0),
+        image: CssImage::Raster(n5_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -13284,7 +13284,7 @@ fn css_backgrounds_background_repeat_space_7_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n6, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n6_background_image_0),
+        image: CssImage::Raster(n6_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -13321,7 +13321,7 @@ fn css_backgrounds_background_repeat_space_7_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n7, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n7_background_image_0),
+        image: CssImage::Raster(n7_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -13358,7 +13358,7 @@ fn css_backgrounds_background_repeat_space_7_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n8, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n8_background_image_0),
+        image: CssImage::Raster(n8_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -13395,7 +13395,7 @@ fn css_backgrounds_background_repeat_space_7_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n9, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n9_background_image_0),
+        image: CssImage::Raster(n9_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -13432,7 +13432,7 @@ fn css_backgrounds_background_repeat_space_7_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n10, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n10_background_image_0),
+        image: CssImage::Raster(n10_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -13893,7 +13893,7 @@ fn css_backgrounds_background_repeat_space_7(viewport: ViewportMetrics) -> Resul
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Space,
         repeat_y: BackgroundRepeat::Round,
         position_x: BackgroundPosition::Percent(0.0),
@@ -14030,7 +14030,7 @@ fn css_backgrounds_background_repeat_space_8_ref(viewport: ViewportMetrics) -> R
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -14187,7 +14187,7 @@ fn css_backgrounds_background_repeat_space_8(viewport: ViewportMetrics) -> Resul
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Space,
         repeat_y: BackgroundRepeat::Space,
         position_x: BackgroundPosition::Percent(0.0),
@@ -20423,7 +20423,7 @@ fn css_backgrounds_border_image_repeat_005(viewport: ViewportMetrics) -> Result<
     doc.set_style(n1, RendererStyleValue::BorderLeftColor(StyleColor::Resolved(Color::RED)));
     let n1_border_image = doc.register_image_resource("data:image/svg+xml;sha256=f4a7775439ecc0a90acf534220984193f01b7e68b9c86a048baa1bd67d86e989", "image/svg+xml", "f4a7775439ecc0a90acf534220984193f01b7e68b9c86a048baa1bd67d86e989", vec![60, 115, 118, 103, 32, 120, 109, 108, 110, 115, 61, 39, 104, 116, 116, 112, 58, 47, 47, 119, 119, 119, 46, 119, 51, 46, 111, 114, 103, 47, 50, 48, 48, 48, 47, 115, 118, 103, 39, 32, 119, 105, 100, 116, 104, 61, 39, 49, 48, 48, 39, 32, 104, 101, 105, 103, 104, 116, 61, 39, 49, 48, 48, 39, 62, 60, 114, 101, 99, 116, 32, 119, 105, 100, 116, 104, 61, 39, 49, 48, 48, 39, 32, 104, 101, 105, 103, 104, 116, 61, 39, 49, 48, 48, 39, 32, 102, 105, 108, 108, 61, 39, 103, 114, 101, 101, 110, 39, 47, 62, 60, 47, 115, 118, 103, 62]);
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Number(0.0),
             BorderImageLength::Number(0.0),
@@ -20485,7 +20485,7 @@ fn css_backgrounds_border_image_repeat_1(viewport: ViewportMetrics) -> Result<En
     doc.set_style(n1, RendererStyleValue::BorderLeftStyle(BorderStyle::Solid));
     let n1_border_image = doc.register_image_resource("data:image/svg+xml;sha256=d22c1816022ab02ea78546d1f1207423df6ee75b8953283b2c48553f73af055d", "image/svg+xml", "d22c1816022ab02ea78546d1f1207423df6ee75b8953283b2c48553f73af055d", vec![60, 115, 118, 103, 32, 120, 109, 108, 110, 115, 61, 39, 104, 116, 116, 112, 58, 47, 47, 119, 119, 119, 46, 119, 51, 46, 111, 114, 103, 47, 50, 48, 48, 48, 47, 115, 118, 103, 39, 32, 119, 105, 100, 116, 104, 61, 39, 52, 56, 39, 32, 104, 101, 105, 103, 104, 116, 61, 39, 52, 56, 39, 62, 60, 103, 32, 102, 105, 108, 108, 61, 39, 98, 108, 117, 101, 39, 32, 115, 116, 114, 111, 107, 101, 45, 119, 105, 100, 116, 104, 61, 39, 48, 39, 62, 60, 112, 97, 116, 104, 32, 100, 61, 39, 77, 50, 32, 50, 104, 52, 118, 52, 52, 72, 50, 122, 39, 47, 62, 60, 112, 97, 116, 104, 32, 100, 61, 39, 77, 50, 32, 50, 104, 52, 52, 118, 52, 72, 50, 122, 39, 47, 62, 60, 112, 97, 116, 104, 32, 100, 61, 39, 77, 52, 50, 32, 50, 104, 52, 118, 52, 52, 104, 45, 52, 122, 39, 47, 62, 60, 112, 97, 116, 104, 32, 100, 61, 39, 77, 50, 32, 52, 50, 104, 52, 52, 118, 52, 72, 50, 122, 77, 56, 39, 47, 62, 60, 47, 103, 62, 60, 47, 115, 118, 103, 62]);
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Number(16.0),
             BorderImageLength::Number(16.0),
@@ -24220,7 +24220,7 @@ fn css_backgrounds_border_image_width_005(viewport: ViewportMetrics) -> Result<E
     doc.set_style(n1, RendererStyleValue::Width(Length::px(20.0)));
     let n1_border_image = doc.register_image_resource("css-backgrounds/support/outline-5px-10px-15px-20px-green.png", "image/png", "fea0d9ccac4281eb5836bcd1a0339d3d2ee5187ea8b8286dbc7090e926b6f4ba", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp13p/outline-5px-10px-15px-20px-green.png")).as_slice().to_vec());
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Length(Length::percent(5.0)),
             BorderImageLength::Length(Length::percent(10.0)),
@@ -24288,7 +24288,7 @@ fn css_backgrounds_border_image_width_006(viewport: ViewportMetrics) -> Result<E
     doc.set_style(n1, RendererStyleValue::Width(Length::px(0.0)));
     let n1_border_image = doc.register_image_resource("css-backgrounds/support/outline-5px-10px-15px-20px-green.png", "image/png", "fea0d9ccac4281eb5836bcd1a0339d3d2ee5187ea8b8286dbc7090e926b6f4ba", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp13p/outline-5px-10px-15px-20px-green.png")).as_slice().to_vec());
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Length(Length::percent(5.0)),
             BorderImageLength::Length(Length::percent(10.0)),
@@ -40334,7 +40334,7 @@ fn css_backgrounds_background_clip_clip_border_area_border_on_top_ref(viewport: 
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -40434,7 +40434,7 @@ fn css_backgrounds_background_clip_clip_border_area_border_on_top(viewport: View
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -40833,7 +40833,7 @@ fn css_backgrounds_background_clip_clip_border_area_multiple_backgrounds_ref(vie
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -41753,7 +41753,7 @@ fn css_backgrounds_background_clip_clip_border_box_with_radius(viewport: Viewpor
         Vec::new(),
     );
     doc.set_style(n6, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n6_background_image_0),
+        image: CssImage::Raster(n6_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -41821,7 +41821,7 @@ fn css_backgrounds_background_clip_clip_border_box_with_radius(viewport: Viewpor
         Vec::new(),
     );
     doc.set_style(n8, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n8_background_image_0),
+        image: CssImage::Raster(n8_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -42242,7 +42242,7 @@ fn css_backgrounds_background_clip_clip_content_box(viewport: ViewportMetrics) -
         .to_vec(),
     );
     doc.set_style(n5, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n5_background_image_0),
+        image: CssImage::Raster(n5_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -42347,7 +42347,7 @@ fn css_backgrounds_background_clip_clip_content_box(viewport: ViewportMetrics) -
         .to_vec(),
     );
     doc.set_style(n7, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n7_background_image_0),
+        image: CssImage::Raster(n7_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -42608,7 +42608,7 @@ fn css_backgrounds_background_clip_clip_content_box_with_position(viewport: View
         .to_vec(),
     );
     doc.set_style(n6, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n6_background_image_0),
+        image: CssImage::Raster(n6_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Length(Length::px(-15.0)),
@@ -42713,7 +42713,7 @@ fn css_backgrounds_background_clip_clip_content_box_with_position(viewport: View
         .to_vec(),
     );
     doc.set_style(n8, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n8_background_image_0),
+        image: CssImage::Raster(n8_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Length(Length::px(-15.0)),
@@ -42981,7 +42981,7 @@ fn css_backgrounds_background_clip_clip_content_box_with_radius(viewport: Viewpo
         .to_vec(),
     );
     doc.set_style(n6, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n6_background_image_0),
+        image: CssImage::Raster(n6_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -43090,7 +43090,7 @@ fn css_backgrounds_background_clip_clip_content_box_with_radius(viewport: Viewpo
         .to_vec(),
     );
     doc.set_style(n8, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n8_background_image_0),
+        image: CssImage::Raster(n8_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -43354,7 +43354,7 @@ fn css_backgrounds_background_clip_clip_content_box_with_size(viewport: Viewport
         .to_vec(),
     );
     doc.set_style(n6, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n6_background_image_0),
+        image: CssImage::Raster(n6_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -43459,7 +43459,7 @@ fn css_backgrounds_background_clip_clip_content_box_with_size(viewport: Viewport
         .to_vec(),
     );
     doc.set_style(n8, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n8_background_image_0),
+        image: CssImage::Raster(n8_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -44007,7 +44007,7 @@ fn css_backgrounds_background_clip_clip_padding_box_with_radius(viewport: Viewpo
         .to_vec(),
     );
     doc.set_style(n6, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n6_background_image_0),
+        image: CssImage::Raster(n6_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -44116,7 +44116,7 @@ fn css_backgrounds_background_clip_clip_padding_box_with_radius(viewport: Viewpo
         .to_vec(),
     );
     doc.set_style(n8, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n8_background_image_0),
+        image: CssImage::Raster(n8_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -45190,7 +45190,7 @@ fn css_backgrounds_background_origin_origin_border_box_with_radius(viewport: Vie
         Vec::new(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -45239,7 +45239,7 @@ fn css_backgrounds_background_origin_origin_border_box_with_radius(viewport: Vie
         Vec::new(),
     );
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -45483,7 +45483,7 @@ fn css_backgrounds_background_origin_origin_content_box_with_radius(viewport: Vi
         Vec::new(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -45532,7 +45532,7 @@ fn css_backgrounds_background_origin_origin_content_box_with_radius(viewport: Vi
         Vec::new(),
     );
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -45776,7 +45776,7 @@ fn css_backgrounds_background_origin_origin_padding_box_with_radius(viewport: Vi
         Vec::new(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -45825,7 +45825,7 @@ fn css_backgrounds_background_origin_origin_padding_box_with_radius(viewport: Vi
         Vec::new(),
     );
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -46359,7 +46359,7 @@ fn css_backgrounds_animations_background_color_animation_with_mask_ref(viewport:
         ],
     );
     doc.set_style(n1, RendererStyleValue::MaskLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_mask_image_0),
+        image: CssImage::Raster(n1_mask_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -46929,7 +46929,7 @@ fn css_backgrounds_background_attachment_local_attachment_local_clipping_image_4
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Edge {
@@ -47028,7 +47028,7 @@ fn css_backgrounds_background_attachment_local_attachment_local_clipping_image_6
         .to_vec(),
     );
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -58510,7 +58510,7 @@ fn css_backgrounds_background_attachment_local_scrolling(viewport: ViewportMetri
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -59350,7 +59350,7 @@ fn css_backgrounds_border_image_image_type_001(viewport: ViewportMetrics) -> Res
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Number(40.0),
             BorderImageLength::Number(30.0),
@@ -59465,7 +59465,7 @@ fn css_backgrounds_border_image_image_type_002(viewport: ViewportMetrics) -> Res
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Length(Length::percent(40.0)),
             BorderImageLength::Length(Length::percent(30.0)),
@@ -59699,7 +59699,7 @@ fn css_backgrounds_border_image_image_type_004(viewport: ViewportMetrics) -> Res
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Number(40.0),
             BorderImageLength::Number(30.0),
@@ -59814,7 +59814,7 @@ fn css_backgrounds_border_image_image_type_005(viewport: ViewportMetrics) -> Res
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Length(Length::percent(40.0)),
             BorderImageLength::Length(Length::percent(30.0)),
@@ -60210,7 +60210,7 @@ fn css_backgrounds_border_image_shorthand_001(viewport: ViewportMetrics) -> Resu
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Number(30.0),
             BorderImageLength::Number(30.0),
@@ -60290,7 +60290,7 @@ fn css_backgrounds_border_image_shorthand_001(viewport: ViewportMetrics) -> Resu
         .to_vec(),
     );
     doc.set_style(n2, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n2_border_image),
+        source: CssImage::Raster(n2_border_image.into()),
         slice: [
             BorderImageLength::Number(30.0),
             BorderImageLength::Number(30.0),
@@ -60405,7 +60405,7 @@ fn css_backgrounds_border_image_shorthand_002(viewport: ViewportMetrics) -> Resu
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Length(Length::percent(40.0)),
             BorderImageLength::Length(Length::percent(15.0)),
@@ -60485,7 +60485,7 @@ fn css_backgrounds_border_image_shorthand_002(viewport: ViewportMetrics) -> Resu
         .to_vec(),
     );
     doc.set_style(n2, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n2_border_image),
+        source: CssImage::Raster(n2_border_image.into()),
         slice: [
             BorderImageLength::Length(Length::percent(40.0)),
             BorderImageLength::Length(Length::percent(15.0)),
@@ -60600,7 +60600,7 @@ fn css_backgrounds_border_image_shorthand_003(viewport: ViewportMetrics) -> Resu
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Length(Length::percent(40.0)),
             BorderImageLength::Length(Length::percent(15.0)),
@@ -60680,7 +60680,7 @@ fn css_backgrounds_border_image_shorthand_003(viewport: ViewportMetrics) -> Resu
         .to_vec(),
     );
     doc.set_style(n2, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n2_border_image),
+        source: CssImage::Raster(n2_border_image.into()),
         slice: [
             BorderImageLength::Length(Length::percent(40.0)),
             BorderImageLength::Length(Length::percent(15.0)),
@@ -60850,7 +60850,7 @@ fn css_backgrounds_border_image_slice_005(viewport: ViewportMetrics) -> Result<E
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Length(Length::percent(40.0)),
             BorderImageLength::Length(Length::percent(30.0)),
@@ -61020,7 +61020,7 @@ fn css_backgrounds_border_image_slice_007(viewport: ViewportMetrics) -> Result<E
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Length(Length::percent(40.0)),
             BorderImageLength::Length(Length::percent(30.0)),
@@ -61843,7 +61843,7 @@ fn css_backgrounds_border_radius_clip_002(viewport: ViewportMetrics) -> Result<E
         .to_vec(),
     );
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -61944,7 +61944,7 @@ fn css_backgrounds_border_radius_clip_002(viewport: ViewportMetrics) -> Result<E
         .to_vec(),
     );
     doc.set_style(n3, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n3_background_image_0),
+        image: CssImage::Raster(n3_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -80785,7 +80785,7 @@ fn css_backgrounds_animations_background_color_animation_with_images(viewport: V
     let n1_background_image_1 = doc.register_image_resource("css/css-backgrounds/support/red.png", "image/png", "07557d92effc78121f8a48acacfa535d3d4cf368a647124de041b5bba12144ae", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/07557d92effc78121f8a48acacfa535d3d4cf368a647124de041b5bba12144ae.png")).as_slice().to_vec());
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![
         BackgroundLayer {
-            image: CssImage::Raster(n1_background_image_0),
+            image: CssImage::Raster(n1_background_image_0.into()),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -80796,7 +80796,7 @@ fn css_backgrounds_animations_background_color_animation_with_images(viewport: V
             attachment: BackgroundAttachment::Scroll,
         },
         BackgroundLayer {
-            image: CssImage::Raster(n1_background_image_1),
+            image: CssImage::Raster(n1_background_image_1.into()),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -80851,7 +80851,7 @@ fn css_backgrounds_animations_background_color_animation_with_images(viewport: V
     let n2_background_image_1 = doc.register_image_resource("css/css-backgrounds/support/red.png", "image/png", "07557d92effc78121f8a48acacfa535d3d4cf368a647124de041b5bba12144ae", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/07557d92effc78121f8a48acacfa535d3d4cf368a647124de041b5bba12144ae.png")).as_slice().to_vec());
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![
         BackgroundLayer {
-            image: CssImage::Raster(n2_background_image_0),
+            image: CssImage::Raster(n2_background_image_0.into()),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -80862,7 +80862,7 @@ fn css_backgrounds_animations_background_color_animation_with_images(viewport: V
             attachment: BackgroundAttachment::Scroll,
         },
         BackgroundLayer {
-            image: CssImage::Raster(n2_background_image_1),
+            image: CssImage::Raster(n2_background_image_1.into()),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -80917,7 +80917,7 @@ fn css_backgrounds_animations_background_color_animation_with_images(viewport: V
     let n3_background_image_1 = doc.register_image_resource("css/css-backgrounds/support/red.png", "image/png", "07557d92effc78121f8a48acacfa535d3d4cf368a647124de041b5bba12144ae", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/07557d92effc78121f8a48acacfa535d3d4cf368a647124de041b5bba12144ae.png")).as_slice().to_vec());
     doc.set_style(n3, RendererStyleValue::BackgroundLayers(vec![
         BackgroundLayer {
-            image: CssImage::Raster(n3_background_image_0),
+            image: CssImage::Raster(n3_background_image_0.into()),
             repeat_x: BackgroundRepeat::Repeat,
             repeat_y: BackgroundRepeat::Repeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -80928,7 +80928,7 @@ fn css_backgrounds_animations_background_color_animation_with_images(viewport: V
             attachment: BackgroundAttachment::Scroll,
         },
         BackgroundLayer {
-            image: CssImage::Raster(n3_background_image_1),
+            image: CssImage::Raster(n3_background_image_1.into()),
             repeat_x: BackgroundRepeat::Repeat,
             repeat_y: BackgroundRepeat::Repeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -80983,7 +80983,7 @@ fn css_backgrounds_animations_background_color_animation_with_images(viewport: V
     let n4_background_image_1 = doc.register_image_resource("css/css-backgrounds/support/red.png", "image/png", "07557d92effc78121f8a48acacfa535d3d4cf368a647124de041b5bba12144ae", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/07557d92effc78121f8a48acacfa535d3d4cf368a647124de041b5bba12144ae.png")).as_slice().to_vec());
     doc.set_style(n4, RendererStyleValue::BackgroundLayers(vec![
         BackgroundLayer {
-            image: CssImage::Raster(n4_background_image_0),
+            image: CssImage::Raster(n4_background_image_0.into()),
             repeat_x: BackgroundRepeat::Repeat,
             repeat_y: BackgroundRepeat::Repeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -80994,7 +80994,7 @@ fn css_backgrounds_animations_background_color_animation_with_images(viewport: V
             attachment: BackgroundAttachment::Scroll,
         },
         BackgroundLayer {
-            image: CssImage::Raster(n4_background_image_1),
+            image: CssImage::Raster(n4_background_image_1.into()),
             repeat_x: BackgroundRepeat::Repeat,
             repeat_y: BackgroundRepeat::Repeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -81225,7 +81225,7 @@ fn css_backgrounds_background_attachment_fixed_border_radius_offset(viewport: Vi
     ])));
     let n1_background_image_0 = doc.register_image_resource("images/grgr-256x256.png", "image/png", "649dcf776ddde3c3bb3a3a19abc1853a98ac31ee9b5c8651207a14106c88d740", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/649dcf776ddde3c3bb3a3a19abc1853a98ac31ee9b5c8651207a14106c88d740.png")).as_slice().to_vec());
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Length(Length::px(0.0)),
@@ -81331,7 +81331,7 @@ fn css_backgrounds_background_attachment_fixed_border_radius_offset_ref(viewport
     ])));
     let n1_background_image_0 = doc.register_image_resource("images/grgr-256x256.png", "image/png", "649dcf776ddde3c3bb3a3a19abc1853a98ac31ee9b5c8651207a14106c88d740", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/649dcf776ddde3c3bb3a3a19abc1853a98ac31ee9b5c8651207a14106c88d740.png")).as_slice().to_vec());
     doc.set_style(n1, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n1_background_image_0),
+        image: CssImage::Raster(n1_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Length(Length::px(0.0)),
@@ -82007,7 +82007,7 @@ fn css_backgrounds_background_repeat_background_repeat_no_repeat(viewport: Viewp
     doc.set_style(n3, RendererStyleValue::Width(Length::px(240.0)));
     let n3_background_image_0 = doc.register_image_resource("css/css-backgrounds/background-repeat/support/rectangle-96x60.png", "image/png", "f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0.png")).as_slice().to_vec());
     doc.set_style(n3, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n3_background_image_0),
+        image: CssImage::Raster(n3_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -82162,7 +82162,7 @@ fn css_backgrounds_background_repeat_background_repeat_repeat_x(viewport: Viewpo
     doc.set_style(n3, RendererStyleValue::Width(Length::px(240.0)));
     let n3_background_image_0 = doc.register_image_resource("css/css-backgrounds/background-repeat/support/rectangle-96x60.png", "image/png", "f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0.png")).as_slice().to_vec());
     doc.set_style(n3, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n3_background_image_0),
+        image: CssImage::Raster(n3_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::NoRepeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -82317,7 +82317,7 @@ fn css_backgrounds_background_repeat_background_repeat_repeat_y(viewport: Viewpo
     doc.set_style(n3, RendererStyleValue::Width(Length::px(240.0)));
     let n3_background_image_0 = doc.register_image_resource("css/css-backgrounds/background-repeat/support/rectangle-96x60.png", "image/png", "f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0.png")).as_slice().to_vec());
     doc.set_style(n3, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n3_background_image_0),
+        image: CssImage::Raster(n3_background_image_0.into()),
         repeat_x: BackgroundRepeat::NoRepeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -82515,7 +82515,7 @@ fn css_backgrounds_background_repeat_background_repeat_round(viewport: ViewportM
     doc.set_style(n5, RendererStyleValue::Width(Length::px(236.0)));
     let n5_background_image_0 = doc.register_image_resource("css/css-backgrounds/background-repeat/support/rectangle-96x60.png", "image/png", "f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0.png")).as_slice().to_vec());
     doc.set_style(n5, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n5_background_image_0),
+        image: CssImage::Raster(n5_background_image_0.into()),
         repeat_x: BackgroundRepeat::Round,
         repeat_y: BackgroundRepeat::Round,
         position_x: BackgroundPosition::Percent(0.0),
@@ -82713,7 +82713,7 @@ fn css_backgrounds_background_repeat_background_repeat_round_roundup(viewport: V
     doc.set_style(n5, RendererStyleValue::Width(Length::px(252.0)));
     let n5_background_image_0 = doc.register_image_resource("css/css-backgrounds/background-repeat/support/rectangle-96x60.png", "image/png", "f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0.png")).as_slice().to_vec());
     doc.set_style(n5, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n5_background_image_0),
+        image: CssImage::Raster(n5_background_image_0.into()),
         repeat_x: BackgroundRepeat::Round,
         repeat_y: BackgroundRepeat::Round,
         position_x: BackgroundPosition::Percent(0.0),
@@ -82912,7 +82912,7 @@ fn css_backgrounds_background_repeat_background_repeat_space(viewport: ViewportM
     doc.set_style(n5, RendererStyleValue::Width(Length::px(236.0)));
     let n5_background_image_0 = doc.register_image_resource("css/css-backgrounds/background-repeat/support/rectangle-96x60.png", "image/png", "f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0.png")).as_slice().to_vec());
     doc.set_style(n5, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n5_background_image_0),
+        image: CssImage::Raster(n5_background_image_0.into()),
         repeat_x: BackgroundRepeat::Space,
         repeat_y: BackgroundRepeat::Space,
         position_x: BackgroundPosition::Percent(0.0),
@@ -83398,7 +83398,7 @@ fn css_backgrounds_background_size_background_size_contain(viewport: ViewportMet
     doc.set_style(n5, RendererStyleValue::Width(Length::px(200.0)));
     let n5_background_image_0 = doc.register_image_resource("css/css-backgrounds/background-size/support/rectangle-96x60.png", "image/png", "f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0.png")).as_slice().to_vec());
     doc.set_style(n5, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n5_background_image_0),
+        image: CssImage::Raster(n5_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -83597,7 +83597,7 @@ fn css_backgrounds_background_size_background_size_cover(viewport: ViewportMetri
     doc.set_style(n5, RendererStyleValue::Width(Length::px(200.0)));
     let n5_background_image_0 = doc.register_image_resource("css/css-backgrounds/background-size/support/rectangle-96x60.png", "image/png", "f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/f249cc8c9be9c1e9b7b0337f815f4586133c6803c76825e266097086313ef8b0.png")).as_slice().to_vec());
     doc.set_style(n5, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n5_background_image_0),
+        image: CssImage::Raster(n5_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),
@@ -83688,7 +83688,7 @@ fn css_backgrounds_border_image_017(viewport: ViewportMetrics) -> Result<Engine,
     doc.set_style(n1, RendererStyleValue::Width(Length::px(50.0)));
     let n1_border_image = doc.register_image_resource("css/css-backgrounds/support/outline-5px-10px-15px-20px-green.png", "image/png", "fea0d9ccac4281eb5836bcd1a0339d3d2ee5187ea8b8286dbc7090e926b6f4ba", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/fea0d9ccac4281eb5836bcd1a0339d3d2ee5187ea8b8286dbc7090e926b6f4ba.png")).as_slice().to_vec());
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Length(Length::percent(5.0)),
             BorderImageLength::Length(Length::percent(10.0)),
@@ -83874,7 +83874,7 @@ fn css_backgrounds_border_image_018(viewport: ViewportMetrics) -> Result<Engine,
     doc.set_style(n1, RendererStyleValue::Width(Length::px(50.0)));
     let n1_border_image = doc.register_image_resource("css/css-backgrounds/support/outline-5px-10px-15px-20px-green.png", "image/png", "fea0d9ccac4281eb5836bcd1a0339d3d2ee5187ea8b8286dbc7090e926b6f4ba", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/fea0d9ccac4281eb5836bcd1a0339d3d2ee5187ea8b8286dbc7090e926b6f4ba.png")).as_slice().to_vec());
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Number(5.0),
             BorderImageLength::Number(10.0),
@@ -84060,7 +84060,7 @@ fn css_backgrounds_border_image_019(viewport: ViewportMetrics) -> Result<Engine,
     doc.set_style(n1, RendererStyleValue::Width(Length::px(50.0)));
     let n1_border_image = doc.register_image_resource("css/css-backgrounds/support/outline-5px-10px-15px-20px-green.png", "image/png", "fea0d9ccac4281eb5836bcd1a0339d3d2ee5187ea8b8286dbc7090e926b6f4ba", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/fea0d9ccac4281eb5836bcd1a0339d3d2ee5187ea8b8286dbc7090e926b6f4ba.png")).as_slice().to_vec());
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Length(Length::percent(5.0)),
             BorderImageLength::Length(Length::percent(10.0)),
@@ -84246,7 +84246,7 @@ fn css_backgrounds_border_image_020(viewport: ViewportMetrics) -> Result<Engine,
     doc.set_style(n1, RendererStyleValue::Width(Length::px(50.0)));
     let n1_border_image = doc.register_image_resource("css/css-backgrounds/support/outline-5px-10px-15px-20px-green.png", "image/png", "fea0d9ccac4281eb5836bcd1a0339d3d2ee5187ea8b8286dbc7090e926b6f4ba", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/fea0d9ccac4281eb5836bcd1a0339d3d2ee5187ea8b8286dbc7090e926b6f4ba.png")).as_slice().to_vec());
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Number(5.0),
             BorderImageLength::Number(10.0),
@@ -84811,7 +84811,7 @@ fn css_backgrounds_border_image_slice_001(viewport: ViewportMetrics) -> Result<E
     doc.set_style(n1, RendererStyleValue::Width(Length::px(50.0)));
     let n1_border_image = doc.register_image_resource("css/css-backgrounds/support/outline-5px-10px-15px-20px-green.png", "image/png", "fea0d9ccac4281eb5836bcd1a0339d3d2ee5187ea8b8286dbc7090e926b6f4ba", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/fea0d9ccac4281eb5836bcd1a0339d3d2ee5187ea8b8286dbc7090e926b6f4ba.png")).as_slice().to_vec());
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Length(Length::percent(5.0)),
             BorderImageLength::Length(Length::percent(10.0)),
@@ -84997,7 +84997,7 @@ fn css_backgrounds_border_image_slice_002(viewport: ViewportMetrics) -> Result<E
     doc.set_style(n1, RendererStyleValue::Width(Length::px(50.0)));
     let n1_border_image = doc.register_image_resource("css/css-backgrounds/support/outline-5px-10px-15px-20px-green.png", "image/png", "fea0d9ccac4281eb5836bcd1a0339d3d2ee5187ea8b8286dbc7090e926b6f4ba", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/fea0d9ccac4281eb5836bcd1a0339d3d2ee5187ea8b8286dbc7090e926b6f4ba.png")).as_slice().to_vec());
     doc.set_style(n1, RendererStyleValue::BorderImage(Some(BorderImage {
-        source: CssImage::Raster(n1_border_image),
+        source: CssImage::Raster(n1_border_image.into()),
         slice: [
             BorderImageLength::Number(5.0),
             BorderImageLength::Number(10.0),
@@ -85416,7 +85416,7 @@ fn css_backgrounds_border_radius_clip_001(viewport: ViewportMetrics) -> Result<E
     doc.set_style(n2, RendererStyleValue::Width(Length::px(100.0)));
     let n2_background_image_0 = doc.register_image_resource("css/css-backgrounds/support/100x100-green-with-red-corners.png", "image/png", "39ea544a68dd72a45724551ad83505db7e8a29b07e1c4eb7a28ae9a8e96c2388", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tools/accountability/data/wpt_assets/sp20/39ea544a68dd72a45724551ad83505db7e8a29b07e1c4eb7a28ae9a8e96c2388.png")).as_slice().to_vec());
     doc.set_style(n2, RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-        image: CssImage::Raster(n2_background_image_0),
+        image: CssImage::Raster(n2_background_image_0.into()),
         repeat_x: BackgroundRepeat::Repeat,
         repeat_y: BackgroundRepeat::Repeat,
         position_x: BackgroundPosition::Percent(0.0),

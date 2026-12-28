@@ -721,6 +721,22 @@ mod tests {
     }
 
     #[test]
+    fn a_change_named_again_and_again_is_kept_a_few_times() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let node = child(&mut doc, root);
+        doc.take_layout_changes();
+        let entry = || TopLayerBox::new(node, ComputedStyle::default(), 1.0);
+        for _ in 0..1_000 {
+            doc.set_top_layer(vec![entry()]);
+            doc.set_top_layer(Vec::new());
+        }
+        assert!(doc.nodes.journal.as_ref().unwrap().named.len() <= 100);
+        let changes = doc.take_layout_changes().unwrap();
+        assert!(changes.contains(&(node, Subtree)));
+    }
+
+    #[test]
     fn border_colors_are_layout_input_of_table_boxes_alone() {
         for (display, expected) in [(Display::Block, Paint), (Display::TableCell, Box)] {
             let mut doc = Document::new();

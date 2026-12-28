@@ -113,7 +113,9 @@ impl Drop for RasterImage {
     fn drop(&mut self) {
         if let Some(url) = &self.url {
             if url.uses.fetch_sub(1, Ordering::Relaxed) == 1 {
-                RELEASES.fetch_add(1, Ordering::Relaxed);
+                // A document on another thread that sees the new number also
+                // sees that the URL is unused.
+                RELEASES.fetch_add(1, Ordering::Release);
             }
         }
     }
@@ -156,7 +158,7 @@ pub fn image_for_url(url: &str) -> RasterImage {
 /// document then looks for pictures it no longer needs.
 #[doc(hidden)]
 pub fn image_releases() -> u64 {
-    RELEASES.load(Ordering::Relaxed)
+    RELEASES.load(Ordering::Acquire)
 }
 
 /// What `url()` in `text` names, if `text` is one `url()` and nothing else.
