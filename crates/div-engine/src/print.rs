@@ -16,7 +16,7 @@ use div_geometry::{LayoutUnit, PhysicalSize, ViewportMetrics};
 use div_layout::pages::{lay_out, paginate, right_edge, PageBreaks, PagedFlow, PaperStyles};
 use div_layout::Fragment;
 use div_paint::{PageBitmap, PdfLinkTarget, PdfPage, RecordedPicture};
-use div_style::page_rule::PageKind;
+use div_style::stylesheet::page_rule::PageKind;
 use div_style::{Direction, InvalidationClass};
 
 use crate::page_boxes::{texts, PageBoxes, PageGeometry};

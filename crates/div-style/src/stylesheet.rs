@@ -6,6 +6,8 @@
 //! declarations that match an element as CSS Cascade 5 orders them: origin
 //! and importance, then layer, then specificity, then order of appearance.
 
+pub mod page_rule;
+
 use crate::container_query::ContainerQuery;
 use crate::media_query::MediaQueryListData;
 use crate::selector::Selector;
@@ -171,7 +173,7 @@ pub struct LayeredProperty {
 /// An `@page` rule of a sheet, with the layer and media queries it is in.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LayeredPage {
-    pub rule: crate::page_rule::PageRule,
+    pub rule: page_rule::PageRule,
     pub layer: Option<String>,
     pub media: Vec<MediaQueryListData>,
 }

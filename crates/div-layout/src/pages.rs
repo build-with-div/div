@@ -63,15 +63,11 @@ impl PageBreaks {
 
     fn scan(&mut self, doc: &Document, node: NodeId, inherited: Option<&String>) -> Edges {
         let style = &doc.node(node).style;
-        let own = style.page.as_ref().or(inherited).cloned();
+        let own = style.page_name().or_else(|| inherited.cloned());
         let forces = |value| {
             matches!(
                 value,
-                BreakValue::Page
-                    | BreakValue::Left
-                    | BreakValue::Right
-                    | BreakValue::Recto
-                    | BreakValue::Verso
+                BreakValue::Page | BreakValue::Left | BreakValue::Right
             )
         };
         let avoids = |value| matches!(value, BreakValue::Avoid | BreakValue::AvoidPage);

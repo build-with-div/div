@@ -28,7 +28,9 @@ use crate::media_query::{parse_media_query_list, MediaQueryListData};
 use crate::registered_property::PropertyRegistration;
 use crate::selector::{PseudoClass, RelativeSelector, Selector, SelectorList, SimpleSelector};
 use crate::selector_parser::{parse_selector_list, parse_selector_list_forgiving};
-use crate::page_rule::{parse_page_selector, MarginBox, MarginBoxRule, PageRule, PageSize};
+use crate::stylesheet::page_rule::{
+    parse_page_selector, MarginBox, MarginBoxRule, PageRule, PageSize,
+};
 use crate::stylesheet::{LayeredFontFace, LayeredPage, LayeredProperty};
 
 /// One style rule of the sheet, with nesting already resolved: its selectors

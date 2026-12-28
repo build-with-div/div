@@ -15,7 +15,7 @@ use div_dom::ElementTag;
 use div_geometry::{LayoutUnit, Length, RasterConfiguration, ViewportMetrics};
 use div_layout::Fragment;
 use div_paint::RecordedPicture;
-use div_style::page_rule::{MarginBox, PageKind, PageRule, PageSize};
+use div_style::stylesheet::page_rule::{MarginBox, PageKind, PageRule, PageSize};
 use div_style::selector::Selector;
 use div_style::selector_parser::parse_selector_list;
 use div_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};

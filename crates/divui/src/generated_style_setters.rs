@@ -2016,9 +2016,4 @@ impl Element {
     pub fn set_overscroll_behavior_block(&self, value: OverscrollBehavior) -> Result<(), Error> {
         self.set_property(StyleProperty::OverscrollBehaviorBlock, StyleValue::Renderer(RendererStyleValue::OverscrollBehaviorY(value)))
     }
-    /// Set the inline `page` declaration on this element.
-    /// See [`Self::set_property`] for validation and error handling.
-    pub fn set_page(&self, value: Option<String>) -> Result<(), Error> {
-        self.set_property(StyleProperty::Page, StyleValue::Renderer(RendererStyleValue::Page(value)))
-    }
 }

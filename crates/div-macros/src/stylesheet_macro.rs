@@ -458,7 +458,7 @@ fn page_tokens(
         .constructor_tokens(media_root)
         .map_err(|error| error.to_string())?;
     Ok(quote!(#root::stylesheet::LayeredPage {
-        rule: #root::page_rule::PageRule::from_source(#selectors, #block),
+        rule: #root::stylesheet::page_rule::PageRule::from_source(#selectors, #block),
         layer: #layer,
         media: #media,
     }))

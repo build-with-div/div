@@ -890,10 +890,6 @@ impl ComputedStyle {
         &self.fields.padding_top
     }
     #[inline]
-    pub fn page(&self) -> &Option<String> {
-        &self.fields.page
-    }
-    #[inline]
     pub fn paint_order(&self) -> &crate::SvgPaintOrder {
         &self.fields.paint_order
     }

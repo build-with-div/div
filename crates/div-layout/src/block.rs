@@ -29,6 +29,7 @@ use div_style::{
 };
 
 use crate::block_axis::distance_from_block_start;
+use crate::column_breaks::ColumnBreak;
 use crate::constraint_space::ConstraintSpace;
 use crate::exclusions::float_utils::{position_float, UnpositionedFloat};
 use crate::exclusions::{ClearType, ExclusionArea, ExclusionSpace, ExclusionType};

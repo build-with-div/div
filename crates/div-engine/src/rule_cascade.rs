@@ -65,7 +65,7 @@ use div_style::container_query::ContainerQuery;
 use div_style::media_query::{
     ColorScheme, HoverCapability, MediaQueryListData, MediaValues, PointerAccuracy,
 };
-use div_style::page_rule::PageRule;
+use div_style::stylesheet::page_rule::PageRule;
 use div_style::registered_property::PropertyRegistration;
 use div_style::selector::{
     Combinator, Compound, PseudoClass, PseudoElement, Selector, SimpleSelector, Specificity,

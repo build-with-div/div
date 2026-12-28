@@ -401,4 +401,3 @@ id,rust_name,css_name,rust_type,value_kind,initial,inherited,invalidation,interp
 400,ScrollPaddingInlineEnd,scroll-padding-inline-end,LengthValue,length,renderer-initial,false,layout,discrete,-
 401,OverscrollBehaviorInline,overscroll-behavior-inline,OverscrollBehavior,compound,renderer-initial,false,paint,discrete,-
 402,OverscrollBehaviorBlock,overscroll-behavior-block,OverscrollBehavior,compound,renderer-initial,false,paint,discrete,-
-403,Page,page,Option<String>,compound,renderer-initial,false,layout,discrete,page

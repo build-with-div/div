@@ -12,6 +12,7 @@ pub mod bfc_resolution;
 pub mod block;
 mod block_axis;
 pub mod browser_control;
+mod column_breaks;
 #[cfg(test)]
 mod column_work_tests;
 mod compressible;

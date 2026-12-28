@@ -13,7 +13,7 @@ use std::ops::Range;
 
 use crate::declaration_block::{collapse_whitespace, split_important};
 use crate::{
-    parse_literal, CustomDeclaration, CustomPropertyName, StyleProperty, StyleValue, UnparsedValue,
+    parse_literal, CustomDeclaration, StyleProperty, StyleValue,
 };
 
 /// One custom property declaration of a `style` attribute.
@@ -307,16 +307,12 @@ fn parse_segment(cleaned: &str, segment: Segment, parsed: &mut ParsedStyleAttrib
     {
         return drop(parsed, "expected `property: value`".into());
     }
-    if name.starts_with("--") {
-        let name = match CustomPropertyName::new(name) {
-            Ok(name) => name,
-            Err(error) => return drop(parsed, error.0),
-        };
+    if crate::is_text_declaration(name) {
         let (value, important) = split_important(text[colon + 1..].trim());
         let mut value = value.to_owned();
         value.extend(segment.closers.iter().map(|&byte| byte as char));
-        match UnparsedValue::parse(&value) {
-            Ok(value) => parsed.custom.push(InlineCustomDeclaration {
+        match crate::text_declaration(name, &value).expect("asked before") {
+            Ok((name, value)) => parsed.custom.push(InlineCustomDeclaration {
                 declaration: CustomDeclaration::new(name, value, parsed.declarations.len()),
                 important,
             }),

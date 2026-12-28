@@ -2,6 +2,7 @@
 
 use div_geometry::LayoutUnit;
 
+use crate::column_breaks::ColumnBreak;
 use crate::fragment::Fragment;
 use crate::intrinsic_sizing::compute_child_intrinsic_contribution_with_layout;
 use crate::layout_context::LayoutDocument;

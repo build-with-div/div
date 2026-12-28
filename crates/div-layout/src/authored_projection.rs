@@ -5,6 +5,7 @@
 //! authored layout boxes. Provenance is recorded before rebasing; publication
 //! is admitted only after the selected producer path has finished.
 
+use crate::column_breaks::ColumnBreak;
 use crate::fragment_changes::FragmentChanges;
 use crate::layout_context::LayoutDocument;
 use crate::{Fragment, FragmentKind};

@@ -480,10 +480,8 @@ fn live_property(name: &str, value: &Expr, span: Span) -> TokenStream {
 /// element receives the typed values through their constructors (RFC 0001).
 fn style_text(prop: &str, value: &LitStr, span: Span) -> TokenStream {
     let fail = |error: String| syn::Error::new(value.span(), error).to_compile_error();
-    if prop.starts_with("--") {
+    if let Some(custom) = div_style::text_declaration(prop, value.value().trim()) {
         let root = quote!(::div::typed_style);
-        let custom = div_style::CustomPropertyName::new(prop)
-            .and_then(|name| Ok((name, div_style::UnparsedValue::parse(value.value().trim())?)));
         let (name, parsed) = match custom {
             Ok(custom) => custom,
             Err(error) => return fail(format!("`style:{prop}`: {}", error.0)),
@@ -531,8 +529,11 @@ fn style_value(prop: &str, expr: &Expr, span: Span) -> TokenStream {
         return each_target(expr, span, &body);
     }
     let Some(property) = div_style::longhand_named(prop) else {
-        // A shorthand has no type of its own, so it takes CSS text.
-        if div_style::expand_declaration(prop, "unset").is_none() {
+        // A shorthand has no type of its own, so it takes CSS text, and so
+        // does `page`.
+        if div_style::expand_declaration(prop, "unset").is_none()
+            && !div_style::is_text_declaration(prop)
+        {
             return syn::Error::new(span, unknown_property(prop)).to_compile_error();
         }
         let body = quote_spanned! {span=>
