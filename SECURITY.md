@@ -40,3 +40,8 @@ is an ordinary issue.
 
 CI checks `Cargo.lock` against the RustSec advisories and fails on any that has
 no reviewed, dated exemption. See [CI](docs/CI.md).
+
+Cargo does not hand Div's corrected copies of dependencies on to an app. The app
+names them in its own `[patch.crates-io]` table, which `div new` writes. For
+`zbus` on Linux, see
+[the note for apps](docs/v02/dependency-review.md#zbus-backport-rustsec-2026-0724).

@@ -23,9 +23,14 @@
 //! frequencies, resolutions, `min()`, `max()`, `clamp()` and the other
 //! math functions are not, so a value using them is rejected.
 
+mod line_height;
+
 use crate::LineHeight;
 use div_geometry::Length;
 use std::collections::HashMap;
+
+mod length_percent_parts;
+use length_percent_parts::split_length_percent as to_pixels_and_percent;
 
 /// Blink's `kMaxExpressionDepth`.
 const MAX_DEPTH: u8 = 100;
@@ -1282,47 +1287,13 @@ impl MathFunction {
         }
     }
 
-    /// Blink's `StyleBuilderConverter::ConvertLineHeight` for a math
-    /// function, whose range is non-negative.
     pub fn line_height(&self, resolver: &MathResolver) -> Option<LineHeight> {
-        let font_size = resolver.font_size;
-        match self.category() {
-            MathCategory::Number => {
-                let value = compute_double(&self.root, resolver).max(0.0);
-                let value = if value.is_nan() {
-                    0.0
-                } else {
-                    clamp_double(value)
-                };
-                // Blink keeps `ClampTo<float>(value * 100)` percent; Div
-                // keeps the number, as it does for a number literal.
-                Some(LineHeight::Number(value as f32))
-            }
-            MathCategory::Percent => {
-                let value = clamp_double(compute_double(&self.root, resolver).max(0.0));
-                let percent = clamp_to_i32(value);
-                Some(LineHeight::Length(font_size * percent as f32 / 100.0))
-            }
-            MathCategory::Length => {
-                let value = compute_double(&self.root, resolver).max(0.0);
-                Some(LineHeight::Length(clamp_double(value) as f32))
-            }
-            MathCategory::LengthPercent => {
-                let (pixels, percent) = to_pixels_and_percent(&self.root, resolver)?;
-                let (pixels, percent) = if (pixels + percent).is_nan() {
-                    (0.0, 0.0)
-                } else {
-                    (clamp_float(pixels), clamp_float(percent))
-                };
-                let maximum = div_geometry::LayoutUnit::from_f32(font_size).to_f32();
-                let value = clamp_float(pixels + percent / 100.0 * maximum);
-                let value = if value < 0.0 { 0.0 } else { value };
-                Some(LineHeight::Length(
-                    div_geometry::LayoutUnit::from_f32(value).to_f32(),
-                ))
-            }
-            MathCategory::Intermediate => None,
-        }
+        line_height::line_height_from_math(
+            self.category(),
+            resolver.font_size,
+            || compute_double(&self.root, resolver),
+            || to_pixels_and_percent(&self.root, resolver),
+        )
     }
 }
 
@@ -1388,44 +1359,6 @@ fn compute_double(node: &MathNode, resolver: &MathResolver) -> f64 {
                 .collect();
             evaluate_operator(&values, operation.operator)
         }
-    }
-}
-
-/// `ToPixelsAndPercent`, in single precision as Blink's `PixelsAndPercent`.
-fn to_pixels_and_percent(node: &MathNode, resolver: &MathResolver) -> Option<(f32, f32)> {
-    match node {
-        MathNode::Literal { value, unit } => Some(match unit.category() {
-            MathCategory::Length => (length_px(*value, *unit, resolver) as f32, 0.0),
-            MathCategory::Percent => (0.0, *value as f32),
-            _ => (clamp_double(*value) as f32, 0.0),
-        }),
-        MathNode::Operation(operation) => match operation.operator {
-            MathOperator::Add | MathOperator::Subtract => {
-                let left = to_pixels_and_percent(&operation.operands[0], resolver)?;
-                let right = to_pixels_and_percent(&operation.operands[1], resolver)?;
-                Some(if operation.operator == MathOperator::Add {
-                    (left.0 + right.0, left.1 + right.1)
-                } else {
-                    (left.0 - right.0, left.1 - right.1)
-                })
-            }
-            MathOperator::Multiply => {
-                let (left, right) = (&operation.operands[0], &operation.operands[1]);
-                let number_literal =
-                    |node: &MathNode| node.is_literal() && node.category() == MathCategory::Number;
-                let (number, other) = if number_literal(left) {
-                    (left, right)
-                } else if number_literal(right) {
-                    (right, left)
-                } else {
-                    return None;
-                };
-                let result = to_pixels_and_percent(other, resolver)?;
-                let number = number.literal_value() as f32;
-                Some((result.0 * number, result.1 * number))
-            }
-            MathOperator::Divide | MathOperator::Invert => None,
-        },
     }
 }
 

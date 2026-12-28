@@ -362,11 +362,20 @@ fn replaced_sizes(doc: &dyn LayoutDocument, node: NodeId, area: OwnArea) -> Opti
     {
         return None;
     }
+    let area_inline = if area.inline.is_indefinite() {
+        LayoutUnit::zero()
+    } else {
+        area.inline
+    };
+    if !area.inline.is_indefinite() && crate::natural_sizes::fills_its_container(doc, node) {
+        let laid_out = crate::natural_sizes::filling_box(doc, node, area_inline, area.block);
+        return Some(laid_out.size.width);
+    }
     let sizes = compute_intrinsic_inline_sizes_with_block_size_with_layout(
         doc,
         node,
         area.block,
-        LayoutUnit::zero(),
+        area_inline,
     );
     Some(sizes.max)
 }

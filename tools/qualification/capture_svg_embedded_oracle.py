@@ -16,7 +16,9 @@ case. This script makes the pictures the cases name (`quads.png`,
 The files come from a server of this script on loopback. Run it in a network
 namespace whose only interface is loopback: `unshare --user --map-root-user
 --net`, then bring `lo` up. Everything is captured twice and must match.
-`crates/divui/tests/svg_embedded.rs` reads the files.
+`crates/divui/tests/svg_embedded.rs` reads the files. With `--fixtures
+svg-viewport-v1` the cases are what an outer `svg` clips, for
+`crates/divui/tests/svg_viewport.rs`.
 """
 
 from __future__ import annotations
@@ -37,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import capture_offset_metrics_oracle as offsets  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURES = ROOT / "tests/fidelity/fixtures/svg-embedded-v1"
+FIXTURES = ROOT / "tests/fidelity/fixtures"
 AHEM = ROOT / "crates/div-text/fonts/Ahem.ttf"
 SCALES = ["1", "1.25", "2"]
 
@@ -159,9 +161,12 @@ FOCUS = """
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
-    parser.add_argument("--output", type=Path, default=FIXTURES)
+    parser.add_argument("--fixtures", default="svg-embedded-v1", help="the folder with the cases")
+    parser.add_argument("--output", type=Path, help="default: that folder")
     args = parser.parse_args()
-    text = (FIXTURES / "cases.json").read_bytes()
+    folder = FIXTURES / args.fixtures
+    args.output = args.output or folder
+    text = (folder / "cases.json").read_bytes()
     Handler.cases = cases = json.loads(text)
     width, height = cases["viewport"]
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -208,7 +213,8 @@ def main() -> int:
             pictures[f"{name}@{scale}.png"] = first[1][name]
         if scale == "1":
             record["records"] = first[0]
-    for name, body in {**PICTURES, **pictures}.items():
+    used = {name: body for name, body in PICTURES.items() if f"/{name}" in text.decode()}
+    for name, body in {**used, **pictures}.items():
         (args.output / name).write_bytes(body)
     text = json.dumps(record, separators=(",", ":")).replace('},"', '},\n"') + "\n"
     (args.output / "chromium-linux.json").write_text(text, encoding="utf-8", newline="\n")

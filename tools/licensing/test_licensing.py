@@ -474,6 +474,22 @@ class LedgerAndNoticeTests(unittest.TestCase):
         self.assertIn("ported to crates/demo/src/b.rs in earlier versions; replaced in 0123456789ab", notice)
         self.assertIn("Own licence.", notice)
 
+    def test_a_new_record_may_list_the_file_of_a_retired_one_but_two_in_use_may_not(self):
+        text = (self.root / "licensing/ledger.toml").read_text()
+        start = text.index('[[source]]\nid = "L0002"')
+        old = text[start:text.index("\n\n", start) + 2]
+        self.retire("L0002", 'ported_to = ["crates/demo/src/b.rs"]\nreferenced_by = ["crates/other/src/lib.rs"]\n')
+        new = old.replace('id = "L0002"', 'id = "L0009"')
+        path = self.root / "licensing/ledger.toml"
+        text = path.read_text()
+        cut = text.index("[[material]]") if "[[material]]" in text else len(text)
+        path.write_text(text[:cut] + new + text[cut:])
+        self.assertTrue(self.load().source("L0002").retired)
+        path.write_text(path.read_text().replace(self.RETIRED, "", 1))
+        with self.assertRaises(common.LedgerError) as caught:
+            self.load()
+        self.assertIn("source L0009: third_party/x/b.h is listed twice", str(caught.exception))
+
     def test_a_retired_record_needs_a_commit(self):
         self.edit('ported_to = ["crates/demo/src/b.rs"]\n',
                   'ported_to = ["crates/demo/src/b.rs"]\nretired_in = "yesterday"\n')
@@ -529,7 +545,7 @@ class CitationTests(unittest.TestCase):
 
     def test_claims_without_a_file(self):
         self.assertEqual(self.scan("// Fires nothing, as in Chromium.\n// Ported tests from Chromium.\n"), [])
-        found = self.scan("// As in Blink's `Document::UpdateActiveState`, the pressed\n")
+        found = self.scan("// As in Blink's `Widget::UpdatePressedState`, the pressed\n")
         self.assertEqual([(f.name, f.wording) for f in found], [(None, "port")])
         # A neighbouring upstream word on the line before does not count.
         self.assertEqual(self.scan("// legacy WebKit property\n// derived from the display value\n"), [])
@@ -1123,6 +1139,20 @@ class ProvenanceTests(unittest.TestCase):
                       f"its interface list; the rest is 0% in any order (0% in order)", output)
         self.assertEqual(self.check()[0], 0)  # admitted: no longer reported on every run
 
+    def test_a_row_admitted_later_fails_in_a_shallow_clone_and_says_history_is_missing(self):
+        base = self.left_on("2026-12-25")
+        self.admit_later("2026-12-25", record="#216")
+        self.commit()
+        self.assertEqual(self.check("--base", base)[0], 0)
+        shallow = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, shallow, ignore_errors=True)
+        subprocess.run(["git", "clone", "-q", "--depth", "2", self.root.as_uri(), str(shallow / "clone")],
+                       check=True, capture_output=True)
+        code, output = run(check_provenance.main, "--base", base, root=shallow / "clone")
+        self.assertEqual(code, 1, output)
+        self.assertIn(f"{self.PATH}: admitted_later: history is missing; this clone is shallow", output)
+        self.assertIn("git fetch --unshallow", output)
+
     def test_a_row_admitted_later_states_the_date_the_file_left(self):
         base = self.left_on("2026-12-24")
         self.admit_later("2026-12-25")
@@ -1368,8 +1398,8 @@ pub trait Provider {
         self.assertEqual(check_provenance.crate_features(self.root, "crates/plain/src/lib.rs"), features)
         self.assertEqual(flags, "..DDDDD.DDDDDDD.DD.DD..DDDDD.D..DD...DDD....D..D..D..DD.")
 
-    def test_exceptions_name_exactly_the_ten_files(self):
-        self.assertEqual(len(check_provenance.EXCEPTIONS), 10)
+    def test_exceptions_name_exactly_the_eleven_files(self):
+        self.assertEqual(len(check_provenance.EXCEPTIONS), 11)
         for path in check_provenance.EXCEPTIONS:
             self.assertTrue((common.ROOT / path).is_file(), path)
 

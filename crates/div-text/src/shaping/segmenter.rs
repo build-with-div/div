@@ -81,7 +81,7 @@ impl RunSegmenter {
 
     /// Resolve Common/Inherited scripts to the current run script.
     ///
-    /// Blink: `ResolveCurrentScript` in `run_segmenter.cc`.
+    /// Blink: `ResolveCurrentScript` in `script_run_iterator.cc`.
     fn resolve_script(char_script: Script, current_script: Script) -> Script {
         match char_script {
             Script::Common | Script::Inherited => {
@@ -100,7 +100,10 @@ impl RunSegmenter {
     ///
     /// RTL scripts are those whose characters are written right-to-left
     /// (Arabic, Hebrew, Syriac, Thaana, etc.). All others default to LTR.
-    /// This matches Blink's `IsRtlScript` in `run_segmenter.cc`.
+    /// Every script listed has letters of Unicode bidi class R or AL. Nine such
+    /// scripts are not listed yet (Cypriot, Kharoshthi, Lydian, Manichaean,
+    /// Meroitic Cursive, Meroitic Hieroglyphs, Nabataean, Old North Arabian,
+    /// Palmyrene).
     fn script_direction(script: Script) -> TextDirection {
         match script {
             Script::Arabic

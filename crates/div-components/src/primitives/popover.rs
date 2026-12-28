@@ -20,9 +20,8 @@
 //!   `data-align`. It is placed again when anything scrolls.
 //! - Tab moves focus on through the page, the popover staying open, as an
 //!   HTML popover does.
-//! - A modal popover ([`PopoverOptions::modal`], Radix's documented
-//!   `modal`: "interaction with outside elements will be disabled and only
-//!   popover content will be visible to screen readers") keeps Tab and
+//! - A modal popover ([`PopoverOptions::modal`], like Radix's `modal`, which
+//!   blocks the rest of the page and hides it from screen readers) keeps Tab and
 //!   Shift+Tab inside the content, wrapping as the APG's modal dialog does.
 //!   While it is open, the body has `pointer-events: none` and the content
 //!   `auto`, so a press outside reaches nothing but still closes the

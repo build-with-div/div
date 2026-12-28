@@ -1,7 +1,7 @@
 //! Lazy BFC block-offset resolution — extracted from Blink's block layout.
 //!
 //! Source: core/layout/block_layout_algorithm.cc (ResolveBfcBlockOffset,
-//!         NeedsAbortAndRelayout, ComputeBfcBlockOffsetEstimate)
+//!         NeedsAbortOnBfcBlockOffsetChange, ComputeChildData)
 //!
 //! In Blink's block layout the BFC block offset is not known immediately.
 //! It starts as `Unresolved` and gets committed when:
@@ -245,7 +245,7 @@ pub fn compute_bfc_block_offset_estimate(
 /// Check whether the resolved BFC offset differs from the estimate,
 /// indicating that the block layout must be restarted.
 ///
-/// Source: `BlockLayoutAlgorithm::NeedsAbortAndRelayout` check in Blink.
+/// Source: `BlockLayoutAlgorithm::NeedsAbortOnBfcBlockOffsetChange` in Blink.
 pub fn needs_relayout(state: &BfcBlockOffsetState, estimate: LayoutUnit) -> bool {
     match state {
         BfcBlockOffsetState::Resolved(resolved) => *resolved != estimate,

@@ -1,6 +1,7 @@
 //! Line breaker — break flex items into lines.
 //!
-//! Extracted from Blink's `FlexLineBreaker` (core/layout/flex/flex_line_breaker.cc).
+//! Extracted from Blink's `GreedyBreakFlexItemsIntoLines`
+//! (core/layout/flex/flex_line_breaker.cc).
 //! Implements greedy line breaking for `flex-wrap: wrap` and `wrap-reverse`.
 
 use super::item::FlexItem;

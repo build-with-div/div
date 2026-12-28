@@ -108,3 +108,43 @@ crates.io consumer publication remains blocked until a compatible fixed
 upstream graph is published or an actual consumer explicitly applies and
 qualifies the backport. Publishing a Div crate alone cannot satisfy that
 gate.
+
+## zbus backport: RUSTSEC-2026-0724
+
+`zbus` before 6.9.0 stops reading from a connection when the header of a
+message has a field with an unknown code, and before 6.0 also when it has an
+unknown flag. On Linux, Div uses `zbus` 5.13.0 itself, for file dialogs, the
+appearance settings, opening links and showing a file in its folder, and through
+AccessKit. No published `accesskit_unix` or `atspi` uses `zbus` 6 (crates.io,
+27 December 2026), so a newer `zbus` in Div would leave the old one in the
+graph.
+
+`vendor/zbus-v5` is the official MIT licensed 5.13.0 crate with the correction
+of 6.9.0: a field with an unknown code is skipped without decoding its value,
+and an unknown flag is left out. A field with code 0 is still an error, as in
+6.9.0. `OPENUI-BACKPORT.json` lists the six files that differ and the checksums
+of both official archives. The base stays 5.13.0 because later releases that
+AccessKit's newest version asks for (`^5.19`) require Rust 1.87, and Div's floor
+is 1.85.
+
+The security check passes because no lockfile of Div holds the crates.io copy
+any more. `cargo audit` does not look at vendored crates, so the correction is
+shown by the test `zbus_unknown_header` of `div-platform`, not by the check.
+
+**What this means for an app.** On Linux, a program on the same message bus can
+send one message that cuts an app with the uncorrected `zbus` off from the bus.
+The usual buses pass such a message on: dbus-broker one with an unknown field,
+and current versions of dbus-daemon one with an unknown flag. A file dialog that
+is open then fails, and until the app is restarted it no longer follows a change
+of the dark mode and screen readers can lose it. AccessKit and atspi have no release with the
+corrected `zbus` yet, and Cargo does not hand Div's `[patch]` on to an app, so
+the app needs the line itself, with the Div commit that its other lines name:
+
+```toml
+[patch.crates-io]
+zbus = { git = "https://github.com/build-with-div/div", rev = "<commit>" }
+```
+
+`div new` writes this line into new projects. An older project gets it by moving
+to a newer Div, as [Getting started](https://div.build/docs/getting-started/)
+describes; the commit has to be one that has `vendor/zbus-v5`.

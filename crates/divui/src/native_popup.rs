@@ -464,6 +464,14 @@ impl Document {
             popups.closed_by_press.set(None);
         }
         self.refresh_popup()?;
+        if input.kind == PointerInputKind::ReleaseMissed {
+            // Whichever had the press; the other one has nothing to end.
+            popups.pressed.set(false);
+            if let Some(popup) = self.top_popup() {
+                popup.document.dispatch_pointer_input(input.clone())?;
+            }
+            return Ok(false);
+        }
         if !self.has_open_popup() {
             popups.page_point.set((input.x, input.y));
             return Ok(false);
@@ -508,6 +516,11 @@ impl Document {
             // The press was on the page, which must see its button come up.
             let (x, y) = popups.page_point.get();
             self.page_pointer_input(PointerInput { x, y, ..*input })?;
+            // Only then can the pointer leave the page for the popup.
+            self.dispatch_window_leave(&PointerInput {
+                kind: PointerInputKind::Leave,
+                ..*input
+            })?;
         }
         if main {
             let part = popup.part_at(input.x, input.y)?;

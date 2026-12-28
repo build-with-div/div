@@ -15,6 +15,10 @@ use div_style::{
 };
 use std::collections::{HashMap, HashSet};
 
+mod snap_geometry;
+use snap_geometry::snap_area_edges;
+pub(super) use snap_geometry::visible_snapport_length;
+
 pub use div_style::ScrollSnapStrictness;
 
 /// Why a native scroll button can or cannot activate at this layout barrier.
@@ -236,7 +240,8 @@ fn length_pixels(length: Length, reference: f32) -> f32 {
 }
 
 fn layout_length_pixels(length: Length, reference: f32) -> f32 {
-    // MinimumValueForLength and ScrollMarginStrut use truncating LayoutUnit conversion.
+    // Scroll margin lengths resolve through a truncating LayoutUnit
+    // conversion, as in Chromium 147; no recording backs this yet.
     LayoutUnit::from_f32(length_pixels(length, reference)).to_f32()
 }
 
@@ -254,23 +259,6 @@ pub(super) fn scroll_snapport(style: &ComputedStyle, area: div_layout::ScrollAre
         (width - left - right).max(0.0),
         (height - top - bottom).max(0.0),
     ]
-}
-
-/// The pixel-snapped length of `VisibleScrollSnapportRect` on `axis` at
-/// scroll `offset`, which `ScrollableArea::PageStep` pages by.
-pub(super) fn visible_snapport_length(
-    area: div_layout::ScrollArea,
-    port: [f32; 4],
-    offset: f32,
-    axis: usize,
-) -> i32 {
-    let size = LayoutUnit::from_f32_round(port[axis + 2]);
-    // VisibleScrollSnapportRect uses the layout-quantized scroll position
-    // minus scroll origin, then the padding inset (not the box border).
-    let location = LayoutUnit::from_f32_round(
-        offset + port[axis] - [area.client_rect.x().to_f32(), area.client_rect.y().to_f32()][axis],
-    );
-    pixel_snapped_size(size, location).max(0)
 }
 
 /// Physical target outsets shared by snap selection and native reveal.
@@ -1417,8 +1405,8 @@ impl Engine {
             }
             let data = self.document.node(child.node_id);
             let owns = child.owns_element_box();
-            // kIgnoreScrollOffset does not imply kIgnoreStickyOffset: pinned
-            // LayoutBoxModelObject keeps the current sticky translation.
+            // Ignoring scroll offsets does not ignore sticky offsets: a pinned
+            // box keeps its sticky translation, as in Chromium 147; no recording backs this yet.
             let unsupported = unsupported.or_else(|| {
                 owns.then(|| unsupported_snap_transform(&data.style))
                     .flatten()
@@ -1449,21 +1437,8 @@ impl Engine {
                     return Err("snap area has no retained identity");
                 };
                 let handle = self.handle_for_slot(*index);
-                let border = child.border_box_rect();
-                let mapped = world
-                    .then(WorldTransform::translate(
-                        border.offset.left.to_f64(),
-                        border.offset.top.to_f64(),
-                    ))
-                    .map_rect(border.size.width.to_f32(), border.size.height.to_f32());
-                // Pinned QuadsInAncestor ignores retained scroll offsets;
-                // enclosing physical rectangles quantize all four quad edges.
-                let left = LayoutUnit::from_f32_floor(mapped.x).to_f32() - minimum[0];
-                let top = LayoutUnit::from_f32_floor(mapped.y).to_f32() - minimum[1];
-                let right =
-                    LayoutUnit::from_f32_ceil(mapped.x + mapped.width).to_f32() - minimum[0];
-                let bottom =
-                    LayoutUnit::from_f32_ceil(mapped.y + mapped.height).to_f32() - minimum[1];
+                let [left, top, right, bottom] =
+                    snap_area_edges(world, child.border_box_rect(), minimum);
                 if right > left && bottom > top {
                     let candidate = SnapArea {
                         handle,

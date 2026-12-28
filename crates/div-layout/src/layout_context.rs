@@ -420,13 +420,12 @@ impl LayoutDocument for AnonymousTablesContext<'_> {
         self.id
     }
     fn lays_out_like_document(&self, node: NodeId) -> bool {
-        self.table(node).is_none()
-            && is_below_override(
-                self.source,
-                self.container,
-                self.source.node(self.container),
-                node,
-            )
+        // Only lists of children differ here, and a box reads its own list and
+        // the style of its parent. Without the results of the document, each
+        // cell inside another one would double the work.
+        node != self.container
+            && self.table(node).is_none()
+            && self.source.lays_out_like_document(node)
     }
     fn node(&self, node: NodeId) -> &NodeData {
         match self.table(node) {
