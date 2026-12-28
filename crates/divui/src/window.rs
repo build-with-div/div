@@ -1,6 +1,6 @@
 //! Windows: declaring them, and opening and closing them while the app runs.
 //!
-//! Every window has its own [`Document`](crate::Document) and root reactive
+//! Every window has its own [`Document`] and root reactive
 //! scope, disposed when the window closes. All windows share the UI thread's
 //! reactive runtime, so one signal can drive views in several windows.
 //!
