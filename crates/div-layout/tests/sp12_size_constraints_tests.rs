@@ -50,8 +50,8 @@ fn constrain_inline_above_max_clamps_down() {
 
 #[test]
 fn constrain_inline_min_greater_than_max_min_wins() {
-    // CSS 2.1 §10.4: "If min-width is greater than max-width, max-width is
-    // set to the value of min-width." Effectively, min always wins.
+    // CSS 2.1 §10.4: when min-width is larger than max-width, max-width
+    // takes min-width's value, so the minimum wins.
     let c = SizeConstraint {
         min_inline_size: lu(400),
         max_inline_size: lu(200), // min > max

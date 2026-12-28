@@ -2740,9 +2740,9 @@ fn resolve_content_based_size(
         axis_mapping.set_cross_stretch(&mut child_space);
     }
 
-    // CSS Flexbox §9.2 step E: "size the item into the available space using
-    // its used flex basis in place of its main size, treating a value of content
-    // as max-content." For column flex, the main axis is block — block_layout_with_layout
+    // CSS Flexbox §9.2 step E: lay the item out in the available space with
+    // its used flex basis standing for its main size (`content` counts as
+    // max-content). For column flex, the main axis is block — block_layout_with_layout
     // would use the item's own `height` property (even with indefinite available
     // space, a fixed height still resolves). Instead, compute the intrinsic
     // max-content block size, which ignores the item's height property and

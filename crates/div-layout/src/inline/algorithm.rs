@@ -4076,9 +4076,9 @@ fn create_line_box(
     clearance_only_break: bool,
 ) -> Fragment {
     // === STEP 0: Check if line has content (CSS 2.1 §9.4.2) ===
-    // "Line boxes that contain no text, no preserved white space, no inline
-    // elements with a non-zero margin, padding, or border, and no other
-    // in-flow content must be treated as zero-height line boxes."
+    // A line box with nothing in it (no text, no preserved white space, no
+    // other in-flow content, and no inline box with a margin, padding or
+    // border) is given zero height.
     // A forced break (<br> or preserved newline) establishes a strut even
     // when it is the only item on the line. Without this, `<p><br></p>` has
     // zero height and following block content overlaps it.

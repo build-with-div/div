@@ -319,8 +319,8 @@ mod tests {
         }
     }
 
-    // Selectors 4 §15, its examples, and Note: "Repeated occurrences of the
-    // same simple selector are allowed and do increase specificity."
+    // Selectors 4 §15, its examples, and its note that a simple selector
+    // written more than once counts each time towards specificity.
     #[test]
     fn the_examples_of_selectors_4() {
         for (text, expected) in [

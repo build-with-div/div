@@ -63,10 +63,9 @@ pub struct FloatAvoidanceResult {
 /// Compute the position where a new-BFC element can be placed without
 /// overlapping any floats in the parent's exclusion space.
 ///
-/// Per CSS 2.1 §9.5: "The border box of a table, a block-level replaced element,
-/// or an element in normal flow that establishes a new block formatting context
-/// must not overlap the margin box of any floats in the same block formatting
-/// context."
+/// CSS 2.1 §9.5: tables, block-level replaced elements and elements in normal
+/// flow that start a new block formatting context keep their border box
+/// outside the margin boxes of the floats in their own formatting context.
 ///
 /// Algorithm:
 /// 1. Query the parent's ExclusionSpace for a layout opportunity at the current

@@ -2228,11 +2228,9 @@ where
 
 /// Collapse runs of ASCII whitespace (space, tab, newline, CR, FF) to a single space.
 ///
-/// CSS Text Level 3 §4.1.1: "Any sequence of collapsible spaces and tabs
-/// immediately preceding or following a segment break is removed."
-/// Then: "Every collapsible tab is converted to a collapsible space."
-/// Then: "Any collapsible space immediately following another collapsible space
-/// is collapsed to have zero advance width."
+/// CSS Text Level 3 §4.1.1, in order: collapsible spaces and tabs next to a
+/// segment break go away; each collapsible tab becomes a collapsible space;
+/// and a collapsible space right after another one takes no width.
 pub fn collapse_whitespace(text: &str) -> String {
     let mut result = String::with_capacity(text.len());
     let mut in_whitespace = false;
@@ -2252,8 +2250,8 @@ pub fn collapse_whitespace(text: &str) -> String {
 
 /// Collapse spaces but preserve newlines (for `white-space: pre-line`).
 ///
-/// CSS Text Level 3 §4.1.1 for pre-line:
-/// "Collapsible spaces before and after a forced line break are removed."
+/// CSS Text Level 3 §4.1.1 for pre-line: collapsible spaces on either side of
+/// a forced line break go away.
 /// Newlines are treated as forced breaks. Sequences of spaces collapse to one.
 /// Spaces immediately after a newline are also stripped (they are leading
 /// spaces on the new line and are collapsible per §4.1.1).

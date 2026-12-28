@@ -185,8 +185,8 @@ impl Room {
 
     /// Whether the line box can stay here: its room holds `min_inline_size`,
     /// or no float shortens it, so moving down cannot widen it (CSS 2.2,
-    /// section 9.5: "until either some content fits or there are no more
-    /// floats present").
+    /// section 9.5: the line moves down until something fits or no float is
+    /// left beside it).
     fn accepts(&self, min_inline_size: LayoutUnit, container_inline_size: LayoutUnit) -> bool {
         self.size() >= min_inline_size
             || (self.start == LayoutUnit::zero() && self.end == container_inline_size)
