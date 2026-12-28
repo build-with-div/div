@@ -7761,6 +7761,18 @@ where = "`reference/tw-animate-css/` with [LICENSE.md](../../tests/fidelity/comp
 use = "Vendored, not compiled in. The popup animations of the Rust components are reimplementations of its utilities."
 crates = ["crates/div-components"]
 
+[[material]]
+id = "M0022"
+kind = "data"
+name = "American English hyphenation patterns (`hyph-en-us.tex`)"
+version = "hyphenation/tex-hyphen `5684c0f`"
+spdx = "LicenseRef-hyph-en-us"
+licence_display = "The terms in the file's header, Copyright (C) 1990, 2004, 2005 Gerard D.C. Kuiken"
+notice = "crates/div-text/licences/LICENSE-hyph-en-us.txt"
+where = "[src/hyphenation/patterns.rs](src/hyphenation/patterns.rs), with the copyright line and the terms in [licences/LICENSE-hyph-en-us.txt](licences/LICENSE-hyph-en-us.txt), which `div build` puts into an app's notices. The file is `hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-en-us.tex` of https://github.com/hyphenation/tex-hyphen at 5684c0f51c0b81133db2efbe60a408b4155a3ff5"
+use = "Compiled in: `patterns.rs` holds the same 4,938 patterns as the file's patterns block, one per line. Its record in `licensing/dependencies.toml` says more; the project owner approved the terms on 27 December 2026."
+crates = ["crates/div-text"]
+
 [[fact]]
 id = "F0001"
 kind = "interface"
