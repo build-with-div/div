@@ -1,23 +1,15 @@
 //! Native integer dimensions reflected from retained, untransformed layout.
-//!
-//! Chromium147 Element::clientWidth/clientHeight/scrollWidth/scrollHeight
-//! round LayoutUnit values. LayoutBox::ComputeSize and
-//! SetScrollableOverflowFromLayoutResults stitch continuations in source
-//! coordinates; visual bounds across columns are a different measurement.
 
 use crate::{Engine, EngineError, NodeHandle};
 use div_dom::NodeId;
 use div_geometry::{BoxStrut, LayoutUnit, PhysicalOffset, PhysicalRect, PhysicalSize};
 use div_layout::{computed_overflow_pair, fragmentation::BreakToken, Fragment, ScrollArea};
-use div_style::{Display, Overflow, WritingMode};
+use div_style::{Display, WritingMode};
 
-fn union(a: PhysicalRect, b: PhysicalRect) -> PhysicalRect {
-    let left = a.x().min_of(b.x());
-    let top = a.y().min_of(b.y());
-    let right = a.right().max_of(b.right());
-    let bottom = a.bottom().max_of(b.bottom());
-    PhysicalRect::from_xywh(left, top, right - left, bottom - top)
-}
+mod overflow_extent;
+use overflow_extent::{
+    authored_scroll_area, integer_dimension, non_container_scroll_size, stitched_overflow,
+};
 
 pub(crate) fn collect_boxes<'a>(fragment: &'a Fragment, node: NodeId, out: &mut Vec<&'a Fragment>) {
     // A non-atomic inline's per-line boxes are inline geometry. They remain
@@ -101,38 +93,6 @@ pub(crate) fn stitched_size(parts: &[(&Fragment, LayoutUnit)], mode: WritingMode
     }
 }
 
-fn stitched_overflow(
-    parts: &[(&Fragment, LayoutUnit)],
-    mode: WritingMode,
-    fallback: PhysicalRect,
-) -> PhysicalRect {
-    let mut combined = fallback;
-    // Blink keeps overflow continuations after the owned source box ends.
-    // Flipped block flow is first accumulated from right to left, then made
-    // relative to the left edge by the sum of every retained fragment width.
-    let fragment_width_sum = parts.iter().fold(LayoutUnit::zero(), |sum, (fragment, _)| {
-        sum + fragment.size.width
-    });
-    for (fragment, consumed) in parts {
-        let Some(area) = fragment.scroll_area else {
-            continue;
-        };
-        let mut rect = area.content_rect;
-        match mode {
-            WritingMode::HorizontalTb => rect.offset.top = rect.offset.top + *consumed,
-            WritingMode::VerticalRl | WritingMode::SidewaysRl => {
-                rect.offset.left =
-                    rect.offset.left + fragment_width_sum - *consumed - fragment.size.width;
-            }
-            WritingMode::VerticalLr | WritingMode::SidewaysLr => {
-                rect.offset.left = rect.offset.left + *consumed;
-            }
-        }
-        combined = union(combined, rect);
-    }
-    combined
-}
-
 fn dimensions_for_boxes(boxes: &[&Fragment], style: &div_style::ComputedStyle) -> [LayoutUnit; 4] {
     let first = boxes[0];
     let mode = style.writing_mode;
@@ -181,33 +141,15 @@ fn dimensions_for_boxes(boxes: &[&Fragment], style: &div_style::ComputedStyle) -
             content.width().max_of(client.width),
             content.height().max_of(client.height),
         )
-    } else if style.scrollbar_gutter.is_stable() && computed_block_overflow == Overflow::Hidden {
-        // LayoutBox::ScrollWidth/ScrollHeight retain the scrollable
-        // overflow extent for stable hidden block overflow even when the
-        // used layout class cannot scroll (for example a replaced box).
-        // A leading gutter is an origin, not additional overflow height.
-        PhysicalSize::new(content.width(), content.height())
     } else {
-        // LayoutBox::ScrollWidth accounts for reversed physical X. Its
-        // non-container ScrollHeight deliberately uses physical bottom.
-        let reversed = style.direction.writing_direction(mode);
-        let flipped_x = if reversed.is_horizontal() {
-            reversed.is_rtl()
-        } else {
-            reversed.is_flipped_blocks()
-        };
-        let width = if flipped_x {
-            client.width - (content.x() - origin.left - border.left).min_of(LayoutUnit::zero())
-        } else {
-            client
-                .width
-                .max_of(content.right() - origin.left - border.left)
-        };
-        PhysicalSize::new(
-            width,
-            client
-                .height
-                .max_of(content.bottom() - origin.top - border.top),
+        non_container_scroll_size(
+            style,
+            computed_block_overflow,
+            content,
+            client,
+            origin,
+            border,
+            gutters,
         )
     };
     let table = matches!(style.display, Display::Table | Display::InlineTable);
@@ -293,14 +235,7 @@ impl Engine {
         let root = self.layout_of(node)?;
         let mut boxes = Vec::new();
         collect_boxes(root, node, &mut boxes);
-        let first = *boxes.first()?;
-        if !first.owns_scroll_box() {
-            return None;
-        }
-        // Interactive scroll containers are monolithic in Blink147
-        // (LayoutBox::HasUnsplittableScrollingOverflow). Continued visible boxes
-        // have a stitched AX size but do not gain a scrolling area from a helper.
-        first.scroll_area.filter(|area| area.is_scroll_container())
+        authored_scroll_area(&boxes)
     }
 
     /// CSSOM integer dimensions from the final retained source boxes. Callers
@@ -325,8 +260,7 @@ impl Engine {
         let Some(&first) = boxes.first() else {
             return [0; 4];
         };
-        // CSSOM rounds the size in CSS pixels.
-        let css = |size: LayoutUnit| self.css_layout_unit(node, size).round_i32();
+        let css = |size: LayoutUnit| integer_dimension(self.css_layout_unit(node, size));
         if viewport_element {
             let Some(area) = first.scroll_area else {
                 return [0; 4];
