@@ -1384,8 +1384,8 @@ pub trait Provider {
         self.assertEqual(check_provenance.crate_features(self.root, "crates/plain/src/lib.rs"), features)
         self.assertEqual(flags, "..DDDDD.DDDDDDD.DD.DD..DDDDD.D..DD...DDD....D..D..D..DD.")
 
-    def test_exceptions_name_exactly_the_ten_files(self):
-        self.assertEqual(len(check_provenance.EXCEPTIONS), 10)
+    def test_exceptions_name_exactly_the_eleven_files(self):
+        self.assertEqual(len(check_provenance.EXCEPTIONS), 11)
         for path in check_provenance.EXCEPTIONS:
             self.assertTrue((common.ROOT / path).is_file(), path)
 
