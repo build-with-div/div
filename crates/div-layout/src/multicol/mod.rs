@@ -1216,8 +1216,12 @@ impl ColumnLayoutAlgorithm {
             None
         };
 
+        // Without `column-height` or `column-wrap` the columns stand in rows
+        // only where a column around them ends. Each of its columns starts
+        // with a row then, and there is no gap to leave between two.
+        let has_own_rows = style.column_height.is_some() || style.column_wrap == ColumnWrap::Wrap;
         let row_gap = match style.row_gap {
-            Some(ref len) if len.is_fixed() => LayoutUnit::from_f32(len.value()),
+            Some(ref len) if has_own_rows && len.is_fixed() => LayoutUnit::from_f32(len.value()),
             _ => LayoutUnit::zero(),
         };
 

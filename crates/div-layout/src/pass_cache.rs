@@ -2,10 +2,9 @@
 //!
 //! A column flex container lays each item out once to find its
 //! content-based flex basis and again at its final size, and its intrinsic
-//! sizing asks for each item's intrinsic block sizes more than once. Chromium
-//! keeps layout results on the box (`LayoutBox::CachedLayoutResult`), and it
-//! measures block sizes by layout, so a nested item whose constraints are
-//! unchanged is laid out once. Div kept no such results, so each level of
+//! sizing asks for each item's intrinsic block sizes more than once. An engine
+//! that keeps layout results on the box, and measures block sizes by layout,
+//! lays a nested item whose constraints are unchanged out once. Div kept no such results, so each level of
 //! nested column containers doubled the work below it: six nested columns
 //! laid their innermost items out 32 times.
 //!
@@ -50,10 +49,30 @@ pub(crate) struct SpaceKey {
     needs_first_baseline: bool,
     needs_last_baseline: bool,
     table_cell: Option<NodeId>,
+    fragmentation: Option<FragmentationKey>,
+}
+
+/// The part of a space that only a box inside a fragmentainer has.
+#[derive(Clone, Copy, PartialEq)]
+struct FragmentationKey {
+    fragmentainer_block_size: LayoutUnit,
+    outer_fragmentainer_block_size: LayoutUnit,
+    block_offset_in_fragmentainer: LayoutUnit,
+    is_resuming: bool,
 }
 
 impl SpaceKey {
+    /// The key of a space outside fragmentation that has no shared state.
     pub(crate) fn new(space: &ConstraintSpace) -> Option<Self> {
+        Self::with_fragmentation(space).filter(|key| !key.is_fragmented())
+    }
+
+    pub(crate) fn is_fragmented(&self) -> bool {
+        self.fragmentation.is_some()
+    }
+
+    /// The key of a space that has no shared state.
+    pub(crate) fn with_fragmentation(space: &ConstraintSpace) -> Option<Self> {
         // Every field of `ConstraintSpace` is either part of the key or
         // excluded here; destructuring keeps a new field from being missed.
         let ConstraintSpace {
@@ -84,16 +103,13 @@ impl SpaceKey {
             first_line_context,
             table_cell,
         } = space;
-        if subgrid.is_some()
-            || line_clamp_context.is_some()
-            || first_line_context.is_some()
-            || *fragmentainer_block_size != LayoutUnit::zero()
-            || *outer_fragmentainer_block_size != LayoutUnit::zero()
-            || *block_offset_in_fragmentainer != LayoutUnit::zero()
-            || *is_resuming
-        {
+        if subgrid.is_some() || line_clamp_context.is_some() || first_line_context.is_some() {
             return None;
         }
+        let is_fragmented = *fragmentainer_block_size != LayoutUnit::zero()
+            || *outer_fragmentainer_block_size != LayoutUnit::zero()
+            || *block_offset_in_fragmentainer != LayoutUnit::zero()
+            || *is_resuming;
         Some(Self {
             element_scrollbars: *element_scrollbars,
             element_used_border: *element_used_border,
@@ -114,6 +130,12 @@ impl SpaceKey {
             needs_first_baseline: *needs_first_baseline,
             needs_last_baseline: *needs_last_baseline,
             table_cell: *table_cell,
+            fragmentation: is_fragmented.then_some(FragmentationKey {
+                fragmentainer_block_size: *fragmentainer_block_size,
+                outer_fragmentainer_block_size: *outer_fragmentainer_block_size,
+                block_offset_in_fragmentainer: *block_offset_in_fragmentainer,
+                is_resuming: *is_resuming,
+            }),
         })
     }
 }
@@ -252,11 +274,38 @@ fn computed<T>(compute: impl FnOnce() -> T) -> T {
 
 #[cfg(test)]
 mod tests {
-    use super::COMPUTED;
+    use super::{SpaceKey, COMPUTED};
     use crate::ConstraintSpace;
     use div_dom::{Document, ElementTag, NodeId};
     use div_geometry::{LayoutUnit, Length};
     use div_style::{Display, FlexDirection};
+
+    /// A result for one place in the columns never serves another place.
+    #[test]
+    fn the_key_has_all_of_the_place_in_the_columns() {
+        type Change = fn(&mut ConstraintSpace);
+        let changes: [Change; 4] = [
+            |space| space.fragmentainer_block_size = LayoutUnit::from_i32(50),
+            |space| space.outer_fragmentainer_block_size = LayoutUnit::from_i32(90),
+            |space| space.block_offset_in_fragmentainer = LayoutUnit::from_i32(7),
+            |space| space.is_resuming = true,
+        ];
+        let plain = ConstraintSpace::for_root(LayoutUnit::from_i32(400), LayoutUnit::from_i32(300));
+        let mut in_columns = plain.clone();
+        in_columns.fragmentainer_block_size = LayoutUnit::from_i32(60);
+        for around in [&plain, &in_columns] {
+            let key = SpaceKey::with_fragmentation(around);
+            for (index, change) in changes.iter().enumerate() {
+                let mut space = around.clone();
+                change(&mut space);
+                assert!(
+                    SpaceKey::with_fragmentation(&space) != key,
+                    "change {index}"
+                );
+                assert!(SpaceKey::new(&space).is_none(), "change {index}");
+            }
+        }
+    }
 
     /// `depth` nested `display: flex; flex-direction: column` containers, each
     /// `flex-grow: 1; min-height: 0`, around `rows` 18px block rows: the

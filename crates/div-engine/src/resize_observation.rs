@@ -1,7 +1,7 @@
 //! Box sizes for `ResizeObserver` (RFC 0007, section 3).
 //!
 //! The engine answers what Chromium 147's `ResizeObservation` and
-//! `ResizeObserverEntry` read from a `LayoutBox`
+//! `ResizeObserverEntry` read from the element's box
 //! (`third_party/blink/renderer/core/resize_observer/`
 //! `resize_observer_utilities.cc` and `resize_observer_entry.cc`): the border
 //! and content box sizes in the element's writing mode, the content box in
@@ -15,6 +15,9 @@ use div_dom::NodeId;
 use div_geometry::{BoxStrut, LayoutUnit, PhysicalOffset, PhysicalSize};
 use div_layout::{Fragment, ScrollArea};
 use div_style::WritingMode;
+
+mod content_box;
+use content_box::content_box_size;
 
 /// A size in an element's own writing mode, in CSS pixels at `LayoutUnit`
 /// precision (or whole device pixels for the device-pixel content box).
@@ -215,12 +218,7 @@ impl Engine {
                 .element_scrollbars
                 .map_or(BoxStrut::zero(), |bars| bars.insets)
         };
-        let content = PhysicalSize::new(
-            (border_box.width - border.inline_sum() - gutters.inline_sum() - padding.inline_sum())
-                .clamp_negative_to_zero(),
-            (border_box.height - border.block_sum() - gutters.block_sum() - padding.block_sum())
-                .clamp_negative_to_zero(),
-        );
+        let content = content_box_size(border_box, border, padding, gutters);
         let origin = first_box_origin(root, node, PhysicalOffset::zero())
             .unwrap_or_else(PhysicalOffset::zero);
         let device_size = (

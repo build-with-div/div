@@ -72,8 +72,8 @@ pub fn app_folders(id: &str) -> Result<AppFolders, String> {
 }
 
 /// `$XDG_DATA_HOME`, `$XDG_CONFIG_HOME` and `$XDG_CACHE_HOME`, or their
-/// defaults under `$HOME`. "All paths set in these environment variables must
-/// be absolute"; a relative one is invalid and ignored.
+/// defaults under `$HOME`. The XDG Base Directory rules accept only absolute
+/// paths there; a relative one is invalid and ignored.
 #[cfg(any(test, not(any(target_os = "windows", target_os = "macos"))))]
 fn xdg_folders(
     id: &str,

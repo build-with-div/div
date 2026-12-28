@@ -19,6 +19,11 @@ mod key_names;
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
+mod mouse_buttons;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
 mod native_window_icon;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
@@ -525,6 +530,13 @@ pub enum PlatformEvent {
         x: f32,
         y: f32,
         button: PointerButton,
+        modifiers: Modifiers,
+    },
+    /// The mouse buttons pressed in this window came up elsewhere, as over
+    /// another program that took the mouse. The mouse is at the point now.
+    MouseReleaseMissed {
+        x: f32,
+        y: f32,
         modifiers: Modifiers,
     },
     /// A wheel or touchpad scroll at a point, with the DOM's deltas:

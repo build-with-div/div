@@ -64,6 +64,9 @@ impl Color {
     /// Resolve a case-insensitive named sRGB color from Chromium's pinned
     /// color table. Context-dependent colors such as currentcolor are not
     /// fixed colors and must be represented with StyleColor instead.
+    /// The names are the 148 of CSS Color 4 section 6.1 and `transparent`. In
+    /// CSS, Chromium 147 refuses `lightslateblue`, `violetred` and 786 names
+    /// made of a CSS name and a number (`tests/fidelity/fixtures/named-colors-v1`).
     pub fn from_named(name: &str) -> Option<Self> {
         let rgba = match name.trim().to_ascii_lowercase().as_str() {
             "aliceblue" => 0xf0f8ffff,
@@ -144,7 +147,6 @@ impl Color {
             "lightsalmon" => 0xffa07aff,
             "lightseagreen" => 0x20b2aaff,
             "lightskyblue" => 0x87cefaff,
-            "lightslateblue" => 0x8470ffff,
             "lightslategray" => 0x778899ff,
             "lightslategrey" => 0x778899ff,
             "lightsteelblue" => 0xb0c4deff,
@@ -211,7 +213,6 @@ impl Color {
             "transparent" => 0x00000000,
             "turquoise" => 0x40e0d0ff,
             "violet" => 0xee82eeff,
-            "violetred" => 0xd02090ff,
             "wheat" => 0xf5deb3ff,
             "white" => 0xffffffff,
             "whitesmoke" => 0xf5f5f5ff,
@@ -220,6 +221,17 @@ impl Color {
             _ => return None,
         };
         Some(Self::from_hex(rgba, true))
+    }
+
+    /// [`Self::from_named`] with two names that Chromium 147 was recorded to
+    /// accept outside CSS only: in a canvas's colours and in HTML's colour attributes
+    /// (`tests/fidelity/fixtures/named-colors-v1`).
+    pub fn from_named_outside_css(name: &str) -> Option<Self> {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "lightslateblue" => Some(Self::from_rgba8(132, 112, 255, 255)),
+            "violetred" => Some(Self::from_rgba8(208, 32, 144, 255)),
+            name => Self::from_named(name),
+        }
     }
 
     /// Construct from 0–255 integer components.
