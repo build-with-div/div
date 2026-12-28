@@ -69,6 +69,18 @@ exclude = [
 ]
 
 [[notice]]
+id = "chromium-event-handler-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-event-handler-cc.txt"
+description = "The header of `third_party/blink/renderer/core/input/event_handler.cc` at 147.0.7727.50."
+
+[[notice]]
+id = "chromium-html-dialog-element-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-html-dialog-element-cc.txt"
+description = "The header of `third_party/blink/renderer/core/html/html_dialog_element.cc` at 147.0.7727.50."
+
+[[notice]]
 id = "chromium-character-cc"
 spdx = "BSD-3-Clause"
 file = "licensing/notices/chromium-character-cc.txt"
@@ -7502,6 +7514,58 @@ ported_to = [
     "tools/qualification/reproducers/oklch_chromium_emulation.py",
 ]
 referenced_by = [
+]
+
+[[source]]
+id = "L0485"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/input/mouse_event_manager.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:22; licence header check of 2026-11-23"
+copyright = "2016 The Chromium Authors"
+note = "a second record of the file of L0033, which is retired"
+ported_to = [
+    "crates/div-engine/src/keyboard_scroll.rs",
+    "crates/div-engine/src/lib.rs",
+    "crates/divui/src/events.rs",
+    "crates/divui/src/pointer_dispatch.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0486"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/input/event_handler.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-event-handler-cc"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:20; licence header check of 2026-11-23; notice saved on 2026-12-28 with tools/licensing/fetch_upstream.py --notice-to"
+copyright = "2006, 2007, 2008, 2009, 2010, 2011 Apple Inc.; 2006 Alexey Proskuryakov; 2012 Digia Plc. and/or its subsidiary(-ies)"
+note = "a second record of the file of L0031, which is retired"
+ported_to = [
+    "crates/divui/src/pointer_dispatch.rs",
+]
+referenced_by = [
+    "tools/qualification/capture_pointer_events_oracle.py",
+]
+
+[[source]]
+id = "L0487"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/html_dialog_element.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-html-dialog-element-cc"
+licence_evidence = "out/chromium-ref/SOURCES.txt:273; notice saved on 2026-12-28 with tools/licensing/fetch_upstream.py --notice-to, which classified the header as BSD-2-Clause"
+copyright = "2012 Google Inc."
+note = "a second record of the file of L0030, which is retired; L0030 gives BSD-3-Clause, the header has two clauses"
+ported_to = [
+    "tools/wpt/port_wpt.py",
+]
+referenced_by = [
+    "crates/div-engine/tests/dialog.rs",
 ]
 
 [[crate]]

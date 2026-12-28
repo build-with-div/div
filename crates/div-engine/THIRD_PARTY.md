@@ -38,6 +38,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0430 | `third_party/blink/renderer/core/layout/forms/layout_fieldset.cc` | 147.0.7727.50 | Copyright 2018 The Chromium Authors | `src/element_dimensions.rs` |
 | L0433 | `third_party/blink/renderer/core/scroll/scroll_into_view_util.cc` | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/scroll_into_view.rs` |
 | L0482 | `ui/gfx/geometry/axis_transform2d.h` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/hit_geometry.rs` |
+| L0485 | `third_party/blink/renderer/core/input/mouse_event_manager.cc` (a second record of the file of L0033, which is retired) | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/keyboard_scroll.rs` and `src/lib.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors
