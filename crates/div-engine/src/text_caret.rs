@@ -22,6 +22,10 @@ pub enum CaretMove {
     LineEnd,
     ParagraphUp,
     ParagraphDown,
+    /// The start of the paragraph, and from there that of the one before.
+    ParagraphStart,
+    /// The end of the paragraph, and from there that of the one after.
+    ParagraphEnd,
     PageUp,
     PageDown,
 }
@@ -387,7 +391,10 @@ impl Engine {
         let visible = editor.viewport.3 - editor.viewport.1;
         let page_lines = ((visible * 0.875 / layout.line_height).floor() as usize).max(1);
         let target = match step {
-            CaretMove::LineStart | CaretMove::LineEnd => None,
+            CaretMove::LineStart
+            | CaretMove::LineEnd
+            | CaretMove::ParagraphStart
+            | CaretMove::ParagraphEnd => None,
             CaretMove::LineUp => Some(line.checked_sub(1)),
             CaretMove::LineDown => Some(Some(line + 1).filter(|line| *line <= last)),
             CaretMove::PageUp => Some(line.checked_sub(page_lines)),
@@ -405,8 +412,25 @@ impl Engine {
             step,
             CaretMove::LineDown | CaretMove::PageDown | CaretMove::ParagraphDown
         );
+        let edge = |forward: bool| {
+            crate::paragraph_moves::paragraph_edge(
+                |line| layout.lines[line].hard_break,
+                |line| layout.line_edge(line, forward).0,
+                last,
+                line,
+                focus,
+                forward,
+            )
+        };
         let ((offset, upstream), column) = match target {
-            None => (layout.line_edge(line, step == CaretMove::LineEnd), None),
+            None => (
+                match step {
+                    CaretMove::ParagraphStart => (edge(false), false),
+                    CaretMove::ParagraphEnd => (edge(true), false),
+                    _ => layout.line_edge(line, step == CaretMove::LineEnd),
+                },
+                None,
+            ),
             Some(Some(line)) => (layout.offset_on_line(line, column), Some(column)),
             // Past the first or last line, the text's start or end.
             Some(None) if down => ((layout.len(), false), Some(column)),

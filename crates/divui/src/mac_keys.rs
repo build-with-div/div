@@ -10,7 +10,7 @@
 //! A window on macOS uses them. A document without a window has the same keys
 //! on every system.
 
-use div_engine::{NodeHandle, TextDirection};
+use div_engine::{CaretMove, HostMove, NodeHandle, TextDirection};
 
 use crate::document::Document;
 use crate::{EditCommand, Error, InputType, Modifiers, TextUnit};
@@ -24,6 +24,8 @@ pub(crate) enum MacKey {
     Like(i32, &'static str, Modifiers),
     /// Delete up to the edge of the line, or the selection.
     DeleteLine(TextDirection),
+    /// Move to the start or the end of the paragraph.
+    Paragraph(TextDirection),
     /// It leaves the caret alone and scrolls.
     Scroll,
 }
@@ -41,6 +43,8 @@ pub(crate) fn meaning(key_code: i32, key: &str, modifiers: Modifiers, rtl: bool)
         |(code, name): (i32, &'static str), more: Modifiers| MacKey::Like(code, name, shift | more);
     let (control, none) = (Modifiers::CTRL, Modifiers::NONE);
     match modifiers.without(Modifiers::SHIFT) {
+        Modifiers::ALT if is((38, "ArrowUp")) => MacKey::Paragraph(TextDirection::Backward),
+        Modifiers::ALT if is((40, "ArrowDown")) => MacKey::Paragraph(TextDirection::Forward),
         Modifiers::ALT => [LEFT, RIGHT, (8, "Backspace"), (46, "Delete")]
             .into_iter()
             .find(|name| is(*name))
@@ -142,6 +146,31 @@ impl Document {
                 .map(|style| style.direction == div_style::Direction::Rtl)
         })??;
         Ok(meaning(key_code, key, modifiers, rtl))
+    }
+
+    /// Move the caret of the focused field or host to the edge of its
+    /// paragraph, or with `extend` the end of the selection. Whether there is
+    /// such a caret.
+    pub(crate) fn move_by_paragraph(
+        &self,
+        target: NodeHandle,
+        direction: TextDirection,
+        extend: bool,
+    ) -> Result<bool, Error> {
+        let forward = direction == TextDirection::Forward;
+        if let Some(host) = self.focused_editing_host()? {
+            let to = HostMove::ParagraphEdge;
+            return self.move_in_host(host, to, forward, extend).map(|_| true);
+        }
+        if self.focused_text_control()? != Some(target) || !self.is_editable_target(target)? {
+            return Ok(false);
+        }
+        let step = if forward {
+            CaretMove::ParagraphEnd
+        } else {
+            CaretMove::ParagraphStart
+        };
+        self.move_in_control(target, step, extend).map(|_| true)
     }
 
     /// Delete from the caret to the edge of its line.

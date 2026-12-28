@@ -73,6 +73,7 @@ macOS confirms them yet.
 |---|---|
 | Command with A, C, X, V, Z, Shift-Z | Select all, copy, cut, paste, undo, redo |
 | Option with Left, Right | Move by a word |
+| Option with Up, Down | Move to the start or end of the paragraph, then to the next one's |
 | Command with Left, Right | Move to the edge of the line |
 | Command with Up, Down | Move to the start or end of the text |
 | the same with Shift | Select |
@@ -108,8 +109,7 @@ panel with a loop of its own.
 - The Dock's icon is drawn from a picture of 128 pixels, so it is not sharp
   where it is shown larger.
 - Command with Up and Down scrolls nothing while no text has the caret.
-- Option with Up and Down moves by a line, not to the edge of the paragraph.
-  Control with O and T does nothing. Access keys (`accesskey`) do not work.
+- Control with O and T does nothing. Access keys (`accesskey`) do not work.
 - `mousedown` for a click with Control has `button` 2. Which one Chrome has on
   macOS is not recorded.
 - Pinching and the other gestures of a trackpad do nothing. Scrolling works.

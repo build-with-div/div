@@ -74,6 +74,45 @@ fn a_field_has_the_keys_of_macos() {
     }
 }
 
+/// Option goes to the edges of the paragraph, not of the line that the reader
+/// sees, and from an edge to the next one. The places are those in the text.
+#[test]
+fn option_moves_by_paragraphs() {
+    const TEXT: &str = "one two three four five six\nseven\n\nten eleven";
+    let document = Document::new(400, 300).unwrap();
+    document.use_mac_keys();
+    let area = field(&document, "textarea", TEXT);
+    area.set_attribute("style", "width: 90px; height: 200px")
+        .unwrap();
+    let at = |place: usize| (place, place);
+    let up = (38, "ArrowUp");
+    let down = (40, "ArrowDown");
+    for (from, (code, key), modifiers, to) in [
+        (at(20), up, OPTION, at(0)),
+        (at(0), up, OPTION, at(0)),
+        (at(4), down, OPTION, at(27)),
+        (at(27), down, OPTION, at(33)),
+        (at(33), down, OPTION, at(34)),
+        (at(34), down, OPTION, at(45)),
+        (at(45), down, OPTION, at(45)),
+        (at(40), up, OPTION, at(35)),
+        (at(35), up, OPTION, at(34)),
+        (at(34), up, OPTION, at(28)),
+        (at(30), up, OPTION | SHIFT, (28, 30)),
+        (at(30), down, OPTION | SHIFT, (30, 33)),
+        ((28, 30), down, OPTION | SHIFT, (28, 33)),
+    ] {
+        area.set_selection(from.0, from.1).unwrap();
+        press(&document, code, key, modifiers);
+        assert_eq!(area.selection().unwrap(), Some(to), "{from:?} {key}");
+    }
+    // One line is one paragraph.
+    let input = field(&document, "input", "one two");
+    input.set_selection(3, 3).unwrap();
+    press(&document, 40, "ArrowDown", OPTION);
+    assert_eq!(input.selection().unwrap(), Some((7, 7)));
+}
+
 #[test]
 fn a_field_deletes_as_on_macos() {
     let document = Document::new(400, 200).unwrap();
@@ -178,6 +217,38 @@ fn an_editing_host_has_the_keys_of_macos() {
     press(&document, 39, "ArrowRight", COMMAND);
     press(&document, 8, "Backspace", COMMAND);
     assert_eq!(host.text_content().unwrap().trim(), "");
+}
+
+/// Paragraphs of an editing host are its blocks and what `<br>` ends.
+#[test]
+fn option_moves_by_the_paragraphs_of_an_editing_host() {
+    let document = Document::new(400, 300).unwrap();
+    document.use_mac_keys();
+    let host = Element::create(&document, "div").unwrap();
+    host.set_attribute("contenteditable", "").unwrap();
+    host.set_attribute("style", "width: 90px").unwrap();
+    for text in ["one two three four five", "six"] {
+        let block = Element::create(&document, "p").unwrap();
+        block.append_text_node(text).unwrap();
+        host.append_child(&block).unwrap();
+    }
+    document.body().append_child(&host).unwrap();
+    host.focus().unwrap();
+    let type_at_caret = |text: &str| {
+        document.dispatch_text_input(text).unwrap();
+        host.text_content().unwrap()
+    };
+    press(&document, 38, "ArrowUp", COMMAND);
+    press(&document, 40, "ArrowDown", OPTION);
+    assert_eq!(type_at_caret("A"), "one two three four fiveAsix");
+    press(&document, 40, "ArrowDown", OPTION);
+    assert_eq!(type_at_caret("B"), "one two three four fiveAsixB");
+    press(&document, 38, "ArrowUp", OPTION);
+    assert_eq!(type_at_caret("C"), "one two three four fiveACsixB");
+    press(&document, 37, "ArrowLeft", NONE);
+    press(&document, 38, "ArrowUp", OPTION);
+    press(&document, 38, "ArrowUp", OPTION);
+    assert_eq!(type_at_caret("D"), "Done two three four fiveACsixB");
 }
 
 #[test]

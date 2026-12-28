@@ -2311,6 +2311,12 @@ impl Document {
             MacKey::DeleteLine(direction) => {
                 return self.delete_line(direction).map(|_| KeyDefault::Handled);
             }
+            MacKey::Paragraph(direction) => {
+                let extend = modifiers.contains(Modifiers::SHIFT);
+                if self.move_by_paragraph(target, direction, extend)? {
+                    return Ok(KeyDefault::Handled);
+                }
+            }
             MacKey::Scroll => in_text = false,
         }
         if self.is_shortcut(modifiers) {
@@ -2571,7 +2577,7 @@ impl Document {
         self.with_engine(|engine| target.downgrade().upgrade(engine).is_ok())
     }
 
-    fn is_editable_target(&self, target: NodeHandle) -> Result<bool, Error> {
+    pub(crate) fn is_editable_target(&self, target: NodeHandle) -> Result<bool, Error> {
         self.with_engine(|engine| engine.can_edit_text(target).unwrap_or(false))
     }
 

@@ -986,6 +986,17 @@ impl Document {
         } else {
             return Ok(false);
         };
+        self.move_in_control(target, step, extend)
+    }
+
+    /// Move the caret of a text control. Whether that uses the key: a page key
+    /// with nowhere to go scrolls.
+    pub(crate) fn move_in_control(
+        &self,
+        target: NodeHandle,
+        step: CaretMove,
+        extend: bool,
+    ) -> Result<bool, Error> {
         let page = matches!(step, CaretMove::PageUp | CaretMove::PageDown);
         let moved = self.mutate_control(target, true, |engine| {
             engine.move_caret(target, step, extend)

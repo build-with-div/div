@@ -69,6 +69,7 @@ mod offset_metrics;
 mod page_layout;
 mod page_selection;
 mod page_text;
+mod paragraph_moves;
 mod popover;
 mod progress_motion;
 mod range_drag;

@@ -7,6 +7,7 @@
 use super::*;
 use crate::page_selection::PageSelection;
 use crate::page_text::{HostCell, PageText};
+use crate::paragraph_moves::paragraph_edge;
 use crate::{InvalidationClass, SceneRect};
 use div_style::Direction;
 
@@ -22,6 +23,9 @@ pub enum HostMove {
     Line,
     /// The last line of the paragraph above or the first of the one below.
     Paragraph,
+    /// The start or the end of the paragraph, and from there that of the next
+    /// one in the same direction.
+    ParagraphEdge,
     /// Seven eighths of the visible height up or down.
     Page,
     /// The start or the end of the line.
@@ -427,6 +431,20 @@ impl Engine {
             HostMove::LineEdge => {
                 upstream = stops.lines[line].wraps;
                 (stops.lines[line].last + usize::from(upstream), false)
+            }
+            HostMove::ParagraphEdge => {
+                let edge = |line: usize| {
+                    let line = &stops.lines[line];
+                    if forward {
+                        line.last
+                    } else {
+                        line.first
+                    }
+                };
+                let ends = |line: usize| !stops.lines[line].wraps;
+                let last = stops.lines.len() - 1;
+                let to = paragraph_edge(ends, edge, last, line, from, forward);
+                (to, false)
             }
             HostMove::Line | HostMove::Paragraph | HostMove::Page => {
                 let x = stay.column.unwrap_or_else(|| {
