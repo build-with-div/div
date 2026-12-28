@@ -95,8 +95,8 @@ impl Document {
             // Decided before the first event: the second one also comes when a
             // listener of the first focuses an element (`focus_in_listener` in
             // window-open-linux.json).
-            let twice = self.inner.window_is_new.take()
-                && !self.with_engine(Engine::has_ever_focused)?;
+            let twice =
+                self.inner.window_is_new.take() && !self.with_engine(Engine::has_ever_focused)?;
             self.dispatch_to(window.handle, &Event::focus("focus", None))?;
             if twice && self.has_focus() {
                 self.dispatch_to(window.handle, &Event::focus("focus", None))?;

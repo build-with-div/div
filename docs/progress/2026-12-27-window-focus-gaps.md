@@ -7,5 +7,7 @@ Two differences from Chrome 147 that [the record of 26 December](2026-12-26-wind
 - **`Document::enter_window`** is public now: an embedder or a headless test plays the start of a window with it, then `set_window_focus(true)`. The documentation of `div::window` has a part about the focus.
 - **Recordings:** `capture_app_services_oracle.py` installs its listeners in the page's head and plays 13 more scenarios: 7 for a window that goes away and 6 for one that opens behind another. Two identical runs of the pinned Linux Chrome each; the 12 older scenarios came out as before. `crates/divui/tests/window_focus.rs` compares all 992 values and has no named difference left.
 - **The check on X11:** `crates/divui/tests/x11_focus.rs` now also opens a second window, activates it and comes back. The field must hear `blur`, draw without its `:focus` style, then hear `focus` and draw it again.
+- **Not proven yet:** the new X11 steps with real windows run in the hardening workflow, which has not run them. Without a window the test passes. The recordings are Linux Chrome's; Windows Chrome is not recorded.
+- **Gap:** `:focus-within` is not recorded for a focused element, or an ancestor of it, that moves to another parent while the window is away.
 
 **Verify:** `cargo test -p divui --test window_focus --test run_document_focus`; `cargo test -p divui --lib window_focus`; `cargo test -p div-engine --lib window_focus`; without a window, `cargo test -p divui --features linux --test x11_focus`.

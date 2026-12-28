@@ -1064,7 +1064,8 @@
         "crates/div-engine/src/selector_match/form_state.rs",
         "crates/div-engine/src/svg_html.rs",
         "crates/div-engine/src/text_entry.rs",
-        "crates/div-engine/src/top_layer.rs"
+        "crates/div-engine/src/top_layer.rs",
+        "crates/div-engine/src/window_focus.rs"
       ],
       "css_name": "clear",
       "field": "clear",
