@@ -673539,7 +673539,6 @@ fn css_flexbox_align_items_007(viewport: ViewportMetrics) -> Result<Engine, Engi
             intrinsic_ratio: Some((200.0, 100.0)),
         })),
     );
-    doc.set_style(n3, RendererStyleValue::Display(Display::Block));
     doc.set_style(n3, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n3, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n3, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -673995,7 +673994,6 @@ fn css_flexbox_aspect_ratio_intrinsic_size_007(
             intrinsic_ratio: Some((7500.0, 3750.0)),
         })),
     );
-    doc.set_style(n2, RendererStyleValue::Display(Display::Block));
     doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));

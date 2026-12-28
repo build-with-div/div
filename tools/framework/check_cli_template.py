@@ -113,9 +113,11 @@ def check_template(template: str, cli: str, work: Path, env: dict[str, str]) -> 
 def check_notices(template: str, path: Path) -> None:
     """The notices name what is in every app, and lack no text."""
     lines = path.read_text(encoding="utf-8").splitlines()
-    for name in ("divui ", "div-text ", "skia-safe ", "Skia", "HarfBuzz", "ICU", "The Rust standard library "):
+    for name in ("divui ", "div-text ", "skia-safe ", "Skia", "HarfBuzz", "The Rust standard library "):
         if not any(line.startswith(name) for line in lines):
             raise SystemExit(f"{template}: {path.name} does not list {name.strip()}")
+    if any(line.startswith("ICU") for line in lines):
+        raise SystemExit(f"{template}: {path.name} lists ICU, which Skia is built without")
     if any("licence text was not found" in line for line in lines):
         raise SystemExit(f"{template}: {path.name} lacks a licence text")
 

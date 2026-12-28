@@ -15,16 +15,24 @@ Chromium
 
 Files governed by Chromium's LICENSE (BSD-3-Clause):
 
+  L0002  cc/input/input_handler.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/lib.rs
   L0003  cc/input/scroll_snap_data.cc @ 147.0.7727.50
          ported to crates/div-engine/src/scroll_button.rs
   L0004  cc/input/scroll_utils.cc @ 147.0.7727.50
-         ported to crates/div-engine/src/scroll_button.rs
+         ported to crates/div-engine/src/lib.rs, crates/div-engine/src/scroll_button.rs, crates/div-paint/src/painter.rs
   L0005  cc/paint/paint_op.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/image_methods.rs, crates/div-canvas/src/image.rs
+         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/image_methods.rs, crates/div-canvas/src/image.rs, crates/div-paint/src/paint_record.rs
   L0006  cc/paint/paint_shader.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/image.rs
+  L0007  skia/BUILD.gn @ 147.0.7727.50
+         ported to crates/div-geometry/src/raster.rs, crates/div-paint/src/render.rs, crates/div-platform/src/text_raster.rs
   L0008  skia/ext/legacy_display_globals.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/context.rs
+  L0009  skia/ext/skcms_ext.cc @ 147.0.7727.50
+         ported to crates/div-style/src/color_function.rs, tools/qualification/reproducers/oklch_chromium_emulation.py
+  L0012  third_party/blink/renderer/core/animation/timing_calculations.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/animation.rs, crates/div-style/src/animation.rs
   L0016  third_party/blink/renderer/core/css/css_math_function_value.cc @ 147.0.7727.50
          ported to crates/div-style/src/math.rs
   L0021  third_party/blink/renderer/core/css/parser/conditional_parser.cc @ 147.0.7727.50
@@ -34,25 +42,29 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0024  third_party/blink/renderer/core/dom/scroll_button_pseudo_element.cc @ 147.0.7727.50
          ported to crates/div-engine/src/scroll_button.rs
   L0025  third_party/blink/renderer/core/html/canvas/canvas_font_cache.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/shape_cache.rs
+         ported to crates/div-canvas/src/context/text_methods.rs, crates/div-canvas/src/shape_cache.rs
   L0028  third_party/blink/renderer/core/html/canvas/text_metrics.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/text.rs
   L0029  third_party/blink/renderer/core/html/canvas/unique_font_selector.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/shape_cache.rs
+  L0034  third_party/blink/renderer/core/input/pointer_event_manager.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/interaction.rs, crates/div-engine/src/lib.rs, crates/divui/src/pointer_dispatch.rs
   L0036  third_party/blink/renderer/core/layout/block_break_token.h @ 147.0.7727.50
          ported to crates/div-layout/src/fragmentation/mod.rs
   L0037  third_party/blink/renderer/core/layout/block_layout_algorithm.cc @ 147.0.7727.50
-         ported to crates/div-layout/src/bfc_resolution.rs, crates/div-layout/src/block.rs
+         ported to crates/div-layout/src/bfc_resolution.rs, crates/div-layout/src/block.rs, crates/div-layout/src/inline/algorithm.rs, crates/div-layout/src/margin_collapsing.rs
   L0038  third_party/blink/renderer/core/layout/block_layout_algorithm.h @ 147.0.7727.50
          ported to crates/div-layout/src/inflow_position.rs
   L0039  third_party/blink/renderer/core/layout/break_appeal.h @ 147.0.7727.50
          ported to crates/div-layout/src/fragmentation/mod.rs
   L0041  third_party/blink/renderer/core/layout/constraint_space.h @ 147.0.7727.50
-         ported to crates/div-layout/src/constraint_space.rs
+         ported to crates/div-layout/src/constraint_space.rs, crates/div-layout/src/fragmentation/mod.rs
   L0042  third_party/blink/renderer/core/layout/constraint_space_builder.h @ 147.0.7727.50
          ported to crates/div-layout/src/constraint_space.rs
   L0043  third_party/blink/renderer/core/layout/exclusions/exclusion_space.h @ 147.0.7727.50
          ported to crates/div-layout/src/exclusions/mod.rs
+  L0044  third_party/blink/renderer/core/layout/flex/flex_child_iterator.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/flex/algorithm.rs
   L0045  third_party/blink/renderer/core/layout/flex/flex_item.h @ 147.0.7727.50
          ported to crates/div-layout/src/flex/item.rs
   L0046  third_party/blink/renderer/core/layout/flex/flex_line.h @ 147.0.7727.50
@@ -71,10 +83,16 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
          ported to crates/div-geometry/src/bfc_offset.rs
   L0054  third_party/blink/renderer/core/layout/geometry/box_strut.h @ 147.0.7727.50
          ported to crates/div-geometry/src/box_strut.rs
+  L0055  third_party/blink/renderer/core/layout/geometry/logical_offset.h @ 147.0.7727.50
+         ported to crates/div-geometry/src/logical_offset.rs
+  L0056  third_party/blink/renderer/core/layout/geometry/logical_rect.h @ 147.0.7727.50
+         ported to crates/div-geometry/src/logical_rect.rs
+  L0057  third_party/blink/renderer/core/layout/geometry/logical_size.h @ 147.0.7727.50
+         ported to crates/div-geometry/src/logical_size.rs
   L0058  third_party/blink/renderer/core/layout/geometry/margin_strut.h @ 147.0.7727.50
-         ported to crates/div-geometry/src/margin_strut.rs
+         ported to crates/div-geometry/src/margin_strut.rs, crates/div-layout/src/margin_collapsing.rs
   L0059  third_party/blink/renderer/core/layout/geometry/physical_rect.h @ 147.0.7727.50
-         ported to crates/div-geometry/src/physical_rect.rs
+         ported to crates/div-engine/src/hit_geometry.rs, crates/div-engine/src/lib.rs, crates/div-geometry/src/physical_rect.rs
   L0060  third_party/blink/renderer/core/layout/geometry/writing_mode_converter.h @ 147.0.7727.50
          ported to crates/div-geometry/src/writing_mode.rs
   L0065  third_party/blink/renderer/core/layout/inline/inline_item.h @ 147.0.7727.50
@@ -84,17 +102,21 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0067  third_party/blink/renderer/core/layout/inline/inline_layout_algorithm.cc @ 147.0.7727.50
          ported to crates/div-layout/src/inline/algorithm.rs
   L0068  third_party/blink/renderer/core/layout/inline/line_breaker.cc @ 147.0.7727.50
-         ported to crates/div-layout/src/inline/line_breaker.rs
+         ported to crates/div-layout/src/inline/line_breaker.rs, crates/div-layout/src/intrinsic_sizing.rs
   L0069  third_party/blink/renderer/core/layout/inline/line_info.h @ 147.0.7727.50
          ported to crates/div-layout/src/inline/line_info.rs
+  L0071  third_party/blink/renderer/core/layout/layout_result.h @ 147.0.7727.50
+         ported to crates/div-layout/src/fragment.rs
   L0072  third_party/blink/renderer/core/layout/layout_text_combine.cc @ 147.0.7727.50
          ported to crates/div-layout/src/inline/text_combine.rs
   L0073  third_party/blink/renderer/core/layout/length_utils.cc @ 147.0.7727.50
-         ported to crates/div-layout/src/length_resolver.rs
+         ported to crates/div-layout/src/block.rs, crates/div-layout/src/inline/items_builder.rs, crates/div-layout/src/length_resolver.rs
   L0074  third_party/blink/renderer/core/layout/length_utils.h @ 147.0.7727.50
          ported to crates/div-layout/src/length_resolver.rs
   L0075  third_party/blink/renderer/core/layout/out_of_flow_layout_part.cc @ 147.0.7727.50
-         ported to crates/div-layout/src/out_of_flow.rs
+         ported to crates/div-layout/src/block.rs, crates/div-layout/src/out_of_flow.rs
+  L0076  third_party/blink/renderer/core/layout/physical_fragment.h @ 147.0.7727.50
+         ported to crates/div-layout/src/fragment.rs
   L0078  third_party/blink/renderer/core/layout/svg/svg_text_layout_attributes_builder.cc @ 147.0.7727.50
          ported to crates/div-svg/src/text.rs in earlier versions; replaced in c21de16adf9b
   L0081  third_party/blink/renderer/core/layout/unpositioned_float.h @ 147.0.7727.50
@@ -104,21 +126,33 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0084  third_party/blink/renderer/core/paint/box_painter_base.cc @ 147.0.7727.50
          ported to crates/div-paint/src/lib.rs, crates/div-paint/src/painter.rs
   L0085  third_party/blink/renderer/core/paint/clip_path_clipper.cc @ 147.0.7727.50
-         ported to crates/div-svg/src/clip.rs
+         ported to crates/div-paint/src/painter.rs, crates/div-svg/src/clip.rs
   L0086  third_party/blink/renderer/core/paint/css_mask_painter.cc @ 147.0.7727.50
          ported to crates/div-svg/src/mask.rs, tools/svg/README.md
+  L0087  third_party/blink/renderer/core/paint/svg_container_painter.cc @ 147.0.7727.50
+         ported to crates/div-svg/src/paint.rs
   L0088  third_party/blink/renderer/core/paint/svg_mask_painter.cc @ 147.0.7727.50
          ported to crates/div-svg/src/mask.rs
+  L0090  third_party/blink/renderer/core/paint/svg_object_painter.cc @ 147.0.7727.50
+         ported to crates/div-svg/src/paint.rs
+  L0091  third_party/blink/renderer/core/paint/svg_root_painter.cc @ 147.0.7727.50
+         ported to crates/div-svg/src/paint.rs
+  L0092  third_party/blink/renderer/core/paint/svg_shape_painter.cc @ 147.0.7727.50
+         ported to crates/div-svg/src/paint.rs
   L0093  third_party/blink/renderer/core/paint/text_combine_painter.cc @ 147.0.7727.50
          ported to crates/div-paint/src/text_painter.rs
+  L0094  third_party/blink/renderer/core/paint/text_decoration_info.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/decoration_painter.rs
   L0095  third_party/blink/renderer/core/paint/text_decoration_painter.cc @ 147.0.7727.50
          ported to crates/div-paint/src/decoration_painter.rs, crates/div-paint/src/lib.rs
   L0097  third_party/blink/renderer/core/paint/text_painter.cc @ 147.0.7727.50
-         ported to crates/div-paint/src/emphasis_painter.rs, crates/div-paint/src/lib.rs, crates/div-paint/src/painter.rs, crates/div-paint/src/text_painter.rs
+         ported to crates/div-paint/src/decoration_painter.rs, crates/div-paint/src/emphasis_painter.rs, crates/div-paint/src/lib.rs, crates/div-paint/src/painter.rs, crates/div-paint/src/text_painter.rs
+  L0099  third_party/blink/renderer/core/resize_observer/resize_observer_utilities.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/resize_observation.rs
   L0103  third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/context/readback.rs, crates/div-canvas/src/context/text_methods.rs, crates/div-canvas/src/text.rs
+         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/readback.rs, crates/div-canvas/src/context/text_methods.rs, crates/div-canvas/src/text.rs
   L0104  third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/image_methods.rs, crates/div-canvas/src/context/path2d_methods.rs, crates/div-canvas/src/image.rs
+         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/context/image_methods.rs, crates/div-canvas/src/context/path2d_methods.rs, crates/div-canvas/src/image.rs, crates/div-canvas/src/state.rs
   L0105  third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.h @ 147.0.7727.50
          ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/shadow.rs
   L0110  third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.cc @ 147.0.7727.50
@@ -138,15 +172,15 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0129  third_party/blink/renderer/platform/fonts/shaping/run_segmenter.h @ 147.0.7727.50
          ported to crates/div-text/src/shaping/segmenter.rs
   L0132  third_party/blink/renderer/platform/fonts/shaping/shape_result_spacing.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/text.rs
+         ported to crates/div-canvas/src/text.rs, crates/div-text/src/shaping/shaper.rs
   L0134  third_party/blink/renderer/platform/fonts/skia/skia_text_metrics.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/text.rs, crates/div-text/src/shaping/harfbuzz.rs
   L0135  third_party/blink/renderer/platform/geometry/calculation_value.cc @ 147.0.7727.50
-         ported to crates/div-style/src/math.rs
+         ported to crates/div-style/src/math.rs, crates/div-style/src/property.rs, crates/div-style/src/transform_composition.rs
   L0139  third_party/blink/renderer/platform/geometry/path_builder.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/path.rs
   L0140  third_party/blink/renderer/platform/geometry/skia_geometry_utils.h @ 147.0.7727.50
-         ported to crates/div-canvas/src/style.rs
+         ported to crates/div-canvas/src/math.rs, crates/div-canvas/src/style.rs
   L0142  third_party/blink/renderer/platform/graphics/canvas_resource_provider.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/context.rs
   L0150  third_party/blink/renderer/platform/runtime_enabled_features.json5 @ 147.0.7727.50
@@ -155,16 +189,30 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
          ported to crates/div-text/src/bidi/mod.rs, crates/div-text/src/bidi/paragraph.rs
   L0161  third_party/blink/renderer/platform/wtf/text/case_map.cc @ 147.0.7727.50
          ported to crates/div-text/src/transform.rs in earlier versions; replaced in bd5dcdffb811
+  L0163  ui/events/blink/web_input_event_builders_win.cc @ 147.0.7727.50
+         ported to crates/div-platform/src/wheel.rs
+  L0164  ui/events/event.cc @ 147.0.7727.50
+         ported to crates/div-platform/src/click.rs, crates/div-platform/src/wheel.rs, crates/divui/src/click_count.rs
+  L0166  ui/events/x/events_x_utils.cc @ 147.0.7727.50
+         ported to crates/div-platform/src/wheel.rs
+  L0167  ui/gfx/color_conversions.cc @ 147.0.7727.50
+         ported to crates/div-style/src/animation_value.rs, crates/div-style/src/color_function.rs, tools/qualification/reproducers/oklch_chromium_emulation.py
+  L0170  ui/gfx/font_util_win.cc @ 147.0.7727.50
+         ported to crates/div-platform/src/text_raster.rs
   L0171  ui/gfx/geometry/clamp_float_geometry.h @ 147.0.7727.50
-         ported to crates/div-canvas/src/style.rs
+         ported to crates/div-canvas/src/style.rs, crates/div-engine/src/hit_geometry.rs
   L0172  third_party/blink/renderer/core/paint/box_border_painter.cc @ 147.0.7727.50
          ported to crates/div-paint/src/painter.rs
+  L0173  third_party/blink/renderer/core/paint/table_painters.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/table.rs, crates/div-paint/src/painter.rs
   L0174  third_party/blink/renderer/core/layout/flex/flex_layout_algorithm.cc @ 147.0.7727.50
-         ported to crates/div-layout/src/flex/algorithm.rs, crates/div-layout/src/flex/alignment.rs, crates/div-layout/src/flex/intrinsic.rs, crates/div-layout/src/flex/mod.rs
+         ported to crates/div-layout/src/block.rs, crates/div-layout/src/flex/algorithm.rs, crates/div-layout/src/flex/alignment.rs, crates/div-layout/src/flex/intrinsic.rs, crates/div-layout/src/flex/mod.rs
   L0175  third_party/blink/renderer/core/layout/column_layout_algorithm.cc @ 147.0.7727.50
          ported to crates/div-layout/src/multicol/mod.rs
+  L0177  third_party/blink/renderer/core/css/css_color_mix_value.cc @ 147.0.7727.50
+         ported to crates/div-style/src/color_function.rs, tools/qualification/reproducers/oklch_chromium_emulation.py
   L0179  ui/gfx/geometry/rect_f.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs, crates/div-canvas/src/text.rs
+         ported to crates/div-canvas/src/image.rs, crates/div-canvas/src/path.rs, crates/div-canvas/src/shadow.rs, crates/div-canvas/src/text.rs
   L0180  ui/gfx/geometry/size_f.h @ 147.0.7727.50
          ported to crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs, crates/div-canvas/src/text.rs
   L0182  third_party/blink/renderer/modules/canvas/canvas2d/path_2d.cc @ 147.0.7727.50
@@ -192,35 +240,217 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0230  third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.h @ 147.0.7727.50
          ported to crates/div-canvas/src/shadow.rs
   L0232  cc/paint/draw_looper.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/shadow.rs
+         ported to crates/div-canvas/src/shadow.rs, crates/div-paint/src/text_painter.rs
   L0233  cc/paint/draw_looper.h @ 147.0.7727.50
          ported to crates/div-canvas/src/shadow.rs
   L0234  cc/paint/paint_flags.h @ 147.0.7727.50
          ported to crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs
   L0235  ui/gfx/geometry/rect_f.h @ 147.0.7727.50
-         ported to crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs
+         ported to crates/div-canvas/src/image.rs, crates/div-canvas/src/shadow.rs, crates/div-canvas/src/text.rs
   L0245  cc/paint/paint_flags.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/image.rs
+         ported to crates/div-canvas/src/image.rs, crates/div-paint/src/paint_record.rs
   L0246  cc/paint/draw_image.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/image.rs
   L0247  cc/paint/paint_filter.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/shadow.rs
   L0248  cc/tiles/mipmap_util.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/image.rs
+         ported to crates/div-canvas/src/image.rs, crates/div-paint/src/image_resource.rs
   L0249  cc/tiles/software_image_decode_cache.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/image.rs
   L0250  cc/tiles/software_image_decode_cache_utils.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/image.rs
   L0301  ui/gfx/geometry/matrix44.cc @ 147.0.7727.50
-         ported to crates/div-style/src/transform_composition.rs
+         ported to crates/div-engine/src/hit_geometry.rs, crates/div-style/src/transform_composition.rs
   L0302  ui/gfx/geometry/transform.cc @ 147.0.7727.50
-         ported to crates/div-style/src/transform_composition.rs
+         ported to crates/div-engine/src/hit_geometry.rs, crates/div-style/src/transform_composition.rs
   L0303  ui/gfx/geometry/quaternion.cc @ 147.0.7727.50
          ported to crates/div-style/src/transform_composition.rs
   L0304  ui/gfx/geometry/transform_util.cc @ 147.0.7727.50
          ported to crates/div-style/src/transform_composition.rs
   L0305  ui/gfx/geometry/decomposed_transform.h @ 147.0.7727.50
          ported to crates/div-style/src/transform_composition.rs
+  L0320  third_party/blink/renderer/core/events/pointer_event_factory.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/interaction.rs, crates/divui/src/events.rs
+  L0323  third_party/blink/renderer/core/layout/inline/inline_node.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/inline/items_builder.rs, crates/div-layout/src/inline/text_combine.rs, crates/div-layout/src/intrinsic_sizing.rs
+  L0324  third_party/blink/renderer/core/layout/block_node.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/intrinsic_sizing.rs
+  L0325  third_party/blink/renderer/core/layout/grid/grid_placement.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/grid.rs
+  L0326  third_party/blink/renderer/core/layout/physical_box_fragment.h @ 147.0.7727.50
+         ported to crates/div-layout/src/fragment.rs
+  L0327  third_party/blink/renderer/core/layout/physical_box_fragment.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/fragment.rs
+  L0328  third_party/blink/renderer/core/layout/scrollable_overflow_calculator.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/scroll_area.rs
+  L0333  third_party/blink/renderer/platform/geometry/blend.h @ 147.0.7727.50
+         ported to crates/div-style/src/color_function.rs, tools/qualification/reproducers/oklch_chromium_emulation.py
+  L0334  ui/gfx/animation/keyframe/timing_function.cc @ 147.0.7727.50
+         ported to crates/div-style/src/animation.rs
+  L0335  ui/gfx/geometry/cubic_bezier.cc @ 147.0.7727.50
+         ported to crates/div-style/src/animation.rs
+  L0337  third_party/blink/renderer/core/animation/css_transform_interpolation_type.cc @ 147.0.7727.50
+         ported to crates/div-style/src/animation.rs
+  L0338  third_party/blink/renderer/core/animation/interpolable_value.cc @ 147.0.7727.50
+         ported to crates/div-style/src/animation_value.rs
+  L0339  third_party/blink/renderer/core/animation/interpolable_color.cc @ 147.0.7727.50
+         ported to crates/div-style/src/animation_value.rs
+  L0340  third_party/blink/renderer/core/animation/css_color_interpolation_type.cc @ 147.0.7727.50
+         ported to crates/div-style/src/animation_value.rs
+  L0341  third_party/blink/renderer/core/css/parser/css_parser_token_stream.h @ 147.0.7727.50
+         ported to crates/div-style/src/css_tokens.rs
+  L0343  third_party/blink/renderer/core/css/parser/css_tokenizer.cc @ 147.0.7727.50
+         ported to crates/div-style/src/css_tokens.rs
+  L0348  third_party/blink/renderer/core/page/scrolling/sticky_position_scrolling_constraints.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/sticky.rs
+  L0350  cc/paint/paint_op_buffer.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/paint_record.rs, crates/div-paint/src/painter.rs
+  L0351  cc/paint/paint_op_buffer_iterator.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/paint_record.rs, crates/div-svg/tests/paint_corpus.rs
+  L0352  cc/paint/scoped_raster_flags.h @ 147.0.7727.50
+         ported to crates/div-paint/src/paint_record.rs
+  L0353  cc/paint/solid_color_analyzer.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/paint_record.rs
+  L0354  cc/trees/layer_tree_settings.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/render.rs
+  L0356  third_party/blink/renderer/platform/graphics/compositing/paint_chunks_to_cc_layer.cc @ 147.0.7727.50
+         ported to crates/div-svg/tests/paint_corpus.rs
+  L0358  third_party/blink/renderer/platform/graphics/paint/raster_invalidator.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/damage.rs
+  L0365  third_party/blink/renderer/core/layout/geometry/margin_strut.cc @ 147.0.7727.50
+         ported to crates/div-geometry/src/margin_strut.rs
+  L0366  third_party/blink/renderer/core/layout/geometry/physical_rect.cc @ 147.0.7727.50
+         ported to crates/div-geometry/src/physical_rect.rs
+  L0367  third_party/blink/renderer/core/resize_observer/resize_observation.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/resize_observation.rs
+  L0369  ui/events/gesture_detection/gesture_detector.cc @ 147.0.7727.50
+         ported to crates/divui/src/click_count.rs
+  L0370  ui/gfx/geometry/quad_f.h @ 147.0.7727.50
+         ported to crates/div-canvas/src/affine.rs
+  L0379  base/numerics/angle_conversions.h @ 147.0.7727.50
+         ported to crates/div-style/src/color_function.rs, tools/qualification/reproducers/oklch_chromium_emulation.py
+  L0380  base/numerics/safe_conversions.h @ 147.0.7727.50
+         ported to crates/div-canvas/src/context/readback.rs, crates/div-canvas/src/math.rs, crates/div-geometry/src/layout_unit.rs
+  L0381  cc/input/scroll_utils.h @ 147.0.7727.50
+         ported to crates/div-engine/src/keyboard_scroll.rs, crates/div-engine/src/lib.rs, crates/div-engine/src/scroll_button.rs
+  L0384  cc/tiles/tile_manager.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/paint_record.rs
+  L0385  third_party/blink/common/input/web_mouse_wheel_event.cc @ 147.0.7727.50
+         ported to crates/divui/src/document.rs
+  L0386  third_party/blink/renderer/core/animation/animation_time_delta.h @ 147.0.7727.50
+         ported to crates/div-engine/src/animation_timeline.rs
+  L0387  third_party/blink/renderer/core/animation/number_property_functions.cc @ 147.0.7727.50
+         ported to crates/div-style/src/animation_value.rs
+  L0388  third_party/blink/renderer/core/css/conditional_exp_node.cc @ 147.0.7727.50
+         ported to crates/div-style/src/media_query.rs
+  L0389  third_party/blink/renderer/core/css/css_length_resolver.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/text.rs, crates/div-style/src/math.rs, crates/div-style/src/media_query.rs
+  L0392  third_party/blink/renderer/core/css/css_value_clamping_utils.cc @ 147.0.7727.50
+         ported to crates/div-style/src/math.rs
+  L0394  third_party/blink/renderer/core/layout/box_fragment_builder.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/block.rs
+  L0395  third_party/blink/renderer/core/layout/geometry/layout_unit_diffuser.h @ 147.0.7727.50
+         ported to crates/div-layout/src/multicol/mod.rs
+  L0398  third_party/blink/renderer/core/layout/logical_box_fragment.h @ 147.0.7727.50
+         ported to crates/div-layout/src/block.rs, crates/div-layout/src/flex/algorithm.rs
+  L0399  third_party/blink/renderer/core/layout/scrollable_overflow_calculator.h @ 147.0.7727.50
+         ported to crates/div-layout/src/scroll_area.rs
+  L0402  third_party/blink/renderer/platform/fonts/shaping/glyph_data.h @ 147.0.7727.50
+         ported to crates/div-text/src/shaping/shape_result.rs, crates/div-text/src/shaping/shaper.rs
+  L0404  third_party/blink/renderer/platform/fonts/web_font_render_style.cc @ 147.0.7727.50
+         ported to crates/div-text/src/font/platform.rs
+  L0416  base/numerics/safe_conversions_impl.h @ 147.0.7727.50
+         ported to crates/div-canvas/src/context/readback.rs
+  L0417  third_party/blink/renderer/core/css/parser/css_parser_fast_paths.cc @ 147.0.7727.50
+         ported to crates/div-style/src/property.rs
+  L0419  base/files/file_path.cc @ 147.0.7727.50
+         ported to tools/qualification/windows_chrome.py
+  L0420  components/input/mouse_wheel_event_queue.cc @ 147.0.7727.50
+         ported to crates/divui/src/document.rs
+  L0421  third_party/blink/renderer/core/css/properties/css_color_function_parser.cc @ 147.0.7727.50
+         ported to crates/div-style/src/color_function.rs
+  L0423  ui/events/event_constants.h @ 147.0.7727.50
+         ported to crates/div-platform/src/click.rs, crates/divui/src/click_count.rs, tools/qualification/capture_click_count_oracle.py
+  L0426  third_party/blink/renderer/core/animation/scroll_snapshot_timeline.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/animation.rs
+  L0427  third_party/blink/renderer/core/animation/scroll_snapshot_timeline.h @ 147.0.7727.50
+         ported to crates/div-engine/src/animation_timeline.rs
+  L0428  third_party/blink/renderer/core/animation/scroll_timeline.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/animation_timeline.rs
+  L0429  third_party/blink/renderer/core/animation/timeline_range.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/animation_timeline.rs
+  L0430  third_party/blink/renderer/core/layout/forms/layout_fieldset.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/element_dimensions.rs, crates/div-layout/src/fieldset.rs
+  L0433  third_party/blink/renderer/core/scroll/scroll_into_view_util.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/scroll_into_view.rs
+  L0435  cc/base/math_util.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/transform.rs
+  L0436  third_party/blink/renderer/core/css/properties/computed_style_utils.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/text.rs
+  L0437  third_party/blink/renderer/core/layout/exclusions/layout_opportunity.h @ 147.0.7727.50
+         ported to crates/div-layout/src/exclusions/exclusion_space.rs
+  L0438  third_party/blink/renderer/core/layout/forms/fieldset_layout_algorithm.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/fieldset.rs
+  L0439  third_party/blink/renderer/core/layout/fragmentation_utils.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/fragmentation/mod.rs
+  L0441  third_party/blink/renderer/core/layout/logical_box_fragment.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/inline/algorithm.rs
+  L0442  third_party/blink/renderer/core/layout/svg/layout_svg_foreign_object.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/block.rs
+  L0443  third_party/blink/renderer/core/layout/table/table_layout_algorithm.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/table.rs
+  L0444  third_party/blink/renderer/core/layout/table/table_layout_utils.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/table.rs
+  L0446  third_party/blink/renderer/platform/fonts/plain_text_node.h @ 147.0.7727.50
+         ported to crates/div-canvas/src/text.rs
+  L0449  third_party/blink/renderer/platform/graphics/blend_mode.cc @ 147.0.7727.50
+         ported to crates/div-canvas/src/state.rs
+  L0454  cc/base/tiling_data.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/content_layer.rs
+  L0455  cc/paint/clear_for_opaque_raster.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/content_layer.rs, crates/div-paint/src/source_layer_program.rs
+  L0456  cc/paint/paint_op.h @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0457  cc/paint/paint_op_buffer.h @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0458  cc/raster/raster_source.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/content_layer.rs
+  L0459  components/viz/service/display/renderer_utils.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/source_layer_program.rs
+  L0460  third_party/blink/renderer/core/layout/table/layout_table_column.h @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0461  third_party/blink/renderer/core/paint/background_image_geometry.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0462  third_party/blink/renderer/core/paint/box_background_paint_context.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0464  third_party/blink/renderer/core/paint/nine_piece_image_grid.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0465  third_party/blink/renderer/core/paint/nine_piece_image_grid.h @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0466  third_party/blink/renderer/core/paint/nine_piece_image_painter.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0468  third_party/blink/renderer/core/scroll/scrollbar_theme_fluent.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0469  third_party/blink/renderer/core/style/border_edge.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0470  third_party/blink/renderer/platform/fonts/shaping/shape_result_bloberizer.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/decoration_painter.rs
+  L0471  third_party/blink/renderer/platform/graphics/compositing/paint_artifact_compositor.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0474  third_party/blink/renderer/platform/widget/widget_base.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0475  ui/native_theme/native_theme_base.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0476  ui/native_theme/native_theme_fluent.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+  L0479  third_party/blink/renderer/core/layout/inline/line_truncator.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/inline/algorithm.rs
+  L0480  third_party/blink/renderer/core/layout/inline/logical_line_builder.cc @ 147.0.7727.50
+         ported to crates/div-layout/src/inline/algorithm.rs
+  L0482  ui/gfx/geometry/axis_transform2d.h @ 147.0.7727.50
+         ported to crates/div-engine/src/hit_geometry.rs
+  L0485  third_party/blink/renderer/core/input/mouse_event_manager.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/keyboard_scroll.rs, crates/div-engine/src/lib.rs, crates/divui/src/events.rs, crates/divui/src/pointer_dispatch.rs
 
 Copyright 2015 The Chromium Authors
 
@@ -247,6 +477,66 @@ SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
 LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
 DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0010  third_party/blink/renderer/core/animation/animation.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/animation.rs
+
+Copyright (C) 2013 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+    * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0014  third_party/blink/renderer/core/css/css_gradient_value.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+
+Copyright (C) 2008 Apple Inc.  All rights reserved.
+Copyright (C) 2015 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
@@ -283,6 +573,37 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
+  L0019  third_party/blink/renderer/core/css/media_query_evaluator.cc @ 147.0.7727.50
+         ported to crates/div-style/src/media_query.rs
+
+CSS Media Query Evaluator
+
+Copyright (C) 2006 Kimmo Kinnunen <kimmo.t.kinnunen@nokia.com>.
+Copyright (C) 2013 Apple Inc. All rights reserved.
+Copyright (C) 2013 Intel Corporation. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
   L0020  third_party/blink/renderer/core/css/media_query_exp.cc @ 147.0.7727.50
          ported to crates/div-style/src/media_query.rs
 
@@ -302,6 +623,38 @@ are met:
    documentation and/or other materials provided with the distribution.
 
 THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0023  third_party/blink/renderer/core/dom/events/event_target.cc @ 147.0.7727.50
+         ported to crates/divui/src/document.rs, crates/divui/src/events.rs
+
+Copyright (C) 1999 Lars Knoll (knoll@kde.org)
+          (C) 1999 Antti Koivisto (koivisto@kde.org)
+          (C) 2001 Dirk Mueller (mueller@kde.org)
+Copyright (C) 2004, 2005, 2006, 2007 Apple Inc. All rights reserved.
+Copyright (C) 2006 Alexey Proskuryakov (ap@webkit.org)
+          (C) 2007, 2008 Nikolas Zimmermann <zimmermann@kde.org>
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
 EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
 IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
 PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
@@ -471,7 +824,7 @@ SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0111  third_party/blink/renderer/modules/canvas/canvas2d/canvas_style.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/state.rs, crates/div-canvas/src/style.rs
+         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/state.rs, crates/div-canvas/src/style.rs
   L0112  third_party/blink/renderer/modules/canvas/canvas2d/canvas_style.h @ 147.0.7727.50
          ported to crates/div-canvas/src/state.rs, crates/div-canvas/src/style.rs
 
@@ -530,9 +883,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0115  third_party/blink/renderer/platform/fonts/font_metrics.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/text.rs
+         ported to crates/div-canvas/src/text.rs, crates/div-text/src/font/platform.rs
   L0133  third_party/blink/renderer/platform/fonts/simple_font_data.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/text.rs
+         ported to crates/div-canvas/src/text.rs, crates/div-paint/src/emphasis_painter.rs, crates/div-text/src/font/platform.rs
 
 Copyright (C) 2005, 2008, 2010 Apple Inc. All rights reserved.
 Copyright (C) 2006 Alexey Proskuryakov
@@ -624,7 +977,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   L0124  third_party/blink/renderer/platform/fonts/shaping/glyph_bounds_accumulator.h @ 147.0.7727.50
          ported to crates/div-canvas/src/text.rs
   L0130  third_party/blink/renderer/platform/fonts/shaping/shape_result.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/text.rs
+         ported to crates/div-canvas/src/text.rs, crates/div-text/src/shaping/shape_result.rs
 
 Copyright (c) 2012 Google Inc. All rights reserved.
 Copyright (C) 2013 BlackBerry Limited. All rights reserved.
@@ -689,7 +1042,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0126  third_party/blink/renderer/platform/fonts/shaping/harfbuzz_shaper.cc @ 147.0.7727.50
-         ported to crates/div-text/src/shaping/shaper.rs
+         ported to crates/div-text/src/shaping/harfbuzz.rs, crates/div-text/src/shaping/shaper.rs
 
 Copyright (c) 2012 Google Inc. All rights reserved.
 Copyright (C) 2013 BlackBerry Limited. All rights reserved.
@@ -754,7 +1107,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0131  third_party/blink/renderer/platform/fonts/shaping/shape_result.h @ 147.0.7727.50
-         ported to crates/div-text/src/shaping/shape_result.rs
+         ported to crates/div-layout/src/intrinsic_sizing.rs, crates/div-text/src/shaping/shape_result.rs
 
 Copyright (C) 2012 Google Inc. All rights reserved.
 
@@ -816,6 +1169,38 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
 OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
+  L0137  third_party/blink/renderer/platform/geometry/layout_unit.h @ 147.0.7727.50
+         ported to crates/div-canvas/src/text.rs, crates/div-engine/src/lib.rs, crates/div-engine/src/resize_observation.rs, crates/div-engine/src/scroll_button.rs, crates/div-geometry/src/layout_unit.rs, crates/div-layout/src/intrinsic_sizing.rs, crates/div-layout/src/scroll_area.rs, crates/div-paint/src/collapsed_table_painter.rs, crates/div-paint/src/image_resource.rs, crates/div-paint/src/painter.rs, crates/div-paint/src/scrollbar_frame.rs, crates/div-text/src/shaping/shape_result.rs, tools/wpt/port_wpt.py
+
+Copyright (c) 2012, Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+    * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
   L0138  third_party/blink/renderer/platform/geometry/path.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/context.rs
 
@@ -848,7 +1233,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0141  third_party/blink/renderer/platform/geometry/stroke_data.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/context.rs
+         ported to crates/div-canvas/src/context.rs, crates/div-svg/src/paint.rs
 
 Copyright (C) 2013 Google Inc. All rights reserved.
 
@@ -880,7 +1265,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0143  third_party/blink/renderer/platform/graphics/color.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/style.rs, crates/div-paint/src/collapsed_table_painter.rs
+         ported to crates/div-canvas/src/context.rs, crates/div-canvas/src/style.rs, crates/div-paint/src/collapsed_table_painter.rs, crates/div-paint/src/painter.rs, crates/div-style/src/animation_value.rs, crates/div-style/src/color_function.rs, tools/qualification/reproducers/oklch_chromium_emulation.py
 
 Copyright (C) 2003, 2004, 2005, 2006, 2008 Apple Inc. All rights reserved.
 
@@ -907,7 +1292,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0144  third_party/blink/renderer/platform/graphics/color.h @ 147.0.7727.50
-         ported to crates/div-style/src/color.rs
+         ported to crates/div-style/src/animation_value.rs, crates/div-style/src/color.rs
 
 Copyright (C) 2003, 2004, 2005, 2006, 2010 Apple Inc. All rights reserved.
 
@@ -934,7 +1319,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0145  third_party/blink/renderer/platform/graphics/gradient.cc @ 147.0.7727.50
-         ported to crates/div-canvas/src/style.rs, crates/div-svg/src/paint_server.rs, tools/svg/README.md
+         ported to crates/div-canvas/src/style.rs, crates/div-svg/src/paint.rs, crates/div-svg/src/paint_server.rs, tools/svg/README.md
 
 Copyright (C) 2006, 2007, 2008, 2010 Apple Inc. All rights reserved.
 Copyright (C) 2007 Alp Toker <alp@atoker.com>
@@ -988,6 +1373,38 @@ EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
 PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
 PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
 OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0152  third_party/blink/renderer/platform/text/character.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/decoration_painter.rs
+
+Copyright (C) 2014 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+    * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
@@ -1050,7 +1467,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0160  third_party/blink/renderer/platform/wtf/math_extras.h @ 147.0.7727.50
-         ported to crates/div-canvas/src/math.rs
+         ported to crates/div-canvas/src/math.rs, crates/div-text/src/shaping/harfbuzz.rs
 
 Copyright (C) 2006, 2007, 2008, 2009, 2010 Apple Inc. All rights reserved.
 
@@ -1472,6 +1889,463 @@ The Apache License, Version 2.0:
    See the License for the specific language governing permissions and
    limitations under the License.
 
+------------------------------------------------------------------------------
+  L0321  third_party/blink/renderer/core/html/forms/text_field_input_type.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/interaction.rs
+
+Copyright (C) 2010 Google Inc. All rights reserved.
+Copyright (C) 2011 Apple Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+    * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0349  third_party/blink/public/platform/web_font_render_style.h @ 147.0.7727.50
+         ported to crates/div-text/src/font/render_settings.rs
+
+Copyright (c) 2010, Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+    * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0355  third_party/blink/renderer/core/css/svg.css @ 147.0.7727.50
+         ported to crates/div-paint/src/svg/style.rs
+
+The default style sheet used to render SVG.
+
+Copyright (C) 2005, 2006 Apple Computer, Inc.  All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0368  third_party/blink/renderer/core/scroll/scrollable_area.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/keyboard_scroll.rs
+
+Copyright (c) 2010, Google Inc. All rights reserved.
+Copyright (C) 2008, 2011 Apple Inc. All Rights Reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+    * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0391  third_party/blink/renderer/core/css/css_math_expression_node.h @ 147.0.7727.50
+         ported to crates/div-style/src/math.rs
+
+Copyright (C) 2011, 2012 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+    * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0403  third_party/blink/renderer/platform/fonts/shaping/shape_result_run.h @ 147.0.7727.50
+         ported to crates/div-text/src/shaping/shape_result.rs
+
+Copyright (c) 2012 Google Inc. All rights reserved.
+Copyright (C) 2013 BlackBerry Limited. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+    * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0405  third_party/blink/renderer/platform/graphics/graphics_context.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+
+Copyright (C) 2003, 2004, 2005, 2006, 2009 Apple Inc. All rights reserved.
+Copyright (C) 2013 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE INC. AND ITS CONTRIBUTORS ``AS IS''
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL APPLE INC. OR ITS CONTRIBUTORS
+BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
+THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0425  third_party/blink/renderer/core/animation/animation.h @ 147.0.7727.50
+         ported to crates/div-engine/src/animation.rs
+
+Copyright (C) 2013 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+    * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0431  third_party/blink/renderer/core/layout/geometry/transform_state.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/scroll_into_view.rs
+
+Copyright (C) 2011 Apple Inc.  All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0434  third_party/blink/renderer/core/style/basic_shapes.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/lib.rs, crates/div-paint/src/painter.rs
+
+Copyright (C) 2012 Adobe Systems Incorporated. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above
+   copyright notice, this list of conditions and the following
+   disclaimer.
+2. Redistributions in binary form must reproduce the above
+   copyright notice, this list of conditions and the following
+   disclaimer in the documentation and/or other materials
+   provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDER "AS IS" AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
+TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
+THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0445  third_party/blink/renderer/modules/accessibility/ax_object.cc @ 147.0.7727.50
+         ported to crates/div-engine/src/accessibility.rs
+
+Copyright (C) 2008, 2009, 2011 Apple Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1.  Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+2.  Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+3.  Neither the name of Apple Computer, Inc. ("Apple") nor the names of
+    its contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY APPLE AND ITS CONTRIBUTORS "AS IS" AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL APPLE OR ITS CONTRIBUTORS BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0472  third_party/blink/renderer/platform/graphics/generated_image.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+
+Copyright (C) 2012 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+    * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0473  third_party/blink/renderer/platform/graphics/image.cc @ 147.0.7727.50
+         ported to crates/div-paint/src/painter.rs
+
+Copyright (C) 2006 Samuel Weinig (sam.weinig@gmail.com)
+Copyright (C) 2004, 2005, 2006 Apple Computer, Inc.  All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0486  third_party/blink/renderer/core/input/event_handler.cc @ 147.0.7727.50
+         ported to crates/divui/src/pointer_dispatch.rs
+
+Copyright (C) 2006, 2007, 2008, 2009, 2010, 2011 Apple Inc. All rights
+reserved.
+Copyright (C) 2006 Alexey Proskuryakov (ap@webkit.org)
+Copyright (C) 2012 Digia Plc. and/or its subsidiary(-ies)
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0487  third_party/blink/renderer/core/html/html_dialog_element.cc @ 147.0.7727.50
+         ported to tools/wpt/port_wpt.py
+
+Copyright (C) 2012 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1.  Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+2.  Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE AND ITS CONTRIBUTORS "AS IS" AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL APPLE OR ITS CONTRIBUTORS BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 ==============================================================================
 Skia, as rust-skia's skia submodule
 ==============================================================================
@@ -1686,6 +2560,826 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
          ported to crates/div-text/src/shaping/web_font_outlines.rs
 
 Copyright 2023 Google LLC
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0344  src/shaders/SkBitmapProcShader.cpp @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-paint/src/image_resource.rs
+
+Copyright 2011 Google Inc.
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0345  src/core/SkBitmapProcState.cpp @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-paint/src/image_resource.rs
+
+Copyright 2011 Google Inc.
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0346  src/core/SkScalerContext.cpp @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-text/src/shaping/web_font_outlines.rs
+
+Copyright 2006 The Android Open Source Project
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0360  src/core/SkCanvas.cpp @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-paint/src/surface_program.rs
+
+Copyright 2008 The Android Open Source Project
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0375  include/core/SkScalar.h @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-canvas/src/math.rs, crates/div-canvas/src/text.rs, crates/div-svg/src/arc.rs
+
+Copyright 2006 The Android Open Source Project
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0376  include/core/SkSurfaceProps.h @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-platform/src/text_raster.rs
+
+Copyright 2014 Google Inc.
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0377  src/core/SkMatrix.cpp @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-svg/src/arc.rs
+
+Copyright 2006 The Android Open Source Project
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0378  src/core/SkSwizzlePriv.h @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-style/src/color_function_tests.rs, tools/qualification/reproducers/oklch_chromium_emulation.py
+
+Copyright 2016 Google Inc.
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0408  include/core/SkColorSpace.h @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-style/src/color_function.rs, tools/qualification/reproducers/oklch_chromium_emulation.py
+
+Copyright 2016 Google Inc.
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0409  include/core/SkRect.h @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-text/src/shaping/harfbuzz.rs
+
+Copyright 2006 The Android Open Source Project
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0410  include/private/base/SkFixed.h @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-paint/src/image_resource.rs, crates/div-style/src/color_function.rs, tools/qualification/reproducers/oklch_chromium_emulation.py
+
+Copyright 2006 The Android Open Source Project
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0411  src/codec/SkPngRustCodec.cpp @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-paint/src/image_resource.rs
+
+Copyright 2024 Google LLC.
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0412  src/core/SkGlyph.h @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-text/src/shaping/shape_result.rs
+
+Copyright 2006 The Android Open Source Project
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0413  src/core/SkMipmap.cpp @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-paint/src/image_resource.rs
+
+Copyright 2013 Google Inc.
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0414  src/core/SkBlitter.cpp @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to tools/qualification/reproducers/oklch_chromium_emulation.py
+
+Copyright 2006 The Android Open Source Project
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0415  src/core/SkRasterPipeline.cpp @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to tools/qualification/reproducers/oklch_chromium_emulation.py
+
+Copyright 2016 Google Inc.
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0418  include/private/base/SkFloatingPoint.h @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-canvas/src/text.rs, crates/div-svg/src/arc.rs, crates/div-text/src/shaping/harfbuzz.rs
+
+Copyright 2006 The Android Open Source Project
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0477  src/shaders/SkPictureShader.cpp @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to crates/div-paint/src/painter.rs
+
+Copyright 2014 Google Inc.
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0483  include/private/base/SkMath.h @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to tools/qualification/reproducers/oklch_chromium_emulation.py
+
+Copyright 2006 The Android Open Source Project
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+  L0484  src/core/SkColorPriv.h @ 2b5c647f2843dae179b02e10e267403e6e80ce29
+         ported to tools/qualification/reproducers/oklch_chromium_emulation.py
+
+Copyright 2006 The Android Open Source Project
 
 Use of this source code is governed by a BSD-style license that can be
 found in the LICENSE file.
@@ -1964,8 +3658,8 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 Bundled third-party material
 ==============================================================================
 
-Fonts and data are redistributed unmodified under their own licences, whose
-texts are in the files named here.
+Fonts and data are redistributed unmodified, unless their entry says otherwise,
+under their own licences, whose texts are in the files named here.
 
   M0001  shadcn/ui component and theme sources shadcn@4.23.0 (96da9cc): MIT; licence text in tests/fidelity/components/reference/shadcn/LICENSE.md
   M0002  Tailwind CSS (preflight and theme) 4.3.5: MIT; licence text in crates/div-components/licences/LICENSE-tailwindcss.txt
@@ -1979,12 +3673,15 @@ texts are in the files named here.
   M0010  Inter (inter-ui) 4.1.1: OFL-1.1; licence text in tests/fidelity/components/assets/fonts/inter/OFL.txt
   M0011  Lucide icons for React (lucide-react) 1.70.0: ISC
   M0012  Lucide icons (lucide-static) 1.70.0: ISC AND MIT; licence text in tests/fidelity/components/assets/icons/lucide/LICENSE
-  M0013  Ahem (Ahem.ttf) WPT: NOASSERTION
-  M0014  Droid Sans Fallback (reduced) and Noto Sans Devanagari Chromium 147.0.7727.50 test fixtures: Apache-2.0; licence text in crates/div-text/fonts/LICENSE-Apache-2.0.txt
+  M0013  Ahem (Ahem.ttf; the same font as certification/fixture.ttf) 1.50: LicenseRef-Ahem-public-domain; licence text in crates/div-text/fonts/LICENSE-Ahem.txt
+  M0014  Droid Sans Fallback (reduced) Chromium 147.0.7727.50 test fixture, font version 2.54b: Apache-2.0; licence text in crates/div-text/fonts/LICENSE-Apache-2.0.txt
   M0015  Noto Color Emoji 2.051: OFL-1.1; licence text in crates/div-text/fonts/LICENSE-OFL-1.1.txt
-  M0016  DejaVu Sans, Sans Mono and Serif 2.37: Bitstream-Vera; licence text in crates/div-text/fonts/LICENSE-DejaVu.txt
-  M0017  Font certification fixtures WPT 09d377d9: BSD-3-Clause; licence text in crates/div-text/fonts/certification/LICENSE-WPT.md
+  M0016  DejaVu Sans, Sans Mono and Serif 2.37: Bitstream-Vera AND LicenseRef-Arev-Fonts; licence text in crates/div-text/fonts/LICENSE-DejaVu.txt
+  M0017  Font certification fixtures fixture.ttc (Ahem and AhemNBSP 1.1) and fixture.woff (WOFF Test TTF) WPT 09d377d9: BSD-3-Clause; licence text in crates/div-text/fonts/certification/LICENSE-WPT.md
   M0018  variabletest_box.ttf Chromium WPT: OFL-1.1; licence text in crates/divui/examples/data/LICENSE-OFL-1.1.txt
   M0019  FreeType runtime (libfreetype.so.6) VER-2-14-2-12-g45556a19a: FTL; licence text in tools/accountability/data/fonts/sp16_linux_x86_64/LICENSE-FTL.txt
   M0020  web-platform-tests Chromium 147 (09d377d9): BSD-3-Clause; licence text in crates/div-text/fonts/certification/LICENSE-WPT.md
   M0021  tw-animate-css 1.4.0 (c20dc32): MIT; licence text in tests/fidelity/components/reference/tw-animate-css/LICENSE.md
+  M0022  American English hyphenation patterns (the 4,938 patterns of hyph-en-us.tex, complete and in order, kept as data in a Rust source file; not its 14 exceptions) hyphenation/tex-hyphen 5684c0f: LicenseRef-hyph-en-us; licence text in crates/div-text/licences/LICENSE-hyph-en-us.txt
+  M0023  Rochester (certification/fixture.otf, and certification/fixture.otc made from it) 1.005 (WPT 09d377d9): Apache-2.0; licence text in crates/div-text/fonts/certification/LICENSE-Rochester.txt
+  M0024  Noto Sans Devanagari 1.06 uh (Chromium 147.0.7727.50 test fixture): OFL-1.1; licence text in crates/div-text/fonts/LICENSE-NotoSansDevanagari.txt

@@ -24,7 +24,7 @@ use div_style::{BreakInside, BreakValue};
 
 /// Tracks where layout was interrupted in a block formatting context.
 ///
-/// Source: `NGBlockBreakToken` in Blink (`block_break_token.h`).
+/// Source: `BlockBreakToken` in Blink (`block_break_token.h`).
 ///
 /// When a block box doesn't fit entirely in its fragmentainer (page/column),
 /// layout produces a `BlockBreakToken` recording the point of interruption.
@@ -83,7 +83,7 @@ impl BlockBreakToken {
 
 /// Tracks where layout was interrupted in an inline formatting context.
 ///
-/// Source: `NGInlineBreakToken` in Blink (`inline_break_token.h`).
+/// Source: `InlineBreakToken` in Blink (`inline_break_token.h`).
 ///
 /// When lines in an inline formatting context don't all fit in a
 /// fragmentainer (page/column), layout produces an `InlineBreakToken`
@@ -112,7 +112,7 @@ impl InlineBreakToken {
 
 /// A break token variant — block-level or inline-level.
 ///
-/// Source: `NGBreakToken` hierarchy in Blink.
+/// Source: Blink's `BreakToken` (`break_token.h`), block-level or inline-level.
 #[derive(Debug, Clone)]
 pub enum BreakToken {
     /// Break token from a block-level element.
@@ -171,8 +171,8 @@ impl BreakAppeal {
 
 /// Tracks available space in the current fragmentainer (page or column).
 ///
-/// Source: derived from `NGFragmentainerSpaceAtBfcStart` and
-/// `NGConstraintSpace` fragmentation fields in Blink.
+/// Source: derived from the fragmentation fields of Blink's
+/// `ConstraintSpace` (`FragmentainerBlockSize`, `FragmentainerOffset`).
 #[derive(Debug, Clone, Copy)]
 pub struct FragmentainerSpace {
     /// Total block size of this fragmentainer.
@@ -423,7 +423,7 @@ pub fn break_after_appeal(value: BreakValue) -> BreakAppeal {
 /// applicable value.
 ///
 /// Source: `JoinFragmentainerBreakValues()` in Blink
-/// (`break_token.cc`).
+/// (`fragmentation_utils.cc`).
 ///
 /// Rules (simplified):
 /// - Forced breaks win over avoids and auto.

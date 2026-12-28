@@ -1,7 +1,7 @@
 //! Nodes whose styles are equal hold one allocation of it, whatever way the
 //! styles came to be equal.
 
-use div_dom::{Document, ElementTag, NodeId};
+use div_dom::{one_allocation, Document, ElementTag, NodeId};
 use div_engine::{Engine, NodeHandle};
 use div_geometry::ViewportMetrics;
 use div_style::{Color, StyleProperty};
@@ -42,7 +42,7 @@ fn assert_shared(engine: &Engine) {
         let first = &document.node(nodes[0]).style;
         for node in &nodes[1..] {
             let style = &document.node(*node).style;
-            assert!(style.shares_with(first), "depth {depth}, {node:?}");
+            assert!(one_allocation(style, first), "depth {depth}, {node:?}");
         }
     }
 }

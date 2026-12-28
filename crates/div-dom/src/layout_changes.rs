@@ -489,7 +489,7 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
     if !same {
         return Some(LayoutChange::Subtree);
     }
-    let same_style = before.style == *style;
+    let same_style = crate::same_style(&before.style, style);
     let same_layout = same_style || with_paint_of(&before.style, style) == *style;
     if !same_layout {
         return Some(if with_own_box_of(&before.style, style) == *style {

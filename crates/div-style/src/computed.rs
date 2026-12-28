@@ -523,14 +523,8 @@ pub struct BorderImage {
 /// Copy-on-write storage for the values of a style. Styles are cloned for
 /// every fragment and text run and rarely change afterwards, so clones share
 /// one allocation until one of them is written.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub(crate) struct SharedFields(Arc<ComputedStyleFields>);
-
-impl PartialEq for SharedFields {
-    fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0, &other.0) || *self.0 == *other.0
-    }
-}
 
 impl Deref for SharedFields {
     type Target = ComputedStyleFields;
@@ -1506,28 +1500,12 @@ impl ComputedStyle {
         update(&mut self.fields);
     }
 
-    /// Whether both are one allocation, not only equal.
-    pub fn shares_with(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.fields.0, &other.fields.0)
-    }
-
-    /// Whether there is another clone of this style.
-    pub(crate) fn is_shared(&self) -> bool {
-        Arc::strong_count(&self.fields.0) > 1
-    }
-
     /// Record the surface the style is laid out and painted for.
     pub fn set_raster_context(
         &mut self,
         raster_configuration: RasterConfiguration,
         device_scale_factor: f64,
     ) {
-        // Writing copies a shared style.
-        if self.raster_configuration == raster_configuration
-            && self.device_scale_factor == device_scale_factor
-        {
-            return;
-        }
         self.fields.raster_configuration = raster_configuration;
         self.fields.device_scale_factor = device_scale_factor;
     }

@@ -327,8 +327,8 @@ mod tests {
         AxisLines::new(names, explicit, &GridTemplateAreas::default(), true)
     }
 
-    /// CSS Grid 2, section 8.3: "If not enough lines with that name exist, all
-    /// implicit grid lines are assumed to have that name".
+    /// CSS Grid 2, section 8.3: when the named lines run out, every implicit
+    /// grid line counts as having that name.
     #[test]
     fn missing_names_count_into_the_implicit_grid() {
         let lines = lines(&[&["a"], &["b"], &["a"], &[]]);

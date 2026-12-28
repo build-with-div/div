@@ -1,0 +1,4301 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "sha256": {
+  "chrome": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848"
+ },
+ "method": "headless CDP at 400x300, --force-device-scale-factor above 1, no input, no network; each case sets #mc's style (default below) and innerHTML",
+ "multicol": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+ "page": "<!doctype html><meta charset=utf-8><style>\nhtml, body { margin: 0 }\n#mc div { background: rgba(0, 0, 0, 0.1) }\n</style><body><div id=mc></div><script>\nconst rect = r => [r.left, r.top, r.width, r.height];\nwindow.measure = (html, style) => {\n  const mc = document.getElementById('mc');\n  mc.setAttribute('style', style);\n  mc.innerHTML = html;\n  const out = {mc: {bounding: rect(mc.getBoundingClientRect()),\n                    client_rects: Array.from(mc.getClientRects(), rect),\n                    offset: [mc.offsetLeft, mc.offsetTop, mc.offsetWidth, mc.offsetHeight]}};\n  for (const e of mc.querySelectorAll('[id]')) {\n    out[e.id] = {\n      bounding: rect(e.getBoundingClientRect()),\n      client_rects: Array.from(e.getClientRects(), rect),\n      offset: [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight],\n    };\n  }\n  return out;\n};\n</script>",
+ "record": "per element id (and mc), CSS px in viewport coordinates: bounding = getBoundingClientRect [x, y, w, h]; client_rects = getClientRects; offset = [offsetLeft, offsetTop, offsetWidth, offsetHeight]",
+ "scales": {
+  "1": [
+   {
+    "case": "plain",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"height:250px;\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        100,
+        120
+       ],
+       [
+        120,
+        10,
+        100,
+        120
+       ],
+       [
+        230,
+        10,
+        100,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "rotate",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"height:250px;transform:rotate(30deg)\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       19.19873046875,
+       1.7468242645263672,
+       337.1281433105469,
+       208.9230499267578
+      ],
+      "client_rects": [
+       [
+        19.19873046875,
+        1.7468242645263672,
+        146.6025390625,
+        153.9230499267578
+       ],
+       [
+        114.4615249633789,
+        56.746826171875,
+        146.60256958007812,
+        153.9230499267578
+       ],
+       [
+        264.72430419921875,
+        111.746826171875,
+        91.60256958007812,
+        58.660247802734375
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "rotate-origin-corner",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"height:250px;transform:rotate(30deg);transform-origin:0 0\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       -50,
+       10,
+       337.1281433105469,
+       208.9230499267578
+      ],
+      "client_rects": [
+       [
+        -50,
+        10,
+        146.6025390625,
+        153.9230499267578
+       ],
+       [
+        45.262794494628906,
+        65,
+        146.6025390625,
+        153.9230499267578
+       ],
+       [
+        195.5255889892578,
+        120,
+        91.60255432128906,
+        58.660247802734375
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "rotate-45",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"height:250px;transform:rotate(45deg)\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       28.180194854736328,
+       11.25631332397461,
+       311.1269836425781,
+       233.34523010253906
+      ],
+      "client_rects": [
+       [
+        28.180194854736328,
+        11.25631332397461,
+        155.56349182128906,
+        155.56349182128906
+       ],
+       [
+        105.96194458007812,
+        89.03805541992188,
+        155.56350708007812,
+        155.56349182128906
+       ],
+       [
+        261.52545166015625,
+        166.81980895996094,
+        77.78173828125,
+        77.78173828125
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "translate-scale",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"height:250px;transform:translate(5px,7px) scale(1.5)\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       -10,
+       -45.5,
+       480,
+       180
+      ],
+      "client_rects": [
+       [
+        -10,
+        -45.5,
+        150,
+        180
+       ],
+       [
+        155,
+        -45.5,
+        150,
+        180
+       ],
+       [
+        320,
+        -45.5,
+        150,
+        15
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "scale-fractional",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"height:250px;transform:scale(1.25)\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       -2.5,
+       -21.25,
+       400,
+       150
+      ],
+      "client_rects": [
+       [
+        -2.5,
+        -21.25,
+        125,
+        150
+       ],
+       [
+        135,
+        -21.25,
+        125,
+        150
+       ],
+       [
+        272.5,
+        -21.25,
+        125,
+        12.5
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "translate-fractional",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"height:250px;transform:translate(0.3px,0.5px)\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       10.300000190734863,
+       10.5,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10.300000190734863,
+        10.5,
+        100,
+        120
+       ],
+       [
+        120.30000305175781,
+        10.5,
+        100,
+        120
+       ],
+       [
+        230.3000030517578,
+        10.5,
+        99.99998474121094,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "rotate-mid-column",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=p style=\"height:50px\"></div><div id=t style=\"height:250px;transform:rotate(20deg)\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "p": {
+      "bounding": [
+       10,
+       10,
+       100,
+       50
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        100,
+        50
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       100,
+       50
+      ]
+     },
+     "t": {
+      "bounding": [
+       31.82647705078125,
+       41.07500076293945,
+       341.7440490722656,
+       146.9651336669922
+      ],
+      "client_rects": [
+       [
+        31.82647705078125,
+        50.437416076660156,
+        117.91067504882812,
+        99.9804916381836
+       ],
+       [
+        135.19265747070312,
+        41.07500076293945,
+        135.01168823242188,
+        146.9651336669922
+       ],
+       [
+        259.080078125,
+        78.69721221923828,
+        114.49044799804688,
+        90.58358001708984
+       ]
+      ],
+      "offset": [
+       0,
+       50,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "rotate-bordered",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"border:5px solid black;padding:7px;transform:rotate(15deg)\"><div id=c style=\"height:250px\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       16.1036319732666,
+       1.7272090911865234,
+       340.154541015625,
+       170.26309204101562
+      ],
+      "client_rects": [
+       [
+        16.1036319732666,
+        1.7272090911865234,
+        127.65087127685547,
+        141.7930145263672
+       ],
+       [
+        122.35547637939453,
+        30.197303771972656,
+        127.65087127685547,
+        141.79299926757812
+       ],
+       [
+        250.86575317382812,
+        58.66740036010742,
+        105.39242553710938,
+        58.723384857177734
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "c": {
+      "bounding": [
+       27.69474220275879,
+       16.424148559570312,
+       316.97235107421875,
+       152.4603271484375
+      ],
+      "client_rects": [
+       [
+        27.69474220275879,
+        16.424148559570312,
+        101.3628158569336,
+        123.990234375
+       ],
+       [
+        133.94659423828125,
+        33.303131103515625,
+        104.46864318847656,
+        135.5813446044922
+       ],
+       [
+        265.56268310546875,
+        61.77322769165039,
+        79.10440063476562,
+        40.92061233520508
+       ]
+      ],
+      "offset": [
+       7,
+       7,
+       296,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "rotate-clone",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"border:5px solid black;padding:7px;box-decoration-break:clone;transform:rotate(15deg)\"><div id=c style=\"height:250px\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       22.315288543701172,
+       2.544989585876465,
+       340.1545715332031,
+       170.2631072998047
+      ],
+      "client_rects": [
+       [
+        22.315288543701172,
+        2.544989585876465,
+        127.65086364746094,
+        141.7930145263672
+       ],
+       [
+        128.567138671875,
+        31.015085220336914,
+        127.65087890625,
+        141.79299926757812
+       ],
+       [
+        244.6540985107422,
+        59.48517990112305,
+        117.81575012207031,
+        105.08781433105469
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "c": {
+      "bounding": [
+       37.012229919433594,
+       17.241928100585938,
+       310.7606506347656,
+       140.8692169189453
+      ],
+      "client_rects": [
+       [
+        37.012229919433594,
+        17.241928100585938,
+        98.25699615478516,
+        112.39912414550781
+       ],
+       [
+        143.26406860351562,
+        45.7120246887207,
+        98.25698852539062,
+        112.39912414550781
+       ],
+       [
+        259.35101318359375,
+        74.18212127685547,
+        88.421875,
+        75.6939468383789
+       ]
+      ],
+      "offset": [
+       7,
+       7,
+       296,
+       96
+      ]
+     }
+    }
+   },
+   {
+    "case": "ancestor-rotate",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform:rotate(15deg)\"><div id=t style=\"height:250px\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       12.997803688049316,
+       1.318319320678711,
+       340.154541015625,
+       170.2631072998047
+      ],
+      "client_rects": [
+       [
+        12.997803688049316,
+        1.318319320678711,
+        127.65086364746094,
+        141.7930145263672
+       ],
+       [
+        119.24964141845703,
+        29.788414001464844,
+        127.65087127685547,
+        141.79299926757812
+       ],
+       [
+        253.97158813476562,
+        58.25851058959961,
+        99.18075561523438,
+        35.54116439819336
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       12.997803688049316,
+       1.318319320678711,
+       340.154541015625,
+       170.2631072998047
+      ],
+      "client_rects": [
+       [
+        12.997803688049316,
+        1.318319320678711,
+        127.65086364746094,
+        141.7930145263672
+       ],
+       [
+        119.24964141845703,
+        29.788414001464844,
+        127.65087127685547,
+        141.79299926757812
+       ],
+       [
+        253.97158813476562,
+        58.25851058959961,
+        99.18075561523438,
+        35.54116439819336
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "ancestor-translate-scale",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform:translate(4px,6px) scale(0.8)\"><div id=p style=\"height:60px\"></div><div id=t style=\"height:200px\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       24,
+       42,
+       256,
+       96
+      ],
+      "client_rects": [
+       [
+        24,
+        42,
+        80,
+        96
+       ],
+       [
+        112,
+        42,
+        80,
+        96
+       ],
+       [
+        200,
+        42,
+        80,
+        16
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "p": {
+      "bounding": [
+       24,
+       42,
+       80,
+       48
+      ],
+      "client_rects": [
+       [
+        24,
+        42,
+        80,
+        48
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       100,
+       60
+      ]
+     },
+     "t": {
+      "bounding": [
+       24,
+       42,
+       256,
+       96
+      ],
+      "client_rects": [
+       [
+        24,
+        90,
+        80,
+        48
+       ],
+       [
+        112,
+        42,
+        80,
+        96
+       ],
+       [
+        200,
+        42,
+        80,
+        16
+       ]
+      ],
+      "offset": [
+       0,
+       60,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "multicol-rotate",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto;transform:rotate(10deg)",
+    "html": "<div id=t style=\"height:250px;\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       2.011868953704834,
+       -16.872173309326172,
+       335.97625732421875,
+       173.74435424804688
+      ],
+      "client_rects": [
+       [
+        2.011868953704834,
+        -16.872173309326172,
+        335.97625732421875,
+        173.74435424804688
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       2.011868953704834,
+       -16.872173309326172,
+       335.97625732421875,
+       154.64305114746094
+      ],
+      "client_rects": [
+       [
+        2.011868953704834,
+        -16.872173309326172,
+        119.31855773925781,
+        135.541748046875
+       ],
+       [
+        110.3407211303711,
+        2.2291259765625,
+        119.31855010986328,
+        135.541748046875
+       ],
+       [
+        237.7708740234375,
+        21.330425262451172,
+        100.21725463867188,
+        27.212894439697266
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "multicol-translate-scale",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto;transform:translate(3px,2px) scale(1.2)",
+    "html": "<div id=t style=\"height:250px;\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       -19,
+       0,
+       384,
+       144
+      ],
+      "client_rects": [
+       [
+        -19,
+        0,
+        384,
+        144
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       -19,
+       0,
+       384,
+       144
+      ],
+      "client_rects": [
+       [
+        -19,
+        0,
+        120.00000762939453,
+        144
+       ],
+       [
+        113,
+        0,
+        120.00001525878906,
+        144
+       ],
+       [
+        245,
+        0,
+        120,
+        12
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "preserve-3d",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform-style:preserve-3d;transform:rotateY(20deg)\"><div id=t style=\"height:250px;transform:rotateX(30deg)\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       13.015369415283203,
+       10,
+       300.7016296386719,
+       120
+      ],
+      "client_rects": [
+       [
+        13.015369415283203,
+        10,
+        93.96926879882812,
+        120
+       ],
+       [
+        116.38155364990234,
+        10,
+        93.9692611694336,
+        120
+       ],
+       [
+        219.74774169921875,
+        10,
+        93.96926879882812,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       -8.360889434814453,
+       26.746824264526367,
+       302.4117431640625,
+       103.92304992675781
+      ],
+      "client_rects": [
+       [
+        -8.360889434814453,
+        26.746824264526367,
+        114.49046325683594,
+        103.92304992675781
+       ],
+       [
+        95.00529479980469,
+        26.746824264526367,
+        114.490478515625,
+        103.92304992675781
+       ],
+       [
+        198.37149047851562,
+        26.746824264526367,
+        95.67935180664062,
+        8.660253524780273
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "flat",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform-style:flat;transform:rotateY(20deg)\"><div id=t style=\"height:250px;transform:rotateX(30deg)\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       13.015369415283203,
+       10,
+       300.7016296386719,
+       120
+      ],
+      "client_rects": [
+       [
+        13.015369415283203,
+        10,
+        93.96926879882812,
+        120
+       ],
+       [
+        116.38155364990234,
+        10,
+        93.9692611694336,
+        120
+       ],
+       [
+        219.74774169921875,
+        10,
+        93.96926879882812,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       13.015369415283203,
+       26.746824264526367,
+       300.7016296386719,
+       103.92304992675781
+      ],
+      "client_rects": [
+       [
+        13.015369415283203,
+        26.746824264526367,
+        93.96926879882812,
+        103.92304992675781
+       ],
+       [
+        116.38155364990234,
+        26.746824264526367,
+        93.9692611694336,
+        103.92304992675781
+       ],
+       [
+        219.74774169921875,
+        26.746824264526367,
+        93.96926879882812,
+        8.660253524780273
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "preserve-3d-perspective",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform-style:preserve-3d;perspective:200px;transform:rotateY(20deg)\"><div id=t style=\"height:250px;transform:rotateX(30deg)\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       13.015369415283203,
+       10,
+       300.7016296386719,
+       120
+      ],
+      "client_rects": [
+       [
+        13.015369415283203,
+        10,
+        93.96926879882812,
+        120
+       ],
+       [
+        116.38155364990234,
+        10,
+        93.9692611694336,
+        120
+       ],
+       [
+        219.74774169921875,
+        10,
+        93.96926879882812,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       7.9155120849609375,
+       52.52138900756836,
+       233.87155151367188,
+       78.20193481445312
+      ],
+      "client_rects": [
+       [
+        7.9155120849609375,
+        52.52138900756836,
+        97.64456939697266,
+        78.20193481445312
+       ],
+       [
+        86.67070007324219,
+        52.52138900756836,
+        120.97944641113281,
+        78.20193481445312
+       ],
+       [
+        165.42588806152344,
+        52.52138900756836,
+        76.36117553710938,
+        5.124885559082031
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "flat-perspective",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform-style:flat;perspective:200px;transform:rotateY(20deg)\"><div id=t style=\"height:250px;transform:rotateX(30deg)\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       13.015369415283203,
+       10,
+       300.7016296386719,
+       120
+      ],
+      "client_rects": [
+       [
+        13.015369415283203,
+        10,
+        93.96926879882812,
+        120
+       ],
+       [
+        116.38155364990234,
+        10,
+        93.9692611694336,
+        120
+       ],
+       [
+        219.74774169921875,
+        10,
+        93.96926879882812,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       13.595426559448242,
+       52.52138900756836,
+       243.46633911132812,
+       78.20193481445312
+      ],
+      "client_rects": [
+       [
+        13.595426559448242,
+        52.52138900756836,
+        92.80914306640625,
+        78.20193481445312
+       ],
+       [
+        102.9573745727539,
+        52.52138900756836,
+        105.5372543334961,
+        78.20193481445312
+       ],
+       [
+        181.7125701904297,
+        52.52138900756836,
+        75.34919738769531,
+        5.124885559082031
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "preserve-3d-translate-z",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform-style:preserve-3d;perspective:300px\"><div id=t style=\"height:250px;transform:translateZ(40px)\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        100,
+        120
+       ],
+       [
+        120,
+        10,
+        100,
+        120
+       ],
+       [
+        230,
+        10,
+        100,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       2.307692289352417,
+       -9.230769157409668,
+       369.23077392578125,
+       138.4615478515625
+      ],
+      "client_rects": [
+       [
+        2.307692289352417,
+        -9.230769157409668,
+        115.38461303710938,
+        138.4615478515625
+       ],
+       [
+        129.23077392578125,
+        -9.230769157409668,
+        115.38461303710938,
+        138.4615478515625
+       ],
+       [
+        256.1538391113281,
+        -9.230769157409668,
+        115.38461303710938,
+        11.538461685180664
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "flat-translate-z",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform-style:flat;perspective:300px\"><div id=t style=\"height:250px;transform:translateZ(40px)\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        100,
+        120
+       ],
+       [
+        120,
+        10,
+        100,
+        120
+       ],
+       [
+        230,
+        10,
+        100,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       2.307692527770996,
+       -9.230770111083984,
+       369.23077392578125,
+       138.4615478515625
+      ],
+      "client_rects": [
+       [
+        2.307692527770996,
+        -9.230770111083984,
+        115.38461303710938,
+        138.4615478515625
+       ],
+       [
+        129.23077392578125,
+        -9.230770111083984,
+        115.38461303710938,
+        138.4615478515625
+       ],
+       [
+        256.1538391113281,
+        -9.230770111083984,
+        115.38461303710938,
+        11.53846263885498
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "split-in-split-ancestor",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform:translate(3px,4px) rotate(10deg);padding:5px\"><div id=b style=\"height:150px\"></div><div id=t style=\"height:120px\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       17.232576370239258,
+       7.44450569152832,
+       335.97625732421875,
+       154.64305114746094
+      ],
+      "client_rects": [
+       [
+        17.232576370239258,
+        7.44450569152832,
+        119.31855773925781,
+        135.541748046875
+       ],
+       [
+        125.56143188476562,
+        26.545804977416992,
+        119.31855773925781,
+        135.541748046875
+       ],
+       [
+        247.78213500976562,
+        45.6471061706543,
+        105.42669677734375,
+        56.75712966918945
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "b": {
+      "bounding": [
+       22.156614303588867,
+       13.236785888671875,
+       217.79933166503906,
+       128.8812255859375
+      ],
+      "client_rects": [
+       [
+        22.156614303588867,
+        13.236785888671875,
+        108.60223388671875,
+        128.8812255859375
+       ],
+       [
+        145.2455596923828,
+        27.414045333862305,
+        94.71038818359375,
+        50.09660339355469
+       ]
+      ],
+      "offset": [
+       5,
+       5,
+       200,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       130.4854736328125,
+       46.51534652709961,
+       217.79931640625,
+       114.70396423339844
+      ],
+      "client_rects": [
+       [
+        130.4854736328125,
+        61.88231658935547,
+        103.39279174804688,
+        99.33699798583984
+       ],
+       [
+        253.5744171142578,
+        46.51534652709961,
+        94.71037292480469,
+        50.09660720825195
+       ]
+      ],
+      "offset": [
+       115,
+       35,
+       200,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "split-transformed-in-split-ancestor",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform:rotate(-8deg);padding:5px\"><div id=b style=\"height:90px\"></div><div id=t style=\"height:120px;transform:translate(2.5px,0) scale(1.1)\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       -4.822444915771484,
+       -11.197183609008789,
+       221.8736114501953,
+       148.0585174560547
+      ],
+      "client_rects": [
+       [
+        -4.822444915771484,
+        4.1118574142456055,
+        115.72758483886719,
+        132.7494659423828
+       ],
+       [
+        104.10704040527344,
+        -11.197183609008789,
+        112.94412231445312,
+        112.9441146850586
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       210,
+       120
+      ]
+     },
+     "b": {
+      "bounding": [
+       0.8247613906860352,
+       9.759063720703125,
+       101.64970397949219,
+       101.64970397949219
+      ],
+      "client_rects": [
+       [
+        0.8247613906860352,
+        9.759063720703125,
+        101.64970397949219,
+        101.64970397949219
+       ]
+      ],
+      "offset": [
+       5,
+       5,
+       90,
+       90
+      ]
+     },
+     "t": {
+      "bounding": [
+       10.534765243530273,
+       -28.3555908203125,
+       217.85897827148438,
+       161.33346557617188
+      ],
+      "client_rects": [
+       [
+        10.534765243530273,
+        91.96736907958984,
+        101.86380004882812,
+        41.01050567626953
+       ],
+       [
+        115.81361389160156,
+        -28.3555908203125,
+        112.58012390136719,
+        117.26115417480469
+       ]
+      ],
+      "offset": [
+       5,
+       95,
+       200,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "unsplit-transformed-in-split-ancestor",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform:rotate(12deg)\"><div id=b style=\"height:100px\"></div><div id=t style=\"height:60px;transform:rotate(30deg)\"></div><div id=q style=\"height:100px\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       13.171736717224121,
+       2.4452271461486816,
+       337.9566345214844,
+       161.0391845703125
+      ],
+      "client_rects": [
+       [
+        13.171736717224121,
+        2.4452271461486816,
+        122.76416015625,
+        138.16888427734375
+       ],
+       [
+        120.76797485351562,
+        25.315513610839844,
+        122.76416015625,
+        138.16888427734375
+       ],
+       [
+        249.15538024902344,
+        48.18579864501953,
+        101.97297668457031,
+        40.35411834716797
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "b": {
+      "bounding": [
+       17.329971313476562,
+       2.4452271461486816,
+       118.60592651367188,
+       118.60592651367188
+      ],
+      "client_rects": [
+       [
+        17.329971313476562,
+        2.4452271461486816,
+        118.60592651367188,
+        118.60592651367188
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       100,
+       100
+      ]
+     },
+     "t": {
+      "bounding": [
+       29.53406524658203,
+       83.53900909423828,
+       236.3560791015625,
+       96.63884735107422
+      ],
+      "client_rects": [
+       [
+        29.53406524658203,
+        84.24913024902344,
+        87.69709014892578,
+        81.77595520019531
+       ],
+       [
+        164.81044006347656,
+        83.53900909423828,
+        101.07969665527344,
+        96.63884735107422
+       ]
+      ],
+      "offset": [
+       0,
+       100,
+       210,
+       120
+      ]
+     },
+     "q": {
+      "bounding": [
+       120.76797485351562,
+       48.18579864501953,
+       230.36038208007812,
+       115.29859161376953
+      ],
+      "client_rects": [
+       [
+        120.76797485351562,
+        64.44142150878906,
+        114.44769287109375,
+        99.04296875
+       ],
+       [
+        249.15538024902344,
+        48.18579864501953,
+        101.97297668457031,
+        40.35411834716797
+       ]
+      ],
+      "offset": [
+       110,
+       40,
+       210,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "nested-split-ancestors",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform:scale(0.9);border:2px solid black\"><div id=b style=\"transform:rotate(5deg);padding:3px\"><div id=t style=\"height:260px\"></div></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       15,
+       23.5,
+       288,
+       108
+      ],
+      "client_rects": [
+       [
+        15,
+        23.5,
+        90,
+        108
+       ],
+       [
+        114,
+        23.5,
+        90,
+        108
+       ],
+       [
+        213,
+        23.5,
+        90,
+        27
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "b": {
+      "bounding": [
+       18.1409912109375,
+       21.990367889404297,
+       292.7305908203125,
+       121.95454406738281
+      ],
+      "client_rects": [
+       [
+        18.1409912109375,
+        21.990367889404297,
+        95.32715606689453,
+        113.32612609863281
+       ],
+       [
+        116.76426696777344,
+        28.825634002685547,
+        95.48403930664062,
+        115.11927795410156
+       ],
+       [
+        222.60403442382812,
+        37.45405197143555,
+        88.26754760742188,
+        32.63436508178711
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       316,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       20.830717086791992,
+       24.91541290283203,
+       287.35113525390625,
+       118.79418182373047
+      ],
+      "client_rects": [
+       [
+        20.830717086791992,
+        24.91541290283203,
+        89.7123794555664,
+        110.16576385498047
+       ],
+       [
+        119.45398712158203,
+        29.060955047607422,
+        90.1045913696289,
+        114.64863586425781
+       ],
+       [
+        225.52908325195312,
+        37.68937301635742,
+        82.65277099609375,
+        29.473995208740234
+       ]
+      ],
+      "offset": [
+       3,
+       3,
+       310,
+       120
+      ]
+     }
+    }
+   }
+  ],
+  "1.25": [
+   {
+    "case": "plain",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"height:250px;\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        100,
+        120
+       ],
+       [
+        120,
+        10,
+        100,
+        120
+       ],
+       [
+        230,
+        10,
+        100,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "rotate",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"height:250px;transform:rotate(30deg)\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       19.19873046875,
+       1.7468246221542358,
+       337.1281433105469,
+       208.9230499267578
+      ],
+      "client_rects": [
+       [
+        19.19873046875,
+        1.7468246221542358,
+        146.6025390625,
+        153.9230499267578
+       ],
+       [
+        114.4615249633789,
+        56.746826171875,
+        146.6025390625,
+        153.9230499267578
+       ],
+       [
+        264.7243347167969,
+        111.746826171875,
+        91.6025390625,
+        58.660255432128906
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "rotate-origin-corner",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"height:250px;transform:rotate(30deg);transform-origin:0 0\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       -50,
+       10,
+       337.1281433105469,
+       208.9230499267578
+      ],
+      "client_rects": [
+       [
+        -50,
+        10,
+        146.6025390625,
+        153.9230499267578
+       ],
+       [
+        45.262794494628906,
+        65,
+        146.6025390625,
+        153.9230499267578
+       ],
+       [
+        195.5255889892578,
+        120,
+        91.6025390625,
+        58.660255432128906
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "rotate-45",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"height:250px;transform:rotate(45deg)\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       28.180194854736328,
+       11.25631332397461,
+       311.1269836425781,
+       233.34524536132812
+      ],
+      "client_rects": [
+       [
+        28.180194854736328,
+        11.25631332397461,
+        155.56350708007812,
+        155.56349182128906
+       ],
+       [
+        105.9619369506836,
+        89.0380630493164,
+        155.56350708007812,
+        155.56350708007812
+       ],
+       [
+        261.52545166015625,
+        166.81980895996094,
+        77.78173828125,
+        77.7817611694336
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "translate-scale",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"height:250px;transform:translate(5px,7px) scale(1.5)\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       -10,
+       -45.5,
+       480,
+       180
+      ],
+      "client_rects": [
+       [
+        -10,
+        -45.5,
+        150,
+        180
+       ],
+       [
+        155,
+        -45.5,
+        150,
+        180
+       ],
+       [
+        320,
+        -45.5,
+        150,
+        15
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "scale-fractional",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"height:250px;transform:scale(1.25)\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       -2.5,
+       -21.25,
+       400,
+       150
+      ],
+      "client_rects": [
+       [
+        -2.5,
+        -21.25,
+        125,
+        150
+       ],
+       [
+        135,
+        -21.25,
+        125,
+        150
+       ],
+       [
+        272.5,
+        -21.25,
+        125,
+        12.5
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "translate-fractional",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"height:250px;transform:translate(0.3px,0.5px)\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       10.300000190734863,
+       10.5,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10.300000190734863,
+        10.5,
+        100,
+        120
+       ],
+       [
+        120.30000305175781,
+        10.5,
+        100,
+        120
+       ],
+       [
+        230.3000030517578,
+        10.5,
+        100,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "rotate-mid-column",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=p style=\"height:50px\"></div><div id=t style=\"height:250px;transform:rotate(20deg)\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "p": {
+      "bounding": [
+       10,
+       10,
+       100,
+       50
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        100,
+        50
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       100,
+       50
+      ]
+     },
+     "t": {
+      "bounding": [
+       31.82647705078125,
+       41.07500076293945,
+       341.74407958984375,
+       146.9651336669922
+      ],
+      "client_rects": [
+       [
+        31.82647705078125,
+        50.437416076660156,
+        117.9106674194336,
+        99.9804916381836
+       ],
+       [
+        135.1926727294922,
+        41.07500076293945,
+        135.01168823242188,
+        146.9651336669922
+       ],
+       [
+        259.0800476074219,
+        78.69721984863281,
+        114.490478515625,
+        90.58357238769531
+       ]
+      ],
+      "offset": [
+       0,
+       50,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "rotate-bordered",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"border:5px solid black;padding:7px;transform:rotate(15deg)\"><div id=c style=\"height:250px\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       16.051870346069336,
+       1.7203949689865112,
+       340.154541015625,
+       170.2631072998047
+      ],
+      "client_rects": [
+       [
+        16.051870346069336,
+        1.7203949689865112,
+        127.65087127685547,
+        141.7930145263672
+       ],
+       [
+        122.3037109375,
+        30.19049072265625,
+        127.6508560180664,
+        141.7930145263672
+       ],
+       [
+        250.91751098632812,
+        58.66058349609375,
+        105.2889175415039,
+        58.337013244628906
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "c": {
+      "bounding": [
+       27.449792861938477,
+       16.17238426208496,
+       317.35870361328125,
+       152.75704956054688
+      ],
+      "client_rects": [
+       [
+        27.449792861938477,
+        16.17238426208496,
+        101.80095672607422,
+        124.28694915771484
+       ],
+       [
+        133.70164489746094,
+        33.24455642700195,
+        104.8550033569336,
+        135.68487548828125
+       ],
+       [
+        265.3695068359375,
+        61.71464920043945,
+        79.4389877319336,
+        40.83095932006836
+       ]
+      ],
+      "offset": [
+       7,
+       7,
+       296,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "rotate-clone",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=t style=\"border:5px solid black;padding:7px;box-decoration-break:clone;transform:rotate(15deg)\"><div id=c style=\"height:250px\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       22.159997940063477,
+       2.524545431137085,
+       340.154541015625,
+       170.2631072998047
+      ],
+      "client_rects": [
+       [
+        22.159997940063477,
+        2.524545431137085,
+        127.65087127685547,
+        141.7930145263672
+       ],
+       [
+        128.41184997558594,
+        30.99464225769043,
+        127.6508560180664,
+        141.7930145263672
+       ],
+       [
+        244.8093719482422,
+        59.4647331237793,
+        117.50518035888672,
+        103.9287109375
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "c": {
+      "bounding": [
+       36.61198806762695,
+       16.97653579711914,
+       311.2505798339844,
+       141.35911560058594
+      ],
+      "client_rects": [
+       [
+        36.61198806762695,
+        16.97653579711914,
+        98.74688720703125,
+        112.88903045654297
+       ],
+       [
+        142.86383056640625,
+        45.446632385253906,
+        98.74688720703125,
+        112.88903045654297
+       ],
+       [
+        259.2613830566406,
+        73.9167251586914,
+        88.6011734008789,
+        75.02473449707031
+       ]
+      ],
+      "offset": [
+       7,
+       7,
+       296,
+       96
+      ]
+     }
+    }
+   },
+   {
+    "case": "ancestor-rotate",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform:rotate(15deg)\"><div id=t style=\"height:250px\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       12.997804641723633,
+       1.3183196783065796,
+       340.154541015625,
+       170.2631072998047
+      ],
+      "client_rects": [
+       [
+        12.997804641723633,
+        1.3183196783065796,
+        127.65087127685547,
+        141.7930145263672
+       ],
+       [
+        119.24964904785156,
+        29.788415908813477,
+        127.65087127685547,
+        141.7930145263672
+       ],
+       [
+        253.97158813476562,
+        58.25851058959961,
+        99.1807632446289,
+        35.54116439819336
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       12.997804641723633,
+       1.3183196783065796,
+       340.154541015625,
+       170.2631072998047
+      ],
+      "client_rects": [
+       [
+        12.997804641723633,
+        1.3183196783065796,
+        127.65087127685547,
+        141.7930145263672
+       ],
+       [
+        119.24964904785156,
+        29.788415908813477,
+        127.65087127685547,
+        141.7930145263672
+       ],
+       [
+        253.97158813476562,
+        58.25851058959961,
+        99.1807632446289,
+        35.54116439819336
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "ancestor-translate-scale",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform:translate(4px,6px) scale(0.8)\"><div id=p style=\"height:60px\"></div><div id=t style=\"height:200px\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       24,
+       42,
+       256,
+       96
+      ],
+      "client_rects": [
+       [
+        24,
+        42,
+        80,
+        96
+       ],
+       [
+        112,
+        42,
+        80,
+        96
+       ],
+       [
+        200,
+        42,
+        80,
+        16
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "p": {
+      "bounding": [
+       24,
+       42,
+       80,
+       48
+      ],
+      "client_rects": [
+       [
+        24,
+        42,
+        80,
+        48
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       100,
+       60
+      ]
+     },
+     "t": {
+      "bounding": [
+       24,
+       42,
+       256,
+       96
+      ],
+      "client_rects": [
+       [
+        24,
+        90,
+        80,
+        48
+       ],
+       [
+        112,
+        42,
+        80,
+        96
+       ],
+       [
+        200,
+        42,
+        80,
+        16
+       ]
+      ],
+      "offset": [
+       0,
+       60,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "multicol-rotate",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto;transform:rotate(10deg)",
+    "html": "<div id=t style=\"height:250px;\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       2.011868953704834,
+       -16.872175216674805,
+       335.9762878417969,
+       173.7443389892578
+      ],
+      "client_rects": [
+       [
+        2.011868953704834,
+        -16.872175216674805,
+        335.9762878417969,
+        173.7443389892578
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       2.011868953704834,
+       -16.872175216674805,
+       335.9762878417969,
+       154.64305114746094
+      ],
+      "client_rects": [
+       [
+        2.011868953704834,
+        -16.872175216674805,
+        119.31855773925781,
+        135.541748046875
+       ],
+       [
+        110.3407211303711,
+        2.2291259765625,
+        119.31855773925781,
+        135.541748046875
+       ],
+       [
+        237.7708740234375,
+        21.330427169799805,
+        100.2172622680664,
+        27.212894439697266
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "multicol-translate-scale",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto;transform:translate(3px,2px) scale(1.2)",
+    "html": "<div id=t style=\"height:250px;\"></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       -19.00001335144043,
+       0,
+       384,
+       144
+      ],
+      "client_rects": [
+       [
+        -19.00001335144043,
+        0,
+        384,
+        144
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       -19.00001335144043,
+       0,
+       384,
+       144
+      ],
+      "client_rects": [
+       [
+        -19.00001335144043,
+        0,
+        120,
+        144
+       ],
+       [
+        112.99999237060547,
+        0,
+        120.00001525878906,
+        144
+       ],
+       [
+        245,
+        0,
+        120,
+        12.000000953674316
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "preserve-3d",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform-style:preserve-3d;transform:rotateY(20deg)\"><div id=t style=\"height:250px;transform:rotateX(30deg)\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       13.015368461608887,
+       10,
+       300.70166015625,
+       120
+      ],
+      "client_rects": [
+       [
+        13.015368461608887,
+        10,
+        93.9692611694336,
+        120
+       ],
+       [
+        116.38155364990234,
+        10,
+        93.96927642822266,
+        120
+       ],
+       [
+        219.7477569580078,
+        10,
+        93.9692611694336,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       -8.36089038848877,
+       26.746826171875,
+       302.4117431640625,
+       103.92304992675781
+      ],
+      "client_rects": [
+       [
+        -8.36089038848877,
+        26.746826171875,
+        114.49047088623047,
+        103.92304992675781
+       ],
+       [
+        95.00530242919922,
+        26.746826171875,
+        114.4904556274414,
+        103.92304992675781
+       ],
+       [
+        198.37149047851562,
+        26.746826171875,
+        95.67937469482422,
+        8.66025447845459
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "flat",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform-style:flat;transform:rotateY(20deg)\"><div id=t style=\"height:250px;transform:rotateX(30deg)\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       13.015368461608887,
+       10,
+       300.70166015625,
+       120
+      ],
+      "client_rects": [
+       [
+        13.015368461608887,
+        10,
+        93.9692611694336,
+        120
+       ],
+       [
+        116.38155364990234,
+        10,
+        93.96927642822266,
+        120
+       ],
+       [
+        219.7477569580078,
+        10,
+        93.9692611694336,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       13.015368461608887,
+       26.746826171875,
+       300.70166015625,
+       103.92304992675781
+      ],
+      "client_rects": [
+       [
+        13.015368461608887,
+        26.746826171875,
+        93.9692611694336,
+        103.92304992675781
+       ],
+       [
+        116.38155364990234,
+        26.746826171875,
+        93.96927642822266,
+        103.92304992675781
+       ],
+       [
+        219.7477569580078,
+        26.746826171875,
+        93.9692611694336,
+        8.66025447845459
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "preserve-3d-perspective",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform-style:preserve-3d;perspective:200px;transform:rotateY(20deg)\"><div id=t style=\"height:250px;transform:rotateX(30deg)\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       13.015368461608887,
+       10,
+       300.70166015625,
+       120
+      ],
+      "client_rects": [
+       [
+        13.015368461608887,
+        10,
+        93.9692611694336,
+        120
+       ],
+       [
+        116.38155364990234,
+        10,
+        93.96927642822266,
+        120
+       ],
+       [
+        219.7477569580078,
+        10,
+        93.9692611694336,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       7.9155120849609375,
+       52.52138900756836,
+       233.87156677246094,
+       78.20194244384766
+      ],
+      "client_rects": [
+       [
+        7.9155120849609375,
+        52.52138900756836,
+        97.64456939697266,
+        78.20194244384766
+       ],
+       [
+        86.67070770263672,
+        52.52138900756836,
+        120.97944641113281,
+        78.20194244384766
+       ],
+       [
+        165.42588806152344,
+        52.52138900756836,
+        76.36116790771484,
+        5.124890327453613
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "flat-perspective",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform-style:flat;perspective:200px;transform:rotateY(20deg)\"><div id=t style=\"height:250px;transform:rotateX(30deg)\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       13.015368461608887,
+       10,
+       300.70166015625,
+       120
+      ],
+      "client_rects": [
+       [
+        13.015368461608887,
+        10,
+        93.9692611694336,
+        120
+       ],
+       [
+        116.38155364990234,
+        10,
+        93.96927642822266,
+        120
+       ],
+       [
+        219.7477569580078,
+        10,
+        93.9692611694336,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       13.595425605773926,
+       52.52138900756836,
+       243.46633911132812,
+       78.20194244384766
+      ],
+      "client_rects": [
+       [
+        13.595425605773926,
+        52.52138900756836,
+        92.80914306640625,
+        78.20194244384766
+       ],
+       [
+        102.9573745727539,
+        52.52138900756836,
+        105.5372543334961,
+        78.20194244384766
+       ],
+       [
+        181.7125701904297,
+        52.52138900756836,
+        75.34920501708984,
+        5.124890327453613
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "preserve-3d-translate-z",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform-style:preserve-3d;perspective:300px\"><div id=t style=\"height:250px;transform:translateZ(40px)\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        100,
+        120
+       ],
+       [
+        120,
+        10,
+        100,
+        120
+       ],
+       [
+        230,
+        10,
+        100,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       2.307692289352417,
+       -9.230769157409668,
+       369.23077392578125,
+       138.4615478515625
+      ],
+      "client_rects": [
+       [
+        2.307692289352417,
+        -9.230769157409668,
+        115.3846206665039,
+        138.4615478515625
+       ],
+       [
+        129.23077392578125,
+        -9.230769157409668,
+        115.38460540771484,
+        138.4615478515625
+       ],
+       [
+        256.15386962890625,
+        -9.230769157409668,
+        115.38459777832031,
+        11.538461685180664
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "flat-translate-z",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform-style:flat;perspective:300px\"><div id=t style=\"height:250px;transform:translateZ(40px)\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        100,
+        120
+       ],
+       [
+        120,
+        10,
+        100,
+        120
+       ],
+       [
+        230,
+        10,
+        100,
+        10
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       2.307692050933838,
+       -9.230769157409668,
+       369.23077392578125,
+       138.4615478515625
+      ],
+      "client_rects": [
+       [
+        2.307692050933838,
+        -9.230769157409668,
+        115.3846206665039,
+        138.4615478515625
+       ],
+       [
+        129.23077392578125,
+        -9.230769157409668,
+        115.38460540771484,
+        138.4615478515625
+       ],
+       [
+        256.15386962890625,
+        -9.230769157409668,
+        115.38459777832031,
+        11.538461685180664
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "split-in-split-ancestor",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform:translate(3px,4px) rotate(10deg);padding:5px\"><div id=b style=\"height:150px\"></div><div id=t style=\"height:120px\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       17.232576370239258,
+       7.444505214691162,
+       335.9762878417969,
+       154.64305114746094
+      ],
+      "client_rects": [
+       [
+        17.232576370239258,
+        7.444505214691162,
+        119.31855773925781,
+        135.541748046875
+       ],
+       [
+        125.5614242553711,
+        26.545806884765625,
+        119.31855773925781,
+        135.541748046875
+       ],
+       [
+        247.78213500976562,
+        45.6471061706543,
+        105.42671203613281,
+        56.757118225097656
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "b": {
+      "bounding": [
+       22.156614303588867,
+       13.236785888671875,
+       217.79934692382812,
+       128.8812255859375
+      ],
+      "client_rects": [
+       [
+        22.156614303588867,
+        13.236785888671875,
+        108.60223388671875,
+        128.8812255859375
+       ],
+       [
+        145.2455596923828,
+        27.414045333862305,
+        94.71040344238281,
+        50.09660720825195
+       ]
+      ],
+      "offset": [
+       5,
+       5,
+       200,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       130.48545837402344,
+       46.51534652709961,
+       217.79934692382812,
+       114.70397186279297
+      ],
+      "client_rects": [
+       [
+        130.48545837402344,
+        61.882320404052734,
+        103.39281463623047,
+        99.33699798583984
+       ],
+       [
+        253.5744171142578,
+        46.51534652709961,
+        94.71038055419922,
+        50.09660720825195
+       ]
+      ],
+      "offset": [
+       115,
+       35,
+       200,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "split-transformed-in-split-ancestor",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform:rotate(-8deg);padding:5px\"><div id=b style=\"height:90px\"></div><div id=t style=\"height:120px;transform:translate(2.5px,0) scale(1.1)\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       -4.822444438934326,
+       -11.197183609008789,
+       221.8736114501953,
+       148.0585174560547
+      ],
+      "client_rects": [
+       [
+        -4.822444438934326,
+        4.1118574142456055,
+        115.72757720947266,
+        132.74949645996094
+       ],
+       [
+        104.10704803466797,
+        -11.197183609008789,
+        112.94412994384766,
+        112.9441146850586
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       210,
+       120
+      ]
+     },
+     "b": {
+      "bounding": [
+       0.8247612118721008,
+       9.759062767028809,
+       101.64970397949219,
+       101.64970397949219
+      ],
+      "client_rects": [
+       [
+        0.8247612118721008,
+        9.759062767028809,
+        101.64970397949219,
+        101.64970397949219
+       ]
+      ],
+      "offset": [
+       5,
+       5,
+       90,
+       90
+      ]
+     },
+     "t": {
+      "bounding": [
+       10.53476619720459,
+       -28.355588912963867,
+       217.85899353027344,
+       161.33348083496094
+      ],
+      "client_rects": [
+       [
+        10.53476619720459,
+        91.96736907958984,
+        101.8637924194336,
+        41.0105094909668
+       ],
+       [
+        115.81361389160156,
+        -28.355588912963867,
+        112.58013916015625,
+        117.26114654541016
+       ]
+      ],
+      "offset": [
+       5,
+       95,
+       200,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "unsplit-transformed-in-split-ancestor",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform:rotate(12deg)\"><div id=b style=\"height:100px\"></div><div id=t style=\"height:60px;transform:rotate(30deg)\"></div><div id=q style=\"height:100px\"></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       13.171737670898438,
+       2.4452271461486816,
+       337.9566345214844,
+       161.03916931152344
+      ],
+      "client_rects": [
+       [
+        13.171737670898438,
+        2.4452271461486816,
+        122.76416015625,
+        138.16888427734375
+       ],
+       [
+        120.7679672241211,
+        25.315513610839844,
+        122.76416015625,
+        138.16888427734375
+       ],
+       [
+        249.15538024902344,
+        48.1858024597168,
+        101.9729995727539,
+        40.354122161865234
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "b": {
+      "bounding": [
+       17.329971313476562,
+       2.4452271461486816,
+       118.6059341430664,
+       118.6059341430664
+      ],
+      "client_rects": [
+       [
+        17.329971313476562,
+        2.4452271461486816,
+        118.6059341430664,
+        118.6059341430664
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       100,
+       100
+      ]
+     },
+     "t": {
+      "bounding": [
+       29.5340633392334,
+       83.53900909423828,
+       236.3560791015625,
+       96.63886260986328
+      ],
+      "client_rects": [
+       [
+        29.5340633392334,
+        84.24913024902344,
+        87.69710540771484,
+        81.77596282958984
+       ],
+       [
+        164.81044006347656,
+        83.53900909423828,
+        101.07970428466797,
+        96.63886260986328
+       ]
+      ],
+      "offset": [
+       0,
+       100,
+       210,
+       120
+      ]
+     },
+     "q": {
+      "bounding": [
+       120.7679672241211,
+       48.1858024597168,
+       230.3603973388672,
+       115.29859924316406
+      ],
+      "client_rects": [
+       [
+        120.7679672241211,
+        64.44142150878906,
+        114.44770812988281,
+        99.04298400878906
+       ],
+       [
+        249.15538024902344,
+        48.1858024597168,
+        101.9729995727539,
+        40.354122161865234
+       ]
+      ],
+      "offset": [
+       110,
+       40,
+       210,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "case": "nested-split-ancestors",
+    "mc": "position:absolute;left:10px;top:10px;width:320px;height:120px;columns:3;column-gap:10px;column-fill:auto",
+    "html": "<div id=a style=\"transform:scale(0.9);border:2px solid black\"><div id=b style=\"transform:rotate(5deg);padding:3px\"><div id=t style=\"height:260px\"></div></div></div>",
+    "elements": {
+     "mc": {
+      "bounding": [
+       10,
+       10,
+       320,
+       120
+      ],
+      "client_rects": [
+       [
+        10,
+        10,
+        320,
+        120
+       ]
+      ],
+      "offset": [
+       10,
+       10,
+       320,
+       120
+      ]
+     },
+     "a": {
+      "bounding": [
+       15,
+       23.459997177124023,
+       288,
+       108
+      ],
+      "client_rects": [
+       [
+        15,
+        23.459997177124023,
+        90,
+        108
+       ],
+       [
+        114,
+        23.459997177124023,
+        90,
+        108
+       ],
+       [
+        213,
+        23.459997177124023,
+        90,
+        26.279998779296875
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       320,
+       120
+      ]
+     },
+     "b": {
+      "bounding": [
+       17.750986099243164,
+       21.558988571166992,
+       293.4478454589844,
+       122.37593078613281
+      ],
+      "client_rects": [
+       [
+        17.750986099243164,
+        21.558988571166992,
+        96.07579803466797,
+        113.74752044677734
+       ],
+       [
+        116.37425994873047,
+        28.752887725830078,
+        96.20128631591797,
+        115.1820297241211
+       ],
+       [
+        222.2454071044922,
+        37.38130569458008,
+        88.95342254638672,
+        32.33848190307617
+       ]
+      ],
+      "offset": [
+       0,
+       0,
+       317,
+       120
+      ]
+     },
+     "t": {
+      "bounding": [
+       20.440710067749023,
+       24.48403549194336,
+       288.06842041015625,
+       119.21556854248047
+      ],
+      "client_rects": [
+       [
+        20.440710067749023,
+        24.48403549194336,
+        90.46102142333984,
+        110.58715057373047
+       ],
+       [
+        119.06398010253906,
+        28.988208770751953,
+        90.82186126708984,
+        114.71138763427734
+       ],
+       [
+        225.1704559326172,
+        37.61662673950195,
+        83.3386459350586,
+        29.17811393737793
+       ]
+      ],
+      "offset": [
+       3,
+       3,
+       311,
+       120
+      ]
+     }
+    }
+   }
+  ]
+ }
+}

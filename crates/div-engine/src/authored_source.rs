@@ -99,7 +99,7 @@ impl Engine {
         let mut pending: Vec<_> = roots.iter().rev().copied().collect();
         let mut updates: Vec<CascadeUpdate> = Vec::new();
         let mut staged: HashMap<NodeId, usize> = HashMap::new();
-        let mut shared = div_style::SharedStyles::default();
+        let mut shared = div_dom::SharedStyles::default();
         let mut visited = HashSet::new();
         while let Some(node) = pending.pop() {
             if visited.contains(&node) || self.backdrop_origin(node).is_some() {

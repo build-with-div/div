@@ -1,8 +1,7 @@
 //! A `background-attachment: fixed` picture stays where the viewport puts it
-//! while the content that shows it scrolls (CSS Backgrounds 3, section 2.5):
-//! "the background is fixed with regard to the viewport", and "even if the
-//! element has a scrolling mechanism, a fixed background doesn't move with
-//! the element".
+//! while the content that shows it scrolls (CSS Backgrounds 3, section 2.5:
+//! a fixed background is placed against the viewport and stays put when the
+//! element itself scrolls).
 
 use div::prelude::*;
 

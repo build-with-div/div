@@ -181,20 +181,19 @@ fn derived_equal_none_is_distinct_from_unset_contents_source() {
             }
             metadata(&mut e, n, 40.0, 20.0);
             set(&mut e, n, RendererStyleValue::Width(Length::px(47.0)));
-            assert_eq!(
-                e.computed_style(n).unwrap().display,
-                if explicit_none {
-                    Display::None
-                } else {
-                    Display::Contents
-                }
-            );
+            // A text area computes `contents` to `none`, whatever its content
+            // record says (`display-contents-v1`), but the two sources stay
+            // apart: only where `none` was set is setting it again no change.
+            assert_eq!(e.computed_style(n).unwrap().display, Display::None);
             let root = e.root();
             e.append_child(root, n).unwrap();
-            if explicit_none {
-                assert!(e.bounds(n).unwrap().is_none());
-                idle(&mut e, n, RendererStyleValue::Display(Display::None));
+            assert!(e.bounds(n).unwrap().is_none());
+            if !explicit_none {
+                let generation = e.scene().unwrap().generation();
+                set(&mut e, n, RendererStyleValue::Display(Display::None));
+                assert_ne!(e.scene().unwrap().generation(), generation);
             }
+            idle(&mut e, n, RendererStyleValue::Display(Display::None));
         }
     }
 }

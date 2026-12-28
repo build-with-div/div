@@ -4,6 +4,8 @@
 //! how Blink stores nodes — a flat arena with pointer-like indices for
 //! parent, first_child, last_child, next_sibling, prev_sibling.
 
+mod replaced_host_clip;
+
 use std::borrow::Cow;
 use std::sync::Arc;
 
@@ -11,8 +13,8 @@ use div_geometry::RasterConfiguration;
 use div_style::{
     apply_to_computed, Color, ComputedStyle, ContainerCondition, Containment, CounterStyle,
     Display, FontFamily, GeneratedContentItem, GenericFontFamily, ImageResourceId, Overflow,
-    OverflowClipBox, PropertyTypeError, QuotePair, RendererInternalStyleValue, ScrollMarkerGroup,
-    Style, StyleProperty, StyleValue,
+    PropertyTypeError, QuotePair, RendererInternalStyleValue, ScrollMarkerGroup, Style,
+    StyleProperty, StyleValue,
 };
 
 use crate::attributes::Attributes;
@@ -21,6 +23,7 @@ use crate::identity::Identity;
 use crate::image_registry::ImageRegistry;
 use crate::layout_changes::NodeArena;
 use crate::namespace::{AttributeNamespace, Namespace};
+use crate::shared_styles::{same_style, set_surface, SharedStyles};
 
 /// Encoded raster or static-SVG bytes owned by a document.
 ///
@@ -472,23 +475,7 @@ impl NodeData {
 
     fn new(tag: ElementTag) -> Self {
         let mut style = ComputedStyle::initial();
-        if matches!(
-            tag,
-            ElementTag::Image
-                | ElementTag::Canvas
-                | ElementTag::Video
-                | ElementTag::IFrame
-                | ElementTag::Embed
-        ) {
-            // Blink's UA stylesheet clips these replaced hosts at their
-            // content box. Object fallback children still use native block
-            // flow; their host clip needs separate qualification.
-            style.update_derived(|fields| {
-                fields.overflow_x = Overflow::Clip;
-                fields.overflow_y = Overflow::Clip;
-                fields.overflow_clip_box = OverflowClipBox::ContentBox;
-            });
-        }
+        replaced_host_clip::apply_initial_clip(tag, &mut style);
         Self {
             tag,
             created_name: None,
@@ -562,8 +549,8 @@ impl NodeData {
 
 /// The document tree — an arena of nodes.
 ///
-/// This is the native equivalent of Blink's `Document` + DOM tree, but
-/// without any parsing, events, or script execution. It's just a tree.
+/// It holds what the DOM Standard calls a document and its node tree, without
+/// any parsing, events, or script execution. It's just a tree.
 ///
 /// Layout keeps results between layouts. The arena records every change of
 /// a node; whatever sets another field that layout reads has to report it
@@ -596,7 +583,7 @@ pub struct Document {
     pub(crate) selected_text: crate::selected_text::SelectedPieces,
     pub(crate) field_selection: Option<(NodeId, crate::SelectionColors)>,
     /// The styles of nodes, one of each.
-    styles: div_style::SharedStyles,
+    styles: SharedStyles,
 }
 
 /// Chromium's default form-control accent when the platform supplies none.
@@ -871,10 +858,10 @@ impl Document {
     ) {
         self.raster_configuration = raster_configuration;
         self.device_scale_factor = device_scale_factor;
-        for node in self.nodes.iter_mut() {
-            let mut style = node.style.clone();
-            style.set_raster_context(raster_configuration, device_scale_factor);
-            node.style = self.styles.share(style);
+        for index in 0..self.nodes.len() {
+            let mut style = self.nodes[index].style.clone();
+            set_surface(&mut style, raster_configuration, device_scale_factor);
+            self.nodes[index].style = self.share_style(style);
         }
     }
 
@@ -909,12 +896,16 @@ impl Document {
     /// declarations must use `apply_style` or `apply_style_property`.
     #[doc(hidden)]
     pub fn install_resolved_style(&mut self, node: NodeId, mut style: ComputedStyle) {
-        style.set_raster_context(self.raster_configuration, self.device_scale_factor);
+        set_surface(
+            &mut style,
+            self.raster_configuration,
+            self.device_scale_factor,
+        );
         let current = &self.nodes[node.index()];
-        if current.computed.is_none() && current.style == style {
+        if current.computed.is_none() && same_style(&current.style, &style) {
             return;
         }
-        let style = self.styles.share(style);
+        let style = self.share_style(style);
         let node = &mut self.nodes[node.index()];
         node.style = style;
         node.computed = None;
@@ -931,14 +922,18 @@ impl Document {
         }
         // The used style is in device pixels, at scale 1; this one still says
         // which scale it is read at.
-        style.set_raster_context(self.raster_configuration.at_display_scale(1.0), self.zoom);
+        let surface = self.raster_configuration.at_display_scale(1.0);
+        set_surface(&mut style, surface, self.zoom);
         let used = style.zoomed(zoom);
         let current = &self.nodes[node.index()];
-        if current.computed.as_deref() == Some(&style) && current.style == used {
+        let computed = current.computed.as_deref();
+        if computed.is_some_and(|computed| same_style(computed, &style))
+            && same_style(&current.style, &used)
+        {
             return;
         }
-        let used = self.styles.share(used);
-        let style = self.styles.share(style);
+        let used = self.share_style(used);
+        let style = self.share_style(style);
         let node = &mut self.nodes[node.index()];
         node.style = used;
         node.computed = Some(Box::new(style));
@@ -947,7 +942,17 @@ impl Document {
     /// `style`, or an equal one that a node has, so that both are one
     /// allocation.
     pub fn share_style(&mut self, style: ComputedStyle) -> ComputedStyle {
+        if self.styles.is_full() {
+            let nodes = self.nodes.iter();
+            let used = nodes.flat_map(|node| [Some(&node.style), node.computed.as_deref()]);
+            self.styles.keep_only(used.flatten());
+        }
         self.styles.share(style)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn shared_styles(&self) -> &SharedStyles {
+        &self.styles
     }
 
     /// The CSS `zoom` of `node` and of the elements around it, multiplied.

@@ -307,6 +307,12 @@ pub enum PointerInputKind {
     Up,
     /// The platform cancelled the pointer.
     Cancel,
-    /// The pointer left the window.
+    /// The pointer left the window. A pointer with a pressed button or a
+    /// capture stays with the page: its leave does nothing, so report it
+    /// again when the button came up outside.
     Leave,
+    /// The pressed buttons came up where the platform could not see it, as
+    /// over another program that took the mouse. The press and its capture
+    /// end without a release or a click.
+    ReleaseMissed,
 }

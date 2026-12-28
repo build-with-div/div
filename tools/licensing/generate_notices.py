@@ -183,8 +183,8 @@ def notice_file(ledger: Ledger, root: Path) -> str:
                 lines += notice_entry(s)
             lines += ["", notice_text(ledger, notice_id, root).rstrip("\n"), ""]
     lines += ["=" * 78, "Bundled third-party material", "=" * 78, "",
-              "Fonts and data are redistributed unmodified under their own licences, whose",
-              "texts are in the files named here.", ""]
+              "Fonts and data are redistributed unmodified, unless their entry says otherwise,",
+              "under their own licences, whose texts are in the files named here.", ""]
     for m in sorted(ledger.materials, key=lambda m: m.id):
         notice = ledger.notices[m.notice].file if m.notice in ledger.notices else m.notice
         lines.append(f"  {m.id}  {strip_markdown(m.name)} {strip_markdown(m.version)}: {m.spdx}"
