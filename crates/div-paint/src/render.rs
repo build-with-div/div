@@ -1493,6 +1493,38 @@ mod tests {
     }
 
     #[test]
+    fn a_page_has_the_lcd_text_contents_of_its_boxes() {
+        use div_dom::ElementTag;
+        for (blurs, words) in [(false, false), (false, true), (true, false), (true, true)] {
+            let mut doc = Document::new();
+            let mut page = Fragment::new_box(doc.root(), Default::default());
+            for index in 0..3 {
+                let node = doc.create_node(ElementTag::Div);
+                doc.append_child(doc.root(), node);
+                if blurs && index == 2 {
+                    doc.update_resolved_style(node, |style| style.filter_blur = 1.0);
+                }
+                let mut child = Fragment::new_box(node, Default::default());
+                if words {
+                    let mut text = Fragment::new_box(node, Default::default());
+                    text.kind = div_layout::FragmentKind::Text;
+                    text.text_content = Some("words".into());
+                    child.children.push(text);
+                }
+                page.children.push(child);
+            }
+            let page_contents = crate::painter::page_lcd_text_contents(&page, &doc);
+            assert_eq!(
+                (page_contents.has_save_layer, page_contents.draws_text),
+                (blurs, words)
+            );
+            let boxes = crate::painter::layer_lcd_text_contents(std::slice::from_ref(&page), &doc);
+            assert_eq!(boxes.has_save_layer, page_contents.has_save_layer);
+            assert_eq!(boxes.draws_text, page_contents.draws_text);
+        }
+    }
+
+    #[test]
     fn overflowing_content_uses_its_layer_size_for_tiling() {
         let mut viewport = Fragment::new_box(
             div_dom::NodeId::NONE,

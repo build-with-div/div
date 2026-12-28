@@ -91,6 +91,7 @@ mod selected_paint;
 mod selector_match;
 mod sibling_index;
 mod sibling_rules;
+mod state_restyle;
 mod svg_html;
 mod svg_presentation;
 mod table_spans;
@@ -664,8 +665,8 @@ pub struct Engine {
     /// off.
     phase_timing: bool,
     rule_set: rule_cascade::RuleSet,
-    /// Interaction or form state changed under rules that read it.
-    selector_restyle_pending: bool,
+    /// What interaction or form state changed under rules that read it.
+    state_restyle: state_restyle::StateRestyle,
     _thread_affine: PhantomData<Rc<()>>,
 }
 
@@ -801,7 +802,7 @@ impl Engine {
             phase_times: PhaseTimes::default(),
             phase_timing: false,
             rule_set: Default::default(),
-            selector_restyle_pending: false,
+            state_restyle: Default::default(),
             _thread_affine: PhantomData,
         })
     }

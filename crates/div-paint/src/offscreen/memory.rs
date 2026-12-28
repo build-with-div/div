@@ -74,7 +74,9 @@ impl InkMemory {
         let place = &mut self.boxes[node.index()];
         if let Some(remembered) = place {
             if remembered.children.shares_with(&fragment.children) {
-                debug_assert_eq!(remembered.ink, look(), "the ink in {node:?} changed unseen");
+                if div_layout::CHECKS_KEPT_RESULTS {
+                    assert_eq!(remembered.ink, look(), "the ink in {node:?} changed unseen");
+                }
                 return remembered.ink;
             }
         }

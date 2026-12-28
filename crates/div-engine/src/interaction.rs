@@ -736,7 +736,7 @@ impl Engine {
         };
         // `:hover` follows the hover path.
         if !left.is_empty() || !entered.is_empty() {
-            self.note_selector_state_change();
+            self.note_crossed_elements(left.iter().chain(&entered).copied());
         }
         Ok(PointerUpdate {
             target,

@@ -117,7 +117,7 @@ pub use resolved_table_borders::{
     CollapsedBorder, CollapsedBorders, CollapsedGrid, ColumnTrack, FragmentRows, GridDimensions,
     GridSegment, PhysicalSide, RowTrack, TableBoxKind,
 };
-pub use retained::{LayoutCache, LayoutCacheStats};
+pub use retained::{LayoutCache, LayoutCacheStats, CHECKS_KEPT_RESULTS};
 pub use scroll_area::{
     overflow_pair as computed_overflow_pair, refresh_fragment_overflow, used_overflow_pair,
     RetainedOverflowUpdate, ScrollArea,
