@@ -78,10 +78,9 @@ impl Chevron {
 /// Where the arrow of a drop-down box goes, or `None` when the box cannot
 /// hold it.
 ///
-/// The border box edges are snapped to whole device pixels the way Blink
-/// snaps a `LayoutUnit` (`LayoutUnit::round_i32`); the chevron is placed from
-/// those (see the module documentation and the constants for the
-/// measurements).
+/// The border box edges are rounded to whole device pixels
+/// (`LayoutUnit::round_i32`); the chevron is placed from those (see the module
+/// documentation and the constants for the measurements).
 ///
 /// `None` when the zoom is not a positive finite number, when the box is
 /// empty, or when the whole chevron (its top-left point, its right end and
