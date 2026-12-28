@@ -17,6 +17,17 @@ The review of the first repair found more:
 - the first repair left out `break-inside: avoid`, which still multiplied;
 - it lost boxes: some that had a rect before had none (`place-*`), and on one page a column repeated the first row (`place-next-row`).
 
+After the merge two tests of `sp13r_multicol_tests.rs`, which had not been run, failed. Neither said where its expectation came from. Their boxes are recorded now (`layout-*`), and both expectations were wrong:
+
+- `overconstrained_cloned_decoration_makes_content_progress_per_column`: 10 px of content beside edges of 10 px in columns of 5 px are 10 columns with a piece of 11 px in Chrome, as in Div now, not 2;
+- `nested_spanner_continuation_keeps_leaf_overflow_in_its_owned_row`: the last box stands once in Chrome, 50 px below the top of the second column, as in Div now. The test wanted a piece above the top of its column. That was one of ten copies in columns of the row that Chrome does not have there.
+
+The second case also showed that a nested container without a height that breaks before a row of its columns was only as high as its rows (40 px). In Chrome that piece fills the rest of the column (50 px, `layout-spanner-row`). `block.rs` does so now. Both tests compare the place and size of each piece.
+
+Twelve more cases (`spanner-*`) are variations of the second one: a spanner directly in the nested container, edges, a height, limits, balanced columns around it, a box that can break below it. Chrome fills the column in all of them where the columns around have a given height and `column-fill: auto`, or up to the container's own height or limit. Div has none of the twelve wholly right, with or without this change, which moves nothing in them: mostly it moves the whole container to the next column, or repeats what stands above the spanner there.
+
+The rule for `max-height` of tables also made two cases of `multicol-sizes-v1` right that were named gaps (`vertical-table-vertical-lr-empty-maximum` and `-rl-`), so they are out of its list: 46 of 1,044 are left.
+
 **Repair.** `slice_contents.rs`: a piece drops the columns that stand in other pieces, before it copies and changes them. When the columns of the container are final, each box that is in none of the pieces is put back into the first one. Other boxes stay as they were: dropping them too was measured and lost 103 comparisons of `css_break` and `css_multicol`, because older code paints from those copies. In `block.rs`, columns take a size without a base as automatic and a limit without one as none, and follow the size that their container has decided, like other boxes.
 
 | Page (random test in `column_work_tests.rs`) | Fragments before | after | Layout before | after |
@@ -31,11 +42,11 @@ The slowest of seven layouts, each page alone, in optimised builds of f630f2ad a
 
 `DIV_COLUMN_PAGES` in optimised builds, 5,000 pages at a time under a limit of 300 s and 9 GB, six threads: pages 3,000,000 to 3,020,000 of the final code, 140,000 layouts, the slowest 0.44 s. Pages 30,000 to 35,000 have the slowest page that is known, 31010: 0.87 to 0.90 s alone, before and after the review, but 1.05 s next to another job, where the test fails on its limit of one second. Its 15,352 fragments do not explain that time. The process takes up to 3.6 GB for 5,000 pages, all together; what it keeps was not looked into.
 
-**Chrome.** `tests/fidelity/fixtures/nested-columns-v1` has the client rects of 426 boxes in 95 cases, chosen for these faults, recorded twice with the same result by `tools/qualification/capture_nested_columns_oracle.py` in Chromium 147.0.7727.50 on Linux (recording 297c0d65, script 25860726, `chrome` 0ba87684, SHA-256). Div has the rects of 231 boxes; the test lists the others. In the 91 cases that f630f2ad finishes in 4 s, 153 of 370 boxes were right and 221 are. Each part of the repair was undone alone, and a test failed each time.
+**Chrome.** `tests/fidelity/fixtures/nested-columns-v1` has the client rects of 510 boxes in 109 cases, chosen for these faults, recorded twice with the same result by `tools/qualification/capture_nested_columns_oracle.py` in Chromium 147.0.7727.50 on Linux (recording 1143d9c0, script cad53acc, `chrome` 0ba87684, SHA-256; the 95 cases of recording 297c0d65 came out byte for byte the same). Div has the rects of 269 boxes; the test lists the others. In the 91 of those 95 cases that f630f2ad finishes in 4 s, 153 of 370 boxes were right and 221 are. Each part of the repair was undone alone, and a test failed each time.
 
 5,416 other random pages in the sizes of tests and of normal pages, without text, that Chrome and all versions finish: of 51,557 boxes, 11,237 were right in f630f2ad, 11,498 after the first repair and 11,979 are now. 481 pages come closer to Chrome than in f630f2ad and 17 are further away. Five of these were made smaller. They have a flex box, a table or a percentage height around or on the columns, and none was all right before, but two (2428, 51292) have a box less right now: a flex box takes too small a least height from columns with `column-fill: auto`. 499 boxes that have a rect in Chrome have none, where 1,184 had none. Chrome itself does not finish some of these pages in 4 s, and took 15 GB on one.
 
-**Pages.** `subset.py` with page list v35, f630f2ad against the final code, for `css_multicol`, `css_break`, `css_sizing`, `css_flexbox`, `css_position`, `css_overflow`, `css_display`, `css2_floats` and `css_box`: 20,348 comparisons, none lost, 9 now exact (`box-decoration-break-clone-035-crash`, `firefox-bug-1693616-001-crash`, `-002-crash`). `css_grid`, `css_backgrounds` and `html_dialog`: 7,868 comparisons, none changed. These are subsets, not a census result.
+**Pages.** The page comparison with page list v35, f630f2ad against the final code, for `css_multicol`, `css_break`, `css_sizing`, `css_flexbox`, `css_position`, `css_overflow`, `css_display`, `css2_floats` and `css_box`: 20,348 comparisons, none lost, 9 now exact (`box-decoration-break-clone-035-crash`, `firefox-bug-1693616-001-crash`, `-002-crash`). `css_grid`, `css_backgrounds` and `html_dialog`: 7,868 comparisons, none changed. These are subsets, not a census result.
 
 ## Remaining
 
@@ -46,7 +57,8 @@ The slowest of seven layouts, each page alone, in optimised builds of f630f2ad a
 - a nested container with a spanner inside, whose pieces have no height;
 - boxes inside a piece that repeats its edges, or in columns laid out for a higher column. Div cuts them where they stand and does not break them again. Two of them have no rect (`clone-over-avoid-child`);
 - `column-fill: auto` without a height: Chrome puts all in the first column, Div balances. The smallest height of such columns in a flex box comes out too low for the same reason;
-- later rows of a container that starts low in a column keep the height of the first one;
+- later rows of a container that starts low in a column keep the height of the first one. So a box in a row that goes to the next column whole, because nothing of it fits below a spanner, is as high as the room was there (`layout-spanner-row`: 10 px, Chrome 100 px). What is in it stands where Chrome has it;
+- a nested container with a spanner of its own that has little room below it (`spanner-*`);
 - `max-height` as a percentage in a flex box without a height (`basis-flex-limit-only`).
 
 Not in that list:
