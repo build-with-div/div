@@ -158,6 +158,6 @@ fn text_is_as_wide_as_in_chrome() {
     compare(
         include_str!("../../../tests/fidelity/fixtures/inline-gaps-v1/widths-linux.json"),
         WIDTH_BOXES,
-        &[],
+        &WIDTH_GAPS,
     );
 }
