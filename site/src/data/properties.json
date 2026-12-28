@@ -1318,7 +1318,7 @@
       "property": "text-transform",
       "group": "Typography",
       "setter": "set_text_transform(TextTransform)",
-      "literal": "`none`, `capitalize`, `uppercase`, `lowercase`, `full-width`, `full-size-kana`, `math-auto`",
+      "literal": "`none`, `capitalize`, `uppercase`, `lowercase`, `math-auto`",
       "expr": "yes, `TextTransform`",
       "inherited": true,
       "initial": "none"
