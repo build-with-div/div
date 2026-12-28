@@ -400,7 +400,6 @@ class = "P"
 owner = "framework"
 approval = "Orchestrator ruling 2026-12-09 (round 4): .js/.mjs citations; re-derive test_driver.Actions from the WebDriver Actions spec, WPT testdriver files and black-box Chrome 147, without testdriver-vendor.js"
 [file.violations]
-"testdriver-actions.js" = 1
 
 [[file]]
 path = "tools/accountability/generate_sp12_5_csv.py"
