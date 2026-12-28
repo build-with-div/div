@@ -4,7 +4,7 @@ Owner: engine layout (`div-layout`).
 
 - **`nesting_depth` ran for more than an hour in `rust-parity`** (pull request 235, cancelled). Not the runner, its fonts or a lock: the set of packages. `div-engine`'s dev-dependency on `div-layout` has the feature `check-retained-layout`, and `rust-parity` tests `div-engine` and `divui` in one command, so Cargo builds `divui`'s tests with it too. Then every layout is compared with one that keeps no results, where a grid, a table or an inline flex box that measures its content and then lays it out doubles the work below it: 32 levels are 2^32 steps. With `-p divui` alone the feature is off, and the test took 0.4 s. An app never has the feature.
 
-  Reproduced at b935bf33 in WSL, with this machine's fonts and `cargo test --package div-engine --package divui --features "divui/async divui/http divui/testing" --test nesting_depth`, one kind at a time through `DIV_TEST_NESTING`. The other ten kinds take 0.05 to 0.17 s at every depth.
+  Reproduced at b935bf33 on Linux, with the fonts of a development machine and `cargo test --package div-engine --package divui --features "divui/async divui/http divui/testing" --test nesting_depth`, one kind at a time through `DIV_TEST_NESTING`. The other ten kinds take 0.05 to 0.17 s at every depth.
 
   | Kind | 8 | 12 | 14 | 16 | 18 levels |
   | --- | ---: | ---: | ---: | ---: | ---: |
