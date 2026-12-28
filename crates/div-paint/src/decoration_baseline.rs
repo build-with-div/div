@@ -82,3 +82,63 @@ fn drops(doc: &Document, node: NodeId, style: &ComputedStyle) -> Vec<f32> {
     }
     drops
 }
+
+#[cfg(test)]
+mod tests {
+    use div_dom::ElementTag;
+    use div_style::TextDecorationLine;
+
+    use super::*;
+
+    /// `inner` in `middle` in `outer`, each with an underline, and a text.
+    fn drops_in(middle: VerticalAlign, inner: VerticalAlign) -> Vec<f32> {
+        let mut doc = Document::new();
+        let mut parent = doc.root();
+        let styled = |doc: &mut Document, node: NodeId, parent: Option<NodeId>, align| {
+            let mut style = ComputedStyle::initial().derive(|fields| {
+                fields.font_size = 20.0;
+                fields.vertical_align = align;
+                fields.text_decoration_line = TextDecorationLine::UNDERLINE;
+                if parent.is_some() {
+                    fields.display = Display::Inline;
+                }
+            });
+            let around = parent.map(|parent| doc.node(parent).style.clone());
+            div_style::decorations::propagate(
+                &mut style,
+                around.as_ref().unwrap_or(&ComputedStyle::initial()),
+            );
+            doc.install_computed_style(node, style);
+        };
+        styled(&mut doc, parent, None, VerticalAlign::Baseline);
+        for align in [middle, inner] {
+            let child = doc.create_node(ElementTag::Span);
+            doc.append_child(parent, child);
+            styled(&mut doc, child, Some(parent), align);
+            parent = child;
+        }
+        let text = doc.create_node(ElementTag::Text);
+        doc.append_child(parent, text);
+        let style = doc.node(parent).style.clone();
+        drops(&doc, text, &style)
+    }
+
+    #[test]
+    fn each_line_follows_the_box_that_has_it() {
+        // The outermost box comes first. `sub` lowers a text by a fifth of the
+        // font size and a pixel, so its boxes are higher than it.
+        assert_eq!(
+            drops_in(VerticalAlign::Sub, VerticalAlign::Length(3.0)),
+            [-2.0, 3.0, 0.0]
+        );
+        assert_eq!(
+            drops_in(VerticalAlign::Baseline, VerticalAlign::Length(-4.0)),
+            [-4.0, -4.0, 0.0]
+        );
+        // How far `top` moves a text depends on its line.
+        assert_eq!(
+            drops_in(VerticalAlign::Length(3.0), VerticalAlign::Top),
+            [0.0, 0.0, 0.0]
+        );
+    }
+}
