@@ -12,6 +12,8 @@ pub mod bfc_resolution;
 pub mod block;
 mod block_axis;
 pub mod browser_control;
+#[cfg(test)]
+mod column_work_tests;
 mod compressible;
 mod constraint_space;
 mod containing_blocks;
@@ -56,6 +58,7 @@ mod retained_tests;
 mod scroll_area;
 mod scrollbars;
 pub mod size_constraints;
+mod slice_contents;
 pub mod spin_button;
 pub mod sticky;
 mod sticky_layout;
