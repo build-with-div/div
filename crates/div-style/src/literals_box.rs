@@ -36,7 +36,9 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         // For the items inside, `anchor-center` is `center`: only a box's own
         // `align-self` and `justify-self` put it at its anchor's.
         P::AlignItems | P::JustifyItems if crate::anchor_functions::is_anchor_center(input) => {
-            let center = input.to_ascii_lowercase().replace("anchor-center", "center");
+            let center = input
+                .to_ascii_lowercase()
+                .replace("anchor-center", "center");
             item_alignment_literal(&center).map(StyleValue::ItemAlignment)
         }
         // The C API parses and encodes every position for these two;
