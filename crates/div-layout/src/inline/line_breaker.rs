@@ -345,9 +345,6 @@ impl<'a> LineBreaker<'a> {
                         && line.has_content()
                         && allows_line_wrap(self.container_white_space)
                     {
-                        let quantization_slack = LayoutUnit::from_raw(
-                            i32::try_from(line.items.len().saturating_add(1)).unwrap_or(i32::MAX),
-                        );
                         let external_soft_opportunity =
                             self.has_soft_opportunity_before_inline_box(&line);
                         let internal_soft_opportunity = self
@@ -364,7 +361,7 @@ impl<'a> LineBreaker<'a> {
                             None
                         };
                         if needed.is_some_and(|needed| {
-                            needed > line.remaining_width() + quantization_slack
+                            needed > line.remaining_width() + self.split_run_slack(&line, None)
                         }) {
                             // External whitespace tests the full leading
                             // min-content unit. Internal leading whitespace
@@ -464,6 +461,8 @@ impl<'a> LineBreaker<'a> {
 
         self.unbreakable_until = None;
 
+        line.is_last_line = self.current_item >= self.items_data.items.len();
+
         // Strip trailing collapsible spaces from the line
         strip_trailing_spaces(
             &mut line,
@@ -473,8 +472,6 @@ impl<'a> LineBreaker<'a> {
             &self.items_data.styles,
         );
 
-        // Check if this is the last line
-        line.is_last_line = self.current_item >= self.items_data.items.len();
         if line.is_last_line {
             self.is_finished = true;
         }
@@ -856,20 +853,9 @@ impl<'a> LineBreaker<'a> {
             && item.end_collapse_type == CollapseType::Collapsible
             && text_slice.chars().all(|ch| ch.is_ascii_whitespace());
 
-        // Independently shaped homogeneous runs can quantize one LayoutUnit
-        // wider than the same text measured as a single intrinsic run (for
-        // example, two exact 50px bidi/script runs versus a 99.999px
-        // max-content measurement). Treat that single fixed-point quantum as
-        // an exact fit so a shaping boundary cannot invent a line break.
-        // Each preceding independently-shaped item can contribute the same
-        // subpixel truncation. Accumulate one quantum per item already on the
-        // line plus the candidate, matching the unsplit run's single final
-        // quantization without granting a device-pixel-sized wrapping fudge.
-        let quantization_slack = LayoutUnit::from_raw(
-            i32::try_from(line.items.len().saturating_add(1)).unwrap_or(i32::MAX),
-        );
-        let fits_after_run_quantization = fit_width <= remaining + quantization_slack;
-        if fits_after_run_quantization || discardable_space || hangs || !allows_wrap {
+        let fits = fit_width <= remaining
+            || fit_width <= remaining + self.split_run_slack(line, Some(item_index));
+        if fits || discardable_space || hangs || !allows_wrap {
             // Entire text fits (or we're in nowrap mode)
             line.items.push(InlineItemResult {
                 item_index,
@@ -893,7 +879,7 @@ impl<'a> LineBreaker<'a> {
             item_index,
             text_start,
             text_end,
-            remaining + quantization_slack,
+            remaining + self.split_run_slack(line, Some(item_index)),
         );
 
         if let Some(best) = best {
@@ -1582,10 +1568,9 @@ impl<'a> LineBreaker<'a> {
         // The container's nowrap applies to all inline content within.
         let allows_wrap = allows_line_wrap(self.container_white_space);
 
-        let quantization_slack = LayoutUnit::from_raw(
-            i32::try_from(line.items.len().saturating_add(1)).unwrap_or(i32::MAX),
-        );
-        if margin_box_width <= remaining + quantization_slack || !line.has_content() || !allows_wrap
+        if margin_box_width <= remaining + self.split_run_slack(line, None)
+            || !line.has_content()
+            || !allows_wrap
         {
             line.items.push(InlineItemResult {
                 item_index,
@@ -1652,6 +1637,33 @@ impl<'a> LineBreaker<'a> {
         line.used_width = line.used_width + width;
         self.current_item += 1;
         self.current_text_offset = 0;
+    }
+
+    /// How much wider the texts on the line can be than their box was made for.
+    ///
+    /// Each text is rounded up to a layout unit, by the line and by the
+    /// intrinsic size alike. Only a text that is shaped in several runs is
+    /// rounded up once by the intrinsic size and once per run by the line, so
+    /// each such cut allows one unit. Elsewhere Chromium wraps a line that is
+    /// one unit too wide (fixture inline-gaps-v1, widths: `wrapped-spans`).
+    /// `next` is the text that is about to follow.
+    fn split_run_slack(&self, line: &LineInfo, next: Option<usize>) -> LayoutUnit {
+        let texts = line
+            .items
+            .iter()
+            .filter(|result| result.item_type == InlineItemType::Text)
+            .map(|result| result.item_index)
+            .chain(next);
+        let mut slack = LayoutUnit::zero();
+        let mut previous = None;
+        for index in texts {
+            let node = self.items_data.items[index].node_id;
+            if previous == Some(node) {
+                slack = slack + LayoutUnit::epsilon();
+            }
+            previous = Some(node);
+        }
+        slack
     }
 
     /// Contiguous shaping items still belong to one logical text node.
@@ -1891,6 +1903,19 @@ impl<'a> LineBreaker<'a> {
     }
 }
 
+/// How much of the preserved `spaces` at the end of `line` hangs.
+///
+/// All of them do where the line wraps. Before a forced break, and at the end
+/// of the text, they hang only as far as they don't fit (CSS Text 3, section
+/// 4.1.3; fixture inline-gaps-v1, widths: the `hanging-spaces` boxes).
+fn hanging_part(line: &LineInfo, spaces: LayoutUnit) -> LayoutUnit {
+    if line.is_last_line || line.has_forced_break {
+        spaces.min_of((line.used_width - line.available_width).clamp_negative_to_zero())
+    } else {
+        spaces
+    }
+}
+
 /// Strip or hang trailing whitespace from the line measurement.
 ///
 /// CSS Text Level 3 §4.1.3: collapsible spaces that end a line go away.
@@ -1987,7 +2012,10 @@ fn strip_trailing_spaces(
                 if char_count > 0 && num_trimmed_chars > 0 {
                     let kept_end = char_count.saturating_sub(num_trimmed_chars);
                     let space_lu = if ws == WhiteSpace::PreWrap {
-                        LayoutUnit::from_f32(sr.width_for_range(kept_end, char_count))
+                        hanging_part(
+                            line,
+                            LayoutUnit::from_f32(sr.width_for_range(kept_end, char_count)),
+                        )
                     } else {
                         let kept_start = kept_end.saturating_sub(trimmed.chars().count());
                         line.items[target_idx].inline_size
@@ -2033,7 +2061,10 @@ fn strip_trailing_spaces(
                     if local_end >= num_trimmed_chars && local_end <= sr.num_characters {
                         let kept_end = local_end - num_trimmed_chars;
                         let space_lu = if ws == WhiteSpace::PreWrap {
-                            LayoutUnit::from_f32(sr.width_for_range(kept_end, local_end))
+                            hanging_part(
+                                line,
+                                LayoutUnit::from_f32(sr.width_for_range(kept_end, local_end)),
+                            )
                         } else {
                             let kept_start = kept_end.saturating_sub(trimmed.chars().count());
                             line.items[target_idx].inline_size

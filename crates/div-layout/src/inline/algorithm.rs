@@ -5526,34 +5526,9 @@ fn create_line_box(
         }
     }
 
-    // For `box-decoration-break: clone`, boxes still open at line end need
-    // their inline-end MBP added after all items have been positioned.
-    for &index in inline_box_record_stack.iter().rev() {
-        let style = &items_data.styles[inline_boxes[index].style_index];
-        if style.box_decoration_break == BoxDecorationBreak::Clone {
-            inline_offset = inline_offset
-                + resolve_margin_or_padding(&style.padding_right, percentage_base)
-                + LayoutUnit::from_i32(style.effective_border_right());
-            inline_boxes[index].border_end = inline_offset;
-            inline_boxes[index].has_right_edge = true;
-            inline_offset =
-                inline_offset + resolve_margin_or_padding(&style.margin_right, percentage_base);
-        } else {
-            // text-overflow hides descendant ink, not the decoration of an
-            // inline box whose remaining contents continue beyond the clip.
-            // The decoration is therefore clipped at the line's inline-end
-            // edge rather than shortened to the last retained item.
-            inline_boxes[index].border_end = if line_info.has_ellipsis
-                && block_style.text_overflow == div_style::TextOverflow::Ellipsis
-            {
-                inline_offset.max_of(available_width)
-            } else {
-                inline_offset
-            };
-        }
-    }
-
     // === STEP 4b: Append visible hyphen if line was broken at a soft hyphen ===
+    // It is inside the elements that go on (fixture inline-gaps-v1, widths:
+    // `hyphen`), whose edges come next.
     if let Some((ref hyphen_sr, hyphen_width, ref hyphen_style, ref hyphen_text)) =
         hyphen_shape_data
     {
@@ -5618,6 +5593,33 @@ fn create_line_box(
                 InlineLineChild::Fragment(child_index),
             );
             inline_offset = inline_offset + hyphen_width;
+        }
+    }
+
+    // For `box-decoration-break: clone`, boxes still open at line end need
+    // their inline-end MBP added after all items have been positioned.
+    for &index in inline_box_record_stack.iter().rev() {
+        let style = &items_data.styles[inline_boxes[index].style_index];
+        if style.box_decoration_break == BoxDecorationBreak::Clone {
+            inline_offset = inline_offset
+                + resolve_margin_or_padding(&style.padding_right, percentage_base)
+                + LayoutUnit::from_i32(style.effective_border_right());
+            inline_boxes[index].border_end = inline_offset;
+            inline_boxes[index].has_right_edge = true;
+            inline_offset =
+                inline_offset + resolve_margin_or_padding(&style.margin_right, percentage_base);
+        } else {
+            // text-overflow hides descendant ink, not the decoration of an
+            // inline box whose remaining contents continue beyond the clip.
+            // The decoration is therefore clipped at the line's inline-end
+            // edge rather than shortened to the last retained item.
+            inline_boxes[index].border_end = if line_info.has_ellipsis
+                && block_style.text_overflow == div_style::TextOverflow::Ellipsis
+            {
+                inline_offset.max_of(available_width)
+            } else {
+                inline_offset
+            };
         }
     }
 
