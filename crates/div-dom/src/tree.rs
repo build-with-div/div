@@ -4,6 +4,8 @@
 //! how Blink stores nodes — a flat arena with pointer-like indices for
 //! parent, first_child, last_child, next_sibling, prev_sibling.
 
+mod replaced_host_clip;
+
 use std::borrow::Cow;
 use std::sync::Arc;
 
@@ -11,8 +13,8 @@ use div_geometry::RasterConfiguration;
 use div_style::{
     apply_to_computed, Color, ComputedStyle, ContainerCondition, Containment, CounterStyle,
     Display, FontFamily, GeneratedContentItem, GenericFontFamily, ImageResourceId, Overflow,
-    OverflowClipBox, PropertyTypeError, QuotePair, RendererInternalStyleValue, ScrollMarkerGroup,
-    Style, StyleProperty, StyleValue,
+    PropertyTypeError, QuotePair, RendererInternalStyleValue, ScrollMarkerGroup, Style,
+    StyleProperty, StyleValue,
 };
 
 use crate::attributes::Attributes;
@@ -472,23 +474,7 @@ impl NodeData {
 
     fn new(tag: ElementTag) -> Self {
         let mut style = ComputedStyle::initial();
-        if matches!(
-            tag,
-            ElementTag::Image
-                | ElementTag::Canvas
-                | ElementTag::Video
-                | ElementTag::IFrame
-                | ElementTag::Embed
-        ) {
-            // Blink's UA stylesheet clips these replaced hosts at their
-            // content box. Object fallback children still use native block
-            // flow; their host clip needs separate qualification.
-            style.update_derived(|fields| {
-                fields.overflow_x = Overflow::Clip;
-                fields.overflow_y = Overflow::Clip;
-                fields.overflow_clip_box = OverflowClipBox::ContentBox;
-            });
-        }
+        replaced_host_clip::apply_initial_clip(tag, &mut style);
         Self {
             tag,
             created_name: None,
