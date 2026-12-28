@@ -5,7 +5,8 @@ The commands come from `site/src/content/docs/docs/getting-started.md`, so a
 guide that no longer works fails here:
 
 1. the guide's `cargo install --locked --git ... div-cli`, at one commit and
-   into a folder of its own;
+   into a folder of its own (the commit replaces the release tag that the
+   guide names);
 2. `div doctor`, which has to find everything a build needs;
 3. the guide's `div new my-app`, whose Cargo.toml has to name that commit;
 4. `div build`, the first build of the app, Skia included;
@@ -71,8 +72,11 @@ def linux_packages(guide: str) -> list[str]:
 
 
 def install_command(guide: str, commit: str, root: Path) -> list[str]:
-    """The guide's install command, at `commit` and into `root`."""
+    """The guide's install command, at `commit` instead of its release tag and into `root`."""
     words = the_command(guide, "cargo", "install")
+    if "--tag" in words[:-2]:
+        at = words.index("--tag")
+        words = words[:at] + words[at + 2 :]
     if words[-1] != "div-cli" or "--git" not in words or "--locked" not in words:
         raise SystemExit(f"the guide installs with an unexpected command: {' '.join(words)}")
     return [*words[:-1], "--rev", commit, "--root", str(root), words[-1]]
