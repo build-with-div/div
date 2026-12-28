@@ -37,6 +37,10 @@ struct Place {
     /// An element around it already says its text: the text of a button is
     /// the button's name, and a screen reader must not read it twice.
     said: bool,
+    /// The element around it that an adapter can read the text of.
+    reads: DomNodeId,
+    /// The app has hidden something around it with `set_accessibility_hidden`.
+    silent: bool,
 }
 
 /// The id of a list item's marker.
@@ -90,14 +94,17 @@ impl Engine {
         let mut nodes = HashMap::with_capacity(semantics.order.len());
         // The nodes a screen reader can reach.
         let mut shown = HashSet::new();
+        let root = self.resolve(self.root())?;
         let mut stack = vec![Place {
-            node: self.resolve(self.root())?,
+            node: root,
             hidden: false,
             said: false,
+            reads: root,
+            silent: false,
         }];
         let mut order = Vec::new();
-        // Runs that have the id of their text, by the id they had.
-        let mut aliases = Vec::new();
+        // The runs of the page's text that a screen reader gets, in order.
+        let mut read = Vec::new();
         while let Some(place) = stack.pop() {
             let Some(handle) = semantics.handle(place.node) else {
                 continue;
@@ -111,18 +118,28 @@ impl Engine {
             if self.document.node(place.node).tag == ElementTag::Text {
                 let mut node = semantics.text_node(place);
                 let mut runs = static_runs.remove(&place.node).unwrap_or_default();
-                if hidden || runs.is_empty() {
+                if place.said {
+                    for run in &mut runs {
+                        run.place.whole = place.reads;
+                    }
+                }
+                if hidden || place.silent || node.is_hidden() {
+                    // An adapter reads each run below an element, a hidden one
+                    // too.
+                    node.set_role(Role::Label);
+                    node.clear_character_lengths();
+                    nodes.insert(id, node);
+                    continue;
+                }
+                if runs.is_empty() {
                     nodes.insert(id, node);
                     continue;
                 }
                 if place.said && runs.len() == 1 {
                     // The text is one run itself.
-                    let (own, mut run) = runs.remove(0);
-                    if node.is_hidden() {
-                        run.set_hidden();
-                    }
-                    aliases.push((own, id));
-                    nodes.insert(id, run);
+                    let run = runs.remove(0);
+                    read.push((id, run.place));
+                    nodes.insert(id, run.node);
                     continue;
                 }
                 if place.said {
@@ -135,19 +152,21 @@ impl Engine {
                 }
                 if node.bounds().is_none() {
                     // A text has no box of its own, only its lines have.
-                    let lines = runs.iter().filter_map(|(_, run)| run.bounds());
+                    let lines = runs.iter().filter_map(|run| run.node.bounds());
                     if let Some(bounds) = lines.reduce(|a, b| a.union(b)) {
                         node.set_bounds(bounds);
                     }
                 }
-                node.set_children(runs.iter().map(|(id, _)| *id).collect::<Vec<_>>());
+                node.set_children(runs.iter().map(|run| run.id).collect::<Vec<_>>());
                 nodes.insert(id, node);
-                nodes.extend(runs);
+                read.extend(runs.iter().map(|run| (run.id, run.place)));
+                nodes.extend(runs.into_iter().map(|run| (run.id, run.node)));
                 continue;
             }
             let role = semantics.role(place.node);
             let (mut node, name) = semantics.element_node(place.node, handle, role)?;
-            if semantics.hides_subtree(place.node) || semantics.api_hides(place.node) {
+            let api_hides = semantics.api_hides(place.node);
+            if api_hides || semantics.hides_subtree(place.node) {
                 node.set_hidden();
             }
             let children = semantics.children(place.node, handle, &owners)?;
@@ -165,11 +184,18 @@ impl Engine {
                 || name == NameSource::Contents
                 || place.said && role == Role::GenericContainer
                 || is_text_box(role);
+            let reads = if is_read_as_text(role) {
+                place.node
+            } else {
+                place.reads
+            };
             for child in children.iter().rev() {
                 stack.push(Place {
                     node: *child,
                     hidden,
                     said,
+                    reads,
+                    silent: place.silent || api_hides,
                 });
             }
             child_ids.extend(
@@ -181,19 +207,7 @@ impl Engine {
             node.set_children(child_ids);
             nodes.insert(id, node);
         }
-        // Runs in one line name each other.
-        let aliases: HashMap<NodeId, NodeId> = aliases.into_iter().collect();
-        for node in nodes.values_mut() {
-            if node.role() != Role::TextRun {
-                continue;
-            }
-            if let Some(id) = node.next_on_line().and_then(|id| aliases.get(&id)) {
-                node.set_next_on_line(*id);
-            }
-            if let Some(id) = node.previous_on_line().and_then(|id| aliases.get(&id)) {
-                node.set_previous_on_line(*id);
-            }
-        }
+        crate::static_text_runs::join(&read, &mut nodes);
         // A platform adapter looks up what a relation names, so a relation
         // may only name nodes that are there.
         for id in &order {
@@ -251,6 +265,28 @@ impl Engine {
         }
         Ok(nodes)
     }
+}
+
+/// A role AccessKit lets a screen reader read the text in, but for the texts
+/// themselves.
+fn is_read_as_text(role: Role) -> bool {
+    is_text_box(role)
+        || matches!(
+            role,
+            Role::Document
+                | Role::Terminal
+                | Role::SpinButton
+                | Role::NumberInput
+                | Role::PasswordInput
+                | Role::EmailInput
+                | Role::PhoneNumberInput
+                | Role::UrlInput
+                | Role::DateInput
+                | Role::DateTimeInput
+                | Role::WeekInput
+                | Role::MonthInput
+                | Role::TimeInput
+        )
 }
 
 /// A role whose contents are the text a user edits.

@@ -103,9 +103,10 @@ fn a_page_is_read_by_word_line_and_paragraph() {
     let words = pieces(&node, |at| at.forward_to_word_start());
     assert_eq!(words[..4], ["News\n", "One ", "two ", "three\n"]);
 
+    // Each element's part of a line is one of its own.
     let lines = pieces(&node, |at| at.forward_to_line_start());
-    assert_eq!(lines[..2], ["News\n", "One two three\n"]);
-    assert!(lines.len() > 3, "the last paragraph wraps: {lines:?}");
+    assert_eq!(lines[..4], ["News\n", "One ", "two", " three\n"]);
+    assert!(lines.len() > 5, "the last paragraph wraps: {lines:?}");
     assert_eq!(lines.concat(), paragraphs.concat());
 
     // Each line is below the one before it, and no wider than the page.
@@ -113,6 +114,111 @@ fn a_page_is_read_by_word_line_and_paragraph() {
     assert!(boxes.iter().all(|line| line.width() <= 120.0), "{boxes:?}");
     let (first, last) = (boxes[0], boxes[boxes.len() - 1]);
     assert!(last.y0 >= first.y1, "{boxes:?}");
+}
+
+/// A line goes on over what a screen reader passes over: an icon that is
+/// hidden from it, inert text, and text that `aria-owns` puts elsewhere. A run
+/// names only runs that are in the tree, or an adapter would stop the app.
+#[test]
+fn a_line_goes_on_over_what_is_hidden() {
+    let document = document();
+    let page = add(&document, &document.body(), "div", &[("role", "document")]);
+    let text = add(&document, &page, "p", &[]);
+    let part = |attributes: &[(&str, &str)], words: &str| {
+        let part = add(&document, &text, "span", attributes);
+        part.append_text_node(words).unwrap();
+        part
+    };
+    text.append_text_node("One ").unwrap();
+    part(&[("aria-hidden", "true")], "icon ");
+    text.append_text_node("two ").unwrap();
+    part(&[("inert", "")], "inert ");
+    part(&[("style", "visibility: hidden")], "unseen ");
+    let quiet = part(&[], "quiet ");
+    quiet.set_accessibility_hidden(true).unwrap();
+    let button = add(&document, &text, "button", &[]);
+    button.append_text_node("three").unwrap();
+    add(&document, &button, "i", &[("aria-hidden", "true")])
+        .append_text_node("icon")
+        .unwrap();
+    part(&[("id", "moved")], "moved");
+    text.append_text_node(" four ").unwrap();
+    part(&[("aria-hidden", "true")], "icon at the end");
+    let owner = add(&document, &page, "p", &[("aria-owns", "moved")]);
+    owner.append_text_node("five ").unwrap();
+
+    let update = document.accessibility_update().unwrap();
+    let there: std::collections::HashSet<_> = update.nodes.iter().map(|(id, _)| *id).collect();
+    for (_, node) in &update.nodes {
+        let named = [node.next_on_line(), node.previous_on_line()];
+        assert!(named.iter().flatten().all(|id| there.contains(id)));
+    }
+    let tree = Tree::new(update, true);
+    let node = find(&tree, |node| node.role() == Role::Document);
+    let paragraphs = pieces(&node, |at| at.forward_to_paragraph_start());
+    assert_eq!(
+        paragraphs,
+        ["One two \n", "three\n", " four \n", "five\n", "moved\n"]
+    );
+    let lines = pieces(&node, |at| at.forward_to_line_start());
+    assert_eq!(lines.concat(), paragraphs.concat());
+}
+
+/// A text is read within itself, though its line goes on in the next element:
+/// an adapter panics on a place outside the text it was asked for.
+#[test]
+fn a_line_does_not_lead_out_of_the_text_that_is_read() {
+    let document = document();
+    let text = add(&document, &document.body(), "p", &[]);
+    text.append_text_node("One ").unwrap();
+    let part = |parent: &Element, tag: &str, attributes: &[(&str, &str)], words: &str| {
+        let part = add(&document, parent, tag, attributes);
+        part.append_text_node(words).unwrap();
+        part
+    };
+    part(&text, "b", &[], "two");
+    text.append_text_node(" three ").unwrap();
+    let button = part(&text, "button", &[], "Press ");
+    part(&button, "b", &[], "it");
+    let field = [("role", "textbox"), ("contenteditable", "")];
+    let field = part(&text, "span", &field, "Edit ");
+    part(&field, "b", &[], "this");
+    let heading = part(&document.body(), "h2", &[], "All ");
+    part(&heading, "i", &[], "news");
+    let region = add(&document, &document.body(), "div", &[("role", "document")]);
+    let button = part(&region, "button", &[], "Now ");
+    part(&button, "b", &[], "this");
+    button.append_text_node(" one").unwrap();
+
+    let tree = tree(&document);
+    let mut texts = Vec::new();
+    let mut stack = vec![tree.state().root()];
+    while let Some(node) = stack.pop() {
+        stack.extend(node.children());
+        if !node.supports_text_ranges() {
+            continue;
+        }
+        let range = node.document_range();
+        let (mut at, end) = (range.start(), range.end());
+        texts.push(range.text());
+        while at != end {
+            // How the Windows adapter answers `ExpandToEnclosingUnit`.
+            let mut line = node.document_range();
+            line.set_start(if at.is_line_start() {
+                at
+            } else {
+                at.backward_to_line_start()
+            });
+            line.set_end(at.forward_to_line_end());
+            assert!(range.text().contains(&line.text()));
+            assert!(!line.bounding_boxes().is_empty());
+            at = at.forward_to_character_start();
+        }
+    }
+    texts.sort();
+    for text in ["One ", "two", "Now this one\n"] {
+        assert!(texts.iter().any(|own| own == text), "{texts:?}");
+    }
 }
 
 /// Kept line breaks give no empty line of their own, and a line has places

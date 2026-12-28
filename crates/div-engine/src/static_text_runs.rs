@@ -5,7 +5,6 @@
 //! AccessKit's rules for a run: its characters' lengths add up to its value, a
 //! paragraph ends with a line break, and runs in one line name each other.
 
-use crate::accessibility::text_node_id;
 use crate::aria::Semantics;
 use crate::page_layout::{Collector, Found};
 use crate::text_runs::{character_lengths, run_id, split, word_starts};
@@ -16,16 +15,26 @@ use div_dom::{ElementTag, NodeId as DomNodeId};
 use std::collections::HashMap;
 use std::ops::Range;
 
-/// The runs of each text node that a screen reader can read.
-pub(crate) type StaticRuns = HashMap<DomNodeId, Vec<(NodeId, Node)>>;
+/// The runs of each text node that is on the page. What stands beside them is
+/// known once the tree says which of them a screen reader gets: [`join`].
+pub(crate) type StaticRuns = HashMap<DomNodeId, Vec<Run>>;
 
-/// A run while the lines around it are not known yet.
-struct Run {
-    text: DomNodeId,
-    id: NodeId,
+pub(crate) struct Run {
+    pub id: NodeId,
+    pub node: Node,
+    pub place: RunPlace,
+}
+
+/// Where a run is on the page.
+#[derive(Clone, Copy)]
+pub(crate) struct RunPlace {
+    /// What is read as one text: the text node, or the element around it that
+    /// says it.
+    pub whole: DomNodeId,
     line: Option<usize>,
     block: DomNodeId,
-    node: Node,
+    /// How many `<br>` are before it in the document.
+    breaks: usize,
 }
 
 /// The part of a text node's rendered text that is on one line, and the
@@ -44,10 +53,11 @@ pub(crate) fn static_text_runs(semantics: &Semantics<'_>) -> StaticRuns {
     for (layout, world) in engine.layouts() {
         collector.walk(layout, world, None, None);
     }
-    let mut runs: Vec<Run> = Vec::new();
+    let mut result = StaticRuns::new();
+    let mut breaks = 0;
     for node in &semantics.order {
         if semantics.tag_name(*node) == Some("br") {
-            end_paragraph(runs.last_mut());
+            breaks += 1;
             continue;
         }
         if semantics.document.node(*node).tag != ElementTag::Text {
@@ -61,16 +71,13 @@ pub(crate) fn static_text_runs(semantics: &Semantics<'_>) -> StaticRuns {
             continue;
         }
         let block = block_of(semantics, *node);
-        if runs.last().is_some_and(|last| last.block != block) {
-            end_paragraph(runs.last_mut());
-        }
+        let mut runs: Vec<Run> = Vec::new();
         let mut found: Vec<&Found> = collector
             .found
             .get(node)
             .map_or_else(Vec::new, |found| found.iter().collect());
         found.sort_by_key(|found| found.text_start);
         let lines = lines(text, &found);
-        let mut index = 0;
         let mut push = |value: &str, line: Option<(&Line<'_>, &[usize])>| {
             let lengths = character_lengths(value);
             let mut run = Node::new(Role::TextRun);
@@ -97,13 +104,15 @@ pub(crate) fn static_text_runs(semantics: &Semantics<'_>) -> StaticRuns {
             }
             run.set_character_lengths(lengths);
             runs.push(Run {
-                text: *node,
-                id: run_id(handle, index),
-                line: line.map(|(line, _)| line.found.line),
-                block,
+                id: run_id(handle, runs.len()),
                 node: run,
+                place: RunPlace {
+                    whole: *node,
+                    line: line.map(|(line, _)| line.found.line),
+                    block,
+                    breaks,
+                },
             });
-            index += 1;
         };
         // `split` adds an empty run after a last line break, for the caret of
         // a field. Text on the page has no line there.
@@ -131,28 +140,37 @@ pub(crate) fn static_text_runs(semantics: &Semantics<'_>) -> StaticRuns {
                 }
             }
         }
+        result.insert(*node, runs);
     }
-    end_paragraph(runs.last_mut());
-    for index in 1..runs.len() {
-        let (before, after) = runs.split_at_mut(index);
-        let (previous, next) = (&mut before[index - 1], &mut after[0]);
-        let ended = previous
-            .node
-            .value()
-            .is_some_and(|value| value.ends_with('\n'));
-        if !ended && previous.line.is_some() && previous.line == next.line {
-            previous.node.set_next_on_line(next.id);
-            next.node.set_previous_on_line(previous.id);
+    result
+}
+
+/// Say of the runs that a screen reader gets, which are in `nodes` and here in
+/// the order of the tree, where a paragraph ends and which are in one line.
+/// An adapter looks up a run that another one names, so only these may be
+/// named. It also follows a line from the text it reads, and panics when the
+/// line leads out of that, so a line ends where a text does.
+pub(crate) fn join(runs: &[(NodeId, RunPlace)], nodes: &mut HashMap<NodeId, Node>) {
+    for (index, (id, place)) in runs.iter().enumerate() {
+        let Some(node) = nodes.get_mut(id) else {
+            continue;
+        };
+        let next = runs.get(index + 1);
+        let goes_on =
+            next.filter(|(_, next)| next.block == place.block && next.breaks == place.breaks);
+        let Some((next, next_place)) = goes_on else {
+            end_paragraph(node);
+            continue;
+        };
+        let ended = node.value().is_some_and(|value| value.ends_with('\n'));
+        let same_line = place.line.is_some() && place.line == next_place.line;
+        if !ended && same_line && place.whole == next_place.whole {
+            node.set_next_on_line(*next);
+            if let Some(next) = nodes.get_mut(next) {
+                next.set_previous_on_line(*id);
+            }
         }
     }
-    let mut result = StaticRuns::new();
-    for run in runs {
-        result.entry(run.text).or_default().push((run.id, run.node));
-    }
-    debug_assert!(result.iter().all(|(node, runs)| semantics
-        .handle(*node)
-        .is_some_and(|handle| runs[0].0 == text_node_id(handle))));
-    result
 }
 
 /// The box around all lines of a text, in the viewport's device pixels.
@@ -190,10 +208,7 @@ fn block_of(semantics: &Semantics<'_>, node: DomNodeId) -> DomNodeId {
 }
 
 /// End the paragraph a run is the last of with a line break of no width.
-fn end_paragraph(run: Option<&mut Run>) {
-    let Some(node) = run.map(|run| &mut run.node) else {
-        return;
-    };
+fn end_paragraph(node: &mut Node) {
     let value = node.value().unwrap_or_default();
     if value.ends_with('\n') || node.character_lengths().len() >= usize::from(u8::MAX) {
         return;
