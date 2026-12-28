@@ -59,9 +59,9 @@ script stops.
 
 The test draws a frame after each input, and compares every scenario's events also as one sequence.
 
-The pages of WPT's css-flexbox at four scales, a subset check and no census: 5,660 comparisons, one page exact that was
-not (`flex-lines_multi-line-wrap-with-column-reverse` at 1.25), none worse. The change to flex layout still needs the
-census.
+The pages of WPT's css-flexbox at four scales, a subset check and no census: 5,660 comparisons, two pages exact that
+were not (`flex-lines_multi-line-wrap-with-column-reverse` and `flex-lines_multi-line-wrap-reverse-column-reverse`, both
+at 1.25), none worse. The change to flex layout still needs the census.
 
 Not tried: a real window on either system. The rules for lost releases have unit tests (`mouse_buttons.rs`).
 
