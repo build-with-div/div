@@ -854,7 +854,7 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         anchored.shift = anchored.shift.map(|by| by * zoom as f32);
         anchored.center = anchored
             .center
-            .map(|center| center.map(|side| side * zoom as f32));
+            .map(|center| center.map(|center| center * zoom as f32));
     }
     *decorations = crate::decorations::zoomed(decorations, zoom as f32);
     if let TextDecorationThickness::Length(value) = text_decoration_thickness {

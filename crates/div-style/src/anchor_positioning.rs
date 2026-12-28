@@ -508,15 +508,17 @@ pub fn anchor_names(text: &str) -> impl Iterator<Item = &str> {
 /// What the engine worked out for a box that is placed against an anchor.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct AnchoredBox {
-    /// The declarations with an anchor function, their lengths in pixels.
+    /// The declarations with an anchor function or `anchor-center`, their
+    /// lengths in pixels.
     pub functions: Vec<(StyleProperty, Arc<str>)>,
     /// How far the box's area is inside its containing block, from the top,
     /// right, bottom and left, in CSS pixels.
     pub area: [f32; 4],
     /// How far the box goes right and down with its anchor as that scrolls.
     pub shift: [f32; 2],
-    /// The anchor's centre from the area's left and top, for `anchor-center`.
-    pub center: Option<[f32; 2]>,
+    /// The anchor's centre from the area's left and top, in each axis in which
+    /// `anchor-center` puts the box there.
+    pub center: [Option<f32>; 2],
 }
 
 #[cfg(test)]

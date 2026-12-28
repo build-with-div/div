@@ -553,7 +553,7 @@
       "property": "align-self",
       "group": "Box alignment (flex and grid)",
       "setter": "set_align_self(ItemAlignment)",
-      "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`, `anchor-center`",
+      "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`",
       "expr": "yes, `ItemAlignment`",
       "inherited": false,
       "initial": "auto"

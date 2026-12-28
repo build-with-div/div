@@ -165,9 +165,7 @@ fn uses_anchor(style: &ComputedStyle) -> bool {
             || style.position_anchor.is_some()
             || !style.position_try_fallbacks.is_empty()
             || style.position_visibility.no_overflow
-            || functions(style).next().is_some()
-            || style.align_self.position == ItemPosition::AnchorCenter
-            || style.justify_self.position == ItemPosition::AnchorCenter)
+            || functions(style).next().is_some())
 }
 
 fn functions(style: &ComputedStyle) -> impl Iterator<Item = &(StyleProperty, Arc<str>)> {
@@ -189,8 +187,9 @@ struct Movable {
     insets: [Value; 4],
     margins: [Value; 4],
     sizes: [(Value, Value); 3],
-    /// `justify-self` and `align-self`, by physical axis.
-    alignment: [ItemAlignment; 2],
+    /// `justify-self` and `align-self`, by physical axis, and whether each is
+    /// `anchor-center`, which is `center` without an anchor.
+    alignment: [(ItemAlignment, bool); 2],
     /// The columns and rows of `position-area`.
     area: Option<(AreaSpan, AreaSpan)>,
 }
@@ -204,7 +203,7 @@ impl Movable {
                 sides[side].rename(true, false);
             }
         }
-        let alignment = &mut self.alignment[axis];
+        let (alignment, _) = &mut self.alignment[axis];
         alignment.position = match alignment.position {
             ItemPosition::Start => ItemPosition::End,
             ItemPosition::End => ItemPosition::Start,
@@ -428,7 +427,11 @@ impl Engine {
             };
         // `justify-self` is the inline axis of the containing block.
         let aligns_inline = usize::from(!facts.writing.is_horizontal());
-        let mut alignment = [style.justify_self, style.align_self];
+        let at_anchor = |property| texts.iter().any(|(other, _)| *other == property);
+        let mut alignment = [
+            (style.justify_self, at_anchor(StyleProperty::JustifySelf)),
+            (style.align_self, at_anchor(StyleProperty::AlignSelf)),
+        ];
         alignment.swap(0, aligns_inline);
         let mut moved = Movable {
             insets: INSETS.map(&mut value),
@@ -478,7 +481,7 @@ impl Engine {
 
         // The area, and the alignment that `normal` stands for in it.
         let mut inside = [0.0; 4];
-        let mut center = None;
+        let mut center = [None; 2];
         let mut shift = [0.0; 2];
         let mut zeroed = [false; 2];
         if let Some(anchor) = &facts.default {
@@ -487,7 +490,7 @@ impl Engine {
             let remembered = [placement.remembered.0, placement.remembered.1];
             for axis in 0..2 {
                 let (start, end) = (anchor.rect[axis], anchor.rect[axis + 2]);
-                let aligned = &mut moved.alignment[axis];
+                let (aligned, at_anchor) = &mut moved.alignment[axis];
                 if let Some(area) = moved.area {
                     let span = if axis == 0 { area.0 } else { area.1 };
                     let (first, last) = (start.min(0.0), end.max(size[axis]));
@@ -516,15 +519,18 @@ impl Engine {
                             AreaSpan::Start | AreaSpan::SpanStart => toward(false),
                             AreaSpan::End | AreaSpan::SpanEnd => toward(true),
                             AreaSpan::Center => ItemPosition::Center,
-                            AreaSpan::All => ItemPosition::AnchorCenter,
+                            AreaSpan::All => {
+                                *at_anchor = true;
+                                ItemPosition::Center
+                            }
                         };
                     }
                 }
-                zeroed[axis] |= aligned.position == ItemPosition::AnchorCenter;
+                if *at_anchor {
+                    zeroed[axis] = true;
+                    center[axis] = Some(((start + end) / 2.0 - lows[axis]) as f32);
+                }
             }
-            center = Some([0, 1].map(|axis| {
-                ((anchor.rect[axis] + anchor.rect[axis + 2]) / 2.0 - lows[axis]) as f32
-            }));
             // The box follows its anchor as that scrolls (section 3.4).
             let scrolled = [anchor.scrolled.0, anchor.scrolled.1];
             for axis in 0..2 {
@@ -536,7 +542,7 @@ impl Engine {
             // Without an anchor there is no area. What is left of it is the
             // alignment in an axis in which it would cover every track.
             for (axis, span) in [columns, rows].into_iter().enumerate() {
-                let aligned = &mut moved.alignment[axis];
+                let (aligned, _) = &mut moved.alignment[axis];
                 if span == AreaSpan::All
                     && matches!(aligned.position, ItemPosition::Auto | ItemPosition::Normal)
                 {
@@ -545,12 +551,7 @@ impl Engine {
                 }
             }
         }
-        let mut alignment = moved.alignment;
-        for aligned in &mut alignment {
-            if aligned.position == ItemPosition::AnchorCenter && facts.default.is_none() {
-                aligned.position = ItemPosition::Center;
-            }
-        }
+        let mut alignment = moved.alignment.map(|(alignment, _)| alignment);
         alignment.swap(0, aligns_inline);
         let hidden = placement.hidden;
         style.update_derived(|fields| {
@@ -1319,7 +1320,7 @@ fn follows(moved: &Movable, axis: usize, default: Option<&str>) -> bool {
         names.is_empty() || names.iter().any(|name| Some(name.as_str()) == default)
     };
     moved.area.is_some()
-        || moved.alignment[axis].position == ItemPosition::AnchorCenter
+        || moved.alignment[axis].1
         || [axis, axis + 2]
             .into_iter()
             .any(|side| match &moved.insets[side] {

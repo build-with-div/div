@@ -29,7 +29,7 @@ const LENGTHS: u8 = 4;
 const ROOT_METRICS: u8 = 8;
 /// The value uses a container query length.
 const CONTAINER: u8 = 1 << 4;
-/// The value uses `anchor()` or `anchor-size()`.
+/// The value uses `anchor()` or `anchor-size()`, or is `anchor-center`.
 const ANCHORS: u8 = 1 << 7;
 
 /// A checked value whose lengths or colours depend on the element.
@@ -223,6 +223,8 @@ pub(crate) fn parse_shorthand(shorthand: Shorthand, text: &str) -> Option<Longha
 fn needs(text: &str) -> (u8, bool) {
     let mut needs = if crate::image_url::names_image(text) {
         IMAGES
+    } else if anchor_functions::is_anchor_center(text) {
+        ANCHORS
     } else {
         0
     };
@@ -413,7 +415,8 @@ impl ContextualValue {
         }
     }
 
-    /// Whether the value uses `anchor()` or `anchor-size()`.
+    /// Whether the value uses `anchor()` or `anchor-size()`, or is
+    /// `anchor-center`.
     #[doc(hidden)]
     pub fn depends_on_anchors(&self) -> bool {
         self.needs & ANCHORS != 0

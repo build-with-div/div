@@ -165,13 +165,11 @@ pub(crate) fn inset_alignment_shift(
             }
         });
         let center = anchored
-            .and_then(|anchored| anchored.center)
-            .filter(|_| own.position == ItemPosition::AnchorCenter)
+            .and_then(|anchored| anchored.center[usize::from(!horizontal)])
             .map(|center| {
                 // To the nearest layout unit, as recorded for an anchor of a
                 // fractional size.
-                let center = center[usize::from(!horizontal)] * 64.0;
-                let center = LayoutUnit::from_raw(center.round() as i32);
+                let center = LayoutUnit::from_raw((center * 64.0).round() as i32);
                 if forward {
                     center
                 } else {
@@ -226,7 +224,7 @@ impl Place {
             return zero;
         }
         let aligned = match position {
-            ItemPosition::Center | ItemPosition::AnchorCenter => match center {
+            ItemPosition::Center => match center {
                 Some(center) => center - self.used / 2 - before,
                 None => free / 2,
             },

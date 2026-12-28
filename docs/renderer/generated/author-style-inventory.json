@@ -1684,6 +1684,7 @@
         "crates/div-engine/src/accessibility_editing_value.rs",
         "crates/div-engine/src/accessibility_tree.rs",
         "crates/div-engine/src/active_chain.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/aria.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/blockify.rs",
@@ -1831,7 +1832,6 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/abspos_alignment.rs",
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block/aspect_ratio_box_sizing.rs",
         "crates/div-layout/src/block.rs",
@@ -4279,6 +4279,7 @@
         "crates/div-paint/src/image_resource/patch.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/textarea_resize.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/rule_cascade.rs"
       ],
       "css_name": "resize",

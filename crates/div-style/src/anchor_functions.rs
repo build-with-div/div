@@ -3,7 +3,9 @@
 //!
 //! A value with one of them is kept as text until its element's anchor has a
 //! place: [`substitute`] writes a length for each function, or the function's
-//! fallback, and the property's grammar reads the result.
+//! fallback, and the property's grammar reads the result. `anchor-center` in
+//! `align-self` and `justify-self` is kept in the same way, and is `center`
+//! to the grammar.
 
 use crate::css_math::{evaluate, is_math_function};
 use crate::css_tokens::{component_values, tokenize_spans, ComponentValue, Token};
@@ -77,6 +79,17 @@ fn takes_sizes(property: StyleProperty) -> bool {
                 | P::MarginBottom
                 | P::MarginLeft
         )
+}
+
+/// Whether `text` is `anchor-center`, with or without an overflow keyword.
+pub(crate) fn is_anchor_center(text: &str) -> bool {
+    let mut words = text.split_ascii_whitespace();
+    let last = words.next_back();
+    last.is_some_and(|word| word.eq_ignore_ascii_case("anchor-center"))
+        && words.next().is_none_or(|word| {
+            word.eq_ignore_ascii_case("safe") || word.eq_ignore_ascii_case("unsafe")
+        })
+        && words.next().is_none()
 }
 
 /// Whether `name` is one of the two functions.
@@ -171,6 +184,15 @@ pub(crate) fn substitute(
     text: &str,
     find: &dyn Fn(Option<&str>, AnchorQuery) -> Option<f64>,
 ) -> Result<Option<String>, Malformed> {
+    if matches!(
+        property,
+        StyleProperty::AlignSelf | StyleProperty::JustifySelf
+    ) && is_anchor_center(text)
+    {
+        return Ok(Some(
+            text.to_ascii_lowercase().replace("anchor-center", "center"),
+        ));
+    }
     let tokens = tokenize_spans(text);
     let mut out = String::with_capacity(text.len());
     let mut copied = 0;
@@ -399,6 +421,26 @@ mod tests {
         assert_eq!(
             at(top, "anchor(--x top, anchor(--y top, 10%))", None),
             Ok(Some("10%".into()))
+        );
+    }
+
+    #[test]
+    fn anchor_center_is_center_to_the_grammar() {
+        let justify = StyleProperty::JustifySelf;
+        assert_eq!(
+            at(justify, "anchor-center", None),
+            Ok(Some("center".into()))
+        );
+        assert_eq!(
+            at(justify, "unsafe  Anchor-Center", None),
+            Ok(Some("unsafe  center".into()))
+        );
+        for text in ["safe", "", "first anchor-center", "safe safe anchor-center"] {
+            assert!(!is_anchor_center(text), "{text}");
+        }
+        assert_eq!(
+            at(StyleProperty::Width, "anchor-center", None),
+            Ok(Some("anchor-center".into()))
         );
     }
 

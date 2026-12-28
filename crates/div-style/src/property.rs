@@ -995,7 +995,6 @@ pub(crate) fn item_alignment_literal(input: &str) -> Option<ItemAlignment> {
         ["left"] => ItemPosition::Left,
         ["right"] => ItemPosition::Right,
         ["legacy"] => ItemPosition::Legacy,
-        ["anchor-center"] => ItemPosition::AnchorCenter,
         _ => return None,
     };
     if overflow != OverflowAlignment::Default

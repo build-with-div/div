@@ -41,4 +41,5 @@ cargo test -p divui --test anchor_positioning_oracle --test anchored_boxes --tes
 - Transitions do not start from or run to an inset or size that comes from an anchor.
 - A containing block that is an inline box of several lines counts with its first fragment.
 - A box takes one more layout for each anchor that hangs on another anchor. A chain of more than about 60 is left unfinished.
+- `align-items` and `justify-items` do not take `anchor-center`; `align-self`, `justify-self` and `place-self` do.
 - `@container scroll-state()` is missing.
