@@ -69,12 +69,21 @@ each twice with equal results.
   Korean, Armenian and Hebrew styles, and so does Div.
 - A marker that is taller than the first line of the item lowers that line, also
   when the line is in a child.
-- An underline with `under` starts at the rounded descent of the decorating
-  element's font, and `text-underline-offset`, rounded up, comes on top.
+- An underline with `under` stands a device pixel outside the em box of the
+  decorating element's font, plus `text-underline-offset`, on the row that this
+  is in. The em box is that of the typographic ascender and descender, not of
+  the font's ascent and descent.
 - An underline follows the baseline of the box that has it. An overline and a
-  line through the text follow the baseline and the font of each text.
+  line through the text follow the top of each text; the line through the text
+  is as far under it as in the box that has the line.
 - In vertical text an underline stands a pixel outside the em square: on the
   left, or with `right` on the right, and an overline then changes sides.
+- `vertical-align: top` and `bottom` align the box of the element's line height
+  and not its border box. What is in that box makes the box taller, and the line
+  only where the box does not fit in it. `text-top` and `text-bottom` align to
+  the rounded ascent and descent of the parent's font.
+- An inside marker before a block has a line of its own, with or without text
+  after the block. `::first-line` styles that line.
 
 ## Named gaps
 
@@ -90,8 +99,14 @@ each twice with equal results.
   has a counter; Div gives the text.
 - `speak-as` in `@counter-style` has no effect.
 - An underline in a box with a child that `vertical-align: top` or `bottom`
-  moves follows that child's text; it does not skip the ink of upright letters
-  in vertical text, and wavy lines of vertical text stand where they stood.
+  moves follows that child's text.
+- Wavy underlines stand one or two pixels too high, and beside vertical text
+  they do not follow `text-underline-position`.
+- Letters that `text-orientation: upright` sets upright take their horizontal
+  advance; Chromium takes the vertical one, so the text is longer there. An
+  underline does not skip the ink of upright letters.
+- The line through a link's own text next to a raised child: a pixel lower in
+  Chromium.
 - Fonts at `http:` and `https:` URLs are not loaded.
 - `initial-letter`, `text-combine-upright`, `@font-palette-values` and
   `@font-feature-values` are not built.
