@@ -29,6 +29,9 @@ use crate::LineHeight;
 use div_geometry::Length;
 use std::collections::HashMap;
 
+mod length_percent_parts;
+use length_percent_parts::split_length_percent as to_pixels_and_percent;
+
 /// Blink's `kMaxExpressionDepth`.
 const MAX_DEPTH: u8 = 100;
 
@@ -1356,44 +1359,6 @@ fn compute_double(node: &MathNode, resolver: &MathResolver) -> f64 {
                 .collect();
             evaluate_operator(&values, operation.operator)
         }
-    }
-}
-
-/// `ToPixelsAndPercent`, in single precision as Blink's `PixelsAndPercent`.
-fn to_pixels_and_percent(node: &MathNode, resolver: &MathResolver) -> Option<(f32, f32)> {
-    match node {
-        MathNode::Literal { value, unit } => Some(match unit.category() {
-            MathCategory::Length => (length_px(*value, *unit, resolver) as f32, 0.0),
-            MathCategory::Percent => (0.0, *value as f32),
-            _ => (clamp_double(*value) as f32, 0.0),
-        }),
-        MathNode::Operation(operation) => match operation.operator {
-            MathOperator::Add | MathOperator::Subtract => {
-                let left = to_pixels_and_percent(&operation.operands[0], resolver)?;
-                let right = to_pixels_and_percent(&operation.operands[1], resolver)?;
-                Some(if operation.operator == MathOperator::Add {
-                    (left.0 + right.0, left.1 + right.1)
-                } else {
-                    (left.0 - right.0, left.1 - right.1)
-                })
-            }
-            MathOperator::Multiply => {
-                let (left, right) = (&operation.operands[0], &operation.operands[1]);
-                let number_literal =
-                    |node: &MathNode| node.is_literal() && node.category() == MathCategory::Number;
-                let (number, other) = if number_literal(left) {
-                    (left, right)
-                } else if number_literal(right) {
-                    (right, left)
-                } else {
-                    return None;
-                };
-                let result = to_pixels_and_percent(other, resolver)?;
-                let number = number.literal_value() as f32;
-                Some((result.0 * number, result.1 * number))
-            }
-            MathOperator::Divide | MathOperator::Invert => None,
-        },
     }
 }
 
