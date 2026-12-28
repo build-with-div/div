@@ -142,7 +142,7 @@ each twice with equal results.
 - The line through a link's own text next to a raised child: a pixel lower in
   Chromium.
 - On Linux a word whose space hangs at a line's end is 1/64 of a pixel wider than
-  in Chromium.
+  in Chromium, and one beside a float can be 1/64 narrower.
 - Fonts at `http:` and `https:` URLs are not loaded.
 - `initial-letter`, `text-combine-upright`, `@font-palette-values` and
   `@font-feature-values` are not built.
