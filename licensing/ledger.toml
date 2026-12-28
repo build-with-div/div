@@ -870,6 +870,7 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:15; licence header check of 2026-11-23"
+note = "Since b6974bd1 (28 December 2026) the comment in color_function.rs names the percentage reference ranges of CSS Color 4 section 9.4 and the recording tests/fidelity/fixtures/color-values-v1 (F0050) instead of this file; the values in the code did not change."
 ported_to = []
 referenced_by = [
     "crates/div-style/src/color_function.rs",
@@ -2864,7 +2865,7 @@ spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 copyright = "The Chromium Authors"
-note = "one entry"
+note = "one entry. Since b6974bd1 (28 December 2026) the comment in path.rs names the recording tests/fidelity/fixtures/default-features-v1 (F0049), in which Chromium 147 draws a path of one arc on its own by default, instead of this file's entry CanvasUsesArcPaintOp; the code did not change."
 ported_to = [
     "crates/div-canvas/src/path.rs",
 ]

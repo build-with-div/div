@@ -33,7 +33,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0139 | `third_party/blink/renderer/platform/geometry/path_builder.cc` | 147.0.7727.50 | Copyright 2025 The Chromium Authors | `src/path.rs` |
 | L0140 | `third_party/blink/renderer/platform/geometry/skia_geometry_utils.h` (`ClampNonFiniteToSafeFloat`) | 147.0.7727.50 | Copyright 2025 The Chromium Authors | `src/math.rs` and `src/style.rs` |
 | L0142 | `third_party/blink/renderer/platform/graphics/canvas_resource_provider.cc` (`GetSkSurfaceProps`) | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/context.rs` |
-| L0150 | `third_party/blink/renderer/platform/runtime_enabled_features.json5` (one entry) | 147.0.7727.50 | Copyright The Chromium Authors | `src/path.rs` |
+| L0150 | `third_party/blink/renderer/platform/runtime_enabled_features.json5` (one entry. Since b6974bd1 (28 December 2026) the comment in path.rs names the recording tests/fidelity/fixtures/default-features-v1 (F0049), in which Chromium 147 draws a path of one arc on its own by default, instead of this file's entry CanvasUsesArcPaintOp; the code did not change.) | 147.0.7727.50 | Copyright The Chromium Authors | `src/path.rs` |
 | L0171 | `ui/gfx/geometry/clamp_float_geometry.h` | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/style.rs` |
 | L0179 | `ui/gfx/geometry/rect_f.cc` | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/image.rs`, `src/path.rs`, `src/shadow.rs` and `src/text.rs` |
 | L0180 | `ui/gfx/geometry/size_f.h` | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/image.rs`, `src/shadow.rs` and `src/text.rs` |
