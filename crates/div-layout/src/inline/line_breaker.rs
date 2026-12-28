@@ -647,8 +647,8 @@ impl<'a> LineBreaker<'a> {
             let style = &self.items_data.styles[item.style_index];
             let [start, end] = self.inline_box_edges(style);
             match item.item_type {
-                InlineItemType::OpenTag => width = width + start,
-                InlineItemType::CloseTag => width = width + end,
+                InlineItemType::OpenTag => width += start,
+                InlineItemType::CloseTag => width += end,
                 InlineItemType::Text => {
                     let text = &self.items_data.text[item.text_range.clone()];
                     let wraps = allows_line_wrap(style.white_space);
@@ -698,7 +698,7 @@ impl<'a> LineBreaker<'a> {
                         false => first,
                     };
                     let start = item.text_range.start + from;
-                    width = width + self.measure_text_range(item_index, start, start + kept.len());
+                    width += self.measure_text_range(item_index, start, start + kept.len());
                     has_content |= !kept.is_empty();
                     last = kept.chars().next_back().or(last);
                     if to.is_some() || (wraps && has_content && kept.len() < first.len()) {
@@ -707,7 +707,7 @@ impl<'a> LineBreaker<'a> {
                 }
                 InlineItemType::AtomicInline => {
                     if let Some((min, _)) = item.intrinsic_inline_size {
-                        width = width + LayoutUnit::from_f32(min);
+                        width += LayoutUnit::from_f32(min);
                     }
                     // A line can end behind it.
                     if allows_line_wrap(self.container_white_space) {
