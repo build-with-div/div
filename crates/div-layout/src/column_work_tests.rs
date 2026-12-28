@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use div_dom::{Document, ElementTag, NodeId};
 use div_geometry::LayoutUnit;
-use div_style::{ColumnFill, ColumnSpan, ComputedStyleFields, Display, Length};
+use div_style::{BreakInside, ColumnFill, ColumnSpan, ComputedStyleFields, Display, Length};
 
 use crate::retained_tests::Page;
 use crate::{ConstraintSpace, Fragment};
@@ -147,11 +147,11 @@ fn random_columns() {
 }
 
 /// Columns 2 px high around two levels of columns that hold a block and a
-/// flex box or a spanner: twice the height makes twice the columns on each
-/// level, not four or eight times.
+/// flex box or a spanner, also where the block avoids breaks: twice the height
+/// makes twice the columns on each level, not four or eight times.
 #[test]
 fn fragments_grow_with_the_columns() {
-    let count = |height: f32, with_flex: bool| {
+    let count = |height: f32, with_flex: bool, avoids_breaks: bool| {
         let mut doc = Document::new();
         let root = doc.root();
         let mut add = |parent: NodeId, style: &dyn Fn(&mut ComputedStyleFields)| {
@@ -170,7 +170,12 @@ fn fragments_grow_with_the_columns() {
         });
         let middle = add(outer, &|style| style.column_count = Some(2));
         let inner = add(middle, &|style| style.column_count = Some(3));
-        add(inner, &|style| style.height = Length::px(height));
+        add(inner, &|style| {
+            style.height = Length::px(height);
+            if avoids_breaks {
+                style.break_inside = BreakInside::Avoid;
+            }
+        });
         add(inner, &|style| {
             style.height = Length::px(4.0);
             if with_flex {
@@ -182,13 +187,10 @@ fn fragments_grow_with_the_columns() {
         let space = ConstraintSpace::for_root(LayoutUnit::from_i32(600), LayoutUnit::from_i32(400));
         fragments(&crate::block::block_layout(&doc, doc.root(), &space))
     };
-    for with_flex in [true, false] {
-        let (once, twice, more) = (
-            count(300.0, with_flex),
-            count(600.0, with_flex),
-            count(1200.0, with_flex),
-        );
-        eprintln!("flex {with_flex}: {once}, {twice}, {more}");
+    for (with_flex, avoids_breaks) in [(true, false), (false, false), (true, true), (false, true)] {
+        let [once, twice, more] =
+            [300.0, 600.0, 1200.0].map(|height| count(height, with_flex, avoids_breaks));
+        eprintln!("flex {with_flex}, avoid {avoids_breaks}: {once}, {twice}, {more}");
         assert!(once > 150, "{once} fragments");
         assert!(twice * 10 <= once * 21, "{once}, then {twice} fragments");
         assert!(more * 10 <= twice * 21, "{twice}, then {more} fragments");

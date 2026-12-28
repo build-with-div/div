@@ -25,6 +25,12 @@ Cases:
 - `auto-*`: columns without a given height (`column-fill: auto`);
 - `table-*`: a table whose only limit is `max-height`. In Div it was as high
   as the limit, up to 33,554,432 px in columns;
+- `basis-*`: columns whose `height`, `min-height` or `max-height` is a
+  percentage, with and without a height to take it of, or whose `max-height`
+  is less than their `height`. In Div they were 1 px high without a base;
+- `place-*`: boxes that were left out of all pieces in Div, or in more than
+  one, and nested columns with a box that avoids breaks;
+- `empty-*`: columns that are balanced around nothing. Div did not end one;
 - `random-*`: pages of the random test in `column_work_tests.rs`, with their
   text left out. Chromium does not finish some others of them.
 
@@ -266,11 +272,63 @@ RANDOM = {
            ["div", "height:18px", []],
            ["div", "height:45px", []]]]]]]]],
 }
+BASIS = {
+    "full": box("", box("column-count:2;height:100%", box("height:300px"))),
+    "half": box("", box("column-count:2;height:50%", box("height:300px"), box("height:50px"))),
+    "calc": box("", box("column-count:2;height:calc(50% + 10px)", box("height:300px"))),
+    "full-nested": box("", box("column-count:4;height:100%", box("column-count:2", box("height:300px")))),
+    "in-columns": box("column-count:2", box("column-count:2;height:50%", box("height:300px"))),
+    "given": box("height:200px", box("column-count:2;height:50%", box("height:150px"))),
+    "limit": box("", box("column-count:2;height:80px;max-height:100%", box("height:100px"))),
+    "limit-given": box("height:60px", box("column-count:2;height:80px;max-height:50%", box("height:50px"))),
+    "limit-less": box("column-count:2;height:30px;max-height:12px", box("height:20px")),
+    "limit-less-nested": columns("height:10px", columns("height:20px;max-height:12px", box("height:5px"))),
+    "least": box("", box("column-count:2;height:20px;min-height:50%", box("height:30px"))),
+    "flex-half": box("display:flex", box("column-count:2;flex:1;height:50%", box("height:100px"))),
+    "flex-limit": box("display:flex", box("column-count:2;flex:1;height:60px;max-height:50%", box("height:50px"))),
+    "flex-limit-only": box("display:flex", box("column-count:2;flex:1;max-height:50%", box("height:100px"))),
+    "flex-shrunk": box("display:flex;flex-direction:column;height:60px", box(
+        "column-count:2;height:80px;min-height:0", box("height:100px"))),
+}
+PLACE = {
+    "after-spanner": box("column-count:4;height:7px;position:absolute", box(
+        "column-width:5px", box("height:50px;column-span:all"), box(""))),
+    "below-border": box("column-count:3", box(
+        "column-count:3;border-top:30px solid", box("border-bottom:15px solid", box("column-count:3", box(""))))),
+    "in-float": box("column-count:1;max-height:10px", box(
+        "column-count:1;float:left", box("position:absolute"), box("height:50px;column-span:all"),
+        box("border-bottom:15px solid"))),
+    "second-column": box("columns:4 220px;height:800px", box("height:333.3px"), box(
+        "column-width:150px;column-fill:auto", box("height:800px"), box(
+            "column-width:220px", box("height:333.3px"), box("position:absolute")))),
+    "next-row": box("column-width:60px;max-height:500px", box(
+        "column-width:60px", box("height:120px"), box("height:333.3px;column-span:all"), box(
+            "", box("height:1500px;column-span:all"), box("height:3000px")))),
+    "next-row-far": box("column-width:60px", box(
+        "column-width:60px", box("height:333.3px"), box(
+            "", box("height:1500px;column-span:all"), box("height:3000px")))),
+    "no-room": box("column-width:5px;height:1px", box(
+        "columns:4 20px", box("padding:15px 0"), box(
+            "column-width:5px;column-fill:auto", box("break-inside:avoid"),
+            box("display:flex", box("column-span:all")), box("height:200px")), box("padding:3px 0"))),
+    "avoid": box("column-count:4;column-gap:5px;height:10px", box(
+        "column-count:2;column-gap:5px", box(
+            "column-count:2;column-gap:5px", box("height:90px;break-inside:avoid"), box("display:flex;height:4px")))),
+    "avoid-spanner": box("column-count:4;column-gap:5px;height:10px", box(
+        "column-count:2;column-gap:5px", box(
+            "column-count:2;column-gap:5px", box("height:90px;break-inside:avoid"),
+            box("height:4px;column-span:all")))),
+}
+EMPTY = {
+    "vertical": box("writing-mode:vertical-rl", box("column-count:3", box(
+        "columns:4 40px;height:3.3px", box("break-before:column"), box("border-bottom:1px solid")))),
+}
 CASES = [
     (f"{group}-{name}", width, [case])
     for group, width, cases in [
         ("columns", 300, COLUMNS), ("rows", 300, ROWS), ("clone", 300, CLONE),
-        ("auto", 420, AUTO_CASES), ("table", 420, TABLES)]
+        ("auto", 420, AUTO_CASES), ("table", 420, TABLES),
+        ("basis", 400, BASIS), ("place", 400, PLACE), ("empty", 100, EMPTY)]
     for name, case in cases.items()
 ] + [(name, 420, boxes) for name, boxes in RANDOM.items()]
 

@@ -27,7 +27,8 @@ pub(crate) struct ColumnRows {
     /// Where the next row starts, for each column that shows nothing of its
     /// own below that. The key is the column's offset.
     ends: HashMap<(LayoutUnit, LayoutUnit), LayoutUnit>,
-    more_than_one: bool,
+    /// Where the rows start. Empty with a single row.
+    tops: BTreeSet<LayoutUnit>,
 }
 
 impl ColumnRows {
@@ -61,14 +62,16 @@ impl ColumnRows {
                 ends.insert((column.offset.left, top), end);
             }
         }
-        Self {
-            ends,
-            more_than_one: true,
-        }
+        Self { ends, tops }
     }
 
     pub(crate) fn more_than_one(&self) -> bool {
-        self.more_than_one
+        !self.tops.is_empty()
+    }
+
+    /// Where the first row starts that is not above `offset`.
+    pub(crate) fn first_from(&self, offset: LayoutUnit) -> Option<LayoutUnit> {
+        self.tops.range(offset..).next().copied()
     }
 
     /// Whether the row of `column`, still where the container has it, is over
@@ -142,6 +145,9 @@ pub(crate) fn content_beside_cloned_edges(
 pub(crate) struct Piece {
     pub is_first: bool,
     pub is_last: bool,
+    /// How much of the box it takes. The piece itself can be lower while it is
+    /// made, and gets its final size last.
+    pub taken_block_size: LayoutUnit,
     /// The size of the column. Content can stand below a piece that is lower
     /// than its column and does not clip.
     pub column_block_size: LayoutUnit,
@@ -150,55 +156,34 @@ pub(crate) struct Piece {
 }
 
 /// The pieces of one box, while they are made.
-#[derive(Default)]
 pub(crate) struct Pieces {
+    /// The box before it was cut, if there are columns in it.
+    whole: Option<Fragment>,
     places: Vec<(usize, usize)>,
-    /// What was dropped from a piece, each column once.
-    dropped: Vec<Dropped>,
-    /// The columns that `dropped` has or had, by their node and children.
-    left_out: HashSet<(NodeId, *const Fragment)>,
-    /// What was dropped from the piece that is being made.
-    without_place: Vec<Fragment>,
-}
-
-struct Dropped {
-    place: (usize, usize),
-    /// `fragment` with its offset from the edge of the piece.
-    fragment: Fragment,
 }
 
 impl Pieces {
+    pub(crate) fn of(whole: &Fragment) -> Self {
+        Self {
+            whole: holds_columns(whole).then(|| whole.clone()),
+            places: Vec::new(),
+        }
+    }
+
     /// Drops the columns of `part` in rows that are not between `start` and
-    /// `end` of the whole box, or `margin` around them, before a piece copies
-    /// and changes them all. With `restores` they come back if no piece has
-    /// them.
+    /// `end` of the whole box, before a piece copies and changes them all.
     pub(crate) fn drop_rows_of_others(
-        &mut self,
         part: &mut Fragment,
         rows: &ColumnRows,
         (start, end): (LayoutUnit, LayoutUnit),
-        margin: LayoutUnit,
-        restores: bool,
     ) {
-        let (first, last) = (start - margin, end + margin);
-        let stays = |child: &Fragment| {
+        part.children.keep(|child| {
             let top = child.offset.top;
             !is_column(child)
-                || top < last
-                    && Contents::of(child).moved_by(top).all.1 > first
-                    && !rows.is_over_at(child, first)
-        };
-        if restores {
-            for child in part.children.iter().filter(|child| !stays(child)) {
-                let key = (child.node_id, child.children.as_ptr());
-                if self.left_out.insert(key) {
-                    let mut child = child.clone();
-                    child.offset.top = child.offset.top - start;
-                    self.without_place.push(child);
-                }
-            }
-        }
-        part.children.keep(stays);
+                || top < end
+                    && Contents::of(child).moved_by(top).all.1 > start
+                    && !rows.is_over_at(child, start)
+        });
     }
 
     /// Drops the columns in `part` that stand wholly in other pieces.
@@ -212,17 +197,11 @@ impl Pieces {
         piece: Piece,
     ) {
         self.places.push(piece.place);
-        let without_place = std::mem::take(&mut self.without_place);
-        self.dropped
-            .extend(without_place.into_iter().map(|fragment| Dropped {
-                place: piece.place,
-                fragment,
-            }));
-        let end = if part.has_overflow_clip {
-            part.size.height
+        let end = part.size.height.max_of(if part.has_overflow_clip {
+            piece.taken_block_size
         } else {
-            part.size.height.max_of(piece.column_block_size)
-        };
+            piece.column_block_size
+        });
         let window = Window {
             start: if piece.is_first { i64::MIN / 2 } else { 0 },
             end: if piece.is_last {
@@ -231,73 +210,56 @@ impl Pieces {
                 i64::from(end.raw())
             },
         };
-        window.drop_outside(
-            part,
-            doc,
-            PhysicalOffset::zero(),
-            &mut |fragment, offset| {
-                let key = (fragment.node_id, fragment.children.as_ptr());
-                if self.left_out.insert(key) {
-                    let mut fragment = fragment.clone();
-                    fragment.offset = offset;
-                    self.dropped.push(Dropped {
-                        place: piece.place,
-                        fragment,
-                    });
-                }
-            },
-        );
+        window.drop_outside(part, doc);
     }
 
-    /// Puts back what is in none of the pieces, so that each box keeps a
-    /// place. A piece that shows other columns than the ones before it leaves
-    /// out what the earlier ones have too low.
+    /// Puts what was in a column of the box and is in none of its pieces into
+    /// the first one, where it stands in the whole box, so that each box keeps
+    /// a place. A container may keep only its first `columns`, so ask when
+    /// they are final.
     pub(crate) fn restore_lost(self, columns: &mut [Vec<Fragment>]) {
+        let Some(whole) = self.whole else {
+            return;
+        };
         let mut missing = HashSet::new();
-        for dropped in &self.dropped {
-            for_each_box(&dropped.fragment, &mut |piece| {
-                missing.insert(piece);
-                true
+        for_each_box(&whole, false, &mut |node| {
+            missing.insert(node);
+            true
+        });
+        let kept = |&(column, _): &(usize, usize)| column < columns.len();
+        let places: Vec<_> = self.places.into_iter().filter(kept).collect();
+        for &(column, index) in &places {
+            for_each_box(&columns[column][index], true, &mut |node| {
+                missing.remove(&node);
+                !missing.is_empty()
             });
-        }
-        for (column, index) in self.places {
             if missing.is_empty() {
                 return;
             }
-            for_each_box(&columns[column][index], &mut |piece| {
-                missing.remove(&piece);
-                !missing.is_empty()
-            });
         }
-        for Dropped { place, fragment } in self.dropped {
+        if let Some(&(column, index)) = places.first() {
             let mut lost = Vec::new();
-            take_lost(&fragment, PhysicalOffset::zero(), &mut missing, &mut lost);
-            if !lost.is_empty() {
-                columns[place.0][place.1].children.splice(0..0, lost);
+            for child in &whole.children {
+                take_lost(child, PhysicalOffset::zero(), &mut missing, &mut lost);
             }
+            columns[column][index].children.splice(0..0, lost);
         }
     }
 }
 
-/// A box, or one of its pieces in the columns inside: its node and how much of
-/// the box is in the pieces before.
-type BoxPiece = (NodeId, LayoutUnit);
-
-fn box_piece(fragment: &Fragment) -> BoxPiece {
-    let before = |geometry: crate::FragmentBoxGeometry| geometry.consumed_block_size;
-    (
-        fragment.node_id,
-        fragment.box_geometry.map_or(LayoutUnit::zero(), before),
-    )
-}
-
-/// Calls `each` with the boxes in `fragment` until it returns false.
-fn for_each_box(fragment: &Fragment, each: &mut dyn FnMut(BoxPiece) -> bool) -> bool {
-    (fragment.node_id.is_none() || each(box_piece(fragment)))
-        && fragment
-            .children
-            .iter()
-            .all(|child| for_each_box(child, each))
+/// Calls `each` with the boxes in `fragment` that are in a column, or with
+/// all of them if it is `in_column` itself, until `each` returns false.
+fn for_each_box(
+    fragment: &Fragment,
+    in_column: bool,
+    each: &mut dyn FnMut(NodeId) -> bool,
+) -> bool {
+    if in_column && !fragment.node_id.is_none() && !each(fragment.node_id) {
+        return false;
+    }
+    let inside = in_column || is_column(fragment);
+    !(inside || holds_columns(fragment))
+        || (fragment.children.iter()).all(|child| for_each_box(child, inside, each))
 }
 
 /// Collects the highest boxes in `fragment` that are `missing`, with their
@@ -305,17 +267,17 @@ fn for_each_box(fragment: &Fragment, each: &mut dyn FnMut(BoxPiece) -> bool) -> 
 fn take_lost(
     fragment: &Fragment,
     offset: PhysicalOffset,
-    missing: &mut HashSet<BoxPiece>,
+    missing: &mut HashSet<NodeId>,
     lost: &mut Vec<Fragment>,
 ) {
     let offset = offset + fragment.offset;
-    if fragment.node_id.is_none() || !missing.contains(&box_piece(fragment)) {
+    if fragment.node_id.is_none() || !missing.contains(&fragment.node_id) {
         for child in &fragment.children {
             take_lost(child, offset, missing, lost);
         }
     } else {
-        for_each_box(fragment, &mut |piece| {
-            missing.remove(&piece);
+        for_each_box(fragment, true, &mut |node| {
+            missing.remove(&node);
             true
         });
         let mut fragment = fragment.clone();
@@ -367,17 +329,10 @@ impl Window {
         }
     }
 
-    /// Drops what is outside, after telling `note` about it with its offset
-    /// from the box that `offset` starts at. A list of children is shared with
+    /// Drops the columns that are outside. A list of children is shared with
     /// the whole box until it changes, so this changes only the lists that
     /// something is dropped from.
-    fn drop_outside(
-        self,
-        parent: &mut Fragment,
-        doc: &dyn LayoutDocument,
-        offset: PhysicalOffset,
-        note: &mut dyn FnMut(&Fragment, PhysicalOffset),
-    ) {
+    fn drop_outside(self, parent: &mut Fragment, doc: &dyn LayoutDocument) {
         let stays =
             |child: &Fragment| !holds_columns(child) || matches!(self.place(child), Place::Inside);
         if parent.children.iter().all(stays) {
@@ -388,12 +343,10 @@ impl Window {
                 return true;
             }
             if is_column(child) && matches!(self.place(child), Place::Outside) {
-                note(child, offset + child.offset);
                 return false;
             }
             if !is_unbreakable(child, doc) {
-                let offset = offset + child.offset;
-                self.inside(child).drop_outside(child, doc, offset, note);
+                self.inside(child).drop_outside(child, doc);
             }
             true
         });

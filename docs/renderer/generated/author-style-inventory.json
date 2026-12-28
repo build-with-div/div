@@ -954,6 +954,7 @@
       "consumers": [
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block.rs",
+        "crates/div-layout/src/column_work_tests.rs",
         "crates/div-layout/src/grid/fragmentation.rs",
         "crates/div-layout/src/retained_tests.rs"
       ],

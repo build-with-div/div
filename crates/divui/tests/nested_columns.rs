@@ -1,5 +1,8 @@
 //! Columns in columns against pinned Chromium 147.
 
+use std::sync::mpsc;
+use std::time::Duration;
+
 use div::prelude::*;
 use div::StylePreset;
 use serde_json::Value;
@@ -66,7 +69,7 @@ const DIFFERENT: &[(&str, &[usize])] = &[
     ("columns-three-levels", &[5, 6]),
     ("rows-block-2", &[2, 4]),
     ("rows-flex-2", &[2, 4]),
-    ("rows-spanner-2", &[1, 2, 3, 4]),
+    ("rows-spanner-2", &[1, 3, 4]),
     ("rows-block-10", &[2, 4]),
     ("rows-flex-10", &[2, 4]),
     ("rows-spanner-10", &[1, 2, 3, 4]),
@@ -94,6 +97,18 @@ const DIFFERENT: &[(&str, &[usize])] = &[
     ("auto-nested", &[0, 3]),
     ("auto-nested-13", &[3]),
     ("table-columns", &[2, 3]),
+    ("basis-limit-less-nested", &[2]),
+    ("basis-flex-limit-only", &[1, 2]),
+    ("place-after-spanner", &[1, 2, 3]),
+    ("place-below-border", &[0, 1, 2, 3]),
+    ("place-in-float", &[1, 2, 3, 4]),
+    ("place-second-column", &[2, 4, 5, 6]),
+    ("place-next-row", &[1, 4, 5, 6]),
+    ("place-next-row-far", &[1, 3, 4, 5]),
+    ("place-no-room", &[1, 2, 3, 4, 5, 6, 7, 8]),
+    ("place-avoid", &[1, 2, 3, 4]),
+    ("place-avoid-spanner", &[1, 2, 3, 4]),
+    ("empty-vertical", &[4]),
     ("random-20173", &[10, 11, 13, 14, 15]),
     ("random-30300", &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]),
     (
@@ -110,6 +125,23 @@ const DIFFERENT: &[(&str, &[usize])] = &[
     ("random-13016", &[4]),
 ];
 
+/// Runs `work` and ends the process if that takes longer than `limit`: a page
+/// that does not end also takes all of the memory, some gigabytes a second.
+fn within<T>(limit: Duration, name: &str, work: impl FnOnce() -> T) -> T {
+    let (done, wait) = mpsc::channel::<()>();
+    std::thread::scope(|scope| {
+        scope.spawn(move || {
+            if wait.recv_timeout(limit) == Err(mpsc::RecvTimeoutError::Timeout) {
+                eprintln!("{name}: not finished in {limit:?}");
+                std::process::abort();
+            }
+        });
+        let result = work();
+        drop(done);
+        result
+    })
+}
+
 #[test]
 fn boxes_break_over_nested_columns_like_in_chromium() {
     let recorded: Value = serde_json::from_str(include_str!(concat!(
@@ -120,14 +152,22 @@ fn boxes_break_over_nested_columns_like_in_chromium() {
     // Layout units are 1/64 px, and a rect holds sums of two.
     let near = |a: &[f64; 4], b: &[f64; 4]| (0..4).all(|i| (a[i] - b[i]).abs() < 2.1 / 64.0);
     let mut wrong = 0;
+    let mut without_rect = Vec::new();
     for case in recorded["results"].as_array().unwrap() {
         let name = case["case"].as_str().unwrap();
         let expected: Vec<Vec<[f64; 4]>> = serde_json::from_value(case["rects"].clone()).unwrap();
-        let rects = rects(
-            case["width"].as_f64().unwrap(),
-            case["boxes"].as_array().unwrap(),
-        );
+        let rects = within(Duration::from_secs(5), name, || {
+            rects(
+                case["width"].as_f64().unwrap(),
+                case["boxes"].as_array().unwrap(),
+            )
+        });
         assert_eq!(expected.len(), rects.len(), "{name}");
+        for (index, (expected, rects)) in expected.iter().zip(&rects).enumerate() {
+            if rects.is_empty() && !expected.is_empty() {
+                without_rect.push((name, index));
+            }
+        }
         let different: Vec<usize> = (0..rects.len())
             .filter(|&index| {
                 let (a, b) = (&expected[index], &rects[index]);
@@ -154,4 +194,7 @@ fn boxes_break_over_nested_columns_like_in_chromium() {
         }
     }
     assert_eq!(wrong, 0, "cases are not as recorded");
+    // The two that are left lose their place to the edges that are repeated.
+    let known = [("clone-over-avoid-child", 2), ("clone-over-avoid-child", 3)];
+    assert_eq!(without_rect, known, "boxes that are in none of the pieces");
 }

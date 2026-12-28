@@ -21539,20 +21539,23 @@ fn layout_multicol(
     use div_style::{ColumnFill, ColumnSpan};
 
     // `min-content`, `max-content` and `fit-content` block sizes are the size
-    // the columns take, as for `auto` (CSS Sizing 3 §5.2.1).
-    let automatic;
-    let style = if style.height.is_content_or_intrinsic() {
-        let mut copy = style.clone();
-        copy.update_derived(|computed| computed.height = div_geometry::Length::auto());
-        automatic = copy;
-        &automatic
-    } else if style.height.is_auto()
-        && space.is_fixed_block_size
+    // the columns take, as for `auto` (CSS Sizing 3 §5.2.1). So is a percentage
+    // of a containing block whose height depends on its contents, and such a
+    // limit is none (CSS 2.2 §10.5 and §10.7).
+    let has_no_base = |length: &Length| {
+        crate::length_resolver::max_size_is_indefinite(
+            length,
+            space.percentage_resolution_block_size,
+        )
+    };
+    let height_is_automatic = style.height.is_content_or_intrinsic() || has_no_base(&style.height);
+    // The container's own algorithm has decided the size, as for the
+    // contents of a fieldset: the columns are as high as that.
+    let height_is_given = space.is_fixed_block_size
         && !space.is_initial_block_size_indefinite
-        && !space.available_block_size.is_indefinite()
-    {
-        // The container's own algorithm has decided the size, as for the
-        // contents of a fieldset: the columns are as high as that.
+        && !space.available_block_size.is_indefinite();
+    let without_base;
+    let style = if height_is_given {
         let mut copy = style.clone();
         copy.update_derived(|computed| {
             computed.height = div_geometry::Length::px(space.available_block_size.to_f32());
@@ -21560,8 +21563,30 @@ fn layout_multicol(
             computed.min_height = div_geometry::Length::auto();
             computed.max_height = div_geometry::Length::none();
         });
-        automatic = copy;
-        &automatic
+        without_base = copy;
+        &without_base
+    } else if height_is_automatic
+        || has_no_base(&style.min_height)
+        || has_no_base(&style.max_height)
+    {
+        let mut copy = style.clone();
+        copy.update_derived(|computed| {
+            if height_is_automatic {
+                computed.height = div_geometry::Length::auto();
+            }
+            if has_no_base(&computed.min_height) {
+                let least = crate::length_resolver::resolve_min_size(
+                    &computed.min_height,
+                    space.percentage_resolution_block_size,
+                );
+                computed.min_height = div_geometry::Length::px(least.to_f32());
+            }
+            if has_no_base(&computed.max_height) {
+                computed.max_height = div_geometry::Length::none();
+            }
+        });
+        without_base = copy;
+        &without_base
     } else {
         style
     };
@@ -25759,6 +25784,7 @@ fn layout_multicol(
             // in ColumnBox fragments for column-level overflow clipping
             // (CSS Multicol §3.1: column boxes clip their content).
             let mut per_col_children: Vec<Vec<Fragment>> = vec![Vec::new()];
+            let mut pieces_of_group: Vec<crate::slice_contents::Pieces> = Vec::new();
             // A float has zero normal-flow block advance, but its actual
             // fragmentainer placement can be deferred by `break-inside`.
             // Carry both coordinate spaces to the immediately following IFC:
@@ -29190,7 +29216,10 @@ fn layout_multicol(
                                         && algo.column_fill != ColumnFill::Auto
                                         && child_style.display == Display::Flex
                                         && !child_style.flex_direction.is_column());
-                            while overflow_consumed.raw() < overflow_bottom.raw()
+                            // Columns that are balanced around nothing have no
+                            // height, and none of them would take anything.
+                            while column_height > LayoutUnit::zero()
+                                && overflow_consumed.raw() < overflow_bottom.raw()
                                 && (overflow_col_idx < resolved.count as usize
                                     || can_extend_positioned_abspos_overflow_columns
                                     || can_extend_forced_in_flow_overflow_columns
@@ -30308,26 +30337,29 @@ fn layout_multicol(
                                     && descendant.size.height > col_remaining
                             });
 
-                        let mut pieces = crate::slice_contents::Pieces::default();
                         // The child with the baselines that all of its pieces
                         // have, once there is more than one.
                         let mut snapped_child: Option<Fragment> = None;
                         let has_imposed_column_height = !group_available_block.is_indefinite()
                             && column_height >= group_available_block;
-                        // Other paths below go on with a single row where a
-                        // box avoids a break or is positioned.
-                        let content_height = if (child_is_fragmentable_multicol
+                        let rows_block_size = if (child_is_fragmentable_multicol
                             || child_is_nested_flex_multicol)
-                            && !subtree_has_avoid_break_descendant(doc, child_node_id)
                             && !subtree_has_positioned_descendant(doc, child_node_id)
                         {
                             crate::slice_contents::stand_in_rows(&mut child_frag, column_height)
-                                .unwrap_or(content_height)
                         } else {
-                            content_height
+                            None
                         };
+                        let content_height = rows_block_size.unwrap_or(content_height);
+                        // In rows it is cut like any other box. The paths for a
+                        // spanner or a flex box go on with a single row.
+                        let child_is_fragmentable_multicol =
+                            child_is_fragmentable_multicol && rows_block_size.is_none();
+                        let child_is_nested_flex_multicol =
+                            child_is_nested_flex_multicol && rows_block_size.is_none();
                         let child_rows = crate::slice_contents::ColumnRows::of(&child_frag);
                         let child_has_column_rows = child_rows.more_than_one();
+                        let mut pieces = crate::slice_contents::Pieces::of(&child_frag);
                         while content_consumed.raw() < content_height.raw() {
                             let mut discarded_fragment_start_margin = LayoutUnit::zero();
                             if child_is_fragmentable_multicol
@@ -31266,6 +31298,15 @@ fn layout_multicol(
                                     content_in_part = remaining_content;
                                 }
                             }
+                            if content_in_part <= LayoutUnit::zero() {
+                                // A break before all of the rest puts nothing
+                                // here, and the loop would leave the rest out.
+                                // Each piece takes something (CSS Fragmentation
+                                // 3, section 4.5).
+                                content_in_part = raw_content_in_part
+                                    .max_of(LayoutUnit::from_i32(1))
+                                    .min_of(remaining_content);
+                            }
                             let part_height = if clone_decoration_overconstrains_fragmentainer
                                 && !has_imposed_column_height
                             {
@@ -32178,53 +32219,33 @@ fn layout_multicol(
                                         && normal_flow_start < slice_end
                                 });
                             }
-                            if child_has_column_rows && !resumed_owned_multicol_overflow {
-                                pieces.drop_rows_of_others(
+                            // A nested container has its columns in rows, and a
+                            // piece takes the ones between its own edges.
+                            if !resumed_owned_multicol_overflow
+                                && (child_has_column_rows
+                                    || child_is_multicol
+                                        && !child_is_fragmentable_multicol
+                                        && !child_is_nested_flex_multicol)
+                            {
+                                // The paths for a spanner below also look at the
+                                // rows beside it, and go on with the next row.
+                                let rows_of_part = if child_is_fragmentable_multicol {
+                                    let after = child_rows.first_from(slice_start);
+                                    let end = slice_end + column_height;
+                                    (
+                                        slice_start - column_height,
+                                        after.map_or(end, |top| {
+                                            end.max_of(top + LayoutUnit::epsilon())
+                                        }),
+                                    )
+                                } else {
+                                    (slice_start, slice_end)
+                                };
+                                crate::slice_contents::Pieces::drop_rows_of_others(
                                     &mut part,
                                     &child_rows,
-                                    (slice_start, slice_end),
-                                    // Spanners make rows that the columns
-                                    // around them do not cut one by one.
-                                    if child_is_fragmentable_multicol {
-                                        column_height
-                                    } else {
-                                        LayoutUnit::zero()
-                                    },
-                                    child_is_fragmentable_multicol || child_is_nested_flex_multicol,
+                                    rows_of_part,
                                 );
-                            }
-                            if child_is_multicol
-                                && !child_is_fragmentable_multicol
-                                && !child_is_nested_flex_multicol
-                                && !resumed_owned_multicol_overflow
-                            {
-                                // Nested multicols already expose their
-                                // continuation rows as positioned column/rule
-                                // fragments.  Select the row owned by this
-                                // content slice before translating it.  Merely
-                                // cloning the complete subtree lets the next
-                                // row paint into cloned block-end decoration
-                                // and leaves stale rows in later fragments.
-                                part.children.keep(|descendant| {
-                                    if !matches!(
-                                        descendant.kind,
-                                        FragmentKind::ColumnBox | FragmentKind::ColumnRule
-                                    ) {
-                                        return true;
-                                    }
-                                    let descendant_start = descendant.offset.top;
-                                    // A nested column box's physical height is
-                                    // only its fragmentainer clip. Its source
-                                    // interval can continue below that edge
-                                    // through a tall in-flow or positioned
-                                    // descendant. Use the authoritative subtree
-                                    // extent so an outer continuation retains
-                                    // the nested column whose content intersects
-                                    // that source slice.
-                                    let descendant_end =
-                                        descendant_start + fragment_visual_block_bottom(descendant);
-                                    descendant_start < slice_end && descendant_end > slice_start
-                                });
                             }
                             let nested_oversized_monolithic_line_in_part = child_style.display
                                 == Display::Grid
@@ -33895,6 +33916,7 @@ fn layout_multicol(
                                 crate::slice_contents::Piece {
                                     is_first: content_consumed == LayoutUnit::zero(),
                                     is_last: content_consumed + content_in_part >= content_height,
+                                    taken_block_size: content_in_part,
                                     column_block_size: column_height,
                                     place: (part_col_idx, per_col_children[part_col_idx].len()),
                                 },
@@ -34077,7 +34099,7 @@ fn layout_multicol(
                                 }
                             }
                         }
-                        pieces.restore_lost(&mut per_col_children);
+                        pieces_of_group.push(pieces);
                         if fixed_row_flex_forced_gap > LayoutUnit::zero() {
                             // The inserted forced-break gap affects fragment
                             // decoration and child resumption, but the static
@@ -34903,6 +34925,12 @@ fn layout_multicol(
                 {
                     per_col_children.pop();
                 }
+            }
+
+            // Only now, because the columns that were left out above held pieces
+            // too.
+            for pieces in pieces_of_group {
+                pieces.restore_lost(&mut per_col_children);
             }
 
             if collapsed_margin_rows {
@@ -36068,22 +36096,9 @@ fn layout_multicol(
         }
     }
 
-    // Build container fragment.
-    let explicit_block_size = if !style.height.is_auto() {
-        let raw = resolve_length(
-            &style.height,
-            space.percentage_resolution_block_size,
-            LayoutUnit::zero(),
-            LayoutUnit::zero(),
-        );
-        if style.box_sizing == BoxSizing::BorderBox {
-            Some(raw)
-        } else {
-            Some(raw + border_padding_block)
-        }
-    } else {
-        None
-    };
+    // Build container fragment. A given height has its limits applied already.
+    let explicit_block_size =
+        (!style.height.is_auto()).then(|| child_percentage_block_size + border_padding_block);
     let container_block_size = explicit_block_size.unwrap_or_else(|| {
         let mut auto_block_size =
             total_block_offset.max_of(extracted_inline_block_extent) + border_padding_block;
