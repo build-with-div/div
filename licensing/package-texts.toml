@@ -106,7 +106,7 @@ name = "siphasher"
 version = "1.0.3"
 licence = "MIT/Apache-2.0"
 files = ["LICENSE"]
-status = "pending_user_decision"
+status = "approved"
 note = "The package on crates.io has a file with its copyright lines that names both licences, without their texts. The second text here is the common one of Apache-2.0."
 
 [[text]]
@@ -158,7 +158,7 @@ name = "Tailwind CSS"
 version = "4.3.5"
 licence = "MIT"
 files = ["crates/div-components/licences/LICENSE-tailwindcss.txt"]
-status = "pending_user_decision"
+status = "approved"
 note = "The components' base style sheet follows its preflight."
 part_of = "div-components"
 
@@ -191,7 +191,7 @@ packages = [
     "uuid 1.26.1",
     "zerocopy 0.8.48",
 ]
-status = "pending_user_decision"
+status = "approved"
 note = "Comments in its source files name more copyright holders than its licence files do; they are the last of its texts."
 
 # Code or descriptions from another project, some with a licence of their own.
@@ -209,7 +209,7 @@ packages = [
     "x11rb-protocol 0.13.2",
     "xkeysym 0.2.1",
 ]
-status = "pending_user_decision"
+status = "approved"
 note = "Comments in its source files say which of them come from other projects; they are the last of its texts."
 
 # Names and descriptions from a W3C specification, under the W3C's software

@@ -19,11 +19,9 @@
 //!   `core/paint/svg_model_object_painter.cc`: viewport containers clip
 //!   when overflow is hidden, and an empty `viewBox` disables rendering.
 //!
-//! Blink's layout objects (`layout_svg_*`) and `svg_layout_support` are
-//! LGPL and are not used. What they compute is written here from SVG 2 and
-//! settled against Chromium's pixels (`tests/paint_corpus.rs`): which dash
-//! arrays draw, the `pathLength` scale ([`dash_scale_factor`]) and the
-//! non-scaling stroke's transform, which the caller supplies.
+//! Which dash arrays draw, the `pathLength` scale ([`dash_scale_factor`])
+//! and the non-scaling stroke's transform, which the caller supplies, follow
+//! SVG 2 and were settled against Chromium's pixels (`tests/paint_corpus.rs`).
 //!
 //! The canvas is whatever the caller records into, Div's display list or a
 //! raster surface; nothing here flushes, reads back or assumes it is the
@@ -299,7 +297,7 @@ pub fn paint_shape<C: Canvas + ?Sized>(
 }
 
 /// `SVGObjectPainter::PreparePaint`. A paint server that applies to
-/// `reference_box` (the shape's fill box, `ReferenceBoxForEffects`) paints
+/// `reference_box` (the shape's fill box, which the caller computes) paints
 /// black with its shader, dithered, the opacity quantized to 8 bits as the
 /// paint's alpha; `additional` is the text painter's shader transform.
 /// Otherwise a colour, or a server's fallback colour, has its alpha

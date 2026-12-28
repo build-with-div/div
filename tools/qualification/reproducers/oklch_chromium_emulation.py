@@ -184,11 +184,13 @@ def report(name, space, p0, p1, p2, alpha=1.0):
 
 
 def premul_byte(c, a):
+    """Skia's SkMulDiv255Round (include/private/base/SkMath.h)."""
     prod = c * a + 128
     return (prod + (prod >> 8)) >> 8
 
 
 def legacy_over(rgba, dst):
+    """Skia's SkPMSrcOver with SkAlpha255To256 (src/core/SkColorPriv.h), without saturation."""
     r, g, b, a = rgba
     pm = [premul_byte(r, a), premul_byte(g, a), premul_byte(b, a)]
     inv = (255 - a) + 1

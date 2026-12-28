@@ -2013,7 +2013,7 @@ impl<'a> LineBreaker<'a> {
 /// text range, and their width is recorded in `line.hang_width`.
 ///
 /// Also handles U+3000 IDEOGRAPHIC SPACE which hangs like regular spaces
-/// (Blink: `InlineLayoutAlgorithm::HangTrailingSpaces`).
+/// (Blink: `LineBreaker::HandleTrailingSpaces`).
 ///
 /// Uses the actual text on the current line (the item_result's text_range)
 /// rather than the full item's collapse metadata, so that split items are

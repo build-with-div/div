@@ -1,4 +1,6 @@
-//! Block/Flex/Grid/Inline layout algorithms extracted from Blink's NG layout.
+//! Block/Flex/Grid/Inline layout algorithms. Parts are ported from or follow
+//! Blink's LayoutNG at Chromium 147.0.7727.50; each such file names its
+//! sources, and `THIRD_PARTY.md` lists them with their notices.
 //!
 //! SP9: block layout. SP10: flexbox layout. SP12: full block layout + floats.
 

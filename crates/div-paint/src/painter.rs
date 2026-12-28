@@ -1357,7 +1357,7 @@ fn paint_fragment_contents(
         crate::paint_program::PaintOwnerScope::contents(canvas.raw_tracking_target(), fragment);
     // Keep accumulated offset fractional (sub-pixel precision).
     // Pixel snapping happens only at the point of drawing (paint_box_decoration_background,
-    // paint_text_fragment, etc.) using Blink's PixelSnappedIntRect approach:
+    // paint_text_fragment, etc.) snapping each edge to whole pixels:
     //   left = round(abs.x), top = round(abs.y),
     //   right = round(abs.x + w), bottom = round(abs.y + h)
     // This ensures adjacent elements at fractional boundaries share the same
@@ -12476,7 +12476,7 @@ fn paint_composited_scroll_contents(
 
 /// Apply overflow clipping, paint children, then restore the canvas.
 ///
-/// Mirrors Blink's `BoxFragmentPainter::PaintOverflowClip()`:
+/// Steps:
 ///   1. `canvas.save()`
 ///   2. Clip to padding box (with rounded corners when border-radius is set)
 ///   3. Translate for scroll offset (overflow: scroll/auto — currently 0,0)
@@ -20973,7 +20973,7 @@ fn paint_box_decoration_background(
     } else {
         false
     };
-    // Pixel-snap all four edges independently (Blink's PixelSnappedIntRect).
+    // Pixel-snap all four edges independently.
     // Fractional abs_offset flows through from parent so that adjacent elements
     // at fractional boundaries (e.g. flex items at 133.33px intervals) share
     // the same snapped pixel edge — no gaps.

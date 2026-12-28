@@ -761,7 +761,7 @@ pub(crate) struct PrimaryMetrics {
 impl PrimaryMetrics {
     /// `SimpleFontData::PlatformInit` (ascent and descent) and
     /// `ComputeNormalizedTypoAscentAndDescent`, for canvas fonts. Canvas
-    /// asks for subpixel ascent and descent (`SetSubpixelAscentDescent(true)`),
+    /// asks for subpixel ascent and descent,
     /// but only the font cache's system fonts honour it: a web font's
     /// `SimpleFontData` is built with the default, false, so a `FontFace`
     /// font rounds its ascent and descent at every size.
