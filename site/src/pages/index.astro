@@ -6,7 +6,7 @@ import Icon from '../components/Icon.astro';
 import Compare from '../components/Compare.astro';
 import CopyCommand from '../components/CopyCommand.astro';
 import exampleSource from '../../showcase/src/example.rs?raw';
-import { base, repo, install } from '../lib/site';
+import { base, repo, version, install } from '../lib/site';
 
 const headline = 'Everything you love about web UI, none of the weight.';
 const title = 'Div: everything you love about web UI, none of the weight';
@@ -42,7 +42,7 @@ const features = [
   {
     icon: 'monitor',
     title: 'Windows and Linux',
-    body: 'Both are supported on main, for the first alpha now in progress. macOS is planned.',
+    body: 'Both are supported by the first alpha. macOS is planned.',
   },
 ];
 
@@ -64,7 +64,7 @@ const tiles = [
     <div class="container hero-copy">
       <a class="pill" href={`${base}docs/roadmap/`}>
         <span class="pill-dot" aria-hidden="true"></span>
-        alpha.1 in progress · Windows and Linux
+        First alpha: {version} · Windows and Linux
         <Icon name="arrow-right" size={14} />
       </a>
       <h1>{headline}</h1>

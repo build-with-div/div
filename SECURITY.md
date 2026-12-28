@@ -1,7 +1,7 @@
 # Security
 
-Div is before its first alpha. No version is published, so fixes go to `main`
-only, and there is no supported older version.
+Div is an alpha. Fixes go to `main` and into the next version; older versions
+get none.
 
 ## Reporting a problem
 
@@ -16,7 +16,8 @@ rest.
 
 Useful details for that private report:
 
-- the commit, the operating system and the Cargo features;
+- the version or commit (`div --version` prints both), the operating system and
+  the Cargo features;
 - a small program or file that shows the problem;
 - what an attacker could do with it.
 

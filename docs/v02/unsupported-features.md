@@ -79,8 +79,8 @@ October and November 2026, is in this file's Git history.
 
 These parts exist, and no release may claim them until they are measured:
 
-- Exactness. The numbers of the final alpha.1 measurement are waiting; the last
-  published ones are in
+- Exactness outside the pages that are compared with Chrome. The numbers for
+  those are in
   [status](https://github.com/build-with-div/div/blob/main/docs/status.md#measured-against-chrome).
 - Speed of any kind.
 - Rasterizing with Skia's GPU backend, which must be chosen explicitly.

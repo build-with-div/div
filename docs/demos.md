@@ -6,8 +6,14 @@ JavaScript.
 
 ## How to start one
 
-There is no download yet, so a demo is built from source. You need a copy of
-this repository and the tools that [Development](DEVELOPMENT.md) lists. Then
+[The release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
+has eight of the demos as programs for Windows and Linux. Download the archive
+for your system, unpack all of it and start a program; the README in it says
+what else that needs. The programs are not signed, so Windows may warn before
+it starts one.
+
+Every demo can also be built from source. You need a copy of this repository
+and the tools that [Development](DEVELOPMENT.md) lists. Then
 one command, in the repository's folder, builds a demo and starts it. Name the
 demo and your system's window feature:
 
@@ -127,9 +133,9 @@ These are short programs to read, with the browser's plain look.
 
 ## The demos as programs
 
-The workflow "Demo package" builds eight of them for Windows and Linux and
-packs them with a README and the licence texts of everything in them:
-[Continuous integration](CI.md#demo-package). Nothing has been published from it.
+The workflow "Demo package" builds the eight programs of the release for Windows
+and Linux and packs them with a README and the licence texts of everything in
+them: [Continuous integration](CI.md#demo-package).
 
 ## Your own app
 

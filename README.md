@@ -7,9 +7,9 @@ CSS-styled views with Skia: no HTML, no JavaScript, no webview. Its renderer
 is measured pixel by pixel against Chrome for Testing 147.0.7727.50, so
 designs built for the web can be ported and checked.
 
-Div is pre-alpha: no version is published yet, and the API will change. Apps
-run on Windows and on Linux (X11; on Wayland through XWayland). There is no
-macOS version yet.
+Div is an alpha: [0.1.0-alpha.1](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
+is its first version, and the API will change. Apps run on Windows and on Linux
+(X11; on Wayland through XWayland). There is no macOS version yet.
 [Status](docs/status.md) says what works, what is measured and what is missing.
 
 A whole app, in one file:
@@ -35,6 +35,12 @@ fn main() -> Result<(), Error> {
 }
 ```
 
+## Look at it first
+
+The [first release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
+has eight demo programs for Windows and Linux. Unpack the archive and start one;
+nothing is installed. [Demos](docs/demos.md) says what each one shows.
+
 ## Start an app
 
 Nothing of Div is on crates.io yet, so `cargo add` cannot fetch it. The `div`
@@ -48,16 +54,17 @@ C++ build tools.
 install them on each system.
 
 ```bash
-cargo install --locked --git https://github.com/build-with-div/div div-cli
+cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-alpha.1 div-cli
 div doctor      # names what is missing and how to get it
 div new my-app
 cd my-app
 div dev         # opens the app; builds it again when you save a file
 ```
 
-Installing downloads about 850 MB (2 GB on disk), mostly the sources of the
-Skia graphics library, and warns about patches `not used in the crate graph`;
-that is expected. The first `div dev` compiles Skia. For the smallest template
+The app keeps the version of Div that your `div` command has, whatever changes
+here later. Installing downloads about 850 MB (2 GB on disk), mostly the sources
+of the Skia graphics library, and warns about patches `not used in the crate
+graph`; that is expected. The first `div dev` compiles Skia. For the smallest template
 that took 8 to 16 minutes on CI machines. In your code the package `divui` is
 called `div`: `use div::prelude::*`.
 
@@ -72,7 +79,7 @@ They need the same tools, and a copy of this repository. The first one compiles
 Skia again, for this copy:
 
 ```bash
-git clone https://github.com/build-with-div/div
+git clone --branch v0.1.0-alpha.1 https://github.com/build-with-div/div
 cd div
 cargo run --locked --package hello                    # no window: writes hello.png
 cargo run --locked --package hello --features windows # a window on Windows

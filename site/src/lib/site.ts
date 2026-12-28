@@ -1,5 +1,5 @@
 // Links shared by the landing page and the docs header.
-export { name, repo, install, siteUrl } from './project.mjs';
+export { name, repo, version, install, siteUrl } from './project.mjs';
 
 export const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
