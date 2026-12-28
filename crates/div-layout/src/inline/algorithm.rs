@@ -45,6 +45,8 @@ use super::line_width::{
     compute_line_availability, compute_line_availability_for_block_size, next_float_bottom,
 };
 
+mod baseline_type;
+
 /// Blink sizes text-emphasis marks to one half of the originating font em.
 /// Keep layout's reserved extent paired with the paint-side mark size.
 const TEXT_EMPHASIS_FONT_SIZE_RATIO: f32 = 0.5;
@@ -1410,17 +1412,6 @@ fn compute_line_height_metrics(
     font_size: f32,
 ) -> UsedLineHeightMetrics {
     used_line_height_metrics(metrics, line_height, font_size)
-}
-
-/// The baseline that aligns every line box of this inline formatting context.
-///
-/// Blink: `InlineLayoutAlgorithm` passes the container's
-/// `ComputedStyle::GetFontBaseline()` to every box state on the line.
-fn ifc_font_baseline(style: &ComputedStyle) -> FontBaseline {
-    FontBaseline::for_orientation(div_style::font_orientation(
-        style.writing_mode,
-        style.text_orientation,
-    ))
 }
 
 /// Synthesized baseline metrics of an atomic inline without a baseline.
@@ -4121,7 +4112,8 @@ fn create_line_box(
     // === STEP 1: Compute strut (minimum line height from block's font) ===
     // Every metric on the line is measured from the formatting context's
     // baseline: alphabetic, or central in vertical flow.
-    let ifc_baseline = ifc_font_baseline(block_style);
+    let ifc_baseline =
+        baseline_type::line_baseline_type(block_style.writing_mode, block_style.text_orientation);
     let block_metrics = &block_metrics.relative_to_baseline(ifc_baseline);
     let strut = compute_line_height_metrics(
         block_metrics,
@@ -6901,7 +6893,10 @@ pub(crate) fn append_clamp_marker_to_last_line(
     let baseline = LayoutUnit::from_f32(line.baseline_offset)
         + glyph_baseline_offset(
             &metrics,
-            &metrics.relative_to_baseline(ifc_font_baseline(fallback_style)),
+            &metrics.relative_to_baseline(baseline_type::line_baseline_type(
+                fallback_style.writing_mode,
+                fallback_style.text_orientation,
+            )),
         );
     let top = baseline - LayoutUnit::from_f32_ceil(metrics.ascent);
     let inline_end = line
