@@ -198,7 +198,9 @@ impl Engine {
                     node,
                     index,
                     base: kept_base,
-                    style: shared.share(style),
+                    // Most nodes keep the style they had.
+                    style: (self.document.known_style(&style))
+                        .unwrap_or_else(|| shared.share(style)),
                     svg_declared: if self.document.node(node).namespace == div_dom::Namespace::Svg {
                         div_paint::svg_declared_properties(&cascaded.declarations)
                     } else {
@@ -332,7 +334,7 @@ impl Engine {
                 .has_target(self.handle_for_slot(update.index));
             let changed = match &self.slots[update.index as usize].animation_base_style {
                 Some(base) => Some(base) != update.base.as_ref(),
-                None => *update.old_style(self) != update.style,
+                None => !div_dom::same_style(update.old_style(self), &update.style),
             };
             if changed {
                 self.note_css_style_change(self.handle_for_slot(update.index), update.node);

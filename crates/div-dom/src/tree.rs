@@ -951,6 +951,11 @@ impl Document {
         self.styles.share(style)
     }
 
+    /// A style of this document that equals `style`, if there is one.
+    pub fn known_style(&self, style: &ComputedStyle) -> Option<ComputedStyle> {
+        self.styles.find(style)
+    }
+
     /// Whether a node has such a style, in the tree or not, with a box or
     /// without one.
     pub fn has_style(&self, is: impl Fn(&ComputedStyle) -> bool) -> bool {

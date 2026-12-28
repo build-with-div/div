@@ -88,6 +88,16 @@ impl SharedStyles {
         style
     }
 
+    /// The style equal to `style` that an earlier call of
+    /// [`share`](Self::share) returned, if there is one.
+    pub(crate) fn find(&self, style: &ComputedStyle) -> Option<ComputedStyle> {
+        let first = fingerprint(style);
+        (0..SAME)
+            .map_while(|next| self.styles.get(&first.wrapping_add(next)))
+            .find(|kept| same_style(kept, style))
+            .cloned()
+    }
+
     /// Whether so many styles were handed out that it is time to
     /// [`keep_only`](Self::keep_only) those in use.
     pub(crate) fn is_full(&self) -> bool {
@@ -171,6 +181,10 @@ mod tests {
         second.update_derived(|style| style.color = Color::RED);
         assert_ne!(first, second);
         assert_eq!(first, row(3));
+        assert!(shared
+            .find(&row(3))
+            .is_some_and(|found| one_allocation(&found, &first)));
+        assert_eq!(shared.find(&row(4)), None);
         assert_eq!(shared.share(row(3)), row(3));
     }
 
