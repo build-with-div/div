@@ -7764,13 +7764,13 @@ crates = ["crates/div-components"]
 [[material]]
 id = "M0022"
 kind = "data"
-name = "American English hyphenation patterns (`hyph-en-us.tex`)"
+name = "American English hyphenation patterns (the 4,938 patterns of `hyph-en-us.tex`, complete and in order, kept as data in a Rust source file; not its 14 exceptions)"
 version = "hyphenation/tex-hyphen `5684c0f`"
 spdx = "LicenseRef-hyph-en-us"
 licence_display = "The terms in the file's header, Copyright (C) 1990, 2004, 2005 Gerard D.C. Kuiken"
 notice = "crates/div-text/licences/LICENSE-hyph-en-us.txt"
 where = "[src/hyphenation/patterns.rs](src/hyphenation/patterns.rs), with the copyright line and the terms in [licences/LICENSE-hyph-en-us.txt](licences/LICENSE-hyph-en-us.txt), which `div build` puts into an app's notices. The file is `hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-en-us.tex` of https://github.com/hyphenation/tex-hyphen at 5684c0f51c0b81133db2efbe60a408b4155a3ff5"
-use = "Compiled in: `patterns.rs` holds the same 4,938 patterns as the file's patterns block, one per line. Its record in `licensing/dependencies.toml` says more; the project owner approved the terms on 27 December 2026."
+use = "Compiled in: `patterns.rs` holds the 4,938 patterns of the file's patterns block, one per line and in the same order (compared on 27 December 2026); the 14 words of its exceptions block (`\\hyphenation`) are not in it. Its record in `licensing/dependencies.toml` says more; the project owner approved the terms on 27 December 2026."
 crates = ["crates/div-text"]
 
 [[fact]]
