@@ -1,14 +1,8 @@
 //! Selectors of typed style rules (RFC 0001).
-//!
-//! A [`Selector`] is a complex selector stored right to left, starting at
-//! the subject compound, as Blink stores it. Each compound keeps its simple
-//! selectors in source order, so specificity can be computed exactly as
-//! Blink's `CSSSelector::Specificity()` computes it, including repeated
-//! simple selectors and its overflow clamping. Selectors are built at
-//! compile time by the style macros; nothing parses selector text at run
-//! time.
 
 use std::sync::Arc;
+
+mod specificity;
 
 /// The selectors of a pseudo-class such as `:is()`. Copies share them: a
 /// nested rule has its parent's selectors once for each `&`, and these have
@@ -374,16 +368,8 @@ impl Specificity {
         )
     }
 
-    /// The largest specificity in a selector list, or zero for an empty
-    /// one, as Blink's `MaximumSpecificity`.
     pub fn maximum(selectors: &[Selector]) -> Self {
-        Self(
-            selectors
-                .iter()
-                .map(|selector| selector.specificity().0)
-                .max()
-                .unwrap_or(0),
-        )
+        specificity::of_list(selectors)
     }
 }
 
@@ -438,62 +424,7 @@ impl Selector {
         })
     }
 
-    /// The specificity, as Blink's `CSSSelector::Specificity()`: the simple
-    /// selectors' contributions are added from the subject compound
-    /// leftwards, each compound in source order, and a component that would
-    /// overflow is clamped to 255.
     pub fn specificity(&self) -> Specificity {
-        let mut total: u32 = 0;
-        let compounds = std::iter::once(&self.subject).chain(self.ancestors.iter().map(|(_, c)| c));
-        for simple in compounds.flat_map(|compound| compound.simple.iter()) {
-            let temp = total.wrapping_add(simple.specificity());
-            if (temp & Specificity::ID_MASK) < (total & Specificity::ID_MASK) {
-                total |= Specificity::ID_MASK;
-            } else if (temp & Specificity::CLASS_MASK) < (total & Specificity::CLASS_MASK) {
-                total |= Specificity::CLASS_MASK;
-            } else if (temp & Specificity::ELEMENT_MASK) < (total & Specificity::ELEMENT_MASK) {
-                total |= Specificity::ELEMENT_MASK;
-            } else {
-                total = temp;
-            }
-        }
-        // A pseudo-element counts as a type selector (Selectors 4, §17).
-        if self.pseudo_element.is_some() {
-            let temp = total.wrapping_add(Specificity::TAG);
-            if (temp & Specificity::ELEMENT_MASK) < (total & Specificity::ELEMENT_MASK) {
-                total |= Specificity::ELEMENT_MASK;
-            } else {
-                total = temp;
-            }
-        }
-        Specificity(total)
-    }
-}
-
-impl SimpleSelector {
-    /// One simple selector's contribution, as Blink's
-    /// `CSSSelector::SpecificityForOneSelector()`.
-    fn specificity(&self) -> u32 {
-        match self {
-            Self::Universal => 0,
-            Self::Tag(_) => Specificity::TAG,
-            Self::Id(_) => Specificity::ID,
-            Self::Class(_) | Self::Attribute(_) => Specificity::CLASS_LIKE,
-            Self::PseudoClass(pseudo) => match pseudo {
-                PseudoClass::Where(_) => 0,
-                PseudoClass::Is(list) | PseudoClass::Not(list) => list.specificity.0,
-                PseudoClass::Has(list) => list
-                    .iter()
-                    .map(|relative| relative.selector.specificity().0)
-                    .max()
-                    .unwrap_or(0),
-                // Blink adds without clamping here; the caller clamps.
-                PseudoClass::NthChild { of: Some(list), .. }
-                | PseudoClass::NthLastChild { of: Some(list), .. } => {
-                    Specificity::CLASS_LIKE.wrapping_add(list.specificity.0)
-                }
-                _ => Specificity::CLASS_LIKE,
-            },
-        }
+        specificity::of_selector(self)
     }
 }

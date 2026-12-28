@@ -41,6 +41,8 @@ use skia_safe::{
 };
 use std::sync::Arc;
 
+mod fill_presence;
+
 /// A resolved `fill` or `stroke`. Context paints come with a later stage.
 #[derive(Clone, Debug)]
 pub enum SvgPaint {
@@ -195,9 +197,8 @@ impl Default for SvgPaintStyle {
 }
 
 impl SvgPaintStyle {
-    /// `ComputedStyle::HasFill`.
     pub fn has_fill(&self) -> bool {
-        self.fill != SvgPaint::None
+        fill_presence::has_fill(&self.fill)
     }
 
     /// `SVGObjectPainter::HasVisibleStroke`: a stroke paint and a width
