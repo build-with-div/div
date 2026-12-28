@@ -2,10 +2,10 @@
 //!
 //! Selectors Level 4, section 6.1 (presence and value selectors) and 6.2
 //! (substring matching) define the operators; section 6.3 the `i` flag. HTML,
-//! section 4.16.2 "Case-sensitivity of selectors", names the attributes whose
+//! section 4.16.2, names the attributes whose
 //! values HTML documents compare ASCII case-insensitively; the caller folds
 //! that list and the flag into one `case_insensitive` argument. HTML's
-//! "space-separated tokens" (common microsyntaxes) say which characters part
+//! space-separated tokens (section 2.3.7) say which characters part
 //! the words that `~=` looks at: ASCII whitespace.
 //!
 //! What pinned Chrome 147 matches for every operator, test value and flag is

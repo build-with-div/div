@@ -1,10 +1,11 @@
 //! The state of form controls that selectors read.
 //!
 //! HTML defines the form pseudo-classes for its elements in section 4.16.3
-//! "Pseudo-classes" (`semantics-other.html`), on top of the states of the
-//! `input` element (`input.html`), the `select`, `option` and `progress`
-//! elements (`form-elements.html`) and mutability and disabled controls
-//! (`form-control-infrastructure.html`). Selectors Level 4, section 12, names
+//! (`semantics-other.html`), on top of the states of the `input` element
+//! (4.10.5, `input.html`), the `select`, `option` and `progress` elements
+//! (4.10.7, 4.10.10 and 4.10.13, `form-elements.html`) and mutability and
+//! disabled controls (4.10.18 and 4.10.19.5,
+//! `form-control-infrastructure.html`). Selectors Level 4, section 12, names
 //! the pseudo-classes and leaves their meaning for HTML to the host language.
 //!
 //! What pinned Chrome 147 matches is recorded in
@@ -22,8 +23,8 @@ use crate::{ControlState, EngineError, NodeHandle};
 /// The keyword of an `input` element's type state, or `None` for any other
 /// element.
 ///
-/// HTML, "the input element": `type` is an enumerated attribute whose
-/// keywords (the table "attr-input-type-keywords") match ASCII
+/// HTML 4.10.5: `type` is an enumerated attribute whose keywords (the
+/// keyword table at the start of that section) match ASCII
 /// case-insensitively; a missing, empty or unknown value is the Text state.
 /// `INPUT_TYPES` holds exactly the keywords of that table.
 pub(super) fn input_type(tag: ElementTag, type_attribute: Option<&str>) -> Option<&'static str> {
@@ -40,8 +41,8 @@ pub(super) fn input_type(tag: ElementTag, type_attribute: Option<&str>) -> Optio
 }
 
 /// Whether the `placeholder` attribute applies to an input of this type: the
-/// Text, Search, Telephone, URL, Email, Password and Number states (HTML,
-/// "the input element", the summary table of attributes per state). These
+/// Text, Search, Telephone, URL, Email, Password and Number states (HTML
+/// 4.10.5, the summary table of attributes per state). These
 /// are the types of `TEXT_FIELD_TYPES`.
 fn placeholder_applies(input_type: &str) -> bool {
     TEXT_FIELD_TYPES.contains(&input_type)
@@ -148,8 +149,8 @@ pub(super) fn placeholder_shown(
 ///
 /// An `input` to which `readonly` applies and that is mutable, which HTML
 /// spells out as having no `readonly` attribute and not being disabled; a
-/// `textarea` without `readonly` that is not disabled ("the textarea
-/// element"; "enabling and disabling form controls"). Every other element is
+/// `textarea` without `readonly` that is not disabled (HTML 4.10.11 and
+/// 4.10.19.5). Every other element is
 /// not, here; editing hosts are the caller's.
 pub(super) fn read_write(
     input_type: Option<&str>,
@@ -210,7 +211,7 @@ pub(super) fn option_selectedness(
 
 /// The options of a select that are selected, in tree order.
 ///
-/// HTML, "the select element":
+/// HTML 4.10.7, the select element:
 ///
 /// - With `multiple`, every option whose selectedness flag is set.
 /// - Without it, HTML has setting one option's selectedness unset the
@@ -224,6 +225,11 @@ pub(super) fn option_selectedness(
 ///   options. When the engine's run chose none, or the select's selection was
 ///   set to nothing (`selectedIndex = -1` or a `value` no option has), none is
 ///   selected (form-pseudo-matrix-v1, case `select-single`, `a`).
+/// - That holds with `multiple` too. Selectedness belongs to the option, so
+///   adding `multiple` to a drop-down leaves its chosen option selected
+///   (native-popups-v1 `lists-linux.json`, case `multiple`). The engine's
+///   choice counts only while no option is flagged, as in a single select:
+///   a later choice by the user or a program sets flags and drops it.
 /// - When the chosen option has left the list of options, the list has lost
 ///   an option, which runs the algorithm again: a drop-down (display size 1)
 ///   selects its first enabled option, and a list box none. A select the
@@ -239,9 +245,11 @@ pub(super) fn selected_options<'a>(
 ) -> Result<Vec<NodeHandle>, EngineError> {
     let flagged = |option: &NodeHandle| control_of(*option).is_some_and(|control| control.selected);
     if multiple {
-        return Ok(options.into_iter().filter(flagged).collect());
-    }
-    if let Some(last) = options.iter().rev().find(|option| flagged(*option)) {
+        let chosen: Vec<NodeHandle> = options.iter().copied().filter(flagged).collect();
+        if !chosen.is_empty() {
+            return Ok(chosen);
+        }
+    } else if let Some(last) = options.iter().rev().find(|option| flagged(*option)) {
         return Ok(vec![*last]);
     }
     // Whether the algorithm runs again here: the chosen option has left, or
@@ -344,7 +352,7 @@ pub(super) fn option_select(
 
 /// HTML's list of options of `select`, in tree order.
 ///
-/// HTML, "the select element", "get the list of options": the `option`
+/// HTML 4.10.7, the steps that get a select's list of options: the `option`
 /// descendants of the select in tree order, without the descendants of an
 /// `option`, of a `select`, or of an `optgroup` that has another `optgroup`
 /// between itself and the select. HTML also skips the descendants of `hr`,
@@ -381,7 +389,7 @@ pub(super) fn list_of_options(
     Ok(options)
 }
 
-/// What the walk of "get the list of options" does at one node.
+/// What the walk of [`list_of_options`] (HTML 4.10.7) does at one node.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Step {
     /// An `option`: it is in the list, and its descendants are not.
@@ -690,7 +698,7 @@ mod tests {
                 .collect()
         }
 
-        /// HTML, "the option element": its `value`, else its text with
+        /// HTML 4.10.10: an option's `value`, else its text with
         /// ASCII whitespace stripped and collapsed.
         fn option_value(&self, index: usize) -> String {
             match self.attribute(index, "value") {
@@ -742,8 +750,7 @@ mod tests {
             super::input_type(self.nodes[index].tag, self.attribute(index, "type"))
         }
 
-        /// HTML, "enabling and disabling form controls" and "the option
-        /// element": a control with `disabled`, or inside a disabled
+        /// HTML 4.10.19.5 and 4.10.10: a control with `disabled`, or inside a disabled
         /// `fieldset` but not in its first `legend`; an option with
         /// `disabled` or in a disabled `optgroup`.
         fn is_disabled(&self, index: usize) -> bool {
@@ -776,7 +783,7 @@ mod tests {
             false
         }
 
-        /// HTML, "the select element": display size 1 without `multiple`.
+        /// HTML 4.10.7: display size 1 without `multiple`.
         fn is_drop_down(&self, select: usize) -> bool {
             let size = self.attribute(select, "size").and_then(|size| {
                 let digits: String = size
@@ -842,7 +849,7 @@ mod tests {
             None
         }
 
-        /// HTML, "radio button group": the radio buttons with the same
+        /// HTML 4.10.5.1.16, the radio button group: the radio buttons with the same
         /// non-empty `name` and form owner in the tree; one without a name
         /// is alone.
         fn radio_group(&self, index: usize) -> Vec<NodeHandle> {
@@ -1158,8 +1165,8 @@ mod tests {
         assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 
-    /// HTML, "the input element": the keywords of the `type` attribute, in
-    /// the order of the table "attr-input-type-keywords".
+    /// HTML 4.10.5: the keywords of the `type` attribute, in the order of
+    /// that section's keyword table.
     const KEYWORDS: [&str; 22] = [
         "hidden",
         "text",
@@ -1225,7 +1232,7 @@ mod tests {
         assert_eq!(known, wanted);
     }
 
-    /// HTML, "the input element", the summary table: which states take
+    /// HTML 4.10.5, the summary table: which states take
     /// `placeholder`, `readonly` and `required`.
     #[test]
     fn attributes_apply_as_the_summary_table_says() {
@@ -1287,7 +1294,7 @@ mod tests {
         doc
     }
 
-    /// HTML, "get the list of options": option descendants in tree order,
+    /// HTML 4.10.7, a select's list of options: option descendants in tree order,
     /// not inside an option, a nested select or an optgroup in an optgroup.
     #[test]
     fn the_list_of_options_follows_the_walk() {
@@ -1452,8 +1459,11 @@ mod tests {
             run(&controls, Some(&select), false, false),
             Ok(vec![handle(3)])
         );
-        // But not in a multiple select.
-        assert_eq!(run(&controls, Some(&select), true, false), Ok(vec![]));
+        // And once the select has become a multiple select.
+        assert_eq!(
+            run(&controls, Some(&select), true, false),
+            Ok(vec![handle(3)])
+        );
         // A choice that left the list: a drop-down runs the algorithm again.
         select.settled_option = Some(handle(9));
         assert_eq!(
@@ -1477,7 +1487,50 @@ mod tests {
             run(&controls, Some(&select), true, false),
             Ok(vec![handle(2), handle(4)])
         );
+        // In a multiple select too, flags replace the select's own choice.
+        select.settled_option = Some(handle(3));
+        assert_eq!(
+            run(&controls, Some(&select), true, false),
+            Ok(vec![handle(2), handle(4)])
+        );
         assert_eq!(asked.get(), 2);
+    }
+
+    /// native-popups-v1 `lists-linux.json`, case `multiple`: a drop-down
+    /// whose options carry no `selected` settles on its first option; adding
+    /// `multiple` keeps that option selected (`["a"]`), and the next choice
+    /// replaces it (`["b"]` after ArrowDown, which chooses the next option).
+    #[test]
+    fn adding_multiple_keeps_the_settled_option() {
+        let mut doc = Doc::default();
+        let container = doc.add(None, "div", ElementTag::Div);
+        doc.parse(
+            container,
+            "<select id=s><option id=o1 value=a>Apple<option id=o2 value=b>Banana\
+             <option id=o3 value=c disabled>Blueberry<option id=o4 value=d>Cherry\
+             <option id=o5>Citrus</select>",
+        );
+        doc.start();
+        let select = doc.by_id("s");
+        let ids = ["o1", "o2", "o3", "o4", "o5"].map(|id| handle(doc.by_id(id)));
+        let selected = |doc: &Doc| {
+            let list = doc.selected_options(handle(select)).unwrap();
+            let each: Vec<bool> = ids
+                .iter()
+                .map(|&option| doc.option_selectedness(option).unwrap())
+                .collect();
+            (list, each)
+        };
+        let only = |place: usize| (0..5).map(|other| other == place).collect::<Vec<_>>();
+        // Steps 0 to 2: a drop-down that settled on its first option.
+        assert_eq!(selected(&doc), (vec![ids[0]], only(0)));
+        // Steps 3 and 4: `multiple` added; the option stays selected.
+        doc.change_attribute(select, "multiple", Some(""));
+        assert!(!doc.is_drop_down(select));
+        assert_eq!(selected(&doc), (vec![ids[0]], only(0)));
+        // Step 5: ArrowDown chooses the next option.
+        doc.choose(select, Some(1));
+        assert_eq!(selected(&doc), (vec![ids[1]], only(1)));
     }
 
     #[test]
