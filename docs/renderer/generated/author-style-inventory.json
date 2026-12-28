@@ -850,6 +850,7 @@
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/line_breaker.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
+        "crates/div-layout/src/retained_tests.rs",
         "crates/div-paint/src/painter.rs"
       ],
       "css_name": "box-decoration-break",
@@ -918,7 +919,8 @@
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/fragmentation/mod.rs",
         "crates/div-layout/src/grid/fragmentation.rs",
-        "crates/div-layout/src/grid.rs"
+        "crates/div-layout/src/grid.rs",
+        "crates/div-layout/src/retained_tests.rs"
       ],
       "css_name": "break-after",
       "field": "break_after",
@@ -934,7 +936,8 @@
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/fragmentation/mod.rs",
         "crates/div-layout/src/grid/fragmentation.rs",
-        "crates/div-layout/src/grid.rs"
+        "crates/div-layout/src/grid.rs",
+        "crates/div-layout/src/retained_tests.rs"
       ],
       "css_name": "break-before",
       "field": "break_before",
@@ -948,7 +951,8 @@
       "consumers": [
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block.rs",
-        "crates/div-layout/src/grid/fragmentation.rs"
+        "crates/div-layout/src/grid/fragmentation.rs",
+        "crates/div-layout/src/retained_tests.rs"
       ],
       "css_name": "break-inside",
       "field": "break_inside",
@@ -1197,6 +1201,7 @@
         "crates/div-layout/src/intrinsic_sizing.rs",
         "crates/div-layout/src/multicol/intrinsic.rs",
         "crates/div-layout/src/multicol/mod.rs",
+        "crates/div-layout/src/retained_tests.rs",
         "crates/div-layout/src/table.rs",
         "crates/div-engine/src/lib.rs"
       ],
@@ -1275,6 +1280,7 @@
         "crates/div-layout/src/grid.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
         "crates/div-layout/src/multicol/intrinsic.rs",
+        "crates/div-layout/src/retained_tests.rs",
         "crates/div-layout/src/table.rs",
         "crates/div-layout/src/unused_columns.rs",
         "crates/div-paint/src/painter.rs",
@@ -1295,6 +1301,7 @@
         "crates/div-layout/src/intrinsic_sizing.rs",
         "crates/div-layout/src/multicol/intrinsic.rs",
         "crates/div-layout/src/multicol/mod.rs",
+        "crates/div-layout/src/retained_tests.rs",
         "crates/div-paint/src/painter.rs"
       ],
       "css_name": "column-width",
@@ -3503,7 +3510,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/block.rs"
+        "crates/div-layout/src/block.rs",
+        "crates/div-layout/src/retained_tests.rs"
       ],
       "css_name": "orphans",
       "field": "orphans",
@@ -3749,6 +3757,7 @@
         "crates/div-layout/src/inline/line_breaker.rs",
         "crates/div-layout/src/logical_geometry.rs",
         "crates/div-layout/src/nested_boxes_tests.rs",
+        "crates/div-layout/src/retained_tests.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/render.rs",
         "crates/div-engine/src/browser_controls.rs"
@@ -5628,7 +5637,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/block.rs"
+        "crates/div-layout/src/block.rs",
+        "crates/div-layout/src/retained_tests.rs"
       ],
       "css_name": "widows",
       "field": "widows",
