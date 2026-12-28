@@ -45,6 +45,11 @@
 //! | `error` | [`VideoSource::fail`], or a `src` that is no [`VideoSource`] |
 //! | `abort`, `emptied` | Another source replaces the one before |
 //!
+//! A minimized window draws nothing, but its videos go on and their events
+//! come. Only the callbacks of
+//! [`request_video_frame_callback`](HtmlVideoElement::request_video_frame_callback)
+//! wait until a frame shows a new picture again.
+//!
 //! There is no `play()`, `pause()`, seeking, volume or duration, no event for
 //! them, and `controls` draws no working buttons: the application has the
 //! player, so it has its buttons too. A canvas can draw the current picture:

@@ -26,5 +26,7 @@ Named gaps:
   nor an `<img>` does (`BOX_GAPS`). Owner: layout.
 - **Events:** Chrome fires `resize` twice for the first frame of a stream; Div fires it once. `ended` follows a file in Chrome,
   because Chrome does not end a stream of generated frames.
+- **Minimized windows:** the events come there too, `ended` as well, because the HTML Standard ends playback by the position in
+  the media. This follows the standard's text and was not recorded in Chrome.
 - **Missing:** YUV frames, frames in graphics memory, `<source>`, `play()`, `pause()`, seeking, volume and duration, working
   `controls`, fullscreen and picture-in-picture. No speed was measured.
