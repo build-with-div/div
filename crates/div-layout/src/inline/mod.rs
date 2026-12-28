@@ -13,6 +13,7 @@ pub mod algorithm;
 pub(crate) mod collected_items;
 #[cfg(test)]
 mod collected_items_tests;
+mod filled_items;
 pub mod first_letter;
 pub mod initial_letter;
 pub mod items;

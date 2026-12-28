@@ -137,7 +137,10 @@ pub(crate) fn algorithm_box_from_logical_strut(strut: div_geometry::LogicalBoxSt
     )
 }
 
-fn definite_replaced_dimension(length: &Length, percentage_base: LayoutUnit) -> Option<LayoutUnit> {
+pub(crate) fn definite_replaced_dimension(
+    length: &Length,
+    percentage_base: LayoutUnit,
+) -> Option<LayoutUnit> {
     match length.length_type() {
         LengthType::Fixed => Some(LayoutUnit::from_f32(length.value())),
         LengthType::Percent | LengthType::Calculated
@@ -162,7 +165,8 @@ fn definite_replaced_dimension(length: &Length, percentage_base: LayoutUnit) -> 
 fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &ConstraintSpace) -> Fragment {
     let node = doc.node(node_id);
     let style = &node.style;
-    let replaced = node.replaced.expect("replaced layout requires metadata");
+    let replaced = crate::natural_sizes::natural_content(doc, node_id)
+        .expect("replaced layout requires metadata");
     let border = space
         .used_border_for(node_id)
         .unwrap_or_else(|| resolve_border(style));
@@ -209,26 +213,13 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     let authored_width = definite_replaced_dimension(&style.width, percentage_width);
     let authored_height = definite_replaced_dimension(&style.height, percentage_height);
 
-    let width_is_contained = crate::containment::physical_width_is_contained(style);
-    let height_is_contained = crate::containment::physical_height_is_contained(style);
-    let has_natural_width = width_is_contained
-        || replaced
-            .intrinsic_width
-            .is_some_and(|dimension| dimension > 0.0);
-    let has_natural_height = height_is_contained
-        || replaced
-            .intrinsic_height
-            .is_some_and(|dimension| dimension > 0.0);
-    let natural_width = if width_is_contained {
-        crate::containment::physical_width_fallback(style)
-    } else {
-        LayoutUnit::from_f32(replaced.intrinsic_width.unwrap_or(doc.zoomed(300.0)))
-    };
-    let natural_height = if height_is_contained {
-        crate::containment::physical_height_fallback(style)
-    } else {
-        LayoutUnit::from_f32(replaced.intrinsic_height.unwrap_or(doc.zoomed(150.0)))
-    };
+    let has_natural_width = replaced.intrinsic_width.is_some();
+    let has_natural_height = replaced.intrinsic_height.is_some();
+    // The box's own inline axis, which is sized first.
+    let own_horizontal = style.writing_mode.is_horizontal();
+    let natural_width = LayoutUnit::from_f32(replaced.intrinsic_width.unwrap_or(doc.zoomed(300.0)));
+    let natural_height =
+        LayoutUnit::from_f32(replaced.intrinsic_height.unwrap_or(doc.zoomed(150.0)));
     let intrinsic_ratio = style
         .aspect_ratio
         .as_ref()
@@ -405,6 +396,18 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
             (false, true, Some((rw, rh))) => {
                 (width_from_height(natural_height, rw, rh), natural_height)
             }
+            (false, false, Some((rw, rh)))
+                if !own_horizontal && !available_height.is_indefinite() =>
+            {
+                let margin_adjustment = if fixed_height || available_height != percentage_height {
+                    LayoutUnit::zero()
+                } else {
+                    margin.block_sum()
+                };
+                let height =
+                    (available_height - margin_adjustment - block_edges).clamp_negative_to_zero();
+                (width_from_height(height, rw, rh), height)
+            }
             (false, false, Some((rw, rh))) if !available_width.is_indefinite() => {
                 // CSS 2.2 replaced sizing: when only a natural ratio exists,
                 // auto inline size uses the containing-block opportunity and
@@ -418,7 +421,7 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
                 };
                 let width =
                     (available_width - margin_adjustment - inline_edges).clamp_negative_to_zero();
-                (width, LayoutUnit::from_f32(width.to_f32() * rh / rw))
+                (width, height_from_width(width, rw, rh))
             }
             (false, false, Some((rw, rh))) => {
                 // With no definite containing-block opportunity, fit the
@@ -4722,6 +4725,15 @@ pub(crate) fn block_layout_contents(
             let oof_count_before = oof_candidates.len();
             let bubbled_count_before = bubbled_oof_candidates.len();
 
+            // Where the child starts, for a second layout beside the floats.
+            let start_before = (
+                block_offset,
+                margin_strut,
+                intrinsic_block_size,
+                start_margin_resolved,
+                saved_start_strut,
+            );
+
             layout_block_child(
                 doc,
                 node_id,
@@ -4841,10 +4853,22 @@ pub(crate) fn block_layout_contents(
                         oof_candidates.truncate(oof_count_before);
                         bubbled_oof_candidates.truncate(bubbled_count_before);
 
-                        // Revert block_offset to pre-layout state, apply verified push.
-                        block_offset = block_offset - frag_block_size - child_mb + push_amount;
+                        // Start again where the first layout did, or below the
+                        // floats. `layout_block_child` adds the top margin.
+                        (
+                            block_offset,
+                            margin_strut,
+                            intrinsic_block_size,
+                            start_margin_resolved,
+                            saved_start_strut,
+                        ) = start_before;
                         if push_amount > LayoutUnit::zero() {
+                            if !start_margin_resolved && saved_start_strut.is_none() {
+                                saved_start_strut = Some(margin_strut);
+                            }
+                            block_offset = content_edge + verified_start - child_margin_for_fc.top;
                             margin_strut = MarginStrut::new();
+                            start_margin_resolved = true;
                         }
 
                         // Re-layout with corrected available width.
@@ -5598,7 +5622,8 @@ pub(crate) fn block_layout_contents(
         let writing_mode = doc.node(node_id).style.writing_mode;
         for child in &fragment.children {
             if !child.node_id.is_none()
-                && doc.node(child.node_id).style.writing_mode != writing_mode
+                && (doc.node(child.node_id).style.writing_mode != writing_mode
+                    || doc.node(child.node_id).style.is_out_of_flow())
             {
                 continue;
             }

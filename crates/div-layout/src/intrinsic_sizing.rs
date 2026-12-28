@@ -3590,7 +3590,7 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
     used_border: Option<BoxStrut>,
 ) -> IntrinsicSizes {
     let node = doc.node(node_id);
-    let replaced = node.replaced;
+    let replaced = crate::natural_sizes::natural_content(doc, node_id);
     let missing_image = node.tag == ElementTag::Image && replaced.is_none();
     let source_less_alt_width = missing_image
         .then(|| doc.attribute(node_id, "alt"))
@@ -3621,12 +3621,7 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         });
     let svg_ratio_only = is_svg
         && replaced.is_some_and(|content| {
-            !content
-                .intrinsic_width
-                .is_some_and(|dimension| dimension > 0.0)
-                && !content
-                    .intrinsic_height
-                    .is_some_and(|dimension| dimension > 0.0)
+            content.intrinsic_width.is_none() && content.intrinsic_height.is_none()
         })
         && (node.style.width.is_stretch()
             || (node.style.width.is_auto()
@@ -3650,12 +3645,7 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
     let block_edges = border.block_sum() + padding.block_sum();
     let svg_cyclic_percentage = node.tag == ElementTag::Svg
         && replaced.is_some_and(|content| {
-            !content
-                .intrinsic_width
-                .is_some_and(|dimension| dimension > 0.0)
-                && !content
-                    .intrinsic_height
-                    .is_some_and(|dimension| dimension > 0.0)
+            content.intrinsic_width.is_none() && content.intrinsic_height.is_none()
         })
         && (node.style.width.is_percent()
             || node.style.width.length_type() == LengthType::Calculated
@@ -3784,6 +3774,23 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
     sizes.min_content_block_size = min_pair.1;
     sizes.max_content_inline_size = max_pair.0;
     sizes.max_content_block_size = max_pair.1;
+    if svg_ratio_only && style.width.is_auto() && style.height.is_auto() {
+        // It has no size of its own, but a minimum height gives it a width
+        // (`inline-svg-sizes-v1`, `min-height`).
+        let ratio = match style.aspect_ratio.as_ref() {
+            Some(ratio) if !ratio.auto_flag => Some(ratio.ratio),
+            Some(ratio) => natural_ratio.or(Some(ratio.ratio)),
+            None => natural_ratio,
+        };
+        if let Some((width, height)) = ratio.filter(|(width, height)| *width > 0.0 && *height > 0.0)
+        {
+            let content = (min_block - block_edges).clamp_negative_to_zero().to_f32();
+            let from_minimum = (LayoutUnit::from_f32(content * width / height) + inline_edges)
+                .clamp(min_inline, max_inline);
+            sizes.min_content_inline_size = sizes.min_content_inline_size.max_of(from_minimum);
+            sizes.max_content_inline_size = sizes.max_content_inline_size.max_of(from_minimum);
+        }
+    }
 
     if node.form_control == Some(div_dom::FormControlRole::Range) {
         if matches!(

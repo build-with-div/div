@@ -782,10 +782,12 @@ fn inline_block_last_line_baseline(
         if is_table(child) {
             continue;
         }
-        if !child.node_id.is_none()
-            && writing_mode.is_some_and(|mode| doc.node(child.node_id).style.writing_mode != mode)
-        {
-            continue;
+        if !child.node_id.is_none() {
+            let style = &doc.node(child.node_id).style;
+            if style.is_out_of_flow() || writing_mode.is_some_and(|mode| style.writing_mode != mode)
+            {
+                continue;
+            }
         }
         // A block-in-inline reconstruction may place a synthetic anonymous
         // line around a block that owns the actual last in-flow line box.
@@ -1879,6 +1881,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
         filtered.block_in_inline = Vec::new(); // already handled by caller
         Cow::Owned(filtered)
     };
+    let working_items_data = super::filled_items::fill_line(doc, working_items_data, space);
     let working_items_data: &InlineItemsData = &working_items_data;
     // Ordinary vertical RTL lines cross the logical-to-physical boundary in
     // their owning block. Keep the established positioned-inline path when
@@ -2467,14 +2470,15 @@ pub(crate) fn inline_layout_from_items_with_layout(
             }
             if physical_clamp_after_this_line || clamp_after_this_line {
                 if let Some(ink_end) = under_ruby_ink_end {
-                    let integer_clamp_rounding = (clamp_after_this_line
+                    let ink_end = ink_end - ruby_padding_allowance;
+                    let to_whole_line = clamp_after_this_line
                         && !physical_clamp_after_this_line
-                        && ruby_padding_allowance == LayoutUnit::zero())
-                    .then_some(LayoutUnit::from_i32(1))
-                    .unwrap_or(LayoutUnit::zero());
-                    next_block_offset = next_block_offset.max_of(
-                        (ink_end - ruby_padding_allowance).floor() + integer_clamp_rounding,
-                    );
+                        && ruby_padding_allowance == LayoutUnit::zero();
+                    next_block_offset = next_block_offset.max_of(if to_whole_line {
+                        ink_end.ceil()
+                    } else {
+                        ink_end.floor()
+                    });
                 }
             }
             block_offset = next_block_offset;
@@ -3535,7 +3539,9 @@ pub(crate) fn inline_layout_for_children_with_layout(
 
     // Collect inline items only from the specified children.
     let collected = collected_items::collect(doc, node_id, Some(children));
-    let items_data = collected.shaped(doc, node_id);
+    let shaped = collected.shaped(doc, node_id);
+    let items_data = super::filled_items::fill_line(doc, Cow::Borrowed(&*shaped), space);
+    let items_data: &InlineItemsData = &items_data;
     let inline_float_placeholders = &collected.floats;
     let normalize_vertical_rtl = normalize_positioned_vertical_rtl
         || (!space.writing_direction.is_horizontal()
@@ -3885,14 +3891,15 @@ pub(crate) fn inline_layout_for_children_with_layout(
             }
             if physical_clamp_after_this_line || clamp_after_this_line {
                 if let Some(ink_end) = under_ruby_ink_end {
-                    let integer_clamp_rounding = (clamp_after_this_line
+                    let ink_end = ink_end - ruby_padding_allowance;
+                    let to_whole_line = clamp_after_this_line
                         && !physical_clamp_after_this_line
-                        && ruby_padding_allowance == LayoutUnit::zero())
-                    .then_some(LayoutUnit::from_i32(1))
-                    .unwrap_or(LayoutUnit::zero());
-                    next_block_offset = next_block_offset.max_of(
-                        (ink_end - ruby_padding_allowance).floor() + integer_clamp_rounding,
-                    );
+                        && ruby_padding_allowance == LayoutUnit::zero();
+                    next_block_offset = next_block_offset.max_of(if to_whole_line {
+                        ink_end.ceil()
+                    } else {
+                        ink_end.floor()
+                    });
                 }
             }
             block_offset = next_block_offset;
