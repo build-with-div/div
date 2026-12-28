@@ -279,6 +279,22 @@ fn block(document: &Document, image: &Image) -> Element {
     element
 }
 
+/// A block on the page that shows `image`, which the app then lets go of.
+fn show(document: &Document, image: Image) -> Element {
+    let element = block(document, &image);
+    document.body().append_child(&element).unwrap();
+    document.update_all().unwrap();
+    element
+}
+
+/// The red, green and blue of the pixel in a corner.
+fn corner(app: &HeadlessApp, time: f64) -> [u8; 3] {
+    let pixels = app.render_at(time).unwrap();
+    let mut color = [0; 3];
+    color.copy_from_slice(&pixels.pixels()[..3]);
+    color
+}
+
 #[test]
 fn pictures_go_with_the_last_element_that_shows_them() {
     let app = app();
@@ -316,9 +332,9 @@ fn large_pictures_go_sooner() {
         let svg = format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><!--{filler}--></svg>"#
         );
-        let element = block(&document, &Image::from_bytes(svg.into_bytes()).unwrap());
-        document.body().append_child(&element).unwrap();
-        document.update_all().unwrap();
+        let element = show(&document, Image::from_bytes(svg.into_bytes()).unwrap());
+        // It was loaded, whatever went at the same time.
+        assert!(size(&document, "image resources") > 0);
         document.body().remove_child(&element).unwrap();
         document.update_all().unwrap();
         document.update_all().unwrap();
@@ -335,20 +351,18 @@ fn a_background_in_use_stays_when_others_go() {
     let app = app();
     let document = app.document().clone();
     let body = document.body();
-    let on_page = block(&document, &picture(usize::MAX));
-    let away = block(&document, &picture(usize::MAX - 1));
-    for element in [&on_page, &away] {
-        body.append_child(element).unwrap();
-        document.update_all().unwrap();
-    }
+    body.set_attribute("style", "margin: 0").unwrap();
+    let on_page = show(&document, picture(usize::MAX));
+    let away = show(&document, picture(usize::MAX - 1));
     away.detach().unwrap();
+    assert_eq!(corner(&app, 0.0), [255, 0, 0]);
     let before = app.render_at(0.0).unwrap();
     for number in 0..100 {
-        let passing = block(&document, &picture(number));
-        body.append_child(&passing).unwrap();
-        document.update_all().unwrap();
+        let passing = show(&document, picture(number));
         body.remove_child(&passing).unwrap();
     }
+    document.update_all().unwrap();
+    assert!((34..=66).contains(&size(&document, "image resources")));
     assert!(app.render_at(16.0).unwrap().pixels() == before.pixels());
     on_page.detach().unwrap();
     body.append_child(&away).unwrap();
@@ -390,7 +404,8 @@ fn a_picture_of_a_part_stays_when_others_go() {
         let element = Element::create(&document, name).unwrap();
         element.set_class(part).unwrap();
         element.set_text("Text").unwrap();
-        let variable = format!("--picture: url({})", picture(usize::MAX - number).url());
+        let image = picture(usize::MAX - number);
+        let variable = format!("--picture: url({})", image.url());
         element.set_attribute("style", &variable).unwrap();
         body.append_child(&element).unwrap();
         if part == "dialog" {
@@ -407,18 +422,18 @@ fn a_picture_of_a_part_stays_when_others_go() {
             document.update_all().unwrap();
             still
         };
-        let before = shown(0.0);
+        shown(0.0);
         assert_eq!(size(&document, "image resources"), 1, "{part}");
+        drop(image);
+        let before = shown(0.0);
         for number in 0..100 {
-            let passing = block(&document, &picture(number));
-            passing.set_attribute("hidden", "").unwrap();
-            body.append_child(&passing).unwrap();
-            document.update_all().unwrap();
+            let passing = show(&document, picture(number));
             body.remove_child(&passing).unwrap();
         }
-        assert!(size(&document, "image resources") <= 66, "{part}");
+        document.update_all().unwrap();
+        assert!((33..=66).contains(&size(&document, "image resources")));
         assert!(shown(16.0).pixels() == before.pixels(), "{part}");
-        // It was there all the time: the app has let go of its `Image`.
+        // It was seen all the time.
         element.set_attribute("style", "--picture: none").unwrap();
         assert!(shown(32.0).pixels() != before.pixels(), "{part}");
     }
@@ -431,16 +446,20 @@ fn the_pictures_of_a_closed_page_go_with_it() {
     let document = app.document().clone();
     let page = Element::create(&document, "div").unwrap();
     document.body().append_child(&page).unwrap();
-    for number in 0..200 {
-        page.append_child(&block(&document, &picture(number)))
-            .unwrap();
+    let images: Vec<_> = (0..200).map(picture).collect();
+    for image in &images {
+        page.append_child(&block(&document, image)).unwrap();
     }
     document.update_all().unwrap();
+    drop(images);
     assert_eq!(size(&document, "image resources"), 200);
-    document.body().remove_child(&page).unwrap();
+    // Out of the page it still has them.
+    page.detach().unwrap();
+    document.update_all().unwrap();
     document.update_all().unwrap();
     assert_eq!(size(&document, "image resources"), 200);
-    drop(page);
+    document.body().append_child(&page).unwrap();
+    document.body().remove_child(&page).unwrap();
     document.update_all().unwrap();
     document.update_all().unwrap();
     assert_eq!(size(&document, "image resources"), 32);
@@ -452,14 +471,15 @@ fn the_pictures_of_a_closed_page_go_with_it() {
 fn a_background_that_comes_back_soon_is_still_there() {
     let app = app();
     let document = app.document().clone();
-    let element = block(&document, &picture(usize::MAX));
-    document.body().append_child(&element).unwrap();
+    let body = document.body();
+    body.set_attribute("style", "margin: 0").unwrap();
+    let element = show(&document, picture(usize::MAX));
     let style = element.get_attribute("style").unwrap().unwrap();
+    assert_eq!(corner(&app, 0.0), [255, 0, 0]);
     let before = app.render_at(0.0).unwrap();
     for number in 0..40 {
         element.remove_attribute("style").unwrap();
-        let other = block(&document, &picture(number % 20));
-        document.body().append_child(&other).unwrap();
+        let other = show(&document, picture(number % 20));
         app.render_at(f64::from(number as u32) * 16.0).unwrap();
         document.body().remove_child(&other).unwrap();
         element.set_attribute("style", &style).unwrap();

@@ -517,6 +517,10 @@ pub(crate) mod tests {
                 sha256: number.to_string(),
                 form: DecodedForm::Intrinsic,
             };
+            // What the last paints used stays, whatever it takes.
+            if number % 1_000 == 0 {
+                crate::image_resource::begin_paint();
+            }
             cache_image(key, &image);
         }
         // Of 128 MB, each takes a kilobyte and its pixels.
