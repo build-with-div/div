@@ -435,8 +435,9 @@ def style_inventory() -> dict[str, object]:
     # accent and text stroke, `appearance`, `field-sizing`, `zoom`, the
     # scroll and touch behaviours, `user-select`, `image-rendering`,
     # `background-blend-mode`, `container-name` and the legacy box display.
-    if public_count != 292:
-        raise ValueError(f"expected 292 consumed author fields, found {public_count}")
+    # The page boxes of a printed document read the three counter properties.
+    if public_count != 295:
+        raise ValueError(f"expected 295 consumed author fields, found {public_count}")
     return {
         "schema_version": 1,
         "source": COMPUTED.relative_to(ROOT).as_posix(),
