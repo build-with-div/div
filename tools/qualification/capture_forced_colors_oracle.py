@@ -103,13 +103,11 @@ PAINT = """(input) => {
   const style = document.createElement('style');
   style.textContent = input.style;
   document.head.append(style);
-  document.body.replaceChildren(...input.pictures.map((node, index) => {
-    const cell = document.createElement('div');
-    cell.style = `position: absolute; left: 0; top: ${index * input.cell[1]}px;`
-      + `width: ${input.cell[0]}px; height: ${input.cell[1]}px; overflow: hidden; ${input.font}`;
-    cell.append(make(node, false));
-    return cell;
-  }));
+  const cell = document.createElement('div');
+  cell.style = `position: absolute; left: 0; top: 0; width: ${input.cell[0]}px;`
+    + ` height: ${input.cell[1]}px; overflow: hidden; ${input.font}`;
+  cell.append(make(input.picture, false));
+  document.body.replaceChildren(cell);
 }"""
 FOCUS = "document.getElementById(%s).focus({focusVisible: true})"
 SELECT = "getSelection().selectAllChildren(document.getElementById(%s))"
@@ -147,12 +145,12 @@ def capture(client, url: str, cases: dict) -> list[dict]:
                 **environment,
                 **result["result"]["value"],
                 "pictures": {
-                    name: printed(colors, 1)
-                    for name, colors in paint(client, url, cases["pictures"], cases["style"], "").items()
+                    name: printed(paint(client, url, picture, cases["style"], ""), 1)
+                    for name, picture in cases["pictures"].items()
                 },
                 "texts": {
-                    name: list(printed(colors, SOLID))
-                    for name, colors in paint(client, url, cases["texts"], cases["style"], FONT).items()
+                    name: list(printed(paint(client, url, text, cases["style"], FONT), SOLID))
+                    for name, text in cases["texts"].items()
                 },
             }
         )
@@ -175,29 +173,23 @@ def marked(node) -> str | None:
     return next(filter(None, map(marked, node[2:])), None)
 
 
-def paint(client, url: str, pictures: dict, style: str, font: str) -> dict[str, Counter]:
-    """How many pixels of each picture's cell have which colour."""
+def paint(client, url: str, picture: list, style: str, font: str) -> Counter:
+    """How many pixels of a picture alone on a page have which colour."""
     load(client, url)
     width, height = CELL
-    argument = {"pictures": list(pictures.values()), "cell": CELL, "style": style, "font": font}
-    screen = {"width": 400, "height": height * len(pictures), "deviceScaleFactor": 1, "mobile": False}
+    screen = {"width": 400, "height": height, "deviceScaleFactor": 1, "mobile": False}
     client.command("Emulation.setDeviceMetricsOverride", screen)
     client.command("Emulation.setFocusEmulationEnabled", {"enabled": True})
+    argument = {"picture": picture, "cell": CELL, "style": style, "font": font}
     evaluate(client, f"({PAINT})({json.dumps(argument)})")
-    counts = {}
-    for index, (name, node) in enumerate(pictures.items()):
-        name_of_mark = marked(node)
-        if name_of_mark:
-            script = FOCUS if name_of_mark.startswith("focus") else SELECT
-            evaluate(client, script % json.dumps(name_of_mark))
-        if name_of_mark or index == 0:
-            png = client.command("Page.captureScreenshot", {"format": "png"})["data"]
-            image = Image.open(io.BytesIO(base64.b64decode(png))).convert("RGB")
-        cell = image.crop((0, index * height, width, (index + 1) * height))
-        data = cell.tobytes()
-        counts[name] = Counter(zip(data[::3], data[1::3], data[2::3]))
+    mark = marked(picture)
+    if mark:
+        evaluate(client, (FOCUS if mark.startswith("focus") else SELECT) % json.dumps(mark))
+    png = client.command("Page.captureScreenshot", {"format": "png"})["data"]
+    image = Image.open(io.BytesIO(base64.b64decode(png))).convert("RGB")
+    data = image.crop((0, 0, width, height)).tobytes()
     client.command("Emulation.clearDeviceMetricsOverride")
-    return counts
+    return Counter(zip(data[::3], data[1::3], data[2::3]))
 
 
 def printed(colors: Counter, least: int) -> dict[str, int]:

@@ -48,14 +48,48 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ),
 ];
 
-const KNOWN_PICTURES: &[(&str, &str, &str, &str)] = &[];
+const GRIP: &str = "the scroll bars of a text area are painted over its resize grip, \
+    and the line Chromium draws around their corner is missing";
+const FLOAT: &str = "text beside a float is 1/64 of a pixel narrower than in Chromium";
+
+/// These hold Div's own pixels, so that another difference is a failure.
+const KNOWN_PICTURES: &[(&str, &str, &str, &str)] = &[
+    (
+        "own colours",
+        "disabled scroll bars",
+        "pixels, in Div [252, 252, 252] 2195",
+        GRIP,
+    ),
+    (
+        "forced, light",
+        "disabled scroll bars",
+        "pixels, in Div [255, 255, 255] 23236",
+        GRIP,
+    ),
+    (
+        "forced, dark",
+        "disabled scroll bars",
+        "pixels, in Div [0, 0, 0] 23236",
+        GRIP,
+    ),
+    (
+        "forced, light",
+        "ground beside a float",
+        "pixels, in Div [108, 255, 108] 24, [112, 255, 112] 24",
+        FLOAT,
+    ),
+    (
+        "forced, dark",
+        "ground beside a float",
+        "pixels, in Div [0, 143, 0] 24, [0, 147, 0] 24",
+        FLOAT,
+    ),
+];
 const KNOWN_TEXTS: &[(&str, &str, &str, &str)] = &[];
 
 /// Controls with round corners, or drawn through an opacity. Div's raster gives
 /// some pixels of their edges another coverage and rounds some colours to the
-/// next level, in the page's own colours as well as in the user's. Chromium
-/// itself drew the disabled drop-down with some pixels a level away once there
-/// were more pictures below it. Their
+/// next level, in the page's own colours as well as in the user's. Their
 /// colours of [`EDGE`] pixels and more are compared, with one level and
 /// [`CORNERS`] pixels of play; all the other pictures are compared exactly.
 const ROUND: &[&str] = &[
@@ -339,9 +373,9 @@ fn marked(node: &Value) -> Option<&str> {
         .or_else(|| parts[2..].iter().find_map(marked))
 }
 
-/// How many pixels of each picture's cell have which colour. An element whose
-/// ID starts with `focus` has the focus, and one whose ID starts with `select`
-/// has its text selected.
+/// How many pixels of each picture, alone in a document, have which colour. An
+/// element whose ID starts with `focus` has the focus, and one whose ID starts
+/// with `select` has its text selected.
 fn paint(
     environment: &Value,
     pictures: &serde_json::Map<String, Value>,
@@ -349,11 +383,11 @@ fn paint(
     font: &str,
 ) -> Vec<BTreeMap<[u8; 3], usize>> {
     let (width, height) = CELL;
-    let document = cells(pictures, style, font);
-    enter(&document, environment);
-    let mut bitmap = document.render_to_bitmap().unwrap();
     let mut counts = Vec::new();
-    for (index, node) in pictures.values().enumerate() {
+    for (name, node) in pictures {
+        let alone = serde_json::Map::from_iter([(name.clone(), node.clone())]);
+        let document = cells(&alone, style, font);
+        enter(&document, environment);
         if let Some(id) = marked(node) {
             let element = document.element_by_id(id).unwrap().unwrap();
             if id.starts_with("focus") {
@@ -365,10 +399,10 @@ fn paint(
             } else {
                 document.selection().select_all_children(&element).unwrap();
             }
-            bitmap = document.render_to_bitmap().unwrap();
         }
+        let bitmap = document.render_to_bitmap().unwrap();
         let mut colors = BTreeMap::new();
-        for y in index * height..(index + 1) * height {
+        for y in 0..height {
             for x in 0..width {
                 let at = y * bitmap.stride() + x * 4;
                 let color = <[u8; 3]>::try_from(&bitmap.pixels()[at..at + 3]).unwrap();
@@ -427,7 +461,13 @@ fn controls_and_boxes_are_drawn_in_the_users_colours() {
                 continue;
             }
             let (left, right) = (changed(&ours, &theirs), changed(&theirs, &ours));
-            report.check(name, picture, "pixels", &left, &right);
+            report.check(
+                name,
+                picture,
+                &format!("pixels, in Div {left}"),
+                &left,
+                &right,
+            );
         }
     }
     // One that is the same after all belongs with the pictures compared exactly.
