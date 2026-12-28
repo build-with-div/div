@@ -92,9 +92,9 @@ impl Document {
         let window = self.viewport_target()?;
         if focused {
             let heard = self.inner.focus_heard.take();
-            // Chromium's page then has no place for the focus yet, and gives
-            // it to the document as well. A listener of the first event can't
-            // change that any more, even if it focuses an element.
+            // Decided before the first event: the second one also comes when a
+            // listener of the first focuses an element (`focus_in_listener` in
+            // window-open-linux.json).
             let twice = self.inner.window_is_new.take()
                 && !self.with_engine(Engine::has_ever_focused)?;
             self.dispatch_to(window.handle, &Event::focus("focus", None))?;
