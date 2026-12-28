@@ -1,6 +1,6 @@
 //! Physical size — extracted from Blink's `PhysicalSize`.
 //!
-//! Source: third_party/blink/renderer/core/layout/geometry/physical_size.h
+//! Source: third_party/blink/renderer/platform/geometry/physical_size.h
 
 use crate::LayoutUnit;
 

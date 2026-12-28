@@ -24,8 +24,8 @@
 //! - **left**: marks are placed to the left of the text
 //!
 //! Characters that are whitespace, control, or format characters (except
-//! soft hyphen) do not receive emphasis marks, per the CSS spec and
-//! Blink's `ShouldDrawEmphasisMark()`.
+//! soft hyphen) do not receive emphasis marks; the rule is
+//! `div_text::emphasis::should_draw_emphasis_mark`.
 
 use skia_safe::{Canvas, ColorSpace, Font as SkFont, Paint, PaintStyle, Point};
 
@@ -40,8 +40,8 @@ use crate::text_painter::to_sk_color4f;
 /// Emphasis font size as a fraction of the text font size.
 ///
 /// Blink renders emphasis marks at 50% of the text font size.
-/// Reference: `TextDecorationInfo::SetEmphasisMarkInfo()` in
-/// `core/paint/text_decoration_info.cc`.
+/// Reference: `kEmphasisMarkFontSizeMultiplier` in
+/// `platform/fonts/simple_font_data.cc`.
 pub const EMPHASIS_FONT_SIZE_RATIO: f32 = 0.5;
 
 /// Gap between emphasis mark and text as a fraction of the emphasis font size.
@@ -53,7 +53,7 @@ pub const EMPHASIS_GAP_RATIO: f32 = 0.15;
 
 /// Paint emphasis marks for each grapheme cluster in a text run.
 ///
-/// Mirrors Blink's emphasis mark painting from `TextPainter::PaintEmphasisMark()`
+/// Mirrors Blink's emphasis mark painting from `TextPainter::Paint()`
 /// (`core/paint/text_painter.cc`).
 ///
 /// # Arguments
@@ -225,7 +225,7 @@ fn create_emphasis_font(
 /// The character width is approximated as 60% of the font size for the
 /// offset from the text center.
 ///
-/// Blink reference: `TextDecorationInfo::SetEmphasisMarkTextPosition()`.
+/// Blink reference: `TextPainter::SetEmphasisMark()`.
 pub fn compute_emphasis_offset(
     position: div_style::TextEmphasisPosition,
     text_font_size: f32,

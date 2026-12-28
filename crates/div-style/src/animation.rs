@@ -1574,7 +1574,10 @@ pub enum TimelineAxis {
 
 /// A named portion of a progress timeline. `Scroll` is the full scrollport
 /// range, including for a view timeline; pinned Blink gates that name behind
-/// ScrollTimelineNamedRangeScrollEnabled. Native applications can use it directly.
+/// ScrollTimelineNamedRangeScrollEnabled, which is on by default: Chromium 147
+/// accepts `scroll` in CSS and in `element.animate()`
+/// (`tests/fidelity/fixtures/default-features-v1`). Native applications can use
+/// it directly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TimelineNamedRange {
     Cover,

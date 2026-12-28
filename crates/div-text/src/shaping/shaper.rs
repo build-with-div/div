@@ -452,7 +452,7 @@ impl TextShaper {
     /// Implements per-run font fallback: after initial shaping with the primary
     /// font, segments containing `.notdef` glyphs (glyph_id == 0) are re-shaped
     /// with fonts from the fallback list. This mirrors Blink's
-    /// `FontFallbackIterator` + `ShapeResultBuffer` approach.
+    /// `FontFallbackIterator` approach in Chromium 147.
     ///
     /// Blink: `HarfBuzzShaper::Shape` in `harfbuzz_shaper.cc`.
     pub fn shape(&self, text: &str, font: &Font, direction: TextDirection) -> ShapeResult {

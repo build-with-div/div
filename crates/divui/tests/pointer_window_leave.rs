@@ -81,7 +81,7 @@ fn leaving_the_window_leaves_the_hover_path_innermost_first() {
 }
 
 #[test]
-fn a_press_survives_leaving_and_coming_back() {
+fn a_drag_leaves_the_window_only_after_its_release() {
     let document = Document::new(100, 80).unwrap();
     let outer = block(&document, &document.body());
     let inner = block(&document, &outer);
@@ -96,20 +96,58 @@ fn a_press_survives_leaving_and_coming_back() {
     };
     mouse(PointerInputKind::Down);
     assert!(inner.is_active().unwrap());
+    // Windows reports a leave at the first move outside, with the button held.
     mouse(PointerInputKind::Leave);
     assert!(inner.is_active().unwrap());
+    assert!(inner.is_hovered().unwrap());
     mouse(PointerInputKind::Move);
     mouse(PointerInputKind::Up);
+    mouse(PointerInputKind::Leave);
     assert_eq!(
         *log.borrow(),
         [
             "pointerenter inner",
             "mouseenter inner",
+            "click inner",
             "pointerleave inner",
-            "mouseleave inner",
-            "pointerenter inner",
-            "mouseenter inner",
-            "click inner"
+            "mouseleave inner"
         ]
     );
+}
+
+/// The release that would drop dragged text went to another program, so the
+/// text stays where it was.
+#[test]
+fn text_dragged_in_a_field_is_dropped_only_by_a_release() {
+    for (end, expected) in [
+        (PointerInputKind::Up, false),
+        (PointerInputKind::ReleaseMissed, true),
+        (PointerInputKind::Cancel, true),
+    ] {
+        let document = Document::new(400, 80).unwrap();
+        let field = Element::create(&document, "input").unwrap();
+        field.set_attribute("value", "some words").unwrap();
+        document.body().append_child(&field).unwrap();
+        document.update_all().unwrap();
+        let bounds = field.bounding_rect().unwrap().unwrap();
+        let y = bounds.y + bounds.height / 2.0;
+        let mouse = |kind, x: f32, clicks| {
+            let input = PointerInput::mouse(kind, bounds.x + x, y);
+            document
+                .dispatch_pointer_input(input.with_click_count(clicks))
+                .unwrap()
+        };
+        // Select the first word, then drag it behind the second.
+        mouse(PointerInputKind::Down, 8.0, 2);
+        mouse(PointerInputKind::Up, 8.0, 2);
+        mouse(PointerInputKind::Down, 8.0, 1);
+        mouse(PointerInputKind::Move, 120.0, 1);
+        mouse(end, 120.0, 1);
+        mouse(PointerInputKind::Move, 60.0, 1);
+        assert_eq!(
+            field.control_value().unwrap().as_deref() == Some("some words"),
+            expected,
+            "{end:?}"
+        );
+    }
 }

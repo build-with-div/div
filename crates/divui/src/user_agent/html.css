@@ -248,3 +248,16 @@ details:not(:has(> summary))::before {
 details[open]:not(:has(> summary))::before {
   list-style-type: disclosure-open;
 }
+
+/* 15.5.12 The marquee element. As wide as it can be, and clipped whatever the
+ * page says, as Chromium computes them (`marquee-box-v1`). Named gaps: its
+ * contents stand still, and its attributes style nothing. */
+
+marquee {
+  display: inline-block;
+  width: stretch;
+  overflow: hidden !important;
+  text-align: initial;
+  text-wrap-mode: nowrap;
+}
+marquee:is([direction=up i], [direction=down i]) { text-wrap-mode: wrap; }

@@ -4,3 +4,9 @@
 #   cargo --config .cargo/config.chromium.toml test --locked
 #
 # Release and hosted CI builds must never depend on machine-specific paths.
+
+# div-text calls HarfBuzz, which Skia's build leaves out without these two
+# arguments: then no program links. A variable in the environment, such as the
+# full list in docs/DEVELOPMENT.md, takes precedence.
+[env]
+SKIA_GN_ARGS = "skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false"

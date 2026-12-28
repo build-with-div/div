@@ -95,6 +95,7 @@ jobs:
       # -O2 is the level Chromium compiles Skia with. rust-skia passes Cargo's
       # OPT_LEVEL (-O0 in dev builds) after Skia's own -O3; this later flag wins.
       SKIA_GN_ARGS: >-
+        skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
         extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
         "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
         "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
@@ -242,6 +243,7 @@ jobs:
       # fuses multiply-adds in Skia's AVX2 code, and Skia's own GN turns
       # contraction off for clang on non-Windows only.
       SKIA_GN_ARGS: >-
+        skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
         extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
         "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
         "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
@@ -551,7 +553,13 @@ jobs:
       contents: read
       pull-requests: read
     steps:
+      # The provenance check reads the history of the baseline (when a file
+      # left it), so this job gets every commit; file contents still come
+      # on demand.
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
 
       - uses: actions/setup-python@v5
         with:
@@ -684,7 +692,9 @@ jobs:
           # request cannot weaken the rules it is checked by; the pull
           # request's own copy runs too, for rules it adds.
           if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != 0000000000000000000000000000000000000000 ]; then
-            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            # The checkout has the whole history; a depth-limited fetch here
+            # would make it shallow again.
+            git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || git fetch --no-tags --filter=blob:none origin "$BASE_SHA"
             base_tools="$RUNNER_TEMP/base-tools"
             mkdir -p "$base_tools"
             git archive "$BASE_SHA" tools/licensing | tar -x -C "$base_tools"
