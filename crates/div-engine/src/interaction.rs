@@ -1,5 +1,6 @@
 //! Normalized input routing and retained form-control state.
 
+use crate::active_chain;
 use crate::focus_navigation::NavigationStart;
 use crate::text_caret::CaretMove;
 use crate::text_entry::{
@@ -988,19 +989,7 @@ impl Engine {
             self.focus_visible_option = self.requested_focus_visible.take();
             self.enter_date_field(handle, false)?;
             self.note_selector_state_change();
-            match origin {
-                FocusOrigin::Pointer => {
-                    self.last_focus_from_pointer = true;
-                    self.had_keyboard_event = false;
-                }
-                FocusOrigin::Keyboard | FocusOrigin::Accessibility => {
-                    self.last_focus_from_pointer = false;
-                }
-                // As Blink's script focus, native focus keeps the last
-                // focus type, so it is visible after keyboard focus and
-                // hidden after pointer focus.
-                FocusOrigin::Script => {}
-            }
+            self.focus_modality.note_focus_change(origin);
             if let Some(node) = self
                 .resolve(handle)
                 .ok()
@@ -1015,22 +1004,13 @@ impl Engine {
         Ok(previous)
     }
 
-    /// Whether the focused element matches `:focus-visible`, as Blink's
-    /// `SelectorChecker::MatchesFocusVisiblePseudoClass`: it does when the
-    /// element takes text input, when the last focus change was not from a
-    /// pointer, or when a key went down after it.
-    ///
-    /// `focus()`'s `focusVisible` option decides instead when it was given
-    /// (`focus-options-v1`).
     pub fn focus_visible(&self) -> bool {
-        if let (Some(_), Some(option)) = (self.focused, self.focus_visible_option) {
-            return option;
-        }
         self.focused.is_some_and(|focused| {
-            self.may_trigger_virtual_keyboard(focused)
-                || self.focus_visible_after_pointer(focused)
-                || !self.last_focus_from_pointer
-                || self.had_keyboard_event
+            self.focus_modality.matches_focus_visible(
+                self.focus_visible_option,
+                self.may_trigger_virtual_keyboard(focused),
+                self.focus_visible_after_pointer(focused),
+            )
         })
     }
 
@@ -1039,13 +1019,8 @@ impl Engine {
         self.requested_focus_visible = visible;
     }
 
-    /// Record a key press for `:focus-visible`, as Blink's
-    /// `Document::SetHadKeyboardEvent` on key down. Pointer focus on another
-    /// element clears it.
     pub fn note_keyboard_event(&mut self) {
-        if !self.had_keyboard_event {
-            self.had_keyboard_event = true;
-            // A pointer-focused element can now match `:focus-visible`.
+        if self.focus_modality.note_key_down() {
             self.note_selector_state_change();
         }
     }
@@ -1952,27 +1927,16 @@ impl Engine {
         Ok(false)
     }
 
-    /// `:active` covers the pressed element and its inclusive ancestors, as
-    /// Blink's `Document::UpdateActiveState` sets it on press. The chain is
-    /// the pressed element's, so moving the pointer while pressed does not
-    /// change it. When the pressed element is removed, the chain starts at
-    /// the removed subtree's former parent. A label in the chain makes its
-    /// control active too, even a disabled one.
     pub fn is_active(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         self.resolve(handle)?;
-        if self.window_focus.key_pressed == Some(handle) {
-            return Ok(true);
-        }
-        if self.window_focus.released == Some(handle) {
-            return Ok(false);
-        }
-        for active in self.active_chains.values() {
-            let path = self.path_to_root(*active)?;
-            if path.contains(&handle) || self.is_labeled_by_any(handle, &path)? {
-                return Ok(true);
-            }
-        }
-        Ok(false)
+        active_chain::is_in_active_chain(
+            handle,
+            self.window_focus.key_pressed,
+            self.window_focus.released,
+            self.active_chains.values().copied(),
+            |active| self.path_to_root(active),
+            |path| self.is_labeled_by_any(handle, path),
+        )
     }
 
     pub(crate) fn initialize_control(&mut self, handle: NodeHandle, tag: ElementTag) {
