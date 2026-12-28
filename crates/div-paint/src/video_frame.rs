@@ -96,8 +96,12 @@ pub(crate) fn paint_video_frame(
 
     canvas.save();
     let (overflow_x, overflow_y) = paint_overflow_pair(fragment, style, doc);
-    let clips = overflow_x != Overflow::Visible || overflow_y != Overflow::Visible;
-    if clips && style.has_border_radius() && !fragment.ignore_border_radius {
+    let (clip_x, clip_y) = (
+        overflow_x != Overflow::Visible,
+        overflow_y != Overflow::Visible,
+    );
+    let is_rounded = style.has_border_radius() && !fragment.ignore_border_radius;
+    if clip_x && clip_y && is_rounded {
         let edge = |value: f32| (f64::from(nearest(value)) / scale) as f32;
         let snapped = Rect::from_ltrb(
             edge(content.left),
@@ -128,10 +132,17 @@ pub(crate) fn paint_video_frame(
     {
         canvas.concat(&snap);
     }
-    if clips && !style.has_border_radius() {
-        let content = whole(content.left, content.top, content.width(), content.height());
-        if !content.contains(picture) {
-            canvas.clip_rect(content, ClipOp::Intersect, !is_upright);
+    if (clip_x || clip_y) && !(clip_x && clip_y && is_rounded) {
+        // An axis that is not clipped has room for the whole picture.
+        let mut area = whole(content.left, content.top, content.width(), content.height());
+        if !clip_x {
+            (area.left, area.right) = (picture.left, picture.right);
+        }
+        if !clip_y {
+            (area.top, area.bottom) = (picture.top, picture.bottom);
+        }
+        if !area.contains(picture) {
+            canvas.clip_rect(area, ClipOp::Intersect, !is_upright);
         }
     }
     let mut paint = Paint::default();
