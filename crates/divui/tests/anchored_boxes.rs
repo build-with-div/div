@@ -266,3 +266,45 @@ fn an_important_declaration_beats_a_fallback() {
     );
     assert_eq!(rect("menu"), [0.0, 151.0, 10.0, 80.0]);
 }
+
+/// A popover in the top layer hangs on a button in a scrolled page: above it
+/// where there is no room below, also while the page scrolls on, and below it
+/// once it opens again with room there.
+#[test]
+fn a_popover_follows_its_button_in_a_scrolled_page() {
+    let metrics = ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap();
+    let mut app = HeadlessApp::new(metrics).unwrap();
+    app.mount(|| {
+        view! {
+            <div style="position: relative; height: 900px">
+                <div style="position: absolute; left: 100px; top: 500px; width: 80px; height: 20px; anchor-name: --owner"></div>
+            </div>
+        }
+    })
+    .unwrap();
+    let document = app.document();
+    document.body().set_style("margin", "0").unwrap();
+    let popover = Element::create(&document, "div").unwrap();
+    popover.set_attribute("popover", "").unwrap();
+    popover
+        .set_attribute(
+            "style",
+            "position-anchor: --owner; position-area: bottom span-right; position-try-fallbacks: flip-block; \
+             inset: auto; margin: 0; border: 0; padding: 0; width: 50px; height: 60px",
+        )
+        .unwrap();
+    document.body().append_child(&popover).unwrap();
+    let place = || {
+        let rect = popover.bounding_rect().unwrap().unwrap();
+        [rect.x, rect.y].map(f64::from)
+    };
+    let page = document.document_element();
+    page.scroll_to(0.0, 250.0).unwrap();
+    popover.show_popover(None).unwrap();
+    assert_eq!(place(), [100.0, 190.0]);
+    page.scroll_to(0.0, 290.0).unwrap();
+    assert_eq!(place(), [100.0, 150.0]);
+    popover.hide_popover().unwrap();
+    popover.show_popover(None).unwrap();
+    assert_eq!(place(), [100.0, 230.0]);
+}
