@@ -3,23 +3,21 @@
 use div::prelude::*;
 use div::PrintOptions;
 
-/// How the page looks on paper. On the screen none of this counts.
-pub fn paper() -> StyleSheet {
-    stylesheet! {
-        @page {
-            size: a4;
-            margin: 2cm;
-            @top-left { content: "Invoice 2026-118" }
-            @bottom-right { content: "Page " counter(page) " of " counter(pages) }
-        }
-        @media print {
-            button { display: none }
-        }
-        .item { break-inside: avoid }
+// How the document looks on paper. On the screen none of this counts.
+stylesheet!(paper {
+    @page {
+        size: a4;
+        margin: 2cm;
+        @top-left { content: "Invoice 2026-118" }
+        @bottom-right { content: "Page " counter(page) " of " counter(pages) }
     }
-}
+    @media print {
+        button { display: none }
+    }
+    .item { break-inside: avoid }
+});
 
-/// The document as a PDF file.
+/// The document as a PDF file. It has adopted `paper::SHEET`.
 pub fn invoice(document: &Document) -> Result<Vec<u8>, div::Error> {
     document
         .print(&PrintOptions::default())?
@@ -31,10 +29,10 @@ pub fn invoice(document: &Document) -> Result<Vec<u8>, div::Error> {
 fn the_invoice_has_two_pages() -> Result<(), Box<dyn std::error::Error>> {
     let viewport = ViewportMetrics::from_logical_size(640.0, 480.0, 1.0)?;
     let document = Document::with_viewport_metrics(viewport)?;
-    document.adopt_stylesheet(&paper())?;
+    document.adopt_stylesheet(&paper::SHEET)?;
     for (tag, text) in [("button", "Print"), ("div", "Hammer"), ("div", "Nails")] {
         let part = Element::create(&document, tag)?;
-        part.set_text_content(text)?;
+        part.set_text(text)?;
         part.set_attribute("class", "item")?;
         part.set_attribute("style", "height: 600px")?;
         document.body().append_child(&part)?;

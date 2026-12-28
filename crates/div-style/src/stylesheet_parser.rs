@@ -1081,7 +1081,6 @@ fn blank_comments(text: &str) -> String {
     String::from_utf8(bytes).unwrap_or_else(|_| text.to_owned())
 }
 
-/// Whether `text` starts with a custom property name and its colon.
 /// A descriptor's value without its `!important`, and whether it had one.
 fn without_important(value: &str) -> (&str, bool) {
     let value = value.trim();
@@ -1093,6 +1092,7 @@ fn without_important(value: &str) -> (&str, bool) {
     }
 }
 
+/// Whether `text` starts with a custom property name and its colon.
 fn starts_custom_declaration(text: &str) -> bool {
     let Some(rest) = text.strip_prefix("--") else {
         return false;

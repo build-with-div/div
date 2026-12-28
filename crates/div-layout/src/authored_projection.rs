@@ -347,9 +347,9 @@ fn eligible_subtree(
             || !style.box_shadow.is_empty()
             || style.border_image.is_some()
             || style.has_outline()
-            || style.break_before.is_forced()
-            || style.break_after.is_forced()
-            || style.break_inside.is_avoid()
+            || style.break_before.forces_column()
+            || style.break_after.forces_column()
+            || style.break_inside.avoids_column()
             || (style.has_transform() && (root || !fragment.children.is_empty()))
             || style.overflow_x != Overflow::Visible
             || style.overflow_y != Overflow::Visible

@@ -12,11 +12,13 @@ CSS for it: `@page` with the paper's size, margins and headers, break rules,
 ## Proposal
 
 ```rust
-document.adopt_stylesheet(&stylesheet! {
+stylesheet!(paper {
     @page { size: a4; margin: 2cm; @bottom-right { content: counter(page) } }
     h2 { break-after: avoid }
     nav { @media print { display: none } }
-})?;
+});
+
+document.adopt_stylesheet(&paper::SHEET)?;
 let printed = document.print(&PrintOptions::default())?;
 std::fs::write("invoice.pdf", printed.to_pdf("Invoice")?)?;
 let preview = printed.pages[0].to_png()?;
@@ -82,8 +84,10 @@ Ctrl+P then opens it if the app asks for that.
 ## Affected tracks
 
 - **Style:** `@page`, `page`, `page-break-*`, and `recto` and `verso` for the
-  break properties. In multi-column layout on the screen, `page-break-before`
-  and its two relatives now count as Chrome counts them there.
+  break properties. On the screen only `break-before` and `break-after:
+  column` end a column now, and `avoid-page` avoids nothing there, as in Chrome
+  (`tests/fidelity/fixtures/page-break-columns-v1`). Before, every value that
+  forces a page ended a column too.
 - **Layout and paint:** new files only, `pages.rs` and `page_raster.rs`.
 - **Engine:** `print.rs` and `page_boxes.rs`.
 

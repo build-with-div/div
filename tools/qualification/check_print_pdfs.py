@@ -5,33 +5,65 @@
     python3 tools/qualification/check_print_pdfs.py <directory>
 
 Each file is read back like Chromium's own (`print_pdf_reader.py`), painted at
-96 pixels per inch and compared with the recording: every pixel of every page,
-and the text. A page with an edge between two pixels is compared by its text.
+96 pixels per inch and compared with the recording: the text, and every pixel
+of every page that no edge goes through.
 The cases in `div-gaps.json` are left out.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).parent))
 import capture_print_oracle  # noqa: E402
-import print_pdf_reader  # noqa: E402
 
 
-def painted(page: dict) -> bytes | None:
+def painted(page: dict) -> list[list[str | None]]:
+    """The page's pixels, with `None` for one that an edge goes through."""
     width, height = (round(side) for side in page["size"])
-    rows = [bytearray(b"\xff" * 3 * width) for _ in range(height)]
+    rows = [["#ffffff"] * width for _ in range(height)]
+    near = lambda side: round(side) if abs(side - round(side)) <= 0.02 else side  # noqa: E731
     for left, top, across, down, color in page["rects"]:
-        if any(abs(side - round(side)) > 0.02 for side in (left, top, across, down)):
-            return None
-        left, top, right, bottom = (round(side) for side in (left, top, left + across, top + down))
-        left, right = max(left, 0), min(right, width)
-        for row in rows[max(top, 0):max(bottom, 0)]:
-            row[left * 3:right * 3] = bytes.fromhex(color[1:]) * max(right - left, 0)
-    return b"".join(rows)
+        left, top, right, bottom = (near(side) for side in (left, top, left + across, top + down))
+        inner = max(math.ceil(left), 0), min(math.floor(right), width)
+        for y in range(max(math.floor(top), 0), min(math.ceil(bottom), height)):
+            row = rows[y]
+            is_covered = top <= y and y + 1 <= bottom
+            if is_covered and inner[1] > inner[0]:
+                row[inner[0]:inner[1]] = [color] * (inner[1] - inner[0])
+            for x in range(max(math.floor(left), 0), min(math.ceil(right), width)):
+                if is_covered and inner[0] <= x < inner[1]:
+                    continue
+                if row[x] != color:
+                    row[x] = None
+    return rows
+
+
+def different_links(one: dict, other: dict) -> str | None:
+    """Compare the links by the whole pixels that those to one target cover."""
+    areas = []
+    for page in (one, other):
+        covered, touched = {}, {}
+        for left, top, across, down, target in page.get("links", []):
+            if target is None:
+                continue
+            if isinstance(target, list):
+                target = f"page {target[0]} at {round(target[1])}"
+            right, bottom = left + across, top + down
+            for kinds, x, y in (
+                (covered, range(math.ceil(left), math.floor(right)), range(math.ceil(top), math.floor(bottom))),
+                (touched, range(math.floor(left), math.ceil(right)), range(math.floor(top), math.ceil(bottom))),
+            ):
+                kinds.setdefault(target, set()).update((a, b) for a in x for b in y)
+        areas.append((covered, touched))
+    for (covered, _), (_, touched) in (areas, areas[::-1]):
+        for target, pixels in covered.items():
+            if not pixels <= touched.get(target, set()):
+                return f"links {one.get('links')}, Chromium {other.get('links')}"
+    return None
 
 
 def difference(found: list[dict], expected: list[dict]) -> str | None:
@@ -42,9 +74,13 @@ def difference(found: list[dict], expected: list[dict]) -> str | None:
             return f"page {number}: size {one['size']}, Chromium {other['size']}"
         if sorted(one["text"].replace(" ", "")) != sorted(other["text"].replace(" ", "")):
             return f"page {number}: text {one['text']!r}, Chromium {other['text']!r}"
-        one, other = painted({**one, "size": other["size"]}), painted(other)
-        if one and other and one != other:
-            return f"page {number}: another picture"
+        if problem := different_links(one, other):
+            return f"page {number}: {problem}"
+        pictures = painted({**one, "size": other["size"]}), painted(other)
+        for y, rows in enumerate(zip(*pictures)):
+            for x, (pixel, expected) in enumerate(zip(*rows)):
+                if pixel and expected and pixel != expected:
+                    return f"page {number}: {pixel} at {x},{y}, Chromium {expected}"
     return None
 
 
@@ -61,7 +97,7 @@ def main() -> int:
             continue
         data = (args.directory / f"{name.replace(':', '=')}.pdf").read_bytes()
         try:
-            found = [capture_print_oracle.picture(page) for page in print_pdf_reader.read(data)]
+            found = capture_print_oracle.read(data)
         except SystemExit as problem:
             wrong.append(f"{name}: {problem}")
             continue

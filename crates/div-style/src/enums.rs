@@ -1012,6 +1012,17 @@ impl BreakValue {
     pub const fn is_avoid(self) -> bool {
         matches!(self, Self::Avoid | Self::AvoidPage | Self::AvoidColumn)
     }
+
+    /// Whether the value ends a column. Only `column` does in Chrome 147, and
+    /// no value that is for pages (the `page-break-columns-v1` fixture).
+    pub const fn forces_column(self) -> bool {
+        matches!(self, Self::Column)
+    }
+
+    /// Whether the value asks to avoid the end of a column.
+    pub const fn avoids_column(self) -> bool {
+        matches!(self, Self::Avoid | Self::AvoidColumn)
+    }
 }
 
 impl Default for BreakValue {
@@ -1054,6 +1065,11 @@ impl BreakInside {
     /// Whether the value asks to avoid a break of some kind.
     pub const fn is_avoid(self) -> bool {
         !matches!(self, Self::Auto)
+    }
+
+    /// Whether the value asks to avoid the end of a column inside the box.
+    pub const fn avoids_column(self) -> bool {
+        matches!(self, Self::Avoid | Self::AvoidColumn)
     }
 }
 

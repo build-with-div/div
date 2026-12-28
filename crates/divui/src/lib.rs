@@ -204,7 +204,8 @@ pub use node_ref::{create_node_ref, ElementRef, NodeRef};
 pub mod pointer;
 mod printing;
 pub use printing::{
-    PageBitmap, PageMargins, PrintOptions, PrintedDocument, PrintedPage, PrintedText,
+    LinkTarget, PageBitmap, PageMargins, PrintOptions, PrintedDocument, PrintedLink, PrintedPage,
+    PrintedText,
 };
 mod runtime_style;
 mod scoped_style;

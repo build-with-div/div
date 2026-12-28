@@ -534,6 +534,88 @@ add("margin-z-index", margin_boxes({
     "top-left-corner": "content: 'ab'; background: #c00000; width: 100px; z-index: 1",
     "top-left": "content: 'ab'; background: #00a000"}), box(1, 100))
 
+
+# Links, which a PDF file has as areas that go to an address or to a page.
+LINKS = SMALL + "a { color: #0000d0; text-decoration: none }\n"
+SITE = "https://example.com/a?b=c&d=%20e#f"
+
+
+def link(*children, style: str = "", to: str = SITE, **attributes) -> list:
+    return ["a", {"href": to, "style": style, **attributes}, *children]
+
+
+add("link-text", LINKS, ["div", "", "aa ", link("bb cc"), " dd"])
+add("link-two", LINKS, ["div", "", link("aa"), " ", link("bb", to="mailto:a@example.com")])
+add("link-wraps", LINKS, ["div", "width: 100px", "aa ", link("bb cc dd ee")])
+add("link-line-height", LINKS, ["div", "line-height: 40px", link("aa")])
+add("link-with-edges", LINKS,
+    ["div", "margin: 20px", link("aa", style="padding: 5px; border: 3px solid #c00000; margin: 7px")])
+add("link-around-inline", LINKS, ["div", "", link("aa", ["b", "font-size: 40px; font-weight: 400", "bb"], "cc")])
+add("link-around-inline-block", LINKS, ["div", "", link(box(0, 40, "display: inline-block; width: 60px"))])
+add("link-around-block", LINKS, link("aa", box(0, 40, "width: 60px"), "bb"))
+add("link-block", LINKS, link(box(0, 40, "width: 60px"), style="display: block; margin: 10px; padding: 5px"))
+add("link-block-overflow", LINKS, link(box(0, 40, "width: 60px"), style="display: block; width: 30px; height: 20px"))
+add("link-inline-block", LINKS, ["div", "", "aa", link("bb", style="display: inline-block; padding: 10px")])
+add("link-flex", LINKS, link(box(0, 40, "width: 60px"), "bb", style="display: flex"))
+add("link-absolute-in", LINKS,
+    link("aa", box(0, 40, "position: absolute; left: 100px; top: 50px; width: 60px")))
+add("link-float-in", LINKS, ["div", "", link("aa", box(0, 40, "float: right; width: 60px"))])
+add("link-empty", LINKS, ["div", "", "aa", link(), link(style="display: block")])
+add("link-hidden", LINKS, ["div", "", link("aa", style="visibility: hidden"), link("bb", style="display: none"),
+                           link("cc", style="opacity: 0")])
+add("link-without-an-address", LINKS, ["div", "", ["a", {"name": "aa"}, "aa"]])
+add("link-to-javascript", LINKS, ["div", "", link("aa", to="javascript:void(0)")])
+add("link-over-a-break", LINKS, box(0, 140), ["div", "", link("aa", ["br", ""], "bb", ["br", ""], "cc")])
+add("link-block-over-a-break", LINKS, box(0, 140), link(box(1, 60), style="display: block"))
+add("link-fixed", LINKS, box(0, 300), link("aa", style="position: fixed; left: 10px; top: 20px"))
+add("link-made-smaller", LINKS, ["div", "width: 350px", link("aa")], box(0, 40, "width: 350px"))
+add("link-cut", LINKS, ["div", "width: 50px; height: 30px; overflow: hidden", link("aabbcc")])
+add("link-off-the-page", LINKS, ["div", "margin-left: -40px", link("aabbcc")])
+add("link-transformed", LINKS,
+    ["div", "transform: translate(30px, 20px) scale(2); transform-origin: 0 0", link("aa")])
+add("link-relative", LINKS, ["div", "", link("aa", style="position: relative; left: 30px; top: 10px")])
+add("link-in-a-link-box", LINKS, ["div", "", link(["span", {}, "aa"], " ", ["span", "padding: 5px", "bb"])])
+add("link-inside", LINKS, ["div", "", link("aa", to="#there")], box(0, 200), box(1, 40),
+    ["div", {"id": "there", "style": "margin-top: 10px"}, "bb"])
+add("link-inside-by-name", LINKS, ["div", "", link("aa", to="#there")], box(0, 200),
+    ["div", "", "cc ", ["a", {"name": "there"}, "bb"]])
+add("link-inside-to-nothing", LINKS, ["div", "", link("aa", to="#nowhere"), " ", link("bb", to="#top"),
+                                      " ", link("cc", to="#")], box(0, 200))
+add("link-inside-encoded", LINKS, ["div", "", link("aa", to="#a%20b")], box(0, 200),
+    ["div", {"id": "a b"}, "bb"])
+add("link-inside-escaped", LINKS, ["div", "", link("aa", to="#%C3%A9-(x)")], box(0, 200),
+    ["div", {"id": "\u00e9-(x)"}, "bb"])
+add("link-twice-to-one-place", LINKS, ["div", "", link("aa", to="#there"), " ", link("bb", to="#there")],
+    box(0, 200), ["div", {"id": "there"}, "cc"])
+add("link-inside-made-smaller", LINKS, ["div", "width: 350px", link("aa", to="#there")],
+    box(0, 200, "width: 350px"), ["div", {"id": "there"}, "bb"])
+add("link-inside-to-hidden", LINKS, ["div", "", link("aa", to="#there")], box(0, 200),
+    ["div", {"id": "there", "style": "display: none"}, "bb"])
+add("link-inside-to-invisible", LINKS, ["div", "", link("aa", to="#there")], box(0, 200),
+    ["div", {"id": "there", "style": "visibility: hidden"}, "bb"])
+add("link-inside-to-a-word", LINKS, ["div", "", link("aa", to="#there")], box(0, 200),
+    ["div", "line-height: 40px", "bb ", ["span", {"id": "there"}, "cc"]])
+add("link-inside-to-edges", LINKS, ["div", "", link("aa", to="#there")], box(0, 200),
+    ["div", {"id": "there", "style": "margin: 10px; border: 5px solid; padding: 10px"}, "bb"])
+add("link-inside-to-a-cut-box", LINKS, ["div", "", link("aa", to="#there")], box(0, 100),
+    box(1, 100), ["div", {"id": "there", "style": "background: #c0a000; height: 300px"}])
+add("link-inside-to-an-empty-box", LINKS, ["div", "", link("aa", to="#there")], box(0, 200),
+    ["div", {"id": "there"}], box(1, 20))
+add("link-inside-in-wide-margins", "@page { size: 320px 200px; margin: 50px 30px 20px 40px }\n"
+    "a { color: #0000d0; text-decoration: none }\n",
+    ["div", "", link("aa", to="#there")], box(0, 200), ["div", {"id": "there"}, "bb"])
+add("link-in-transparent-box", LINKS, ["div", "opacity: 0", link("aa")])
+add("link-block-with-a-box-beside", LINKS,
+    link(box(0, 40, "width: 60px; margin: 30px 0 0 50px"), style="display: flow-root; width: 30px; height: 20px"))
+add("link-block-text-overflow", LINKS, link("aabbcc", style="display: block; width: 30px; height: 10px"))
+add("link-inline-block-text-overflow", LINKS,
+    ["div", "", link("aabbcc", style="display: inline-block; width: 30px; height: 10px")])
+add("link-block-with-an-absolute-box", LINKS,
+    link(box(0, 40, "position: absolute; left: 100px; top: 50px; width: 60px"),
+         style="display: block; height: 20px; position: relative"))
+add("link-in-named-pages", LINKS + "@page wide { size: 400px 200px }", ["div", "", link("aa", to="#there")],
+    ["div", {"id": "there", "style": "page: wide"}, link("bb")])
+
 BUILD = """(() => {
   const build = (tree, parent) => {
     if (typeof tree === 'string') { parent.append(tree); return; }
@@ -560,7 +642,7 @@ def whole(value: float, what: str) -> int | float:
     return near if abs(value - near) < 0.02 else round(value, 2)
 
 
-def picture(page) -> dict:
+def picture(page, pages: list[dict]) -> dict:
     painted = [(before, *cut) for before, cut in enumerate(page.rects)]
     rects = [(index, 0, box, color) for index, box, color in painted]
     order = {}
@@ -583,7 +665,17 @@ def picture(page) -> dict:
         out.append([left, top, round(right - left, 2), round(bottom - top, 2), "#%02x%02x%02x" % color])
     text = " ".join("".join(character for _, character in sorted(order[y])) for y in sorted(order))
     size = [whole(side, "size") for side in page.size]
-    return {"size": size, "rects": out, "text": text}
+    links = [[whole(one, "link") for one in link[:4]] + [link[4]] for link in page.links(pages)]
+    return {"size": size, "rects": out, "text": text, **({"links": links} if links else {})}
+
+
+def read(data: bytes) -> list[dict]:
+    """The pages of a PDF file as the recording has them."""
+    import print_pdf_reader
+
+    pdf = print_pdf_reader.Pdf(data)
+    pages = pdf.pages()
+    return [picture(print_pdf_reader.Page(pdf, page), pages) for page in pages]
 
 
 def main() -> int:
@@ -597,8 +689,6 @@ def main() -> int:
         raise SystemExit("Linux only")
     if args.output.exists():
         raise SystemExit(f"{args.output} exists")
-    import print_pdf_reader
-
     spec = importlib.util.spec_from_file_location("capture_document_root_oracle", BASE)
     base = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(base)
@@ -633,7 +723,7 @@ def main() -> int:
                     args.pdfs.mkdir(parents=True, exist_ok=True)
                     (args.pdfs / f"{name}.pdf").write_bytes(data)
                 try:
-                    pages = [picture(one) for one in print_pdf_reader.read(data)]
+                    pages = read(data)
                 except SystemExit as problem:
                     problems.append(f"{name}: {problem}")
                     continue

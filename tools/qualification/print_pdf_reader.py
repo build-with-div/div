@@ -1,7 +1,7 @@
 """Read back what a PDF from Chromium's `Page.printToPDF` shows.
 
-For each page: its size, the filled rectangles in painting order, and the runs
-of text with the place of their first baseline point. Everything is in CSS
+For each page: its size, the filled rectangles in painting order, the runs of
+text with the place of their first baseline point, and the links. Everything is in CSS
 pixels from the page's top left corner. It understands what the pages of
 `capture_print_oracle.py` need, and stops at anything else that would change
 the picture: a rectangle that is turned, a clip that is not a rectangle, a
@@ -163,16 +163,32 @@ class Pdf:
             if isinstance(one, dict) and one.get("Type") == "Catalog"
         )
 
-        def walk(node: dict, inherited: dict):
-            node = {**inherited, **node}
+        def walk(number: int, inherited: dict):
+            node = {**inherited, **self.get(number)}
             if node["Type"] == "Page":
-                yield node
+                yield {**node, "Number": number}
                 return
             kept = {key: node[key] for key in ("MediaBox", "Resources") if key in node}
             for kid in self.get(node["Kids"]):
-                yield from walk(self.get(kid), kept)
+                yield from walk(kid, kept)
 
-        return list(walk(self.get(catalog["Pages"]), {}))
+        return list(walk(catalog["Pages"], {}))
+
+    def destinations(self) -> dict:
+        """The places in the document that have a name."""
+        catalog = next(
+            one for one in self.objects.values()
+            if isinstance(one, dict) and one.get("Type") == "Catalog"
+        )
+        named = dict(self.get(catalog.get("Dests", {})))
+        nodes = [self.get(self.get(catalog.get("Names", {})).get("Dests", {}))]
+        while nodes:
+            node = nodes.pop()
+            nodes += [self.get(kid) for kid in self.get(node.get("Kids", []))]
+            pairs = self.get(node.get("Names", []))
+            named.update(zip(pairs[::2], pairs[1::2]))
+        plain = lambda name: name.decode("latin-1") if isinstance(name, bytes) else str(name)  # noqa: E731
+        return {plain(name): self.get(value) for name, value in named.items()}
 
 
 def product(a, b):
@@ -197,7 +213,7 @@ def cut(a, b):
 
 class Page:
     def __init__(self, pdf: Pdf, page: dict):
-        self.pdf = pdf
+        self.pdf, self.page = pdf, page
         left, bottom, right, top = pdf.get(page["MediaBox"])
         if (left, bottom) != (0, 0):
             raise SystemExit("a page that does not start at 0, 0")
@@ -213,6 +229,33 @@ class Page:
              "clip": (0, 0, *self.size), "fill": (0, 0, 0), "stroke": (0, 0, 0),
              "line": 1, "alpha": 1, "font": None},
         )
+
+    def links(self, pages: list[dict]) -> list:
+        """The page's links: where each one is, and what it goes to: an address,
+        the number of a page and how far down on it, or `None` for a place that
+        is not in the file."""
+        pdf, height, out = self.pdf, self.size[1], []
+        plain = lambda name: name.decode("latin-1") if isinstance(name, bytes) else str(name)  # noqa: E731
+        for one in pdf.get(self.page.get("Annots", [])):
+            one = pdf.get(one)
+            if one.get("Subtype") != "Link":
+                raise SystemExit(f"an annotation of type {one.get('Subtype')}")
+            left, bottom, right, top = (side / POINTS_PER_PIXEL for side in pdf.get(one["Rect"]))
+            action = pdf.get(one.get("A", {}))
+            goal = one.get("Dest", action.get("D"))
+            if "URI" in action:
+                target = plain(action["URI"])
+            else:
+                if not isinstance(goal, list):
+                    goal = pdf.destinations().get(plain(goal))
+                goal = goal["D"] if isinstance(goal, dict) else goal
+                target = None
+                if goal:
+                    at = next(at for at, page in enumerate(pages) if page["Number"] == goal[0])
+                    size = pdf.get(pages[at]["MediaBox"])
+                    target = [at + 1, round((size[3] - goal[3]) / POINTS_PER_PIXEL, 2)]
+            out.append((left, height - top, right - left, top - bottom, target))
+        return out
 
     def box(self, matrix, rect):
         if abs(matrix[1]) + abs(matrix[2]) > 1e-9 and abs(matrix[0]) + abs(matrix[3]) > 1e-9:
@@ -360,8 +403,3 @@ def widths(entries: list, pdf: Pdf) -> dict[int, float]:
                 out[glyph] = entries[at + 2]
             at += 3
     return out
-
-
-def read(data: bytes) -> list[Page]:
-    pdf = Pdf(data)
-    return [Page(pdf, page) for page in pdf.pages()]

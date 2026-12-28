@@ -17,7 +17,7 @@ fn document(css: &str, parts: &[(&str, &str)]) -> (Document, Vec<Element>) {
         .map(|(class, text)| {
             let part = Element::create(&document, "div").unwrap();
             part.set_attribute("class", class).unwrap();
-            part.set_text_content(text).unwrap();
+            part.set_text(text).unwrap();
             document.body().append_child(&part).unwrap();
             part
         })

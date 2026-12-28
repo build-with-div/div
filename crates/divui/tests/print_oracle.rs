@@ -3,7 +3,7 @@
 //!
 //! The recording has each page as filled rectangles in painting order, read
 //! from the PDF that Chromium writes. This test paints them, and every pixel
-//! of Div's page must be the same. `DIV_PRINT_CASE=name` prints the cases whose
+//! of Div's page that no edge goes through must be the same. `DIV_PRINT_CASE=name` prints the cases whose
 //! names start with `name`; `DIV_PRINT_ORACLE=file` reads another recording.
 //! `DIV_PRINT_PDFS=directory` writes each case as a PDF file, which
 //! `tools/qualification/check_print_pdfs.py` compares with the same recording.
@@ -11,7 +11,7 @@
 use std::collections::BTreeMap;
 
 use div::prelude::*;
-use div::{FontFaceDescriptor, PageMargins, PrintOptions, StylePreset, StyleSheet};
+use div::{FontFaceDescriptor, LinkTarget, PageMargins, PrintOptions, StylePreset, StyleSheet};
 use serde_json::Value;
 
 const ORACLE: &str = include_str!("../../../tests/fidelity/fixtures/print-v1/chromium-linux.json");
@@ -80,24 +80,32 @@ fn color(text: &str) -> [u8; 4] {
     [part(1), part(3), part(5), 255]
 }
 
-/// Chromium's page as pixels, or `None` where an edge is between two pixels.
-fn picture(page: &Value, width: usize, height: usize) -> Option<Vec<[u8; 4]>> {
-    let mut pixels = vec![[255; 4]; width * height];
+/// Chromium's page as pixels, with `None` for one that an edge goes through:
+/// the PDF file has the edge where it is, and Div's page has whole pixels.
+fn picture(page: &Value, width: usize, height: usize) -> Vec<Option<[u8; 4]>> {
+    let mut pixels = vec![Some([255; 4]); width * height];
     for rect in page["rects"].as_array().unwrap() {
         let side = |index: usize| rect[index].as_f64().unwrap();
         let [left, top, across, down] = [side(0), side(1), side(2), side(3)];
-        if [left, top, across, down].iter().any(|one| one.fract() != 0.0) {
-            return None;
-        }
-        let color = color(rect[4].as_str().unwrap());
-        let end = |start: f64, length: f64, limit: usize| ((start + length) as usize).min(limit);
-        for y in top as usize..end(top, down, height) {
-            for x in left as usize..end(left, across, width) {
-                pixels[y * width + x] = color;
+        let (right, bottom) = (left + across, top + down);
+        let color = Some(color(rect[4].as_str().unwrap()));
+        let end = |edge: f64, limit: usize| (edge.ceil() as usize).min(limit);
+        for y in top as usize..end(bottom, height) {
+            for x in left as usize..end(right, width) {
+                let is_covered = x as f64 >= left
+                    && y as f64 >= top
+                    && (x + 1) as f64 <= right
+                    && (y + 1) as f64 <= bottom;
+                let pixel = &mut pixels[y * width + x];
+                if is_covered {
+                    *pixel = color;
+                } else if *pixel != color {
+                    *pixel = None;
+                }
             }
         }
     }
-    Some(pixels)
+    pixels
 }
 
 /// What is different on a page, or `None`.
@@ -118,9 +126,11 @@ fn difference(found: &div::PrintedPage, expected: &Value) -> Option<String> {
     }
     let bitmap = found.rasterize().unwrap();
     let (width, height) = (bitmap.width as usize, bitmap.height as usize);
-    let expected_pixels = picture(expected, width, height)?;
+    let expected_pixels = picture(expected, width, height);
     let wrong: Vec<_> = (0..width * height)
-        .filter(|&at| bitmap.pixels[at * 4..at * 4 + 4] != expected_pixels[at])
+        .filter(|&at| {
+            expected_pixels[at].is_some_and(|pixel| bitmap.pixels[at * 4..at * 4 + 4] != pixel)
+        })
         .collect();
     let (first, last) = (wrong.first()?, wrong.last()?);
     let left = wrong.iter().map(|at| at % width).min()?;
@@ -132,8 +142,62 @@ fn difference(found: &div::PrintedPage, expected: &Value) -> Option<String> {
         first / width,
         last / width,
         &bitmap.pixels[at..at + 4],
-        expected_pixels[*first],
+        expected_pixels[*first].unwrap_or_default(),
     ))
+}
+
+/// For each target, how much of each pixel its links cover: 0 for nothing, 1
+/// for a part and 2 for all of it. The links are cut in more or fewer pieces.
+type Links = BTreeMap<String, Vec<u8>>;
+
+fn links(links: Vec<([f64; 4], String)>, width: usize, height: usize) -> Links {
+    let mut covered = Links::new();
+    for ([left, top, across, down], target) in links {
+        let pixels = covered
+            .entry(target)
+            .or_insert_with(|| vec![0; width * height]);
+        let (right, bottom) = (left + across, top + down);
+        for y in top.max(0.0) as usize..(bottom.ceil() as usize).min(height) {
+            for x in left.max(0.0) as usize..(right.ceil() as usize).min(width) {
+                let is_whole = x as f64 >= left
+                    && y as f64 >= top
+                    && (x + 1) as f64 <= right
+                    && (y + 1) as f64 <= bottom;
+                let pixel = &mut pixels[y * width + x];
+                *pixel = (*pixel).max(1 + u8::from(is_whole));
+            }
+        }
+    }
+    covered
+}
+
+fn different_links(page: &div::PrintedPage, expected: &Value) -> Option<String> {
+    let place = |number: u64, top: f64| format!("page {number} at {top:.1}");
+    let found = page.links.iter().map(|link| {
+        let rect = link.rect;
+        let target = match &link.target {
+            LinkTarget::Address(address) => address.clone(),
+            LinkTarget::Page { number, top } => place(*number as u64, *top),
+        };
+        ([rect.x, rect.y, rect.width, rect.height].map(f64::from), target)
+    });
+    // A link of Chromium that goes nowhere has no target.
+    let recorded = expected["links"].as_array().into_iter().flatten();
+    let recorded = recorded.filter(|link| !link[4].is_null()).map(|link| {
+        let target = match link[4].as_str() {
+            Some(address) => address.to_owned(),
+            None => place(link[4][0].as_u64().unwrap(), link[4][1].as_f64().unwrap()),
+        };
+        ([0, 1, 2, 3].map(|side| link[side].as_f64().unwrap()), target)
+    });
+    let (width, height) = (page.size.0.ceil() as usize, page.size.1.ceil() as usize);
+    let recorded = links(recorded.collect(), width, height);
+    let ours = links(found.collect(), width, height);
+    let is_same = recorded.len() == ours.len()
+        && recorded.iter().zip(&ours).all(|((target, one), (other, two))| {
+            target == other && one.iter().zip(two).all(|(one, two)| one.abs_diff(*two) < 2)
+        });
+    (!is_same).then(|| format!("links {:?}, Chrome {}", page.links, expected["links"]))
 }
 
 fn different(name: &str, case: &Value) -> Vec<String> {
@@ -156,6 +220,9 @@ fn different(name: &str, case: &Value) -> Vec<String> {
     }
     for (index, (page, expected)) in printed.pages.iter().zip(expected).enumerate() {
         if let Some(difference) = difference(page, expected) {
+            wrong.push(format!("page {}: {difference}", index + 1));
+        }
+        if let Some(difference) = different_links(page, expected) {
             wrong.push(format!("page {}: {difference}", index + 1));
         }
         let mut text: Vec<char> = (page.margin_text() + &page.text()).chars().collect();

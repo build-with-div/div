@@ -6,7 +6,7 @@
 //! document is as it was: the window's layout, scroll offsets and
 //! `matchMedia()` lists don't change, and no transition starts.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
 use std::sync::Arc;
 
@@ -15,11 +15,12 @@ use div_dom::NodeId;
 use div_geometry::{LayoutUnit, PhysicalSize, ViewportMetrics};
 use div_layout::pages::{lay_out, paginate, right_edge, PageBreaks, PagedFlow, PaperStyles};
 use div_layout::Fragment;
-use div_paint::{PageBitmap, PdfPage, RecordedPicture};
+use div_paint::{PageBitmap, PdfLinkTarget, PdfPage, RecordedPicture};
 use div_style::page_rule::PageKind;
 use div_style::{Direction, InvalidationClass};
 
 use crate::page_boxes::{texts, PageBoxes, PageGeometry};
+use crate::print_links::{page_links, LinkGoal, LinkTarget, PrintedLink};
 use crate::{Engine, EngineError};
 
 /// CSS pixels in an inch.
@@ -162,6 +163,9 @@ pub struct PrintedPage {
     pub content: Vec<PrintedText>,
     /// The text of the margin boxes: headers and footers.
     pub margin_content: Vec<PrintedText>,
+    /// The links of the document's content that go to an address with a
+    /// scheme, or to a place in the document.
+    pub links: Vec<PrintedLink>,
     sheet: RecordedPicture,
     /// The document's part, and its place in pixels.
     document: (RecordedPicture, (f32, f32)),
@@ -218,9 +222,9 @@ pub struct PrintedDocument {
 
 impl PrintedDocument {
     /// All pages as a PDF file. Text stays text, which a reader can search
-    /// and copy, and shapes stay shapes at any size; what PDF can't say, such
-    /// as a blur, is an image at the resolution of
-    /// [`PrintOptions::resolution`]. Links and headings are not marked.
+    /// and copy, links can be followed, and shapes stay shapes at any size;
+    /// what PDF can't say, such as a blur, is an image at the resolution of
+    /// [`PrintOptions::resolution`]. Headings are not marked.
     pub fn to_pdf(&self, title: &str) -> Result<Vec<u8>, EngineError> {
         let points = |length: f64| (length * 72.0 / INCH) as f32;
         let pages: Vec<_> = self
@@ -230,6 +234,20 @@ impl PrintedDocument {
                 size: (points(page.size.0), points(page.size.1)),
                 sheet: &page.sheet,
                 content: (&page.document.0, page.document.1),
+                links: page
+                    .links
+                    .iter()
+                    .map(|PrintedLink { rect, target }| {
+                        let rect = [rect.x, rect.y, rect.width, rect.height];
+                        let target = match target {
+                            LinkTarget::Address(address) => PdfLinkTarget::Address(address),
+                            LinkTarget::Page { number, top } => {
+                                PdfLinkTarget::Page(*number - 1, points(*top))
+                            }
+                        };
+                        (rect.map(|side| points(side.into())), target)
+                    })
+                    .collect(),
             })
             .collect();
         div_paint::write_pdf(&pages, title, self.resolution as f32).map_err(EngineError::Render)
@@ -487,6 +505,12 @@ impl Engine {
     ) -> Result<Vec<PrintedPage>, EngineError> {
         let total = planned.len();
         let mut pages = Vec::with_capacity(total);
+        let links = self.document_links();
+        let mut links_on_pages = Vec::with_capacity(total);
+        // The page of each element that a link goes to, and how far down it is
+        // there.
+        let mut places: HashMap<NodeId, (usize, f64)> = HashMap::new();
+        let shrink = scale.shrink;
         let scale = scale.paper;
         for (index, page) in planned.into_iter().enumerate() {
             let PlannedPage {
@@ -544,6 +568,22 @@ impl Engine {
             let recording = div_paint::record_page_area(&self.document, &tree, viewport);
             div_paint::set_svg_html(Default::default());
             let recording = recording.map_err(EngineError::Render)?;
+            let page_area = (size.width.to_f64(), size.height.to_f64());
+            let found = page_links(&self.document, &links, &tree, page_area);
+            for (element, top) in found.places {
+                let top = top / scale * shrink;
+                places.entry(element).or_insert((index + 1, top));
+            }
+            links_on_pages.push(found.areas.into_iter().map(move |(link, area)| {
+                let [left, top, right, bottom] = area;
+                let rect = SceneRect {
+                    x: ((left + place.0) / scale) as f32,
+                    y: ((top + place.1) / scale) as f32,
+                    width: ((right - left) / scale) as f32,
+                    height: ((bottom - top) / scale) as f32,
+                };
+                (link, rect)
+            }));
             pages.push(PrintedPage {
                 number: index + 1,
                 name: kind.name.clone(),
@@ -557,9 +597,24 @@ impl Engine {
                 },
                 content: text(&tree, place, &is_here),
                 margin_content: text(&sheet_layout, (0.0, 0.0), &is_on_sheet),
+                links: Vec::new(),
                 sheet,
                 document: (recording, (place.0 as f32, place.1 as f32)),
             });
+        }
+        for (page, found) in pages.iter_mut().zip(links_on_pages) {
+            let targeted = found.filter_map(|(link, rect)| {
+                let target = match links.goal(link)? {
+                    LinkGoal::Address(address) => LinkTarget::Address(address.clone()),
+                    LinkGoal::Top => LinkTarget::Page { number: 1, top: 0.0 },
+                    LinkGoal::Element(element) => {
+                        let (number, top) = *places.get(element)?;
+                        LinkTarget::Page { number, top }
+                    }
+                };
+                Some(PrintedLink { rect, target })
+            });
+            page.links = targeted.collect();
         }
         Ok(pages)
     }

@@ -4,12 +4,14 @@
 //! boxes, and the document's content for the page area, which lies on it.
 
 use std::cell::Cell;
+use std::ffi::CString;
 
 use div_dom::Document;
 use div_geometry::ViewportMetrics;
 use div_layout::Fragment;
 use skia_safe::{
-    pdf, AlphaType, ClipOp, ColorSpace, ColorType, EncodedImageFormat, ImageInfo, Rect,
+    annotate, pdf, AlphaType, ClipOp, ColorSpace, ColorType, Data, EncodedImageFormat, ImageInfo,
+    Rect,
 };
 
 use crate::{rasterize_picture, record_fragment, RecordedPicture};
@@ -73,7 +75,7 @@ impl PageBitmap {
     /// The page as a PNG file.
     pub fn to_png(&self) -> Result<Vec<u8>, String> {
         let info = self.info();
-        let data = skia_safe::Data::new_copy(&self.pixels);
+        let data = Data::new_copy(&self.pixels);
         let image = skia_safe::images::raster_from_data(&info, data, self.width as usize * 4)
             .ok_or("the page is too large for an image")?;
         let png = image
@@ -139,6 +141,29 @@ pub struct PdfPage<'a> {
     pub sheet: &'a RecordedPicture,
     /// The content, and where it is in device pixels.
     pub content: (&'a RecordedPicture, (f32, f32)),
+    /// The areas that are links: left, top, width and height in points.
+    pub links: Vec<([f32; 4], PdfLinkTarget<'a>)>,
+}
+
+/// What a link in a PDF file goes to.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum PdfLinkTarget<'a> {
+    /// An address in ASCII.
+    Address(&'a str),
+    /// A page, counted from 0, and how many points down on it.
+    Page(usize, f32),
+}
+
+impl PdfLinkTarget<'_> {
+    /// The address, or the name that the place has in the file.
+    fn data(self) -> Result<Data, String> {
+        let text = match self {
+            Self::Address(address) => address.to_owned(),
+            Self::Page(page, top) => format!("page-{}-{top}", page + 1),
+        };
+        let text = CString::new(text).map_err(|_| "a link's address has a zero in it")?;
+        Ok(Data::new_cstr(&text))
+    }
 }
 
 /// Write pages as a PDF file. Text stays text and shapes stay shapes. What
@@ -151,11 +176,32 @@ pub fn write_pdf(pages: &[PdfPage<'_>], title: &str, resolution: f32) -> Result<
         raster_dpi: Some(resolution),
         ..Default::default()
     };
+    let mut places: Vec<(usize, f32)> = Vec::new();
+    for (_, target) in pages.iter().flat_map(|page| &page.links) {
+        match target {
+            PdfLinkTarget::Page(page, top) if !places.contains(&(*page, *top)) => {
+                places.push((*page, *top));
+            }
+            _ => {}
+        }
+    }
     let mut file = Vec::new();
     let mut document = pdf::new_document(&mut file, Some(&metadata));
-    for page in pages {
+    for (index, page) in pages.iter().enumerate() {
         let mut open = document.begin_page(page.size, None);
         let canvas = open.canvas();
+        for ([left, top, width, height], target) in &page.links {
+            let rect = Rect::from_xywh(*left, *top, *width, *height);
+            let data = target.data()?;
+            match target {
+                PdfLinkTarget::Address(_) => annotate::rect_with_url(canvas, rect, &data),
+                PdfLinkTarget::Page(..) => annotate::link_to_destination(canvas, rect, &data),
+            }
+        }
+        for &(page, top) in places.iter().filter(|(page, _)| *page == index) {
+            let name = PdfLinkTarget::Page(page, top).data()?;
+            annotate::named_destination(canvas, (0.0, top), &name);
+        }
         let device = page.sheet.viewport;
         canvas.scale((
             page.size.0 / device.physical_width() as f32,

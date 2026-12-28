@@ -11,8 +11,12 @@ use crate::{Engine, NodeHandle};
 impl Engine {
     /// Whether `handle` is a hyperlink: an HTML `a` or `area` with `href`.
     pub fn is_link(&self, handle: NodeHandle) -> bool {
+        self.is_anchor(handle) && matches!(self.attribute(handle, "href"), Ok(Some(_)))
+    }
+
+    /// Whether `handle` is an HTML `a` or `area`, with or without `href`.
+    pub(crate) fn is_anchor(&self, handle: NodeHandle) -> bool {
         self.namespace(handle) == Ok(Some(Namespace::Html))
             && matches!(self.local_name(handle), Ok(Some("a" | "area")))
-            && matches!(self.attribute(handle, "href"), Ok(Some(_)))
     }
 }

@@ -168,27 +168,27 @@ pub(super) fn apply_row_fragmentation_breaks(
         let style = &doc.node(item.node_id).style;
         let propagated_before = crate::block::propagated_break_before(doc, item.node_id);
         let propagated_after = crate::block::propagated_break_after(doc, item.node_id);
-        let break_before = if propagated_before.is_forced() {
+        let break_before = if propagated_before.forces_column() {
             propagated_before
         } else {
             style.break_before
         };
-        let break_after = if propagated_after.is_forced() {
+        let break_after = if propagated_after.forces_column() {
             propagated_after
         } else {
             style.break_after
         };
-        if break_before.is_forced() {
+        if break_before.forces_column() {
             forced_before[start] = true;
-        } else if break_before.is_avoid() {
+        } else if break_before.avoids_column() {
             avoid_boundary[start] = true;
         }
-        if break_after.is_forced() {
+        if break_after.forces_column() {
             forced_before[end] = true;
-        } else if break_after.is_avoid() {
+        } else if break_after.avoids_column() {
             avoid_boundary[end] = true;
         }
-        if style.break_inside.is_avoid() {
+        if style.break_inside.avoids_column() {
             for row in avoid_row.iter_mut().take(end).skip(start) {
                 *row = true;
             }

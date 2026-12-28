@@ -3,7 +3,8 @@
 //! them, show a preview or send them to a printer.
 
 pub use div_engine::{
-    PageBitmap, PageMargins, PrintOptions, PrintedDocument, PrintedPage, PrintedText,
+    LinkTarget, PageBitmap, PageMargins, PrintOptions, PrintedDocument, PrintedLink, PrintedPage,
+    PrintedText,
 };
 
 use crate::{Document, Error};
@@ -22,16 +23,18 @@ impl Document {
     /// use div::prelude::*;
     /// use div::PrintOptions;
     ///
+    /// stylesheet!(paper {
+    ///     @page { size: a5; margin: 1in; @bottom-center { content: counter(page) } }
+    ///     div { break-after: page }
+    /// });
+    ///
     /// let document = Document::with_viewport_metrics(
     ///     ViewportMetrics::from_logical_size(800.0, 600.0, 1.0)?,
     /// )?;
-    /// document.adopt_stylesheet(&stylesheet! {
-    ///     @page { size: a5; margin: 1in; @bottom-center { content: counter(page) } }
-    ///     div { break-after: page }
-    /// })?;
+    /// document.adopt_stylesheet(&paper::SHEET)?;
     /// for text in ["One", "Two"] {
     ///     let part = Element::create(&document, "div")?;
-    ///     part.set_text_content(text)?;
+    ///     part.set_text(text)?;
     ///     document.body().append_child(&part)?;
     /// }
     /// let printed = document.print(&PrintOptions::default())?;
