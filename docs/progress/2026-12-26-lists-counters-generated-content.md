@@ -3,7 +3,8 @@
 Owning subsystems: `div-style` (`counter_names.rs`, `counter_names/styles.rs`),
 `div-dom` (`generated_text.rs`, `list_ordinals.rs`), `div-layout`
 (`list_marker.rs`, `inline/marker_line.rs`, `inline/pretty_wrap.rs`,
-`intrinsic_sizing.rs`), `div-paint` (`list_marker.rs`, `underline_place.rs`),
+`inline/raised_text.rs`, `intrinsic_sizing.rs`), `div-paint` (`list_marker.rs`,
+`applied_decorations.rs`, `decoration_baseline.rs`, `underline_place.rs`),
 `div-engine` (`generated_boxes.rs`, `counter_style_sheets.rs`,
 `font_face_sheet.rs`).
 
@@ -13,7 +14,9 @@ sheets use it, and what happened to it:
 1. `content` on `::marker`, and the counter `list-item`: had no effect. Built.
 2. `url()` in `@font-face` of a sheet read while the app runs: always failed.
    Built.
-3. `text-underline-position: under`: had no effect. Built.
+3. `text-underline-position`: had no effect. `under`, `left` and `right` are
+   built. An underline also runs straight under raised and lowered text, such
+   as a footnote's number in a link; it followed that text before.
 4. Text beside an inside marker without room for it stayed on the marker's
    line, and a box as wide as its content left out the marker and
    `text-indent`. Both follow Chromium now.
@@ -48,6 +51,8 @@ each twice with equal results.
 | --- | --- |
 | `inside` | Items with an inside marker in narrow boxes and in boxes as wide as their content: the item, each line of its text, the marker |
 | `underlines`, `scaled` | The rows and columns of the underline for each `text-underline-position`, with thicknesses, offsets, styles and vertical text |
+| `raised`, `raised_scaled` | Each kind of line in a box with a child that `vertical-align` moves or that has another font size |
+| `vertical` | Underlines of vertical text on both sides, with thicknesses and offsets |
 | `elements` | `content: url()` on elements, for the work that is left |
 
 ## What the recordings settle
@@ -66,6 +71,10 @@ each twice with equal results.
   when the line is in a child.
 - An underline with `under` starts at the rounded descent of the decorating
   element's font, and `text-underline-offset`, rounded up, comes on top.
+- An underline follows the baseline of the box that has it. An overline and a
+  line through the text follow the baseline and the font of each text.
+- In vertical text an underline stands a pixel outside the em square: on the
+  left, or with `right` on the right, and an overline then changes sides.
 
 ## Named gaps
 
@@ -80,6 +89,9 @@ each twice with equal results.
 - Screen readers: Chromium leaves the name of a marker empty when its `content`
   has a counter; Div gives the text.
 - `speak-as` in `@counter-style` has no effect.
+- An underline in a box with a child that `vertical-align: top` or `bottom`
+  moves follows that child's text; it does not skip the ink of upright letters
+  in vertical text, and wavy lines of vertical text stand where they stood.
 - Fonts at `http:` and `https:` URLs are not loaded.
 - `initial-letter`, `text-combine-upright`, `@font-palette-values` and
   `@font-feature-values` are not built.

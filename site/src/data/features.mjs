@@ -219,7 +219,7 @@ export const areas = [
       'ruby-align': 'center and space-around only, and only with a set line-height or with line-clamp',
       quotes: 'none and marks that you write; auto always gives English marks',
       'list-style': 'Position and type; no pictures as bullets',
-      'text-underline-position': 'auto and under; from-font has no effect, and under with left or right is missing',
+      'text-underline-position': 'auto, under, left and right; from-font has no effect, and two keywords together are missing',
       'paint-order': 'In SVG; on HTML text the outline is always drawn over the fill',
       transition: 'Sizes, spacing, colors, opacity, transform and shadows move; filter, translate, rotate, scale, clip-path, background position and grid tracks jump',
       animation: 'Sizes, spacing, colors, opacity, transform and shadows move; filter, translate, rotate, scale, clip-path, background position and grid tracks jump',

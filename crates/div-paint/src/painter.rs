@@ -15478,7 +15478,15 @@ fn paint_text_glyphs(
     }
     // 1. Text shadows
     crate::text_painter::paint_text_shadows_tracked(canvas, shape_result, origin, style);
-    let decoration_drops = crate::decoration_baseline::drops(doc, fragment.node_id, style);
+    let decorations = crate::decoration_baseline::place(
+        doc,
+        fragment,
+        style,
+        shape_result,
+        &metrics,
+        origin,
+        (abs_offset.left.to_f32(), abs_offset.top.to_f32()),
+    );
 
     // 2. Text decorations (underline + overline, painted behind text)
     crate::decoration_painter::paint_text_decorations_tracked(
@@ -15493,8 +15501,7 @@ fn paint_text_glyphs(
     crate::applied_decorations::paint(
         canvas,
         shape_result,
-        origin,
-        &decoration_drops,
+        &decorations,
         style,
         &metrics,
         crate::decoration_painter::DecorationPhase::BeforeText,
@@ -15658,8 +15665,7 @@ fn paint_text_glyphs(
     crate::applied_decorations::paint(
         canvas,
         shape_result,
-        origin,
-        &decoration_drops,
+        &decorations,
         style,
         &metrics,
         crate::decoration_painter::DecorationPhase::AfterText,

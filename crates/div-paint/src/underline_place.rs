@@ -1,9 +1,10 @@
-//! How far under the baseline an underline stands (CSS Text Decoration 4,
-//! sections 2.6 and 2.7). The rounding is fitted to pinned Chromium 147: the
-//! group `underlines` of `tests/fidelity/fixtures/text-details-v1`.
+//! How far under the baseline an underline stands, and on which side of
+//! vertical text (CSS Text Decoration 4, sections 2.6 and 2.7). The distances
+//! and the rounding are fitted to pinned Chromium 147: the groups `underlines`
+//! and `vertical` of `tests/fidelity/fixtures/text-details-v1`.
 
 use div_geometry::Length;
-use div_style::{ComputedStyle, TextDecoration, TextUnderlinePosition};
+use div_style::{ComputedStyle, TextDecoration, TextDecorationLine, TextUnderlinePosition};
 use div_text::font::FontMetrics;
 
 /// The `text-underline-offset`, or `None` for `auto`.
@@ -37,6 +38,36 @@ pub(crate) fn gap(
         1.0
     };
     (metrics.descent * scale).round() + offset.unwrap_or(0.0).ceil()
+}
+
+/// The top of the `line` of vertical text, which is painted turned clockwise,
+/// and of its second one. `None` for a line that stands as in horizontal text.
+///
+/// An underline is a pixel outside the em square, which is in the middle of the
+/// line's box: on the left, or with `right` on the right. An overline is on the
+/// other side.
+pub(crate) fn beside(
+    decoration: &TextDecoration,
+    line: TextDecorationLine,
+    across: f32,
+    thickness: f32,
+) -> Option<(f32, f32)> {
+    let is_right = decoration.underline_position == TextUnderlinePosition::Right;
+    let (on_left, offset) = match line {
+        TextDecorationLine::UNDERLINE => (!is_right, offset(decoration).unwrap_or(0.0)),
+        TextDecorationLine::OVERLINE if is_right => (true, 0.0),
+        _ => return None,
+    };
+    let from_middle = decoration.font_size / 2.0 + 1.0 + offset;
+    // Half pixels go to the right, which is up here.
+    let whole = |edge: f32| (edge - 0.5).ceil();
+    Some(if on_left {
+        let top = whole(across / 2.0 + from_middle);
+        (top, top + thickness + 1.0)
+    } else {
+        let top = whole(across / 2.0 - from_middle) - thickness.floor();
+        (top, top - thickness - 1.0)
+    })
 }
 
 /// The offset that moves a wavy line, which is placed on its own, as far as

@@ -342,6 +342,22 @@ def capture(chrome: Path, directory: Path) -> dict:
     return result
 
 
+def written(document: dict) -> str:
+    """One line for each case."""
+    def line(value) -> str:
+        return json.dumps(value, ensure_ascii=False)
+
+    parts = []
+    for key, value in document.items():
+        if isinstance(value, dict):
+            cases = ",\n".join(f"  {line(name)}: {line(case)}" for name, case in value.items())
+            value = f"{{\n{cases}\n }}"
+        else:
+            value = line(value)
+        parts.append(f" {line(key)}: {value}")
+    return "{\n" + ",\n".join(parts) + "\n}\n"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
@@ -364,8 +380,7 @@ def main() -> int:
         **runs[0],
     }
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(document, ensure_ascii=False, indent=1) + "\n"
-    arguments.output.write_text(text, encoding="utf-8", newline="\n")
+    arguments.output.write_text(written(document), encoding="utf-8", newline="\n")
     return 0
 
 
