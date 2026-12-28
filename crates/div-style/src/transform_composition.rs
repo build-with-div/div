@@ -1789,35 +1789,9 @@ fn apply_remaining_into(
     out
 }
 
-/// Apply actual transform operations, retaining the source representation.
-/// Origin brackets follow ComputedStyle::ApplyTransform and are skipped for
-/// lists containing only translation operations. Font/viewport units must be
-/// mapped before this post-layout application.
+mod origin_bracket;
 #[doc(hidden)]
-pub fn transform_list_applied(
-    list: &TransformList,
-    size: (f64, f64),
-    origin: Option<(f64, f64, f64)>,
-) -> AppliedTransform {
-    let brackets = origin.filter(|_| {
-        list.0.iter().any(|op| match op {
-            TransformOperation::Translate(..) | TransformOperation::Translate3d(..) => false,
-            TransformOperation::Resolved(value) => {
-                !matches!(&**value, ResolvedTransformOperation::Translate { .. })
-            }
-            _ => true,
-        })
-    });
-    let mut start = Applied::identity();
-    if let Some((x, y, z)) = brackets {
-        start.translate(x, y, z);
-    }
-    let mut result = apply_remaining_into(list, size, 0, start);
-    if let Some((x, y, z)) = brackets {
-        result.translate(-x, -y, -z);
-    }
-    AppliedTransform::from_internal(result)
-}
+pub use origin_bracket::transform_list_applied;
 
 /// Resolve a complete list against the actual physical reference box after
 /// font-relative lengths have been mapped by the Engine. This same operation
