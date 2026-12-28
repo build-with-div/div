@@ -765,7 +765,9 @@ const INPUT_TYPES: &[&str] = &[
     "image",
 ];
 
-/// Blink's `TextFieldInputType` subclasses.
+/// Blink's `TextFieldInputType` subclasses. Of these, `focus-visible-matrix-v1`
+/// records text, search, email, password and number showing focus after a
+/// click in Chromium 147, as text fields do.
 pub(crate) const TEXT_FIELD_TYPES: &[&str] = &[
     "text", "search", "email", "password", "tel", "url", "number",
 ];

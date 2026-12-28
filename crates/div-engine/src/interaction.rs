@@ -1028,6 +1028,9 @@ impl Engine {
     /// Blink's `MayTriggerVirtualKeyboard`: a textarea, or an input whose
     /// type is a text field (text, search, email, password, tel, url,
     /// number, or an unknown type). Read-only fields count.
+    /// Recorded in Chromium 147 after a click: `focus-visible-matrix-v1` for
+    /// text, search, email, password, number, textarea and date fields, and
+    /// `state-pseudo-classes-v1` for a read-only text field.
     pub(crate) fn may_trigger_virtual_keyboard(&self, handle: NodeHandle) -> bool {
         match self.controls.get(&handle.index).map(|control| control.role) {
             Some(FormControlRole::TextArea) => true,
