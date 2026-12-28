@@ -70,3 +70,35 @@ pub fn font_files(data: &[u8]) {
     document.unregister_font_face(face).unwrap();
     document.begin_frame(48.0).unwrap();
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::seeds::listed;
+
+    /// A seed that is cut off or refused reaches nothing behind the loader.
+    #[test]
+    fn every_font_seed_loads_at_the_length_the_target_reads() {
+        let target = listed()
+            .into_iter()
+            .find(|target| target.name == "font_files")
+            .unwrap();
+        let mut kinds = Vec::new();
+        for seed in target.seeds() {
+            let kind = seed.extension().unwrap().to_str().unwrap().to_owned();
+            if matches!(kind.as_str(), "json" | "md") {
+                continue;
+            }
+            let bytes = std::fs::read(&seed).unwrap();
+            assert!(bytes.len() <= target.longest, "{} is cut", seed.display());
+            let document = Document::new(8, 8).unwrap();
+            document
+                .register_font_face(bytes, FontFaceDescriptor::new("seed"))
+                .unwrap_or_else(|error| panic!("{}: {error}", seed.display()));
+            kinds.push(kind);
+        }
+        kinds.sort();
+        kinds.dedup();
+        assert_eq!(kinds, ["otc", "otf", "ttc", "ttf", "woff", "woff2"]);
+    }
+}

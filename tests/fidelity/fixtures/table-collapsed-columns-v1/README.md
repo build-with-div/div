@@ -17,7 +17,7 @@ decides a width.
 ## Provenance
 
 - Chromium: the pinned Linux Chrome-for-Testing 147.0.7727.50 (binary sha256
-  `c420d9a2b7e560715aedf1641c8950b68bc1cbf94aa53027d63c4ca3861658f0`), device
+  `0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848`), device
   scale 1, a 640x360 viewport.
 - Run on 27 December 2026 by
   `tools/qualification/capture_everyday_css_boxes_oracle.py --fixtures

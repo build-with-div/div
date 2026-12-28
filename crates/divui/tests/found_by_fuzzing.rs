@@ -67,3 +67,27 @@ fn collapsed_borders_with_more_columns_than_cells() {
     );
     paint(&document);
 }
+
+/// A style sheet does not reach an element outside the document, and the
+/// check of a sampled animation took its style for a wrong one. Put back, the
+/// element has the sheet's style.
+#[test]
+fn an_animation_starts_while_an_element_is_out_of_the_document() {
+    let document = Document::new(60, 40).unwrap();
+    let body = document.body();
+    let animated = append(&document, &body, "div", "height: 5px");
+    let away = append(&document, &body, "p", "height: 5px");
+    away.detach().unwrap();
+    let sheet = StyleSheet::parse(
+        "@keyframes grow { from { width: 10px } to { width: 40px } } p { width: 12px }",
+    )
+    .unwrap();
+    document.adopt_stylesheet(&sheet).unwrap();
+    animated
+        .set_attribute("style", "height: 5px; animation: grow 80ms linear infinite")
+        .unwrap();
+    paint(&document);
+    body.append_child(&away).unwrap();
+    paint(&document);
+    assert_eq!(away.bounding_rect().unwrap().width, 12.0);
+}

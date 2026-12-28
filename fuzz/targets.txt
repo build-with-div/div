@@ -10,7 +10,7 @@ colors_and_gradients 512 css fuzz/seeds/colors_and_gradients
 css_values 1024 css fuzz/seeds/css_values
 dom_layout 1024 - fuzz/seeds/dom_layout
 ffi_calls 1024 - fuzz/seeds/ffi_calls
-font_files 32768 font crates/div-text/fonts/certification crates/div-text/tests/data
+font_files 131072 font crates/div-text/fonts/certification crates/div-text/tests/data
 html_elements 2048 html fuzz/seeds/html_elements
 selectors 512 css fuzz/seeds/selectors
 stylesheets 2048 css fuzz/seeds/stylesheets
