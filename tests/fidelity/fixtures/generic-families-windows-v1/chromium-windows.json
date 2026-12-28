@@ -1,0 +1,3608 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "windows",
+ "windows_build": "Microsoft Windows [Version 10.0.26300.10253]",
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/147.0.0.0 Safari/537.36",
+ "navigator_languages": [
+  "en-US"
+ ],
+ "method": "headless CDP at 800x600 and 1x, no input, local file only; flags as in windows_chrome.WindowsChrome plus --disable-background-networking --disable-component-update --disable-sync --metrics-recording-only --disable-default-apps",
+ "page": "<!doctype html><meta charset=utf-8><style>html, body { margin: 0 } div[id^=c] { white-space: nowrap }</style><body><div id=c0>Hamburgefonstiv 0123</div><div id=c1>汉字</div><div id=c2 lang=zh-CN>汉字</div><div id=c3 lang=ja>汉字</div><div id=c4 lang=ko>汉字</div><div id=c5 lang=zh-TW>汉字</div><div id=c6>مرحبا بالعالم</div><div id=c7 lang=ar>مرحبا بالعالم</div><div id=c8>Привет мир</div><div id=c9 lang=ru>Привет мир</div><div id=c10>Γειά σου κόσμε</div><div id=c11 lang=el>Γειά σου κόσμε</div><div id=c12>שלום עולם</div><div id=c13 lang=he>שלום עולם</div><div id=c14>สวัสดีชาวโลก</div><div id=c15 lang=th>สวัสดีชาวโลก</div><div id=c16 style=\"font-family:serif\">Hamburgefonstiv 0123</div><div id=c17 style=\"font-family:serif\">汉字</div><div id=c18 lang=zh-CN style=\"font-family:serif\">汉字</div><div id=c19 lang=ja style=\"font-family:serif\">汉字</div><div id=c20 lang=ko style=\"font-family:serif\">汉字</div><div id=c21 lang=zh-TW style=\"font-family:serif\">汉字</div><div id=c22 style=\"font-family:serif\">مرحبا بالعالم</div><div id=c23 lang=ar style=\"font-family:serif\">مرحبا بالعالم</div><div id=c24 style=\"font-family:serif\">Привет мир</div><div id=c25 lang=ru style=\"font-family:serif\">Привет мир</div><div id=c26 style=\"font-family:serif\">Γειά σου κόσμε</div><div id=c27 lang=el style=\"font-family:serif\">Γειά σου κόσμε</div><div id=c28 style=\"font-family:serif\">שלום עולם</div><div id=c29 lang=he style=\"font-family:serif\">שלום עולם</div><div id=c30 style=\"font-family:serif\">สวัสดีชาวโลก</div><div id=c31 lang=th style=\"font-family:serif\">สวัสดีชาวโลก</div><div id=c32 style=\"font-family:sans-serif\">Hamburgefonstiv 0123</div><div id=c33 style=\"font-family:sans-serif\">汉字</div><div id=c34 lang=zh-CN style=\"font-family:sans-serif\">汉字</div><div id=c35 lang=ja style=\"font-family:sans-serif\">汉字</div><div id=c36 lang=ko style=\"font-family:sans-serif\">汉字</div><div id=c37 lang=zh-TW style=\"font-family:sans-serif\">汉字</div><div id=c38 style=\"font-family:sans-serif\">مرحبا بالعالم</div><div id=c39 lang=ar style=\"font-family:sans-serif\">مرحبا بالعالم</div><div id=c40 style=\"font-family:sans-serif\">Привет мир</div><div id=c41 lang=ru style=\"font-family:sans-serif\">Привет мир</div><div id=c42 style=\"font-family:sans-serif\">Γειά σου κόσμε</div><div id=c43 lang=el style=\"font-family:sans-serif\">Γειά σου κόσμε</div><div id=c44 style=\"font-family:sans-serif\">שלום עולם</div><div id=c45 lang=he style=\"font-family:sans-serif\">שלום עולם</div><div id=c46 style=\"font-family:sans-serif\">สวัสดีชาวโลก</div><div id=c47 lang=th style=\"font-family:sans-serif\">สวัสดีชาวโลก</div><div id=c48 style=\"font-family:monospace\">Hamburgefonstiv 0123</div><div id=c49 style=\"font-family:monospace\">汉字</div><div id=c50 lang=zh-CN style=\"font-family:monospace\">汉字</div><div id=c51 lang=ja style=\"font-family:monospace\">汉字</div><div id=c52 lang=ko style=\"font-family:monospace\">汉字</div><div id=c53 lang=zh-TW style=\"font-family:monospace\">汉字</div><div id=c54 style=\"font-family:monospace\">مرحبا بالعالم</div><div id=c55 lang=ar style=\"font-family:monospace\">مرحبا بالعالم</div><div id=c56 style=\"font-family:monospace\">Привет мир</div><div id=c57 lang=ru style=\"font-family:monospace\">Привет мир</div><div id=c58 style=\"font-family:monospace\">Γειά σου κόσμε</div><div id=c59 lang=el style=\"font-family:monospace\">Γειά σου κόσμε</div><div id=c60 style=\"font-family:monospace\">שלום עולם</div><div id=c61 lang=he style=\"font-family:monospace\">שלום עולם</div><div id=c62 style=\"font-family:monospace\">สวัสดีชาวโลก</div><div id=c63 lang=th style=\"font-family:monospace\">สวัสดีชาวโลก</div><div id=c64 style=\"font-family:cursive\">Hamburgefonstiv 0123</div><div id=c65 style=\"font-family:cursive\">汉字</div><div id=c66 lang=zh-CN style=\"font-family:cursive\">汉字</div><div id=c67 lang=ja style=\"font-family:cursive\">汉字</div><div id=c68 lang=ko style=\"font-family:cursive\">汉字</div><div id=c69 lang=zh-TW style=\"font-family:cursive\">汉字</div><div id=c70 style=\"font-family:cursive\">مرحبا بالعالم</div><div id=c71 lang=ar style=\"font-family:cursive\">مرحبا بالعالم</div><div id=c72 style=\"font-family:cursive\">Привет мир</div><div id=c73 lang=ru style=\"font-family:cursive\">Привет мир</div><div id=c74 style=\"font-family:cursive\">Γειά σου κόσμε</div><div id=c75 lang=el style=\"font-family:cursive\">Γειά σου κόσμε</div><div id=c76 style=\"font-family:cursive\">שלום עולם</div><div id=c77 lang=he style=\"font-family:cursive\">שלום עולם</div><div id=c78 style=\"font-family:cursive\">สวัสดีชาวโลก</div><div id=c79 lang=th style=\"font-family:cursive\">สวัสดีชาวโลก</div><div id=c80 style=\"font-family:fantasy\">Hamburgefonstiv 0123</div><div id=c81 style=\"font-family:fantasy\">汉字</div><div id=c82 lang=zh-CN style=\"font-family:fantasy\">汉字</div><div id=c83 lang=ja style=\"font-family:fantasy\">汉字</div><div id=c84 lang=ko style=\"font-family:fantasy\">汉字</div><div id=c85 lang=zh-TW style=\"font-family:fantasy\">汉字</div><div id=c86 style=\"font-family:fantasy\">مرحبا بالعالم</div><div id=c87 lang=ar style=\"font-family:fantasy\">مرحبا بالعالم</div><div id=c88 style=\"font-family:fantasy\">Привет мир</div><div id=c89 lang=ru style=\"font-family:fantasy\">Привет мир</div><div id=c90 style=\"font-family:fantasy\">Γειά σου κόσμε</div><div id=c91 lang=el style=\"font-family:fantasy\">Γειά σου κόσμε</div><div id=c92 style=\"font-family:fantasy\">שלום עולם</div><div id=c93 lang=he style=\"font-family:fantasy\">שלום עולם</div><div id=c94 style=\"font-family:fantasy\">สวัสดีชาวโลก</div><div id=c95 lang=th style=\"font-family:fantasy\">สวัสดีชาวโลก</div><div id=c96 style=\"font-family:system-ui\">Hamburgefonstiv 0123</div><div id=c97 style=\"font-family:system-ui\">汉字</div><div id=c98 lang=zh-CN style=\"font-family:system-ui\">汉字</div><div id=c99 lang=ja style=\"font-family:system-ui\">汉字</div><div id=c100 lang=ko style=\"font-family:system-ui\">汉字</div><div id=c101 lang=zh-TW style=\"font-family:system-ui\">汉字</div><div id=c102 style=\"font-family:system-ui\">مرحبا بالعالم</div><div id=c103 lang=ar style=\"font-family:system-ui\">مرحبا بالعالم</div><div id=c104 style=\"font-family:system-ui\">Привет мир</div><div id=c105 lang=ru style=\"font-family:system-ui\">Привет мир</div><div id=c106 style=\"font-family:system-ui\">Γειά σου κόσμε</div><div id=c107 lang=el style=\"font-family:system-ui\">Γειά σου κόσμε</div><div id=c108 style=\"font-family:system-ui\">שלום עולם</div><div id=c109 lang=he style=\"font-family:system-ui\">שלום עולם</div><div id=c110 style=\"font-family:system-ui\">สวัสดีชาวโลก</div><div id=c111 lang=th style=\"font-family:system-ui\">สวัสดีชาวโลก</div><div id=c112 style=\"font-family:ui-serif\">Hamburgefonstiv 0123</div><div id=c113 style=\"font-family:ui-serif\">汉字</div><div id=c114 lang=zh-CN style=\"font-family:ui-serif\">汉字</div><div id=c115 lang=ja style=\"font-family:ui-serif\">汉字</div><div id=c116 lang=ko style=\"font-family:ui-serif\">汉字</div><div id=c117 lang=zh-TW style=\"font-family:ui-serif\">汉字</div><div id=c118 style=\"font-family:ui-serif\">مرحبا بالعالم</div><div id=c119 lang=ar style=\"font-family:ui-serif\">مرحبا بالعالم</div><div id=c120 style=\"font-family:ui-serif\">Привет мир</div><div id=c121 lang=ru style=\"font-family:ui-serif\">Привет мир</div><div id=c122 style=\"font-family:ui-serif\">Γειά σου κόσμε</div><div id=c123 lang=el style=\"font-family:ui-serif\">Γειά σου κόσμε</div><div id=c124 style=\"font-family:ui-serif\">שלום עולם</div><div id=c125 lang=he style=\"font-family:ui-serif\">שלום עולם</div><div id=c126 style=\"font-family:ui-serif\">สวัสดีชาวโลก</div><div id=c127 lang=th style=\"font-family:ui-serif\">สวัสดีชาวโลก</div><div id=c128 style=\"font-family:ui-sans-serif\">Hamburgefonstiv 0123</div><div id=c129 style=\"font-family:ui-sans-serif\">汉字</div><div id=c130 lang=zh-CN style=\"font-family:ui-sans-serif\">汉字</div><div id=c131 lang=ja style=\"font-family:ui-sans-serif\">汉字</div><div id=c132 lang=ko style=\"font-family:ui-sans-serif\">汉字</div><div id=c133 lang=zh-TW style=\"font-family:ui-sans-serif\">汉字</div><div id=c134 style=\"font-family:ui-sans-serif\">مرحبا بالعالم</div><div id=c135 lang=ar style=\"font-family:ui-sans-serif\">مرحبا بالعالم</div><div id=c136 style=\"font-family:ui-sans-serif\">Привет мир</div><div id=c137 lang=ru style=\"font-family:ui-sans-serif\">Привет мир</div><div id=c138 style=\"font-family:ui-sans-serif\">Γειά σου κόσμε</div><div id=c139 lang=el style=\"font-family:ui-sans-serif\">Γειά σου κόσμε</div><div id=c140 style=\"font-family:ui-sans-serif\">שלום עולם</div><div id=c141 lang=he style=\"font-family:ui-sans-serif\">שלום עולם</div><div id=c142 style=\"font-family:ui-sans-serif\">สวัสดีชาวโลก</div><div id=c143 lang=th style=\"font-family:ui-sans-serif\">สวัสดีชาวโลก</div><div id=c144 style=\"font-family:ui-monospace\">Hamburgefonstiv 0123</div><div id=c145 style=\"font-family:ui-monospace\">汉字</div><div id=c146 lang=zh-CN style=\"font-family:ui-monospace\">汉字</div><div id=c147 lang=ja style=\"font-family:ui-monospace\">汉字</div><div id=c148 lang=ko style=\"font-family:ui-monospace\">汉字</div><div id=c149 lang=zh-TW style=\"font-family:ui-monospace\">汉字</div><div id=c150 style=\"font-family:ui-monospace\">مرحبا بالعالم</div><div id=c151 lang=ar style=\"font-family:ui-monospace\">مرحبا بالعالم</div><div id=c152 style=\"font-family:ui-monospace\">Привет мир</div><div id=c153 lang=ru style=\"font-family:ui-monospace\">Привет мир</div><div id=c154 style=\"font-family:ui-monospace\">Γειά σου κόσμε</div><div id=c155 lang=el style=\"font-family:ui-monospace\">Γειά σου κόσμε</div><div id=c156 style=\"font-family:ui-monospace\">שלום עולם</div><div id=c157 lang=he style=\"font-family:ui-monospace\">שלום עולם</div><div id=c158 style=\"font-family:ui-monospace\">สวัสดีชาวโลก</div><div id=c159 lang=th style=\"font-family:ui-monospace\">สวัสดีชาวโลก</div><div id=c160 style=\"font-family:ui-rounded\">Hamburgefonstiv 0123</div><div id=c161 style=\"font-family:ui-rounded\">汉字</div><div id=c162 lang=zh-CN style=\"font-family:ui-rounded\">汉字</div><div id=c163 lang=ja style=\"font-family:ui-rounded\">汉字</div><div id=c164 lang=ko style=\"font-family:ui-rounded\">汉字</div><div id=c165 lang=zh-TW style=\"font-family:ui-rounded\">汉字</div><div id=c166 style=\"font-family:ui-rounded\">مرحبا بالعالم</div><div id=c167 lang=ar style=\"font-family:ui-rounded\">مرحبا بالعالم</div><div id=c168 style=\"font-family:ui-rounded\">Привет мир</div><div id=c169 lang=ru style=\"font-family:ui-rounded\">Привет мир</div><div id=c170 style=\"font-family:ui-rounded\">Γειά σου κόσμε</div><div id=c171 lang=el style=\"font-family:ui-rounded\">Γειά σου κόσμε</div><div id=c172 style=\"font-family:ui-rounded\">שלום עולם</div><div id=c173 lang=he style=\"font-family:ui-rounded\">שלום עולם</div><div id=c174 style=\"font-family:ui-rounded\">สวัสดีชาวโลก</div><div id=c175 lang=th style=\"font-family:ui-rounded\">สวัสดีชาวโลก</div><div id=c176 style=\"font-family:math\">Hamburgefonstiv 0123</div><div id=c177 style=\"font-family:math\">汉字</div><div id=c178 lang=zh-CN style=\"font-family:math\">汉字</div><div id=c179 lang=ja style=\"font-family:math\">汉字</div><div id=c180 lang=ko style=\"font-family:math\">汉字</div><div id=c181 lang=zh-TW style=\"font-family:math\">汉字</div><div id=c182 style=\"font-family:math\">مرحبا بالعالم</div><div id=c183 lang=ar style=\"font-family:math\">مرحبا بالعالم</div><div id=c184 style=\"font-family:math\">Привет мир</div><div id=c185 lang=ru style=\"font-family:math\">Привет мир</div><div id=c186 style=\"font-family:math\">Γειά σου κόσμε</div><div id=c187 lang=el style=\"font-family:math\">Γειά σου κόσμε</div><div id=c188 style=\"font-family:math\">שלום עולם</div><div id=c189 lang=he style=\"font-family:math\">שלום עולם</div><div id=c190 style=\"font-family:math\">สวัสดีชาวโลก</div><div id=c191 lang=th style=\"font-family:math\">สวัสดีชาวโลก</div><div id=c192 style=\"font-family:emoji\">Hamburgefonstiv 0123</div><div id=c193 style=\"font-family:emoji\">汉字</div><div id=c194 lang=zh-CN style=\"font-family:emoji\">汉字</div><div id=c195 lang=ja style=\"font-family:emoji\">汉字</div><div id=c196 lang=ko style=\"font-family:emoji\">汉字</div><div id=c197 lang=zh-TW style=\"font-family:emoji\">汉字</div><div id=c198 style=\"font-family:emoji\">مرحبا بالعالم</div><div id=c199 lang=ar style=\"font-family:emoji\">مرحبا بالعالم</div><div id=c200 style=\"font-family:emoji\">Привет мир</div><div id=c201 lang=ru style=\"font-family:emoji\">Привет мир</div><div id=c202 style=\"font-family:emoji\">Γειά σου κόσμε</div><div id=c203 lang=el style=\"font-family:emoji\">Γειά σου κόσμε</div><div id=c204 style=\"font-family:emoji\">שלום עולם</div><div id=c205 lang=he style=\"font-family:emoji\">שלום עולם</div><div id=c206 style=\"font-family:emoji\">สวัสดีชาวโลก</div><div id=c207 lang=th style=\"font-family:emoji\">สวัสดีชาวโลก</div><div id=c208 style=\"font-family:fangsong\">Hamburgefonstiv 0123</div><div id=c209 style=\"font-family:fangsong\">汉字</div><div id=c210 lang=zh-CN style=\"font-family:fangsong\">汉字</div><div id=c211 lang=ja style=\"font-family:fangsong\">汉字</div><div id=c212 lang=ko style=\"font-family:fangsong\">汉字</div><div id=c213 lang=zh-TW style=\"font-family:fangsong\">汉字</div><div id=c214 style=\"font-family:fangsong\">مرحبا بالعالم</div><div id=c215 lang=ar style=\"font-family:fangsong\">مرحبا بالعالم</div><div id=c216 style=\"font-family:fangsong\">Привет мир</div><div id=c217 lang=ru style=\"font-family:fangsong\">Привет мир</div><div id=c218 style=\"font-family:fangsong\">Γειά σου κόσμε</div><div id=c219 lang=el style=\"font-family:fangsong\">Γειά σου κόσμε</div><div id=c220 style=\"font-family:fangsong\">שלום עולם</div><div id=c221 lang=he style=\"font-family:fangsong\">שלום עולם</div><div id=c222 style=\"font-family:fangsong\">สวัสดีชาวโลก</div><div id=c223 lang=th style=\"font-family:fangsong\">สวัสดีชาวโลก</div><div id=div>x</div><div id=div-medium style=\"font-size:medium\">x</div><div><code id=code>x</code></div><pre id=pre>x</pre><div><kbd id=kbd>x</kbd></div><div><samp id=samp>x</samp></div><div><tt id=tt>x</tt></div><div id=monospace style=\"font-family:monospace\">x</div><div id=monospace-monospace style=\"font-family:monospace, monospace\">x</div><div id=monospace-serif style=\"font-family:monospace, serif\">x</div><div id=serif-monospace style=\"font-family:serif, monospace\">x</div><div id=ui-monospace style=\"font-family:ui-monospace\">x</div><div id=courier-new style=\"font-family:'Courier New'\">x</div><div id=monospace-medium style=\"font-family:monospace;font-size:medium\">x</div><div id=monospace-1em style=\"font-family:monospace;font-size:1em\">x</div><div style=\"font-family:monospace\"><span id=monospace-child style=\"font-family:serif\">x</span></div><div><code id=code-serif style=\"font-family:serif\">x</code></div><div style=\"font-size:20px\"><code id=code-in-20px>x</code></div></body>",
+ "samples": {
+  "latin": {
+   "lang": null,
+   "text": "Hamburgefonstiv 0123"
+  },
+  "cjk": {
+   "lang": null,
+   "text": "汉字"
+  },
+  "cjk-zh-CN": {
+   "lang": "zh-CN",
+   "text": "汉字"
+  },
+  "cjk-ja": {
+   "lang": "ja",
+   "text": "汉字"
+  },
+  "cjk-ko": {
+   "lang": "ko",
+   "text": "汉字"
+  },
+  "cjk-zh-TW": {
+   "lang": "zh-TW",
+   "text": "汉字"
+  },
+  "arabic": {
+   "lang": null,
+   "text": "مرحبا بالعالم"
+  },
+  "arabic-ar": {
+   "lang": "ar",
+   "text": "مرحبا بالعالم"
+  },
+  "cyrillic": {
+   "lang": null,
+   "text": "Привет мир"
+  },
+  "cyrillic-ru": {
+   "lang": "ru",
+   "text": "Привет мир"
+  },
+  "greek": {
+   "lang": null,
+   "text": "Γειά σου κόσμε"
+  },
+  "greek-el": {
+   "lang": "el",
+   "text": "Γειά σου κόσμε"
+  },
+  "hebrew": {
+   "lang": null,
+   "text": "שלום עולם"
+  },
+  "hebrew-he": {
+   "lang": "he",
+   "text": "שלום עולם"
+  },
+  "thai": {
+   "lang": null,
+   "text": "สวัสดีชาวโลก"
+  },
+  "thai-th": {
+   "lang": "th",
+   "text": "สวัสดีชาวโลก"
+  }
+ },
+ "record": "fonts = CSS.getPlatformFontsForNode on the block (familyName, postScriptName, isCustomFont, glyphCount); computed = getComputedStyle fontFamily; width = Range.getBoundingClientRect width of the block's text; family null = no font-family declared",
+ "results": [
+  {
+   "family": null,
+   "sample": "latin",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 20
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 147.6875
+  },
+  {
+   "family": null,
+   "sample": "cjk",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 32
+  },
+  {
+   "family": null,
+   "sample": "cjk-zh-CN",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 32
+  },
+  {
+   "family": null,
+   "sample": "cjk-ja",
+   "fonts": [
+    {
+     "familyName": "Yu Gothic",
+     "postScriptName": "YuGothic-Regular",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 32
+  },
+  {
+   "family": null,
+   "sample": "cjk-ko",
+   "fonts": [
+    {
+     "familyName": "Malgun Gothic",
+     "postScriptName": "MalgunGothic",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 32
+  },
+  {
+   "family": null,
+   "sample": "cjk-zh-TW",
+   "fonts": [
+    {
+     "familyName": "微軟正黑體",
+     "postScriptName": "MicrosoftJhengHeiRegular",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 32
+  },
+  {
+   "family": null,
+   "sample": "arabic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 63.765625
+  },
+  {
+   "family": null,
+   "sample": "arabic-ar",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 63.765625
+  },
+  {
+   "family": null,
+   "sample": "cyrillic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 80.359375
+  },
+  {
+   "family": null,
+   "sample": "cyrillic-ru",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 80.359375
+  },
+  {
+   "family": null,
+   "sample": "greek",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 100.84375
+  },
+  {
+   "family": null,
+   "sample": "greek-el",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 100.84375
+  },
+  {
+   "family": null,
+   "sample": "hebrew",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 60
+  },
+  {
+   "family": null,
+   "sample": "hebrew-he",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 60
+  },
+  {
+   "family": null,
+   "sample": "thai",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 89.859375
+  },
+  {
+   "family": null,
+   "sample": "thai-th",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "\"Times New Roman\"",
+   "width": 89.859375
+  },
+  {
+   "family": "serif",
+   "sample": "latin",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 20
+    }
+   ],
+   "computed": "serif",
+   "width": 147.6875
+  },
+  {
+   "family": "serif",
+   "sample": "cjk",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "serif",
+   "width": 32
+  },
+  {
+   "family": "serif",
+   "sample": "cjk-zh-CN",
+   "fonts": [
+    {
+     "familyName": "Noto Serif SC",
+     "postScriptName": "Noto-Serif-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "serif",
+   "width": 32
+  },
+  {
+   "family": "serif",
+   "sample": "cjk-ja",
+   "fonts": [
+    {
+     "familyName": "Yu Gothic",
+     "postScriptName": "YuGothic-Regular",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "serif",
+   "width": 32
+  },
+  {
+   "family": "serif",
+   "sample": "cjk-ko",
+   "fonts": [
+    {
+     "familyName": "Malgun Gothic",
+     "postScriptName": "MalgunGothic",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "serif",
+   "width": 32
+  },
+  {
+   "family": "serif",
+   "sample": "cjk-zh-TW",
+   "fonts": [
+    {
+     "familyName": "微軟正黑體",
+     "postScriptName": "MicrosoftJhengHeiRegular",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "serif",
+   "width": 32
+  },
+  {
+   "family": "serif",
+   "sample": "arabic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "serif",
+   "width": 63.765625
+  },
+  {
+   "family": "serif",
+   "sample": "arabic-ar",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "serif",
+   "width": 63.765625
+  },
+  {
+   "family": "serif",
+   "sample": "cyrillic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "serif",
+   "width": 80.359375
+  },
+  {
+   "family": "serif",
+   "sample": "cyrillic-ru",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "serif",
+   "width": 80.359375
+  },
+  {
+   "family": "serif",
+   "sample": "greek",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "serif",
+   "width": 100.84375
+  },
+  {
+   "family": "serif",
+   "sample": "greek-el",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "serif",
+   "width": 100.84375
+  },
+  {
+   "family": "serif",
+   "sample": "hebrew",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "serif",
+   "width": 60
+  },
+  {
+   "family": "serif",
+   "sample": "hebrew-he",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "serif",
+   "width": 60
+  },
+  {
+   "family": "serif",
+   "sample": "thai",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "serif",
+   "width": 89.859375
+  },
+  {
+   "family": "serif",
+   "sample": "thai-th",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "serif",
+   "width": 89.859375
+  },
+  {
+   "family": "sans-serif",
+   "sample": "latin",
+   "fonts": [
+    {
+     "familyName": "Arial",
+     "postScriptName": "ArialMT",
+     "isCustomFont": false,
+     "glyphCount": 20
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 160.984375
+  },
+  {
+   "family": "sans-serif",
+   "sample": "cjk",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 32
+  },
+  {
+   "family": "sans-serif",
+   "sample": "cjk-zh-CN",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 32
+  },
+  {
+   "family": "sans-serif",
+   "sample": "cjk-ja",
+   "fonts": [
+    {
+     "familyName": "Yu Gothic",
+     "postScriptName": "YuGothic-Regular",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 32
+  },
+  {
+   "family": "sans-serif",
+   "sample": "cjk-ko",
+   "fonts": [
+    {
+     "familyName": "Malgun Gothic",
+     "postScriptName": "MalgunGothic",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 32
+  },
+  {
+   "family": "sans-serif",
+   "sample": "cjk-zh-TW",
+   "fonts": [
+    {
+     "familyName": "微軟正黑體",
+     "postScriptName": "MicrosoftJhengHeiRegular",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 32
+  },
+  {
+   "family": "sans-serif",
+   "sample": "arabic",
+   "fonts": [
+    {
+     "familyName": "Arial",
+     "postScriptName": "ArialMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 64.21875
+  },
+  {
+   "family": "sans-serif",
+   "sample": "arabic-ar",
+   "fonts": [
+    {
+     "familyName": "Segoe UI",
+     "postScriptName": "SegoeUI",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 81.875
+  },
+  {
+   "family": "sans-serif",
+   "sample": "cyrillic",
+   "fonts": [
+    {
+     "familyName": "Arial",
+     "postScriptName": "ArialMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 86.640625
+  },
+  {
+   "family": "sans-serif",
+   "sample": "cyrillic-ru",
+   "fonts": [
+    {
+     "familyName": "Arial",
+     "postScriptName": "ArialMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 86.640625
+  },
+  {
+   "family": "sans-serif",
+   "sample": "greek",
+   "fonts": [
+    {
+     "familyName": "Arial",
+     "postScriptName": "ArialMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 108.09375
+  },
+  {
+   "family": "sans-serif",
+   "sample": "greek-el",
+   "fonts": [
+    {
+     "familyName": "Arial",
+     "postScriptName": "ArialMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 108.09375
+  },
+  {
+   "family": "sans-serif",
+   "sample": "hebrew",
+   "fonts": [
+    {
+     "familyName": "Arial",
+     "postScriptName": "ArialMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 65.890625
+  },
+  {
+   "family": "sans-serif",
+   "sample": "hebrew-he",
+   "fonts": [
+    {
+     "familyName": "Arial",
+     "postScriptName": "ArialMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 65.890625
+  },
+  {
+   "family": "sans-serif",
+   "sample": "thai",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 89.859375
+  },
+  {
+   "family": "sans-serif",
+   "sample": "thai-th",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "sans-serif",
+   "width": 89.859375
+  },
+  {
+   "family": "monospace",
+   "sample": "latin",
+   "fonts": [
+    {
+     "familyName": "Consolas",
+     "postScriptName": "Consolas",
+     "isCustomFont": false,
+     "glyphCount": 20
+    }
+   ],
+   "computed": "monospace",
+   "width": 142.953125
+  },
+  {
+   "family": "monospace",
+   "sample": "cjk",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "monospace",
+   "width": 26
+  },
+  {
+   "family": "monospace",
+   "sample": "cjk-zh-CN",
+   "fonts": [
+    {
+     "familyName": "NSimSun",
+     "postScriptName": "NSimSun",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "monospace",
+   "width": 28
+  },
+  {
+   "family": "monospace",
+   "sample": "cjk-ja",
+   "fonts": [
+    {
+     "familyName": "MS Gothic",
+     "postScriptName": "MS-Gothic",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "monospace",
+   "width": 27
+  },
+  {
+   "family": "monospace",
+   "sample": "cjk-ko",
+   "fonts": [
+    {
+     "familyName": "Malgun Gothic",
+     "postScriptName": "MalgunGothic",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "monospace",
+   "width": 26
+  },
+  {
+   "family": "monospace",
+   "sample": "cjk-zh-TW",
+   "fonts": [
+    {
+     "familyName": "微軟正黑體",
+     "postScriptName": "MicrosoftJhengHeiRegular",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "monospace",
+   "width": 26
+  },
+  {
+   "family": "monospace",
+   "sample": "arabic",
+   "fonts": [
+    {
+     "familyName": "Consolas",
+     "postScriptName": "Consolas",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "monospace",
+   "width": 55.71875
+  },
+  {
+   "family": "monospace",
+   "sample": "arabic-ar",
+   "fonts": [
+    {
+     "familyName": "Courier New",
+     "postScriptName": "CourierNewPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "monospace",
+   "width": 101.421875
+  },
+  {
+   "family": "monospace",
+   "sample": "cyrillic",
+   "fonts": [
+    {
+     "familyName": "Consolas",
+     "postScriptName": "Consolas",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "monospace",
+   "width": 71.484375
+  },
+  {
+   "family": "monospace",
+   "sample": "cyrillic-ru",
+   "fonts": [
+    {
+     "familyName": "Courier New",
+     "postScriptName": "CourierNewPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "monospace",
+   "width": 78.015625
+  },
+  {
+   "family": "monospace",
+   "sample": "greek",
+   "fonts": [
+    {
+     "familyName": "Consolas",
+     "postScriptName": "Consolas",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "monospace",
+   "width": 100.078125
+  },
+  {
+   "family": "monospace",
+   "sample": "greek-el",
+   "fonts": [
+    {
+     "familyName": "Courier New",
+     "postScriptName": "CourierNewPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "monospace",
+   "width": 109.21875
+  },
+  {
+   "family": "monospace",
+   "sample": "hebrew",
+   "fonts": [
+    {
+     "familyName": "Consolas",
+     "postScriptName": "Consolas",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 8
+    }
+   ],
+   "computed": "monospace",
+   "width": 52.65625
+  },
+  {
+   "family": "monospace",
+   "sample": "hebrew-he",
+   "fonts": [
+    {
+     "familyName": "Consolas",
+     "postScriptName": "Consolas",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 8
+    }
+   ],
+   "computed": "monospace",
+   "width": 52.65625
+  },
+  {
+   "family": "monospace",
+   "sample": "thai",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "monospace",
+   "width": 73.015625
+  },
+  {
+   "family": "monospace",
+   "sample": "thai-th",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "monospace",
+   "width": 73.015625
+  },
+  {
+   "family": "cursive",
+   "sample": "latin",
+   "fonts": [
+    {
+     "familyName": "Comic Sans MS",
+     "postScriptName": "ComicSansMS",
+     "isCustomFont": false,
+     "glyphCount": 20
+    }
+   ],
+   "computed": "cursive",
+   "width": 169.46875
+  },
+  {
+   "family": "cursive",
+   "sample": "cjk",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "cursive",
+   "width": 32
+  },
+  {
+   "family": "cursive",
+   "sample": "cjk-zh-CN",
+   "fonts": [
+    {
+     "familyName": "KaiTi",
+     "postScriptName": "KaiTi",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "cursive",
+   "width": 32
+  },
+  {
+   "family": "cursive",
+   "sample": "cjk-ja",
+   "fonts": [
+    {
+     "familyName": "Yu Gothic",
+     "postScriptName": "YuGothic-Regular",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "cursive",
+   "width": 32
+  },
+  {
+   "family": "cursive",
+   "sample": "cjk-ko",
+   "fonts": [
+    {
+     "familyName": "Malgun Gothic",
+     "postScriptName": "MalgunGothic",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "cursive",
+   "width": 32
+  },
+  {
+   "family": "cursive",
+   "sample": "cjk-zh-TW",
+   "fonts": [
+    {
+     "familyName": "微軟正黑體",
+     "postScriptName": "MicrosoftJhengHeiRegular",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "cursive",
+   "width": 32
+  },
+  {
+   "family": "cursive",
+   "sample": "arabic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 12
+    },
+    {
+     "familyName": "Comic Sans MS",
+     "postScriptName": "ComicSansMS",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "cursive",
+   "width": 64.546875
+  },
+  {
+   "family": "cursive",
+   "sample": "arabic-ar",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 12
+    },
+    {
+     "familyName": "Comic Sans MS",
+     "postScriptName": "ComicSansMS",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "cursive",
+   "width": 64.546875
+  },
+  {
+   "family": "cursive",
+   "sample": "cyrillic",
+   "fonts": [
+    {
+     "familyName": "Comic Sans MS",
+     "postScriptName": "ComicSansMS",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "cursive",
+   "width": 92.921875
+  },
+  {
+   "family": "cursive",
+   "sample": "cyrillic-ru",
+   "fonts": [
+    {
+     "familyName": "Comic Sans MS",
+     "postScriptName": "ComicSansMS",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "cursive",
+   "width": 92.921875
+  },
+  {
+   "family": "cursive",
+   "sample": "greek",
+   "fonts": [
+    {
+     "familyName": "Comic Sans MS",
+     "postScriptName": "ComicSansMS",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "cursive",
+   "width": 107.109375
+  },
+  {
+   "family": "cursive",
+   "sample": "greek-el",
+   "fonts": [
+    {
+     "familyName": "Comic Sans MS",
+     "postScriptName": "ComicSansMS",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "cursive",
+   "width": 107.109375
+  },
+  {
+   "family": "cursive",
+   "sample": "hebrew",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 8
+    },
+    {
+     "familyName": "Comic Sans MS",
+     "postScriptName": "ComicSansMS",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "cursive",
+   "width": 60.78125
+  },
+  {
+   "family": "cursive",
+   "sample": "hebrew-he",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 8
+    },
+    {
+     "familyName": "Comic Sans MS",
+     "postScriptName": "ComicSansMS",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "cursive",
+   "width": 60.78125
+  },
+  {
+   "family": "cursive",
+   "sample": "thai",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "cursive",
+   "width": 89.859375
+  },
+  {
+   "family": "cursive",
+   "sample": "thai-th",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "cursive",
+   "width": 89.859375
+  },
+  {
+   "family": "fantasy",
+   "sample": "latin",
+   "fonts": [
+    {
+     "familyName": "Impact",
+     "postScriptName": "Impact",
+     "isCustomFont": false,
+     "glyphCount": 20
+    }
+   ],
+   "computed": "fantasy",
+   "width": 147.125
+  },
+  {
+   "family": "fantasy",
+   "sample": "cjk",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "fantasy",
+   "width": 32
+  },
+  {
+   "family": "fantasy",
+   "sample": "cjk-zh-CN",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "fantasy",
+   "width": 32
+  },
+  {
+   "family": "fantasy",
+   "sample": "cjk-ja",
+   "fonts": [
+    {
+     "familyName": "Yu Gothic",
+     "postScriptName": "YuGothic-Regular",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "fantasy",
+   "width": 32
+  },
+  {
+   "family": "fantasy",
+   "sample": "cjk-ko",
+   "fonts": [
+    {
+     "familyName": "Malgun Gothic",
+     "postScriptName": "MalgunGothic",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "fantasy",
+   "width": 32
+  },
+  {
+   "family": "fantasy",
+   "sample": "cjk-zh-TW",
+   "fonts": [
+    {
+     "familyName": "微軟正黑體",
+     "postScriptName": "MicrosoftJhengHeiRegular",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "fantasy",
+   "width": 32
+  },
+  {
+   "family": "fantasy",
+   "sample": "arabic",
+   "fonts": [
+    {
+     "familyName": "Impact",
+     "postScriptName": "Impact",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "fantasy",
+   "width": 62.59375
+  },
+  {
+   "family": "fantasy",
+   "sample": "arabic-ar",
+   "fonts": [
+    {
+     "familyName": "Impact",
+     "postScriptName": "Impact",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "fantasy",
+   "width": 62.59375
+  },
+  {
+   "family": "fantasy",
+   "sample": "cyrillic",
+   "fonts": [
+    {
+     "familyName": "Impact",
+     "postScriptName": "Impact",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "fantasy",
+   "width": 80.421875
+  },
+  {
+   "family": "fantasy",
+   "sample": "cyrillic-ru",
+   "fonts": [
+    {
+     "familyName": "Impact",
+     "postScriptName": "Impact",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "fantasy",
+   "width": 80.421875
+  },
+  {
+   "family": "fantasy",
+   "sample": "greek",
+   "fonts": [
+    {
+     "familyName": "Impact",
+     "postScriptName": "Impact",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "fantasy",
+   "width": 99.625
+  },
+  {
+   "family": "fantasy",
+   "sample": "greek-el",
+   "fonts": [
+    {
+     "familyName": "Impact",
+     "postScriptName": "Impact",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "fantasy",
+   "width": 99.625
+  },
+  {
+   "family": "fantasy",
+   "sample": "hebrew",
+   "fonts": [
+    {
+     "familyName": "Impact",
+     "postScriptName": "Impact",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 8
+    }
+   ],
+   "computed": "fantasy",
+   "width": 58.828125
+  },
+  {
+   "family": "fantasy",
+   "sample": "hebrew-he",
+   "fonts": [
+    {
+     "familyName": "Impact",
+     "postScriptName": "Impact",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 8
+    }
+   ],
+   "computed": "fantasy",
+   "width": 58.828125
+  },
+  {
+   "family": "fantasy",
+   "sample": "thai",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "fantasy",
+   "width": 89.859375
+  },
+  {
+   "family": "fantasy",
+   "sample": "thai-th",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "fantasy",
+   "width": 89.859375
+  },
+  {
+   "family": "system-ui",
+   "sample": "latin",
+   "fonts": [
+    {
+     "familyName": "Segoe UI",
+     "postScriptName": "SegoeUI",
+     "isCustomFont": false,
+     "glyphCount": 20
+    }
+   ],
+   "computed": "system-ui",
+   "width": 161.171875
+  },
+  {
+   "family": "system-ui",
+   "sample": "cjk",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "system-ui",
+   "width": 32
+  },
+  {
+   "family": "system-ui",
+   "sample": "cjk-zh-CN",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "system-ui",
+   "width": 32
+  },
+  {
+   "family": "system-ui",
+   "sample": "cjk-ja",
+   "fonts": [
+    {
+     "familyName": "Yu Gothic",
+     "postScriptName": "YuGothic-Regular",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "system-ui",
+   "width": 32
+  },
+  {
+   "family": "system-ui",
+   "sample": "cjk-ko",
+   "fonts": [
+    {
+     "familyName": "Malgun Gothic",
+     "postScriptName": "MalgunGothic",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "system-ui",
+   "width": 32
+  },
+  {
+   "family": "system-ui",
+   "sample": "cjk-zh-TW",
+   "fonts": [
+    {
+     "familyName": "微軟正黑體",
+     "postScriptName": "MicrosoftJhengHeiRegular",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "system-ui",
+   "width": 32
+  },
+  {
+   "family": "system-ui",
+   "sample": "arabic",
+   "fonts": [
+    {
+     "familyName": "Segoe UI",
+     "postScriptName": "SegoeUI",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "system-ui",
+   "width": 81.875
+  },
+  {
+   "family": "system-ui",
+   "sample": "arabic-ar",
+   "fonts": [
+    {
+     "familyName": "Segoe UI",
+     "postScriptName": "SegoeUI",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "system-ui",
+   "width": 81.875
+  },
+  {
+   "family": "system-ui",
+   "sample": "cyrillic",
+   "fonts": [
+    {
+     "familyName": "Segoe UI",
+     "postScriptName": "SegoeUI",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "system-ui",
+   "width": 87.84375
+  },
+  {
+   "family": "system-ui",
+   "sample": "cyrillic-ru",
+   "fonts": [
+    {
+     "familyName": "Segoe UI",
+     "postScriptName": "SegoeUI",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "system-ui",
+   "width": 87.84375
+  },
+  {
+   "family": "system-ui",
+   "sample": "greek",
+   "fonts": [
+    {
+     "familyName": "Segoe UI",
+     "postScriptName": "SegoeUI",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "system-ui",
+   "width": 108.03125
+  },
+  {
+   "family": "system-ui",
+   "sample": "greek-el",
+   "fonts": [
+    {
+     "familyName": "Segoe UI",
+     "postScriptName": "SegoeUI",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "system-ui",
+   "width": 108.03125
+  },
+  {
+   "family": "system-ui",
+   "sample": "hebrew",
+   "fonts": [
+    {
+     "familyName": "Segoe UI",
+     "postScriptName": "SegoeUI",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "system-ui",
+   "width": 74.625
+  },
+  {
+   "family": "system-ui",
+   "sample": "hebrew-he",
+   "fonts": [
+    {
+     "familyName": "Segoe UI",
+     "postScriptName": "SegoeUI",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "system-ui",
+   "width": 74.625
+  },
+  {
+   "family": "system-ui",
+   "sample": "thai",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "system-ui",
+   "width": 89.859375
+  },
+  {
+   "family": "system-ui",
+   "sample": "thai-th",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "system-ui",
+   "width": 89.859375
+  },
+  {
+   "family": "ui-serif",
+   "sample": "latin",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 20
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 147.6875
+  },
+  {
+   "family": "ui-serif",
+   "sample": "cjk",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 32
+  },
+  {
+   "family": "ui-serif",
+   "sample": "cjk-zh-CN",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 32
+  },
+  {
+   "family": "ui-serif",
+   "sample": "cjk-ja",
+   "fonts": [
+    {
+     "familyName": "Yu Gothic",
+     "postScriptName": "YuGothic-Regular",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 32
+  },
+  {
+   "family": "ui-serif",
+   "sample": "cjk-ko",
+   "fonts": [
+    {
+     "familyName": "Malgun Gothic",
+     "postScriptName": "MalgunGothic",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 32
+  },
+  {
+   "family": "ui-serif",
+   "sample": "cjk-zh-TW",
+   "fonts": [
+    {
+     "familyName": "微軟正黑體",
+     "postScriptName": "MicrosoftJhengHeiRegular",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 32
+  },
+  {
+   "family": "ui-serif",
+   "sample": "arabic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 63.765625
+  },
+  {
+   "family": "ui-serif",
+   "sample": "arabic-ar",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 63.765625
+  },
+  {
+   "family": "ui-serif",
+   "sample": "cyrillic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 80.359375
+  },
+  {
+   "family": "ui-serif",
+   "sample": "cyrillic-ru",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 80.359375
+  },
+  {
+   "family": "ui-serif",
+   "sample": "greek",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 100.84375
+  },
+  {
+   "family": "ui-serif",
+   "sample": "greek-el",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 100.84375
+  },
+  {
+   "family": "ui-serif",
+   "sample": "hebrew",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 60
+  },
+  {
+   "family": "ui-serif",
+   "sample": "hebrew-he",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 60
+  },
+  {
+   "family": "ui-serif",
+   "sample": "thai",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 89.859375
+  },
+  {
+   "family": "ui-serif",
+   "sample": "thai-th",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "ui-serif",
+   "width": 89.859375
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "latin",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 20
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 147.6875
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "cjk",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 32
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "cjk-zh-CN",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 32
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "cjk-ja",
+   "fonts": [
+    {
+     "familyName": "Yu Gothic",
+     "postScriptName": "YuGothic-Regular",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 32
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "cjk-ko",
+   "fonts": [
+    {
+     "familyName": "Malgun Gothic",
+     "postScriptName": "MalgunGothic",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 32
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "cjk-zh-TW",
+   "fonts": [
+    {
+     "familyName": "微軟正黑體",
+     "postScriptName": "MicrosoftJhengHeiRegular",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 32
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "arabic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 63.765625
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "arabic-ar",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 63.765625
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "cyrillic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 80.359375
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "cyrillic-ru",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 80.359375
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "greek",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 100.84375
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "greek-el",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 100.84375
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "hebrew",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 60
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "hebrew-he",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 60
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "thai",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 89.859375
+  },
+  {
+   "family": "ui-sans-serif",
+   "sample": "thai-th",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "ui-sans-serif",
+   "width": 89.859375
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "latin",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 20
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 147.6875
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "cjk",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 32
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "cjk-zh-CN",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 32
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "cjk-ja",
+   "fonts": [
+    {
+     "familyName": "Yu Gothic",
+     "postScriptName": "YuGothic-Regular",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 32
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "cjk-ko",
+   "fonts": [
+    {
+     "familyName": "Malgun Gothic",
+     "postScriptName": "MalgunGothic",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 32
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "cjk-zh-TW",
+   "fonts": [
+    {
+     "familyName": "微軟正黑體",
+     "postScriptName": "MicrosoftJhengHeiRegular",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 32
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "arabic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 63.765625
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "arabic-ar",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 63.765625
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "cyrillic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 80.359375
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "cyrillic-ru",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 80.359375
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "greek",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 100.84375
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "greek-el",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 100.84375
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "hebrew",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 60
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "hebrew-he",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 60
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "thai",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 89.859375
+  },
+  {
+   "family": "ui-monospace",
+   "sample": "thai-th",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "ui-monospace",
+   "width": 89.859375
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "latin",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 20
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 147.6875
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "cjk",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 32
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "cjk-zh-CN",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 32
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "cjk-ja",
+   "fonts": [
+    {
+     "familyName": "Yu Gothic",
+     "postScriptName": "YuGothic-Regular",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 32
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "cjk-ko",
+   "fonts": [
+    {
+     "familyName": "Malgun Gothic",
+     "postScriptName": "MalgunGothic",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 32
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "cjk-zh-TW",
+   "fonts": [
+    {
+     "familyName": "微軟正黑體",
+     "postScriptName": "MicrosoftJhengHeiRegular",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 32
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "arabic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 63.765625
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "arabic-ar",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 63.765625
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "cyrillic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 80.359375
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "cyrillic-ru",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 80.359375
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "greek",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 100.84375
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "greek-el",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 100.84375
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "hebrew",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 60
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "hebrew-he",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 60
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "thai",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 89.859375
+  },
+  {
+   "family": "ui-rounded",
+   "sample": "thai-th",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "ui-rounded",
+   "width": 89.859375
+  },
+  {
+   "family": "math",
+   "sample": "latin",
+   "fonts": [
+    {
+     "familyName": "Cambria Math",
+     "postScriptName": "CambriaMath",
+     "isCustomFont": false,
+     "glyphCount": 20
+    }
+   ],
+   "computed": "math",
+   "width": 159.375
+  },
+  {
+   "family": "math",
+   "sample": "cjk",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "math",
+   "width": 32
+  },
+  {
+   "family": "math",
+   "sample": "cjk-zh-CN",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "math",
+   "width": 32
+  },
+  {
+   "family": "math",
+   "sample": "cjk-ja",
+   "fonts": [
+    {
+     "familyName": "Yu Gothic",
+     "postScriptName": "YuGothic-Regular",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "math",
+   "width": 32
+  },
+  {
+   "family": "math",
+   "sample": "cjk-ko",
+   "fonts": [
+    {
+     "familyName": "Malgun Gothic",
+     "postScriptName": "MalgunGothic",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "math",
+   "width": 32
+  },
+  {
+   "family": "math",
+   "sample": "cjk-zh-TW",
+   "fonts": [
+    {
+     "familyName": "微軟正黑體",
+     "postScriptName": "MicrosoftJhengHeiRegular",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "math",
+   "width": 32
+  },
+  {
+   "family": "math",
+   "sample": "arabic",
+   "fonts": [
+    {
+     "familyName": "Cambria Math",
+     "postScriptName": "CambriaMath",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "math",
+   "width": 63.765625
+  },
+  {
+   "family": "math",
+   "sample": "arabic-ar",
+   "fonts": [
+    {
+     "familyName": "Cambria Math",
+     "postScriptName": "CambriaMath",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "math",
+   "width": 63.765625
+  },
+  {
+   "family": "math",
+   "sample": "cyrillic",
+   "fonts": [
+    {
+     "familyName": "Cambria Math",
+     "postScriptName": "CambriaMath",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "math",
+   "width": 86
+  },
+  {
+   "family": "math",
+   "sample": "cyrillic-ru",
+   "fonts": [
+    {
+     "familyName": "Cambria Math",
+     "postScriptName": "CambriaMath",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "math",
+   "width": 86
+  },
+  {
+   "family": "math",
+   "sample": "greek",
+   "fonts": [
+    {
+     "familyName": "Cambria Math",
+     "postScriptName": "CambriaMath",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "math",
+   "width": 106.46875
+  },
+  {
+   "family": "math",
+   "sample": "greek-el",
+   "fonts": [
+    {
+     "familyName": "Cambria Math",
+     "postScriptName": "CambriaMath",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "math",
+   "width": 106.46875
+  },
+  {
+   "family": "math",
+   "sample": "hebrew",
+   "fonts": [
+    {
+     "familyName": "Cambria Math",
+     "postScriptName": "CambriaMath",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 8
+    }
+   ],
+   "computed": "math",
+   "width": 60
+  },
+  {
+   "family": "math",
+   "sample": "hebrew-he",
+   "fonts": [
+    {
+     "familyName": "Cambria Math",
+     "postScriptName": "CambriaMath",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 8
+    }
+   ],
+   "computed": "math",
+   "width": 60
+  },
+  {
+   "family": "math",
+   "sample": "thai",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "math",
+   "width": 89.859375
+  },
+  {
+   "family": "math",
+   "sample": "thai-th",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "math",
+   "width": 89.859375
+  },
+  {
+   "family": "emoji",
+   "sample": "latin",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 20
+    }
+   ],
+   "computed": "emoji",
+   "width": 147.6875
+  },
+  {
+   "family": "emoji",
+   "sample": "cjk",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "emoji",
+   "width": 32
+  },
+  {
+   "family": "emoji",
+   "sample": "cjk-zh-CN",
+   "fonts": [
+    {
+     "familyName": "Noto Sans SC",
+     "postScriptName": "Noto-Sans-SC",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "emoji",
+   "width": 32
+  },
+  {
+   "family": "emoji",
+   "sample": "cjk-ja",
+   "fonts": [
+    {
+     "familyName": "Yu Gothic",
+     "postScriptName": "YuGothic-Regular",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "emoji",
+   "width": 32
+  },
+  {
+   "family": "emoji",
+   "sample": "cjk-ko",
+   "fonts": [
+    {
+     "familyName": "Malgun Gothic",
+     "postScriptName": "MalgunGothic",
+     "isCustomFont": false,
+     "glyphCount": 1
+    },
+    {
+     "familyName": "SimSun",
+     "postScriptName": "SimSun",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "emoji",
+   "width": 32
+  },
+  {
+   "family": "emoji",
+   "sample": "cjk-zh-TW",
+   "fonts": [
+    {
+     "familyName": "微軟正黑體",
+     "postScriptName": "MicrosoftJhengHeiRegular",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "emoji",
+   "width": 32
+  },
+  {
+   "family": "emoji",
+   "sample": "arabic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "emoji",
+   "width": 63.765625
+  },
+  {
+   "family": "emoji",
+   "sample": "arabic-ar",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 13
+    }
+   ],
+   "computed": "emoji",
+   "width": 63.765625
+  },
+  {
+   "family": "emoji",
+   "sample": "cyrillic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "emoji",
+   "width": 80.359375
+  },
+  {
+   "family": "emoji",
+   "sample": "cyrillic-ru",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "emoji",
+   "width": 80.359375
+  },
+  {
+   "family": "emoji",
+   "sample": "greek",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "emoji",
+   "width": 100.84375
+  },
+  {
+   "family": "emoji",
+   "sample": "greek-el",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 14
+    }
+   ],
+   "computed": "emoji",
+   "width": 100.84375
+  },
+  {
+   "family": "emoji",
+   "sample": "hebrew",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "emoji",
+   "width": 60
+  },
+  {
+   "family": "emoji",
+   "sample": "hebrew-he",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 9
+    }
+   ],
+   "computed": "emoji",
+   "width": 60
+  },
+  {
+   "family": "emoji",
+   "sample": "thai",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "emoji",
+   "width": 89.859375
+  },
+  {
+   "family": "emoji",
+   "sample": "thai-th",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "emoji",
+   "width": 89.859375
+  },
+  {
+   "family": "fangsong",
+   "sample": "latin",
+   "fonts": [
+    {
+     "familyName": "FangSong",
+     "postScriptName": "FangSong",
+     "isCustomFont": false,
+     "glyphCount": 20
+    }
+   ],
+   "computed": "fangsong",
+   "width": 160
+  },
+  {
+   "family": "fangsong",
+   "sample": "cjk",
+   "fonts": [
+    {
+     "familyName": "FangSong",
+     "postScriptName": "FangSong",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "fangsong",
+   "width": 32
+  },
+  {
+   "family": "fangsong",
+   "sample": "cjk-zh-CN",
+   "fonts": [
+    {
+     "familyName": "FangSong",
+     "postScriptName": "FangSong",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "fangsong",
+   "width": 32
+  },
+  {
+   "family": "fangsong",
+   "sample": "cjk-ja",
+   "fonts": [
+    {
+     "familyName": "FangSong",
+     "postScriptName": "FangSong",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "fangsong",
+   "width": 32
+  },
+  {
+   "family": "fangsong",
+   "sample": "cjk-ko",
+   "fonts": [
+    {
+     "familyName": "FangSong",
+     "postScriptName": "FangSong",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "fangsong",
+   "width": 32
+  },
+  {
+   "family": "fangsong",
+   "sample": "cjk-zh-TW",
+   "fonts": [
+    {
+     "familyName": "FangSong",
+     "postScriptName": "FangSong",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "computed": "fangsong",
+   "width": 32
+  },
+  {
+   "family": "fangsong",
+   "sample": "arabic",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 12
+    },
+    {
+     "familyName": "FangSong",
+     "postScriptName": "FangSong",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "fangsong",
+   "width": 67.765625
+  },
+  {
+   "family": "fangsong",
+   "sample": "arabic-ar",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 12
+    },
+    {
+     "familyName": "FangSong",
+     "postScriptName": "FangSong",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "fangsong",
+   "width": 67.765625
+  },
+  {
+   "family": "fangsong",
+   "sample": "cyrillic",
+   "fonts": [
+    {
+     "familyName": "FangSong",
+     "postScriptName": "FangSong",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "fangsong",
+   "width": 152
+  },
+  {
+   "family": "fangsong",
+   "sample": "cyrillic-ru",
+   "fonts": [
+    {
+     "familyName": "FangSong",
+     "postScriptName": "FangSong",
+     "isCustomFont": false,
+     "glyphCount": 10
+    }
+   ],
+   "computed": "fangsong",
+   "width": 152
+  },
+  {
+   "family": "fangsong",
+   "sample": "greek",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 2
+    },
+    {
+     "familyName": "FangSong",
+     "postScriptName": "FangSong",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "fangsong",
+   "width": 192.390625
+  },
+  {
+   "family": "fangsong",
+   "sample": "greek-el",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 2
+    },
+    {
+     "familyName": "FangSong",
+     "postScriptName": "FangSong",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "fangsong",
+   "width": 192.390625
+  },
+  {
+   "family": "fangsong",
+   "sample": "hebrew",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 8
+    },
+    {
+     "familyName": "FangSong",
+     "postScriptName": "FangSong",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "fangsong",
+   "width": 64
+  },
+  {
+   "family": "fangsong",
+   "sample": "hebrew-he",
+   "fonts": [
+    {
+     "familyName": "Times New Roman",
+     "postScriptName": "TimesNewRomanPSMT",
+     "isCustomFont": false,
+     "glyphCount": 8
+    },
+    {
+     "familyName": "FangSong",
+     "postScriptName": "FangSong",
+     "isCustomFont": false,
+     "glyphCount": 1
+    }
+   ],
+   "computed": "fangsong",
+   "width": 64
+  },
+  {
+   "family": "fangsong",
+   "sample": "thai",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "fangsong",
+   "width": 89.859375
+  },
+  {
+   "family": "fangsong",
+   "sample": "thai-th",
+   "fonts": [
+    {
+     "familyName": "Tahoma",
+     "postScriptName": "Tahoma",
+     "isCustomFont": false,
+     "glyphCount": 12
+    }
+   ],
+   "computed": "fangsong",
+   "width": 89.859375
+  }
+ ],
+ "sizes": [
+  {
+   "id": "div",
+   "markup": "<div id=div>x</div>",
+   "font_size": "16px",
+   "font_family": "\"Times New Roman\""
+  },
+  {
+   "id": "div-medium",
+   "markup": "<div id=div-medium style=\"font-size:medium\">x</div>",
+   "font_size": "16px",
+   "font_family": "\"Times New Roman\""
+  },
+  {
+   "id": "code",
+   "markup": "<div><code id=code>x</code></div>",
+   "font_size": "13px",
+   "font_family": "monospace"
+  },
+  {
+   "id": "pre",
+   "markup": "<pre id=pre>x</pre>",
+   "font_size": "13px",
+   "font_family": "monospace"
+  },
+  {
+   "id": "kbd",
+   "markup": "<div><kbd id=kbd>x</kbd></div>",
+   "font_size": "13px",
+   "font_family": "monospace"
+  },
+  {
+   "id": "samp",
+   "markup": "<div><samp id=samp>x</samp></div>",
+   "font_size": "13px",
+   "font_family": "monospace"
+  },
+  {
+   "id": "tt",
+   "markup": "<div><tt id=tt>x</tt></div>",
+   "font_size": "13px",
+   "font_family": "monospace"
+  },
+  {
+   "id": "monospace",
+   "markup": "<div id=monospace style=\"font-family:monospace\">x</div>",
+   "font_size": "13px",
+   "font_family": "monospace"
+  },
+  {
+   "id": "monospace-monospace",
+   "markup": "<div id=monospace-monospace style=\"font-family:monospace, monospace\">x</div>",
+   "font_size": "16px",
+   "font_family": "monospace, monospace"
+  },
+  {
+   "id": "monospace-serif",
+   "markup": "<div id=monospace-serif style=\"font-family:monospace, serif\">x</div>",
+   "font_size": "16px",
+   "font_family": "monospace, serif"
+  },
+  {
+   "id": "serif-monospace",
+   "markup": "<div id=serif-monospace style=\"font-family:serif, monospace\">x</div>",
+   "font_size": "16px",
+   "font_family": "serif, monospace"
+  },
+  {
+   "id": "ui-monospace",
+   "markup": "<div id=ui-monospace style=\"font-family:ui-monospace\">x</div>",
+   "font_size": "16px",
+   "font_family": "ui-monospace"
+  },
+  {
+   "id": "courier-new",
+   "markup": "<div id=courier-new style=\"font-family:'Courier New'\">x</div>",
+   "font_size": "16px",
+   "font_family": "\"Courier New\""
+  },
+  {
+   "id": "monospace-medium",
+   "markup": "<div id=monospace-medium style=\"font-family:monospace;font-size:medium\">x</div>",
+   "font_size": "13px",
+   "font_family": "monospace"
+  },
+  {
+   "id": "monospace-1em",
+   "markup": "<div id=monospace-1em style=\"font-family:monospace;font-size:1em\">x</div>",
+   "font_size": "13px",
+   "font_family": "monospace"
+  },
+  {
+   "id": "monospace-child",
+   "markup": "<div style=\"font-family:monospace\"><span id=monospace-child style=\"font-family:serif\">x</span></div>",
+   "font_size": "16px",
+   "font_family": "serif"
+  },
+  {
+   "id": "code-serif",
+   "markup": "<div><code id=code-serif style=\"font-family:serif\">x</code></div>",
+   "font_size": "16px",
+   "font_family": "serif"
+  },
+  {
+   "id": "code-in-20px",
+   "markup": "<div style=\"font-size:20px\"><code id=code-in-20px>x</code></div>",
+   "font_size": "20px",
+   "font_family": "monospace"
+  }
+ ]
+}

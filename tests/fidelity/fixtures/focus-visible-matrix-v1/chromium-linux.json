@@ -1,0 +1,4606 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, focus emulation on, no network; trusted input through Input.dispatchKeyEvent and Input.dispatchMouseEvent, focus() from script; a fresh page per case; two animation frames after each step",
+ "page": "<!DOCTYPE html>\n<meta charset=\"utf-8\">\n<style>\nbody { margin: 0; font: 14px 'DejaVu Sans' }\n#pad { position: absolute; left: 200px; top: 200px; width: 100px; height: 50px }\n#target { position: absolute; left: 20px; top: 20px; box-sizing: border-box }\n#helper { position: absolute; left: 20px; top: 120px; width: 80px; height: 30px }\n</style>\n<div id=\"pad\"></div>\n{target}\n<button id=\"helper\">Helper</button>\n<script>\nwindow.point = id => {\n  const r = document.getElementById(id).getBoundingClientRect();\n  return [r.left + Math.min(10, r.width / 2), r.top + r.height / 2];\n};\nwindow.state = () => {\n  const t = document.getElementById(\"target\");\n  const a = document.activeElement;\n  return [a && a !== document.body ? (a.id || a.tagName) : null,\n          t.matches(\":focus-visible\"), a ? a.matches(\":focus-visible\") : false];\n};\n</script>\n",
+ "targets": {
+  "input-text": "<input id=\"target\" type=\"text\" style=\"width:150px;height:30px\">",
+  "input-email": "<input id=\"target\" type=\"email\" style=\"width:150px;height:30px\">",
+  "input-number": "<input id=\"target\" type=\"number\" style=\"width:150px;height:30px\">",
+  "input-password": "<input id=\"target\" type=\"password\" style=\"width:150px;height:30px\">",
+  "input-search": "<input id=\"target\" type=\"search\" style=\"width:150px;height:30px\">",
+  "input-date": "<input id=\"target\" type=\"date\" style=\"width:150px;height:30px\">",
+  "textarea": "<textarea id=\"target\" style=\"width:150px;height:40px\"></textarea>",
+  "contenteditable": "<div id=\"target\" contenteditable style=\"width:150px;height:30px\">edit</div>",
+  "button": "<button id=\"target\" style=\"width:100px;height:30px\">Button</button>",
+  "link": "<a id=\"target\" href=\"#nowhere\" onclick=\"event.preventDefault()\">a link</a>",
+  "tabindex-div": "<div id=\"target\" tabindex=\"0\" style=\"width:100px;height:30px\">div</div>",
+  "checkbox": "<input id=\"target\" type=\"checkbox\" style=\"width:20px;height:20px;margin:0\">",
+  "select": "<select id=\"target\" style=\"width:120px;height:30px\"><option>one</option><option>two</option></select>"
+ },
+ "keys": {
+  "Tab": {
+   "key": "Tab",
+   "code": "Tab",
+   "windowsVirtualKeyCode": 9,
+   "modifiers": 0,
+   "text": null
+  },
+  "Shift": {
+   "key": "Shift",
+   "code": "ShiftLeft",
+   "windowsVirtualKeyCode": 16,
+   "modifiers": 8,
+   "text": null
+  },
+  "Control": {
+   "key": "Control",
+   "code": "ControlLeft",
+   "windowsVirtualKeyCode": 17,
+   "modifiers": 2,
+   "text": null
+  },
+  "Alt": {
+   "key": "Alt",
+   "code": "AltLeft",
+   "windowsVirtualKeyCode": 18,
+   "modifiers": 1,
+   "text": null
+  },
+  "Meta": {
+   "key": "Meta",
+   "code": "MetaLeft",
+   "windowsVirtualKeyCode": 91,
+   "modifiers": 4,
+   "text": null
+  },
+  "a": {
+   "key": "a",
+   "code": "KeyA",
+   "windowsVirtualKeyCode": 65,
+   "modifiers": 0,
+   "text": "a"
+  }
+ },
+ "steps": "['key', name]: keyDown (rawKeyDown without text) then keyUp; ['click', id]: move, press and release at point(id); ['focus']: target.focus()",
+ "record": "states[0] before any step, then one per step: [active element id or null for body, target matches :focus-visible, active element matches :focus-visible]",
+ "cases": [
+  {
+   "name": "input-text/tab",
+   "target": "input-text",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-text/click",
+   "target": "input-text",
+   "steps": [
+    [
+     "click",
+     "target"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-text/script",
+   "target": "input-text",
+   "steps": [
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-text/script-after-key",
+   "target": "input-text",
+   "steps": [
+    [
+     "key",
+     "a"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-text/script-after-click",
+   "target": "input-text",
+   "steps": [
+    [
+     "click",
+     "pad"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-text/moved-from-keyboard",
+   "target": "input-text",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "helper",
+     false,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-text/moved-from-mouse",
+   "target": "input-text",
+   "steps": [
+    [
+     "click",
+     "helper"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "helper",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-text/click-then-Shift",
+   "target": "input-text",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Shift"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-text/click-then-Control",
+   "target": "input-text",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Control"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-text/click-then-Alt",
+   "target": "input-text",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Alt"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-text/click-then-Meta",
+   "target": "input-text",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Meta"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-text/click-then-a",
+   "target": "input-text",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "a"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-email/tab",
+   "target": "input-email",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-email/click",
+   "target": "input-email",
+   "steps": [
+    [
+     "click",
+     "target"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-email/script",
+   "target": "input-email",
+   "steps": [
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-email/script-after-key",
+   "target": "input-email",
+   "steps": [
+    [
+     "key",
+     "a"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-email/script-after-click",
+   "target": "input-email",
+   "steps": [
+    [
+     "click",
+     "pad"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-email/moved-from-keyboard",
+   "target": "input-email",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "helper",
+     false,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-email/moved-from-mouse",
+   "target": "input-email",
+   "steps": [
+    [
+     "click",
+     "helper"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "helper",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-email/click-then-Shift",
+   "target": "input-email",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Shift"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-email/click-then-Control",
+   "target": "input-email",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Control"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-email/click-then-Alt",
+   "target": "input-email",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Alt"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-email/click-then-Meta",
+   "target": "input-email",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Meta"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-email/click-then-a",
+   "target": "input-email",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "a"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-number/tab",
+   "target": "input-number",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-number/click",
+   "target": "input-number",
+   "steps": [
+    [
+     "click",
+     "target"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-number/script",
+   "target": "input-number",
+   "steps": [
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-number/script-after-key",
+   "target": "input-number",
+   "steps": [
+    [
+     "key",
+     "a"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-number/script-after-click",
+   "target": "input-number",
+   "steps": [
+    [
+     "click",
+     "pad"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-number/moved-from-keyboard",
+   "target": "input-number",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "helper",
+     false,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-number/moved-from-mouse",
+   "target": "input-number",
+   "steps": [
+    [
+     "click",
+     "helper"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "helper",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-number/click-then-Shift",
+   "target": "input-number",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Shift"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-number/click-then-Control",
+   "target": "input-number",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Control"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-number/click-then-Alt",
+   "target": "input-number",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Alt"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-number/click-then-Meta",
+   "target": "input-number",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Meta"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-number/click-then-a",
+   "target": "input-number",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "a"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-password/tab",
+   "target": "input-password",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-password/click",
+   "target": "input-password",
+   "steps": [
+    [
+     "click",
+     "target"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-password/script",
+   "target": "input-password",
+   "steps": [
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-password/script-after-key",
+   "target": "input-password",
+   "steps": [
+    [
+     "key",
+     "a"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-password/script-after-click",
+   "target": "input-password",
+   "steps": [
+    [
+     "click",
+     "pad"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-password/moved-from-keyboard",
+   "target": "input-password",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "helper",
+     false,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-password/moved-from-mouse",
+   "target": "input-password",
+   "steps": [
+    [
+     "click",
+     "helper"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "helper",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-password/click-then-Shift",
+   "target": "input-password",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Shift"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-password/click-then-Control",
+   "target": "input-password",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Control"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-password/click-then-Alt",
+   "target": "input-password",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Alt"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-password/click-then-Meta",
+   "target": "input-password",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Meta"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-password/click-then-a",
+   "target": "input-password",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "a"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-search/tab",
+   "target": "input-search",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-search/click",
+   "target": "input-search",
+   "steps": [
+    [
+     "click",
+     "target"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-search/script",
+   "target": "input-search",
+   "steps": [
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-search/script-after-key",
+   "target": "input-search",
+   "steps": [
+    [
+     "key",
+     "a"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-search/script-after-click",
+   "target": "input-search",
+   "steps": [
+    [
+     "click",
+     "pad"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-search/moved-from-keyboard",
+   "target": "input-search",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "helper",
+     false,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-search/moved-from-mouse",
+   "target": "input-search",
+   "steps": [
+    [
+     "click",
+     "helper"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "helper",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-search/click-then-Shift",
+   "target": "input-search",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Shift"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-search/click-then-Control",
+   "target": "input-search",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Control"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-search/click-then-Alt",
+   "target": "input-search",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Alt"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-search/click-then-Meta",
+   "target": "input-search",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Meta"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-search/click-then-a",
+   "target": "input-search",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "a"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-date/tab",
+   "target": "input-date",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-date/click",
+   "target": "input-date",
+   "steps": [
+    [
+     "click",
+     "target"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-date/script",
+   "target": "input-date",
+   "steps": [
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-date/script-after-key",
+   "target": "input-date",
+   "steps": [
+    [
+     "key",
+     "a"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-date/script-after-click",
+   "target": "input-date",
+   "steps": [
+    [
+     "click",
+     "pad"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-date/moved-from-keyboard",
+   "target": "input-date",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-date/moved-from-mouse",
+   "target": "input-date",
+   "steps": [
+    [
+     "click",
+     "helper"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "helper",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-date/click-then-Shift",
+   "target": "input-date",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Shift"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-date/click-then-Control",
+   "target": "input-date",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Control"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-date/click-then-Alt",
+   "target": "input-date",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Alt"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-date/click-then-Meta",
+   "target": "input-date",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Meta"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "input-date/click-then-a",
+   "target": "input-date",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "a"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "textarea/tab",
+   "target": "textarea",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "textarea/click",
+   "target": "textarea",
+   "steps": [
+    [
+     "click",
+     "target"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "textarea/script",
+   "target": "textarea",
+   "steps": [
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "textarea/script-after-key",
+   "target": "textarea",
+   "steps": [
+    [
+     "key",
+     "a"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "textarea/script-after-click",
+   "target": "textarea",
+   "steps": [
+    [
+     "click",
+     "pad"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "textarea/moved-from-keyboard",
+   "target": "textarea",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "helper",
+     false,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "textarea/moved-from-mouse",
+   "target": "textarea",
+   "steps": [
+    [
+     "click",
+     "helper"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "helper",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "textarea/click-then-Shift",
+   "target": "textarea",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Shift"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "textarea/click-then-Control",
+   "target": "textarea",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Control"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "textarea/click-then-Alt",
+   "target": "textarea",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Alt"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "textarea/click-then-Meta",
+   "target": "textarea",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Meta"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "textarea/click-then-a",
+   "target": "textarea",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "a"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "contenteditable/tab",
+   "target": "contenteditable",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "contenteditable/click",
+   "target": "contenteditable",
+   "steps": [
+    [
+     "click",
+     "target"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "contenteditable/script",
+   "target": "contenteditable",
+   "steps": [
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "contenteditable/script-after-key",
+   "target": "contenteditable",
+   "steps": [
+    [
+     "key",
+     "a"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "contenteditable/script-after-click",
+   "target": "contenteditable",
+   "steps": [
+    [
+     "click",
+     "pad"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "contenteditable/moved-from-keyboard",
+   "target": "contenteditable",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "helper",
+     false,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "contenteditable/moved-from-mouse",
+   "target": "contenteditable",
+   "steps": [
+    [
+     "click",
+     "helper"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "helper",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "contenteditable/click-then-Shift",
+   "target": "contenteditable",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Shift"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "contenteditable/click-then-Control",
+   "target": "contenteditable",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Control"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "contenteditable/click-then-Alt",
+   "target": "contenteditable",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Alt"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "contenteditable/click-then-Meta",
+   "target": "contenteditable",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Meta"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "contenteditable/click-then-a",
+   "target": "contenteditable",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "a"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "button/tab",
+   "target": "button",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "button/click",
+   "target": "button",
+   "steps": [
+    [
+     "click",
+     "target"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "button/script",
+   "target": "button",
+   "steps": [
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "button/script-after-key",
+   "target": "button",
+   "steps": [
+    [
+     "key",
+     "a"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "button/script-after-click",
+   "target": "button",
+   "steps": [
+    [
+     "click",
+     "pad"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "button/moved-from-keyboard",
+   "target": "button",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "helper",
+     false,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "button/moved-from-mouse",
+   "target": "button",
+   "steps": [
+    [
+     "click",
+     "helper"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "helper",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "button/click-then-Shift",
+   "target": "button",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Shift"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "button/click-then-Control",
+   "target": "button",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Control"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "button/click-then-Alt",
+   "target": "button",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Alt"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "button/click-then-Meta",
+   "target": "button",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Meta"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "button/click-then-a",
+   "target": "button",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "a"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "link/tab",
+   "target": "link",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "link/click",
+   "target": "link",
+   "steps": [
+    [
+     "click",
+     "target"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "link/script",
+   "target": "link",
+   "steps": [
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "link/script-after-key",
+   "target": "link",
+   "steps": [
+    [
+     "key",
+     "a"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "link/script-after-click",
+   "target": "link",
+   "steps": [
+    [
+     "click",
+     "pad"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "link/moved-from-keyboard",
+   "target": "link",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "helper",
+     false,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "link/moved-from-mouse",
+   "target": "link",
+   "steps": [
+    [
+     "click",
+     "helper"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "helper",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "link/click-then-Shift",
+   "target": "link",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Shift"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "link/click-then-Control",
+   "target": "link",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Control"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "link/click-then-Alt",
+   "target": "link",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Alt"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "link/click-then-Meta",
+   "target": "link",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Meta"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "link/click-then-a",
+   "target": "link",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "a"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "tabindex-div/tab",
+   "target": "tabindex-div",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "tabindex-div/click",
+   "target": "tabindex-div",
+   "steps": [
+    [
+     "click",
+     "target"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "tabindex-div/script",
+   "target": "tabindex-div",
+   "steps": [
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "tabindex-div/script-after-key",
+   "target": "tabindex-div",
+   "steps": [
+    [
+     "key",
+     "a"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "tabindex-div/script-after-click",
+   "target": "tabindex-div",
+   "steps": [
+    [
+     "click",
+     "pad"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "tabindex-div/moved-from-keyboard",
+   "target": "tabindex-div",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "helper",
+     false,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "tabindex-div/moved-from-mouse",
+   "target": "tabindex-div",
+   "steps": [
+    [
+     "click",
+     "helper"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "helper",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "tabindex-div/click-then-Shift",
+   "target": "tabindex-div",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Shift"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "tabindex-div/click-then-Control",
+   "target": "tabindex-div",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Control"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "tabindex-div/click-then-Alt",
+   "target": "tabindex-div",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Alt"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "tabindex-div/click-then-Meta",
+   "target": "tabindex-div",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Meta"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "tabindex-div/click-then-a",
+   "target": "tabindex-div",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "a"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "checkbox/tab",
+   "target": "checkbox",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "checkbox/click",
+   "target": "checkbox",
+   "steps": [
+    [
+     "click",
+     "target"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "checkbox/script",
+   "target": "checkbox",
+   "steps": [
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "checkbox/script-after-key",
+   "target": "checkbox",
+   "steps": [
+    [
+     "key",
+     "a"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "checkbox/script-after-click",
+   "target": "checkbox",
+   "steps": [
+    [
+     "click",
+     "pad"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "checkbox/moved-from-keyboard",
+   "target": "checkbox",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "helper",
+     false,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "checkbox/moved-from-mouse",
+   "target": "checkbox",
+   "steps": [
+    [
+     "click",
+     "helper"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "helper",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "checkbox/click-then-Shift",
+   "target": "checkbox",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Shift"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "checkbox/click-then-Control",
+   "target": "checkbox",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Control"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "checkbox/click-then-Alt",
+   "target": "checkbox",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Alt"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "checkbox/click-then-Meta",
+   "target": "checkbox",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Meta"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ]
+   ]
+  },
+  {
+   "name": "checkbox/click-then-a",
+   "target": "checkbox",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "a"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "select/tab",
+   "target": "select",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "select/click",
+   "target": "select",
+   "steps": [
+    [
+     "click",
+     "target"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "select/script",
+   "target": "select",
+   "steps": [
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "select/script-after-key",
+   "target": "select",
+   "steps": [
+    [
+     "key",
+     "a"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "select/script-after-click",
+   "target": "select",
+   "steps": [
+    [
+     "click",
+     "pad"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "select/moved-from-keyboard",
+   "target": "select",
+   "steps": [
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "key",
+     "Tab"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "helper",
+     false,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "select/moved-from-mouse",
+   "target": "select",
+   "steps": [
+    [
+     "click",
+     "helper"
+    ],
+    [
+     "focus"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "helper",
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "select/click-then-Shift",
+   "target": "select",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Shift"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "select/click-then-Control",
+   "target": "select",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Control"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "select/click-then-Alt",
+   "target": "select",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Alt"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "select/click-then-Meta",
+   "target": "select",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "Meta"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "name": "select/click-then-a",
+   "target": "select",
+   "steps": [
+    [
+     "click",
+     "target"
+    ],
+    [
+     "key",
+     "a"
+    ]
+   ],
+   "states": [
+    [
+     null,
+     false,
+     false
+    ],
+    [
+     "target",
+     true,
+     true
+    ],
+    [
+     "target",
+     true,
+     true
+    ]
+   ]
+  }
+ ]
+}
