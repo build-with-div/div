@@ -138,6 +138,27 @@ computed font-size]}}}}), and each pass-2 row is `[family, *keys, rect
 width, ..., scroll height, computed width, computed height, padding,
 border_width, computed font-size]` with the computed values as strings.
 `expand()` turns the compact record into the full one.
+
+`--case-set linux-type1` runs a small separate capture instead, for a Linux
+system with extra system fonts (for example PostScript Type 1 packages): it
+records which face Chrome uses for a few families and the natural control
+sizes it gives. It writes only `text-control-linux-type1-<platform>.json` in
+`--full-output` and nothing in `--output`. Families `TYPE1_FAMILIES` (the
+initial family, with no `font-family`, so each control keeps its UA default;
+four named families, each alone; six generic keywords) x font sizes
+`CORE_SIZES` x controls `TYPE1_CONTROLS` x device scales `TYPE1_SCALES`
+(real zoom above 1). Per case: the 19 `numbers`, the computed font-family,
+and `fonts`, `CSS.getPlatformFontsForNode` ([family, PostScript name, glyph
+count]) of a twin control in the same family, size and attributes holding
+`PROBE_TEXT` (an empty control lays out no text; for a textarea, asked at
+the inner editor of its user-agent shadow root), with the twin's rect
+width and height. Per family: the probe of pass 1 (width and fonts, scale
+1) and the computed font-family per tag. `font_files` gives, for each
+distinct [family, PostScript name] reported, the files fontconfig lists for
+that PostScript name: [family, PostScript name, SHA-256 of the file,
+`head.fontRevision` (null unless the file is an sfnt), fontconfig
+`fontformat`]; `--skip-font-hashes` leaves it out. The record holds no font
+data, only numbers and names. The capture runs twice and the runs must match.
 """
 
 from __future__ import annotations
@@ -146,6 +167,8 @@ import argparse
 import json
 from pathlib import Path
 import re
+import struct
+import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -298,7 +321,11 @@ class Session:
         browser.command("DOM.enable")
         browser.command("CSS.enable")
 
-    def run(self, cases: list[dict], fonts_for=frozenset()) -> tuple[list, dict]:
+    def run(self, cases: list[dict], fonts_for=frozenset(),
+            inner_editor: bool = False) -> tuple[list, dict]:
+        """`inner_editor`: ask for a textarea's fonts at the first element of its user-agent
+        shadow root (the inner editor), whose text the agent reaches; at the textarea
+        itself it reports none."""
         rows, fonts = [], {}
         for start in range(0, len(cases), BATCH):
             batch = cases[start:start + BATCH]
@@ -306,14 +333,36 @@ class Session:
             rows += self.browser.evaluate(f"measure({len(batch)})")
             wanted = [i for i in range(start, start + len(batch)) if i in fonts_for]
             if wanted:
-                root = self.browser.command("DOM.getDocument", {"depth": 0})["root"]["nodeId"]
+                document = self.browser.command("DOM.getDocument", {
+                    "depth": -1 if inner_editor else 0, "pierce": inner_editor})["root"]
+                editors = inner_editors(document) if inner_editor else {}
+                root = document["nodeId"]
                 for i in wanted:
-                    node = self.browser.command("DOM.querySelector", {
-                        "nodeId": root, "selector": f"#e{i - start}"})["nodeId"]
+                    node = editors.get(f"e{i - start}") or self.browser.command(
+                        "DOM.querySelector", {"nodeId": root, "selector": f"#e{i - start}"}
+                    )["nodeId"]
                     used = self.browser.command("CSS.getPlatformFontsForNode", {"nodeId": node})
                     fonts[i] = [[f["familyName"], f.get("postScriptName", ""), f["glyphCount"]]
                                 for f in used["fonts"]]
         return rows, fonts
+
+
+def inner_editors(node: dict) -> dict:
+    """{id: node id of the first element of the user-agent shadow root} of every textarea
+    in a pierced CDP DOM tree."""
+    out = {}
+    if node.get("localName") == "textarea":
+        attrs = node.get("attributes", [])
+        ident = dict(zip(attrs[::2], attrs[1::2])).get("id")
+        for shadow in node.get("shadowRoots", []):
+            if shadow.get("shadowRootType") == "user-agent":
+                first = next((c for c in shadow.get("children", []) if c.get("nodeType") == 1),
+                             None)
+                if ident and first is not None:
+                    out[ident] = first["nodeId"]
+    for child in [*node.get("children", []), *node.get("shadowRoots", [])]:
+        out.update(inner_editors(child))
+    return out
 
 
 def tag_families(tags_rows) -> dict:
@@ -695,6 +744,127 @@ def expand(c: dict) -> dict:
             "pass2": {"families": c["pass2"]["families"], "sweeps": sweeps_out}}
 
 
+# --- the linux-type1 case set ---------------------------------------------------------
+
+TYPE1_FAMILIES = [("initial", None)] + \
+    [(n, quote(n)) for n in ("Arial", "Helvetica", "Times New Roman", "Courier New")] + \
+    [(g, g) for g in ("serif", "sans-serif", "monospace", "system-ui", "cursive", "fantasy")]
+TYPE1_CONTROLS = {
+    "input": ("input", {}),
+    "input-size-7": ("input", {"size": "7"}),
+    "textarea": ("textarea", {}),
+    "textarea-7x4": ("textarea", {"cols": "7", "rows": "4"}),
+}
+TYPE1_SCALES = ["1", "1.25"]
+
+
+def text_twin(family_css: str | None, size, tag: str, attrs: dict) -> dict:
+    """The control of `case(family_css, size, tag, attrs)` holding `PROBE_TEXT`."""
+    if tag == "input":
+        return case(family_css, size, tag, {**attrs, "value": PROBE_TEXT})
+    return case(family_css, size, tag, attrs, text=PROBE_TEXT)
+
+
+def capture_type1(chrome: Path, root: ob.ProfileRoot) -> dict:
+    path = root.page("text-control-linux-type1.html", PAGE)
+    families: dict = {key: {"css": css} for key, css in TYPE1_FAMILIES}
+    tags: dict = {key: [] for key, _css in TYPE1_FAMILIES}
+    out = []
+    for scale in TYPE1_SCALES:
+        cases, layout, probes, fonts_for = [], [], {}, set()
+        for key, css in TYPE1_FAMILIES:
+            if scale == "1":
+                probes[key] = len(cases)
+                fonts_for.add(len(cases))
+                cases.append(probe(css))
+            for control, (tag, attrs) in TYPE1_CONTROLS.items():
+                for size in CORE_SIZES:
+                    layout.append((key, control, tag, size, len(cases), len(cases) + 1))
+                    fonts_for.add(len(cases) + 1)
+                    cases += [case(css, size, tag, attrs), text_twin(css, size, tag, attrs)]
+        with ob.Browser(chrome, *VIEWPORT, float(scale), root.profile()) as browser:
+            browser.load(path)
+            rows, fonts = Session(browser).run(cases, fonts_for, inner_editor=True)
+        for key, index in probes.items():
+            families[key].update(probe_width=rows[index][0], probe_fonts=fonts[index])
+        for key, control, tag, size, empty, twin in layout:
+            tags[key].append((tag, rows[empty]))
+            out.append({"family": key, "scale": scale, "font_size": size, "control": control,
+                        "numbers": numbers_of(rows[empty][:13]),
+                        "computed_font_family": rows[empty][13], "fonts": fonts[twin],
+                        "twin_rect": rows[twin][:2]})
+    for key in families:
+        families[key]["computed_font_family"] = tag_families(tags[key])
+    return {"families": families, "cases": out}
+
+
+def fc_escape(value: str) -> str:
+    return re.sub(r"([\\:,=\-])", r"\\\1", value)
+
+
+def fontconfig_identities(used: list[list]) -> list[list]:
+    """[family, PostScript name, file SHA-256, `head.fontRevision`, fontconfig format] for
+    each distinct [family, PostScript name] Chrome reported and each file fontconfig lists
+    with that PostScript name (else with that family); the revision is null unless the
+    file is an sfnt with a face of that PostScript name; [family, PostScript name, null,
+    null, null] when fontconfig lists no file."""
+    import hashlib
+
+    out = []
+    for family, postscript in sorted({(u[0], u[1]) for u in used}):
+        pattern = f":postscriptname={fc_escape(postscript)}" if postscript else \
+            f":family={fc_escape(family)}"
+        listing = subprocess.run(["fc-list", "--format", "%{file}\\t%{fontformat}\\n", pattern],
+                                 capture_output=True, text=True, check=True).stdout
+        found = set()
+        for line in listing.splitlines():
+            file, _, fmt = line.partition("\t")
+            data = Path(file).read_bytes()
+            try:
+                faces = names.font_file_faces(data)
+            except struct.error:
+                faces = []
+            revisions = {r["revision"] for r in faces if "revision" in r and
+                         (r.get(6) == postscript or len(faces) == 1)}
+            revision = f"{revisions.pop() / 65536:.3f}" if len(revisions) == 1 else None
+            found.add((hashlib.sha256(data).hexdigest(), revision, fmt or None))
+        for digest, revision, fmt in sorted(found, key=str) or [(None, None, None)]:
+            out.append([family, postscript, digest, revision, fmt])
+    return out
+
+
+def main_type1(args) -> int:
+    root = ob.ProfileRoot(args.profile_root)
+    record = ob.run_twice(lambda: capture_type1(args.chrome, root))
+    used = [f for fam in record["families"].values() for f in fam["probe_fonts"]] + \
+        [f for c in record["cases"] for f in c["fonts"]]
+    full = ob.round_trip({
+        "case_set": "linux-type1",
+        "chromium": ob.CHROMIUM_VERSION,
+        **ob.environment(),
+        "method": "headless CDP, local file only; scale 1.25 at real zoom "
+                  "(--force-device-scale-factor, RFC 0010); "
+                  "tools/qualification/oracle_browser.py",
+        "viewport": list(VIEWPORT),
+        "page": PAGE,
+        "probe": {"text": PROBE_TEXT, "font_size": PROBE_SIZE, "style": "white-space:pre"},
+        "numbers": NUMBERS,
+        "sizes": CORE_SIZES,
+        "scales": TYPE1_SCALES,
+        "controls": {k: {"tag": t, "attributes": a} for k, (t, a) in TYPE1_CONTROLS.items()},
+        "font_files": None if args.skip_font_hashes else fontconfig_identities(used),
+        **record,
+    })
+    name = f"text-control-linux-type1-{ob.host()}.json"
+    size = ob.write_json(args.full_output / name, full)
+    faces = {(f[0], f[1]) for f in used}
+    empty = sum(not c["fonts"] for c in full["cases"])
+    print(f"{ob.host()} linux-type1: {len(full['families'])} families, {len(full['cases'])} "
+          f"cases ({empty} with no reported font), {len(faces)} distinct faces; "
+          f"{name} {size} bytes")
+    return 0
+
+
 # --- main -----------------------------------------------------------------------------
 
 
@@ -720,7 +890,13 @@ def used_fonts(record: dict) -> list[list]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ob.common_arguments(parser, FIXTURE)
+    parser.add_argument("--case-set", choices=["full", "linux-type1"], default="full",
+                        help="full: the oracle above; linux-type1: the small face capture")
+    parser.add_argument("--skip-font-hashes", action="store_true",
+                        help="linux-type1 only: open no font file (font_files is null)")
     args = parser.parse_args()
+    if args.case_set == "linux-type1":
+        return main_type1(args)
     root = ob.ProfileRoot(args.profile_root)
     system = names.system_font_names()
     record = ob.run_twice(lambda: capture(args.chrome, root, system))

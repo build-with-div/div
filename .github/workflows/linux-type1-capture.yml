@@ -1,0 +1,108 @@
+# TEMPORARY: delete this workflow once its artifact is recorded.
+#
+# Records which face pinned Chromium 147 uses for a few font families, and the
+# natural size of <input type=text> and <textarea>, on a GitHub-hosted Linux
+# runner after the apt step of the v0.2 Hardening `conformance-and-platform`
+# job (.github/workflows/hardening.yml), copied exactly, so the runner holds
+# the same font packages. Runs
+# `capture_text_control_natural_size_oracle.py --case-set linux-type1` and
+# uploads its JSON (numbers and names only, no font files) as an artifact.
+name: TEMPORARY linux-type1-capture
+
+on:
+  push:
+    branches: [qualification/linux-type1-capture]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    # The image of the `conformance-and-platform` job.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: 1
+      CHROME_BASE: https://storage.googleapis.com/chrome-for-testing-public/147.0.7727.50
+      # The pinned Linux chrome binary (tools/qualification/capture_native_scrollbar_oracle.py).
+      LINUX_CHROME_SHA256: 0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+      # Copied exactly from the `conformance-and-platform` job's apt step.
+      - name: Install toolchain and Linux runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential clang libclang-18-dev libfontconfig1-dev \
+            libfreetype-dev libgl1-mesa-dev libx11-dev \
+            libx11-xcb-dev libxcb1-dev libxkbcommon-dev mesa-utils \
+            ninja-build pkg-config python3 weston xwayland xvfb libxkbcommon-x11-0 dbus-daemon \
+            openbox x11-utils xdotool \
+            fonts-dejavu-core fonts-dejavu-mono
+      - name: Font packages and fontconfig matches
+        run: |
+          mkdir -p out/capture
+          # Names and versions only; no file is read.
+          dpkg-query -W -f '${Package} ${Version}\n' 'fonts-*' | tee out/capture/font-packages.txt
+          {
+            for family in "" Arial Helvetica "Times New Roman" "Courier New" \
+                serif sans-serif monospace system-ui cursive fantasy; do
+              printf '%s\t' "${family:-(default)}"
+              fc-match --format '%{family}|%{postscriptname}|%{fontformat}\n' "$family"
+            done
+          } | tee out/capture/fc-match.txt
+      - name: Pinned Chromium
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/chrome.zip" "$CHROME_BASE/linux64/chrome-linux64.zip"
+          unzip -q "$RUNNER_TEMP/chrome.zip" -d "$RUNNER_TEMP"
+          chrome="$RUNNER_TEMP/chrome-linux64/chrome"
+          actual=$(sha256sum < "$chrome" | cut -d' ' -f1)
+          if [ "$actual" != "$LINUX_CHROME_SHA256" ]; then
+            echo "Chrome sha256 $actual does not match the pin $LINUX_CHROME_SHA256"
+            exit 1
+          fi
+          echo "CHROME=$chrome" >> "$GITHUB_ENV"
+          echo "CHROME_SHA256=$actual" >> "$GITHUB_ENV"
+      - name: Text control faces and natural sizes
+        run: |
+          # The capture runs Chrome in a network namespace whose only interface
+          # is loopback; Ubuntu 24.04 may restrict unprivileged user namespaces.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          unshare --user --map-root-user --net bash -c "ip link set lo up && \
+            python3 tools/qualification/capture_text_control_natural_size_oracle.py \
+              --case-set linux-type1 --chrome '$CHROME' \
+              --profile-root '$RUNNER_TEMP/profiles/linux-type1' \
+              --full-output out/capture" 2>&1 | tee out/capture/linux-type1.log
+          exit "${PIPESTATUS[0]}"
+      - name: Receipt
+        if: always()
+        run: |
+          mkdir -p out/capture
+          python3 - <<'PY'
+          import json, os, platform
+          receipt = {
+              "chromium": "147.0.7727.50",
+              "chrome_sha256": os.environ.get("CHROME_SHA256", ""),
+              "image_os": os.environ.get("ImageOS", ""),
+              "image_version": os.environ.get("ImageVersion", ""),
+              "runner_arch": os.environ.get("RUNNER_ARCH", ""),
+              "python_machine": platform.machine(),
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "commit": os.environ["GITHUB_SHA"],
+          }
+          with open("out/capture/receipt.json", "w", encoding="utf-8") as f:
+              json.dump(receipt, f, indent=1, sort_keys=True)
+          print(json.dumps(receipt, indent=1, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: temporary-linux-type1-capture
+          path: out/capture
+          retention-days: 7
