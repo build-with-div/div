@@ -158,16 +158,19 @@ mod x11 {
     use div::PlatformEvent;
     use std::panic::{catch_unwind, AssertUnwindSafe};
     use std::process::{exit, Command};
+    use std::thread::JoinHandle;
     use std::time::Duration;
 
     const TITLE: &str = "Div X11 focus";
     const OTHER_TITLE: &str = "Div X11 other window";
 
-    /// The X window of the page and the app's other window, once known.
+    /// The X window of the page, and the app's other window with the thread
+    /// that activates it, once known.
     #[derive(Default)]
     struct Windows {
         page: String,
         other: Option<WindowHandle>,
+        activation: Option<JoinHandle<()>>,
     }
 
     fn xdotool(arguments: &[&str]) -> String {
@@ -180,15 +183,17 @@ mod x11 {
     /// Open another window and make it the active one. A window manager need
     /// not activate a new window by itself. The window appears only after the
     /// event loop goes on, so a thread waits for it.
-    fn open_other_window() -> WindowHandle {
+    fn open_other_window(windows: &mut Windows) {
         let spec = WindowSpec::new(WindowKey::unique()).title(OTHER_TITLE);
-        let window = window::open(spec.size(160.0, 80.0), || view! { <p>"Other"</p> });
-        std::thread::spawn(|| {
+        windows.other = Some(window::open(
+            spec.size(160.0, 80.0),
+            || view! { <p>"Other"</p> },
+        ));
+        windows.activation = Some(std::thread::spawn(|| {
             let search = ["search", "--sync", "--onlyvisible", "--name", OTHER_TITLE];
             catch_unwind(|| xdotool(&[&search[..], &["windowactivate"]].concat()))
                 .unwrap_or_else(|_| exit(1));
-        });
-        window
+        }));
     }
 
     fn act(page: &mut Page, windows: &mut Windows, app: &AppExitHandle) {
@@ -207,8 +212,13 @@ mod x11 {
             Some(Next::Type) => {
                 xdotool(&["key", "a"]);
             }
-            Some(Next::Leave) => windows.other = Some(open_other_window()),
+            Some(Next::Leave) => open_other_window(windows),
             Some(Next::Return) => {
+                // The window manager may have activated the other window by
+                // itself. The thread's request must not come after this one.
+                if let Some(activation) = windows.activation.take() {
+                    activation.join().unwrap();
+                }
                 xdotool(&["windowactivate", &windows.page]);
             }
             Some(Next::Finish) => {
