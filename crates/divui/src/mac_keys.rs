@@ -103,6 +103,17 @@ impl Document {
         }
     }
 
+    /// Whether a click in a list of several choices adds to them, and A
+    /// chooses them all: with Control, or Command with the keys of macOS,
+    /// where a click with Control is one of the right button.
+    pub(crate) fn adds_to_choice(&self, modifiers: Modifiers) -> bool {
+        modifiers.contains(if self.inner.mac_keys.get() {
+            Modifiers::META
+        } else {
+            Modifiers::CTRL
+        })
+    }
+
     /// What a press means for the text with the caret or the selection, with
     /// the keys of macOS.
     pub(crate) fn mac_key(

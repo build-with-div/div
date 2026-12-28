@@ -2016,9 +2016,13 @@ impl<C: WindowController> Runtime<C> {
     fn close(&mut self, event_loop: &ActiveEventLoop, index: usize) {
         let id = self.windows[index].id;
         drop(self.windows.remove(index));
-        // The next window to get the focus brings its own menus.
+        // The menus of the window that keeps the focus stay. If it was this
+        // one, the next to get it brings its own.
         #[cfg(target_os = "macos")]
-        self.show_menu_bar(event_loop, None);
+        {
+            let focused = self.windows.iter().position(|state| state.window.has_focus());
+            self.show_menu_bar(event_loop, focused);
+        }
         let result = self
             .controller
             .window_closed(id)

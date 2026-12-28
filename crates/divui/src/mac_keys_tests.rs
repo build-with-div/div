@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::*;
-use crate::{Element, KeyEventType};
+use crate::{Element, KeyEventType, MouseButton, MouseEventType};
 
 const NONE: Modifiers = Modifiers::NONE;
 const SHIFT: Modifiers = Modifiers::SHIFT;
@@ -218,6 +218,42 @@ fn option_types_and_runs_no_access_key() {
             )
             .unwrap();
         assert_eq!((value(&input).as_str(), *heard.borrow()), (typed, clicks));
+    }
+}
+
+/// Command adds a choice in a list box and takes it back, and with A it
+/// chooses them all. Elsewhere Control does.
+#[test]
+fn command_adds_to_the_choice_in_a_list_box() {
+    for (mac, adds) in [(true, COMMAND), (false, CONTROL)] {
+        let document = Document::new(400, 300).unwrap();
+        if mac {
+            document.use_mac_keys();
+        }
+        let list = Element::create(&document, "select").unwrap();
+        list.set_attribute("multiple", "").unwrap();
+        for text in ["One", "Two", "Three", "Four"] {
+            let option = Element::create(&document, "option").unwrap();
+            option.set_text(text).unwrap();
+            list.append_child(&option).unwrap();
+        }
+        document.body().append_child(&list).unwrap();
+        document.update_all().unwrap();
+        let rect = list.client_rects().unwrap()[0];
+        let click = |row: f32, modifiers| {
+            let (x, y) = (rect.x + 10.0, rect.y + rect.height * (row + 0.5) / 4.0);
+            for kind in [MouseEventType::Down, MouseEventType::Up] {
+                document
+                    .dispatch_mouse_event(kind, x, y, MouseButton::Main, modifiers)
+                    .unwrap();
+            }
+            list.selected_indices().unwrap()
+        };
+        assert_eq!(click(0.0, NONE), [0]);
+        assert_eq!(click(2.0, adds), [0, 2]);
+        assert_eq!(click(0.0, adds), [2]);
+        press(&document, 65, "a", adds);
+        assert_eq!(list.selected_indices().unwrap(), [0, 1, 2, 3]);
     }
 }
 

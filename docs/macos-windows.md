@@ -80,7 +80,9 @@ character that the keyboard layout gives. In a test without a window an app has
 the same keys on every system, and Command works as Control does.
 
 A press of the left button with Control held is one of the right button: it
-opens the context menu and clicks nothing.
+opens the context menu and clicks nothing. In a `<select multiple>` a click
+with Command adds an option to the choice or takes it back, and Command-A
+chooses them all.
 
 ## File dialogs
 
@@ -99,6 +101,7 @@ panel with a loop of its own.
   window would take the keyboard from its owner.
 - The Dock's icon is drawn from a picture of 128 pixels, so it is not sharp
   where it is shown larger.
+- Command with Up and Down scrolls nothing while no text has the caret.
 - Option with Up and Down moves by a line, not to the edge of the paragraph.
   Control with O and T does nothing. Access keys (`accesskey`) do not work.
 - `mousedown` for a click with Control has `button` 2. Which one Chrome has on
