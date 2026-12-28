@@ -142,6 +142,10 @@ document.on("blur", move |_| paused.set(true))?;
 document.on("focus", move |_| paused.set(false))?;
 ```
 
+Set a state in these listeners, as above, and don't count the events: as in
+Chrome, a new window gets `focus` twice when it first becomes active, unless an
+element has been focused before.
+
 ## Async work
 
 Long work, file dialogs and HTTP run off the UI thread and report back by
