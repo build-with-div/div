@@ -35,7 +35,7 @@ use div_text::emphasis::should_draw_emphasis_mark;
 use div_text::emphasis_units;
 use div_text::shaping::ShapeResult;
 
-use crate::text_painter::to_sk_color4f;
+use crate::text_painter::{style_to_font_description, to_sk_color4f};
 
 /// Emphasis font size as a fraction of the text font size.
 ///
@@ -103,10 +103,11 @@ pub(crate) fn paint_emphasis_marks_tracked(
     }
 
     // Create a Skia font at the emphasis size using the same typeface as the text.
-    let emphasis_sk_font = match create_emphasis_font(shape_result, emphasis_font_size, style) {
-        Some(f) => f,
-        None => return,
-    };
+    let emphasis_sk_font =
+        match create_emphasis_font(shape_result, emphasis_char, emphasis_font_size, style) {
+            Some(f) => f,
+            None => return,
+        };
 
     // Measure the emphasis mark width for horizontal centering over each character.
     let (mark_width, _) = emphasis_sk_font.measure_str(&emphasis_str, None);
@@ -174,16 +175,23 @@ pub(crate) fn paint_emphasis_marks_tracked(
 
 /// Create a Skia font for emphasis marks at the given size.
 ///
-/// Clones the typeface from the first shaping run and creates a new `SkFont`
-/// at the reduced emphasis size. The font is configured with subpixel
+/// Clones the typeface from the first shaping run, or takes a fallback when
+/// that has no glyph for the mark, and creates a new `SkFont` at the reduced
+/// emphasis size. The font is configured with subpixel
 /// positioning and slight hinting to match the text font configuration.
 fn create_emphasis_font(
     shape_result: &ShapeResult,
+    mark: char,
     size: f32,
     style: &ComputedStyle,
 ) -> Option<SkFont> {
-    let first_run = shape_result.runs.first()?;
-    let typeface = first_run.font_data.typeface().clone();
+    let text_typeface = shape_result.runs.first()?.font_data.typeface();
+    let typeface = if text_typeface.unichar_to_glyph(mark as i32) == 0 {
+        fallback_typeface(mark, style)
+    } else {
+        None
+    }
+    .unwrap_or_else(|| text_typeface.clone());
     let mut font = SkFont::from_typeface(typeface, size);
     let settings = style.raster_configuration.author_text;
     font.set_subpixel(settings.subpixel_positioning);
@@ -200,6 +208,19 @@ fn create_emphasis_font(
     });
     font.set_force_auto_hinting(settings.force_autohint);
     Some(font)
+}
+
+/// The typeface that draws `mark` in text whose own font lacks it, as many web
+/// fonts lack U+2022. It is found as for any other character of the element
+/// (CSS Fonts 4, section 5.3).
+fn fallback_typeface(mark: char, style: &ComputedStyle) -> Option<skia_safe::Typeface> {
+    let font = div_text::Font::new(style_to_font_description(style));
+    let shape = div_text::TextShaper::new().shape(
+        mark.encode_utf8(&mut [0; 4]),
+        &font,
+        div_text::TextDirection::Ltr,
+    );
+    Some(shape.runs.first()?.font_data.typeface().clone())
 }
 
 /// Compute vertical offset for emphasis mark placement relative to the text baseline.
