@@ -37,6 +37,8 @@ use crate::fragment_changes::FragmentChanges;
 use crate::length_resolver::{resolve_length, resolve_margin_or_padding};
 use crate::out_of_flow::OutOfFlowCandidate;
 
+mod aspect_ratio_box_sizing;
+
 fn fragment_rect_for_node(
     fragments: &[Fragment],
     target: NodeId,
@@ -8582,16 +8584,8 @@ pub(crate) fn resolve_block_size(
             height_from_ar = true;
             // CSS Sizing 4 §5.1: When height is auto and aspect-ratio is set,
             // compute height from the resolved width using the aspect ratio.
-            //
-            // Chromium: BoxSizingForAspectRatio() — when `auto <ratio>`, the
-            // aspect ratio always applies to the content-box dimensions,
-            // regardless of the element's box-sizing property. Only a bare
-            // `<ratio>` (without auto) respects the element's box-sizing.
-            let box_sizing_for_ar = if ar.auto_flag {
-                BoxSizing::ContentBox
-            } else {
-                style.box_sizing
-            };
+            let box_sizing_for_ar =
+                aspect_ratio_box_sizing::box_sizing_for_ratio(ar, style.box_sizing);
             // content_inline_size is the CSS width value: for border-box it's
             // the border-box width, for content-box it's the content width.
             // We need the value in the coordinate system that matches
