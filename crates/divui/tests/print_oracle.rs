@@ -4,9 +4,10 @@
 //! The recording has each page as filled rectangles in painting order, read
 //! from the PDF that Chromium writes. This test paints them, and every pixel
 //! of Div's page that no edge goes through must be the same. `DIV_PRINT_CASE=name` prints the cases whose
-//! names start with `name`; `DIV_PRINT_ORACLE=file` reads another recording.
+//! names start with `name`, or with one of a list with commas; `DIV_PRINT_ORACLE=file` reads another recording.
 //! `DIV_PRINT_PDFS=directory` writes each case as a PDF file, which
-//! `tools/qualification/check_print_pdfs.py` compares with the same recording.
+//! `tools/qualification/check_print_pdfs.py` compares with the same recording,
+//! and its pages as PNG files.
 
 use std::collections::BTreeMap;
 
@@ -206,8 +207,12 @@ fn different(name: &str, case: &Value) -> Vec<String> {
         Err(error) => return vec![error.to_string()],
     };
     if let Ok(directory) = std::env::var("DIV_PRINT_PDFS") {
-        let file = format!("{directory}/{}.pdf", name.replace(':', "="));
-        std::fs::write(file, printed.to_pdf(name).unwrap()).unwrap();
+        let file = format!("{directory}/{}", name.replace(':', "="));
+        std::fs::write(format!("{file}.pdf"), printed.to_pdf(name).unwrap()).unwrap();
+        for page in &printed.pages {
+            let picture = format!("{file}-{}.png", page.number);
+            std::fs::write(picture, page.to_png().unwrap()).unwrap();
+        }
     }
     let expected = case["pages"].as_array().unwrap();
     let mut wrong = Vec::new();
@@ -270,7 +275,7 @@ fn printed_pages_are_chromes() {
     let gaps: Value = serde_json::from_str(GAPS).unwrap();
     let only = std::env::var("DIV_PRINT_CASE").ok();
     let cases = oracle["cases"].as_object().unwrap().iter();
-    let is_asked = |name: &str| only.as_ref().is_none_or(|only| name.starts_with(only));
+    let is_asked = |name: &str| only.as_ref().is_none_or(|only| only.split(',').any(|one| name.starts_with(one)));
     let found = differences(cases.filter(|(name, _)| is_asked(name)).collect());
     let mut unexpected = Vec::new();
     for (name, wrong) in &found {

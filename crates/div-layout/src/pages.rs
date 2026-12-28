@@ -8,6 +8,9 @@
 //! `box-decoration-break: slice` asks for. [`PagedFlow::tree`] takes out what
 //! one page shows.
 
+mod repeated;
+mod window;
+
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
@@ -18,6 +21,8 @@ use div_style::{
     ScrollbarWidth, VerticalAlign,
 };
 
+use self::repeated::Repeated;
+use self::window::{extent, window_of};
 use crate::{ConstraintSpace, Fragment, FragmentKind, FragmentTablePart};
 
 /// More pages than anyone prints, and less than layout has coordinates for.
@@ -177,8 +182,41 @@ fn has_columns(style: &ComputedStyle) -> bool {
     style.column_count.is_some() || style.column_width.is_some() || style.column_height.is_some()
 }
 
+/// How much further down a positioned box is, and how much longer, because the
+/// box that contains it goes on over a page. In Chrome 147 the containing block
+/// of such a box starts at its upper border edge and not below the border (the
+/// `positioned-` cases of `tests/fidelity/fixtures/print-v1`).
+fn in_a_cut_box(container: &Fragment, style: &ComputedStyle) -> (LayoutUnit, LayoutUnit) {
+    let zero = LayoutUnit::zero();
+    let border = container.border.top;
+    let inside = container.size.height - border - container.border.bottom;
+    // What the larger containing block adds to a percentage.
+    let added = |inset: &Length| {
+        let used = |height| crate::resolve_length(inset, height, zero, zero);
+        used(inside + border) - used(inside)
+    };
+    match (style.top.is_auto(), style.bottom.is_auto()) {
+        (true, true) => (zero, zero),
+        (true, false) => (zero - added(&style.bottom), zero),
+        (false, true) => (added(&style.top) - border, zero),
+        (false, false) => {
+            let top = added(&style.top);
+            let longer = match style.height.is_auto() {
+                true => border - top - added(&style.bottom),
+                false => zero,
+            };
+            (top - border, longer)
+        }
+    }
+}
+
+/// Whether the box is neither a float nor positioned out of the flow.
 fn in_flow(style: &ComputedStyle) -> bool {
-    !style.is_out_of_flow() && style.float == Float::None
+    !style.is_out_of_flow()
+}
+
+fn is_positioned(style: &ComputedStyle) -> bool {
+    style.position.is_absolutely_positioned()
 }
 
 /// The used styles for paper: no scrollbars at the edge of the page. Undo
@@ -264,51 +302,10 @@ impl PagedFlow {
         tree.children.extend(self.fixed.iter().cloned());
         tree.size = size;
         tree.overflow_rect = None;
-        // Paper does not scroll.
+        // Paper does not scroll, and all of the page area shows the document.
         tree.viewport_scrollport = None;
+        tree.scroll_area = None;
         tree
-    }
-}
-
-/// A copy of `fragment` at `top` without the blocks that are out of `window`.
-fn window_of(
-    doc: &Document,
-    fragment: &Fragment,
-    top: LayoutUnit,
-    window: (LayoutUnit, LayoutUnit),
-) -> Fragment {
-    let is_flow = fragment.kind == FragmentKind::Viewport
-        || (fragment.kind == FragmentKind::Box
-            && !fragment.node_id.is_none()
-            && matches!(
-                doc.node(fragment.node_id).style.display,
-                Display::Block | Display::FlowRoot | Display::ListItem
-            ));
-    if !is_flow || fragment.children.len() < 2 {
-        return fragment.clone();
-    }
-    let mut kept = Vec::new();
-    for child in &fragment.children {
-        let at = top + child.offset.top;
-        let (start, end) = extent(child);
-        if at + end > window.0 && at + start < window.1 || start == end {
-            kept.push(window_of(doc, child, at, window));
-        }
-    }
-    let mut copy = fragment.clone();
-    copy.children = kept.into();
-    copy
-}
-
-/// The upper and lower end of what a fragment shows, from its top.
-fn extent(fragment: &Fragment) -> (LayoutUnit, LayoutUnit) {
-    let zero = LayoutUnit::zero();
-    match fragment.overflow_rect {
-        Some(rect) if !fragment.has_overflow_clip => (
-            rect.offset.top.min_of(zero),
-            rect.bottom().max_of(fragment.size.height),
-        ),
-        _ => (zero, fragment.size.height),
     }
 }
 
@@ -635,17 +632,17 @@ impl Paginator<'_> {
         let originals = fragment.children.clone();
         let units = self.units(fragment);
         let height = fragment.size.height;
-        let repeated = self.repeated_sections(&originals, page, area);
+        let repeated = self.repeated_sections(fragment, page, area);
         let mut rows = Area {
             outer: Some(area),
-            head: repeated.head(&originals),
-            foot: repeated.foot(&originals),
+            head: repeated.head,
+            foot: repeated.foot,
             first: page,
         };
         let floats: Vec<usize> = (0..originals.len())
             .filter(|&index| {
                 self.style(&originals[index])
-                    .is_some_and(|style| !style.is_out_of_flow() && style.float != Float::None)
+                    .is_some_and(|style| !is_positioned(style) && style.float != Float::None)
             })
             .collect();
         let float_end = |float: usize| {
@@ -1117,11 +1114,17 @@ impl Paginator<'_> {
         area: &Area<'_>,
         grown: LayoutUnit,
     ) {
+        let is_cut = fragment.kind != FragmentKind::Viewport
+            && origin + fragment.size.height + grown > self.end(page, area);
         for (index, original) in originals.iter().enumerate() {
-            let Some(style) = self.style(original).filter(|style| style.is_out_of_flow()) else {
+            let Some(style) = self.style(original).filter(|style| is_positioned(style)) else {
                 continue;
             };
-            let from = original.offset.top;
+            let (more, longer) = match is_cut {
+                true => in_a_cut_box(fragment, style),
+                false => (LayoutUnit::zero(), LayoutUnit::zero()),
+            };
+            let from = original.offset.top + more;
             let moved = match (style.top.is_auto(), style.bottom.is_auto()) {
                 (true, true) => {
                     let above = units.iter().zip(placed).rev().find(|(unit, _)| unit.top <= from);
@@ -1134,6 +1137,7 @@ impl Paginator<'_> {
                 _ => LayoutUnit::zero(),
             };
             let mut positioned = original.clone();
+            lengthen(&mut positioned, longer);
             let top = origin + from + moved;
             let mut on = page;
             while top > self.end(on, area) && self.failure.is_none() {
@@ -1256,62 +1260,6 @@ impl Paginator<'_> {
         }
     }
 
-    /// The header and the footer of a table that goes on over a page, if there
-    /// is room for them on each one.
-    fn repeated_sections(
-        &mut self,
-        children: &[Fragment],
-        page: usize,
-        area: &Area<'_>,
-    ) -> Repeated {
-        let section = |display: Display| {
-            children.iter().position(|child| {
-                child.table_part == Some(FragmentTablePart::Section)
-                    && self.style(child).is_some_and(|style| style.display == display)
-            })
-        };
-        let repeated = Repeated {
-            header: section(Display::TableHeaderGroup),
-            footer: section(Display::TableFooterGroup),
-        };
-        if repeated.header.is_none() && repeated.footer.is_none() {
-            return repeated;
-        }
-        let room = self.end(page, area) - self.page(page).top;
-        let fits = |height: LayoutUnit| height.to_f64() * MOST_REPEATED <= room.to_f64();
-        Repeated {
-            header: repeated.header.filter(|_| fits(repeated.head(children))),
-            footer: repeated.footer.filter(|_| fits(repeated.foot(children))),
-        }
-    }
-
-    /// Put copies of the header and footer on the pages that a table goes on
-    /// to, from the page of its header to the last.
-    fn repeat_sections(
-        &mut self,
-        fragment: &mut Fragment,
-        originals: &[Fragment],
-        repeated: &Repeated,
-        origin: LayoutUnit,
-        (header_page, last): (usize, usize),
-        area: &Area<'_>,
-    ) {
-        if let Some(header) = repeated.header {
-            for page in header_page + 1..=last {
-                let mut copy = originals[header].clone();
-                copy.offset.top = self.start(page, area) - origin;
-                fragment.children.push(copy);
-            }
-        }
-        if let Some(footer) = repeated.footer {
-            for page in header_page..last {
-                let mut copy = originals[footer].clone();
-                copy.offset.top = self.end(page, area) - copy.size.height - origin;
-                fragment.children.push(copy);
-            }
-        }
-    }
-
     /// Leave out of a box the places of the repeated header and footer of the
     /// table around it, and `hole`, the end of a page after its content.
     fn cut_decorations(
@@ -1425,33 +1373,6 @@ fn avoids_breaks(style: &ComputedStyle) -> bool {
         style.break_inside,
         BreakInside::Avoid | BreakInside::AvoidPage
     )
-}
-
-/// How much of a page a table's header or footer may take, at most, to be
-/// repeated: a quarter.
-const MOST_REPEATED: f64 = 4.0;
-
-/// The sections of a table that are repeated, by their place among its
-/// children.
-struct Repeated {
-    header: Option<usize>,
-    footer: Option<usize>,
-}
-
-impl Repeated {
-    fn has(&self, child: usize) -> bool {
-        self.header == Some(child) || self.footer == Some(child)
-    }
-
-    fn head(&self, children: &[Fragment]) -> LayoutUnit {
-        self.header
-            .map_or(LayoutUnit::zero(), |header| children[header].size.height)
-    }
-
-    fn foot(&self, children: &[Fragment]) -> LayoutUnit {
-        self.footer
-            .map_or(LayoutUnit::zero(), |footer| children[footer].size.height)
-    }
 }
 
 impl Placed {

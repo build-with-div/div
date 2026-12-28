@@ -875,9 +875,17 @@ fn flex_fit(a: ContentSizes, b: ContentSizes, empty: f64, available: f64) -> (f6
 }
 
 /// The text a fragment tree shows, with each piece's place from the tree's
-/// top left corner in device pixels: left, top, width, height.
+/// top left corner in device pixels: left, top, width, height. A line that a
+/// box around it cuts off as a whole is not there.
 pub(crate) fn texts(fragment: &Fragment) -> Vec<(String, [f64; 4])> {
-    fn walk(fragment: &Fragment, (x, y): (f64, f64), out: &mut Vec<(String, [f64; 4])>) {
+    /// The rows of pixels that the boxes around a fragment show.
+    type Shown = (f64, f64);
+    fn walk(
+        fragment: &Fragment,
+        (x, y): (f64, f64),
+        shown: Shown,
+        out: &mut Vec<(String, [f64; 4])>,
+    ) {
         let x = x + fragment.offset.left.to_f64();
         let y = y + fragment.offset.top.to_f64();
         let text = fragment.text_content.as_ref();
@@ -885,15 +893,28 @@ pub(crate) fn texts(fragment: &Fragment) -> Vec<(String, [f64; 4])> {
             if fragment.kind == div_layout::FragmentKind::Text {
                 let width = fragment.size.width.to_f64();
                 let height = fragment.size.height.to_f64();
-                out.push((text.clone(), [x, y, width, height]));
+                if y < shown.1 && y + height > shown.0 {
+                    out.push((text.clone(), [x, y, width, height]));
+                }
             }
         }
+        let cuts = fragment.has_overflow_clip
+            && !fragment.inline_axis_clip_only
+            && fragment.kind != div_layout::FragmentKind::Viewport;
+        let shown = match cuts {
+            true => {
+                let bottom = y + (fragment.size.height - fragment.border.bottom).to_f64();
+                (shown.0.max(y + fragment.border.top.to_f64()), shown.1.min(bottom))
+            }
+            false => shown,
+        };
         for child in &fragment.children {
-            walk(child, (x, y), out);
+            walk(child, (x, y), shown, out);
         }
     }
     let mut out = Vec::new();
-    walk(fragment, (0.0, 0.0), &mut out);
+    let all = (f64::NEG_INFINITY, f64::INFINITY);
+    walk(fragment, (0.0, 0.0), all, &mut out);
     out
 }
 

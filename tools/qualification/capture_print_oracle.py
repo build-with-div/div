@@ -432,6 +432,78 @@ add("doc-min-height-page", SMALL, *(["section", "min-height: 100vh; background: 
                                  for index in range(3)))
 add("doc-full-height-sections", SMALL, *(["section", "height: 100vh; background: " + COLORS[index], text(2)]
                                       for index in range(3)))
+CELL = "padding: 4px; border: %dpx solid #101010; background: %s"
+
+
+def grid_table(style: str, border: int, rows: int, *, head: bool = True, foot: bool = False, extra: tuple = (),
+               tall: str = "") -> list:
+    """A table with lines, a header, a footer and a tall row where it is asked for."""
+    def line(tag: str, color: str, more: str = "") -> list:
+        cell = CELL % (border, color) + "; font-weight: 400"
+        return ["tr", "", [tag, cell, "ab"], [tag, cell + more, "abcd"]]
+    parts = list(extra)
+    if head:
+        parts.append(["thead", "", line("th", "#c0a000")])
+    body = [line("td", COLORS[1 + index % 2]) for index in range(rows)]
+    if tall:
+        body.insert(1, ["tr", "", ["td", CELL % (border, "#00a0c0") + "; vertical-align: top", text(int(tall))],
+                        ["td", CELL % (border, "#c00000"), "ab"]])
+    parts.append(["tbody", "", *body])
+    if foot:
+        parts.append(["tfoot", "", line("td", "#a000c0")])
+    return ["table", style + "; width: 100%", *parts]
+
+
+COLLAPSED = "border-collapse: collapse"
+SPACED = "border-collapse: separate; border-spacing: 5px"
+add("table-lines-footer", SMALL, grid_table(COLLAPSED, 4, 10, foot=True), box(1, 20))
+add("table-lines-no-header", SMALL, grid_table(COLLAPSED, 4, 10, head=False), box(1, 20))
+add("table-lines-around", SMALL, grid_table(COLLAPSED + "; border: 10px solid #205080", 2, 10, foot=True), box(1, 20))
+add("table-lines-caption", SMALL,
+    grid_table(COLLAPSED, 4, 8, extra=(["caption", "", "abc"],)), box(1, 20))
+add("table-lines-tall-row", SMALL, grid_table(COLLAPSED, 4, 3, tall="12"), box(1, 20))
+add("table-lines-tall-row-no-header", SMALL, grid_table(COLLAPSED, 4, 3, head=False, tall="12"), box(1, 20))
+add("table-lines-after-text", SMALL, text(6), grid_table(COLLAPSED, 4, 6), box(1, 20))
+add("table-lines-in-a-card", SMALL, ["div", CARD, text(3), grid_table(COLLAPSED, 4, 8, foot=True)], box(1, 20))
+add("table-lines-in-a-flex-box", SMALL, ["div", "display: flex", ["div", "flex: 1", grid_table(COLLAPSED, 4, 8)],
+    ["div", "width: 60px; background: #c0a000", "ab"]], box(1, 20))
+add("table-lines-bodies", SMALL, ["table", COLLAPSED + "; width: 100%", *(["tbody", "break-inside: avoid",
+    *(["tr", "", ["td", CELL % (2, COLORS[index]), "ab"], ["td", CELL % (2, "#ffffff"), "ab"]] for index in range(2))]
+    for _ in range(5))], box(1, 20))
+add("table-spaced-header", SMALL, grid_table(SPACED, 2, 8), box(1, 20))
+add("table-spaced-header-footer", SMALL, grid_table(SPACED + "; border: 6px solid #205080; padding: 3px", 2, 8, foot=True),
+    box(1, 20))
+add("table-spaced-in-a-card", SMALL, ["div", CARD, text(3), grid_table(SPACED, 2, 8, foot=True)], box(1, 20))
+add("table-as-it-comes", SMALL, ["table", "", ["thead", "", ["tr", "", ["td", "", "ab"], ["td", "", "cd"]]],
+    ["tbody", "", *(["tr", "", ["td", "", "ab"], ["td", "", "abcd"]] for _ in range(14))]], box(1, 20))
+FILLED = "background: %s"
+for name, style in (("separate", SPACED), ("collapsed", COLLAPSED)):
+    add(f"table-filled-{name}", SMALL, ["table", style + "; width: 100%; background: #804020",
+        ["thead", "", ["tr", "", ["td", "", "ab"]]],
+        *(["tbody", FILLED % COLORS[index], *(["tr", "", ["td", "", text(2)]] for _ in range(4))] for index in range(2)),
+        ["tfoot", "", ["tr", "", ["td", "", "ab"]]]], box(1, 20))
+    add(f"table-filled-tall-{name}", SMALL, ["table", style + "; width: 100%; background: #804020",
+        ["thead", "", ["tr", "", ["td", "", "ab"]]],
+        ["tbody", FILLED % COLORS[1], ["tr", FILLED % COLORS[2], ["td", "", text(12)]], ["tr", "", ["td", "", "ab"]]],
+        ["tfoot", "", ["tr", "", ["td", "", "ab"]]]], box(1, 20))
+EDGES = ("border: solid #101010; border-width: 6px 4px 3px 8px; padding: 7px 5px 9px 11px; margin: 10px 0; "
+         "position: relative; ")
+for name, place in (
+    ("top", "top: 5px; left: 5px"), ("top-0", "top: 0; left: 0"), ("bottom", "bottom: 5px; left: 5px"),
+    ("bottom-0", "bottom: 0; right: 0"), ("static", "left: 100px"), ("both", "top: 5px; bottom: 5px; right: 5px; height: auto"),
+    ("negative", "top: -10px; right: -4px"), ("far", "top: 120px; left: 100px"), ("percent", "top: 50%; left: 100px"),
+):
+    add(f"positioned-{name}", SMALL, box(5, 90),
+        ["div", EDGES + "height: 150px", text(4), box(0, 20, f"width: 20px; position: absolute; {place}")], box(2, 20))
+add("positioned-in-one-page", SMALL, box(5, 40),
+    ["div", EDGES + "border: 6px solid #101010; height: 60px", text(2), box(0, 20, "width: 20px; position: absolute; top: 5px; left: 5px")], box(2, 90))
+add("named-auto-inside", NAMED, box(0), ["div", "page: wide", box(1), box(2, 50, "page: auto"),
+    box(3, 50, "page: initial")], box(4))
+add("named-from-a-variable", NAMED + "html { --kind: wide }", box(0), box(1, 50, "page: var(--kind)"),
+    box(2, 50, "PAGE: Wide"))
+add("named-overridden", NAMED + "div { page: wide } .a { page: tall !important }", box(0),
+    ["div.a", "page: wide", box(1, 50, "page: auto")], ["div.a", "", box(2)])
+
 add("doc-details-of-an-invoice", "@page { size: 400px 300px; margin: 40px 30px 50px; @bottom-right { content: "
     "counter(page) '-' counter(pages); font: 10px/1 Ahem } @top-left { content: 'ab'; font: 10px/1 Ahem } } "
     "table { width: 100%; border-collapse: collapse; font: 10px/1 Ahem } td, th { padding: 6px 4px; "
