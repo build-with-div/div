@@ -718,14 +718,21 @@ fn resolve_margin_or_padding_f32(len: &div_geometry::Length, container_size: f32
     }
 }
 
+/// Whether the box's transform skews or rotates it, or is not a 2D one.
+fn turns_or_leaves_the_plane(fragment: &Fragment, style: &ComputedStyle) -> bool {
+    if !style.has_transform() {
+        return false;
+    }
+    let matrix = div_layout::used_fragment_transform(fragment, style).matrix;
+    matrix.0[1] != 0.0 || matrix.0[4] != 0.0 || !matrix.is_2d()
+}
+
 fn fragment_applied_transform(
     style: &ComputedStyle,
     fragment: &Fragment,
     abs_offset: PhysicalOffset,
 ) -> div_style::AppliedTransform {
-    let used = fragment
-        .resolved_transform
-        .unwrap_or_else(|| div_layout::resolved_fragment_transform(fragment, style));
+    let used = div_layout::used_fragment_transform(fragment, style);
     div_style::AppliedTransform::translation(abs_offset.left.to_f32(), abs_offset.top.to_f32())
         .concat(used.local_applied)
         .concat(div_style::AppliedTransform::translation(
@@ -2076,13 +2083,10 @@ fn paint_fragment_contents(
         }
         css_matrix = flatten_inherited_css_transform(canvas, css_matrix);
     }
-    let full_transform = if suppress_transform {
+    let full_transform = if suppress_transform || !style.has_transform() {
         div_style::TransformMatrix::IDENTITY
     } else {
-        fragment
-            .resolved_transform
-            .unwrap_or_else(|| div_layout::resolved_fragment_transform(fragment, style))
-            .matrix
+        div_layout::used_fragment_transform(fragment, style).matrix
     };
     let transform = full_transform.compatibility_affine();
     let has_transform = fragment.owns_element_box() && !suppress_transform && style.has_transform();
@@ -11503,6 +11507,29 @@ pub(crate) fn layer_lcd_text_contents(
     contents
 }
 
+/// Whether the box is painted into a layer of its own and that into the one
+/// around it.
+fn saves_layer(style: &ComputedStyle) -> bool {
+    style.has_compositing_effect()
+        || style.filter_blur > 0.0
+        || style.filter_grayscale > 0.0
+        || style.has_mask()
+}
+
+/// [`layer_lcd_text_contents`] of the page. Most pages have no box that
+/// [`saves_layer`]. Their nodes tell so at once, and the scan ends at the
+/// first text.
+pub(crate) fn page_lcd_text_contents(page: &Fragment, doc: &Document) -> LayerLcdTextContents {
+    let saves = doc.has_style(saves_layer);
+    let mut contents = LayerLcdTextContents {
+        has_save_layer: !saves,
+        ..Default::default()
+    };
+    scan_layer_lcd_text_contents(page, doc, &mut contents);
+    contents.has_save_layer &= saves;
+    contents
+}
+
 fn scan_layer_lcd_text_contents(
     fragment: &Fragment,
     doc: &Document,
@@ -11525,12 +11552,7 @@ fn scan_layer_lcd_text_contents(
         if style.will_change_transform {
             return;
         }
-        if style.has_compositing_effect()
-            || style.has_compositing_effect()
-            || style.filter_blur > 0.0
-            || style.filter_grayscale > 0.0
-            || style.has_mask()
-        {
+        if saves_layer(style) {
             contents.has_save_layer = true;
         }
     }
@@ -12085,23 +12107,7 @@ fn antialias_rectangular_overflow_clip(
         // The box of a `foreignObject` clips in the space of its `svg`, whose
         // transform the fragment does not know (`svg-embedded-v1`).
         && (crate::svg::is_html_in_svg(doc, fragment.node_id)
-            || (fragment
-            .resolved_transform
-            .unwrap_or_else(|| div_layout::resolved_fragment_transform(fragment, style))
-            .matrix
-            .0[1]
-            != 0.0
-            || fragment
-                .resolved_transform
-                .unwrap_or_else(|| div_layout::resolved_fragment_transform(fragment, style))
-                .matrix
-                .0[4]
-                != 0.0
-            || !fragment
-                .resolved_transform
-                .unwrap_or_else(|| div_layout::resolved_fragment_transform(fragment, style))
-                .matrix
-                .is_2d())
+            || turns_or_leaves_the_plane(fragment, style)
             || (style.device_scale_factor.fract().abs() > f64::EPSILON
                 && (matches!(style.overflow_x, Overflow::Hidden | Overflow::Clip)
                     || matches!(style.overflow_y, Overflow::Hidden | Overflow::Clip))))

@@ -116,9 +116,7 @@ impl<'a> Collector<'a> {
             && node.is_some_and(|node| node.tag != ElementTag::Text);
         if let Some(node) = node.filter(|_| owns_box) {
             if node.style.has_transform() {
-                let resolved = fragment.resolved_transform.unwrap_or_else(|| {
-                    div_layout::resolved_fragment_transform(fragment, &node.style)
-                });
+                let resolved = div_layout::used_fragment_transform(fragment, &node.style);
                 world = world.then(WorldTransform(resolved.local_applied));
             }
             if !node.style.preserves_3d() {

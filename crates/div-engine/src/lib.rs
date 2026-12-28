@@ -156,6 +156,7 @@ pub use text_caret::CaretMove;
 pub use text_entry::{TextEdit, TextEntry};
 
 use authored_source::NativeStyleSource;
+use box_geometry::{BoxRects, NodeTable};
 use div_compositor::{SceneGeneration, SceneRect, SceneSnapshot};
 use div_dom::{
     AttributeNamespace, Document as NativeDocument, ElementTag, FormControlRole, NodeId,
@@ -179,7 +180,6 @@ pub use div_text::{
     FontStyleRange, FontUnicodeRange, HyphenationDictionaryHandle, HyphenationRegistry,
     HyphenationRegistryError,
 };
-use box_geometry::{BoxRects, NodeTable};
 use hit_geometry::WorldTransform;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::marker::PhantomData;
@@ -3795,6 +3795,7 @@ impl Engine {
             if self
                 .latest_fragment
                 .as_ref()
+                .filter(|fragment| div_layout::has_projections(fragment))
                 .is_some_and(|fragment| source_policy_changed(&self.document, fragment))
             {
                 // A source-policy transition returns to the actual producer.
@@ -3853,11 +3854,11 @@ impl Engine {
             fn collect_clamped_offsets(
                 fragment: &Fragment,
                 document: &NativeDocument,
-                seen: &mut std::collections::HashSet<NodeId>,
+                seen: &mut [bool],
                 changes: &mut Vec<(NodeId, f32, f32)>,
             ) {
                 if let Some(area) = fragment.scroll_area.filter(|_| fragment.owns_scroll_box()) {
-                    if seen.insert(fragment.node_id) {
+                    if !std::mem::replace(&mut seen[fragment.node_id.index()], true) {
                         let node = document.node(fragment.node_id);
                         let line = (node.scroll_left != 0.0)
                             .then(|| {
@@ -3883,7 +3884,7 @@ impl Engine {
             collect_clamped_offsets(
                 &fragment,
                 &self.document,
-                &mut std::collections::HashSet::new(),
+                &mut vec![false; self.document.node_count()],
                 &mut changes,
             );
             if !changes.is_empty() {
@@ -4307,11 +4308,12 @@ impl Engine {
                 parent_paint_offset.left + fragment.offset.left,
                 parent_paint_offset.top + fragment.offset.top,
             );
-            let (layer, starts_layer) = if fragment.owns_element_box() {
-                parent_layer.of_box(fragment.node_id, document, ranks)
-            } else {
-                (parent_layer.clone(), false)
-            };
+            let started = fragment
+                .owns_element_box()
+                .then(|| parent_layer.of_box(fragment.node_id, document, ranks))
+                .flatten();
+            let starts_layer = started.is_some();
+            let layer = started.as_ref().unwrap_or(parent_layer);
             let width = fragment.size.width.to_f32();
             let height = fragment.size.height.to_f32();
             let border_box = fragment.border_box_rect();
@@ -4344,9 +4346,7 @@ impl Engine {
                 && document.node(fragment.node_id).tag != ElementTag::Text;
             let world =
                 if let Some(style) = node_style.filter(|style| owns_box && style.has_transform()) {
-                    let resolved = fragment.resolved_transform.unwrap_or_else(|| {
-                        div_layout::resolved_fragment_transform(fragment, style)
-                    });
+                    let resolved = div_layout::used_fragment_transform(fragment, style);
                     translated.then(WorldTransform(resolved.local_applied))
                 } else {
                     translated
@@ -4395,9 +4395,9 @@ impl Engine {
                             })
                         })
             };
-            let mut own_clips = inherited_clips.clone();
+            let mut own_clips = std::borrow::Cow::Borrowed(inherited_clips);
             if own_clips.iter().any(&may_cross) {
-                Arc::make_mut(&mut own_clips).retain(|clip| !may_cross(clip));
+                Arc::make_mut(own_clips.to_mut()).retain(|clip| !may_cross(clip));
             }
             if let Some(style) = node_style {
                 if let Some(inset) = style.clip_path_inset.filter(|_| owns_box) {
@@ -4418,7 +4418,7 @@ impl Engine {
                     let clipped_world =
                         box_world.then(WorldTransform::translate(left as f64, top as f64));
                     if let Some(inverse) = clipped_world.inverse() {
-                        Arc::make_mut(&mut own_clips).push(HitClip {
+                        Arc::make_mut(own_clips.to_mut()).push(HitClip {
                             world_to_local: inverse,
                             width: (box_width - left - right).max(0.0),
                             height: (box_height - top - bottom).max(0.0),
@@ -4436,7 +4436,7 @@ impl Engine {
                     })
                     .flatten();
                 if let Some((region, inverse)) = region.zip(box_world.inverse()) {
-                    Arc::make_mut(&mut own_clips).push(HitClip {
+                    Arc::make_mut(own_clips.to_mut()).push(HitClip {
                         world_to_local: inverse,
                         width: box_width,
                         height: box_height,
@@ -4465,7 +4465,7 @@ impl Engine {
                         world_to_local,
                         width: box_width,
                         height: box_height,
-                        clips: own_clips.clone(),
+                        clips: Arc::clone(&own_clips),
                         takes_hits,
                         outer_svg,
                         svg_html,
@@ -4526,10 +4526,15 @@ impl Engine {
                         geometry.rect,
                         (geometry.clips_x, geometry.clips_y),
                         [(0.0, 0.0); 4],
-                        &mut own_clips,
+                        own_clips.to_mut(),
                     );
                     if let Some(rounded) = geometry.rounded {
-                        push_contour(rounded.rect, (true, true), rounded.radii, &mut own_clips);
+                        push_contour(
+                            rounded.rect,
+                            (true, true),
+                            rounded.radii,
+                            own_clips.to_mut(),
+                        );
                     }
                 }
             }
@@ -4544,7 +4549,7 @@ impl Engine {
                         div_geometry::PhysicalOffset::zero(),
                         subtree_hittable,
                         &own_clips,
-                        &layer,
+                        layer,
                         ranks,
                         out,
                         rects,
@@ -4570,8 +4575,10 @@ impl Engine {
             } else {
                 child_world
             };
-            if let [child] = fragment.children.as_slice() {
-                // Nothing to put in order.
+            let visit = |child: &Fragment,
+                         out: &mut Vec<HitEntry>,
+                         rects: &mut NodeTable<BoxRects>,
+                         box_worlds: &mut NodeTable<WorldTransform>| {
                 let scene_layer = keeps_depth.then(|| layer.in_scene(out.len()));
                 walk(
                     document,
@@ -4586,12 +4593,33 @@ impl Engine {
                     paint_offset,
                     subtree_hittable,
                     &own_clips,
-                    scene_layer.as_ref().unwrap_or(&layer),
+                    scene_layer.as_ref().unwrap_or(layer),
                     ranks,
                     out,
                     rects,
                     box_worlds,
                 );
+            };
+            // Where a child is painted among the others.
+            let place = |child: &Fragment| {
+                if keeps_depth || !child.owns_element_box() {
+                    (0, div_paint::paint_order::InFlowPaintPhase::BlockBackground)
+                } else {
+                    (
+                        document.node(child.node_id).style.z_index.unwrap_or(0),
+                        div_paint::paint_order::in_flow_paint_phase(child.node_id, document),
+                    )
+                }
+            };
+            let mut places = fragment.children.iter().map(place);
+            let first = places.next();
+            if fragment.children.len() < 2
+                || !keeps_depth && places.all(|place| Some(place) == first)
+            {
+                // Nothing to put in order.
+                for child in &fragment.children {
+                    visit(child, out, rects, box_worlds);
+                }
                 return;
             }
             let mut children: Vec<_> = fragment.children.iter().enumerate().collect();
@@ -4612,35 +4640,9 @@ impl Engine {
             let child_entries_start = out.len();
             let mut paint_ranges = Vec::with_capacity(children.len());
             for (order, child) in children {
-                let (z, phase) = if keeps_depth || !child.owns_element_box() {
-                    (0, div_paint::paint_order::InFlowPaintPhase::BlockBackground)
-                } else {
-                    (
-                        document.node(child.node_id).style.z_index.unwrap_or(0),
-                        div_paint::paint_order::in_flow_paint_phase(child.node_id, document),
-                    )
-                };
+                let (z, phase) = place(child);
                 let start = out.len();
-                let scene_layer = keeps_depth.then(|| layer.in_scene(start));
-                walk(
-                    document,
-                    html,
-                    svg_html,
-                    child,
-                    if child.ignores_root_scroll(document) {
-                        unscrolled_child_world
-                    } else {
-                        child_world
-                    },
-                    paint_offset,
-                    subtree_hittable,
-                    &own_clips,
-                    scene_layer.as_ref().unwrap_or(&layer),
-                    ranks,
-                    out,
-                    rects,
-                    box_worlds,
-                );
+                visit(child, out, rects, box_worlds);
                 // A scene's children come by their depth already.
                 let order = if keeps_depth { start } else { order };
                 paint_ranges.push(((z, phase, order), start, out.len()));
@@ -4665,10 +4667,12 @@ impl Engine {
                 }
             }
         }
-        let mut entries = Vec::with_capacity(self.hit_test.len());
-        let mut rects = self.fragment_rects.like();
-        let mut box_worlds = self.fragment_box_worlds.like();
         let svg_html_styles = self.use_svg_html_styles();
+        // The last ones' memory: a scrolled frame fills all of it again.
+        let mut entries = std::mem::take(&mut self.hit_test);
+        entries.clear();
+        let mut rects = std::mem::take(&mut self.fragment_rects).emptied();
+        let mut box_worlds = std::mem::take(&mut self.fragment_box_worlds).emptied();
         walk(
             &self.document,
             &self.svg_html_boxes(),
@@ -4685,7 +4689,11 @@ impl Engine {
             &mut box_worlds,
         );
         self.restore_svg_html_styles(svg_html_styles);
-        entries.sort_by(|a, b| a.key.cmp(&b.key));
+        // Boxes in one layer have the same key, and most pages are in order.
+        let is_above = |a: &HitEntry, b: &HitEntry| !Arc::ptr_eq(&a.key, &b.key) && a.key > b.key;
+        if entries.windows(2).any(|pair| is_above(&pair[0], &pair[1])) {
+            entries.sort_by(|a, b| a.key.cmp(&b.key));
+        }
         self.hit_test = self.order_top_layer_hits(entries);
         self.fragment_rects = rects;
         // Client quads use Chromium's source-box/container mapping, while

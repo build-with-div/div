@@ -19,9 +19,11 @@ impl<T> Default for NodeTable<T> {
 }
 
 impl<T> NodeTable<T> {
-    /// An empty table that will hold about as much as this one.
-    pub(crate) fn like(&self) -> Self {
-        Self(Vec::with_capacity(self.0.len()))
+    /// The table without its values. The next ones take their room: a page
+    /// has about as many boxes as in the frame before.
+    pub(crate) fn emptied(mut self) -> Self {
+        self.0.clear();
+        self
     }
 
     pub(crate) fn get(&self, node: &NodeId) -> Option<&T> {
@@ -111,7 +113,7 @@ mod tests {
         assert!(table.contains_key(&b) && !table.contains_key(&c));
         *table.place(c) = Some("c");
         assert_eq!(table.get(&b), Some(&"b"));
-        assert!(!table.like().contains_key(&b));
+        assert!(!table.emptied().contains_key(&b));
     }
 
     #[test]

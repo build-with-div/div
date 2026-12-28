@@ -5827,11 +5827,11 @@ fn suppress_nested_principal_decoration_duplicates(fragment: &mut Fragment) {
 /// before an ancestor resolves its own sticky child. Helper boxes are traversed
 /// but never acquire a separate authored scrolling/effect boundary.
 fn populate_sticky_geometry(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
-    if !crate::sticky_layout::has_sticky_box(doc, fragment) {
+    if !crate::fragment_facts::has_sticky_box(doc, fragment) {
         return;
     }
     for index in 0..fragment.children.len() {
-        if crate::sticky_layout::has_sticky_box(doc, &fragment.children[index]) {
+        if crate::fragment_facts::has_sticky_box(doc, &fragment.children[index]) {
             populate_sticky_geometry(doc, &mut fragment.children[index]);
         }
     }

@@ -123,6 +123,7 @@ mod costs {
             .expect("an app");
         let document = app.document().clone();
         document.adopt_stylesheet(&look::SHEET).expect("the sheet");
+        document.set_phase_timing(true).expect("phase times");
         let viewport = ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, expected);
         document
             .set_viewport(viewport.expect("a viewport"))
@@ -204,11 +205,14 @@ mod costs {
             ("start 10,000 nodes, laid out at 1.25", 1.25, 1.25),
         ] {
             let mut times = Vec::new();
-            for _ in 0..if name.ends_with("cold") { 1 } else { 5 } {
+            for run in 0..if name.ends_with("cold") { 1 } else { 5 } {
                 let started = Instant::now();
                 let mut app = open(expected, scale, move || page(text));
                 draw(&mut app, started);
                 times.push(milliseconds(started));
+                if run == 4 {
+                    phases(&mut report, &app, name, 1);
+                }
             }
             report.times(name, times);
         }
@@ -217,7 +221,6 @@ mod costs {
         let mut app = open(1.0, 1.0, move || page(text));
         draw(&mut app, started);
         report.add("memory with 10,000 nodes, MB", memory());
-        app.document().set_phase_timing(true).expect("phase times");
         app.document().take_phase_times().expect("phase times");
 
         const CHANGES: usize = 40;
@@ -283,6 +286,7 @@ mod costs {
             }
             report.times(name, times);
             report.add(&format!("{name}, frames for 200"), f64::from(frames));
+            phases(&mut report, &app, name, 200);
         }
         report.add("memory after the changes, MB", memory());
         drop(app);

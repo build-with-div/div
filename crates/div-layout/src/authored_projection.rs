@@ -590,6 +590,9 @@ pub(crate) fn finalize(doc: &dyn LayoutDocument, root: &mut Fragment) {
             collect(doc, child, groups);
         }
     }
+    if !crate::fragment_facts::has_projections(root) {
+        return;
+    }
     let mut groups = Vec::new();
     collect(doc, root, &mut groups);
     for group in &mut groups {

@@ -227,6 +227,9 @@ mod tests {
         assert!(one_allocation(&style, &shared));
         set_surface(&mut style, shared.raster_configuration, 1.5);
         assert!(!one_allocation(&style, &shared));
-        assert_eq!((shared.device_scale_factor, style.device_scale_factor), (1.0, 1.5));
+        assert_eq!(
+            (shared.device_scale_factor, style.device_scale_factor),
+            (1.0, 1.5)
+        );
     }
 }

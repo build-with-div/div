@@ -128,7 +128,7 @@ fn full_transform_is_retained_by_saved_immutable_scenes() {
     let saved = e.scene().unwrap();
     let mut before = Vec::new();
     fn transforms(fragment: &div_layout::Fragment, out: &mut Vec<[f64; 16]>) {
-        if let Some(transform) = fragment.resolved_transform {
+        if let Some(transform) = &fragment.resolved_transform {
             out.push(transform.matrix.0);
         }
         for child in &fragment.children {

@@ -1412,9 +1412,7 @@ impl Engine {
                     .flatten()
             });
             let world = if owns && data.style.has_transform() {
-                let resolved = child
-                    .resolved_transform
-                    .unwrap_or_else(|| div_layout::resolved_fragment_transform(child, &data.style));
+                let resolved = div_layout::used_fragment_transform(child, &data.style);
                 translated.then(WorldTransform(resolved.local_applied))
             } else {
                 translated
@@ -1504,14 +1502,21 @@ impl Engine {
                 collect(child, document, pending_nodes, out);
             }
         }
-        let pending_nodes = self
+        let pending_nodes: HashSet<NodeId> = self
             .scroll_buttons
             .pending_end_axes
             .keys()
             .filter_map(|origin| self.resolve(*origin).ok())
             .collect();
         let mut origins = HashSet::new();
-        collect(root, &self.document, &pending_nodes, &mut origins);
+        // The nodes are quicker to go over than the boxes.
+        if !pending_nodes.is_empty()
+            || self
+                .document
+                .has_style(|style| style.scroll_snap_axis != ScrollSnapAxis::None)
+        {
+            collect(root, &self.document, &pending_nodes, &mut origins);
+        }
         let mut ordered: Vec<_> = origins.into_iter().collect();
         ordered.sort_by_key(|node| self.node_slots.get(node).copied().unwrap_or(u32::MAX));
         let mut changed = false;

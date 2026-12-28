@@ -353,6 +353,7 @@ fn scrollable_child_offset(child: &Fragment) -> PhysicalOffset {
     // scrollable overflow, just like Blink's unchanged fragment child offset.
     child
         .sticky_timeline_geometry
+        .as_ref()
         .map_or(child.offset, |geometry| {
             geometry.parent_relative_normal_offset
         })
@@ -903,13 +904,14 @@ pub fn refresh_fragment_overflow(
     ) {
         if fragment.owns_element_box() {
             let style = &document.node(fragment.node_id).style;
-            let resolved = crate::perspective::seen(fragment, style, eye);
-            if fragment.resolved_transform != Some(resolved) {
+            let resolved = crate::perspective::kept(fragment, style, eye);
+            if fragment.resolved_transform != resolved {
                 update.transforms_changed = true;
-                if !resolved.local_applied.is_2d()
-                    || fragment
-                        .resolved_transform
-                        .is_some_and(|old| !old.local_applied.is_2d())
+                let old = fragment.resolved_transform.as_deref();
+                if [old, resolved.as_deref()]
+                    .into_iter()
+                    .flatten()
+                    .any(|used| !used.local_applied.is_2d())
                     || style
                         .native_transform
                         .as_ref()

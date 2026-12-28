@@ -950,6 +950,12 @@ impl Document {
         self.styles.share(style)
     }
 
+    /// Whether a node has such a style, in the tree or not, with a box or
+    /// without one.
+    pub fn has_style(&self, is: impl Fn(&ComputedStyle) -> bool) -> bool {
+        self.nodes.iter().any(|node| is(&node.style))
+    }
+
     #[cfg(test)]
     pub(crate) fn shared_styles(&self) -> &SharedStyles {
         &self.styles
