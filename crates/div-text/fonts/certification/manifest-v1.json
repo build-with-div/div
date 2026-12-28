@@ -42,12 +42,13 @@
       "source_sha256": "4e0e5135fa60f01e456e74ea50af23537d39cfc7822ab01dfa499a6efd8544e0"
     },
     {
-      "byte_length": 106560,
+      "byte_length": 69488,
       "format": "woff2",
       "path": "fixture.woff2",
-      "sha256": "984e2d1e7062a65a5ac746f38520a9ce0e1058e33533bfddd243bb5cfba061d4",
-      "source": "css/css-font-loading/resources/GenR102.woff2",
-      "source_sha256": "984e2d1e7062a65a5ac746f38520a9ce0e1058e33533bfddd243bb5cfba061d4"
+      "sha256": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e",
+      "source": "crates/div-components/assets/fonts/geist/Geist-Variable.woff2",
+      "source_root": "repository",
+      "source_sha256": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e"
     }
   ],
   "license_path": "LICENSE-WPT.md",

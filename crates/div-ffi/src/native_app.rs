@@ -553,6 +553,8 @@ fn platform_event(event: &div_platform::PlatformEvent) -> Option<DivUiPlatformEv
         // The App moves the document's file drag with it; the v0.2 raw event
         // has no type for it either.
         PlatformEvent::FileDragMoved { .. } => return None,
+        // The frozen v0.2 raw event has no phase for it.
+        PlatformEvent::MouseReleaseMissed { .. } => return None,
         // The App tells the document; the v0.2 raw event has no type for it.
         PlatformEvent::StatusChanged(_) => return None,
         // C applications draw no native popups.

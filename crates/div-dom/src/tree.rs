@@ -4,6 +4,8 @@
 //! how Blink stores nodes — a flat arena with pointer-like indices for
 //! parent, first_child, last_child, next_sibling, prev_sibling.
 
+mod replaced_host_clip;
+
 use std::borrow::Cow;
 use std::sync::Arc;
 
@@ -11,9 +13,8 @@ use div_geometry::RasterConfiguration;
 use div_style::counter_styles::CounterStyles;
 use div_style::{
     apply_to_computed, Color, ComputedStyle, ContainerCondition, Containment, Display, FontFamily,
-    GeneratedContentItem, GenericFontFamily, ImageResourceId, Overflow, OverflowClipBox,
-    PropertyTypeError, QuotePair, RendererInternalStyleValue, ScrollMarkerGroup, Style,
-    StyleProperty, StyleValue,
+    GeneratedContentItem, GenericFontFamily, ImageResourceId, Overflow, PropertyTypeError,
+    QuotePair, RendererInternalStyleValue, ScrollMarkerGroup, Style, StyleProperty, StyleValue,
 };
 
 use crate::attributes::Attributes;
@@ -476,23 +477,7 @@ impl NodeData {
 
     fn new(tag: ElementTag) -> Self {
         let mut style = ComputedStyle::initial();
-        if matches!(
-            tag,
-            ElementTag::Image
-                | ElementTag::Canvas
-                | ElementTag::Video
-                | ElementTag::IFrame
-                | ElementTag::Embed
-        ) {
-            // Blink's UA stylesheet clips these replaced hosts at their
-            // content box. Object fallback children still use native block
-            // flow; their host clip needs separate qualification.
-            style.update_derived(|fields| {
-                fields.overflow_x = Overflow::Clip;
-                fields.overflow_y = Overflow::Clip;
-                fields.overflow_clip_box = OverflowClipBox::ContentBox;
-            });
-        }
+        replaced_host_clip::apply_initial_clip(tag, &mut style);
         Self {
             tag,
             created_name: None,
@@ -567,8 +552,8 @@ impl NodeData {
 
 /// The document tree — an arena of nodes.
 ///
-/// This is the native equivalent of Blink's `Document` + DOM tree, but
-/// without any parsing, events, or script execution. It's just a tree.
+/// It holds what the DOM Standard calls a document and its node tree, without
+/// any parsing, events, or script execution. It's just a tree.
 ///
 /// Layout keeps results between layouts. The arena records every change of
 /// a node; whatever sets another field that layout reads has to report it

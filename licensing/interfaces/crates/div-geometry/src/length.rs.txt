@@ -1,0 +1,34 @@
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LengthType {
+#[derive(Debug, Clone, Copy)]
+pub struct Length {
+pub const fn zero() -> Self {
+pub const fn auto() -> Self {
+pub const fn none() -> Self {
+pub const fn px(value: f32) -> Self {
+pub const fn percent(value: f32) -> Self {
+pub const fn min_content() -> Self {
+pub const fn max_content() -> Self {
+pub const fn stretch() -> Self {
+pub const fn fit_content() -> Self {
+pub const fn fit_content_px(px: f32) -> Self {
+pub const fn fit_content_percent(percent: f32) -> Self {
+pub const fn content() -> Self {
+pub const fn is_auto(&self) -> bool {
+pub const fn is_fixed(&self) -> bool {
+pub const fn is_percent(&self) -> bool {
+pub const fn is_none(&self) -> bool {
+pub const fn is_calculated(&self) -> bool {
+pub const fn is_min_content(&self) -> bool {
+pub const fn is_max_content(&self) -> bool {
+pub const fn is_stretch(&self) -> bool {
+pub const fn is_fit_content(&self) -> bool {
+pub const fn is_content_or_intrinsic(&self) -> bool {
+pub const fn is_specified(&self) -> bool {
+pub const fn value(&self) -> f32 {
+pub const fn length_type(&self) -> LengthType {
+pub const fn calc_offset(&self) -> f32 {
+impl PartialEq for Length {
+fn eq(&self, other: &Self) -> bool {
+impl Default for Length {
+fn default() -> Self {

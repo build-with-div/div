@@ -1,0 +1,6722 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "sha256": {
+  "chrome": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848"
+ },
+ "method": "headless CDP at 400x300, --force-device-scale-factor above 1, no network; #sc's style = scroll-snap-type plus the set's extra style, #content's innerHTML = the set's areas; scrollTo({top: start}) then Page Down, Page Down, Page Up as CDP Input.dispatchKeyEvent (rawKeyDown + keyUp) with #sc focused",
+ "page": "<!doctype html><meta charset=utf-8><style>\nhtml, body { margin: 0 }\n#sc { position: absolute; left: 0; top: 0; width: 200px; height: 150px; overflow: auto;\n      scrollbar-width: none; outline: none }\n#content { position: relative; height: 2000px }\n#content div { position: absolute; left: 0; width: 200px; background: rgba(0, 0, 0, 0.2) }\n</style><body><div id=sc tabindex=0><div id=content></div></div><script>\nconst frame = () => new Promise(resolve => requestAnimationFrame(resolve));\nconst settle = () => frame().then(frame);\nconst sc = document.getElementById('sc');\nwindow.setup = async (html, style) => {\n  sc.scrollTop = 0;\n  sc.setAttribute('style', style);\n  document.getElementById('content').innerHTML = html;\n  await settle();\n  sc.scrollTop = 0;\n  await settle();\n  const areas = {};\n  for (const e of document.querySelectorAll('#content [id]')) {\n    const r = e.getBoundingClientRect();\n    areas[e.id] = [r.top, r.height];\n  }\n  return {areas, scroll_height: sc.scrollHeight, client_height: sc.clientHeight,\n          top: sc.scrollTop};\n};\nwindow.start = async top => {\n  sc.scrollTo({top});\n  await settle();\n  sc.focus({preventScroll: true});\n  await settle();\n  return [sc.scrollTop, document.activeElement === sc];\n};\nwindow.stable = async () => {\n  let last = sc.scrollTop, same = 0;\n  for (let i = 0; i < 600 && same < 20; i++) {\n    await frame();\n    if (sc.scrollTop === last) same++; else { same = 0; last = sc.scrollTop; }\n  }\n  if (same < 20) throw new Error('scrollTop did not settle');\n  return last;\n};\n</script>",
+ "record": "per set: areas = {id: [getBoundingClientRect top, height]} at scrollTop 0; scroll_height, client_height; runs = [{start, scroll_to: scrollTop after scrollTo, keys: [[key, scrollTop once settled]]}]",
+ "sets": {
+  "fractional-start": {
+   "extra_style": "",
+   "html": "<div id=a0 style=\"top:100.3px;height:50px;scroll-snap-align:start\"></div><div id=a1 style=\"top:250.5px;height:50px;scroll-snap-align:start\"></div><div id=a2 style=\"top:400.7px;height:50px;scroll-snap-align:start\"></div><div id=a3 style=\"top:600.25px;height:50px;scroll-snap-align:start\"></div><div id=a4 style=\"top:800.75px;height:50px;scroll-snap-align:start\"></div>"
+  },
+  "fractional-center": {
+   "extra_style": "",
+   "html": "<div id=a0 style=\"top:100.3px;height:50px;scroll-snap-align:center\"></div><div id=a1 style=\"top:250.5px;height:50px;scroll-snap-align:center\"></div><div id=a2 style=\"top:400.7px;height:50px;scroll-snap-align:center\"></div><div id=a3 style=\"top:600.25px;height:50px;scroll-snap-align:center\"></div><div id=a4 style=\"top:800.75px;height:50px;scroll-snap-align:center\"></div>"
+  },
+  "fractional-end": {
+   "extra_style": "",
+   "html": "<div id=a0 style=\"top:100.3px;height:50px;scroll-snap-align:end\"></div><div id=a1 style=\"top:250.5px;height:50px;scroll-snap-align:end\"></div><div id=a2 style=\"top:400.7px;height:50px;scroll-snap-align:end\"></div><div id=a3 style=\"top:600.25px;height:50px;scroll-snap-align:end\"></div><div id=a4 style=\"top:800.75px;height:50px;scroll-snap-align:end\"></div>"
+  },
+  "fractional-height": {
+   "extra_style": "",
+   "html": "<div id=a0 style=\"top:100px;height:40.3px;scroll-snap-align:center\"></div><div id=a1 style=\"top:300px;height:40.5px;scroll-snap-align:center\"></div><div id=a2 style=\"top:500px;height:40.7px;scroll-snap-align:center\"></div>"
+  },
+  "scale-center-origin": {
+   "extra_style": "",
+   "html": "<div id=a0 style=\"top:100px;height:50px;scroll-snap-align:start;transform:scale(1.5)\"></div><div id=a1 style=\"top:300px;height:50px;scroll-snap-align:start;transform:scale(1.5)\"></div><div id=a2 style=\"top:500px;height:50px;scroll-snap-align:start;transform:scale(1.5)\"></div>"
+  },
+  "scale-top-left-origin": {
+   "extra_style": "",
+   "html": "<div id=a0 style=\"top:100px;height:50px;scroll-snap-align:start;transform:scale(1.5);transform-origin:0 0\"></div><div id=a1 style=\"top:300px;height:50px;scroll-snap-align:start;transform:scale(1.5);transform-origin:0 0\"></div><div id=a2 style=\"top:500px;height:50px;scroll-snap-align:start;transform:scale(1.5);transform-origin:0 0\"></div>"
+  },
+  "scale-end": {
+   "extra_style": "",
+   "html": "<div id=a0 style=\"top:100px;height:50px;scroll-snap-align:end;transform:scale(1.5)\"></div><div id=a1 style=\"top:300px;height:50px;scroll-snap-align:end;transform:scale(1.5)\"></div><div id=a2 style=\"top:500px;height:50px;scroll-snap-align:end;transform:scale(1.5)\"></div>"
+  },
+  "translate-half": {
+   "extra_style": "",
+   "html": "<div id=a0 style=\"top:100px;height:50px;scroll-snap-align:start;transform:translateY(0.5px)\"></div><div id=a1 style=\"top:300px;height:50px;scroll-snap-align:start;transform:translateY(0.5px)\"></div><div id=a2 style=\"top:500px;height:50px;scroll-snap-align:start;transform:translateY(0.5px)\"></div>"
+  },
+  "translate-half-fractional": {
+   "extra_style": "",
+   "html": "<div id=a0 style=\"top:100.3px;height:50px;scroll-snap-align:start;transform:translateY(0.5px)\"></div><div id=a1 style=\"top:250.5px;height:50px;scroll-snap-align:start;transform:translateY(0.5px)\"></div><div id=a2 style=\"top:400.7px;height:50px;scroll-snap-align:start;transform:translateY(0.5px)\"></div><div id=a3 style=\"top:600.25px;height:50px;scroll-snap-align:start;transform:translateY(0.5px)\"></div><div id=a4 style=\"top:800.75px;height:50px;scroll-snap-align:start;transform:translateY(0.5px)\"></div>"
+  },
+  "scroll-padding": {
+   "extra_style": "scroll-padding-top:10.5px",
+   "html": "<div id=a0 style=\"top:100.3px;height:50px;scroll-snap-align:start\"></div><div id=a1 style=\"top:250.5px;height:50px;scroll-snap-align:start\"></div><div id=a2 style=\"top:400.7px;height:50px;scroll-snap-align:start\"></div><div id=a3 style=\"top:600.25px;height:50px;scroll-snap-align:start\"></div><div id=a4 style=\"top:800.75px;height:50px;scroll-snap-align:start\"></div>"
+  },
+  "scroll-margin": {
+   "extra_style": "",
+   "html": "<div id=a0 style=\"top:100.3px;height:50px;scroll-snap-align:start;scroll-margin-top:0.3px\"></div><div id=a1 style=\"top:250.5px;height:50px;scroll-snap-align:start;scroll-margin-top:0.3px\"></div><div id=a2 style=\"top:400.7px;height:50px;scroll-snap-align:start;scroll-margin-top:0.3px\"></div><div id=a3 style=\"top:600.25px;height:50px;scroll-snap-align:start;scroll-margin-top:0.3px\"></div><div id=a4 style=\"top:800.75px;height:50px;scroll-snap-align:start;scroll-margin-top:0.3px\"></div>"
+  }
+ },
+ "scales": {
+  "1": {
+   "fractional-start | y mandatory": {
+    "areas": {
+     "a0": [
+      0.296875,
+      50
+     ],
+     "a1": [
+      150.5,
+      50
+     ],
+     "a2": [
+      300.6875,
+      50
+     ],
+     "a3": [
+      500.25,
+      50
+     ],
+     "a4": [
+      700.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 100,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        251
+       ],
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageUp",
+        251
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        251
+       ],
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageUp",
+        251
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        251
+       ],
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageUp",
+        251
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 251,
+      "keys": [
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageUp",
+        401
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 251,
+      "keys": [
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageUp",
+        401
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 401,
+      "keys": [
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageDown",
+        801
+       ],
+       [
+        "PageUp",
+        600
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 600,
+      "keys": [
+       [
+        "PageDown",
+        801
+       ],
+       [
+        "PageDown",
+        801
+       ],
+       [
+        "PageUp",
+        600
+       ]
+      ]
+     }
+    ]
+   },
+   "fractional-start | y proximity": {
+    "areas": {
+     "a0": [
+      100.296875,
+      50
+     ],
+     "a1": [
+      250.5,
+      50
+     ],
+     "a2": [
+      400.6875,
+      50
+     ],
+     "a3": [
+      600.25,
+      50
+     ],
+     "a4": [
+      800.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        100
+       ],
+       [
+        "PageDown",
+        251
+       ],
+       [
+        "PageUp",
+        100
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        100
+       ],
+       [
+        "PageDown",
+        251
+       ],
+       [
+        "PageUp",
+        100
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        251
+       ],
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageUp",
+        251
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 176,
+      "keys": [
+       [
+        "PageDown",
+        307
+       ],
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageUp",
+        251
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 251,
+      "keys": [
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageDown",
+        532
+       ],
+       [
+        "PageUp",
+        401
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 333,
+      "keys": [
+       [
+        "PageDown",
+        464
+       ],
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageUp",
+        469
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 513,
+      "keys": [
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageDown",
+        731
+       ],
+       [
+        "PageUp",
+        600
+       ]
+      ]
+     }
+    ]
+   },
+   "fractional-center | y mandatory": {
+    "areas": {
+     "a0": [
+      50.296875,
+      50
+     ],
+     "a1": [
+      200.5,
+      50
+     ],
+     "a2": [
+      350.6875,
+      50
+     ],
+     "a3": [
+      550.25,
+      50
+     ],
+     "a4": [
+      750.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 50,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 50,
+      "keys": [
+       [
+        "PageDown",
+        201
+       ],
+       [
+        "PageDown",
+        351
+       ],
+       [
+        "PageUp",
+        201
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 50,
+      "keys": [
+       [
+        "PageDown",
+        201
+       ],
+       [
+        "PageDown",
+        351
+       ],
+       [
+        "PageUp",
+        201
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 50,
+      "keys": [
+       [
+        "PageDown",
+        201
+       ],
+       [
+        "PageDown",
+        351
+       ],
+       [
+        "PageUp",
+        201
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 201,
+      "keys": [
+       [
+        "PageDown",
+        351
+       ],
+       [
+        "PageDown",
+        550
+       ],
+       [
+        "PageUp",
+        351
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 201,
+      "keys": [
+       [
+        "PageDown",
+        351
+       ],
+       [
+        "PageDown",
+        550
+       ],
+       [
+        "PageUp",
+        351
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 351,
+      "keys": [
+       [
+        "PageDown",
+        550
+       ],
+       [
+        "PageDown",
+        751
+       ],
+       [
+        "PageUp",
+        550
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 550,
+      "keys": [
+       [
+        "PageDown",
+        751
+       ],
+       [
+        "PageDown",
+        751
+       ],
+       [
+        "PageUp",
+        550
+       ]
+      ]
+     }
+    ]
+   },
+   "fractional-center | y proximity": {
+    "areas": {
+     "a0": [
+      100.296875,
+      50
+     ],
+     "a1": [
+      250.5,
+      50
+     ],
+     "a2": [
+      400.6875,
+      50
+     ],
+     "a3": [
+      600.25,
+      50
+     ],
+     "a4": [
+      800.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        131
+       ],
+       [
+        "PageDown",
+        262
+       ],
+       [
+        "PageUp",
+        131
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        131
+       ],
+       [
+        "PageDown",
+        262
+       ],
+       [
+        "PageUp",
+        131
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 50,
+      "keys": [
+       [
+        "PageDown",
+        201
+       ],
+       [
+        "PageDown",
+        351
+       ],
+       [
+        "PageUp",
+        201
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 201,
+      "keys": [
+       [
+        "PageDown",
+        351
+       ],
+       [
+        "PageDown",
+        482
+       ],
+       [
+        "PageUp",
+        351
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 260,
+      "keys": [
+       [
+        "PageDown",
+        351
+       ],
+       [
+        "PageDown",
+        482
+       ],
+       [
+        "PageUp",
+        351
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 351,
+      "keys": [
+       [
+        "PageDown",
+        482
+       ],
+       [
+        "PageDown",
+        613
+       ],
+       [
+        "PageUp",
+        482
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 550,
+      "keys": [
+       [
+        "PageDown",
+        681
+       ],
+       [
+        "PageDown",
+        812
+       ],
+       [
+        "PageUp",
+        681
+       ]
+      ]
+     }
+    ]
+   },
+   "fractional-end | y mandatory": {
+    "areas": {
+     "a0": [
+      100.296875,
+      50
+     ],
+     "a1": [
+      250.5,
+      50
+     ],
+     "a2": [
+      400.6875,
+      50
+     ],
+     "a3": [
+      600.25,
+      50
+     ],
+     "a4": [
+      800.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        151
+       ],
+       [
+        "PageDown",
+        301
+       ],
+       [
+        "PageUp",
+        151
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        151
+       ],
+       [
+        "PageDown",
+        301
+       ],
+       [
+        "PageUp",
+        151
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 151,
+      "keys": [
+       [
+        "PageDown",
+        301
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        301
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 151,
+      "keys": [
+       [
+        "PageDown",
+        301
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        301
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 301,
+      "keys": [
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageDown",
+        701
+       ],
+       [
+        "PageUp",
+        500
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 301,
+      "keys": [
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageDown",
+        701
+       ],
+       [
+        "PageUp",
+        500
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 500,
+      "keys": [
+       [
+        "PageDown",
+        701
+       ],
+       [
+        "PageDown",
+        701
+       ],
+       [
+        "PageUp",
+        500
+       ]
+      ]
+     }
+    ]
+   },
+   "fractional-end | y proximity": {
+    "areas": {
+     "a0": [
+      100.296875,
+      50
+     ],
+     "a1": [
+      250.5,
+      50
+     ],
+     "a2": [
+      400.6875,
+      50
+     ],
+     "a3": [
+      600.25,
+      50
+     ],
+     "a4": [
+      800.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        151
+       ],
+       [
+        "PageDown",
+        301
+       ],
+       [
+        "PageUp",
+        151
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        151
+       ],
+       [
+        "PageDown",
+        301
+       ],
+       [
+        "PageUp",
+        151
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        231
+       ],
+       [
+        "PageDown",
+        362
+       ],
+       [
+        "PageUp",
+        231
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 151,
+      "keys": [
+       [
+        "PageDown",
+        301
+       ],
+       [
+        "PageDown",
+        432
+       ],
+       [
+        "PageUp",
+        301
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 301,
+      "keys": [
+       [
+        "PageDown",
+        432
+       ],
+       [
+        "PageDown",
+        563
+       ],
+       [
+        "PageUp",
+        432
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 301,
+      "keys": [
+       [
+        "PageDown",
+        432
+       ],
+       [
+        "PageDown",
+        563
+       ],
+       [
+        "PageUp",
+        432
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 500,
+      "keys": [
+       [
+        "PageDown",
+        631
+       ],
+       [
+        "PageDown",
+        762
+       ],
+       [
+        "PageUp",
+        631
+       ]
+      ]
+     }
+    ]
+   },
+   "fractional-height | y mandatory": {
+    "areas": {
+     "a0": [
+      55,
+      40.296875
+     ],
+     "a1": [
+      255,
+      40.5
+     ],
+     "a2": [
+      455,
+      40.6875
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 45,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 45,
+      "keys": [
+       [
+        "PageDown",
+        245
+       ],
+       [
+        "PageDown",
+        445
+       ],
+       [
+        "PageUp",
+        245
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 45,
+      "keys": [
+       [
+        "PageDown",
+        245
+       ],
+       [
+        "PageDown",
+        445
+       ],
+       [
+        "PageUp",
+        245
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 45,
+      "keys": [
+       [
+        "PageDown",
+        245
+       ],
+       [
+        "PageDown",
+        445
+       ],
+       [
+        "PageUp",
+        245
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 245,
+      "keys": [
+       [
+        "PageDown",
+        445
+       ],
+       [
+        "PageDown",
+        445
+       ],
+       [
+        "PageUp",
+        245
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 245,
+      "keys": [
+       [
+        "PageDown",
+        445
+       ],
+       [
+        "PageDown",
+        445
+       ],
+       [
+        "PageUp",
+        245
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 245,
+      "keys": [
+       [
+        "PageDown",
+        445
+       ],
+       [
+        "PageDown",
+        445
+       ],
+       [
+        "PageUp",
+        245
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 445,
+      "keys": [
+       [
+        "PageDown",
+        445
+       ],
+       [
+        "PageDown",
+        445
+       ],
+       [
+        "PageUp",
+        245
+       ]
+      ]
+     }
+    ]
+   },
+   "fractional-height | y proximity": {
+    "areas": {
+     "a0": [
+      55,
+      40.296875
+     ],
+     "a1": [
+      255,
+      40.5
+     ],
+     "a2": [
+      455,
+      40.6875
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 45,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 45,
+      "keys": [
+       [
+        "PageDown",
+        176
+       ],
+       [
+        "PageDown",
+        307
+       ],
+       [
+        "PageUp",
+        176
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 45,
+      "keys": [
+       [
+        "PageDown",
+        176
+       ],
+       [
+        "PageDown",
+        307
+       ],
+       [
+        "PageUp",
+        176
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        245
+       ],
+       [
+        "PageDown",
+        376
+       ],
+       [
+        "PageUp",
+        245
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 176,
+      "keys": [
+       [
+        "PageDown",
+        307
+       ],
+       [
+        "PageDown",
+        445
+       ],
+       [
+        "PageUp",
+        314
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 245,
+      "keys": [
+       [
+        "PageDown",
+        376
+       ],
+       [
+        "PageDown",
+        507
+       ],
+       [
+        "PageUp",
+        376
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 333,
+      "keys": [
+       [
+        "PageDown",
+        445
+       ],
+       [
+        "PageDown",
+        576
+       ],
+       [
+        "PageUp",
+        445
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 513,
+      "keys": [
+       [
+        "PageDown",
+        644
+       ],
+       [
+        "PageDown",
+        775
+       ],
+       [
+        "PageUp",
+        644
+       ]
+      ]
+     }
+    ]
+   },
+   "scale-center-origin | y mandatory": {
+    "areas": {
+     "a0": [
+      -0.5,
+      75
+     ],
+     "a1": [
+      199.5,
+      75
+     ],
+     "a2": [
+      399.5,
+      75
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 88,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 88,
+      "keys": [
+       [
+        "PageDown",
+        288
+       ],
+       [
+        "PageDown",
+        488
+       ],
+       [
+        "PageUp",
+        288
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 88,
+      "keys": [
+       [
+        "PageDown",
+        288
+       ],
+       [
+        "PageDown",
+        488
+       ],
+       [
+        "PageUp",
+        288
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 88,
+      "keys": [
+       [
+        "PageDown",
+        288
+       ],
+       [
+        "PageDown",
+        488
+       ],
+       [
+        "PageUp",
+        288
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 88,
+      "keys": [
+       [
+        "PageDown",
+        288
+       ],
+       [
+        "PageDown",
+        488
+       ],
+       [
+        "PageUp",
+        288
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 288,
+      "keys": [
+       [
+        "PageDown",
+        488
+       ],
+       [
+        "PageDown",
+        488
+       ],
+       [
+        "PageUp",
+        288
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 288,
+      "keys": [
+       [
+        "PageDown",
+        488
+       ],
+       [
+        "PageDown",
+        488
+       ],
+       [
+        "PageUp",
+        288
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 488,
+      "keys": [
+       [
+        "PageDown",
+        488
+       ],
+       [
+        "PageDown",
+        488
+       ],
+       [
+        "PageUp",
+        288
+       ]
+      ]
+     }
+    ]
+   },
+   "scale-center-origin | y proximity": {
+    "areas": {
+     "a0": [
+      87.5,
+      75
+     ],
+     "a1": [
+      287.5,
+      75
+     ],
+     "a2": [
+      487.5,
+      75
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        88
+       ],
+       [
+        "PageDown",
+        219
+       ],
+       [
+        "PageUp",
+        88
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        88
+       ],
+       [
+        "PageDown",
+        219
+       ],
+       [
+        "PageUp",
+        88
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 88,
+      "keys": [
+       [
+        "PageDown",
+        219
+       ],
+       [
+        "PageDown",
+        350
+       ],
+       [
+        "PageUp",
+        219
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 176,
+      "keys": [
+       [
+        "PageDown",
+        288
+       ],
+       [
+        "PageDown",
+        419
+       ],
+       [
+        "PageUp",
+        288
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 288,
+      "keys": [
+       [
+        "PageDown",
+        419
+       ],
+       [
+        "PageDown",
+        550
+       ],
+       [
+        "PageUp",
+        419
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 288,
+      "keys": [
+       [
+        "PageDown",
+        419
+       ],
+       [
+        "PageDown",
+        550
+       ],
+       [
+        "PageUp",
+        419
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 488,
+      "keys": [
+       [
+        "PageDown",
+        619
+       ],
+       [
+        "PageDown",
+        750
+       ],
+       [
+        "PageUp",
+        619
+       ]
+      ]
+     }
+    ]
+   },
+   "scale-top-left-origin | y mandatory": {
+    "areas": {
+     "a0": [
+      0,
+      75
+     ],
+     "a1": [
+      200,
+      75
+     ],
+     "a2": [
+      400,
+      75
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 100,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        300
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        300
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        300
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        300
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 300,
+      "keys": [
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 300,
+      "keys": [
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 500,
+      "keys": [
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     }
+    ]
+   },
+   "scale-top-left-origin | y proximity": {
+    "areas": {
+     "a0": [
+      100,
+      75
+     ],
+     "a1": [
+      300,
+      75
+     ],
+     "a2": [
+      500,
+      75
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        100
+       ],
+       [
+        "PageDown",
+        231
+       ],
+       [
+        "PageUp",
+        100
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        100
+       ],
+       [
+        "PageDown",
+        231
+       ],
+       [
+        "PageUp",
+        100
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        231
+       ],
+       [
+        "PageDown",
+        362
+       ],
+       [
+        "PageUp",
+        231
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 176,
+      "keys": [
+       [
+        "PageDown",
+        300
+       ],
+       [
+        "PageDown",
+        431
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 300,
+      "keys": [
+       [
+        "PageDown",
+        431
+       ],
+       [
+        "PageDown",
+        562
+       ],
+       [
+        "PageUp",
+        431
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 300,
+      "keys": [
+       [
+        "PageDown",
+        431
+       ],
+       [
+        "PageDown",
+        562
+       ],
+       [
+        "PageUp",
+        431
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 500,
+      "keys": [
+       [
+        "PageDown",
+        631
+       ],
+       [
+        "PageDown",
+        762
+       ],
+       [
+        "PageUp",
+        631
+       ]
+      ]
+     }
+    ]
+   },
+   "scale-end | y mandatory": {
+    "areas": {
+     "a0": [
+      74.5,
+      75
+     ],
+     "a1": [
+      274.5,
+      75
+     ],
+     "a2": [
+      474.5,
+      75
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 13,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 13,
+      "keys": [
+       [
+        "PageDown",
+        213
+       ],
+       [
+        "PageDown",
+        413
+       ],
+       [
+        "PageUp",
+        213
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 13,
+      "keys": [
+       [
+        "PageDown",
+        213
+       ],
+       [
+        "PageDown",
+        413
+       ],
+       [
+        "PageUp",
+        213
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 13,
+      "keys": [
+       [
+        "PageDown",
+        213
+       ],
+       [
+        "PageDown",
+        413
+       ],
+       [
+        "PageUp",
+        213
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 213,
+      "keys": [
+       [
+        "PageDown",
+        413
+       ],
+       [
+        "PageDown",
+        413
+       ],
+       [
+        "PageUp",
+        213
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 213,
+      "keys": [
+       [
+        "PageDown",
+        413
+       ],
+       [
+        "PageDown",
+        413
+       ],
+       [
+        "PageUp",
+        213
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 413,
+      "keys": [
+       [
+        "PageDown",
+        413
+       ],
+       [
+        "PageDown",
+        413
+       ],
+       [
+        "PageUp",
+        213
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 413,
+      "keys": [
+       [
+        "PageDown",
+        413
+       ],
+       [
+        "PageDown",
+        413
+       ],
+       [
+        "PageUp",
+        213
+       ]
+      ]
+     }
+    ]
+   },
+   "scale-end | y proximity": {
+    "areas": {
+     "a0": [
+      74.5,
+      75
+     ],
+     "a1": [
+      274.5,
+      75
+     ],
+     "a2": [
+      474.5,
+      75
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 13,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 13,
+      "keys": [
+       [
+        "PageDown",
+        144
+       ],
+       [
+        "PageDown",
+        275
+       ],
+       [
+        "PageUp",
+        144
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 13,
+      "keys": [
+       [
+        "PageDown",
+        144
+       ],
+       [
+        "PageDown",
+        275
+       ],
+       [
+        "PageUp",
+        144
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        213
+       ],
+       [
+        "PageDown",
+        344
+       ],
+       [
+        "PageUp",
+        213
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 213,
+      "keys": [
+       [
+        "PageDown",
+        344
+       ],
+       [
+        "PageDown",
+        475
+       ],
+       [
+        "PageUp",
+        344
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 213,
+      "keys": [
+       [
+        "PageDown",
+        344
+       ],
+       [
+        "PageDown",
+        475
+       ],
+       [
+        "PageUp",
+        344
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 333,
+      "keys": [
+       [
+        "PageDown",
+        464
+       ],
+       [
+        "PageDown",
+        595
+       ],
+       [
+        "PageUp",
+        464
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 513,
+      "keys": [
+       [
+        "PageDown",
+        644
+       ],
+       [
+        "PageDown",
+        775
+       ],
+       [
+        "PageUp",
+        644
+       ]
+      ]
+     }
+    ]
+   },
+   "translate-half | y mandatory": {
+    "areas": {
+     "a0": [
+      -0.5,
+      50
+     ],
+     "a1": [
+      199.5,
+      50
+     ],
+     "a2": [
+      399.5,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 101,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 101,
+      "keys": [
+       [
+        "PageDown",
+        301
+       ],
+       [
+        "PageDown",
+        501
+       ],
+       [
+        "PageUp",
+        301
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 101,
+      "keys": [
+       [
+        "PageDown",
+        301
+       ],
+       [
+        "PageDown",
+        501
+       ],
+       [
+        "PageUp",
+        301
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 101,
+      "keys": [
+       [
+        "PageDown",
+        301
+       ],
+       [
+        "PageDown",
+        501
+       ],
+       [
+        "PageUp",
+        301
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 101,
+      "keys": [
+       [
+        "PageDown",
+        301
+       ],
+       [
+        "PageDown",
+        501
+       ],
+       [
+        "PageUp",
+        301
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 301,
+      "keys": [
+       [
+        "PageDown",
+        501
+       ],
+       [
+        "PageDown",
+        501
+       ],
+       [
+        "PageUp",
+        301
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 301,
+      "keys": [
+       [
+        "PageDown",
+        501
+       ],
+       [
+        "PageDown",
+        501
+       ],
+       [
+        "PageUp",
+        301
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 501,
+      "keys": [
+       [
+        "PageDown",
+        501
+       ],
+       [
+        "PageDown",
+        501
+       ],
+       [
+        "PageUp",
+        301
+       ]
+      ]
+     }
+    ]
+   },
+   "translate-half | y proximity": {
+    "areas": {
+     "a0": [
+      100.5,
+      50
+     ],
+     "a1": [
+      300.5,
+      50
+     ],
+     "a2": [
+      500.5,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        101
+       ],
+       [
+        "PageDown",
+        232
+       ],
+       [
+        "PageUp",
+        101
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        101
+       ],
+       [
+        "PageDown",
+        232
+       ],
+       [
+        "PageUp",
+        101
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 101,
+      "keys": [
+       [
+        "PageDown",
+        232
+       ],
+       [
+        "PageDown",
+        363
+       ],
+       [
+        "PageUp",
+        232
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 176,
+      "keys": [
+       [
+        "PageDown",
+        301
+       ],
+       [
+        "PageDown",
+        432
+       ],
+       [
+        "PageUp",
+        301
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 301,
+      "keys": [
+       [
+        "PageDown",
+        432
+       ],
+       [
+        "PageDown",
+        563
+       ],
+       [
+        "PageUp",
+        432
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 301,
+      "keys": [
+       [
+        "PageDown",
+        432
+       ],
+       [
+        "PageDown",
+        563
+       ],
+       [
+        "PageUp",
+        432
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 501,
+      "keys": [
+       [
+        "PageDown",
+        632
+       ],
+       [
+        "PageDown",
+        763
+       ],
+       [
+        "PageUp",
+        632
+       ]
+      ]
+     }
+    ]
+   },
+   "translate-half-fractional | y mandatory": {
+    "areas": {
+     "a0": [
+      -0.203125,
+      50
+     ],
+     "a1": [
+      150,
+      50
+     ],
+     "a2": [
+      300.1875,
+      50
+     ],
+     "a3": [
+      499.75,
+      50
+     ],
+     "a4": [
+      700.25,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 101,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 101,
+      "keys": [
+       [
+        "PageDown",
+        251
+       ],
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageUp",
+        251
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 101,
+      "keys": [
+       [
+        "PageDown",
+        251
+       ],
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageUp",
+        251
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 101,
+      "keys": [
+       [
+        "PageDown",
+        251
+       ],
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageUp",
+        251
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 251,
+      "keys": [
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageDown",
+        601
+       ],
+       [
+        "PageUp",
+        401
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 251,
+      "keys": [
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageDown",
+        601
+       ],
+       [
+        "PageUp",
+        401
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 401,
+      "keys": [
+       [
+        "PageDown",
+        601
+       ],
+       [
+        "PageDown",
+        801
+       ],
+       [
+        "PageUp",
+        601
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 601,
+      "keys": [
+       [
+        "PageDown",
+        801
+       ],
+       [
+        "PageDown",
+        801
+       ],
+       [
+        "PageUp",
+        601
+       ]
+      ]
+     }
+    ]
+   },
+   "translate-half-fractional | y proximity": {
+    "areas": {
+     "a0": [
+      100.796875,
+      50
+     ],
+     "a1": [
+      251,
+      50
+     ],
+     "a2": [
+      401.1875,
+      50
+     ],
+     "a3": [
+      600.75,
+      50
+     ],
+     "a4": [
+      801.25,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        101
+       ],
+       [
+        "PageDown",
+        251
+       ],
+       [
+        "PageUp",
+        101
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        101
+       ],
+       [
+        "PageDown",
+        251
+       ],
+       [
+        "PageUp",
+        101
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 101,
+      "keys": [
+       [
+        "PageDown",
+        251
+       ],
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageUp",
+        251
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 176,
+      "keys": [
+       [
+        "PageDown",
+        307
+       ],
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageUp",
+        251
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 251,
+      "keys": [
+       [
+        "PageDown",
+        401
+       ],
+       [
+        "PageDown",
+        532
+       ],
+       [
+        "PageUp",
+        401
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 333,
+      "keys": [
+       [
+        "PageDown",
+        464
+       ],
+       [
+        "PageDown",
+        601
+       ],
+       [
+        "PageUp",
+        470
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 513,
+      "keys": [
+       [
+        "PageDown",
+        601
+       ],
+       [
+        "PageDown",
+        732
+       ],
+       [
+        "PageUp",
+        601
+       ]
+      ]
+     }
+    ]
+   },
+   "scroll-padding | y mandatory": {
+    "areas": {
+     "a0": [
+      10.296875,
+      50
+     ],
+     "a1": [
+      160.5,
+      50
+     ],
+     "a2": [
+      310.6875,
+      50
+     ],
+     "a3": [
+      510.25,
+      50
+     ],
+     "a4": [
+      710.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 90,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 90,
+      "keys": [
+       [
+        "PageDown",
+        240
+       ],
+       [
+        "PageDown",
+        390
+       ],
+       [
+        "PageUp",
+        240
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 90,
+      "keys": [
+       [
+        "PageDown",
+        240
+       ],
+       [
+        "PageDown",
+        390
+       ],
+       [
+        "PageUp",
+        240
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 90,
+      "keys": [
+       [
+        "PageDown",
+        240
+       ],
+       [
+        "PageDown",
+        390
+       ],
+       [
+        "PageUp",
+        240
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 240,
+      "keys": [
+       [
+        "PageDown",
+        390
+       ],
+       [
+        "PageDown",
+        590
+       ],
+       [
+        "PageUp",
+        390
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 240,
+      "keys": [
+       [
+        "PageDown",
+        390
+       ],
+       [
+        "PageDown",
+        590
+       ],
+       [
+        "PageUp",
+        390
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 390,
+      "keys": [
+       [
+        "PageDown",
+        590
+       ],
+       [
+        "PageDown",
+        790
+       ],
+       [
+        "PageUp",
+        590
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 590,
+      "keys": [
+       [
+        "PageDown",
+        790
+       ],
+       [
+        "PageDown",
+        790
+       ],
+       [
+        "PageUp",
+        590
+       ]
+      ]
+     }
+    ]
+   },
+   "scroll-padding | y proximity": {
+    "areas": {
+     "a0": [
+      100.296875,
+      50
+     ],
+     "a1": [
+      250.5,
+      50
+     ],
+     "a2": [
+      400.6875,
+      50
+     ],
+     "a3": [
+      600.25,
+      50
+     ],
+     "a4": [
+      800.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        90
+       ],
+       [
+        "PageDown",
+        240
+       ],
+       [
+        "PageUp",
+        90
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        90
+       ],
+       [
+        "PageDown",
+        240
+       ],
+       [
+        "PageUp",
+        90
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 90,
+      "keys": [
+       [
+        "PageDown",
+        240
+       ],
+       [
+        "PageDown",
+        390
+       ],
+       [
+        "PageUp",
+        240
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 176,
+      "keys": [
+       [
+        "PageDown",
+        297
+       ],
+       [
+        "PageDown",
+        390
+       ],
+       [
+        "PageUp",
+        240
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 240,
+      "keys": [
+       [
+        "PageDown",
+        390
+       ],
+       [
+        "PageDown",
+        511
+       ],
+       [
+        "PageUp",
+        390
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 333,
+      "keys": [
+       [
+        "PageDown",
+        454
+       ],
+       [
+        "PageDown",
+        590
+       ],
+       [
+        "PageUp",
+        469
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 513,
+      "keys": [
+       [
+        "PageDown",
+        590
+       ],
+       [
+        "PageDown",
+        711
+       ],
+       [
+        "PageUp",
+        590
+       ]
+      ]
+     }
+    ]
+   },
+   "scroll-margin | y mandatory": {
+    "areas": {
+     "a0": [
+      0.296875,
+      50
+     ],
+     "a1": [
+      150.5,
+      50
+     ],
+     "a2": [
+      300.6875,
+      50
+     ],
+     "a3": [
+      500.25,
+      50
+     ],
+     "a4": [
+      700.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 100,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        250
+       ],
+       [
+        "PageDown",
+        400
+       ],
+       [
+        "PageUp",
+        250
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        250
+       ],
+       [
+        "PageDown",
+        400
+       ],
+       [
+        "PageUp",
+        250
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        250
+       ],
+       [
+        "PageDown",
+        400
+       ],
+       [
+        "PageUp",
+        250
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 250,
+      "keys": [
+       [
+        "PageDown",
+        400
+       ],
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageUp",
+        400
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 250,
+      "keys": [
+       [
+        "PageDown",
+        400
+       ],
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageUp",
+        400
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 400,
+      "keys": [
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageDown",
+        800
+       ],
+       [
+        "PageUp",
+        600
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 600,
+      "keys": [
+       [
+        "PageDown",
+        800
+       ],
+       [
+        "PageDown",
+        800
+       ],
+       [
+        "PageUp",
+        600
+       ]
+      ]
+     }
+    ]
+   },
+   "scroll-margin | y proximity": {
+    "areas": {
+     "a0": [
+      100.296875,
+      50
+     ],
+     "a1": [
+      250.5,
+      50
+     ],
+     "a2": [
+      400.6875,
+      50
+     ],
+     "a3": [
+      600.25,
+      50
+     ],
+     "a4": [
+      800.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        100
+       ],
+       [
+        "PageDown",
+        250
+       ],
+       [
+        "PageUp",
+        100
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        100
+       ],
+       [
+        "PageDown",
+        250
+       ],
+       [
+        "PageUp",
+        100
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        250
+       ],
+       [
+        "PageDown",
+        400
+       ],
+       [
+        "PageUp",
+        250
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 176,
+      "keys": [
+       [
+        "PageDown",
+        307
+       ],
+       [
+        "PageDown",
+        400
+       ],
+       [
+        "PageUp",
+        250
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 250,
+      "keys": [
+       [
+        "PageDown",
+        400
+       ],
+       [
+        "PageDown",
+        531
+       ],
+       [
+        "PageUp",
+        400
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 333,
+      "keys": [
+       [
+        "PageDown",
+        464
+       ],
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageUp",
+        469
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 513,
+      "keys": [
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageDown",
+        731
+       ],
+       [
+        "PageUp",
+        600
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  "1.25": {
+   "fractional-start | y mandatory": {
+    "areas": {
+     "a0": [
+      0.30000001192092896,
+      50
+     ],
+     "a1": [
+      150.5,
+      50
+     ],
+     "a2": [
+      300.70001220703125,
+      50
+     ],
+     "a3": [
+      500.25,
+      50
+     ],
+     "a4": [
+      700.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 100,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        250.39999389648438
+       ],
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageUp",
+        250.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        250.39999389648438
+       ],
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageUp",
+        250.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        250.39999389648438
+       ],
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageUp",
+        250.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        250.39999389648438
+       ],
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageUp",
+        250.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 250.39999389648438,
+      "keys": [
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageUp",
+        400.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 400.79998779296875,
+      "keys": [
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageDown",
+        800.7999877929688
+       ],
+       [
+        "PageUp",
+        600
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 600,
+      "keys": [
+       [
+        "PageDown",
+        800.7999877929688
+       ],
+       [
+        "PageDown",
+        800.7999877929688
+       ],
+       [
+        "PageUp",
+        600
+       ]
+      ]
+     }
+    ]
+   },
+   "fractional-start | y proximity": {
+    "areas": {
+     "a0": [
+      100.30000305175781,
+      50
+     ],
+     "a1": [
+      250.5,
+      50
+     ],
+     "a2": [
+      400.70001220703125,
+      50
+     ],
+     "a3": [
+      600.25,
+      50
+     ],
+     "a4": [
+      800.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        100
+       ],
+       [
+        "PageDown",
+        250.39999389648438
+       ],
+       [
+        "PageUp",
+        100
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0.800000011920929,
+      "keys": [
+       [
+        "PageDown",
+        100
+       ],
+       [
+        "PageDown",
+        250.39999389648438
+       ],
+       [
+        "PageUp",
+        100
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        250.39999389648438
+       ],
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageUp",
+        250.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 175.1999969482422,
+      "keys": [
+       [
+        "PageDown",
+        306.3999938964844
+       ],
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageUp",
+        250.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 250.39999389648438,
+      "keys": [
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageDown",
+        532
+       ],
+       [
+        "PageUp",
+        400.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 333.6000061035156,
+      "keys": [
+       [
+        "PageDown",
+        464.79998779296875
+       ],
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageUp",
+        468.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 512.7999877929688,
+      "keys": [
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageDown",
+        731.2000122070312
+       ],
+       [
+        "PageUp",
+        600
+       ]
+      ]
+     }
+    ]
+   },
+   "fractional-center | y mandatory": {
+    "areas": {
+     "a0": [
+      49.900001525878906,
+      50
+     ],
+     "a1": [
+      200.10000610351562,
+      50
+     ],
+     "a2": [
+      350.3000183105469,
+      50
+     ],
+     "a3": [
+      549.8500366210938,
+      50
+     ],
+     "a4": [
+      750.3500366210938,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 50.400001525878906,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 50.400001525878906,
+      "keys": [
+       [
+        "PageDown",
+        200.8000030517578
+       ],
+       [
+        "PageDown",
+        350.3999938964844
+       ],
+       [
+        "PageUp",
+        200.8000030517578
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 50.400001525878906,
+      "keys": [
+       [
+        "PageDown",
+        200.8000030517578
+       ],
+       [
+        "PageDown",
+        350.3999938964844
+       ],
+       [
+        "PageUp",
+        200.8000030517578
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 50.400001525878906,
+      "keys": [
+       [
+        "PageDown",
+        200.8000030517578
+       ],
+       [
+        "PageDown",
+        350.3999938964844
+       ],
+       [
+        "PageUp",
+        200.8000030517578
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 200.8000030517578,
+      "keys": [
+       [
+        "PageDown",
+        350.3999938964844
+       ],
+       [
+        "PageDown",
+        550.4000244140625
+       ],
+       [
+        "PageUp",
+        350.3999938964844
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 200.8000030517578,
+      "keys": [
+       [
+        "PageDown",
+        350.3999938964844
+       ],
+       [
+        "PageDown",
+        550.4000244140625
+       ],
+       [
+        "PageUp",
+        350.3999938964844
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 350.3999938964844,
+      "keys": [
+       [
+        "PageDown",
+        550.4000244140625
+       ],
+       [
+        "PageDown",
+        750.4000244140625
+       ],
+       [
+        "PageUp",
+        550.4000244140625
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 550.4000244140625,
+      "keys": [
+       [
+        "PageDown",
+        750.4000244140625
+       ],
+       [
+        "PageDown",
+        750.4000244140625
+       ],
+       [
+        "PageUp",
+        550.4000244140625
+       ]
+      ]
+     }
+    ]
+   },
+   "fractional-center | y proximity": {
+    "areas": {
+     "a0": [
+      100.30000305175781,
+      50
+     ],
+     "a1": [
+      250.5,
+      50
+     ],
+     "a2": [
+      400.70001220703125,
+      50
+     ],
+     "a3": [
+      600.25,
+      50
+     ],
+     "a4": [
+      800.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        131.1999969482422
+       ],
+       [
+        "PageDown",
+        262.3999938964844
+       ],
+       [
+        "PageUp",
+        131.1999969482422
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 50.400001525878906,
+      "keys": [
+       [
+        "PageDown",
+        200.8000030517578
+       ],
+       [
+        "PageDown",
+        350.3999938964844
+       ],
+       [
+        "PageUp",
+        200.8000030517578
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 50.400001525878906,
+      "keys": [
+       [
+        "PageDown",
+        200.8000030517578
+       ],
+       [
+        "PageDown",
+        350.3999938964844
+       ],
+       [
+        "PageUp",
+        200.8000030517578
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 200.8000030517578,
+      "keys": [
+       [
+        "PageDown",
+        350.3999938964844
+       ],
+       [
+        "PageDown",
+        481.6000061035156
+       ],
+       [
+        "PageUp",
+        350.3999938964844
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 260,
+      "keys": [
+       [
+        "PageDown",
+        350.3999938964844
+       ],
+       [
+        "PageDown",
+        481.6000061035156
+       ],
+       [
+        "PageUp",
+        350.3999938964844
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 350.3999938964844,
+      "keys": [
+       [
+        "PageDown",
+        481.6000061035156
+       ],
+       [
+        "PageDown",
+        612.7999877929688
+       ],
+       [
+        "PageUp",
+        481.6000061035156
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 550.4000244140625,
+      "keys": [
+       [
+        "PageDown",
+        681.5999755859375
+       ],
+       [
+        "PageDown",
+        812.7999877929688
+       ],
+       [
+        "PageUp",
+        681.5999755859375
+       ]
+      ]
+     }
+    ]
+   },
+   "fractional-end | y mandatory": {
+    "areas": {
+     "a0": [
+      100.30000305175781,
+      50
+     ],
+     "a1": [
+      250.5,
+      50
+     ],
+     "a2": [
+      400.70001220703125,
+      50
+     ],
+     "a3": [
+      600.25,
+      50
+     ],
+     "a4": [
+      800.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        150.39999389648438
+       ],
+       [
+        "PageDown",
+        300.79998779296875
+       ],
+       [
+        "PageUp",
+        150.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        150.39999389648438
+       ],
+       [
+        "PageDown",
+        300.79998779296875
+       ],
+       [
+        "PageUp",
+        150.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 150.39999389648438,
+      "keys": [
+       [
+        "PageDown",
+        300.79998779296875
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 150.39999389648438,
+      "keys": [
+       [
+        "PageDown",
+        300.79998779296875
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 300.79998779296875,
+      "keys": [
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageDown",
+        700.7999877929688
+       ],
+       [
+        "PageUp",
+        500
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 300.79998779296875,
+      "keys": [
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageDown",
+        700.7999877929688
+       ],
+       [
+        "PageUp",
+        500
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 500,
+      "keys": [
+       [
+        "PageDown",
+        700.7999877929688
+       ],
+       [
+        "PageDown",
+        700.7999877929688
+       ],
+       [
+        "PageUp",
+        500
+       ]
+      ]
+     }
+    ]
+   },
+   "fractional-end | y proximity": {
+    "areas": {
+     "a0": [
+      100.30000305175781,
+      50
+     ],
+     "a1": [
+      250.5,
+      50
+     ],
+     "a2": [
+      400.70001220703125,
+      50
+     ],
+     "a3": [
+      600.25,
+      50
+     ],
+     "a4": [
+      800.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        150.39999389648438
+       ],
+       [
+        "PageDown",
+        300.79998779296875
+       ],
+       [
+        "PageUp",
+        150.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        150.39999389648438
+       ],
+       [
+        "PageDown",
+        300.79998779296875
+       ],
+       [
+        "PageUp",
+        150.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        231.1999969482422
+       ],
+       [
+        "PageDown",
+        362.3999938964844
+       ],
+       [
+        "PageUp",
+        231.1999969482422
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 150.39999389648438,
+      "keys": [
+       [
+        "PageDown",
+        300.79998779296875
+       ],
+       [
+        "PageDown",
+        432
+       ],
+       [
+        "PageUp",
+        300.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 300.79998779296875,
+      "keys": [
+       [
+        "PageDown",
+        432
+       ],
+       [
+        "PageDown",
+        563.2000122070312
+       ],
+       [
+        "PageUp",
+        432
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 300.79998779296875,
+      "keys": [
+       [
+        "PageDown",
+        432
+       ],
+       [
+        "PageDown",
+        563.2000122070312
+       ],
+       [
+        "PageUp",
+        432
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 500,
+      "keys": [
+       [
+        "PageDown",
+        631.2000122070312
+       ],
+       [
+        "PageDown",
+        762.4000244140625
+       ],
+       [
+        "PageUp",
+        631.2000122070312
+       ]
+      ]
+     }
+    ]
+   },
+   "fractional-height | y mandatory": {
+    "areas": {
+     "a0": [
+      55.20000076293945,
+      40.29999923706055
+     ],
+     "a1": [
+      255.1999969482422,
+      40.5
+     ],
+     "a2": [
+      455.20001220703125,
+      40.70000076293945
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 44.79999923706055,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 44.79999923706055,
+      "keys": [
+       [
+        "PageDown",
+        245.60000610351562
+       ],
+       [
+        "PageDown",
+        445.6000061035156
+       ],
+       [
+        "PageUp",
+        245.60000610351562
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 44.79999923706055,
+      "keys": [
+       [
+        "PageDown",
+        245.60000610351562
+       ],
+       [
+        "PageDown",
+        445.6000061035156
+       ],
+       [
+        "PageUp",
+        245.60000610351562
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 44.79999923706055,
+      "keys": [
+       [
+        "PageDown",
+        245.60000610351562
+       ],
+       [
+        "PageDown",
+        445.6000061035156
+       ],
+       [
+        "PageUp",
+        245.60000610351562
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 245.60000610351562,
+      "keys": [
+       [
+        "PageDown",
+        445.6000061035156
+       ],
+       [
+        "PageDown",
+        445.6000061035156
+       ],
+       [
+        "PageUp",
+        245.60000610351562
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 245.60000610351562,
+      "keys": [
+       [
+        "PageDown",
+        445.6000061035156
+       ],
+       [
+        "PageDown",
+        445.6000061035156
+       ],
+       [
+        "PageUp",
+        245.60000610351562
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 245.60000610351562,
+      "keys": [
+       [
+        "PageDown",
+        445.6000061035156
+       ],
+       [
+        "PageDown",
+        445.6000061035156
+       ],
+       [
+        "PageUp",
+        245.60000610351562
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 445.6000061035156,
+      "keys": [
+       [
+        "PageDown",
+        445.6000061035156
+       ],
+       [
+        "PageDown",
+        445.6000061035156
+       ],
+       [
+        "PageUp",
+        245.60000610351562
+       ]
+      ]
+     }
+    ]
+   },
+   "fractional-height | y proximity": {
+    "areas": {
+     "a0": [
+      55.20000076293945,
+      40.29999923706055
+     ],
+     "a1": [
+      255.1999969482422,
+      40.5
+     ],
+     "a2": [
+      455.20001220703125,
+      40.70000076293945
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 44.79999923706055,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 44.79999923706055,
+      "keys": [
+       [
+        "PageDown",
+        176
+       ],
+       [
+        "PageDown",
+        307.20001220703125
+       ],
+       [
+        "PageUp",
+        176
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 44.79999923706055,
+      "keys": [
+       [
+        "PageDown",
+        176
+       ],
+       [
+        "PageDown",
+        307.20001220703125
+       ],
+       [
+        "PageUp",
+        176
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        245.60000610351562
+       ],
+       [
+        "PageDown",
+        376.79998779296875
+       ],
+       [
+        "PageUp",
+        245.60000610351562
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 175.1999969482422,
+      "keys": [
+       [
+        "PageDown",
+        306.3999938964844
+       ],
+       [
+        "PageDown",
+        445.6000061035156
+       ],
+       [
+        "PageUp",
+        314.3999938964844
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 245.60000610351562,
+      "keys": [
+       [
+        "PageDown",
+        376.79998779296875
+       ],
+       [
+        "PageDown",
+        508
+       ],
+       [
+        "PageUp",
+        376.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 333.6000061035156,
+      "keys": [
+       [
+        "PageDown",
+        445.6000061035156
+       ],
+       [
+        "PageDown",
+        576.7999877929688
+       ],
+       [
+        "PageUp",
+        445.6000061035156
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 512.7999877929688,
+      "keys": [
+       [
+        "PageDown",
+        644
+       ],
+       [
+        "PageDown",
+        775.2000122070312
+       ],
+       [
+        "PageUp",
+        644
+       ]
+      ]
+     }
+    ]
+   },
+   "scale-center-origin | y mandatory": {
+    "areas": {
+     "a0": [
+      0.30000001192092896,
+      75
+     ],
+     "a1": [
+      200.3000030517578,
+      75
+     ],
+     "a2": [
+      400.3000183105469,
+      75
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 87.19999694824219,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 87.19999694824219,
+      "keys": [
+       [
+        "PageDown",
+        287.20001220703125
+       ],
+       [
+        "PageDown",
+        487.20001220703125
+       ],
+       [
+        "PageUp",
+        287.20001220703125
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 87.19999694824219,
+      "keys": [
+       [
+        "PageDown",
+        287.20001220703125
+       ],
+       [
+        "PageDown",
+        487.20001220703125
+       ],
+       [
+        "PageUp",
+        287.20001220703125
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 87.19999694824219,
+      "keys": [
+       [
+        "PageDown",
+        287.20001220703125
+       ],
+       [
+        "PageDown",
+        487.20001220703125
+       ],
+       [
+        "PageUp",
+        287.20001220703125
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 87.19999694824219,
+      "keys": [
+       [
+        "PageDown",
+        287.20001220703125
+       ],
+       [
+        "PageDown",
+        487.20001220703125
+       ],
+       [
+        "PageUp",
+        287.20001220703125
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 287.20001220703125,
+      "keys": [
+       [
+        "PageDown",
+        487.20001220703125
+       ],
+       [
+        "PageDown",
+        487.20001220703125
+       ],
+       [
+        "PageUp",
+        287.20001220703125
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 287.20001220703125,
+      "keys": [
+       [
+        "PageDown",
+        487.20001220703125
+       ],
+       [
+        "PageDown",
+        487.20001220703125
+       ],
+       [
+        "PageUp",
+        287.20001220703125
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 487.20001220703125,
+      "keys": [
+       [
+        "PageDown",
+        487.20001220703125
+       ],
+       [
+        "PageDown",
+        487.20001220703125
+       ],
+       [
+        "PageUp",
+        287.20001220703125
+       ]
+      ]
+     }
+    ]
+   },
+   "scale-center-origin | y proximity": {
+    "areas": {
+     "a0": [
+      87.5,
+      75
+     ],
+     "a1": [
+      287.5,
+      75
+     ],
+     "a2": [
+      487.5,
+      75
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        87.19999694824219
+       ],
+       [
+        "PageDown",
+        218.39999389648438
+       ],
+       [
+        "PageUp",
+        87.19999694824219
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0.800000011920929,
+      "keys": [
+       [
+        "PageDown",
+        87.19999694824219
+       ],
+       [
+        "PageDown",
+        218.39999389648438
+       ],
+       [
+        "PageUp",
+        87.19999694824219
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 87.19999694824219,
+      "keys": [
+       [
+        "PageDown",
+        218.39999389648438
+       ],
+       [
+        "PageDown",
+        349.6000061035156
+       ],
+       [
+        "PageUp",
+        218.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 175.1999969482422,
+      "keys": [
+       [
+        "PageDown",
+        287.20001220703125
+       ],
+       [
+        "PageDown",
+        418.3999938964844
+       ],
+       [
+        "PageUp",
+        287.20001220703125
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 287.20001220703125,
+      "keys": [
+       [
+        "PageDown",
+        418.3999938964844
+       ],
+       [
+        "PageDown",
+        549.5999755859375
+       ],
+       [
+        "PageUp",
+        418.3999938964844
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 287.20001220703125,
+      "keys": [
+       [
+        "PageDown",
+        418.3999938964844
+       ],
+       [
+        "PageDown",
+        549.5999755859375
+       ],
+       [
+        "PageUp",
+        418.3999938964844
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 487.20001220703125,
+      "keys": [
+       [
+        "PageDown",
+        618.4000244140625
+       ],
+       [
+        "PageDown",
+        749.5999755859375
+       ],
+       [
+        "PageUp",
+        618.4000244140625
+       ]
+      ]
+     }
+    ]
+   },
+   "scale-top-left-origin | y mandatory": {
+    "areas": {
+     "a0": [
+      0,
+      75
+     ],
+     "a1": [
+      200,
+      75
+     ],
+     "a2": [
+      400,
+      75
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 100,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        300
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        300
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        300
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        300
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 300,
+      "keys": [
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 300,
+      "keys": [
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 500,
+      "keys": [
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageDown",
+        500
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     }
+    ]
+   },
+   "scale-top-left-origin | y proximity": {
+    "areas": {
+     "a0": [
+      100,
+      75
+     ],
+     "a1": [
+      300,
+      75
+     ],
+     "a2": [
+      500,
+      75
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        100
+       ],
+       [
+        "PageDown",
+        231.1999969482422
+       ],
+       [
+        "PageUp",
+        100
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0.800000011920929,
+      "keys": [
+       [
+        "PageDown",
+        100
+       ],
+       [
+        "PageDown",
+        231.1999969482422
+       ],
+       [
+        "PageUp",
+        100
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        231.1999969482422
+       ],
+       [
+        "PageDown",
+        362.3999938964844
+       ],
+       [
+        "PageUp",
+        231.1999969482422
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 175.1999969482422,
+      "keys": [
+       [
+        "PageDown",
+        300
+       ],
+       [
+        "PageDown",
+        431.20001220703125
+       ],
+       [
+        "PageUp",
+        300
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 300,
+      "keys": [
+       [
+        "PageDown",
+        431.20001220703125
+       ],
+       [
+        "PageDown",
+        562.4000244140625
+       ],
+       [
+        "PageUp",
+        431.20001220703125
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 300,
+      "keys": [
+       [
+        "PageDown",
+        431.20001220703125
+       ],
+       [
+        "PageDown",
+        562.4000244140625
+       ],
+       [
+        "PageUp",
+        431.20001220703125
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 500,
+      "keys": [
+       [
+        "PageDown",
+        631.2000122070312
+       ],
+       [
+        "PageDown",
+        762.4000244140625
+       ],
+       [
+        "PageUp",
+        631.2000122070312
+       ]
+      ]
+     }
+    ]
+   },
+   "scale-end | y mandatory": {
+    "areas": {
+     "a0": [
+      74.70000457763672,
+      75
+     ],
+     "a1": [
+      274.70001220703125,
+      75
+     ],
+     "a2": [
+      474.70001220703125,
+      75
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 12.800000190734863,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 12.800000190734863,
+      "keys": [
+       [
+        "PageDown",
+        212.8000030517578
+       ],
+       [
+        "PageDown",
+        412.79998779296875
+       ],
+       [
+        "PageUp",
+        212.8000030517578
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 12.800000190734863,
+      "keys": [
+       [
+        "PageDown",
+        212.8000030517578
+       ],
+       [
+        "PageDown",
+        412.79998779296875
+       ],
+       [
+        "PageUp",
+        212.8000030517578
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 12.800000190734863,
+      "keys": [
+       [
+        "PageDown",
+        212.8000030517578
+       ],
+       [
+        "PageDown",
+        412.79998779296875
+       ],
+       [
+        "PageUp",
+        212.8000030517578
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 212.8000030517578,
+      "keys": [
+       [
+        "PageDown",
+        412.79998779296875
+       ],
+       [
+        "PageDown",
+        412.79998779296875
+       ],
+       [
+        "PageUp",
+        212.8000030517578
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 212.8000030517578,
+      "keys": [
+       [
+        "PageDown",
+        412.79998779296875
+       ],
+       [
+        "PageDown",
+        412.79998779296875
+       ],
+       [
+        "PageUp",
+        212.8000030517578
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 412.79998779296875,
+      "keys": [
+       [
+        "PageDown",
+        412.79998779296875
+       ],
+       [
+        "PageDown",
+        412.79998779296875
+       ],
+       [
+        "PageUp",
+        212.8000030517578
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 412.79998779296875,
+      "keys": [
+       [
+        "PageDown",
+        412.79998779296875
+       ],
+       [
+        "PageDown",
+        412.79998779296875
+       ],
+       [
+        "PageUp",
+        212.8000030517578
+       ]
+      ]
+     }
+    ]
+   },
+   "scale-end | y proximity": {
+    "areas": {
+     "a0": [
+      74.70000457763672,
+      75
+     ],
+     "a1": [
+      274.70001220703125,
+      75
+     ],
+     "a2": [
+      474.70001220703125,
+      75
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 12.800000190734863,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 12.800000190734863,
+      "keys": [
+       [
+        "PageDown",
+        144
+       ],
+       [
+        "PageDown",
+        275.20001220703125
+       ],
+       [
+        "PageUp",
+        144
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 12.800000190734863,
+      "keys": [
+       [
+        "PageDown",
+        144
+       ],
+       [
+        "PageDown",
+        275.20001220703125
+       ],
+       [
+        "PageUp",
+        144
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        212.8000030517578
+       ],
+       [
+        "PageDown",
+        344
+       ],
+       [
+        "PageUp",
+        212.8000030517578
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 212.8000030517578,
+      "keys": [
+       [
+        "PageDown",
+        344
+       ],
+       [
+        "PageDown",
+        475.20001220703125
+       ],
+       [
+        "PageUp",
+        344
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 212.8000030517578,
+      "keys": [
+       [
+        "PageDown",
+        344
+       ],
+       [
+        "PageDown",
+        475.20001220703125
+       ],
+       [
+        "PageUp",
+        344
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 333.6000061035156,
+      "keys": [
+       [
+        "PageDown",
+        464.79998779296875
+       ],
+       [
+        "PageDown",
+        596
+       ],
+       [
+        "PageUp",
+        464.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 512.7999877929688,
+      "keys": [
+       [
+        "PageDown",
+        644
+       ],
+       [
+        "PageDown",
+        775.2000122070312
+       ],
+       [
+        "PageUp",
+        644
+       ]
+      ]
+     }
+    ]
+   },
+   "translate-half | y mandatory": {
+    "areas": {
+     "a0": [
+      -0.30000001192092896,
+      50
+     ],
+     "a1": [
+      199.6999969482422,
+      50
+     ],
+     "a2": [
+      399.70001220703125,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 100.80000305175781,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 100.80000305175781,
+      "keys": [
+       [
+        "PageDown",
+        300.79998779296875
+       ],
+       [
+        "PageDown",
+        500.79998779296875
+       ],
+       [
+        "PageUp",
+        300.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 100.80000305175781,
+      "keys": [
+       [
+        "PageDown",
+        300.79998779296875
+       ],
+       [
+        "PageDown",
+        500.79998779296875
+       ],
+       [
+        "PageUp",
+        300.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100.80000305175781,
+      "keys": [
+       [
+        "PageDown",
+        300.79998779296875
+       ],
+       [
+        "PageDown",
+        500.79998779296875
+       ],
+       [
+        "PageUp",
+        300.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 100.80000305175781,
+      "keys": [
+       [
+        "PageDown",
+        300.79998779296875
+       ],
+       [
+        "PageDown",
+        500.79998779296875
+       ],
+       [
+        "PageUp",
+        300.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 300.79998779296875,
+      "keys": [
+       [
+        "PageDown",
+        500.79998779296875
+       ],
+       [
+        "PageDown",
+        500.79998779296875
+       ],
+       [
+        "PageUp",
+        300.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 300.79998779296875,
+      "keys": [
+       [
+        "PageDown",
+        500.79998779296875
+       ],
+       [
+        "PageDown",
+        500.79998779296875
+       ],
+       [
+        "PageUp",
+        300.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 500.79998779296875,
+      "keys": [
+       [
+        "PageDown",
+        500.79998779296875
+       ],
+       [
+        "PageDown",
+        500.79998779296875
+       ],
+       [
+        "PageUp",
+        300.79998779296875
+       ]
+      ]
+     }
+    ]
+   },
+   "translate-half | y proximity": {
+    "areas": {
+     "a0": [
+      100.5,
+      50
+     ],
+     "a1": [
+      300.5,
+      50
+     ],
+     "a2": [
+      500.5,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        100.80000305175781
+       ],
+       [
+        "PageDown",
+        232
+       ],
+       [
+        "PageUp",
+        100.80000305175781
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0.800000011920929,
+      "keys": [
+       [
+        "PageDown",
+        100.80000305175781
+       ],
+       [
+        "PageDown",
+        232
+       ],
+       [
+        "PageUp",
+        100.80000305175781
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100.80000305175781,
+      "keys": [
+       [
+        "PageDown",
+        232
+       ],
+       [
+        "PageDown",
+        363.20001220703125
+       ],
+       [
+        "PageUp",
+        232
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 175.1999969482422,
+      "keys": [
+       [
+        "PageDown",
+        300.79998779296875
+       ],
+       [
+        "PageDown",
+        432
+       ],
+       [
+        "PageUp",
+        300.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 300.79998779296875,
+      "keys": [
+       [
+        "PageDown",
+        432
+       ],
+       [
+        "PageDown",
+        563.2000122070312
+       ],
+       [
+        "PageUp",
+        432
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 300.79998779296875,
+      "keys": [
+       [
+        "PageDown",
+        432
+       ],
+       [
+        "PageDown",
+        563.2000122070312
+       ],
+       [
+        "PageUp",
+        432
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 500.79998779296875,
+      "keys": [
+       [
+        "PageDown",
+        632
+       ],
+       [
+        "PageDown",
+        763.2000122070312
+       ],
+       [
+        "PageUp",
+        632
+       ]
+      ]
+     }
+    ]
+   },
+   "translate-half-fractional | y mandatory": {
+    "areas": {
+     "a0": [
+      0,
+      50
+     ],
+     "a1": [
+      150.1999969482422,
+      50
+     ],
+     "a2": [
+      300.3999938964844,
+      50
+     ],
+     "a3": [
+      499.95001220703125,
+      50
+     ],
+     "a4": [
+      700.4500122070312,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 100.80000305175781,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 100.80000305175781,
+      "keys": [
+       [
+        "PageDown",
+        251.1999969482422
+       ],
+       [
+        "PageDown",
+        401.6000061035156
+       ],
+       [
+        "PageUp",
+        251.1999969482422
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 100.80000305175781,
+      "keys": [
+       [
+        "PageDown",
+        251.1999969482422
+       ],
+       [
+        "PageDown",
+        401.6000061035156
+       ],
+       [
+        "PageUp",
+        251.1999969482422
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100.80000305175781,
+      "keys": [
+       [
+        "PageDown",
+        251.1999969482422
+       ],
+       [
+        "PageDown",
+        401.6000061035156
+       ],
+       [
+        "PageUp",
+        251.1999969482422
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 100.80000305175781,
+      "keys": [
+       [
+        "PageDown",
+        251.1999969482422
+       ],
+       [
+        "PageDown",
+        401.6000061035156
+       ],
+       [
+        "PageUp",
+        251.1999969482422
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 251.1999969482422,
+      "keys": [
+       [
+        "PageDown",
+        401.6000061035156
+       ],
+       [
+        "PageDown",
+        600.7999877929688
+       ],
+       [
+        "PageUp",
+        401.6000061035156
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 401.6000061035156,
+      "keys": [
+       [
+        "PageDown",
+        600.7999877929688
+       ],
+       [
+        "PageDown",
+        801.5999755859375
+       ],
+       [
+        "PageUp",
+        600.7999877929688
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 600.7999877929688,
+      "keys": [
+       [
+        "PageDown",
+        801.5999755859375
+       ],
+       [
+        "PageDown",
+        801.5999755859375
+       ],
+       [
+        "PageUp",
+        600.7999877929688
+       ]
+      ]
+     }
+    ]
+   },
+   "translate-half-fractional | y proximity": {
+    "areas": {
+     "a0": [
+      100.80000305175781,
+      50
+     ],
+     "a1": [
+      251,
+      50
+     ],
+     "a2": [
+      401.20001220703125,
+      50
+     ],
+     "a3": [
+      600.75,
+      50
+     ],
+     "a4": [
+      801.25,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        100.80000305175781
+       ],
+       [
+        "PageDown",
+        251.1999969482422
+       ],
+       [
+        "PageUp",
+        100.80000305175781
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0.800000011920929,
+      "keys": [
+       [
+        "PageDown",
+        100.80000305175781
+       ],
+       [
+        "PageDown",
+        251.1999969482422
+       ],
+       [
+        "PageUp",
+        100.80000305175781
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100.80000305175781,
+      "keys": [
+       [
+        "PageDown",
+        251.1999969482422
+       ],
+       [
+        "PageDown",
+        401.6000061035156
+       ],
+       [
+        "PageUp",
+        251.1999969482422
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 175.1999969482422,
+      "keys": [
+       [
+        "PageDown",
+        306.3999938964844
+       ],
+       [
+        "PageDown",
+        401.6000061035156
+       ],
+       [
+        "PageUp",
+        251.1999969482422
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 251.1999969482422,
+      "keys": [
+       [
+        "PageDown",
+        401.6000061035156
+       ],
+       [
+        "PageDown",
+        532.7999877929688
+       ],
+       [
+        "PageUp",
+        401.6000061035156
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 333.6000061035156,
+      "keys": [
+       [
+        "PageDown",
+        464.79998779296875
+       ],
+       [
+        "PageDown",
+        600.7999877929688
+       ],
+       [
+        "PageUp",
+        469.6000061035156
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 512.7999877929688,
+      "keys": [
+       [
+        "PageDown",
+        600.7999877929688
+       ],
+       [
+        "PageDown",
+        732
+       ],
+       [
+        "PageUp",
+        600.7999877929688
+       ]
+      ]
+     }
+    ]
+   },
+   "scroll-padding | y mandatory": {
+    "areas": {
+     "a0": [
+      10.699999809265137,
+      50
+     ],
+     "a1": [
+      160.90000915527344,
+      50
+     ],
+     "a2": [
+      311.1000061035156,
+      50
+     ],
+     "a3": [
+      510.6499938964844,
+      50
+     ],
+     "a4": [
+      711.1500244140625,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 89.5999984741211,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 89.5999984741211,
+      "keys": [
+       [
+        "PageDown",
+        240
+       ],
+       [
+        "PageDown",
+        390.3999938964844
+       ],
+       [
+        "PageUp",
+        240
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 89.5999984741211,
+      "keys": [
+       [
+        "PageDown",
+        240
+       ],
+       [
+        "PageDown",
+        390.3999938964844
+       ],
+       [
+        "PageUp",
+        240
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 89.5999984741211,
+      "keys": [
+       [
+        "PageDown",
+        240
+       ],
+       [
+        "PageDown",
+        390.3999938964844
+       ],
+       [
+        "PageUp",
+        240
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 240,
+      "keys": [
+       [
+        "PageDown",
+        390.3999938964844
+       ],
+       [
+        "PageDown",
+        589.5999755859375
+       ],
+       [
+        "PageUp",
+        390.3999938964844
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 240,
+      "keys": [
+       [
+        "PageDown",
+        390.3999938964844
+       ],
+       [
+        "PageDown",
+        589.5999755859375
+       ],
+       [
+        "PageUp",
+        390.3999938964844
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 390.3999938964844,
+      "keys": [
+       [
+        "PageDown",
+        589.5999755859375
+       ],
+       [
+        "PageDown",
+        790.4000244140625
+       ],
+       [
+        "PageUp",
+        589.5999755859375
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 589.5999755859375,
+      "keys": [
+       [
+        "PageDown",
+        790.4000244140625
+       ],
+       [
+        "PageDown",
+        790.4000244140625
+       ],
+       [
+        "PageUp",
+        589.5999755859375
+       ]
+      ]
+     }
+    ]
+   },
+   "scroll-padding | y proximity": {
+    "areas": {
+     "a0": [
+      100.30000305175781,
+      50
+     ],
+     "a1": [
+      250.5,
+      50
+     ],
+     "a2": [
+      400.70001220703125,
+      50
+     ],
+     "a3": [
+      600.25,
+      50
+     ],
+     "a4": [
+      800.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        89.5999984741211
+       ],
+       [
+        "PageDown",
+        240
+       ],
+       [
+        "PageUp",
+        89.5999984741211
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0.800000011920929,
+      "keys": [
+       [
+        "PageDown",
+        89.5999984741211
+       ],
+       [
+        "PageDown",
+        240
+       ],
+       [
+        "PageUp",
+        89.5999984741211
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 89.5999984741211,
+      "keys": [
+       [
+        "PageDown",
+        240
+       ],
+       [
+        "PageDown",
+        390.3999938964844
+       ],
+       [
+        "PageUp",
+        240
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 175.1999969482422,
+      "keys": [
+       [
+        "PageDown",
+        297.6000061035156
+       ],
+       [
+        "PageDown",
+        390.3999938964844
+       ],
+       [
+        "PageUp",
+        240
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 240,
+      "keys": [
+       [
+        "PageDown",
+        390.3999938964844
+       ],
+       [
+        "PageDown",
+        512.7999877929688
+       ],
+       [
+        "PageUp",
+        390.3999938964844
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 333.6000061035156,
+      "keys": [
+       [
+        "PageDown",
+        456
+       ],
+       [
+        "PageDown",
+        589.5999755859375
+       ],
+       [
+        "PageUp",
+        467.20001220703125
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 512.7999877929688,
+      "keys": [
+       [
+        "PageDown",
+        589.5999755859375
+       ],
+       [
+        "PageDown",
+        712
+       ],
+       [
+        "PageUp",
+        589.5999755859375
+       ]
+      ]
+     }
+    ]
+   },
+   "scroll-margin | y mandatory": {
+    "areas": {
+     "a0": [
+      0.30000001192092896,
+      50
+     ],
+     "a1": [
+      150.5,
+      50
+     ],
+     "a2": [
+      300.70001220703125,
+      50
+     ],
+     "a3": [
+      500.25,
+      50
+     ],
+     "a4": [
+      700.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 100,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        250.39999389648438
+       ],
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageUp",
+        250.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        250.39999389648438
+       ],
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageUp",
+        250.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        250.39999389648438
+       ],
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageUp",
+        250.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 250.39999389648438,
+      "keys": [
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageUp",
+        400.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 250.39999389648438,
+      "keys": [
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageUp",
+        400.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 400.79998779296875,
+      "keys": [
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageDown",
+        800.7999877929688
+       ],
+       [
+        "PageUp",
+        600
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 600,
+      "keys": [
+       [
+        "PageDown",
+        800.7999877929688
+       ],
+       [
+        "PageDown",
+        800.7999877929688
+       ],
+       [
+        "PageUp",
+        600
+       ]
+      ]
+     }
+    ]
+   },
+   "scroll-margin | y proximity": {
+    "areas": {
+     "a0": [
+      100.30000305175781,
+      50
+     ],
+     "a1": [
+      250.5,
+      50
+     ],
+     "a2": [
+      400.70001220703125,
+      50
+     ],
+     "a3": [
+      600.25,
+      50
+     ],
+     "a4": [
+      800.75,
+      50
+     ]
+    },
+    "scroll_height": 2000,
+    "client_height": 150,
+    "top": 0,
+    "runs": [
+     {
+      "start": 0,
+      "scroll_to": 0,
+      "keys": [
+       [
+        "PageDown",
+        100
+       ],
+       [
+        "PageDown",
+        250.39999389648438
+       ],
+       [
+        "PageUp",
+        100
+       ]
+      ]
+     },
+     {
+      "start": 0.4,
+      "scroll_to": 0.800000011920929,
+      "keys": [
+       [
+        "PageDown",
+        100
+       ],
+       [
+        "PageDown",
+        250.39999389648438
+       ],
+       [
+        "PageUp",
+        100
+       ]
+      ]
+     },
+     {
+      "start": 99.7,
+      "scroll_to": 100,
+      "keys": [
+       [
+        "PageDown",
+        250.39999389648438
+       ],
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageUp",
+        250.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 175.5,
+      "scroll_to": 175.1999969482422,
+      "keys": [
+       [
+        "PageDown",
+        306.3999938964844
+       ],
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageUp",
+        250.39999389648438
+       ]
+      ]
+     },
+     {
+      "start": 260.25,
+      "scroll_to": 250.39999389648438,
+      "keys": [
+       [
+        "PageDown",
+        400.79998779296875
+       ],
+       [
+        "PageDown",
+        532
+       ],
+       [
+        "PageUp",
+        400.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 333.3,
+      "scroll_to": 333.6000061035156,
+      "keys": [
+       [
+        "PageDown",
+        464.79998779296875
+       ],
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageUp",
+        468.79998779296875
+       ]
+      ]
+     },
+     {
+      "start": 512.6,
+      "scroll_to": 512.7999877929688,
+      "keys": [
+       [
+        "PageDown",
+        600
+       ],
+       [
+        "PageDown",
+        731.2000122070312
+       ],
+       [
+        "PageUp",
+        600
+       ]
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

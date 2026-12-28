@@ -79,12 +79,9 @@ impl LayoutUnit {
     /// From signed integer pixels — saturating shift left by 6.
     /// Matches Blink's `FixedPoint(std::signed_integral auto value)`.
     ///
-    /// Blink's `SaturatedSetNonAsm(int)`:
-    /// ```c++
-    /// if (value > kIntMax) value_ = kRawValueMax;
-    /// else if (value < kIntMin) value_ = kRawValueMin;
-    /// else value_ = static_cast<unsigned>(value) << kFractionalBits;
-    /// ```
+    /// As Blink's `SaturatedSetNonAsm(int)`: a value above the largest whole
+    /// pixel saturates to the largest raw value, one below the smallest to the
+    /// smallest, and any other is shifted left by the six fractional bits.
     #[inline]
     pub const fn from_i32(value: i32) -> Self {
         if value > INT_MAX {
@@ -100,10 +97,8 @@ impl LayoutUnit {
 
     /// From float pixels — **TRUNCATES** toward zero (C cast semantics).
     /// Matches Blink's `FixedPoint(float value)`:
-    /// ```c++
-    /// value_(ClampRawValue(value * kFixedPointDenominator))
-    /// ```
-    /// ClampRawValue uses `base::saturated_cast<Storage>` which truncates.
+    /// the value is multiplied by 64 and clamped into the raw range by
+    /// `base::saturated_cast<Storage>`, which truncates.
     #[inline]
     pub fn from_f32(value: f32) -> Self {
         let scaled = value * DENOMINATOR as f32;
@@ -196,10 +191,8 @@ impl LayoutUnit {
 
     /// Ceiling: round up to the nearest integer.
     /// Matches Blink's `Ceil()`:
-    /// ```c++
-    /// if (value_ >= 0) return (value_ + 63) / 64;
-    /// return ToInt(); // negative: truncate toward zero = ceiling for negatives
-    /// ```
+    /// a non-negative raw value adds 63 before dividing by 64; a negative one
+    /// truncates toward zero, which is its ceiling.
     #[inline]
     pub fn ceil(self) -> LayoutUnit {
         if self.0 >= RAW_MAX - DENOMINATOR + 1 {
@@ -343,11 +336,8 @@ impl LayoutUnit {
 
     /// Fused multiply-divide: `(self * m) / d` using i64 intermediate.
     /// Matches Blink's `MulDiv(FixedPoint m, FixedPoint d)`:
-    /// ```c++
-    /// int64_t n = (int64_t)RawValue() * m.RawValue();
-    /// int64_t q = n / d.RawValue();
-    /// return FromRawValueWithClamp(q);
-    /// ```
+    /// the raw values of `self` and `m` are multiplied in 64 bits, divided by
+    /// the raw value of `d`, and the quotient is clamped into the raw range.
     #[inline]
     pub fn mul_div(self, m: Self, d: Self) -> Self {
         let n = self.0 as i64 * m.0 as i64;
@@ -405,13 +395,9 @@ impl std::ops::Neg for LayoutUnit {
 
 /// LayoutUnit * LayoutUnit — the critical operation.
 /// Matches Blink's `BoundedMultiply`:
-/// ```c++
-/// int64_t result = (int64_t)a.RawValue() * (int64_t)b.RawValue() / kFixedPointDenominator;
-/// int32_t high = (int32_t)(result >> 32);
-/// int32_t low = (int32_t)result;
-/// uint32_t saturated = ((uint32_t)(a.RawValue() ^ b.RawValue()) >> 31) + kRawValueMax;
-/// if (high != low >> 31) result = saturated;
-/// ```
+/// the raw values are multiplied in 64 bits and divided by 64. When the
+/// result does not fit in 32 bits, it saturates: to the largest raw value
+/// when both operands have the same sign, otherwise to the smallest.
 impl std::ops::Mul for LayoutUnit {
     type Output = Self;
     #[inline]
@@ -451,10 +437,8 @@ impl std::ops::Mul<f32> for LayoutUnit {
 
 /// LayoutUnit / LayoutUnit.
 /// Matches Blink's `operator/`:
-/// ```c++
-/// int64_t raw_val = (int64_t)kFixedPointDenominator * a.RawValue() / b.RawValue();
-/// return FromRawValueWithClamp(raw_val);
-/// ```
+/// 64 times the dividend's raw value is divided by the divisor's in 64 bits,
+/// and the quotient is clamped into the raw range.
 impl std::ops::Div for LayoutUnit {
     type Output = Self;
     #[inline]

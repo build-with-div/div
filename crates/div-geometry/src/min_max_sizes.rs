@@ -1,6 +1,6 @@
 //! MinMaxSizes — min-content and max-content size pair.
 //!
-//! Extracted from Blink's `MinMaxSizes` (core/layout/geometry/min_max_sizes.h).
+//! Extracted from Blink's `MinMaxSizes` (core/layout/min_max_sizes.h).
 //! Used for intrinsic sizing and flex item min/max constraints.
 
 use crate::LayoutUnit;
@@ -27,7 +27,7 @@ impl MinMaxSizes {
         }
     }
 
-    /// Clamp a value to [min, max]. Matches Blink's `Encompass` + `ShrinkTo` pattern.
+    /// Clamp a value to [min, max]. Matches Blink's `Encompass` + `ShrinkToFit` pattern.
     #[inline]
     pub fn clamp(&self, value: LayoutUnit) -> LayoutUnit {
         value.clamp(self.min, self.max)
