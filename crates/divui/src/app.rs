@@ -1924,7 +1924,11 @@ mod tests {
         let mut time = 48.0;
         for step in 0..10_u8 {
             let y = 60.0 + 20.0 * f32::from(step);
-            let beside = if step % 2 == 0 { box_at } else { (300.0, 400.0) };
+            let beside = if step % 2 == 0 {
+                box_at
+            } else {
+                (300.0, 400.0)
+            };
             for (x, y) in [(60.0, y), beside, (60.0, y)] {
                 let settled = move_to(&mut app, x, y);
                 let frame = app.render(time).unwrap();
