@@ -3604,7 +3604,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
             style,
             space,
             &line_start,
-            &items_data,
+            items_data,
             &mut line_breaker,
         )
     };

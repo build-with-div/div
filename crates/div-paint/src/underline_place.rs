@@ -66,7 +66,7 @@ pub(crate) fn beside(
 /// `under` moves a straight one.
 pub(crate) fn wave_offset(decoration: &TextDecoration, around: &DecoratingBox) -> Length {
     if decoration.underline_position != TextUnderlinePosition::Under {
-        return decoration.underline_offset.clone();
+        return decoration.underline_offset;
     }
     let thickness = (decoration.font_size / 10.0).max(1.0);
     let mut plain = decoration.clone();

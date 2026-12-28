@@ -13,7 +13,6 @@ mod accessibility_tree;
 mod oracle_page;
 
 use accessibility_tree::Tree;
-use div::prelude::*;
 use div::typed_style::counter_names::styles::CounterStyles;
 use div::typed_style::stylesheet::StyleSheet;
 use div::{Document, Element};
