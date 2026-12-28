@@ -18,6 +18,7 @@ mod layout_changes;
 mod list_ordinals;
 mod namespace;
 mod selected_text;
+mod style_images;
 mod top_layer;
 mod tree;
 
@@ -32,6 +33,7 @@ pub use namespace::{
     Namespace,
 };
 pub use selected_text::{PageCaret, PageCaretOwner, SelectedText, SelectionColors};
+pub use style_images::visit_style_images;
 pub use top_layer::{backdrop_rect, TopLayerBox};
 
 pub use tree::{

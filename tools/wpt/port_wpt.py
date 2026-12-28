@@ -6350,7 +6350,7 @@ def _css_image_rust(
         f'let {resource_var} = doc.register_image_resource('
         f'{json.dumps(source_label)}, {json.dumps(mime)}, {json.dumps(sha)}, {byte_expr});'
     )
-    return [line], f'CssImage::Raster({resource_var}.into())'
+    return [line], f'CssImage::Raster({resource_var})'
 
 
 EMPTY_SHA256 = hashlib.sha256(b'').hexdigest()
@@ -6379,7 +6379,7 @@ def _unavailable_url_image_rust(value: str, resource_var: str) -> tuple[list[str
         f'{json.dumps("unavailable:" + source)}, {json.dumps(mime)}, '
         f'{json.dumps(EMPTY_SHA256)}, Vec::new());'
     )
-    return [line], f'CssImage::Raster({resource_var}.into())'
+    return [line], f'CssImage::Raster({resource_var})'
 
 
 def _split_css_slash(value: str) -> tuple[str, str | None]:

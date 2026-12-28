@@ -165,7 +165,7 @@ fn tiled_style(
     scale: f64,
     edit: impl FnOnce(&mut BackgroundLayer),
 ) -> ComputedStyle {
-    let mut layer = BackgroundLayer::new(CssImage::Raster(id.into()));
+    let mut layer = BackgroundLayer::new(CssImage::Raster(id));
     if let Some((width, height)) = size {
         layer.size = BackgroundSize::Explicit(
             div_geometry::Length::px(width),
@@ -273,7 +273,7 @@ fn many_tiles_at_once_have_the_pixels_of_each_tile_on_its_own() {
                                         each.canvas(),
                                         &doc,
                                         &style,
-                                        &CssImage::Raster(id.into()),
+                                        &CssImage::Raster(id),
                                         Rect::from_xywh(*left, *top, tile.0, tile.1),
                                         repeat.wrap_x,
                                         repeat.wrap_y,

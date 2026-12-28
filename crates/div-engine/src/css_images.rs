@@ -1,16 +1,16 @@
 //! The images `url()` names in CSS: asked for when a style uses one, shown
 //! once the application has given the bytes, and let go some time after the
-//! last style that had it.
+//! last style that named it.
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
-use std::sync::Arc;
+use std::cmp::Reverse;
+use std::collections::{HashMap, HashSet};
 
-use div_style::{BackgroundLayer, ComputedStyle, CssImage, ImageResourceId, ImageUrl};
+use div_style::{ComputedStyle, ImageResourceId};
 
 use crate::{Engine, InvalidationClass};
 
-/// How many images a document keeps that no style has just now. One that is
+/// How many images a document keeps that no style names just now. One that is
 /// shown again and again, as under the pointer, is then loaded once.
 const MOST_UNUSED: usize = 32;
 
@@ -29,31 +29,25 @@ pub struct LoadedImage {
 
 type Loader = dyn Fn(&str) -> Option<LoadedImage>;
 
+/// The images of a document's styles.
 #[derive(Default)]
 pub(crate) struct CssImages {
     loader: Option<Box<Loader>>,
-    /// Images the styles since the last update use and the document lacks.
-    /// Filled while a style is resolved.
+    /// The images styles name, and the latest of those that none names any
+    /// more. Filled while a style is resolved.
+    named: RefCell<HashMap<ImageResourceId, NamedImage>>,
+    /// Those the next update asks for, in the order they were named.
     wanted: RefCell<Vec<ImageResourceId>>,
-    /// The images of this document's styles, and the latest of those that no
-    /// style has any more.
-    names: RefCell<HashMap<ImageResourceId, NamedImage>>,
-    /// The number of names at which those that came and went without an
-    /// update are looked for.
-    prune_at: Cell<usize>,
-    /// [`div_style::image_releases`] when unused images were last looked for.
-    releases: u64,
-    /// Counts those looks.
-    looks: u64,
+    /// Counts the resolved styles that name an image.
+    resolved: Cell<u64>,
 }
 
 struct NamedImage {
-    url: Arc<ImageUrl>,
+    state: State,
     /// How many bytes were loaded for it.
     bytes: usize,
-    state: State,
-    /// The look that first found it unused.
-    unused_since: Option<u64>,
+    /// [`CssImages::resolved`] when a style named it last.
+    last: u64,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -66,71 +60,38 @@ enum State {
 }
 
 impl CssImages {
-    /// Note that a style has the image `url` names.
-    fn want(&self, url: &Arc<ImageUrl>, loaded: bool) {
-        let mut names = self.names.borrow_mut();
-        // A window that draws no frames has no updates, and its page still
-        // changes.
-        if names.len() >= self.prune_at.get().max(2 * MOST_UNUSED) {
-            names.retain(|_, named| named.state == State::Loaded || named.url.is_used());
-            let left = |id: &ImageResourceId| names.contains_key(id);
-            self.wanted.borrow_mut().retain(left);
-            self.prune_at.set(2 * names.len());
-        }
-        let state = if loaded { State::Loaded } else { State::Wanted };
-        let mut new = false;
-        let named = names.entry(url.id()).or_insert_with(|| {
-            new = true;
-            NamedImage {
-                url: url.clone(),
-                bytes: 0,
-                state,
-                unused_since: None,
-            }
+    /// How many images it knows, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.named.borrow().len()
+    }
+
+    /// Whether the images no style names can be more than a document keeps.
+    fn above_limits(&mut self) -> bool {
+        let named = self.named.get_mut();
+        named.len() > MOST_UNUSED
+            || named.values().map(|image| image.bytes).sum::<usize>() > UNUSED_BYTES
+    }
+
+    /// Forget the images outside `used` but for the latest, up to the limits.
+    /// Returns the others.
+    fn forget_unused(&mut self, used: &HashSet<ImageResourceId>) -> Vec<ImageResourceId> {
+        let named = self.named.get_mut();
+        let mut unused: Vec<_> = named
+            .iter()
+            .filter(|(id, _)| !used.contains(id))
+            .map(|(id, image)| (*id, image.last, image.bytes))
+            .collect();
+        unused.sort_unstable_by_key(|(id, last, _)| Reverse((*last, id.0)));
+        let (mut count, mut total) = (0, 0);
+        unused.retain(|(_, _, bytes)| {
+            count += 1;
+            total += bytes;
+            count > MOST_UNUSED || total > UNUSED_BYTES
         });
-        if !loaded && (new || named.state == State::Loaded) {
-            named.state = State::Wanted;
-            self.wanted.borrow_mut().push(url.id());
+        for (id, ..) in &unused {
+            named.remove(id);
         }
-    }
-
-    /// How many URLs the document keeps.
-    pub(crate) fn name_count(&self) -> usize {
-        self.names.borrow().len()
-    }
-
-    /// The images to let go: the longest unused ones above the limits.
-    fn take_unneeded(&mut self) -> Vec<ImageResourceId> {
-        self.looks += 1;
-        let names = self.names.get_mut();
-        let mut unused = Vec::new();
-        let mut total = 0;
-        for (id, named) in names.iter_mut() {
-            if named.url.is_used() {
-                named.unused_since = None;
-                continue;
-            }
-            let since = *named.unused_since.get_or_insert(self.looks);
-            unused.push((since, id.0, named.bytes));
-            total += named.bytes;
-        }
-        if unused.len() <= MOST_UNUSED && total <= UNUSED_BYTES {
-            return Vec::new();
-        }
-        unused.sort_unstable();
-        let mut left = unused.len();
-        let mut gone = Vec::new();
-        for (_, id, bytes) in unused {
-            if left <= MOST_UNUSED && total <= UNUSED_BYTES {
-                break;
-            }
-            let id = ImageResourceId::new(id);
-            names.remove(&id);
-            gone.push(id);
-            left -= 1;
-            total -= bytes;
-        }
-        gone
+        unused.into_iter().map(|(id, ..)| id).collect()
     }
 }
 
@@ -146,9 +107,9 @@ impl Engine {
     pub fn retry_css_images(&mut self) {
         let images = &mut self.css_images;
         let mut asked = false;
-        for (id, named) in images.names.get_mut() {
-            if named.state == State::Missing {
-                named.state = State::Wanted;
+        for (id, image) in images.named.get_mut() {
+            if image.state == State::Missing {
+                image.state = State::Wanted;
                 images.wanted.get_mut().push(*id);
                 asked = true;
             }
@@ -158,35 +119,46 @@ impl Engine {
         }
     }
 
-    /// Note the images `style` uses.
+    /// Note the images `style` names.
     pub(crate) fn want_css_images(&self, style: &ComputedStyle) {
-        let layers = style.background_layers.iter().chain(&style.mask_layers);
-        let border = style.border_image.as_ref().map(|image| &image.source);
-        for image in layers
-            .map(|layer: &BackgroundLayer| &layer.image)
-            .chain(border)
-        {
-            let CssImage::Raster(image) = image else {
-                continue;
-            };
-            let Some(url) = image.named() else {
-                continue;
-            };
-            let loaded = self.document.image_resource(image.id()).is_some();
-            self.css_images.want(url, loaded);
-        }
+        let images = &self.css_images;
+        div_dom::visit_style_images(style, &mut |id| {
+            let mut named = images.named.borrow_mut();
+            let last = images.resolved.get() + 1;
+            images.resolved.set(last);
+            if let Some(image) = named.get_mut(&id) {
+                image.last = last;
+            } else if self.document.image_resource(id).is_none() {
+                let (state, bytes) = (State::Wanted, 0);
+                named.insert(id, NamedImage { state, bytes, last });
+                images.wanted.borrow_mut().push(id);
+            }
+        });
     }
 
-    /// Load the images the styles want, and let go of those above the limits
-    /// that no style has any more.
+    /// Load the images the styles want, and let go of those that no style
+    /// names any more.
     pub(crate) fn load_css_images(&mut self) {
+        let look = self.document.styles_let_go_of_images() && self.css_images.above_limits();
+        if look {
+            // First, so that nothing is loaded that came and went without an
+            // update, as in a minimized window.
+            self.document.looked_for_style_images();
+            let used = self.used_css_images();
+            for id in self.css_images.forget_unused(&used) {
+                self.document.unname_image_resource(id);
+            }
+        }
         for id in std::mem::take(self.css_images.wanted.get_mut()) {
             let images = &mut self.css_images;
-            let Some(named) = images.names.get_mut().get_mut(&id) else {
+            let Some(named) = images.named.get_mut().get_mut(&id) else {
                 continue;
             };
-            let loader = images.loader.as_ref();
-            let Some(image) = loader.and_then(|load| load(named.url.as_str())) else {
+            let Some(url) = div_style::url_of_image(id) else {
+                images.named.get_mut().remove(&id);
+                continue;
+            };
+            let Some(image) = images.loader.as_ref().and_then(|load| load(&url)) else {
                 named.state = State::Missing;
                 continue;
             };
@@ -201,12 +173,19 @@ impl Engine {
             self.document.name_image_resource(id, resource);
             self.mark_dirty(InvalidationClass::Paint);
         }
-        let releases = div_style::image_releases();
-        if releases != self.css_images.releases {
-            self.css_images.releases = releases;
-            for id in self.css_images.take_unneeded() {
-                self.document.unname_image_resource(id);
+    }
+
+    /// The images of every style an element has or gets back when its
+    /// animation ends.
+    fn used_css_images(&self) -> HashSet<ImageResourceId> {
+        let mut used = self.document.style_images();
+        for slot in &self.slots {
+            if let Some(style) = &slot.animation_base_style {
+                div_dom::visit_style_images(style, &mut |id| {
+                    used.insert(id);
+                });
             }
         }
+        used
     }
 }

@@ -431,7 +431,7 @@ pub struct ConicGradient {
 pub enum CssImage {
     /// An image from the document's table. It exists only at run time.
     #[cfg_attr(feature = "constructor-tokens", constructor_tokens(unsupported))]
-    Raster(crate::RasterImage),
+    Raster(ImageResourceId),
     LinearGradient(CssLinearGradient),
     RadialGradient(RadialGradient),
     ConicGradient(ConicGradient),
@@ -2201,8 +2201,8 @@ mod tests {
 
     #[test]
     fn a_background_layer_starts_with_the_initial_background_values() {
-        let layer = BackgroundLayer::new(CssImage::Raster(ImageResourceId::new(7).into()));
-        assert_eq!(layer.image, CssImage::Raster(ImageResourceId(7).into()));
+        let layer = BackgroundLayer::new(CssImage::Raster(ImageResourceId::new(7)));
+        assert_eq!(layer.image, CssImage::Raster(ImageResourceId(7)));
         assert_eq!(
             (layer.repeat_x, layer.repeat_y),
             (BackgroundRepeat::Repeat, BackgroundRepeat::Repeat)

@@ -226,7 +226,7 @@ fn a_reference_and_a_typed_clip_or_mask_replace_each_other() {
     style.update_derived(|fields| {
         fields.clip_path_inset = Some([Length::px(1.0); 4]);
         fields.mask_layers = vec![crate::BackgroundLayer::new(CssImage::Raster(
-            ImageResourceId(1).into(),
+            ImageResourceId(1),
         ))];
     });
     assert!(style.has_clip_path() && style.has_mask());
@@ -295,7 +295,7 @@ fn a_border_image_keeps_its_slices() {
     let mut style = ComputedStyle::initial();
     style.update_derived(|fields| {
         fields.border_image = Some(BorderImage {
-            source: CssImage::Raster(ImageResourceId(1).into()),
+            source: CssImage::Raster(ImageResourceId(1)),
             slice: std::array::from_fn(|_| BorderImageLength::Number(3.0)),
             fill: false,
             width: std::array::from_fn(|_| BorderImageLength::Length(Length::px(6.0))),

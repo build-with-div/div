@@ -16889,7 +16889,7 @@ fn css_position_sticky_position_sticky_bottom_002(
     doc.set_style(
         n1,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n1_background_image_0.into()),
+            image: CssImage::Raster(n1_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -17018,7 +17018,7 @@ fn css_position_sticky_position_sticky_bottom_002(
     doc.set_style(
         n8,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n8_background_image_0.into()),
+            image: CssImage::Raster(n8_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -17147,7 +17147,7 @@ fn css_position_sticky_position_sticky_bottom_002(
     doc.set_style(
         n15,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n15_background_image_0.into()),
+            image: CssImage::Raster(n15_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -17293,7 +17293,7 @@ fn css_position_sticky_position_sticky_bottom_003(
     doc.set_style(
         n1,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n1_background_image_0.into()),
+            image: CssImage::Raster(n1_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -17422,7 +17422,7 @@ fn css_position_sticky_position_sticky_bottom_003(
     doc.set_style(
         n8,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n8_background_image_0.into()),
+            image: CssImage::Raster(n8_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -17551,7 +17551,7 @@ fn css_position_sticky_position_sticky_bottom_003(
     doc.set_style(
         n15,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n15_background_image_0.into()),
+            image: CssImage::Raster(n15_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -19640,7 +19640,7 @@ fn css_position_sticky_position_sticky_right_002(
     doc.set_style(
         n1,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n1_background_image_0.into()),
+            image: CssImage::Raster(n1_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Length(Length::px(75.0)),
@@ -19782,7 +19782,7 @@ fn css_position_sticky_position_sticky_right_002(
     doc.set_style(
         n8,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n8_background_image_0.into()),
+            image: CssImage::Raster(n8_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Length(Length::px(50.0)),
@@ -19924,7 +19924,7 @@ fn css_position_sticky_position_sticky_right_002(
     doc.set_style(
         n15,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n15_background_image_0.into()),
+            image: CssImage::Raster(n15_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -20083,7 +20083,7 @@ fn css_position_sticky_position_sticky_right_003(
     doc.set_style(
         n1,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n1_background_image_0.into()),
+            image: CssImage::Raster(n1_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Length(Length::px(75.0)),
@@ -20225,7 +20225,7 @@ fn css_position_sticky_position_sticky_right_003(
     doc.set_style(
         n8,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n8_background_image_0.into()),
+            image: CssImage::Raster(n8_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Length(Length::px(50.0)),
@@ -20367,7 +20367,7 @@ fn css_position_sticky_position_sticky_right_003(
     doc.set_style(
         n15,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n15_background_image_0.into()),
+            image: CssImage::Raster(n15_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -21448,7 +21448,7 @@ fn css_position_sticky_position_sticky_top_and_bottom_003(
     doc.set_style(
         n1,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n1_background_image_0.into()),
+            image: CssImage::Raster(n1_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -21540,7 +21540,7 @@ fn css_position_sticky_position_sticky_top_and_bottom_003(
     doc.set_style(
         n5,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n5_background_image_0.into()),
+            image: CssImage::Raster(n5_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),
@@ -21632,7 +21632,7 @@ fn css_position_sticky_position_sticky_top_and_bottom_003(
     doc.set_style(
         n9,
         RendererStyleValue::BackgroundLayers(vec![BackgroundLayer {
-            image: CssImage::Raster(n9_background_image_0.into()),
+            image: CssImage::Raster(n9_background_image_0),
             repeat_x: BackgroundRepeat::NoRepeat,
             repeat_y: BackgroundRepeat::NoRepeat,
             position_x: BackgroundPosition::Percent(0.0),

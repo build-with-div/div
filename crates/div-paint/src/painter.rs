@@ -16411,7 +16411,7 @@ fn solid_gradient_color(image: &CssImage, current_color: &Color) -> Option<Color
 
 fn intrinsic_image_size(doc: &Document, image: &CssImage, area: Rect) -> (f32, f32) {
     match image {
-        CssImage::Raster(id) => crate::image_resource::decode_image_resource(doc, id.id())
+        CssImage::Raster(id) => crate::image_resource::decode_image_resource(doc, *id)
             .map(|image| {
                 (
                     doc.zoomed(image.width() as f32),
@@ -17381,7 +17381,7 @@ fn paint_css_image_tile(
     }
     match image {
         CssImage::Raster(id) => {
-            let Ok(image) = crate::image_resource::decode_image_resource(doc, id.id()) else {
+            let Ok(image) = crate::image_resource::decode_image_resource(doc, *id) else {
                 return;
             };
             let image_width = image.width() as f32;
@@ -17391,7 +17391,7 @@ fn paint_css_image_tile(
             let rules = raster_tile_rules(
                 doc,
                 style,
-                id.id(),
+                *id,
                 (scale_x, scale_y),
                 &RasterTileRepeat {
                     wrap_x,
@@ -17484,7 +17484,7 @@ fn paint_css_image_tile(
             if wrap_x && wrap_y {
                 let Ok(quantized) = crate::image_resource::quantized_repeated_image(
                     doc,
-                    id.id(),
+                    *id,
                     tile.width().round() as i32,
                     tile.height().round() as i32,
                 ) else {
@@ -18349,9 +18349,9 @@ pub(crate) fn paint_background_layers(
                 {
                     return None;
                 }
-                match &layer.image {
+                match layer.image {
                     CssImage::Raster(id) => {
-                        crate::image_resource::opaque_single_pixel_raster_color(doc, id.id())
+                        crate::image_resource::opaque_single_pixel_raster_color(doc, id)
                     }
                     _ => None,
                 }
@@ -18372,12 +18372,12 @@ pub(crate) fn paint_background_layers(
         // An SVG file is drawn as vectors, at whatever size the layer gives
         // its tiles.
         if let CssImage::Raster(id) = &layer.image {
-            if crate::image_resource::svg_default_size(doc, id.id()).is_some() {
+            if crate::image_resource::svg_default_size(doc, *id).is_some() {
                 if let ([left], [top]) = (&xs[..], &ys[..]) {
                     let _ = crate::image_resource::paint_svg_resource_patch_tracked(
                         canvas,
                         doc,
-                        id.id(),
+                        *id,
                         tile_width,
                         tile_height,
                         Rect::from_wh(tile_width, tile_height),
@@ -18410,7 +18410,7 @@ pub(crate) fn paint_background_layers(
                     crate::image_resource::paint_svg_tiles(
                         canvas,
                         doc,
-                        id.id(),
+                        *id,
                         (tile_width, tile_height),
                         period,
                         phase,
@@ -18446,7 +18446,7 @@ pub(crate) fn paint_background_layers(
                 tile_height
             };
             let (source_width, source_height) = match &layer.image {
-                CssImage::Raster(id) => crate::image_resource::decode_image_resource(doc, id.id())
+                CssImage::Raster(id) => crate::image_resource::decode_image_resource(doc, *id)
                     .map(|image| (image.width() as f32, image.height() as f32))
                     .unwrap_or((0.0, 0.0)),
                 _ => (tile_width, tile_height),
@@ -18466,9 +18466,7 @@ pub(crate) fn paint_background_layers(
                 let recording_canvas = recorder.begin_recording(picture_bounds, false);
                 match &layer.image {
                     CssImage::Raster(id) => {
-                        if let Ok(image) =
-                            crate::image_resource::decode_image_resource(doc, id.id())
-                        {
+                        if let Ok(image) = crate::image_resource::decode_image_resource(doc, *id) {
                             let source = Rect::from_xywh(
                                 0.0,
                                 0.0,
@@ -18585,7 +18583,7 @@ pub(crate) fn paint_background_layers(
         // Native-size repeats keep their existing packed sampling path.
         if single_axis_raster_repeat && fractional_device_scale {
             if let CssImage::Raster(id) = &layer.image {
-                if let Ok(image) = crate::image_resource::decode_image_resource(doc, id.id()) {
+                if let Ok(image) = crate::image_resource::decode_image_resource(doc, *id) {
                     let resizes_bitmap = (tile_width - image.width() as f32).abs() > 1.0e-5
                         || (tile_height - image.height() as f32).abs() > 1.0e-5;
                     if resizes_bitmap {
@@ -18722,8 +18720,7 @@ pub(crate) fn paint_background_layers(
             lefts = &lefts[..lefts.len().min(1)];
             tops = &tops[..tops.len().min(1)];
         }
-        if let CssImage::Raster(id) = &layer.image {
-            let id = id.id();
+        if let CssImage::Raster(id) = layer.image {
             if many_tiles {
                 lefts = without_slivers(&xs, tile_width, (clip.left, clip.right));
                 tops = without_slivers(&ys, tile_height, (clip.top, clip.bottom));
@@ -19580,7 +19577,7 @@ fn border_image_source(
     if let CssImage::Raster(id) = &border_image.source {
         return crate::image_resource::decode_image_resource_at_size(
             doc,
-            id.id(),
+            *id,
             source_width.ceil().max(1.0) as i32,
             source_height.ceil().max(1.0) as i32,
         )
@@ -19691,13 +19688,13 @@ fn paint_border_image(
     let generated_source = !matches!(border_image.source, CssImage::Raster(_));
     let source_width = image.width() as f32;
     let source_height = image.height() as f32;
-    let svg_resource = match &border_image.source {
+    let svg_resource = match border_image.source {
         CssImage::Raster(id)
             if doc
-                .image_resource(id.id())
+                .image_resource(id)
                 .is_some_and(|resource| resource.mime_type == "image/svg+xml") =>
         {
-            Some(id.id())
+            Some(id)
         }
         _ => None,
     };
@@ -20275,8 +20272,8 @@ fn repeated_background_image_occludes_color(
                 layer.repeat_y,
                 BackgroundRepeat::Repeat | BackgroundRepeat::Round
             )
-            && matches!(&layer.image, CssImage::Raster(id)
-                if crate::image_resource::decode_image_resource(doc, id.id())
+            && matches!(layer.image, CssImage::Raster(id)
+                if crate::image_resource::decode_image_resource(doc, id)
                     .is_ok_and(|image| image.is_opaque()))
     })
 }
@@ -21652,8 +21649,8 @@ fn paint_box_decoration_background(
         && style.border_top_style == BorderStyle::Solid
         && !radii_exceed_rect(&border_inner_rect, &border_inner_radii)
         && style.background_layers.iter().all(|layer| {
-            matches!(&layer.image, CssImage::Raster(id)
-                if crate::image_resource::decode_image_resource(doc, id.id()).is_err())
+            matches!(layer.image, CssImage::Raster(id)
+                if crate::image_resource::decode_image_resource(doc, id).is_err())
         });
     if use_layer {
         canvas.save();
@@ -27656,7 +27653,7 @@ mod tests {
             style.clip_path_inset = Some(std::array::from_fn(|_| div_geometry::Length::px(2.0)));
             style
                 .mask_layers
-                .push(BackgroundLayer::new(CssImage::Raster(image.into())));
+                .push(BackgroundLayer::new(CssImage::Raster(image)));
             style.outline_style = BorderStyle::Solid;
             style.outline_width = 1;
         });
@@ -29934,7 +29931,7 @@ mod tests {
         doc.update_resolved_style(child, |style| {
             style
                 .background_layers
-                .push(BackgroundLayer::new(CssImage::Raster(image.into())));
+                .push(BackgroundLayer::new(CssImage::Raster(image)));
         });
         let size = PhysicalSize::new(LayoutUnit::from_i32(12), LayoutUnit::from_i32(12));
         let mut fragment = Fragment::new_box(parent, size);
@@ -30284,7 +30281,7 @@ mod tests {
             style.border_bottom_style = BorderStyle::Solid;
             style.border_left_style = BorderStyle::Solid;
             style.border_image = Some(BorderImage {
-                source: CssImage::Raster(image.into()),
+                source: CssImage::Raster(image),
                 slice: std::array::from_fn(|_| BorderImageLength::Number(20.0)),
                 fill: false,
                 width: std::array::from_fn(|_| BorderImageLength::Number(1.0)),
@@ -30327,7 +30324,7 @@ mod tests {
             style.device_scale_factor = 1.5;
             style
                 .background_layers
-                .push(BackgroundLayer::new(CssImage::Raster(image.into())));
+                .push(BackgroundLayer::new(CssImage::Raster(image)));
         });
         let mut surface = surfaces::raster_n32_premul((64, 64)).expect("surface");
         surface.canvas().clear(skia_safe::Color::WHITE);
@@ -30370,7 +30367,7 @@ mod tests {
             style.device_scale_factor = 1.25;
             style
                 .background_layers
-                .push(BackgroundLayer::new(CssImage::Raster(image.into())));
+                .push(BackgroundLayer::new(CssImage::Raster(image)));
         });
         let mut surface = surfaces::raster_n32_premul((96, 96)).expect("surface");
         surface.canvas().clear(skia_safe::Color::WHITE);
@@ -30537,7 +30534,7 @@ mod tests {
         doc.update_resolved_style(node, |style| {
             style
                 .mask_layers
-                .push(BackgroundLayer::new(CssImage::Raster(image.into())));
+                .push(BackgroundLayer::new(CssImage::Raster(image)));
         });
 
         let fragment = Fragment::new_box(

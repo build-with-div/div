@@ -21,6 +21,8 @@ pub(crate) struct ImageRegistry {
     frames: HashMap<u32, usize>,
     /// Large pictures are decoded in the background.
     decodes_later: bool,
+    /// See `Document::styles_let_go_of_images`.
+    pub(crate) styles_let_go: bool,
 }
 
 #[derive(Clone)]

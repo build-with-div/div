@@ -220,6 +220,53 @@ fn dialogs_and_popovers_leave_nothing() {
     });
 }
 
+/// Every touch is a new pointer. Some drag the thumb of a range that goes
+/// before the finger lifts, some capture, some are cancelled.
+#[test]
+fn touches_leave_nothing() {
+    let app = app();
+    let document = app.document().clone();
+    let body = document.body();
+    body.set_attribute("style", "margin: 0").unwrap();
+    soak(&app, (30, 3_000), &[], |number| {
+        let range = Element::create(&document, "input").unwrap();
+        range.set_attribute("type", "range").unwrap();
+        range
+            .set_attribute("style", "display: block; margin: 0; width: 100px")
+            .unwrap();
+        body.append_child(&range).unwrap();
+        document.update_all().unwrap();
+        let finger = PointerId(2 + number as i32);
+        if number % 5 == 0 {
+            let own = range.clone();
+            range
+                .on("pointerdown", move |_| {
+                    own.set_pointer_capture(finger).unwrap();
+                })
+                .unwrap();
+        }
+        let input = |kind, x| {
+            let touch = PointerInput::touch(finger, kind, x, 8.0);
+            let touch = touch.at_time(number as f64 * 16.0);
+            document.dispatch_pointer_input(touch).unwrap();
+        };
+        input(PointerInputKind::Down, 50.0);
+        input(PointerInputKind::Move, 70.0);
+        if number % 2 == 0 {
+            range.detach().unwrap();
+        }
+        let end = if number % 3 == 0 {
+            PointerInputKind::Cancel
+        } else {
+            PointerInputKind::Up
+        };
+        input(end, 80.0);
+        if number % 2 == 1 {
+            range.detach().unwrap();
+        }
+    });
+}
+
 fn size(document: &Document, name: &str) -> usize {
     let sizes: BTreeMap<_, _> = retained_sizes(document).unwrap().into_iter().collect();
     sizes[name]
@@ -280,8 +327,8 @@ fn large_pictures_go_sooner() {
     }
 }
 
-/// A picture that something still has stays when others are let go: on the
-/// page, in an element out of the page and in a style the app has read.
+/// A picture that an element still has stays when others are let go, on the
+/// page and out of it.
 #[test]
 fn a_background_in_use_stays_when_others_go() {
     let app = app();
@@ -289,13 +336,10 @@ fn a_background_in_use_stays_when_others_go() {
     let body = document.body();
     let on_page = block(&document, &picture(usize::MAX));
     let away = block(&document, &picture(usize::MAX - 1));
-    let read = block(&document, &picture(usize::MAX - 2));
-    for element in [&on_page, &away, &read] {
+    for element in [&on_page, &away] {
         body.append_child(element).unwrap();
         document.update_all().unwrap();
     }
-    let style = read.computed_style().unwrap();
-    body.remove_child(&read).unwrap();
     away.detach().unwrap();
     let before = app.render_at(0.0).unwrap();
     for number in 0..100 {
@@ -308,16 +352,93 @@ fn a_background_in_use_stays_when_others_go() {
     on_page.detach().unwrap();
     body.append_child(&away).unwrap();
     assert!(app.render_at(32.0).unwrap().pixels() == before.pixels());
-    away.detach().unwrap();
-    let plain = Element::create(&document, "div").unwrap();
-    plain
-        .set_attribute("style", "width: 8px; height: 8px")
-        .unwrap();
-    plain
-        .set_background_layers(style.background_layers().clone())
-        .unwrap();
-    body.append_child(&plain).unwrap();
-    assert!(app.render_at(48.0).unwrap().pixels() == before.pixels());
+}
+
+stylesheet!(parts {
+    p { margin: 0; height: 8px }
+    .before::before {
+        content: "";
+        display: block;
+        height: 8px;
+        background: var(--picture);
+    }
+    .letter::first-letter { background: var(--picture) }
+    .mask { height: 8px; background: blue; mask-image: var(--picture) }
+    .frame { height: 8px; border: 4px solid; border-image: var(--picture) 2 }
+    .moves { animation: go 100000s infinite steps(1); background: var(--picture) }
+    @keyframes go { from { background: none } to { background: none } }
+    dialog { width: 20px; height: 8px; padding: 0; border: 0 }
+    dialog::backdrop { background: var(--picture) }
+});
+
+/// The same for the places besides an element's own background: the boxes and
+/// styles of its pseudo-elements, its mask and border image, and the style
+/// under an animation that covers it.
+#[test]
+fn a_picture_of_a_part_stays_when_others_go() {
+    for (number, part) in ["before", "letter", "mask", "frame", "moves", "dialog"]
+        .into_iter()
+        .enumerate()
+    {
+        let app = app();
+        let document = app.document().clone();
+        document.adopt_stylesheet(&parts::SHEET).unwrap();
+        let body = document.body();
+        let name = if part == "dialog" { part } else { "p" };
+        let element = Element::create(&document, name).unwrap();
+        element.set_class(part).unwrap();
+        element.set_text("Text").unwrap();
+        let variable = format!("--picture: url({})", picture(usize::MAX - number).url());
+        element.set_attribute("style", &variable).unwrap();
+        body.append_child(&element).unwrap();
+        if part == "dialog" {
+            element.show_modal().unwrap();
+        }
+        document.update_all().unwrap();
+        let shown = |time| {
+            if part == "moves" {
+                element.set_class("").unwrap();
+                element.set_class("moves").unwrap();
+            }
+            app.render_at(time).unwrap()
+        };
+        let before = shown(0.0);
+        assert_eq!(size(&document, "image resources"), 1, "{part}");
+        for number in 0..100 {
+            let passing = block(&document, &picture(number));
+            passing.set_attribute("hidden", "").unwrap();
+            body.append_child(&passing).unwrap();
+            document.update_all().unwrap();
+            body.remove_child(&passing).unwrap();
+        }
+        assert!(size(&document, "image resources") <= 34, "{part}");
+        assert!(shown(16.0).pixels() == before.pixels(), "{part}");
+        // It was there all the time: the app has let go of its `Image`.
+        element.set_attribute("style", "--picture: none").unwrap();
+        assert!(shown(32.0).pixels() != before.pixels(), "{part}");
+    }
+}
+
+/// A page with many pictures goes without another one coming.
+#[test]
+fn the_pictures_of_a_closed_page_go_with_it() {
+    let app = app();
+    let document = app.document().clone();
+    let page = Element::create(&document, "div").unwrap();
+    document.body().append_child(&page).unwrap();
+    for number in 0..200 {
+        page.append_child(&block(&document, &picture(number)))
+            .unwrap();
+    }
+    document.update_all().unwrap();
+    assert_eq!(size(&document, "image resources"), 200);
+    document.body().remove_child(&page).unwrap();
+    document.update_all().unwrap();
+    assert_eq!(size(&document, "image resources"), 200);
+    drop(page);
+    document.update_all().unwrap();
+    document.update_all().unwrap();
+    assert_eq!(size(&document, "image resources"), 32);
 }
 
 /// As under the pointer: the app has let go of its [`Image`], and the
@@ -455,9 +576,12 @@ fn a_minimized_window_keeps_nothing_more() {
     for round in 0..5_000 {
         number.set(round);
         document.dispatch_pending_events().unwrap();
-        sizes.check(&document, round, &[]);
+        // The next frame looks for the images to load.
+        sizes.check(&document, round, &["image URLs"]);
     }
     // Shown again, it is the page of the last round.
     app.render_at(5_000.0).unwrap();
+    assert!(size(&document, "image URLs") <= 36);
+    assert!(size(&document, "image resources") <= 36);
     assert!(document.body().text_content().unwrap().ends_with("5002"));
 }

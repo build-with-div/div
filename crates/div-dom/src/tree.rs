@@ -809,8 +809,10 @@ impl Document {
     #[doc(hidden)]
     pub fn install_copied_node(&mut self, node: NodeId, data: NodeData) {
         self.image_resources.shown(data.replaced);
+        let images = self.images_of_node(node);
         let previous = std::mem::replace(&mut self.nodes[node.index()], data);
         self.image_resources.hidden(previous.replaced);
+        self.note_style_images(&images, &self.images_of_node(node));
     }
 
     /// Accent of checked native form controls and range progress.
@@ -896,9 +898,11 @@ impl Document {
         if current.computed.is_none() && current.style == style {
             return;
         }
+        let (id, images) = (node, self.images_of_node(node));
         let node = &mut self.nodes[node.index()];
         node.style = style;
         node.computed = None;
+        self.note_style_images(&images, &self.images_of_node(id));
     }
 
     /// Publish a computed style, in CSS pixels, as the node's style. The used
@@ -918,9 +922,11 @@ impl Document {
         if current.computed.as_deref() == Some(&style) && current.style == used {
             return;
         }
+        let (id, images) = (node, self.images_of_node(node));
         let node = &mut self.nodes[node.index()];
         node.style = used;
         node.computed = Some(Box::new(style));
+        self.note_style_images(&images, &self.images_of_node(id));
     }
 
     /// The CSS `zoom` of `node` and of the elements around it, multiplied.
