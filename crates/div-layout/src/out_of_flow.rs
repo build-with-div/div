@@ -691,31 +691,48 @@ fn layout_out_of_flow_child_with_gutter(
     // width (CSS Sizing 3 §2.1, CSS Position 3 §4.1). Automatic insets give it
     // from the static position. A box with vertical lines has its block size
     // here, and a replaced box one content size: nothing limits those.
+    let room = || {
+        let zero = LayoutUnit::zero();
+        let between_insets = if style.left.is_auto() && style.right.is_auto() {
+            StaticPositionInterval::new(
+                static_left,
+                cb_width,
+                candidate.static_position_horizontal_edge,
+                sp_horizontal_start_is_left,
+            )
+            .size()
+        } else {
+            cb_width
+                - resolve_length(&style.left, cb_width, zero, zero)
+                - resolve_length(&style.right, cb_width, zero, zero)
+        };
+        let margins = resolve_margins(style, cb_width).inline_sum();
+        (between_insets - margins).clamp_negative_to_zero()
+    };
     let fit_content_width =
         if axes.child.is_horizontal() && doc.node(candidate.node_id).replaced.is_none() {
-            let zero = LayoutUnit::zero();
-            let between_insets = if style.left.is_auto() && style.right.is_auto() {
-                StaticPositionInterval::new(
-                    static_left,
-                    cb_width,
-                    candidate.static_position_horizontal_edge,
-                    sp_horizontal_start_is_left,
-                )
-                .size()
-            } else {
-                cb_width
-                    - resolve_length(&style.left, cb_width, zero, zero)
-                    - resolve_length(&style.right, cb_width, zero, zero)
-            };
-            let margins = resolve_margins(style, cb_width).inline_sum();
-            shrink_to_fit_inline_size(
-                intrinsic_width_min,
-                intrinsic_width_max,
-                (between_insets - margins).clamp_negative_to_zero(),
-            )
+            shrink_to_fit_inline_size(intrinsic_width_min, intrinsic_width_max, room())
         } else {
             intrinsic_width_max
         };
+    // A replaced box with only a ratio takes that room, whatever its top and
+    // bottom are, and its limits in both axes count through the ratio (CSS
+    // 2.2, section 10.3.8; `inline-svg-places-v1`).
+    let ar_width_from_height = if axes.child.is_horizontal()
+        && style.height.is_auto()
+        && crate::natural_sizes::fills_its_container(doc, candidate.node_id)
+    {
+        let space = axes.child_constraint_space(
+            PhysicalSize::new(room(), div_geometry::INDEFINITE_SIZE),
+            candidate.containing_block_size,
+            false,
+            false,
+        );
+        let laid_out = block_layout_with_layout(doc, candidate.node_id, &space);
+        Some(laid_out.size.width)
+    } else {
+        ar_width_from_height
+    };
 
     // If we have AR width-from-height, use it as a known width in the constraint equation
     // instead of shrink-to-fit.
@@ -2474,6 +2491,11 @@ pub(crate) fn compute_shrink_to_fit_width_with_layout(
     node_id: NodeId,
     available: LayoutUnit,
 ) -> LayoutUnit {
+    if crate::natural_sizes::fills_its_container(doc, node_id) {
+        // Its own layout makes it narrower when its height or its limits say
+        // so (`inline-svg-places-v1`, `float`).
+        return available.clamp_negative_to_zero();
+    }
     let style = &doc.node(node_id).style;
     let direction = style.direction.writing_direction(style.writing_mode);
     let intrinsic = if direction.is_horizontal()

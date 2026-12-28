@@ -27,6 +27,10 @@ record gives the cause of each group, what was repaired and what is left.
    `aspect-ratio-intrinsic-size-007-ref`, `svg-intrinsic-size-007.tentative`,
    `nested-flexbox-image-percentage-max-height-computes-as-none`. Evidence: `inline-svg-sizes-v1`,
    1,199 of 1,200 boxes, and `inline-svg-siblings-v1`, 316 of 322.
+   The same `svg` was 0 wide, so not there at all, as a float, out of flow
+   without both a left and a right inset, and with automatic margins across a
+   flex container. It takes the room it has there now. Evidence:
+   `inline-svg-places-v1`, 514 of 525 boxes.
 3. **An outer `svg` was clipped in both axes or in none.** `overflow-x` and
    `overflow-y` clip one axis each; with both, `overflow-clip-margin` and the
    rounded corners count, measured from the content box by default;
@@ -56,8 +60,9 @@ record gives the cause of each group, what was repaired and what is left.
    is 50px wide; Div now uses natural sizes there, so the page says it.
 
 Found on the way: **`marquee` was an inline element.** It is an inline block as
-wide as its container that clips. `width: stretch` on an inline block had no
-effect and has it now. Evidence: `marquee-box-v1`.
+wide as its container that clips. `width: stretch` on an inline block and on
+an inline flex container had no effect and has it now. Evidence:
+`marquee-box-v1` and `stretch-boxes-v1`, 55 of 57 trees.
 
 ## Only Div's sign for a broken image
 
@@ -106,6 +111,18 @@ gave the image's width. The other pages of both sets were not measured.
   size (six boxes, `SIBLING_GAPS` in `crates/divui/tests/inline_svg_oracle.rs`;
   the same before this change): `contain: size` doesn't take its ratio away,
   and a minimum in the cross axis counts instead of the stretched size.
+- An `svg` with only a ratio, the same before this change except where noted:
+  `width: fit-content`, `min-content`, `max-content` or `stretch` on it;
+  percentage paddings in a flex container; stretched in a wrapping row of a
+  definite height, where Chromium takes the width and not the line's height;
+  a `max-width` in percent above 300px in a column as wide as the page;
+  with vertical lines in a horizontal container (other wrong sizes than
+  before in some) and out of flow (`PLACE_GAPS` in `inline_svg_oracle.rs`).
+- A box with `overflow: hidden` and an `aspect-ratio` beside a float without
+  height moves below it; Chromium makes it narrower, and lower with it. It
+  overlapped the float before.
+- A block-level grid container with `width: stretch` and edges is wider than
+  its container by the edges.
 - Outer `svg`: the edges of a clip under a rotation (at most 32 levels) and of
   a rounded clip between device pixels; HTML boxes and SVG roots don't round
   their corners for hits. `PIXEL_GAPS` and `HIT_GAPS` in

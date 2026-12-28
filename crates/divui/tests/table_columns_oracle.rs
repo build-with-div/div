@@ -4,7 +4,9 @@
 //! percent-images-v1 oracle: so are replaced boxes with percentage sizes and
 //! the boxes that take their size from them. The float-lines-v1 oracle: so are
 //! the lines beside floats that have no height, or one pixel. The
-//! marquee-box-v1 oracle: so are `marquee` elements.
+//! marquee-box-v1 oracle: so are `marquee` elements. The stretch-boxes-v1
+//! oracle: so are boxes with `width: stretch` in lines, floats and cells, and
+//! flex and grid containers with it.
 //!
 //! `tools/qualification/capture_everyday_css_boxes_oracle.py --fixtures NAME`
 //! recorded the rectangles. The gaps name the cases that differ; a test fails
@@ -31,6 +33,17 @@ const MARQUEE_GAPS: &[(&str, &str)] = &[(
 )];
 
 const FLOAT_GAPS: &[(&str, &str)] = &[];
+
+const STRETCH_GAPS: &[(&str, &str)] = &[
+    (
+        "columns",
+        "columns break two lines of boxes into one each, not both into the first",
+    ),
+    (
+        "grid-edges",
+        "a block-level grid that stretches adds its edges to the whole width",
+    ),
+];
 
 const IMAGE_GAPS: &[(&str, &str)] = &[(
     "grid-item-minimum-percent",
@@ -139,4 +152,9 @@ fn lines_beside_flat_floats_are_where_chromium_puts_them() {
 #[test]
 fn a_marquee_is_as_wide_as_in_chromium() {
     compare("marquee-box-v1", MARQUEE_GAPS);
+}
+
+#[test]
+fn stretched_boxes_are_as_wide_as_in_chromium() {
+    compare("stretch-boxes-v1", STRETCH_GAPS);
 }

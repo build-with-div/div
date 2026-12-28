@@ -42,6 +42,23 @@ const SIBLING_GAPS: &[&str] = &[
     "row-height min-height",
 ];
 
+/// The same for `inline-svg-places-v1`.
+const PLACE_GAPS: &[&str] = &[
+    // A maximum width in percent counts for the height only up to 300px.
+    "col-auto float-maxpc",
+    // An `svg` with vertical lines out of flow doesn't fill the height.
+    "v-block abs",
+    "v-block abs-after",
+    "v-block abs-edges",
+    "v-block abs-inset",
+    "v-block abs-l",
+    "v-block abs-lr",
+    "v-block abs-max",
+    "v-block abs-maxpc",
+    "v-block abs-r",
+    "v-block abs-ratio",
+];
+
 fn capture() -> (Value, Value) {
     let chromium: Value = serde_json::from_str(CHROMIUM).unwrap();
     assert_eq!(chromium["chromium"], "147.0.7727.50");
@@ -362,6 +379,19 @@ fn outer_boxes_beside_others_match_chromium() {
     assert_eq!(chromium["chromium"], "147.0.7727.50");
     let cases = serde_json::from_str(cases).unwrap();
     check_outer_boxes("siblings", (640, 360), &cases, &chromium, SIBLING_GAPS);
+}
+
+/// `inline-svg-places-v1`: an `svg` that floats, is out of flow or has
+/// automatic margins.
+#[test]
+fn outer_boxes_out_of_line_match_chromium() {
+    let cases = include_str!("../../../tests/fidelity/fixtures/inline-svg-places-v1/cases.json");
+    let chromium =
+        include_str!("../../../tests/fidelity/fixtures/inline-svg-places-v1/chromium-linux.json");
+    let chromium: Value = serde_json::from_str(chromium).unwrap();
+    assert_eq!(chromium["chromium"], "147.0.7727.50");
+    let cases = serde_json::from_str(cases).unwrap();
+    check_outer_boxes("places", (640, 360), &cases, &chromium, PLACE_GAPS);
 }
 
 /// The boxes of the first `svg` of each markup in every container. A container

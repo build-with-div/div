@@ -996,7 +996,7 @@ fn resolve_container_inline_size(
         // post-flexing border-box inline size. That used size replaces even
         // an authored intrinsic keyword during final child layout.
         space.available_inline_size
-    } else if inline_size.is_auto() {
+    } else if inline_size.is_auto() || inline_size.is_stretch() {
         if space.available_inline_size.is_indefinite() {
             // Shrink-to-fit: compute max-content inline size from children
             let sizes = crate::scrollbars::intrinsic_sizes_for_layout(
@@ -2164,10 +2164,18 @@ fn resolve_content_based_size(
         let max_inline = flex_item_inline_sizes(doc, child_id).max;
         return (max_inline - main_axis_border_padding).clamp_negative_to_zero();
     }
+    // Automatic margins in the cross axis prevent stretching (CSS Flexbox 1,
+    // section 9.4).
+    let has_cross_auto_margin_for_stretch = if is_main_axis_horizontal {
+        child_style.margin_top.is_auto() || child_style.margin_bottom.is_auto()
+    } else {
+        child_style.margin_left.is_auto() || child_style.margin_right.is_auto()
+    };
     // A replaced item with only a ratio takes the whole width of its container
     // when that doesn't stretch it to a definite size, and its height follows
     // (`inline-svg-sizes-v1`, `row` and `column-start`).
     let has_stretched_cross_size = resolved_alignment == ItemPosition::Stretch
+        && !has_cross_auto_margin_for_stretch
         && (!is_main_axis_horizontal || !child_percentage_block.is_indefinite());
     if !has_stretched_cross_size
         && (child_style.height.is_auto()
@@ -2563,12 +2571,6 @@ fn resolve_content_based_size(
     // If not stretching, use the item's own cross-axis constraints (max-width
     // for column, max-height for row) to bound the layout, since the item
     // will shrink-wrap to its content.
-    // CSS Flexbox §9.4: Cross-axis auto margins prevent stretching.
-    let has_cross_auto_margin_for_stretch = if is_main_axis_horizontal {
-        child_style.margin_top.is_auto() || child_style.margin_bottom.is_auto()
-    } else {
-        child_style.margin_left.is_auto() || child_style.margin_right.is_auto()
-    };
     let cross_size_is_auto = if is_main_axis_horizontal {
         child_style.height.is_auto() || child_style.height.is_stretch()
     } else {
