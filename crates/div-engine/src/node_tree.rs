@@ -173,7 +173,7 @@ impl Engine {
             return Ok(());
         }
         let before = before.map_or(Ok(NodeId::NONE), |before| self.resolve(before))?;
-        self.place_child(parent_node, moved, before)
+        self.place_child(parent_node, moved, before, true)
     }
 
     /// Put nodes in their places in `parent`: each `(node, before)` in turn,

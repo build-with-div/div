@@ -193,10 +193,11 @@ impl Page {
             8 => {
                 let _ = self.element(input).append_text_node(input.pick(TEXTS));
             }
-            9 => {
-                let _ = self.element(input).append_child(&self.element(input));
+            // The outer `svg` stays where it is.
+            9 if self.live.len() > 1 => {
+                let moved = &self.live[1 + input.index(self.live.len() - 1)];
+                let _ = self.element(input).append_child(moved);
             }
-            // The outer `svg` stays.
             10 if self.live.len() > 1 => {
                 let index = 1 + input.index(self.live.len() - 1);
                 if input.flag() {

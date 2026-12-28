@@ -1,7 +1,7 @@
 //! Pages on which a fuzz target of `fuzz/` found a panic, made small and
 //! written out. Each one lays out and paints now.
 
-use div::{Document, Element};
+use div::{Document, Element, Namespace};
 use div_style::stylesheet::StyleSheet;
 
 fn append(document: &Document, parent: &Element, name: &str, style: &str) -> Element {
@@ -91,4 +91,30 @@ fn an_animation_starts_while_an_element_is_out_of_the_document() {
     body.append_child(&away).unwrap();
     paint(&document);
     assert_eq!(away.bounding_rect().unwrap().unwrap().width, 12.0);
+}
+
+/// A transition ends when its element is moved in the tree.
+#[test]
+fn an_element_moved_during_a_transition_has_its_new_style() {
+    let document = Document::new(60, 40).unwrap();
+    let body = document.body();
+    let moved = append(&document, &body, "div", "height: 5px; width: 10px");
+    let inside = append(
+        &document,
+        &moved,
+        "p",
+        "height: 5px; margin: 0; width: inherit",
+    );
+    append(&document, &body, "div", "height: 5px");
+    document.begin_frame(0.0).unwrap();
+    let style = "height: 5px; width: 30px; transition: width 100ms linear";
+    moved.set_attribute("style", style).unwrap();
+    document.begin_frame(16.0).unwrap();
+    document.begin_frame(66.0).unwrap();
+    let width = |element: &Element| element.bounding_rect().unwrap().unwrap().width;
+    assert_eq!((width(&moved), width(&inside)), (20.0, 20.0));
+    body.append_child(&moved).unwrap();
+    assert_eq!((width(&moved), width(&inside)), (30.0, 30.0));
+    paint(&document);
+    assert_eq!((width(&moved), width(&inside)), (30.0, 30.0));
 }

@@ -1,7 +1,8 @@
 //! Runs the targets on random changes of their seeds, on every system and
 //! with the stable toolchain. It does not see what an input reaches, so
 //! libFuzzer finds more; this finds enough to be worth a minute before one
-//! has to set that up.
+//! has to set that up. Where libFuzzer ran before, what it kept in `corpus/`
+//! is changed too.
 
 use crate::seeds::{fuzz, listed, Listed};
 use std::fs;
@@ -73,6 +74,16 @@ fn words(dictionary: &str) -> Vec<Vec<u8>> {
             bytes
         })
         .collect()
+}
+
+/// The inputs that libFuzzer kept for a target.
+fn kept(name: &str) -> Vec<PathBuf> {
+    let Ok(folder) = fs::read_dir(fuzz().join("corpus").join(name)) else {
+        return Vec::new();
+    };
+    let mut kept: Vec<_> = folder.map(|entry| entry.unwrap().path()).collect();
+    kept.sort();
+    kept
 }
 
 /// Change `bytes` in one place.
@@ -178,7 +189,8 @@ impl Runner {
         let mut pool: Vec<Vec<u8>> = self
             .target
             .seeds()
-            .iter()
+            .into_iter()
+            .chain(kept(&self.target.name))
             .map(|path| fs::read(path).unwrap())
             .collect();
         let mut runs = 0;

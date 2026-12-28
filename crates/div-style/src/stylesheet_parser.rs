@@ -861,7 +861,7 @@ impl SheetParser<'_> {
                     b'"' | b'\'' => quote = Some(byte),
                     b'(' => depth.push(b')'),
                     b'[' => depth.push(b']'),
-                    b'{' if stops == Stops::Semicolon || (self.browser && !depth.is_empty()) => {
+                    b'{' if stops == Stops::Semicolon || !depth.is_empty() => {
                         depth.push(b'}')
                     }
                     b')' | b']' | b'}' => {
@@ -1208,6 +1208,7 @@ mod tests {
         assert!(message(".a { };.b { }").contains("leaves out the rule after it"));
         assert!(message("@media print { ; }").contains("leaves out the rule after it"));
         assert!(message(".a { content: 'x\ny' }").contains("end of its line"));
+        assert!(message("@supports (({)) { }").contains("no opening bracket"));
         assert!(message(".a { color: red").contains("never closed"));
         assert!(message(".a { color: red } }").contains("no opening bracket"));
         assert!(message(".a { colr: red }").contains("colr"));
