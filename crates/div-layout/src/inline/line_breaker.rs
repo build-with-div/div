@@ -1946,11 +1946,11 @@ fn strip_trailing_spaces(
                 let trimmed = line_text.trim_end_matches(is_hangable_space);
                 let num_trimmed_chars = line_text[trimmed.len()..].chars().count();
                 if char_count > 0 && num_trimmed_chars > 0 {
-                    let kept_end = char_count - num_trimmed_chars;
+                    let kept_end = char_count.saturating_sub(num_trimmed_chars);
                     let space_lu = if ws == WhiteSpace::PreWrap {
                         LayoutUnit::from_f32(sr.width_for_range(kept_end, char_count))
                     } else {
-                        let kept_start = kept_end - trimmed.chars().count();
+                        let kept_start = kept_end.saturating_sub(trimmed.chars().count());
                         line.items[target_idx].inline_size
                             - LayoutUnit::from_f32_ceil(sr.width_for_range(kept_start, kept_end))
                     };

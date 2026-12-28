@@ -84,6 +84,10 @@ WIDTHS = {
     "spaced-letters": [INLINE + ";letter-spacing:1px", ["XXXXXXX"]],
     "right": ["text-align:right;width:20em", [["span", "", ["XXXXXXX"]]]],
     "center": ["text-align:center;width:20em", [["span", "", ["XXXXXXX"]]]],
+    "hyphen": ["width:8em", [["span", "", ["XXX\u00adXXXXXXX"]]]],
+    "hyphen-center": ["width:8em;text-align:center", [["span", "", ["XXX\u00adXXXXXXX"]]]],
+    "hyphen-right": ["width:8em;text-align:right", [["span", "", ["XXX\u00adXXXXXXX"]]]],
+    "hyphen-just-fits": ["width:4em", [["span", "", ["XXX\u00adXXXX"]], END]],
 }
 
 
