@@ -184,7 +184,20 @@ fn snap_to_device(matrix: &Matrix, picture: Rect) -> Option<Matrix> {
         nearest(placed.width()),
         nearest(placed.height()),
     );
-    let to_snapped = Matrix::rect_to_rect(placed, snapped, None)?;
+    if placed.is_empty() || snapped.is_empty() {
+        return None;
+    }
+    let grow = (
+        snapped.width() / placed.width(),
+        snapped.height() / placed.height(),
+    );
+    let to_snapped = Matrix::scale_translate(
+        grow,
+        (
+            snapped.left - placed.left * grow.0,
+            snapped.top - placed.top * grow.1,
+        ),
+    );
     Some(Matrix::concat(
         &matrix.invert()?,
         &Matrix::concat(&to_snapped, matrix),
