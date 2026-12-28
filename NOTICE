@@ -3677,7 +3677,7 @@ under their own licences, whose texts are in the files named here.
   M0014  Droid Sans Fallback (reduced) and Noto Sans Devanagari Chromium 147.0.7727.50 test fixtures: Apache-2.0; licence text in crates/div-text/fonts/LICENSE-Apache-2.0.txt
   M0015  Noto Color Emoji 2.051: OFL-1.1; licence text in crates/div-text/fonts/LICENSE-OFL-1.1.txt
   M0016  DejaVu Sans, Sans Mono and Serif 2.37: Bitstream-Vera; licence text in crates/div-text/fonts/LICENSE-DejaVu.txt
-  M0017  Font certification fixtures WPT 09d377d9: BSD-3-Clause; licence text in crates/div-text/fonts/certification/LICENSE-WPT.md
+  M0017  Font certification fixtures (five copies of web-platform-tests fonts; fixture.otc made from Rochester.otf with a 16-byte collection header and each table offset shifted by 16) WPT 09d377d9: BSD-3-Clause; licence text in crates/div-text/fonts/certification/LICENSE-WPT.md
   M0018  variabletest_box.ttf Chromium WPT: OFL-1.1; licence text in crates/divui/examples/data/LICENSE-OFL-1.1.txt
   M0019  FreeType runtime (libfreetype.so.6) VER-2-14-2-12-g45556a19a: FTL; licence text in tools/accountability/data/fonts/sp16_linux_x86_64/LICENSE-FTL.txt
   M0020  web-platform-tests Chromium 147 (09d377d9): BSD-3-Clause; licence text in crates/div-text/fonts/certification/LICENSE-WPT.md

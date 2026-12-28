@@ -164,7 +164,7 @@ version = "0.40.0"
 licence = "MIT OR Apache-2.0"
 files = []
 status = "approved"
-note = "Comments in its source files say of ten parts that they are based on FreeType's code and of one that it is a direct port of it, and of one more part that it is based on HarfBuzz. Its licence files name neither project."
+note = "Comments in its source files say of ten parts that they are based on FreeType's code and of one that it is a direct port of it, and of one more part that it is based on HarfBuzz. Its licence files name neither project. Div builds it from vendor/skrifa-v0_40: compared on 28 December 2026 with the published crate (sha256 7fbdfe3d2475fbd7ddd1f3e5cf8288a30eb3e5f95832829570cd88115a7434ac, as in the crates.io index), all 90 of its files are identical; the folder has two more, a .cargo-checksum.json that lists no files and an OWNERS file."
 
 [[text]]
 name = "fastrand"
