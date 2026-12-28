@@ -1652,7 +1652,7 @@
         "crates/div-engine/src/rendered_text.rs",
         "crates/div-engine/src/resize_observation/content_box.rs",
         "crates/div-engine/src/scroll_button.rs",
-        "crates/div-engine/src/scroll_into_view.rs",
+        "crates/div-engine/src/scroll_into_view/reveal_container.rs",
         "crates/div-engine/src/scroll_motion.rs",
         "crates/div-engine/src/semantic_insertion_tests.rs",
         "crates/div-engine/src/svg_html.rs",
