@@ -2,34 +2,14 @@
 //!
 //! macOS shows one menu bar, that of the active app. Its first menu carries
 //! the app's name and holds what every app has: About, Services, Hide and
-//! Quit. Behind it come the menus of the window that has the focus.
+//! Quit. Behind it come the menus of the window that has the focus, and last
+//! the menu Window with what macOS does to a window.
 
+pub(crate) use super::menu_keys::Choice;
+use super::menu_keys::{accelerator, choice, has_menu, item_id, takes, QUIT};
 use crate::{MenuEntry, PlatformError, WindowId};
-use muda::accelerator::Accelerator;
-use muda::{
-    CheckMenuItem, IsMenuItem, Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem, Submenu,
-};
+use muda::{CheckMenuItem, IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use objc2_app_kit::NSRunningApplication;
-
-/// What the user chose in the menu bar.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Choice {
-    Item { window: WindowId, item: u32 },
-    Quit,
-}
-
-const QUIT: &str = "quit";
-
-fn choice(id: &MenuId) -> Option<Choice> {
-    if id.as_ref() == QUIT {
-        return Some(Choice::Quit);
-    }
-    let (window, item) = id.as_ref().split_once(':')?;
-    Some(Choice::Item {
-        window: WindowId(window.parse().ok()?),
-        item: item.parse().ok()?,
-    })
-}
 
 fn failed(error: muda::Error) -> PlatformError {
     PlatformError::Window(format!("native menu: {error}"))
@@ -52,6 +32,9 @@ impl MenuBar {
             if let Some(submenu) = top_level(window, entry)? {
                 menu.append(&submenu).map_err(failed)?;
             }
+        }
+        if !has_menu(entries, WINDOW) {
+            menu.append(&window_menu(entries)?).map_err(failed)?;
         }
         menu.init_for_nsapp();
         // Drops the last menu only now that AppKit no longer shows it.
@@ -87,6 +70,32 @@ fn app_menu(name: &str) -> Result<Submenu, PlatformError> {
         ],
     )
     .map_err(failed)
+}
+
+const WINDOW: &str = "Window";
+
+/// Minimize, Zoom, full screen and Close, which macOS itself carries out on
+/// the window with the focus; Close asks the app, as the window's button does.
+/// An item whose keys the app's own menus use is left out.
+fn window_menu(entries: &[MenuEntry]) -> Result<Submenu, PlatformError> {
+    let menu = Submenu::new(WINDOW, true);
+    if !takes(entries, "Cmd+M") {
+        menu.append(&PredefinedMenuItem::minimize(Some("Minimize")))
+            .map_err(failed)?;
+    }
+    menu.append(&PredefinedMenuItem::maximize(Some("Zoom")))
+        .map_err(failed)?;
+    if !takes(entries, "Ctrl+Cmd+F") {
+        menu.append(&PredefinedMenuItem::fullscreen(Some("Toggle Full Screen")))
+            .map_err(failed)?;
+    }
+    if !takes(entries, "Cmd+W") {
+        menu.append(&PredefinedMenuItem::separator())
+            .map_err(failed)?;
+        menu.append(&PredefinedMenuItem::close_window(Some("Close Window")))
+            .map_err(failed)?;
+    }
+    Ok(menu)
 }
 
 /// An entry of the bar itself. Only menus work there on macOS, so a plain
@@ -137,7 +146,7 @@ fn build(window: WindowId, entry: &MenuEntry) -> Result<Box<dyn IsMenuItem>, Pla
             enabled,
             checked,
         } => {
-            let id = MenuId::new(format!("{}:{id}", window.0));
+            let id = item_id(window, *id);
             let shortcut = shortcut.as_deref().and_then(accelerator);
             match checked {
                 None => Box::new(MenuItem::with_id(id, label, *enabled, shortcut)),
@@ -150,42 +159,6 @@ fn build(window: WindowId, entry: &MenuEntry) -> Result<Box<dyn IsMenuItem>, Pla
     })
 }
 
-/// The key equivalent for a shortcut such as `Ctrl+Shift+N`. macOS chooses
-/// the item itself when the keys are pressed, so the page does not see them.
-///
-/// `None` for a key the menu cannot name, and for a key without Command or
-/// Control: a menu must not take a letter, Enter or Delete from a text
-/// field. The app still matches those itself.
-fn accelerator(shortcut: &str) -> Option<Accelerator> {
-    let (modifiers, key) = match shortcut.rsplit_once('+') {
-        Some((modifiers, key)) => (modifiers, key),
-        None => ("", shortcut),
-    };
-    let function_key = key
-        .strip_prefix('F')
-        .is_some_and(|number| number.parse::<u8>().is_ok());
-    let command = modifiers
-        .split('+')
-        .any(|modifier| matches!(modifier, "Ctrl" | "Cmd" | "Super"));
-    if !command && !function_key {
-        return None;
-    }
-    let key = match key {
-        "Del" => "Delete",
-        "Ins" => "Insert",
-        "PgUp" => "PageUp",
-        "PgDn" => "PageDown",
-        "PrtSc" => "PrintScreen",
-        key => key,
-    };
-    let shortcut = if modifiers.is_empty() {
-        key.to_owned()
-    } else {
-        format!("{modifiers}+{key}")
-    };
-    shortcut.parse().ok()
-}
-
 /// Deliver every choice to `choose`. AppKit runs it on the main thread,
 /// while the event loop waits.
 pub(crate) fn route_choices_to(choose: impl Fn(Choice) + Send + Sync + 'static) {
@@ -194,32 +167,4 @@ pub(crate) fn route_choices_to(choose: impl Fn(Choice) + Send + Sync + 'static) 
             choose(choice);
         }
     }));
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_id_names_the_window_and_the_item() {
-        assert_eq!(
-            choice(&MenuId::new("7:42")),
-            Some(Choice::Item {
-                window: WindowId(7),
-                item: 42
-            })
-        );
-        assert_eq!(choice(&MenuId::new(QUIT)), Some(Choice::Quit));
-        assert_eq!(choice(&MenuId::new("other")), None);
-    }
-
-    #[test]
-    fn a_menu_takes_only_keys_that_type_nothing() {
-        for shortcut in ["Ctrl+N", "Super+Shift+N", "Cmd+PgUp", "Ctrl+Del", "F5"] {
-            assert!(accelerator(shortcut).is_some(), "{shortcut}");
-        }
-        for shortcut in ["N", "Shift+N", "Alt+N", "Del", "Enter", "Ctrl+é"] {
-            assert!(accelerator(shortcut).is_none(), "{shortcut}");
-        }
-    }
 }

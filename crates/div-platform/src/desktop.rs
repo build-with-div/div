@@ -65,7 +65,8 @@ enum UserEvent {
         window: crate::WindowId,
         item: u32,
     },
-    /// Quit was chosen in the app's own menu.
+    /// Quit was chosen in the app's own menu or in the Dock's, or the user
+    /// logs out.
     #[cfg(target_os = "macos")]
     Quit,
     /// The operating system's settings changed: re-read the
@@ -1737,6 +1738,8 @@ struct Runtime<C: WindowController> {
     preferences: crate::SystemPreferences,
     #[cfg(target_os = "macos")]
     menu_bar: crate::macos::menu::MenuBar,
+    #[cfg(target_os = "macos")]
+    _quit_requests: Option<crate::macos::quit::QuitRequests>,
 }
 
 /// A round ends early if a window has not drawn by then, so one window that
@@ -1989,7 +1992,19 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
         }
         self.resumed = true;
         #[cfg(target_os = "macos")]
-        self.show_menu_bar(event_loop, None);
+        {
+            self.show_menu_bar(event_loop, None);
+            // The app has started, and AppKit's own answer is in place.
+            let proxy = self.proxy.clone();
+            self._quit_requests = objc2::MainThreadMarker::new().map(|mtm| {
+                crate::macos::quit::QuitRequests::take(
+                    move || {
+                        let _ = proxy.send_event(UserEvent::Quit);
+                    },
+                    mtm,
+                )
+            });
+        }
         self.apply_commands(event_loop);
         self.exit_if_requested(event_loop);
     }
@@ -2331,6 +2346,8 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
         preferences: crate::SystemPreferences::system(),
         #[cfg(target_os = "macos")]
         menu_bar: Default::default(),
+        #[cfg(target_os = "macos")]
+        _quit_requests: None,
     };
     event_loop
         .run_app(&mut runtime)

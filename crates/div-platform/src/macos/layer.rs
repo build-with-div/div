@@ -39,9 +39,7 @@ impl LayerPresenter {
         let root = view.layer().ok_or_else(|| {
             PlatformError::Initialization("the window's view has no layer".into())
         })?;
-        // SAFETY: Core Graphics defines this constant for the life of the
-        // process.
-        let colors = CGColorSpace::with_name(Some(unsafe { kCGColorSpaceSRGB }))
+        let colors = srgb()
             .ok_or_else(|| PlatformError::Initialization("there is no sRGB color space".into()))?;
         let layer = CALayer::new();
         layer.setOpaque(true);
@@ -65,8 +63,16 @@ impl LayerPresenter {
             f64::from(frame.width) / scale,
             f64::from(frame.height) / scale,
         );
+        // A window's frame is opaque, so the fourth byte is not read.
+        let pixels = Pixels {
+            width: frame.width as usize,
+            height: frame.height as usize,
+            stride: frame.stride,
+            alpha: CGImageAlphaInfo::NoneSkipLast,
+            bytes: frame.pixels,
+        };
         let image =
-            image_of(frame, &self.colors).ok_or_else(|| failed("the frame made no image"))?;
+            image_of(pixels, &self.colors).ok_or_else(|| failed("the frame made no image"))?;
         // Without a transaction of its own the layer would fade from one
         // frame to the next.
         CATransaction::begin();
@@ -94,25 +100,45 @@ impl Drop for LayerPresenter {
     }
 }
 
-/// `frame` as an image that owns its pixels. The fourth byte of a pixel is
-/// not read: a window's frame is opaque.
-fn image_of(frame: SoftwareFrame, colors: &CGColorSpace) -> Option<CFRetained<CGImage>> {
-    let (width, height, stride) = (frame.width as usize, frame.height as usize, frame.stride);
-    let length = stride * height;
-    if length > frame.pixels.len() {
+/// The color space of CSS colors.
+pub(super) fn srgb() -> Option<CFRetained<CGColorSpace>> {
+    // SAFETY: Core Graphics defines this constant for the life of the process.
+    CGColorSpace::with_name(Some(unsafe { kCGColorSpaceSRGB }))
+}
+
+/// Rows of pixels, each red, green, blue and what `alpha` says.
+pub(super) struct Pixels {
+    pub(super) width: usize,
+    pub(super) height: usize,
+    /// The bytes from one row to the next.
+    pub(super) stride: usize,
+    pub(super) alpha: CGImageAlphaInfo,
+    pub(super) bytes: Vec<u8>,
+}
+
+/// `pixels` as an image that owns them.
+pub(super) fn image_of(pixels: Pixels, colors: &CGColorSpace) -> Option<CFRetained<CGImage>> {
+    let Pixels {
+        width,
+        height,
+        stride,
+        alpha,
+        bytes,
+    } = pixels;
+    let length = stride.checked_mul(height)?;
+    if length > bytes.len() {
         return None;
     }
-    let pixels = Box::new(frame.pixels);
-    let data = pixels.as_ptr().cast::<c_void>();
-    let owner = Box::into_raw(pixels).cast::<c_void>();
+    let bytes = Box::new(bytes);
+    let data = bytes.as_ptr().cast::<c_void>();
+    let owner = Box::into_raw(bytes).cast::<c_void>();
     // SAFETY: `data` points to at least `length` bytes that `owner` keeps in
     // place and nobody changes; `free_pixels` frees `owner`, once. Should the
     // call fail, the pixels leak: Core Graphics does not say whether it has
     // released them.
     let provider = unsafe { CGDataProvider::with_data(owner, data, length, Some(free_pixels)) }?;
-    // Bytes in the order red, green, blue and one that is skipped.
-    let layout =
-        CGBitmapInfo(CGImageAlphaInfo::NoneSkipLast.0 | CGImageByteOrderInfo::Order32Big.0);
+    // The bytes in the order they have in memory.
+    let layout = CGBitmapInfo(alpha.0 | CGImageByteOrderInfo::Order32Big.0);
     // SAFETY: a null `decode` array leaves the components as they are.
     unsafe {
         CGImage::new(
@@ -142,29 +168,22 @@ unsafe extern "C-unwind" fn free_pixels(owner: *mut c_void, _data: NonNull<c_voi
 #[cfg(test)]
 mod tests {
     use super::*;
-    use winit::dpi::PhysicalSize;
-
-    fn frame(width: u32, height: u32, stride: usize, bytes: usize) -> SoftwareFrame {
-        SoftwareFrame {
-            width,
-            height,
-            viewport: crate::window_recovery::viewport(PhysicalSize::new(width, height), 1.0)
-                .unwrap(),
-            stride,
-            pixels: vec![0x7f; bytes],
-            damage: None,
-        }
-    }
 
     #[test]
     fn a_frame_becomes_an_image_of_its_size() {
-        // SAFETY: as in `LayerPresenter::new`.
-        let colors = CGColorSpace::with_name(Some(unsafe { kCGColorSpaceSRGB })).unwrap();
-        // Rows may be longer than the picture is wide.
-        let image = image_of(frame(3, 2, 16, 32), &colors).unwrap();
+        let pixels = |bytes| Pixels {
+            width: 3,
+            height: 2,
+            // Rows may be longer than the picture is wide.
+            stride: 16,
+            alpha: CGImageAlphaInfo::NoneSkipLast,
+            bytes: vec![0x7f; bytes],
+        };
+        let colors = srgb().unwrap();
+        let image = image_of(pixels(32), &colors).unwrap();
         assert_eq!(CGImage::width(Some(&image)), 3);
         assert_eq!(CGImage::height(Some(&image)), 2);
         assert_eq!(CGImage::bytes_per_row(Some(&image)), 16);
-        assert!(image_of(frame(3, 2, 16, 31), &colors).is_none());
+        assert!(image_of(pixels(31), &colors).is_none());
     }
 }

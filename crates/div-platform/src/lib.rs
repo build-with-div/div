@@ -33,6 +33,10 @@ mod native_window_icon;
 mod popup_windows;
 #[cfg(all(feature = "macos", target_os = "macos"))]
 use macos::popup_windows;
+// Its tests need no Mac, only the menu crate.
+#[cfg(all(test, feature = "menu", target_os = "windows"))]
+#[path = "macos/menu_keys.rs"]
+mod macos_menu_keys;
 mod window_icon;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),

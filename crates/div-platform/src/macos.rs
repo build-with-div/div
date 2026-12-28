@@ -9,10 +9,13 @@
 pub(crate) mod clipboard;
 #[cfg(feature = "dialog")]
 pub(crate) mod dialog;
+pub(crate) mod icon;
 pub(crate) mod layer;
 pub(crate) mod menu;
+pub(crate) mod menu_keys;
 pub(crate) mod popup_windows;
 pub(crate) mod preferences;
+pub(crate) mod quit;
 
 use objc2::rc::Retained;
 use objc2::MainThreadMarker;
