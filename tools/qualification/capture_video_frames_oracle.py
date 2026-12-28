@@ -306,6 +306,24 @@ SCENES = {
         ("object-fit: fill; background: rgb(250, 220, 90); border-radius: 12px", "clear"),
         ("clip-path: circle(30px)", "wide"), ("outline: 2px solid rgb(200, 0, 0)", "wide"),
     ]),
+    # A cover picture is wider ("wide") or higher ("tall") than these boxes.
+    "clip": scene([(style + "; object-fit: cover; width: 40px; height: 40px; margin: 15px 25px", name)
+                   for style, name in [
+        ("overflow-x: visible; overflow-y: clip", "wide"),
+        ("overflow-x: clip; overflow-y: visible", "wide"),
+        ("overflow-x: clip; overflow-y: visible", "tall"),
+        ("overflow-clip-margin: 5px", "wide"),
+        ("overflow-clip-margin: content-box 5px; padding: 4px", "wide"),
+        ("overflow-clip-margin: border-box; padding: 6px; border: 3px solid rgb(20, 90, 200); "
+         "box-sizing: border-box", "wide"),
+        ("overflow-clip-margin: padding-box; padding: 6px; background: rgb(250, 220, 90); "
+         "box-sizing: border-box", "wide"),
+        ("overflow-x: visible; overflow-y: clip; border-radius: 10px", "wide"),
+        ("overflow-clip-margin: 5px; border-radius: 10px", "wide"),
+        ("overflow: hidden", "wide"),
+        ("overflow: hidden; border-radius: 10px; padding: 4px", "tall"),
+        ("overflow-clip-margin: 3px", "tall"),
+    ]]),
     "poster": scene([
         ("", None), ("object-fit: cover", None), ("object-fit: none", None),
         ("border-radius: 12px; object-fit: cover", None),
@@ -369,6 +387,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=FIXTURES)
+    parser.add_argument("--scene", action="append", choices=sorted(SCENES),
+                        help="record only this scene and keep the rest of the record in --output; "
+                             "repeatable")
     args = parser.parse_args()
     (args.output / "chromium-linux").mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -392,26 +413,37 @@ def main() -> int:
                 "format": "png", "captureBeyondViewport": False})
             return base64.b64decode(picture["data"])
 
-    boxes = [list(box) for box in BOXES]
-    record = {
-        "chromium": offsets.CHROMIUM_VERSION, "platform": "linux",
-        "viewport": [WIDTH, HEIGHT], "poster": POSTER, "frames": FRAMES,
-        "events": twice("events", lambda: fresh(EVENTS)),
-        "file": twice("file", lambda: fresh(FILE)),
-        "callbacks": twice("callbacks", lambda: fresh(CALLBACKS)),
-        "drawn": twice("drawn", lambda: fresh(DRAWN)),
-        "boxes": {"cases": boxes, "sizes": twice("boxes", lambda: fresh(
-            MEASURE.replace("%BOXES%", json.dumps(boxes))))},
-        "scenes": SCENES,
-    }
+    target = args.output / "chromium-linux.json"
+    if args.scene:
+        record = json.loads(target.read_text(encoding="utf-8"))
+        known = [record["chromium"], record["viewport"], record["poster"], record["frames"]]
+        if known != [offsets.CHROMIUM_VERSION, [WIDTH, HEIGHT], POSTER, json.loads(
+                json.dumps(FRAMES))]:
+            raise RuntimeError("the record is of another browser or page")
+        record["scenes"] = SCENES
+    else:
+        boxes = [list(box) for box in BOXES]
+        record = {
+            "chromium": offsets.CHROMIUM_VERSION, "platform": "linux",
+            "viewport": [WIDTH, HEIGHT], "poster": POSTER, "frames": FRAMES,
+            "events": twice("events", lambda: fresh(EVENTS)),
+            "file": twice("file", lambda: fresh(FILE)),
+            "callbacks": twice("callbacks", lambda: fresh(CALLBACKS)),
+            "drawn": twice("drawn", lambda: fresh(DRAWN)),
+            "boxes": {"cases": boxes, "sizes": twice("boxes", lambda: fresh(
+                MEASURE.replace("%BOXES%", json.dumps(boxes))))},
+            "scenes": SCENES,
+        }
     for name, cells in SCENES.items():
+        if args.scene and name not in args.scene:
+            continue
         for scale in SCALES:
             shot = twice(f"{name} at {scale:g}", lambda: fresh(
                 PAINT.replace("%CELLS%", json.dumps(cells)), scale, True))
             (args.output / "chromium-linux" / f"{name}-{scale:g}.png").write_bytes(shot)
     text = "{\n" + ",\n".join(
         f" {json.dumps(name)}: {json.dumps(value)}" for name, value in record.items()) + "\n}\n"
-    (args.output / "chromium-linux.json").write_text(text, encoding="utf-8", newline="\n")
+    target.write_text(text, encoding="utf-8", newline="\n")
     print(f"wrote {args.output}")
     return 0
 
