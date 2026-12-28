@@ -305,8 +305,58 @@ fn a_popover_follows_its_button_in_a_scrolled_page() {
     page.scroll_to(0.0, 290.0).unwrap();
     assert_eq!(place(), [100.0, 150.0]);
     popover.hide_popover().unwrap();
+    assert!(popover.bounding_rect().unwrap().is_none());
     popover.show_popover(None).unwrap();
     assert_eq!(place(), [100.0, 230.0]);
+}
+
+/// A list of fallbacks can be longer than anyone needs. It ends soon, with a
+/// box that fits or with the box's own style.
+#[test]
+fn a_long_list_of_fallbacks_ends() {
+    for (fallbacks, top) in [
+        (
+            format!("{}, flip-block", vec!["--gone"; 10].join(", ")),
+            156.0,
+        ),
+        (vec!["flip-inline"; 5_000].join(", "), 260.0),
+    ] {
+        for order in ["normal", "most-height"] {
+            let (app, rect) = menu_page(&format!(
+                "top: anchor(bottom); margin-bottom: 4px; position-try-order: {order}; position-try-fallbacks: {fallbacks}"
+            ));
+            assert_eq!(rect("menu")[1], top, "{order}");
+            let layouts = app.document().update_counts().unwrap().0;
+            assert!(layouts < 40, "{layouts} layouts");
+        }
+    }
+}
+
+/// A declaration that has no place for an anchor's value is dropped, and the
+/// one before it stays.
+#[test]
+fn a_shorthand_without_a_place_for_an_anchor_drops_the_declaration() {
+    let element = Element::create(&page(1.0).document, "div").unwrap();
+    for (shorthand, value) in [
+        ("margin", "anchor(top)"),
+        ("padding", "anchor-size(width)"),
+        ("border", "anchor(top) solid"),
+        ("place-content", "anchor-center"),
+        ("flex", "1 1 anchor(top)"),
+    ] {
+        assert!(
+            element.set_style(shorthand, value).is_err(),
+            "{shorthand}: {value}"
+        );
+    }
+    for (shorthand, value) in [
+        ("margin", "anchor-size(width) 3px"),
+        ("inset", "anchor(top) auto auto anchor(left)"),
+        ("place-self", "start anchor-center"),
+        ("place-items", "anchor-center"),
+    ] {
+        element.set_style(shorthand, value).unwrap();
+    }
 }
 
 /// A menu that `display: none` closes has nothing to place, so an update of the

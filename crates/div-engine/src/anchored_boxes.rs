@@ -30,6 +30,10 @@ use crate::{DirtyGenerations, Engine, EngineError};
 /// comes back ends the search before this does.
 const MAX_PASSES: usize = 64;
 
+/// How many entries of `position-try-fallbacks` are tried. The specification
+/// lets an implementation set a limit of five or more.
+const MAX_FALLBACKS: usize = 32;
+
 /// Left, top, right and bottom, in CSS pixels.
 type Edges = [f64; 4];
 
@@ -836,7 +840,7 @@ impl Engine {
         placement: &Placement,
     ) -> Result<Vec<usize>, EngineError> {
         let style = self.document.node(node).computed_style();
-        let mut options: Vec<usize> = (0..=style.position_try_fallbacks.len())
+        let mut options: Vec<usize> = (0..=style.position_try_fallbacks.len().min(MAX_FALLBACKS))
             .filter(|index| {
                 index.checked_sub(1).is_none_or(|index| {
                     match &style.position_try_fallbacks[index] {

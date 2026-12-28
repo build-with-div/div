@@ -460,7 +460,6 @@ mod tests {
             "anchor(10px)",
             "anchor(--x)",
             "anchor(top top)",
-            "anchor(top, auto)",
             "anchor-size(top)",
         ] {
             assert_eq!(
@@ -469,6 +468,13 @@ mod tests {
                 "{text}"
             );
         }
+        // A fallback counts without an anchor, and a value is read for both.
+        assert_eq!(
+            at(StyleProperty::Top, "anchor(top, auto)", None),
+            Err(Malformed)
+        );
+        assert!(crate::contextual::parse(StyleProperty::Top, "anchor(top, auto)").is_none());
+        assert!(crate::contextual::parse(StyleProperty::Top, "anchor(top, 1px)").is_some());
         assert_eq!(
             at(StyleProperty::Left, "anchor-size()", Some(7.0)),
             Ok(Some("7px".into()))

@@ -199,7 +199,9 @@ pub(crate) fn parse_shorthand(shorthand: Shorthand, text: &str) -> Option<Longha
     ) {
         needs &= !IMAGES;
     }
-    if needs == 0 && !math {
+    // The shorthands of insets and margins give each part to a longhand, and
+    // no other takes a value from an anchor.
+    if (needs == 0 && !math) || needs & ANCHORS != 0 {
         return None;
     }
     let value = ContextualValue {
