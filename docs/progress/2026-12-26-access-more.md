@@ -18,7 +18,9 @@
   is scrolled into view whole, not the line it reads. A button inside a sentence divides it into three paragraphs, and an empty line made with `<br>`
   is not read. The words of `aria_notify` stay in the tree until the next message. Options of a drop-down that are disabled are gray; Chrome leaves
   their computed color alone. The menu bar that Div draws on Linux marks its open menu with a ground only, which a theme takes away.
-- **Edited fields.** The part of a date that is edited, the arrows of a number field, the cross of a search field and the triangle of a field with a
-  list have the theme's colours, as recorded; before, the last two were dark on a dark ground.
-- **Pictures.** Eight round or see-through controls (`ROUND` in the test) are compared with a play of one color level and eight pixels: Chrome itself drew
+- **Edited fields.** The part of a date that is edited and the arrows of a number field, with a line around them, have the theme's colours, as recorded.
+  So have the cross of a search field and the triangle of a field with a list, which were dark on a dark ground. Chromium on Linux keeps the blue of
+  its cross. A bar whose own look the page took has the ground's colour, a meter's value `Highlight`; an element that keeps its colours keeps its ring.
+- **An empty field** in an element with `role="document"` made AccessKit walk that text for ever; its run is a line break of no width there.
+- **Pictures.** Six round or see-through controls (`ROUND` in the test) are compared with a play of one color level and eight pixels: Chrome itself drew
   one of them a level apart when the page got longer. All other pictures are compared exactly.

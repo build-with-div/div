@@ -2500,6 +2500,7 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
+        "crates/div-paint/src/browser_controls.rs",
         "crates/div-paint/src/text_backplate.rs",
         "crates/div-paint/src/text_control_painter.rs",
         "crates/div-engine/src/css_animations.rs",
@@ -4300,6 +4301,7 @@
         "crates/div-paint/src/scroll_overflow.rs",
         "crates/div-paint/src/scrollbar_frame.rs",
         "crates/div-paint/src/source_layer_program.rs",
+        "crates/div-paint/src/spin_button.rs",
         "crates/div-paint/src/surface_program.rs",
         "crates/div-paint/src/svg/outer_clip.rs",
         "crates/div-paint/src/text_control_painter.rs",
