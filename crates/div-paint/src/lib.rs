@@ -1,7 +1,11 @@
-//! Fragment-to-Skia paint pipeline — extracted from Blink's paint system.
+//! Fragment-to-Skia paint pipeline. Parts are ported from or follow Blink's
+//! paint system.
 //!
 //! Source: core/paint/box_fragment_painter.cc, box_painter_base.cc,
 //!         core/paint/text_painter.cc, core/paint/text_decoration_painter.cc
+//!
+//! Each file that ports or follows Blink names its sources, and
+//! `THIRD_PARTY.md` lists them with their notices.
 //!
 //! This renders layout fragments to a Skia canvas using the exact same
 //! draw calls, paint flags, and coordinate handling as Blink.

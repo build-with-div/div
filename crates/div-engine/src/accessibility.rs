@@ -7,6 +7,9 @@ use accesskit::{
 use div_dom::{ElementTag, FormControlRole, NodeId as DomNodeId};
 use std::collections::HashMap;
 
+mod scroll_offset;
+use scroll_offset::whole_scroll_offset;
+
 pub use accesskit::{
     Action as AccessibilityPlatformAction, ActionData as AccessibilityActionData,
     ActionRequest as AccessibilityActionRequest, Live as AccessibilityLive,
@@ -478,9 +481,7 @@ impl Engine {
         let page_y = (size.height.to_f32() * 4.0 / 5.0).round().max(1.0) as i32;
         let (range_x, range_y) = area.limits();
         let initial = self.device_scroll_offset(handle)?;
-        // ScrollOffsetInt rounds both physical components, ties away from zero.
-        let mut x = initial.0.round() as i32;
-        let mut y = initial.1.round() as i32;
+        let (mut x, mut y) = whole_scroll_offset(initial);
         let min_x = range_x.0 as i32;
         let max_x = range_x.1 as i32;
         let min_y = range_y.0 as i32;

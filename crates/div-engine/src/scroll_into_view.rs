@@ -5,7 +5,10 @@ use div_compositor::SceneRect;
 use div_dom::NodeId;
 use div_geometry::PhysicalOffset;
 use div_layout::{Fragment, ScrollArea};
-use div_style::{Direction, Display, Position, WritingMode};
+use div_style::{Direction, Position, WritingMode};
+
+mod reveal_container;
+use reveal_container::enclosing_block_container;
 
 /// Alignment along a logical writing axis.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,7 +27,7 @@ mod tests {
     use super::*;
     use crate::{AccessibilityAction, ViewportMetrics};
     use div_dom::ElementTag;
-    use div_style::{LengthValue, Overflow, ScrollbarWidth, StyleProperty};
+    use div_style::{Display, LengthValue, Overflow, ScrollbarWidth, StyleProperty};
 
     fn box_node(engine: &mut Engine, parent: NodeHandle, width: f32, height: f32) -> NodeHandle {
         let node = engine.create_native_element(ElementTag::Div).unwrap();
@@ -1091,16 +1094,7 @@ impl Engine {
                 if source.style.position == Position::Fixed && container == self.document.root() {
                     return None;
                 }
-                // A positioned inline supplies positioning geometry, but
-                // InclusiveContainingBlock bubbles through its enclosing block.
-                while !container.is_none()
-                    && matches!(
-                        self.document.node(container).style.display,
-                        Display::Inline | Display::Contents
-                    )
-                {
-                    container = self.document.node(container).parent;
-                }
+                container = enclosing_block_container(&self.document, container);
                 if !container.is_none() && container != node {
                     return Some(container);
                 }

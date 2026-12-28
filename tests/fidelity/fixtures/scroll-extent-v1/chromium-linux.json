@@ -1,0 +1,8972 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "sha256": {
+  "chrome": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848"
+ },
+ "method": "headless CDP at 400x300, --force-device-scale-factor above 1, no input, no network; each case set as the innerHTML of #host (absolute at 10,10), two animation frames before measuring",
+ "page": "<!doctype html><meta charset=utf-8><style>\nhtml, body { margin: 0 }\n#host { position: absolute; left: 10px; top: 10px }\n#host div { background: rgba(0, 0, 0, 0.1) }\n</style><body><div id=host></div><script>\nconst rect = r => [r.left, r.top, r.width, r.height];\nwindow.measure = async html => {\n  const host = document.getElementById('host');\n  host.innerHTML = html;\n  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));\n  const out = {};\n  for (const e of host.querySelectorAll('[id]')) {\n    const record = {\n      client: [e.clientLeft, e.clientTop, e.clientWidth, e.clientHeight],\n      scroll: [e.scrollWidth, e.scrollHeight],\n      offset: [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight],\n      bounding: rect(e.getBoundingClientRect()),\n    };\n    const overflow = getComputedStyle(e).overflowX;\n    if (overflow !== 'visible' && overflow !== 'clip') {\n      e.scrollLeft = -1e6; e.scrollTop = -1e6;\n      const low = [e.scrollLeft, e.scrollTop];\n      e.scrollLeft = 1e6; e.scrollTop = 1e6;\n      record.range = [low, [e.scrollLeft, e.scrollTop]];\n      e.scrollLeft = 0; e.scrollTop = 0;\n    }\n    out[e.id] = record;\n  }\n  return out;\n};\n</script>",
+ "record": "per element id: client = [clientLeft, clientTop, clientWidth, clientHeight]; scroll = [scrollWidth, scrollHeight]; offset = [offsetLeft, offsetTop, offsetWidth, offsetHeight]; bounding = getBoundingClientRect [x, y, w, h] in viewport CSS px; range (scroll containers) = [[scrollLeft, scrollTop] after setting both to -1e6, the same after 1e6]",
+ "scales": {
+  "1": {
+   "vertical-columns": [
+    {
+     "case": "vertical-rl-split-auto",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t><div id=c style=\"width:250px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        250,
+        100
+       ],
+       "scroll": [
+        250,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        250,
+        100
+       ],
+       "scroll": [
+        250,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-split-fixed",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:250px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        250,
+        100
+       ],
+       "scroll": [
+        250,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-split-overflowing",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:150px\"><div id=c style=\"width:300px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        150,
+        100
+       ],
+       "scroll": [
+        300,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        210
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        210
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        300,
+        100
+       ],
+       "scroll": [
+        300,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-split-overflowing-inline",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:150px\"><div id=c style=\"width:20px;height:160px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        150,
+        100
+       ],
+       "scroll": [
+        150,
+        160
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        210
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        210
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        20,
+        160
+       ],
+       "scroll": [
+        20,
+        160
+       ],
+       "offset": [
+        100,
+        0,
+        20,
+        160
+       ],
+       "bounding": [
+        110,
+        10,
+        20,
+        160
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-split-bordered",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"border:5px solid black;padding:7px\"><div id=c style=\"width:250px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        5,
+        5,
+        264,
+        90
+       ],
+       "scroll": [
+        264,
+        90
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        250,
+        76
+       ],
+       "scroll": [
+        250,
+        76
+       ],
+       "offset": [
+        0,
+        12,
+        120,
+        296
+       ],
+       "bounding": [
+        10,
+        22,
+        120,
+        296
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-beyond-three-columns",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:500px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        540
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        500,
+        100
+       ],
+       "scroll": [
+        500,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        540
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        540
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-scroller-beyond-three-columns",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px;overflow:auto;scrollbar-width:none\"><div id=t style=\"width:500px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        540
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         0,
+         220
+        ]
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        500,
+        100
+       ],
+       "scroll": [
+        500,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        540
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        540
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-mid-column",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=p style=\"width:50px\"></div><div id=t style=\"width:200px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "p": {
+       "client": [
+        0,
+        0,
+        50,
+        100
+       ],
+       "scroll": [
+        50,
+        100
+       ],
+       "offset": [
+        70,
+        0,
+        50,
+        100
+       ],
+       "bounding": [
+        80,
+        10,
+        50,
+        100
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        200,
+        100
+       ],
+       "scroll": [
+        200,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-split-auto",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t><div id=c style=\"width:250px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        250,
+        100
+       ],
+       "scroll": [
+        250,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        250,
+        100
+       ],
+       "scroll": [
+        250,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-split-fixed",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:250px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        250,
+        100
+       ],
+       "scroll": [
+        250,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-split-overflowing",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:150px\"><div id=c style=\"width:300px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        150,
+        100
+       ],
+       "scroll": [
+        300,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        210
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        210
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        300,
+        100
+       ],
+       "scroll": [
+        300,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-split-overflowing-inline",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:150px\"><div id=c style=\"width:20px;height:160px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        150,
+        100
+       ],
+       "scroll": [
+        150,
+        160
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        210
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        210
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        20,
+        160
+       ],
+       "scroll": [
+        20,
+        160
+       ],
+       "offset": [
+        0,
+        0,
+        20,
+        160
+       ],
+       "bounding": [
+        10,
+        10,
+        20,
+        160
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-split-bordered",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"border:5px solid black;padding:7px\"><div id=c style=\"width:250px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        5,
+        5,
+        264,
+        90
+       ],
+       "scroll": [
+        264,
+        90
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        250,
+        76
+       ],
+       "scroll": [
+        250,
+        76
+       ],
+       "offset": [
+        12,
+        12,
+        120,
+        296
+       ],
+       "bounding": [
+        10,
+        22,
+        120,
+        296
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-beyond-three-columns",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:500px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        540
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        500,
+        100
+       ],
+       "scroll": [
+        500,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        540
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        540
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-scroller-beyond-three-columns",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px;overflow:auto;scrollbar-width:none\"><div id=t style=\"width:500px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        540
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         0,
+         220
+        ]
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        500,
+        100
+       ],
+       "scroll": [
+        500,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        540
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        540
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-mid-column",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=p style=\"width:50px\"></div><div id=t style=\"width:200px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "p": {
+       "client": [
+        0,
+        0,
+        50,
+        100
+       ],
+       "scroll": [
+        50,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        50,
+        100
+       ],
+       "bounding": [
+        10,
+        10,
+        50,
+        100
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        200,
+        100
+       ],
+       "scroll": [
+        200,
+        100
+       ],
+       "offset": [
+        50,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    }
+   ],
+   "both-sides": [
+    {
+     "case": "ltr-visible",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;direction:ltr\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        140,
+        115
+       ],
+       "offset": [
+        60,
+        50,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        60,
+        100,
+        80
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        0,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -30,
+        15,
+        40,
+        20
+       ],
+       "bounding": [
+        40,
+        75,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        45,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        165,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "ltr-hidden",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;direction:ltr;overflow:hidden;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        140,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         40,
+         35
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -30,
+        5,
+        40,
+        20
+       ],
+       "bounding": [
+        40,
+        75,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "ltr-auto",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;direction:ltr;overflow:auto;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        140,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         40,
+         35
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -30,
+        5,
+        40,
+        20
+       ],
+       "bounding": [
+        40,
+        75,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "rtl-visible",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;direction:rtl\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        150,
+        115
+       ],
+       "offset": [
+        60,
+        50,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        60,
+        100,
+        80
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        0,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        30,
+        15,
+        40,
+        20
+       ],
+       "bounding": [
+        100,
+        75,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        45,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        165,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "rtl-hidden",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;direction:rtl;overflow:hidden;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        150,
+        80
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         -50,
+         0
+        ],
+        [
+         0,
+         0
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        30,
+        5,
+        40,
+        20
+       ],
+       "bounding": [
+        100,
+        75,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "rtl-auto",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;direction:rtl;overflow:auto;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        150,
+        80
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         -50,
+         0
+        ],
+        [
+         0,
+         0
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        30,
+        5,
+        40,
+        20
+       ],
+       "bounding": [
+        100,
+        75,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-visible",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-rl\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        200,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -100,
+        -5,
+        40,
+        20
+       ],
+       "bounding": [
+        -30,
+        65,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-hidden",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-rl;overflow:hidden;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        200,
+        80
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         -100,
+         0
+        ],
+        [
+         0,
+         0
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -100,
+        -5,
+        40,
+        20
+       ],
+       "bounding": [
+        -30,
+        65,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-auto",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-rl;overflow:auto;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        200,
+        80
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         -100,
+         0
+        ],
+        [
+         0,
+         0
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -100,
+        -5,
+        40,
+        20
+       ],
+       "bounding": [
+        -30,
+        65,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-visible",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-lr\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        140,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        100,
+        -5,
+        40,
+        20
+       ],
+       "bounding": [
+        170,
+        65,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-hidden",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-lr;overflow:hidden;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        170,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         70,
+         35
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        100,
+        -5,
+        40,
+        20
+       ],
+       "bounding": [
+        170,
+        65,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-auto",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-lr;overflow:auto;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        170,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         70,
+         35
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        100,
+        -5,
+        40,
+        20
+       ],
+       "bounding": [
+        170,
+        65,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-rtl-visible",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-rl;direction:rtl\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        200,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        60,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        130,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -100,
+        55,
+        40,
+        20
+       ],
+       "bounding": [
+        -30,
+        125,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-rtl-hidden",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-rl;direction:rtl;overflow:hidden;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        200,
+        95
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         -100,
+         -15
+        ],
+        [
+         0,
+         0
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        60,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        130,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -100,
+        55,
+        40,
+        20
+       ],
+       "bounding": [
+        -30,
+        125,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-rtl-auto",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-rl;direction:rtl;overflow:auto;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        200,
+        95
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         -100,
+         -15
+        ],
+        [
+         0,
+         0
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        60,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        130,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -100,
+        55,
+        40,
+        20
+       ],
+       "bounding": [
+        -30,
+        125,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-rtl-visible",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-lr;direction:rtl\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        140,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        60,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        130,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        100,
+        55,
+        40,
+        20
+       ],
+       "bounding": [
+        170,
+        125,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-rtl-hidden",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-lr;direction:rtl;overflow:hidden;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        170,
+        80
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         70,
+         0
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        60,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        130,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        100,
+        55,
+        40,
+        20
+       ],
+       "bounding": [
+        170,
+        125,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-rtl-auto",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-lr;direction:rtl;overflow:auto;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        170,
+        80
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         70,
+         0
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        60,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        130,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        100,
+        55,
+        40,
+        20
+       ],
+       "bounding": [
+        170,
+        125,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    }
+   ],
+   "fractional": [
+    {
+     "case": "size-100.3",
+     "html": "<div id=f0 style=\"position:absolute;left:10.3px;top:20.0px;width:100.3px;height:100.3px\"></div><div id=f1 style=\"position:absolute;left:10.5px;top:150.1px;width:100.3px;height:100.3px\"></div>",
+     "elements": {
+      "f0": {
+       "client": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "scroll": [
+        100,
+        100
+       ],
+       "offset": [
+        10,
+        20,
+        100,
+        100
+       ],
+       "bounding": [
+        20.296875,
+        30,
+        100.296875,
+        100.296875
+       ]
+      },
+      "f1": {
+       "client": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "scroll": [
+        100,
+        100
+       ],
+       "offset": [
+        11,
+        150,
+        100,
+        100
+       ],
+       "bounding": [
+        20.5,
+        160.09375,
+        100.296875,
+        100.296875
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.3-bordered",
+     "html": "<div id=f style=\"position:absolute;left:10.5px;top:5.3px;width:100.3px;height:100.3px;border:1.5px solid black;padding:2.3px\"></div>",
+     "elements": {
+      "f": {
+       "client": [
+        1,
+        1,
+        105,
+        105
+       ],
+       "scroll": [
+        105,
+        105
+       ],
+       "offset": [
+        11,
+        5,
+        107,
+        107
+       ],
+       "bounding": [
+        20.5,
+        15.296875,
+        106.890625,
+        106.890625
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.3-overflowing",
+     "html": "<div id=f style=\"position:absolute;left:10.7px;top:7.7px;width:100.3px;height:100.3px\"><div id=c style=\"width:100.3px;height:150.4px;margin-left:20.3px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "scroll": [
+        121,
+        150
+       ],
+       "offset": [
+        11,
+        8,
+        100,
+        100
+       ],
+       "bounding": [
+        20.6875,
+        17.6875,
+        100.296875,
+        100.296875
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        100,
+        150
+       ],
+       "scroll": [
+        100,
+        150
+       ],
+       "offset": [
+        20,
+        0,
+        100,
+        150
+       ],
+       "bounding": [
+        40.984375,
+        17.6875,
+        100.296875,
+        150.390625
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.3-scroller",
+     "html": "<div id=f style=\"position:absolute;left:10.3px;top:10.3px;width:100.3px;height:100.3px;overflow:auto;scrollbar-width:none;padding:1.5px\"><div id=c style=\"width:200.6px;height:300.9px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        103,
+        103
+       ],
+       "scroll": [
+        204,
+        304
+       ],
+       "offset": [
+        10,
+        10,
+        103,
+        103
+       ],
+       "bounding": [
+        20.296875,
+        20.296875,
+        103.296875,
+        103.296875
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         101,
+         201
+        ]
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        201,
+        301
+       ],
+       "scroll": [
+        201,
+        301
+       ],
+       "offset": [
+        2,
+        2,
+        201,
+        301
+       ],
+       "bounding": [
+        21.796875,
+        21.796875,
+        200.59375,
+        300.890625
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.3-scroller-scrollbar",
+     "html": "<div id=f style=\"position:absolute;left:10.5px;top:10.5px;width:100.3px;height:100.3px;overflow:scroll\"><div id=c style=\"width:250.5px;height:250.5px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        85,
+        85
+       ],
+       "scroll": [
+        251,
+        251
+       ],
+       "offset": [
+        11,
+        11,
+        100,
+        100
+       ],
+       "bounding": [
+        20.5,
+        20.5,
+        100.296875,
+        100.296875
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         166,
+         166
+        ]
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        251,
+        251
+       ],
+       "scroll": [
+        251,
+        251
+       ],
+       "offset": [
+        0,
+        0,
+        251,
+        251
+       ],
+       "bounding": [
+        20.5,
+        20.5,
+        250.5,
+        250.5
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.3-in-fractional-parent",
+     "html": "<div id=p style=\"position:absolute;left:0.4px;top:0.6px;width:300.5px;height:200.5px;padding:0.3px\"><div id=f style=\"margin-left:10.5px;width:100.3px;height:100.3px;border:0.5px solid black\"></div></div>",
+     "elements": {
+      "p": {
+       "client": [
+        0,
+        0,
+        301,
+        201
+       ],
+       "scroll": [
+        301,
+        201
+       ],
+       "offset": [
+        0,
+        1,
+        301,
+        201
+       ],
+       "bounding": [
+        10.390625,
+        10.59375,
+        301.09375,
+        201.09375
+       ]
+      },
+      "f": {
+       "client": [
+        1,
+        1,
+        100,
+        100
+       ],
+       "scroll": [
+        100,
+        100
+       ],
+       "offset": [
+        11,
+        0,
+        102,
+        102
+       ],
+       "bounding": [
+        21.1875,
+        10.890625,
+        102.296875,
+        102.296875
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.5",
+     "html": "<div id=f0 style=\"position:absolute;left:10.3px;top:20.0px;width:100.5px;height:100.5px\"></div><div id=f1 style=\"position:absolute;left:10.5px;top:150.1px;width:100.5px;height:100.5px\"></div>",
+     "elements": {
+      "f0": {
+       "client": [
+        0,
+        0,
+        101,
+        101
+       ],
+       "scroll": [
+        101,
+        101
+       ],
+       "offset": [
+        10,
+        20,
+        101,
+        101
+       ],
+       "bounding": [
+        20.296875,
+        30,
+        100.5,
+        100.5
+       ]
+      },
+      "f1": {
+       "client": [
+        0,
+        0,
+        101,
+        101
+       ],
+       "scroll": [
+        101,
+        101
+       ],
+       "offset": [
+        11,
+        150,
+        101,
+        101
+       ],
+       "bounding": [
+        20.5,
+        160.09375,
+        100.5,
+        100.5
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.5-bordered",
+     "html": "<div id=f style=\"position:absolute;left:10.5px;top:5.3px;width:100.5px;height:100.5px;border:1.5px solid black;padding:2.3px\"></div>",
+     "elements": {
+      "f": {
+       "client": [
+        1,
+        1,
+        105,
+        105
+       ],
+       "scroll": [
+        105,
+        105
+       ],
+       "offset": [
+        11,
+        5,
+        107,
+        107
+       ],
+       "bounding": [
+        20.5,
+        15.296875,
+        107.09375,
+        107.09375
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.5-overflowing",
+     "html": "<div id=f style=\"position:absolute;left:10.7px;top:7.7px;width:100.5px;height:100.5px\"><div id=c style=\"width:100.5px;height:150.4px;margin-left:20.3px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        101,
+        101
+       ],
+       "scroll": [
+        121,
+        150
+       ],
+       "offset": [
+        11,
+        8,
+        101,
+        101
+       ],
+       "bounding": [
+        20.6875,
+        17.6875,
+        100.5,
+        100.5
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        101,
+        150
+       ],
+       "scroll": [
+        101,
+        150
+       ],
+       "offset": [
+        20,
+        0,
+        101,
+        150
+       ],
+       "bounding": [
+        40.984375,
+        17.6875,
+        100.5,
+        150.390625
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.5-scroller",
+     "html": "<div id=f style=\"position:absolute;left:10.3px;top:10.3px;width:100.5px;height:100.5px;overflow:auto;scrollbar-width:none;padding:1.5px\"><div id=c style=\"width:201px;height:301.5px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        104,
+        104
+       ],
+       "scroll": [
+        204,
+        305
+       ],
+       "offset": [
+        10,
+        10,
+        104,
+        104
+       ],
+       "bounding": [
+        20.296875,
+        20.296875,
+        103.5,
+        103.5
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         100,
+         201
+        ]
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        201,
+        302
+       ],
+       "scroll": [
+        201,
+        302
+       ],
+       "offset": [
+        2,
+        2,
+        201,
+        302
+       ],
+       "bounding": [
+        21.796875,
+        21.796875,
+        201,
+        301.5
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.5-scroller-scrollbar",
+     "html": "<div id=f style=\"position:absolute;left:10.5px;top:10.5px;width:100.5px;height:100.5px;overflow:scroll\"><div id=c style=\"width:250.5px;height:250.5px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        86,
+        86
+       ],
+       "scroll": [
+        251,
+        251
+       ],
+       "offset": [
+        11,
+        11,
+        101,
+        101
+       ],
+       "bounding": [
+        20.5,
+        20.5,
+        100.5,
+        100.5
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         165,
+         165
+        ]
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        251,
+        251
+       ],
+       "scroll": [
+        251,
+        251
+       ],
+       "offset": [
+        0,
+        0,
+        251,
+        251
+       ],
+       "bounding": [
+        20.5,
+        20.5,
+        250.5,
+        250.5
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.5-in-fractional-parent",
+     "html": "<div id=p style=\"position:absolute;left:0.4px;top:0.6px;width:300.5px;height:200.5px;padding:0.3px\"><div id=f style=\"margin-left:10.5px;width:100.5px;height:100.5px;border:0.5px solid black\"></div></div>",
+     "elements": {
+      "p": {
+       "client": [
+        0,
+        0,
+        301,
+        201
+       ],
+       "scroll": [
+        301,
+        201
+       ],
+       "offset": [
+        0,
+        1,
+        301,
+        201
+       ],
+       "bounding": [
+        10.390625,
+        10.59375,
+        301.09375,
+        201.09375
+       ]
+      },
+      "f": {
+       "client": [
+        1,
+        1,
+        101,
+        101
+       ],
+       "scroll": [
+        101,
+        101
+       ],
+       "offset": [
+        11,
+        0,
+        103,
+        103
+       ],
+       "bounding": [
+        21.1875,
+        10.890625,
+        102.5,
+        102.5
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.7",
+     "html": "<div id=f0 style=\"position:absolute;left:10.3px;top:20.0px;width:100.7px;height:100.7px\"></div><div id=f1 style=\"position:absolute;left:10.5px;top:150.1px;width:100.7px;height:100.7px\"></div>",
+     "elements": {
+      "f0": {
+       "client": [
+        0,
+        0,
+        101,
+        101
+       ],
+       "scroll": [
+        101,
+        101
+       ],
+       "offset": [
+        10,
+        20,
+        101,
+        101
+       ],
+       "bounding": [
+        20.296875,
+        30,
+        100.6875,
+        100.6875
+       ]
+      },
+      "f1": {
+       "client": [
+        0,
+        0,
+        101,
+        101
+       ],
+       "scroll": [
+        101,
+        101
+       ],
+       "offset": [
+        11,
+        150,
+        101,
+        101
+       ],
+       "bounding": [
+        20.5,
+        160.09375,
+        100.6875,
+        100.6875
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.7-bordered",
+     "html": "<div id=f style=\"position:absolute;left:10.5px;top:5.3px;width:100.7px;height:100.7px;border:1.5px solid black;padding:2.3px\"></div>",
+     "elements": {
+      "f": {
+       "client": [
+        1,
+        1,
+        105,
+        105
+       ],
+       "scroll": [
+        105,
+        105
+       ],
+       "offset": [
+        11,
+        5,
+        107,
+        107
+       ],
+       "bounding": [
+        20.5,
+        15.296875,
+        107.28125,
+        107.28125
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.7-overflowing",
+     "html": "<div id=f style=\"position:absolute;left:10.7px;top:7.7px;width:100.7px;height:100.7px\"><div id=c style=\"width:100.7px;height:150.4px;margin-left:20.3px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        101,
+        101
+       ],
+       "scroll": [
+        121,
+        150
+       ],
+       "offset": [
+        11,
+        8,
+        101,
+        101
+       ],
+       "bounding": [
+        20.6875,
+        17.6875,
+        100.6875,
+        100.6875
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        101,
+        150
+       ],
+       "scroll": [
+        101,
+        150
+       ],
+       "offset": [
+        20,
+        0,
+        101,
+        150
+       ],
+       "bounding": [
+        40.984375,
+        17.6875,
+        100.6875,
+        150.390625
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.7-scroller",
+     "html": "<div id=f style=\"position:absolute;left:10.3px;top:10.3px;width:100.7px;height:100.7px;overflow:auto;scrollbar-width:none;padding:1.5px\"><div id=c style=\"width:201.4px;height:302.1px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        104,
+        104
+       ],
+       "scroll": [
+        204,
+        305
+       ],
+       "offset": [
+        10,
+        10,
+        104,
+        104
+       ],
+       "bounding": [
+        20.296875,
+        20.296875,
+        103.6875,
+        103.6875
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         100,
+         201
+        ]
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        201,
+        302
+       ],
+       "scroll": [
+        201,
+        302
+       ],
+       "offset": [
+        2,
+        2,
+        201,
+        302
+       ],
+       "bounding": [
+        21.796875,
+        21.796875,
+        201.390625,
+        302.09375
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.7-scroller-scrollbar",
+     "html": "<div id=f style=\"position:absolute;left:10.5px;top:10.5px;width:100.7px;height:100.7px;overflow:scroll\"><div id=c style=\"width:250.5px;height:250.5px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        86,
+        86
+       ],
+       "scroll": [
+        251,
+        251
+       ],
+       "offset": [
+        11,
+        11,
+        101,
+        101
+       ],
+       "bounding": [
+        20.5,
+        20.5,
+        100.6875,
+        100.6875
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         165,
+         165
+        ]
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        251,
+        251
+       ],
+       "scroll": [
+        251,
+        251
+       ],
+       "offset": [
+        0,
+        0,
+        251,
+        251
+       ],
+       "bounding": [
+        20.5,
+        20.5,
+        250.5,
+        250.5
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.7-in-fractional-parent",
+     "html": "<div id=p style=\"position:absolute;left:0.4px;top:0.6px;width:300.5px;height:200.5px;padding:0.3px\"><div id=f style=\"margin-left:10.5px;width:100.7px;height:100.7px;border:0.5px solid black\"></div></div>",
+     "elements": {
+      "p": {
+       "client": [
+        0,
+        0,
+        301,
+        201
+       ],
+       "scroll": [
+        301,
+        201
+       ],
+       "offset": [
+        0,
+        1,
+        301,
+        201
+       ],
+       "bounding": [
+        10.390625,
+        10.59375,
+        301.09375,
+        201.09375
+       ]
+      },
+      "f": {
+       "client": [
+        1,
+        1,
+        101,
+        101
+       ],
+       "scroll": [
+        101,
+        101
+       ],
+       "offset": [
+        11,
+        0,
+        103,
+        103
+       ],
+       "bounding": [
+        21.1875,
+        10.890625,
+        102.6875,
+        102.6875
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "1.25": {
+   "vertical-columns": [
+    {
+     "case": "vertical-rl-split-auto",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t><div id=c style=\"width:250px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        250,
+        100
+       ],
+       "scroll": [
+        250,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        250,
+        100
+       ],
+       "scroll": [
+        250,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-split-fixed",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:250px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        250,
+        100
+       ],
+       "scroll": [
+        250,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-split-overflowing",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:150px\"><div id=c style=\"width:300px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        150,
+        100
+       ],
+       "scroll": [
+        300,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        210
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        210
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        300,
+        100
+       ],
+       "scroll": [
+        300,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-split-overflowing-inline",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:150px\"><div id=c style=\"width:20px;height:160px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        150,
+        100
+       ],
+       "scroll": [
+        150,
+        160
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        210
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        210
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        20,
+        160
+       ],
+       "scroll": [
+        20,
+        160
+       ],
+       "offset": [
+        100,
+        0,
+        20,
+        160
+       ],
+       "bounding": [
+        110,
+        10,
+        20,
+        160
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-split-bordered",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"border:5px solid black;padding:7px\"><div id=c style=\"width:250px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        5,
+        5,
+        264,
+        90
+       ],
+       "scroll": [
+        264,
+        90
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        250,
+        76
+       ],
+       "scroll": [
+        250,
+        76
+       ],
+       "offset": [
+        0,
+        12,
+        120,
+        296
+       ],
+       "bounding": [
+        10,
+        21.80000114440918,
+        120,
+        296.3999938964844
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-beyond-three-columns",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:500px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        540
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        500,
+        100
+       ],
+       "scroll": [
+        500,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        540
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        540
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-scroller-beyond-three-columns",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px;overflow:auto;scrollbar-width:none\"><div id=t style=\"width:500px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        540
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         0,
+         220
+        ]
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        500,
+        100
+       ],
+       "scroll": [
+        500,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        540
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        540
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-mid-column",
+     "html": "<div id=mc style=\"writing-mode:vertical-rl;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=p style=\"width:50px\"></div><div id=t style=\"width:200px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "p": {
+       "client": [
+        0,
+        0,
+        50,
+        100
+       ],
+       "scroll": [
+        50,
+        100
+       ],
+       "offset": [
+        70,
+        0,
+        50,
+        100
+       ],
+       "bounding": [
+        80,
+        10,
+        50,
+        100
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        200,
+        100
+       ],
+       "scroll": [
+        200,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-split-auto",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t><div id=c style=\"width:250px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        250,
+        100
+       ],
+       "scroll": [
+        250,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        250,
+        100
+       ],
+       "scroll": [
+        250,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-split-fixed",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:250px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        250,
+        100
+       ],
+       "scroll": [
+        250,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-split-overflowing",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:150px\"><div id=c style=\"width:300px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        150,
+        100
+       ],
+       "scroll": [
+        300,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        210
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        210
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        300,
+        100
+       ],
+       "scroll": [
+        300,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-split-overflowing-inline",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:150px\"><div id=c style=\"width:20px;height:160px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        150,
+        100
+       ],
+       "scroll": [
+        150,
+        160
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        210
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        210
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        20,
+        160
+       ],
+       "scroll": [
+        20,
+        160
+       ],
+       "offset": [
+        0,
+        0,
+        20,
+        160
+       ],
+       "bounding": [
+        10,
+        10,
+        20,
+        160
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-split-bordered",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"border:5px solid black;padding:7px\"><div id=c style=\"width:250px\"></div></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        5,
+        5,
+        264,
+        90
+       ],
+       "scroll": [
+        264,
+        90
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        250,
+        76
+       ],
+       "scroll": [
+        250,
+        76
+       ],
+       "offset": [
+        12,
+        12,
+        120,
+        296
+       ],
+       "bounding": [
+        10,
+        21.80000114440918,
+        120,
+        296.3999938964844
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-beyond-three-columns",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=t style=\"width:500px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        540
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        500,
+        100
+       ],
+       "scroll": [
+        500,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        540
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        540
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-scroller-beyond-three-columns",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px;overflow:auto;scrollbar-width:none\"><div id=t style=\"width:500px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        540
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         0,
+         220
+        ]
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        500,
+        100
+       ],
+       "scroll": [
+        500,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        540
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        540
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-mid-column",
+     "html": "<div id=mc style=\"writing-mode:vertical-lr;columns:3;column-gap:10px;column-fill:auto;width:120px;height:320px\"><div id=p style=\"width:50px\"></div><div id=t style=\"width:200px\"></div></div>",
+     "elements": {
+      "mc": {
+       "client": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "scroll": [
+        120,
+        320
+       ],
+       "offset": [
+        0,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      },
+      "p": {
+       "client": [
+        0,
+        0,
+        50,
+        100
+       ],
+       "scroll": [
+        50,
+        100
+       ],
+       "offset": [
+        0,
+        0,
+        50,
+        100
+       ],
+       "bounding": [
+        10,
+        10,
+        50,
+        100
+       ]
+      },
+      "t": {
+       "client": [
+        0,
+        0,
+        200,
+        100
+       ],
+       "scroll": [
+        200,
+        100
+       ],
+       "offset": [
+        50,
+        0,
+        120,
+        320
+       ],
+       "bounding": [
+        10,
+        10,
+        120,
+        320
+       ]
+      }
+     }
+    }
+   ],
+   "both-sides": [
+    {
+     "case": "ltr-visible",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;direction:ltr\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        140,
+        115
+       ],
+       "offset": [
+        60,
+        50,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        60,
+        100,
+        80
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        0,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -30,
+        15,
+        40,
+        20
+       ],
+       "bounding": [
+        40,
+        75,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        45,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        165,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "ltr-hidden",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;direction:ltr;overflow:hidden;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        140,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         40,
+         35.20000076293945
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -30,
+        5,
+        40,
+        20
+       ],
+       "bounding": [
+        40,
+        75,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "ltr-auto",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;direction:ltr;overflow:auto;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        140,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         40,
+         35.20000076293945
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -30,
+        5,
+        40,
+        20
+       ],
+       "bounding": [
+        40,
+        75,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "rtl-visible",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;direction:rtl\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        150,
+        115
+       ],
+       "offset": [
+        60,
+        50,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        60,
+        100,
+        80
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        0,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        30,
+        15,
+        40,
+        20
+       ],
+       "bounding": [
+        100,
+        75,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        45,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        165,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "rtl-hidden",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;direction:rtl;overflow:hidden;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        150,
+        80
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         -49.599998474121094,
+         0
+        ],
+        [
+         0.800000011920929,
+         0
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        30,
+        5,
+        40,
+        20
+       ],
+       "bounding": [
+        100,
+        75,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "rtl-auto",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;direction:rtl;overflow:auto;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        150,
+        80
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         -49.599998474121094,
+         0
+        ],
+        [
+         0.800000011920929,
+         0
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        30,
+        5,
+        40,
+        20
+       ],
+       "bounding": [
+        100,
+        75,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-visible",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-rl\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        200,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -100,
+        -5,
+        40,
+        20
+       ],
+       "bounding": [
+        -30,
+        65,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-hidden",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-rl;overflow:hidden;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        200,
+        80
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         -100,
+         0
+        ],
+        [
+         0,
+         0
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -100,
+        -5,
+        40,
+        20
+       ],
+       "bounding": [
+        -30,
+        65,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-auto",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-rl;overflow:auto;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        200,
+        80
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         -100,
+         0
+        ],
+        [
+         0,
+         0
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -100,
+        -5,
+        40,
+        20
+       ],
+       "bounding": [
+        -30,
+        65,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-visible",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-lr\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        140,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        100,
+        -5,
+        40,
+        20
+       ],
+       "bounding": [
+        170,
+        65,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-hidden",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-lr;overflow:hidden;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        170,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         70.4000015258789,
+         35.20000076293945
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        100,
+        -5,
+        40,
+        20
+       ],
+       "bounding": [
+        170,
+        65,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-auto",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-lr;overflow:auto;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        170,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         70.4000015258789,
+         35.20000076293945
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        -10,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        60,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        100,
+        -5,
+        40,
+        20
+       ],
+       "bounding": [
+        170,
+        65,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-rtl-visible",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-rl;direction:rtl\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        200,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        60,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        130,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -100,
+        55,
+        40,
+        20
+       ],
+       "bounding": [
+        -30,
+        125,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-rtl-hidden",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-rl;direction:rtl;overflow:hidden;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        200,
+        95
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         -100,
+         -14.399999618530273
+        ],
+        [
+         0,
+         0.800000011920929
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        60,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        130,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -100,
+        55,
+        40,
+        20
+       ],
+       "bounding": [
+        -30,
+        125,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-rl-rtl-auto",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-rl;direction:rtl;overflow:auto;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        200,
+        95
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         -100,
+         -14.399999618530273
+        ],
+        [
+         0,
+         0.800000011920929
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -50,
+        60,
+        150,
+        20
+       ],
+       "bounding": [
+        20,
+        130,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        -100,
+        55,
+        40,
+        20
+       ],
+       "bounding": [
+        -30,
+        125,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-rtl-visible",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-lr;direction:rtl\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        140,
+        115
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        60,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        130,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        100,
+        55,
+        40,
+        20
+       ],
+       "bounding": [
+        170,
+        125,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-rtl-hidden",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-lr;direction:rtl;overflow:hidden;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        170,
+        80
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         70.4000015258789,
+         0
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        60,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        130,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        100,
+        55,
+        40,
+        20
+       ],
+       "bounding": [
+        170,
+        125,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    },
+    {
+     "case": "vertical-lr-rtl-auto",
+     "html": "<div id=b style=\"position:relative;margin:60px;width:100px;height:80px;writing-mode:vertical-lr;direction:rtl;overflow:auto;scrollbar-width:none\"><div id=neg style=\"width:150px;height:20px;margin-left:-20px;margin-top:-10px\"></div><div id=rel style=\"position:relative;left:-30px;top:-5px;width:40px;height:20px\"></div><div id=absl style=\"position:absolute;left:-25px;top:-15px;width:10px;height:10px\"></div><div id=absr style=\"position:absolute;right:-40px;bottom:-35px;width:10px;height:10px\"></div></div>",
+     "elements": {
+      "b": {
+       "client": [
+        0,
+        0,
+        100,
+        80
+       ],
+       "scroll": [
+        170,
+        80
+       ],
+       "offset": [
+        60,
+        60,
+        100,
+        80
+       ],
+       "bounding": [
+        70,
+        70,
+        100,
+        80
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         70.4000015258789,
+         0
+        ]
+       ]
+      },
+      "neg": {
+       "client": [
+        0,
+        0,
+        150,
+        20
+       ],
+       "scroll": [
+        150,
+        20
+       ],
+       "offset": [
+        -20,
+        60,
+        150,
+        20
+       ],
+       "bounding": [
+        50,
+        130,
+        150,
+        20
+       ]
+      },
+      "rel": {
+       "client": [
+        0,
+        0,
+        40,
+        20
+       ],
+       "scroll": [
+        40,
+        20
+       ],
+       "offset": [
+        100,
+        55,
+        40,
+        20
+       ],
+       "bounding": [
+        170,
+        125,
+        40,
+        20
+       ]
+      },
+      "absl": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        -25,
+        -15,
+        10,
+        10
+       ],
+       "bounding": [
+        45,
+        55,
+        10,
+        10
+       ]
+      },
+      "absr": {
+       "client": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "scroll": [
+        10,
+        10
+       ],
+       "offset": [
+        130,
+        105,
+        10,
+        10
+       ],
+       "bounding": [
+        200,
+        175,
+        10,
+        10
+       ]
+      }
+     }
+    }
+   ],
+   "fractional": [
+    {
+     "case": "size-100.3",
+     "html": "<div id=f0 style=\"position:absolute;left:10.3px;top:20.0px;width:100.3px;height:100.3px\"></div><div id=f1 style=\"position:absolute;left:10.5px;top:150.1px;width:100.3px;height:100.3px\"></div>",
+     "elements": {
+      "f0": {
+       "client": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "scroll": [
+        100,
+        100
+       ],
+       "offset": [
+        10,
+        20,
+        100,
+        100
+       ],
+       "bounding": [
+        20.30000114440918,
+        30,
+        100.30000305175781,
+        100.30000305175781
+       ]
+      },
+      "f1": {
+       "client": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "scroll": [
+        100,
+        100
+       ],
+       "offset": [
+        11,
+        150,
+        100,
+        100
+       ],
+       "bounding": [
+        20.5,
+        160.10000610351562,
+        100.30000305175781,
+        100.30000305175781
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.3-bordered",
+     "html": "<div id=f style=\"position:absolute;left:10.5px;top:5.3px;width:100.3px;height:100.3px;border:1.5px solid black;padding:2.3px\"></div>",
+     "elements": {
+      "f": {
+       "client": [
+        1,
+        1,
+        105,
+        105
+       ],
+       "scroll": [
+        105,
+        105
+       ],
+       "offset": [
+        11,
+        5,
+        107,
+        107
+       ],
+       "bounding": [
+        20.5,
+        15.300000190734863,
+        106.5,
+        106.5
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.3-overflowing",
+     "html": "<div id=f style=\"position:absolute;left:10.7px;top:7.7px;width:100.3px;height:100.3px\"><div id=c style=\"width:100.3px;height:150.4px;margin-left:20.3px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "scroll": [
+        121,
+        150
+       ],
+       "offset": [
+        11,
+        8,
+        100,
+        100
+       ],
+       "bounding": [
+        20.700000762939453,
+        17.700000762939453,
+        100.30000305175781,
+        100.30000305175781
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        100,
+        150
+       ],
+       "scroll": [
+        100,
+        150
+       ],
+       "offset": [
+        20,
+        0,
+        100,
+        150
+       ],
+       "bounding": [
+        41,
+        17.700000762939453,
+        100.30000305175781,
+        150.40000915527344
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.3-scroller",
+     "html": "<div id=f style=\"position:absolute;left:10.3px;top:10.3px;width:100.3px;height:100.3px;overflow:auto;scrollbar-width:none;padding:1.5px\"><div id=c style=\"width:200.6px;height:300.9px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        103,
+        103
+       ],
+       "scroll": [
+        204,
+        304
+       ],
+       "offset": [
+        10,
+        10,
+        103,
+        103
+       ],
+       "bounding": [
+        20.30000114440918,
+        20.30000114440918,
+        103.30000305175781,
+        103.30000305175781
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         100.80000305175781,
+         200.8000030517578
+        ]
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        201,
+        301
+       ],
+       "scroll": [
+        201,
+        301
+       ],
+       "offset": [
+        2,
+        2,
+        201,
+        301
+       ],
+       "bounding": [
+        21.80000114440918,
+        21.80000114440918,
+        200.60000610351562,
+        300.8999938964844
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.3-scroller-scrollbar",
+     "html": "<div id=f style=\"position:absolute;left:10.5px;top:10.5px;width:100.3px;height:100.3px;overflow:scroll\"><div id=c style=\"width:250.5px;height:250.5px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        85,
+        85
+       ],
+       "scroll": [
+        251,
+        251
+       ],
+       "offset": [
+        11,
+        11,
+        100,
+        100
+       ],
+       "bounding": [
+        20.5,
+        20.5,
+        100.30000305175781,
+        100.30000305175781
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         165.60000610351562,
+         165.60000610351562
+        ]
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        251,
+        251
+       ],
+       "scroll": [
+        251,
+        251
+       ],
+       "offset": [
+        0,
+        0,
+        251,
+        251
+       ],
+       "bounding": [
+        20.5,
+        20.5,
+        250.5,
+        250.5
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.3-in-fractional-parent",
+     "html": "<div id=p style=\"position:absolute;left:0.4px;top:0.6px;width:300.5px;height:200.5px;padding:0.3px\"><div id=f style=\"margin-left:10.5px;width:100.3px;height:100.3px;border:0.5px solid black\"></div></div>",
+     "elements": {
+      "p": {
+       "client": [
+        0,
+        0,
+        301,
+        201
+       ],
+       "scroll": [
+        301,
+        201
+       ],
+       "offset": [
+        0,
+        1,
+        301,
+        201
+       ],
+       "bounding": [
+        10.40000057220459,
+        10.600000381469727,
+        301.1000061035156,
+        201.10000610351562
+       ]
+      },
+      "f": {
+       "client": [
+        1,
+        1,
+        100,
+        100
+       ],
+       "scroll": [
+        100,
+        100
+       ],
+       "offset": [
+        11,
+        0,
+        102,
+        102
+       ],
+       "bounding": [
+        21.200000762939453,
+        10.90000057220459,
+        101.9000015258789,
+        101.9000015258789
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.5",
+     "html": "<div id=f0 style=\"position:absolute;left:10.3px;top:20.0px;width:100.5px;height:100.5px\"></div><div id=f1 style=\"position:absolute;left:10.5px;top:150.1px;width:100.5px;height:100.5px\"></div>",
+     "elements": {
+      "f0": {
+       "client": [
+        0,
+        0,
+        101,
+        101
+       ],
+       "scroll": [
+        101,
+        101
+       ],
+       "offset": [
+        10,
+        20,
+        101,
+        101
+       ],
+       "bounding": [
+        20.30000114440918,
+        30,
+        100.5,
+        100.5
+       ]
+      },
+      "f1": {
+       "client": [
+        0,
+        0,
+        101,
+        101
+       ],
+       "scroll": [
+        101,
+        101
+       ],
+       "offset": [
+        11,
+        150,
+        101,
+        101
+       ],
+       "bounding": [
+        20.5,
+        160.10000610351562,
+        100.5,
+        100.5
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.5-bordered",
+     "html": "<div id=f style=\"position:absolute;left:10.5px;top:5.3px;width:100.5px;height:100.5px;border:1.5px solid black;padding:2.3px\"></div>",
+     "elements": {
+      "f": {
+       "client": [
+        1,
+        1,
+        105,
+        105
+       ],
+       "scroll": [
+        105,
+        105
+       ],
+       "offset": [
+        11,
+        5,
+        107,
+        107
+       ],
+       "bounding": [
+        20.5,
+        15.300000190734863,
+        106.70000457763672,
+        106.70000457763672
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.5-overflowing",
+     "html": "<div id=f style=\"position:absolute;left:10.7px;top:7.7px;width:100.5px;height:100.5px\"><div id=c style=\"width:100.5px;height:150.4px;margin-left:20.3px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        101,
+        101
+       ],
+       "scroll": [
+        121,
+        150
+       ],
+       "offset": [
+        11,
+        8,
+        101,
+        101
+       ],
+       "bounding": [
+        20.700000762939453,
+        17.700000762939453,
+        100.5,
+        100.5
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        101,
+        150
+       ],
+       "scroll": [
+        101,
+        150
+       ],
+       "offset": [
+        20,
+        0,
+        101,
+        150
+       ],
+       "bounding": [
+        41,
+        17.700000762939453,
+        100.5,
+        150.40000915527344
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.5-scroller",
+     "html": "<div id=f style=\"position:absolute;left:10.3px;top:10.3px;width:100.5px;height:100.5px;overflow:auto;scrollbar-width:none;padding:1.5px\"><div id=c style=\"width:201px;height:301.5px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        104,
+        104
+       ],
+       "scroll": [
+        204,
+        305
+       ],
+       "offset": [
+        10,
+        10,
+        104,
+        104
+       ],
+       "bounding": [
+        20.30000114440918,
+        20.30000114440918,
+        103.5,
+        103.5
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         100.80000305175781,
+         201.60000610351562
+        ]
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        201,
+        302
+       ],
+       "scroll": [
+        201,
+        302
+       ],
+       "offset": [
+        2,
+        2,
+        201,
+        302
+       ],
+       "bounding": [
+        21.80000114440918,
+        21.80000114440918,
+        201,
+        301.5
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.5-scroller-scrollbar",
+     "html": "<div id=f style=\"position:absolute;left:10.5px;top:10.5px;width:100.5px;height:100.5px;overflow:scroll\"><div id=c style=\"width:250.5px;height:250.5px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        85,
+        85
+       ],
+       "scroll": [
+        251,
+        251
+       ],
+       "offset": [
+        11,
+        11,
+        101,
+        101
+       ],
+       "bounding": [
+        20.5,
+        20.5,
+        100.5,
+        100.5
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         164.8000030517578,
+         164.8000030517578
+        ]
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        251,
+        251
+       ],
+       "scroll": [
+        251,
+        251
+       ],
+       "offset": [
+        0,
+        0,
+        251,
+        251
+       ],
+       "bounding": [
+        20.5,
+        20.5,
+        250.5,
+        250.5
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.5-in-fractional-parent",
+     "html": "<div id=p style=\"position:absolute;left:0.4px;top:0.6px;width:300.5px;height:200.5px;padding:0.3px\"><div id=f style=\"margin-left:10.5px;width:100.5px;height:100.5px;border:0.5px solid black\"></div></div>",
+     "elements": {
+      "p": {
+       "client": [
+        0,
+        0,
+        301,
+        201
+       ],
+       "scroll": [
+        301,
+        201
+       ],
+       "offset": [
+        0,
+        1,
+        301,
+        201
+       ],
+       "bounding": [
+        10.40000057220459,
+        10.600000381469727,
+        301.1000061035156,
+        201.10000610351562
+       ]
+      },
+      "f": {
+       "client": [
+        1,
+        1,
+        101,
+        101
+       ],
+       "scroll": [
+        101,
+        101
+       ],
+       "offset": [
+        11,
+        0,
+        102,
+        102
+       ],
+       "bounding": [
+        21.200000762939453,
+        10.90000057220459,
+        102.0999984741211,
+        102.0999984741211
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.7",
+     "html": "<div id=f0 style=\"position:absolute;left:10.3px;top:20.0px;width:100.7px;height:100.7px\"></div><div id=f1 style=\"position:absolute;left:10.5px;top:150.1px;width:100.7px;height:100.7px\"></div>",
+     "elements": {
+      "f0": {
+       "client": [
+        0,
+        0,
+        101,
+        101
+       ],
+       "scroll": [
+        101,
+        101
+       ],
+       "offset": [
+        10,
+        20,
+        101,
+        101
+       ],
+       "bounding": [
+        20.30000114440918,
+        30,
+        100.70000457763672,
+        100.70000457763672
+       ]
+      },
+      "f1": {
+       "client": [
+        0,
+        0,
+        101,
+        101
+       ],
+       "scroll": [
+        101,
+        101
+       ],
+       "offset": [
+        11,
+        150,
+        101,
+        101
+       ],
+       "bounding": [
+        20.5,
+        160.10000610351562,
+        100.70000457763672,
+        100.70000457763672
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.7-bordered",
+     "html": "<div id=f style=\"position:absolute;left:10.5px;top:5.3px;width:100.7px;height:100.7px;border:1.5px solid black;padding:2.3px\"></div>",
+     "elements": {
+      "f": {
+       "client": [
+        1,
+        1,
+        105,
+        105
+       ],
+       "scroll": [
+        105,
+        105
+       ],
+       "offset": [
+        11,
+        5,
+        107,
+        107
+       ],
+       "bounding": [
+        20.5,
+        15.300000190734863,
+        106.9000015258789,
+        106.9000015258789
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.7-overflowing",
+     "html": "<div id=f style=\"position:absolute;left:10.7px;top:7.7px;width:100.7px;height:100.7px\"><div id=c style=\"width:100.7px;height:150.4px;margin-left:20.3px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        101,
+        101
+       ],
+       "scroll": [
+        121,
+        150
+       ],
+       "offset": [
+        11,
+        8,
+        101,
+        101
+       ],
+       "bounding": [
+        20.700000762939453,
+        17.700000762939453,
+        100.70000457763672,
+        100.70000457763672
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        101,
+        150
+       ],
+       "scroll": [
+        101,
+        150
+       ],
+       "offset": [
+        20,
+        0,
+        101,
+        150
+       ],
+       "bounding": [
+        41,
+        17.700000762939453,
+        100.70000457763672,
+        150.40000915527344
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.7-scroller",
+     "html": "<div id=f style=\"position:absolute;left:10.3px;top:10.3px;width:100.7px;height:100.7px;overflow:auto;scrollbar-width:none;padding:1.5px\"><div id=c style=\"width:201.4px;height:302.1px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        104,
+        104
+       ],
+       "scroll": [
+        204,
+        305
+       ],
+       "offset": [
+        10,
+        10,
+        104,
+        104
+       ],
+       "bounding": [
+        20.30000114440918,
+        20.30000114440918,
+        103.70000457763672,
+        103.70000457763672
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         100.80000305175781,
+         200.8000030517578
+        ]
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        201,
+        302
+       ],
+       "scroll": [
+        201,
+        302
+       ],
+       "offset": [
+        2,
+        2,
+        201,
+        302
+       ],
+       "bounding": [
+        21.80000114440918,
+        21.80000114440918,
+        201.40000915527344,
+        302.1000061035156
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.7-scroller-scrollbar",
+     "html": "<div id=f style=\"position:absolute;left:10.5px;top:10.5px;width:100.7px;height:100.7px;overflow:scroll\"><div id=c style=\"width:250.5px;height:250.5px\"></div></div>",
+     "elements": {
+      "f": {
+       "client": [
+        0,
+        0,
+        86,
+        86
+       ],
+       "scroll": [
+        251,
+        251
+       ],
+       "offset": [
+        11,
+        11,
+        101,
+        101
+       ],
+       "bounding": [
+        20.5,
+        20.5,
+        100.70000457763672,
+        100.70000457763672
+       ],
+       "range": [
+        [
+         0,
+         0
+        ],
+        [
+         164.8000030517578,
+         164.8000030517578
+        ]
+       ]
+      },
+      "c": {
+       "client": [
+        0,
+        0,
+        251,
+        251
+       ],
+       "scroll": [
+        251,
+        251
+       ],
+       "offset": [
+        0,
+        0,
+        251,
+        251
+       ],
+       "bounding": [
+        20.5,
+        20.5,
+        250.5,
+        250.5
+       ]
+      }
+     }
+    },
+    {
+     "case": "size-100.7-in-fractional-parent",
+     "html": "<div id=p style=\"position:absolute;left:0.4px;top:0.6px;width:300.5px;height:200.5px;padding:0.3px\"><div id=f style=\"margin-left:10.5px;width:100.7px;height:100.7px;border:0.5px solid black\"></div></div>",
+     "elements": {
+      "p": {
+       "client": [
+        0,
+        0,
+        301,
+        201
+       ],
+       "scroll": [
+        301,
+        201
+       ],
+       "offset": [
+        0,
+        1,
+        301,
+        201
+       ],
+       "bounding": [
+        10.40000057220459,
+        10.600000381469727,
+        301.1000061035156,
+        201.10000610351562
+       ]
+      },
+      "f": {
+       "client": [
+        1,
+        1,
+        101,
+        101
+       ],
+       "scroll": [
+        101,
+        101
+       ],
+       "offset": [
+        11,
+        0,
+        102,
+        102
+       ],
+       "bounding": [
+        21.200000762939453,
+        10.90000057220459,
+        102.30000305175781,
+        102.30000305175781
+       ]
+      }
+     }
+    }
+   ]
+  }
+ }
+}

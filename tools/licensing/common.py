@@ -519,10 +519,13 @@ def validate_ledger(ledger: Ledger, root: Path = ROOT) -> list[str]:
             errors.append(f"{where}: unknown upstream {source.upstream}")
         elif source.revision not in upstream["revisions"]:
             errors.append(f"{where}: revision {source.revision} is not pinned for {source.upstream}")
+        # A retired record is history: a new use of its file needs a new
+        # record, so only two records in use may not share a file.
         key = (source.upstream, source.revision, source.path)
-        if key in keys:
+        if key in keys and not source.retired:
             errors.append(f"{where}: {source.path} is listed twice")
-        keys.add(key)
+        if not source.retired:
+            keys.add(key)
         try:
             allowed = spdx_allowed(source.spdx)
         except SpdxError as error:

@@ -3,6 +3,7 @@
 mod accessibility;
 mod accessibility_tree;
 mod accessible_name;
+mod active_chain;
 mod animation;
 mod animation_event_queue;
 mod animation_store;
@@ -27,6 +28,7 @@ mod date_fields;
 mod dialog;
 mod element_dimensions;
 mod focus_navigation;
+mod focus_visible;
 mod font_face_sheet;
 mod font_size_defaults;
 mod forced_style;
@@ -619,12 +621,7 @@ pub struct Engine {
     semantics: HashMap<u32, accessibility::SemanticProperties>,
     accessibility_nodes: HashMap<AccessibilityNodeId, AccessibilityNode>,
     accessibility_initialized: bool,
-    /// Blink's `Document::LastFocusType() == kMouse`: the last focus change
-    /// not requested by native code came from a pointer.
-    last_focus_from_pointer: bool,
-    /// Blink's `Document::HadKeyboardEvent()`: a key went down since the
-    /// last pointer focus change.
-    had_keyboard_event: bool,
+    focus_modality: focus_visible::FocusModality,
     /// `focus()`'s `focusVisible` for the focus change under way, and for the
     /// element that has the focus.
     requested_focus_visible: Option<bool>,
@@ -775,10 +772,9 @@ impl Engine {
             semantics: HashMap::new(),
             accessibility_nodes: HashMap::new(),
             accessibility_initialized: false,
-            last_focus_from_pointer: false,
+            focus_modality: focus_visible::FocusModality::default(),
             requested_focus_visible: None,
             focus_visible_option: None,
-            had_keyboard_event: false,
             modal_root: None,
             focus_before_modal: None,
             top_layer: dialog::TopLayer::default(),
@@ -3541,8 +3537,8 @@ impl Engine {
         };
         let user_x = area.overflow_x.is_scrollable();
         let user_y = area.overflow_y.is_scrollable();
-        // `PixelSnappedIntRect`: whole device pixels from the rounded start
-        // to the rounded end.
+        // Chromium 147's `ToPixelSnappedRect`: whole device pixels from the
+        // rounded start to the rounded end.
         let snapped = |start: f64, size: f64| {
             let round = |value: f64| (value + 0.5).floor();
             round(start + size) - round(start)
@@ -3697,6 +3693,7 @@ impl Engine {
     /// capture takes effect.
     pub fn has_pointer_capture(&self, pointer_id: u64, handle: NodeHandle) -> bool {
         self.pointers.pending_capture.get(&pointer_id) == Some(&handle)
+            && !self.thumb_has_capture(pointer_id, handle)
     }
 
     /// The node `pointer_id`'s events currently go to, if captured.

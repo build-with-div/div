@@ -42,7 +42,7 @@ impl<'a> Painter<'a> {
 
     fn bounds(&self, element: &Element<'a>, viewport: Viewport, kind: Bounds) -> Option<Rect> {
         let bounds = self.unfiltered_bounds(element, viewport, kind)?;
-        if kind != Bounds::Drawable {
+        if kind != Bounds::Drawable || self.source.shows_only_children(element.node) {
             return Some(bounds);
         }
         let Some(filter) = element_filter(self.source.style(element.node)) else {
@@ -266,6 +266,9 @@ impl<'a> Painter<'a> {
     /// transform or effect of its own.
     fn plain_draws(&self, element: &Element<'a>, viewport: Viewport) -> Option<usize> {
         let style = self.source.style(element.node);
+        if self.source.shows_only_children(element.node) {
+            return self.single_space_draws(element, viewport);
+        }
         let plain = self.local_transform(element.node, viewport) == Matrix::IDENTITY
             && style.opacity >= 1.0
             && element_filter(style).is_none()

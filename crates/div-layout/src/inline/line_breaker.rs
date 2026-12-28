@@ -1903,14 +1903,13 @@ impl<'a> LineBreaker<'a> {
 
 /// Strip or hang trailing whitespace from the line measurement.
 ///
-/// CSS Text Level 3 §4.1.3: "A sequence of collapsible spaces at the end
-/// of a line is removed."
+/// CSS Text Level 3 §4.1.3: collapsible spaces that end a line go away.
 /// CSS Text Level 3 §4.2: Preserved trailing spaces in `pre-wrap` mode
 /// *hang* — they are subtracted from `used_width` but NOT from the painted
 /// text range, and their width is recorded in `line.hang_width`.
 ///
 /// Also handles U+3000 IDEOGRAPHIC SPACE which hangs like regular spaces
-/// (Blink: `InlineLayoutAlgorithm::HangTrailingSpaces`).
+/// (Blink: `LineBreaker::HandleTrailingSpaces`).
 ///
 /// Uses the actual text on the current line (the item_result's text_range)
 /// rather than the full item's collapse metadata, so that split items are
