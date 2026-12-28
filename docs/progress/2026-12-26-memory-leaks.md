@@ -26,6 +26,8 @@ These grew too:
 - **Pictures that do not decode** were remembered without a limit; now 16,384.
 - **The caches of decoded and vector pictures** counted no overhead, so tiny
   pictures could make hundreds of thousands of entries.
+- **Text drawn on a canvas by a thread that paints no document** left some 16
+  bytes for each piece; now at most 262,144 pieces are remembered.
 
 An `Image` that only CSS names has to stay alive in the app while a rule may
 show it again, as its documentation says: a document that let go of it asks
@@ -35,7 +37,7 @@ picture, and after a thousand other URLs its images show nothing.
 Verify: `cargo test -p divui --features async,http,testing --test soak --test
 long_running`, `cargo test -p div-components --test soak`, and `--lib` of
 `div-style` (`image_url`), `div-geometry` (`calc`), `div-dom` (`image_registry`, `style_images`,
-`layout_changes`), `div-engine` (`pending_restyles`) and `div-paint`
+`layout_changes`), `div-text` (`blob_fingerprint`), `div-engine` (`pending_restyles`) and `div-paint`
 (`image_decoding`). `div::testing::retained_sizes` reads the sizes,
 `live_documents` the documents.
 
