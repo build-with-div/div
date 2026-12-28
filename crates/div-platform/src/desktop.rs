@@ -1584,8 +1584,9 @@ impl WindowState {
                     show_cursor(&self.window, icon);
                 }
                 // A pointer crossing the window moves many times a second,
-                // mostly over what looks the same as before.
-                if !self.application.is_settled() {
+                // mostly over what looks the same as before. A frame the
+                // window did not get to show is still missing there.
+                if self.discarded_frame || !self.application.is_settled() {
                     self.request_redraw();
                 }
             }

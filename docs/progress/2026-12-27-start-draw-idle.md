@@ -10,7 +10,7 @@ What a window's app costs, measured without a window, and the largest costs repa
   - Five steps after layout went over all boxes to find split boxes, tables, projections or sticky boxes in pages without any. A list of children now remembers what is not in it (`fragment_facts.rs`), so such a step ends at once.
   - The compositor's frame was copied for the presenter. Both now read the same bytes (`div_geometry::PixelBuffer`); the next frame is written in place once the presenter has let go of them.
   - Each pointer move drew a frame. A move after which the page looks and reads the same draws none (`PlatformApplication::is_settled`).
-  - On Windows an app laid its page out at scale 1 and again at the monitor's scale once its window opened. It now asks for the primary monitor's scale first. A window that opens on a monitor with another scale still lays out twice.
+  - On Windows an app laid its page out at scale 1 and again at the monitor's scale once its window opened. One that mounts its view with `App::run` now asks for the primary monitor's scale first. A window that opens on a monitor with another scale still lays out twice, and so does one with a document made before.
   - The map for hit testing, which every scrolled frame makes again, kept hash maps of all boxes, sorted every list of children and copied clips. It now keeps lists by node, sorts only where the paint order differs from the tree's, and uses its memory again.
   - To leave out the rows outside of the window, each recording worked out what all rows can paint. It now remembers that for the rows that did not change (`offscreen/memory.rs`).
   - Two searches of the recording for rare effects go over the nodes' styles first and look at the boxes only if there is such a style.

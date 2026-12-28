@@ -1865,6 +1865,80 @@ mod tests {
         }
     }
 
+    /// An open popup is drawn over the page, so a move over it can change
+    /// the frame though the page stays as it is.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_pointer_move_over_an_open_popup_draws_what_it_hovers() {
+        use div_platform::{PlatformApplication, PlatformEvent, PointerButton, PointerPhase};
+
+        let mut app = App::builder()
+            .size(LogicalSize::new(400.0, 500.0))
+            .style_preset(crate::StylePreset::BROWSER)
+            .build()
+            .unwrap();
+        let document = app.document().clone();
+        let field = crate::Element::create(&document, "input").unwrap();
+        field.set_attribute("type", "date").unwrap();
+        field.set_attribute("value", "2026-12-15").unwrap();
+        document.body().append_child(&field).unwrap();
+        let checkbox = crate::Element::create(&document, "input").unwrap();
+        checkbox.set_attribute("type", "checkbox").unwrap();
+        let style = "position: absolute; left: 350px; top: 20px; margin: 0";
+        checkbox.set_attribute("style", style).unwrap();
+        document.body().append_child(&checkbox).unwrap();
+        let box_at = (356.0, 26.0);
+        let pointer = |app: &mut App, phase, button, x: f32, y: f32| {
+            app.event(PlatformEvent::Pointer {
+                pointer_id: 0,
+                phase,
+                x,
+                y,
+                button,
+                modifiers: Default::default(),
+            })
+            .unwrap();
+        };
+        let move_to = |app: &mut App, x: f32, y: f32| {
+            pointer(app, PointerPhase::Move, PointerButton::Other(0), x, y);
+            app.cursor_icon(x, y).unwrap();
+            app.is_settled()
+        };
+        app.render(0.0).unwrap();
+        // A picker opens only after the user pressed something.
+        for phase in [PointerPhase::Down, PointerPhase::Up] {
+            pointer(&mut app, phase, PointerButton::Left, 300.0, 400.0);
+        }
+        field.show_picker().unwrap();
+        app.render(16.0).unwrap();
+        assert!(document.has_open_popup());
+
+        // Over one row of days after the other, and between them onto a check
+        // box of the page, or past everything. What is under the pointer, in
+        // the popup or on the page, is drawn in another colour.
+        let mut last = app.render(32.0).unwrap();
+        let mut changed = 0;
+        let mut time = 48.0;
+        for step in 0..10_u8 {
+            let y = 60.0 + 20.0 * f32::from(step);
+            let beside = if step % 2 == 0 { box_at } else { (300.0, 400.0) };
+            for (x, y) in [(60.0, y), beside, (60.0, y)] {
+                let settled = move_to(&mut app, x, y);
+                let frame = app.render(time).unwrap();
+                time += 16.0;
+                if frame.pixels != last.pixels {
+                    assert!(!settled, "the frame at {x}, {y} would not be drawn");
+                    changed += 1;
+                }
+                last = frame;
+            }
+        }
+        assert!(changed > 9, "{changed} moves changed the picture");
+    }
+
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
         all(feature = "windows", target_os = "windows")
