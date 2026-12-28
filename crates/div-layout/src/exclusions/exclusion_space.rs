@@ -355,8 +355,20 @@ impl ExclusionSpace {
                 if inner_shelf >= bfc_block_end {
                     break;
                 }
-                let (l, r) =
+                let (mut l, mut r) =
                     self.compute_edges_at(inner_shelf, offset.line_offset, available_inline_size);
+                // A float without a block size that the box would lie around
+                // counts as well (`float-lines-v1`, `bfc-0`).
+                let is_flat_here = |float: &&ExclusionArea| {
+                    float.rect.block_start_offset() == inner_shelf
+                        && float.rect.block_end_offset() == inner_shelf
+                };
+                for float in self.left_floats.iter().filter(is_flat_here) {
+                    l = l.max_of(float.rect.line_end_offset());
+                }
+                for float in self.right_floats.iter().filter(is_flat_here) {
+                    r = r.min_of(float.rect.line_start_offset());
+                }
                 if l > narrowest_left {
                     narrowest_left = l;
                 }
@@ -468,8 +480,20 @@ impl ExclusionSpace {
                 if inner_shelf >= bfc_block_end {
                     break;
                 }
-                let (l, r) =
+                let (mut l, mut r) =
                     self.compute_edges_at(inner_shelf, offset.line_offset, available_inline_size);
+                // A float without a block size that the box would lie around
+                // counts as well (`float-lines-v1`, `bfc-0`).
+                let is_flat_here = |float: &&ExclusionArea| {
+                    float.rect.block_start_offset() == inner_shelf
+                        && float.rect.block_end_offset() == inner_shelf
+                };
+                for float in self.left_floats.iter().filter(is_flat_here) {
+                    l = l.max_of(float.rect.line_end_offset());
+                }
+                for float in self.right_floats.iter().filter(is_flat_here) {
+                    r = r.min_of(float.rect.line_start_offset());
+                }
                 if l > narrowest_left {
                     narrowest_left = l;
                 }

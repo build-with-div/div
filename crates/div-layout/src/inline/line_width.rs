@@ -116,9 +116,9 @@ pub fn compute_line_availability_for_block_size(
 ///
 /// A line that does not fit beside those floats moves down to this offset and
 /// has its width recomputed (CSS 2.2, section 9.5). Floats that start lower
-/// only narrow the room further, so their ends are not candidates; floats with
-/// zero or negative block size never shorten a line (CSS 2.2, section 9.5,
-/// note on outer height). `None` when no float contains `block_offset`.
+/// only narrow the room further, so their ends are not candidates; a float
+/// without a block size contains no offset. `None` when no float contains
+/// `block_offset`.
 pub fn next_float_bottom(
     exclusion_space: Option<&ExclusionSpace>,
     block_offset: LayoutUnit,
@@ -158,10 +158,14 @@ impl FloatBox {
     /// `[top, top + extent]` when a block position at or below the line's top
     /// and at or above its bottom lies strictly inside the float's margin box.
     /// In layout units, with `extent` at least one unit, that is
-    /// `block_start < top + extent` and `block_end > top`, and it needs a
-    /// positive float block size.
+    /// `block_start < top + extent` and `block_end > top`.
+    ///
+    /// By a note in that section a float with no outer height is next to no
+    /// line. Chromium shortens a line that such a float lies strictly within,
+    /// and not one whose top or bottom it is at (`float-lines-v1`), and so
+    /// does the same comparison here.
     fn is_next_to(&self, top: LayoutUnit, extent: LayoutUnit) -> bool {
-        self.block_start < self.block_end && self.block_start < top + extent && self.block_end > top
+        self.block_start < top + extent && self.block_end > top
     }
 }
 
@@ -239,12 +243,12 @@ fn find_room(
     };
 
     // Floats that end at or above the line's offset are never next to it at
-    // that offset or below; floats without a positive block size never are.
+    // that offset or below.
     let floats: Vec<FloatBox> = space
         .all_exclusions()
         .iter()
         .map(FloatBox::from_area)
-        .filter(|float| float.block_start < float.block_end && float.block_end > line_block_offset)
+        .filter(|float| float.block_end > line_block_offset)
         .collect();
 
     let mut room = full;
@@ -462,15 +466,24 @@ mod tests {
         assert_eq!(triple(bottom), (px(50), px(0), px(400)));
     }
 
-    // CSS 2.2 §9.5, note: floats with zero outer height do not shorten lines.
+    // `float-lines-v1`, `inside-0`, `at-line-top-0` and `at-line-bottom-0`: a
+    // float without a block size shortens a line that it lies strictly within.
     #[test]
-    fn zero_height_float_does_not_shorten() {
+    fn zero_height_float_shortens_only_the_line_around_it() {
         let floats = space(&[float(ExclusionType::Left, 0, 10, 100, 10)]);
         let room = compute_line_availability(Some(&floats), px(10), px(400), px(0));
         assert_eq!(triple(room), (px(10), px(0), px(400)));
-        let room =
-            compute_line_availability_for_block_size(Some(&floats), px(0), px(400), px(0), px(30));
-        assert_eq!(triple(room), (px(0), px(0), px(400)));
+        for (top, size, start) in [(0, 30, 100), (0, 10, 0), (10, 20, 0), (9, 2, 100)] {
+            let room = compute_line_availability_for_block_size(
+                Some(&floats),
+                px(top),
+                px(400),
+                px(0),
+                px(size),
+            );
+            let expected = (px(top), px(start), px(400 - start));
+            assert_eq!(triple(room), expected, "line of {size} at {top}");
+        }
         assert_eq!(next_float_bottom(Some(&floats), px(10)), None);
     }
 
@@ -623,9 +636,9 @@ mod tests {
         assert_eq!(triple(room), (px(40), px(0), px(100)));
     }
 
-    // CSS 2.2 §9.5, note: floats with zero outer height do not shorten line
-    // boxes, so a line moving down never stops at a zero-height float's
-    // offset: it lands where the float that shortened it ends.
+    // `float-lines-v1`, `no-room-0`: a line that a float without a block size
+    // leaves too little room starts where that float is. Here a taller float
+    // ends lower or at the same place.
     #[test]
     fn tall_line_moves_past_a_zero_height_float() {
         let floats = space(&[
@@ -716,6 +729,7 @@ mod tests {
             float(ExclusionType::Right, 200, 40, 300, 52),
             float(ExclusionType::Left, 0, 45, 30, 120),
             float(ExclusionType::Right, 180, 100, 300, 110),
+            float(ExclusionType::Left, 0, 50, 110, 50),
         ];
         let floats = space(&areas);
         let boxes: Vec<FloatBox> = areas.iter().map(FloatBox::from_area).collect();

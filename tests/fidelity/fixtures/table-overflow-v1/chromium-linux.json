@@ -1,0 +1,2697 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, no input, no network; each case's markup replaces the content of an absolutely positioned slot at the top left",
+ "page": "<!doctype html><meta charset=utf-8><style>\nbody { margin: 0 } #slot { position: absolute; left: 0; top: 0 }\n</style><body><div id=slot></div><script>\nwindow.measure = (markup) => {\n  const slot = document.getElementById('slot');\n  slot.innerHTML = markup;\n  const t = document.getElementById('t'), tail = document.getElementById('tail');\n  const s = getComputedStyle(t);\n  const r = t.getBoundingClientRect();\n  const out = {\n    computed: [s.overflowX, s.overflowY],\n    rect: [r.x, r.y, r.width, r.height],\n    client: [t.clientWidth, t.clientHeight],\n    scroll: [t.scrollWidth, t.scrollHeight],\n  };\n  t.scrollTop = 20; t.scrollLeft = 20;\n  out.scroll_set = [t.scrollTop, t.scrollLeft];\n  t.scrollTop = 0; t.scrollLeft = 0;\n  const q = tail.getBoundingClientRect();\n  const hit = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2);\n  out.hit = hit ? (hit.id || hit.tagName.toLowerCase()) : null;\n  return out;\n};\n</script>",
+ "record": "computed: overflowX, overflowY; rect: target border box [x, y, w, h]; client: [clientWidth, clientHeight]; scroll: [scrollWidth, scrollHeight]; scroll_set: [scrollTop, scrollLeft] after setting both to 20; hit: elementFromPoint id (or tag) at the centre of #tail with scroll offsets reset to 0",
+ "results": [
+  {
+   "display": "block",
+   "overflow": "visible visible",
+   "markup": "<div id=t style=\"display: block; width: 100px; height: 50px; overflow: visible visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "block",
+   "overflow": "hidden hidden",
+   "markup": "<div id=t style=\"display: block; width: 100px; height: 50px; overflow: hidden hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "hidden",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "block",
+   "overflow": "hidden visible",
+   "markup": "<div id=t style=\"display: block; width: 100px; height: 50px; overflow: hidden visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "hidden",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    85,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "block",
+   "overflow": "scroll scroll",
+   "markup": "<div id=t style=\"display: block; width: 100px; height: 50px; overflow: scroll scroll\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "scroll",
+    "scroll"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    85,
+    35
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "block",
+   "overflow": "auto auto",
+   "markup": "<div id=t style=\"display: block; width: 100px; height: 50px; overflow: auto auto\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "auto",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    85,
+    35
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "block",
+   "overflow": "clip clip",
+   "markup": "<div id=t style=\"display: block; width: 100px; height: 50px; overflow: clip clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "clip",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "block",
+   "overflow": "hidden clip",
+   "markup": "<div id=t style=\"display: block; width: 100px; height: 50px; overflow: hidden clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "hidden",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "block",
+   "overflow": "scroll hidden",
+   "markup": "<div id=t style=\"display: block; width: 100px; height: 50px; overflow: scroll hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "scroll",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    35
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "block",
+   "overflow": "visible hidden",
+   "markup": "<div id=t style=\"display: block; width: 100px; height: 50px; overflow: visible hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "auto",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    35
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "block",
+   "overflow": "clip visible",
+   "markup": "<div id=t style=\"display: block; width: 100px; height: 50px; overflow: clip visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "clip",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "block",
+   "overflow": "visible clip",
+   "markup": "<div id=t style=\"display: block; width: 100px; height: 50px; overflow: visible clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "block",
+   "overflow": "auto visible",
+   "markup": "<div id=t style=\"display: block; width: 100px; height: 50px; overflow: auto visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "auto",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    85,
+    35
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table",
+   "overflow": "visible visible",
+   "markup": "<div id=t style=\"display: table; width: 100px; height: 50px; overflow: visible visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table",
+   "overflow": "hidden hidden",
+   "markup": "<div id=t style=\"display: table; width: 100px; height: 50px; overflow: hidden hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "hidden",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table",
+   "overflow": "hidden visible",
+   "markup": "<div id=t style=\"display: table; width: 100px; height: 50px; overflow: hidden visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table",
+   "overflow": "scroll scroll",
+   "markup": "<div id=t style=\"display: table; width: 100px; height: 50px; overflow: scroll scroll\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table",
+   "overflow": "auto auto",
+   "markup": "<div id=t style=\"display: table; width: 100px; height: 50px; overflow: auto auto\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table",
+   "overflow": "clip clip",
+   "markup": "<div id=t style=\"display: table; width: 100px; height: 50px; overflow: clip clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "clip",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table",
+   "overflow": "hidden clip",
+   "markup": "<div id=t style=\"display: table; width: 100px; height: 50px; overflow: hidden clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table",
+   "overflow": "scroll hidden",
+   "markup": "<div id=t style=\"display: table; width: 100px; height: 50px; overflow: scroll hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table",
+   "overflow": "visible hidden",
+   "markup": "<div id=t style=\"display: table; width: 100px; height: 50px; overflow: visible hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table",
+   "overflow": "clip visible",
+   "markup": "<div id=t style=\"display: table; width: 100px; height: 50px; overflow: clip visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "clip",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table",
+   "overflow": "visible clip",
+   "markup": "<div id=t style=\"display: table; width: 100px; height: 50px; overflow: visible clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table",
+   "overflow": "auto visible",
+   "markup": "<div id=t style=\"display: table; width: 100px; height: 50px; overflow: auto visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "inline-table",
+   "overflow": "visible visible",
+   "markup": "<div id=t style=\"display: inline-table; width: 100px; height: 50px; overflow: visible visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "inline-table",
+   "overflow": "hidden hidden",
+   "markup": "<div id=t style=\"display: inline-table; width: 100px; height: 50px; overflow: hidden hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "hidden",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "inline-table",
+   "overflow": "hidden visible",
+   "markup": "<div id=t style=\"display: inline-table; width: 100px; height: 50px; overflow: hidden visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "inline-table",
+   "overflow": "scroll scroll",
+   "markup": "<div id=t style=\"display: inline-table; width: 100px; height: 50px; overflow: scroll scroll\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "inline-table",
+   "overflow": "auto auto",
+   "markup": "<div id=t style=\"display: inline-table; width: 100px; height: 50px; overflow: auto auto\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "inline-table",
+   "overflow": "clip clip",
+   "markup": "<div id=t style=\"display: inline-table; width: 100px; height: 50px; overflow: clip clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "clip",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "inline-table",
+   "overflow": "hidden clip",
+   "markup": "<div id=t style=\"display: inline-table; width: 100px; height: 50px; overflow: hidden clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "inline-table",
+   "overflow": "scroll hidden",
+   "markup": "<div id=t style=\"display: inline-table; width: 100px; height: 50px; overflow: scroll hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "inline-table",
+   "overflow": "visible hidden",
+   "markup": "<div id=t style=\"display: inline-table; width: 100px; height: 50px; overflow: visible hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "inline-table",
+   "overflow": "clip visible",
+   "markup": "<div id=t style=\"display: inline-table; width: 100px; height: 50px; overflow: clip visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "clip",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "inline-table",
+   "overflow": "visible clip",
+   "markup": "<div id=t style=\"display: inline-table; width: 100px; height: 50px; overflow: visible clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "inline-table",
+   "overflow": "auto visible",
+   "markup": "<div id=t style=\"display: inline-table; width: 100px; height: 50px; overflow: auto visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row",
+   "overflow": "visible visible",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row; overflow: visible visible\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row",
+   "overflow": "hidden hidden",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row; overflow: hidden hidden\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div>",
+   "computed": [
+    "hidden",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row",
+   "overflow": "hidden visible",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row; overflow: hidden visible\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div>",
+   "computed": [
+    "hidden",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row",
+   "overflow": "scroll scroll",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row; overflow: scroll scroll\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div>",
+   "computed": [
+    "scroll",
+    "scroll"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row",
+   "overflow": "auto auto",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row; overflow: auto auto\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div>",
+   "computed": [
+    "auto",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row",
+   "overflow": "clip clip",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row; overflow: clip clip\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div>",
+   "computed": [
+    "clip",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row",
+   "overflow": "hidden clip",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row; overflow: hidden clip\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div>",
+   "computed": [
+    "hidden",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row",
+   "overflow": "scroll hidden",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row; overflow: scroll hidden\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div>",
+   "computed": [
+    "scroll",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row",
+   "overflow": "visible hidden",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row; overflow: visible hidden\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div>",
+   "computed": [
+    "auto",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row",
+   "overflow": "clip visible",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row; overflow: clip visible\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div>",
+   "computed": [
+    "clip",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row",
+   "overflow": "visible clip",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row; overflow: visible clip\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div>",
+   "computed": [
+    "visible",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row",
+   "overflow": "auto visible",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row; overflow: auto visible\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div>",
+   "computed": [
+    "auto",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row-group",
+   "overflow": "visible visible",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row-group; overflow: visible visible\"><div style=\"display: table-row\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row-group",
+   "overflow": "hidden hidden",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row-group; overflow: hidden hidden\"><div style=\"display: table-row\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div></div>",
+   "computed": [
+    "hidden",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row-group",
+   "overflow": "hidden visible",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row-group; overflow: hidden visible\"><div style=\"display: table-row\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div></div>",
+   "computed": [
+    "hidden",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row-group",
+   "overflow": "scroll scroll",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row-group; overflow: scroll scroll\"><div style=\"display: table-row\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div></div>",
+   "computed": [
+    "scroll",
+    "scroll"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row-group",
+   "overflow": "auto auto",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row-group; overflow: auto auto\"><div style=\"display: table-row\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div></div>",
+   "computed": [
+    "auto",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row-group",
+   "overflow": "clip clip",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row-group; overflow: clip clip\"><div style=\"display: table-row\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div></div>",
+   "computed": [
+    "clip",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row-group",
+   "overflow": "hidden clip",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row-group; overflow: hidden clip\"><div style=\"display: table-row\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div></div>",
+   "computed": [
+    "hidden",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row-group",
+   "overflow": "scroll hidden",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row-group; overflow: scroll hidden\"><div style=\"display: table-row\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div></div>",
+   "computed": [
+    "scroll",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row-group",
+   "overflow": "visible hidden",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row-group; overflow: visible hidden\"><div style=\"display: table-row\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div></div>",
+   "computed": [
+    "auto",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row-group",
+   "overflow": "clip visible",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row-group; overflow: clip visible\"><div style=\"display: table-row\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div></div>",
+   "computed": [
+    "clip",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row-group",
+   "overflow": "visible clip",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row-group; overflow: visible clip\"><div style=\"display: table-row\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div></div>",
+   "computed": [
+    "visible",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-row-group",
+   "overflow": "auto visible",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-row-group; overflow: auto visible\"><div style=\"display: table-row\"><div style=\"display: table-cell; width: 100px; height: 50px\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div></div></div>",
+   "computed": [
+    "auto",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-cell",
+   "overflow": "visible visible",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-cell; width: 100px; height: 50px; overflow: visible visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-cell",
+   "overflow": "hidden hidden",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-cell; width: 100px; height: 50px; overflow: hidden hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div>",
+   "computed": [
+    "hidden",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-cell",
+   "overflow": "hidden visible",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-cell; width: 100px; height: 50px; overflow: hidden visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div>",
+   "computed": [
+    "hidden",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    85,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-cell",
+   "overflow": "scroll scroll",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-cell; width: 100px; height: 50px; overflow: scroll scroll\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div>",
+   "computed": [
+    "scroll",
+    "scroll"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    85,
+    35
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-cell",
+   "overflow": "auto auto",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-cell; width: 100px; height: 50px; overflow: auto auto\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div>",
+   "computed": [
+    "auto",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    85,
+    35
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-cell",
+   "overflow": "clip clip",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-cell; width: 100px; height: 50px; overflow: clip clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div>",
+   "computed": [
+    "clip",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-cell",
+   "overflow": "hidden clip",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-cell; width: 100px; height: 50px; overflow: hidden clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div>",
+   "computed": [
+    "hidden",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-cell",
+   "overflow": "scroll hidden",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-cell; width: 100px; height: 50px; overflow: scroll hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div>",
+   "computed": [
+    "scroll",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    35
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-cell",
+   "overflow": "visible hidden",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-cell; width: 100px; height: 50px; overflow: visible hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div>",
+   "computed": [
+    "auto",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    35
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-cell",
+   "overflow": "clip visible",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-cell; width: 100px; height: 50px; overflow: clip visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div>",
+   "computed": [
+    "clip",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-cell",
+   "overflow": "visible clip",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-cell; width: 100px; height: 50px; overflow: visible clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div>",
+   "computed": [
+    "visible",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-cell",
+   "overflow": "auto visible",
+   "markup": "<div style=\"display: table\"><div id=t style=\"display: table-cell; width: 100px; height: 50px; overflow: auto visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></div></div>",
+   "computed": [
+    "auto",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    85,
+    35
+   ],
+   "scroll": [
+    240,
+    220
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-element",
+   "overflow": "visible visible",
+   "markup": "<table id=t style=\"width: 100px; height: 50px; border-spacing: 0; overflow: visible visible\"><tr><td style=\"padding: 0\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-element",
+   "overflow": "hidden hidden",
+   "markup": "<table id=t style=\"width: 100px; height: 50px; border-spacing: 0; overflow: hidden hidden\"><tr><td style=\"padding: 0\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "hidden",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-element",
+   "overflow": "hidden visible",
+   "markup": "<table id=t style=\"width: 100px; height: 50px; border-spacing: 0; overflow: hidden visible\"><tr><td style=\"padding: 0\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-element",
+   "overflow": "scroll scroll",
+   "markup": "<table id=t style=\"width: 100px; height: 50px; border-spacing: 0; overflow: scroll scroll\"><tr><td style=\"padding: 0\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-element",
+   "overflow": "auto auto",
+   "markup": "<table id=t style=\"width: 100px; height: 50px; border-spacing: 0; overflow: auto auto\"><tr><td style=\"padding: 0\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-element",
+   "overflow": "clip clip",
+   "markup": "<table id=t style=\"width: 100px; height: 50px; border-spacing: 0; overflow: clip clip\"><tr><td style=\"padding: 0\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "clip",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-element",
+   "overflow": "hidden clip",
+   "markup": "<table id=t style=\"width: 100px; height: 50px; border-spacing: 0; overflow: hidden clip\"><tr><td style=\"padding: 0\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-element",
+   "overflow": "scroll hidden",
+   "markup": "<table id=t style=\"width: 100px; height: 50px; border-spacing: 0; overflow: scroll hidden\"><tr><td style=\"padding: 0\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-element",
+   "overflow": "visible hidden",
+   "markup": "<table id=t style=\"width: 100px; height: 50px; border-spacing: 0; overflow: visible hidden\"><tr><td style=\"padding: 0\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "table-element",
+   "overflow": "clip visible",
+   "markup": "<table id=t style=\"width: 100px; height: 50px; border-spacing: 0; overflow: clip visible\"><tr><td style=\"padding: 0\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "clip",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-element",
+   "overflow": "visible clip",
+   "markup": "<table id=t style=\"width: 100px; height: 50px; border-spacing: 0; overflow: visible clip\"><tr><td style=\"padding: 0\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "visible",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "table-element",
+   "overflow": "auto visible",
+   "markup": "<table id=t style=\"width: 100px; height: 50px; border-spacing: 0; overflow: auto visible\"><tr><td style=\"padding: 0\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "td-element",
+   "overflow": "visible visible",
+   "markup": "<table style=\"border-spacing: 0\"><tr><td id=t style=\"padding: 0; width: 100px; height: 50px; overflow: visible visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "visible",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "tail"
+  },
+  {
+   "display": "td-element",
+   "overflow": "hidden hidden",
+   "markup": "<table style=\"border-spacing: 0\"><tr><td id=t style=\"padding: 0; width: 100px; height: 50px; overflow: hidden hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "hidden",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "td-element",
+   "overflow": "hidden visible",
+   "markup": "<table style=\"border-spacing: 0\"><tr><td id=t style=\"padding: 0; width: 100px; height: 50px; overflow: hidden visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "hidden",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    85,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "td-element",
+   "overflow": "scroll scroll",
+   "markup": "<table style=\"border-spacing: 0\"><tr><td id=t style=\"padding: 0; width: 100px; height: 50px; overflow: scroll scroll\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "scroll",
+    "scroll"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    85,
+    35
+   ],
+   "scroll": [
+    240,
+    228
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "td-element",
+   "overflow": "auto auto",
+   "markup": "<table style=\"border-spacing: 0\"><tr><td id=t style=\"padding: 0; width: 100px; height: 50px; overflow: auto auto\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "auto",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    85,
+    35
+   ],
+   "scroll": [
+    240,
+    228
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "td-element",
+   "overflow": "clip clip",
+   "markup": "<table style=\"border-spacing: 0\"><tr><td id=t style=\"padding: 0; width: 100px; height: 50px; overflow: clip clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "clip",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "td-element",
+   "overflow": "hidden clip",
+   "markup": "<table style=\"border-spacing: 0\"><tr><td id=t style=\"padding: 0; width: 100px; height: 50px; overflow: hidden clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "hidden",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "td-element",
+   "overflow": "scroll hidden",
+   "markup": "<table style=\"border-spacing: 0\"><tr><td id=t style=\"padding: 0; width: 100px; height: 50px; overflow: scroll hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "scroll",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    35
+   ],
+   "scroll": [
+    240,
+    228
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "td-element",
+   "overflow": "visible hidden",
+   "markup": "<table style=\"border-spacing: 0\"><tr><td id=t style=\"padding: 0; width: 100px; height: 50px; overflow: visible hidden\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "auto",
+    "hidden"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    35
+   ],
+   "scroll": [
+    240,
+    228
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "td-element",
+   "overflow": "clip visible",
+   "markup": "<table style=\"border-spacing: 0\"><tr><td id=t style=\"padding: 0; width: 100px; height: 50px; overflow: clip visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "clip",
+    "visible"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "td-element",
+   "overflow": "visible clip",
+   "markup": "<table style=\"border-spacing: 0\"><tr><td id=t style=\"padding: 0; width: 100px; height: 50px; overflow: visible clip\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "visible",
+    "clip"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    100,
+    50
+   ],
+   "scroll": [
+    240,
+    235
+   ],
+   "scroll_set": [
+    0,
+    0
+   ],
+   "hit": "html"
+  },
+  {
+   "display": "td-element",
+   "overflow": "auto visible",
+   "markup": "<table style=\"border-spacing: 0\"><tr><td id=t style=\"padding: 0; width: 100px; height: 50px; overflow: auto visible\"><div id=tail style=\"position: relative; left: 200px; top: 200px; width: 40px; height: 20px\"></div></td></tr></table>",
+   "computed": [
+    "auto",
+    "auto"
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "client": [
+    85,
+    35
+   ],
+   "scroll": [
+    240,
+    228
+   ],
+   "scroll_set": [
+    20,
+    20
+   ],
+   "hit": "html"
+  }
+ ]
+}

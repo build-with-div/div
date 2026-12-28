@@ -221,6 +221,12 @@ impl<'a> Source<'a> {
         self.style(node).display != Display::None && self.conditions_hold(node)
     }
 
+    /// Whether only the children of a rendered element show (`display:
+    /// contents`): its transform, its place and its effects count for nothing.
+    pub fn shows_only_children(self, node: NodeId) -> bool {
+        self.style(node).display == Display::Contents
+    }
+
     /// The conditional processing attributes (SVG 2, section 5.9).
     pub fn conditions_hold(self, node: NodeId) -> bool {
         self.attribute(node, "requiredExtensions")

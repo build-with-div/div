@@ -4,8 +4,11 @@
 //! counterpart, and a layout-internal one (a table part) becomes `block`.
 //! Pinned Chromium 147 agrees for every display it records in
 //! `tests/fidelity/fixtures/blockify-v1`.
+//!
+//! `display: contents` on an element that isn't drawn as a box around its
+//! children computes to `none` in the same pass.
 
-use div_dom::{ElementTag, NodeId, PseudoElementKind};
+use div_dom::{ElementTag, Namespace, NodeId, PseudoElementKind};
 use div_style::{ComputedStyle, Display, Float};
 
 use crate::Engine;
@@ -62,7 +65,9 @@ impl Engine {
                 || style.float != Float::None
                 || Some(node) == self.document.document_element()
                 || self.is_flex_or_grid_item(node, &parent_display));
-        let display = if blockify {
+        let display = if original == Display::Contents && element && self.is_unusual(node) {
+            Display::None
+        } else if blockify {
             if *style.webkit_box_display() && original == Display::InlineBlock {
                 Display::FlowRoot
             } else {
@@ -77,6 +82,44 @@ impl Engine {
                 fields.display = display;
                 fields.original_display = recorded;
             });
+        }
+    }
+
+    /// Whether an element is one of the "unusual elements" that
+    /// `display: contents` hides (CSS Display 3, appendix B): replaced
+    /// elements and controls, line breaks, an `svg` outside other SVG content
+    /// and what is not a container in it, and MathML. Pinned Chromium agrees
+    /// for the elements in `tests/fidelity/fixtures/display-contents-v1`.
+    fn is_unusual(&self, node: NodeId) -> bool {
+        let data = self.document.node(node);
+        let name = data.local_name().unwrap_or("");
+        match data.namespace {
+            Namespace::Html => matches!(
+                name,
+                "audio"
+                    | "br"
+                    | "canvas"
+                    | "embed"
+                    | "iframe"
+                    | "img"
+                    | "input"
+                    | "meter"
+                    | "object"
+                    | "progress"
+                    | "select"
+                    | "textarea"
+                    | "video"
+                    | "wbr"
+            ),
+            Namespace::Svg if name == "svg" => {
+                data.parent.is_none() || {
+                    let parent = self.document.node(data.parent);
+                    parent.namespace != Namespace::Svg
+                        || parent.local_name() == Some("foreignObject")
+                }
+            }
+            Namespace::Svg => !matches!(name, "g" | "use" | "tspan"),
+            Namespace::MathMl => true,
         }
     }
 

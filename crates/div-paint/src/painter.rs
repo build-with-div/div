@@ -11183,7 +11183,7 @@ fn paint_overflow_pair(
 
 /// CSS overflow axes and independent containment/fragmentation boundaries
 /// share geometry, but a visible CSS axis must not erase a layout-owned clip.
-fn paint_overflow_clip_axes(
+pub(crate) fn paint_overflow_clip_axes(
     fragment: &Fragment,
     style: &ComputedStyle,
     doc: &Document,
@@ -13508,7 +13508,7 @@ fn paint_with_overflow_clip(
 /// Blink starts from the padding-box rounded rect and outsets that contour to
 /// the requested `overflow-clip-margin` visual box, applying the CSS
 /// corner-correction formula while doing so.
-fn build_clip_rrect(
+pub(crate) fn build_clip_rrect(
     clip_rect: &Rect,
     fragment: &Fragment,
     style: &ComputedStyle,

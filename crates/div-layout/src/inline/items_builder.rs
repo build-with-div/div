@@ -1527,51 +1527,13 @@ impl<'a> InlineItemsBuilder<'a> {
             && self.doc.node(node_id).replaced.is_some()
             && (style.width.is_auto() || style.width.is_content_or_intrinsic()))
         .then(|| {
-            let node = self.doc.node(node_id);
-            let ratio_only_replaced = node.replaced.is_some_and(|content| {
-                !content
-                    .intrinsic_width
-                    .is_some_and(|dimension| dimension > 0.0)
-                    && !content
-                        .intrinsic_height
-                        .is_some_and(|dimension| dimension > 0.0)
-            }) && !node.replaced.is_some_and(|content| {
-                // A natural width of 0 is a width: an image that is not there.
-                content.intrinsic_width == Some(0.0)
-            }) && style.width.is_auto()
-                && (node
-                    .replaced
-                    .and_then(|content| content.intrinsic_ratio)
-                    .or_else(|| style.aspect_ratio.as_ref().map(|ratio| ratio.ratio)))
-                .is_some_and(|ratio| ratio.0 > 0.0 && ratio.1 > 0.0);
-            if ratio_only_replaced {
-                let parent_id = node.parent;
-                if !parent_id.is_none() {
-                    let parent_style = &self.doc.node(parent_id).style;
-                    if parent_style.width.is_fixed() {
-                        let parent_border = crate::block::resolve_border(parent_style);
-                        let parent_padding = crate::block::resolve_padding(
-                            parent_style,
-                            div_geometry::LayoutUnit::zero(),
-                        );
-                        let raw_parent =
-                            div_geometry::LayoutUnit::from_f32(parent_style.width.value());
-                        let parent_content = if parent_style.box_sizing
-                            == div_style::BoxSizing::BorderBox
-                        {
-                            (raw_parent - parent_border.inline_sum() - parent_padding.inline_sum())
-                                .clamp_negative_to_zero()
-                        } else {
-                            raw_parent
-                        };
-                        let margin = crate::block::resolve_margins(style, parent_content);
-                        return (parent_content.to_f32()
-                            - margin.inline_sum().to_f32()
-                            - own_inline_edges)
-                            .max(0.0);
-                    }
-                }
-                return 0.0;
+            // The line gives it its width: see `fill_line`.
+            if crate::natural_sizes::fills_its_container(self.doc, node_id) {
+                let sizes =
+                    crate::intrinsic_sizing::compute_replaced_intrinsic_sizes_for_node_with_layout(
+                        self.doc, node_id,
+                    );
+                return (sizes.max_content_inline_size.to_f32() - own_inline_edges).max(0.0);
             }
             let probe_space = crate::ConstraintSpace::for_block_child_with_writing_direction(
                 div_geometry::INDEFINITE_SIZE,

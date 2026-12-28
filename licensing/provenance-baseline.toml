@@ -67,15 +67,6 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
-path = "crates/div-geometry/src/length.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"<port claim without a file>" = 1
-"platform/geometry/length.h" = 2
-"third_party/blink/renderer/platform/geometry/length.h" = 1
-
-[[file]]
 path = "crates/div-layout/src/flex/alignment.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -409,7 +400,6 @@ class = "P"
 owner = "framework"
 approval = "Orchestrator ruling 2026-12-09 (round 4): .js/.mjs citations; re-derive test_driver.Actions from the WebDriver Actions spec, WPT testdriver files and black-box Chrome 147, without testdriver-vendor.js"
 [file.violations]
-"testdriver-actions.js" = 1
 
 [[file]]
 path = "tools/accountability/generate_sp12_5_csv.py"
