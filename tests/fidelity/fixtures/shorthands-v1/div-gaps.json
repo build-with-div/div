@@ -30,6 +30,17 @@
   ],
   "computed": [
     {
+      "reason": "Div keeps `anchor-center` with the box's anchor, so the computed value reads `center`.",
+      "cases": {
+        "place-items": [
+          "anchor-center"
+        ],
+        "place-self": [
+          "anchor-center"
+        ]
+      }
+    },
+    {
       "reason": "Chrome's initial font is Times New Roman, Div's is the generic sans-serif.",
       "cases": {
         "font": [

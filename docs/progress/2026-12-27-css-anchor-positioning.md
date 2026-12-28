@@ -21,8 +21,8 @@ button moves and seven when the menu changes sides. Boxes that never come to res
 **Evidence.** Two recordings of Chromium 147.0.7727.50 on Linux, each made twice with the same bytes:
 `tests/fidelity/fixtures/anchor-positioning-v1` (1294 pages, 133 values) and `container-units-v1` (291 pages), by
 `tools/qualification/capture_anchor_positioning_oracle.py` and `capture_container_units_oracle.py`. Rectangles are compared to the layout unit.
-Outside Linux, three container pages are left out because a line of text decides their height. Five cases left the gap lists of
-`everyday-css-v1` and `shorthands-v1`.
+Outside Linux, three container pages are left out because a line of text decides their height. Five cases left the lists of values that
+Div refuses in `everyday-css-v1` and `shorthands-v1`; for two of them, both `anchor-center`, the computed value still differs.
 
 **Verify**
 ```
@@ -41,5 +41,5 @@ cargo test -p divui --test anchor_positioning_oracle --test anchored_boxes --tes
 - Transitions do not start from or run to an inset or size that comes from an anchor.
 - A containing block that is an inline box of several lines counts with its first fragment.
 - A box takes one more layout for each anchor that hangs on another anchor. A chain of more than about 60 is left unfinished.
-- `align-items` and `justify-items` do not take `anchor-center`; `align-self`, `justify-self` and `place-self` do.
+- The computed value of `anchor-center` reads `center`, and the C interface has no number for it.
 - `@container scroll-state()` is missing.
