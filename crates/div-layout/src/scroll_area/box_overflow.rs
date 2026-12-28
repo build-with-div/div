@@ -40,10 +40,10 @@ fn is_scrollable_value(value: Overflow) -> bool {
     !matches!(value, Overflow::Visible | Overflow::Clip)
 }
 
-/// CSS Overflow 3, section 3.1: "The visible/clip values of overflow compute
-/// to auto/hidden (respectively) if one of overflow-x or overflow-y is
-/// neither visible nor clip." A pair whose axes are both scrollable, or both
-/// non-scrollable, stays as it is.
+/// The pair after CSS Overflow 3, section 3.1: beside a scrollable value on
+/// one axis, the other axis takes the scrollable value that stands for its
+/// own. A pair whose axes are both scrollable, or both non-scrollable, stays
+/// as it is.
 fn computed_pair(x: Overflow, y: Overflow) -> (Overflow, Overflow) {
     if is_scrollable_value(x) == is_scrollable_value(y) {
         return (x, y);
