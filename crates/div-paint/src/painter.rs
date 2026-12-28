@@ -75,8 +75,13 @@ mod scroll_overflow;
 #[path = "scrollbar_frame.rs"]
 mod scrollbar_frame;
 use scrollbar_frame::native_scrollbar_frame;
+#[path = "canvas_background_layer.rs"]
+mod canvas_background_layer;
 #[path = "select_arrow.rs"]
 mod select_arrow;
+#[path = "textarea_resize.rs"]
+mod textarea_resize;
+use textarea_resize::native_textarea_can_resize;
 
 use crate::paint_order::{
     has_stacking_effect, is_grid_item_with_z_index, is_item_with_z_index, source_children,
@@ -3390,11 +3395,6 @@ fn computed_control_borders(style: &ComputedStyle) -> BoxStrut {
     )
 }
 
-fn native_textarea_can_resize(style: &ComputedStyle) -> bool {
-    // LayoutBox::CanResize: a scroll container and computed HasResize.
-    style.is_scroll_container() && style.resize != div_style::Resize::None
-}
-
 /// An element scroller's placement operands: its computed borders and the
 /// paint offset of its border box.
 #[derive(Clone, Copy, Debug)]
@@ -6258,32 +6258,13 @@ fn replaced_object_rect(
 /// (Chromium BSD and Apple BSD): the whole bitmap into the pixel-snapped
 /// object rectangle, `SrcOver`, or `Src` for an opaque canvas. A slot with no
 /// frame has no context, and paints nothing.
-/// `LayoutHTMLCanvas::DrawsBackgroundOntoContentLayer` for a canvas with a
-/// frame: no box decorations or background image, and a background inside the
-/// replaced content rect. `HasBoxDecorations` is taken here as a border,
-/// border radius, border image or box shadow.
 fn canvas_draws_background_on_layer(
     fragment: &Fragment,
     style: &ComputedStyle,
     abs_offset: PhysicalOffset,
     object: Rect,
 ) -> bool {
-    if style.has_border_radius()
-        || style.border_image.is_some()
-        || !style.box_shadow.is_empty()
-        || [
-            (style.border_top_width, style.border_top_style),
-            (style.border_right_width, style.border_right_style),
-            (style.border_bottom_width, style.border_bottom_style),
-            (style.border_left_width, style.border_left_style),
-        ]
-        .iter()
-        .any(|(width, border)| {
-            *width > 0 && !matches!(border, BorderStyle::None | BorderStyle::Hidden)
-        })
-        || !style.background_layers.is_empty()
-        || style.background_linear_gradient.is_some()
-    {
+    if canvas_background_layer::decoration_blocks_layer_background(style) {
         return false;
     }
     if style.background_color.is_transparent() {
