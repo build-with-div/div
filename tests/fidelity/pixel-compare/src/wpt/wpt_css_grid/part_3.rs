@@ -144225,7 +144225,6 @@ fn css_grid_reference_replaced_element_015_ref(viewport: ViewportMetrics) -> Res
             doc.set_style(n3, RendererStyleValue::OverflowClipBox(OverflowClipBox::ContentBox));
             let n3_image = doc.register_image_resource("data:image/svg+xml;sha256=fc21bc5d09fe3e58b51b27e0f8985e8953def71f83735e8c62b451824f4d17a9", "image/svg+xml", "fc21bc5d09fe3e58b51b27e0f8985e8953def71f83735e8c62b451824f4d17a9", vec![60, 115, 118, 103, 32, 120, 109, 108, 110, 115, 61, 39, 104, 116, 116, 112, 58, 47, 47, 119, 119, 119, 46, 119, 51, 46, 111, 114, 103, 47, 50, 48, 48, 48, 47, 115, 118, 103, 39, 32, 118, 105, 101, 119, 66, 111, 120, 61, 39, 48, 32, 48, 32, 49, 48, 48, 32, 49, 48, 48, 39, 62, 60, 114, 101, 99, 116, 32, 119, 105, 100, 116, 104, 61, 39, 49, 48, 48, 39, 32, 104, 101, 105, 103, 104, 116, 61, 39, 49, 48, 48, 39, 32, 102, 105, 108, 108, 61, 39, 103, 114, 101, 101, 110, 39, 47, 62, 60, 47, 115, 118, 103, 62]);
             doc.set_node_state(n3, RendererNodeState::Replaced(Some(div_dom::ReplacedContent { resource: div_dom::ReplacedResourceKind::StaticSvg(n3_image), intrinsic_width: None, intrinsic_height: None, intrinsic_ratio: Some((100.0, 100.0)) })));
-            doc.set_style(n3, RendererStyleValue::Display(Display::Block));
             doc.set_style(n3, RendererStyleValue::MarginTop(Length::px(0.0)));
             doc.set_style(n3, RendererStyleValue::MarginRight(Length::px(0.0)));
             doc.set_style(n3, RendererStyleValue::MarginBottom(Length::px(0.0)));

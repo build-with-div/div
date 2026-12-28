@@ -5,7 +5,7 @@ and what is missing. Windows, menus and dialogs have
 [a page of their own](macos-windows.md). The order of the remaining work is in
 [the plan](progress/2026-12-26-macos-plan.md).
 
-**Status, 27 December 2026:** the code for a Mac is written, with and without
+**Status, 28 December 2026:** the code for a Mac is written, with and without
 windows, and the compiler accepts it for `aarch64-apple-darwin`. It has not been linked or run
 on a Mac. Treat everything below as untested until the first green run of the
 [macOS workflow](CI.md#macos).
@@ -42,8 +42,9 @@ These calls to the system need no window and are written for macOS:
 ## Try it
 
 You need Xcode's command line tools, Rust 1.94.1, Python 3 and Ninja. Skia is
-compiled from source once, with the options Div sets; the environment is the one
-in `.github/workflows/macos.yml`, and `div new` writes the same into the
+compiled from source once. A clone of the repository sets the two options
+without which nothing links; the full list is `SKIA_GN_ARGS` in
+`.github/workflows/macos.yml`, and `div new` writes the same into the
 `.cargo/config.toml` of a new app.
 
 ```bash
@@ -75,7 +76,7 @@ with an app too. Text is gray, without colored edges, and is not hinted.
 | `math` | STIX Two Math |
 | `emoji` | Apple Color Emoji |
 
-Div chose these fonts. They are not taken from Chrome.
+These are Div's own choice. Which fonts Chrome uses on macOS is not recorded yet.
 
 In tests, use the fonts that Div brings along, as on the other systems:
 `FontCollection::deterministic_test()`.

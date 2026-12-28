@@ -8,7 +8,7 @@ use div_geometry::{LayoutUnit, Length, LengthType};
 
 /// Resolve a CSS Length to a concrete LayoutUnit value.
 ///
-/// Matches Blink's `ResolveInlineLength()` / `ResolveBlockLength()` logic.
+/// Matches Blink's `ResolveInlineLengthInternal()` / `ResolveBlockLengthInternal()` logic.
 ///
 /// - `Fixed` → the pixel value directly.
 /// - `Percent` → `(percentage / 100) * containing_block_size`.

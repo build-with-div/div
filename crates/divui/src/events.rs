@@ -182,8 +182,8 @@ impl EventState {
                     | "resize"
                     | "visibilitychange"
                     // Chromium 147.0.7727.50 PointerEventFactory::
-                    // SetEventSpecificFields and MouseEventManager's native
-                    // boundary event initializer. Explicit Event::new options
+                    // SetEventSpecificFields and SetMouseEventAttributes in
+                    // mouse_event_manager.cc. Explicit Event::new options
                     // are independent of these native source defaults.
                     | "pointerenter"
                     | "pointerleave"

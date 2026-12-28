@@ -5,6 +5,7 @@ use crate::damage::{clip, DamageHistory, DamageRect};
 use crate::frame_pacing::{frame_interval, FramePacer};
 #[cfg(target_os = "macos")]
 use crate::macos::layer::LayerPresenter;
+use crate::mouse_buttons::{over_window, MouseButtons, SystemMouse};
 use crate::window_recovery::{self, FrameFit, PresentationFailures};
 use crate::{
     BackendPreference, BackendStatus, Clipboard, ClipboardBackend, CursorIcon, KeyPhase, LoopWaker,
@@ -893,6 +894,8 @@ struct WindowState {
     accessibility: AccessibilityAdapter,
     accessibility_active: bool,
     cursor: LogicalPosition<f64>,
+    /// The mouse buttons held since a press in this window.
+    mouse: MouseButtons,
     /// Files dragged in from outside hover over the window.
     file_hover: bool,
     /// The popups shown in windows of their own.
@@ -974,6 +977,7 @@ impl WindowState {
                 accessibility,
                 accessibility_active: false,
                 cursor: LogicalPosition::new(0.0, 0.0),
+                mouse: MouseButtons::default(),
                 file_hover: false,
                 popups: Vec::new(),
                 screen_area: None,
@@ -1166,6 +1170,7 @@ impl WindowState {
                     .to_logical(self.scale_factor);
                 let cursor = popup.cursor;
                 self.with_cursor(cursor, |owner| {
+                    owner.end_missed_press(false)?;
                     owner.pointer(PointerPhase::Move, PointerButton::Other(0))
                 })?;
                 if let Some(icon) =
@@ -1571,6 +1576,85 @@ impl WindowState {
         })
     }
 
+    /// What the system knows about the mouse at this event.
+    fn system_mouse(&self) -> SystemMouse {
+        #[cfg(all(feature = "windows", target_os = "windows"))]
+        {
+            use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+                GetCapture, GetKeyState, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON, VK_XBUTTON1,
+                VK_XBUTTON2,
+            };
+            let buttons = [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2];
+            // SAFETY: both functions only read this thread's input state.
+            // `GetKeyState` gives it as of the message being handled, so a
+            // release that still waits in the queue doesn't count yet.
+            unsafe {
+                SystemMouse {
+                    down: Some(buttons.iter().any(|key| GetKeyState(i32::from(*key)) < 0)),
+                    // winit captures the mouse from the first press to the
+                    // last release.
+                    keeps_drags: !GetCapture().is_null(),
+                }
+            }
+        }
+        #[cfg(target_os = "linux")]
+        {
+            // X11 grabs the pointer for the pressed window until the release.
+            // On Wayland a surface keeps it as well, so a leave with a button
+            // held says that the compositor took it, as to move the window.
+            let wayland = matches!(
+                self.window.window_handle().map(|handle| handle.as_raw()),
+                Ok(raw_window_handle::RawWindowHandle::Wayland(_))
+            );
+            SystemMouse {
+                down: None,
+                keeps_drags: !wayland,
+            }
+        }
+        #[cfg(target_os = "macos")]
+        {
+            // AppKit sends a drag and its release to the view that got the
+            // press. `NSEvent.pressedMouseButtons` is no answer for `down`: it
+            // tells the state of now, not that at this event.
+            SystemMouse {
+                down: None,
+                keeps_drags: true,
+            }
+        }
+    }
+
+    /// Before a move, or a leave (`leaving`): end the press when its release
+    /// went elsewhere.
+    fn end_missed_press(&mut self, leaving: bool) -> Result<(), PlatformError> {
+        let system = self.system_mouse();
+        if !self.mouse.release_missed(system, leaving) {
+            return Ok(());
+        }
+        self.send(PlatformEvent::MouseReleaseMissed {
+            x: self.cursor.x as f32,
+            y: self.cursor.y as f32,
+            modifiers: self.modifiers,
+        })
+    }
+
+    /// Whether the mouse is over this window or one of its popups.
+    fn mouse_is_over(&self) -> bool {
+        let size = self
+            .window
+            .inner_size()
+            .to_logical::<f64>(self.scale_factor);
+        let popups = self.popups.iter().map(|popup| {
+            let size = popup.window.inner_size();
+            let size = size.to_logical::<f64>(self.scale_factor);
+            (popup.x.into(), popup.y.into(), size.width, size.height)
+        });
+        over_window(
+            (self.cursor.x, self.cursor.y),
+            (size.width, size.height),
+            popups,
+        )
+    }
+
     /// Every window event except closing, which the runtime handles.
     fn handle_event(
         &mut self,
@@ -1597,6 +1681,7 @@ impl WindowState {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = position.to_logical(self.scale_factor);
+                self.end_missed_press(false)?;
                 self.pointer(PointerPhase::Move, PointerButton::Other(0))?;
                 let cursor = self.cursor;
                 if let Some(icon) =
@@ -1609,23 +1694,32 @@ impl WindowState {
                 self.request_redraw();
             }
             WindowEvent::CursorLeft { .. } => {
+                // During a drag the document ignores the leave, unless it
+                // drags an element (drag and drop).
+                self.end_missed_press(true)?;
                 self.pointer(PointerPhase::Leave, PointerButton::Other(0))?;
                 self.request_redraw();
             }
             WindowEvent::MouseInput { state, button, .. } => {
-                let phase = if state == ElementState::Pressed {
-                    PointerPhase::Down
-                } else {
-                    PointerPhase::Up
-                };
                 let button = pointer_button(button);
                 #[cfg(target_os = "macos")]
                 let button = self.control_click.button(
                     button,
-                    phase == PointerPhase::Down,
+                    state == ElementState::Pressed,
                     self.modifiers.control,
                 );
-                self.pointer(phase, button)?;
+                if state == ElementState::Pressed {
+                    let system = self.system_mouse();
+                    self.mouse.press(button, system);
+                    self.pointer(PointerPhase::Down, button)?;
+                } else {
+                    let last = self.mouse.release(button);
+                    self.pointer(PointerPhase::Up, button)?;
+                    // The leave that came during the drag did nothing.
+                    if last && !self.mouse_is_over() {
+                        self.pointer(PointerPhase::Leave, PointerButton::Other(0))?;
+                    }
+                }
                 self.request_redraw();
             }
             WindowEvent::MouseWheel { delta, .. } => {

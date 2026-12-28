@@ -100,7 +100,9 @@ raw-window-handle = { version = "=0.6.2", optional = true }
 zbus = { version = "=5.13.0", default-features = false, features = ["async-io", "blocking-api"], optional = true }
 # zbus asks for `^` versions of its macro and value crates, and newer ones do
 # not build with zbus 5.13.0, so a downstream app's fresh lockfile failed.
-# Pin them with it, as in Div's own lockfile; move them together.
+# Pin them with it, as in Div's own lockfile; move them together. The
+# workspace's [patch] replaces this zbus with vendor/zbus-v5, which corrects
+# RUSTSEC-2026-0724.
 zbus_macros = { version = "=5.13.0", optional = true }
 zvariant = { version = "=5.9.0", default-features = false, optional = true }
 zvariant_derive = { version = "=5.9.0", optional = true }

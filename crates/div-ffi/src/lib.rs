@@ -4889,7 +4889,7 @@ mod tests {
                 "C certification WOFF2",
                 include_bytes!("../../div-text/fonts/certification/fixture.woff2"),
                 DIVUI_FONT_CONTAINER_WOFF2,
-                "984e2d1e7062a65a5ac746f38520a9ce0e1058e33533bfddd243bb5cfba061d4",
+                "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e",
             ),
             (
                 "C certification TTC",

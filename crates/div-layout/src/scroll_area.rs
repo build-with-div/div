@@ -4,6 +4,9 @@
 //! adds child overflow, then includes padding around in-flow bounds. The
 //! border box used for painting is not the native scroll content size.
 
+mod box_overflow;
+mod replaced_box;
+
 use crate::fragment_children::Stage;
 use crate::layout_context::LayoutDocument;
 use crate::perspective::Perspective;
@@ -19,7 +22,7 @@ use div_style::{
 pub struct ScrollArea {
     pub client_rect: PhysicalRect,
     pub content_rect: PhysicalRect,
-    /// Layout-box ClientLeft/ClientTop, excluding the principal box origin.
+    /// The left and top border offsets of the box, excluding the principal box origin.
     /// Chromium snaps content size at this phase before deriving legal offsets.
     pub contents_snap_origin: PhysicalOffset,
     pub overflow_x: Overflow,
@@ -126,17 +129,13 @@ impl ScrollArea {
                     client_size: LayoutUnit,
                     snap_origin: LayoutUnit,
                     overflow: Overflow| {
-            if matches!(overflow, Overflow::Visible | Overflow::Clip) {
-                return (0.0, 0.0);
-            }
-            // UpdateScrollOrigin floors the distance before integer scrollbar
-            // origin adjustment. client_start already includes that adjustment.
-            let origin = (client_start - content_start).floor_i32();
-            let minimum = origin.saturating_neg();
-            let visible = client_size.round_i32().max(0);
-            let content = snap_size(content_size, snap_origin).max(visible);
-            let maximum = minimum.saturating_add(content.saturating_sub(visible));
-            (minimum as f64, maximum as f64)
+            crate::scroll_origin::scroll_limits_on_axis(
+                overflow,
+                content_start,
+                client_start,
+                client_size,
+                snap_size(content_size, snap_origin),
+            )
         };
         (
             axis(
@@ -246,30 +245,11 @@ fn directions(style: &ComputedStyle) -> (bool, bool) {
 }
 
 pub fn overflow_pair(style: &ComputedStyle) -> (Overflow, Overflow) {
-    let mut x = style.overflow_x;
-    let mut y = style.overflow_y;
-    if !matches!(x, Overflow::Visible | Overflow::Clip)
-        || !matches!(y, Overflow::Visible | Overflow::Clip)
-    {
-        // Blink StyleAdjuster::AdjustOverflow: table boxes retain only a
-        // matching hidden pair; other non-visible/non-clip pairs become visible.
-        // Internal cells/captions remain block containers and use normal rules.
-        if style.display.is_table_wrapper() {
-            return if x == Overflow::Hidden && y == Overflow::Hidden {
-                (Overflow::Hidden, Overflow::Hidden)
-            } else {
-                (Overflow::Visible, Overflow::Visible)
-            };
-        }
-        let computed = |value| match value {
-            Overflow::Visible => Overflow::Auto,
-            Overflow::Clip => Overflow::Hidden,
-            other => other,
-        };
-        x = computed(x);
-        y = computed(y);
-    }
-    (x, y)
+    box_overflow::overflow_pair_for_box(
+        style.overflow_x,
+        style.overflow_y,
+        style.display.is_table_wrapper(),
+    )
 }
 
 fn is_scrollable_pair((x, y): (Overflow, Overflow)) -> bool {
@@ -278,17 +258,13 @@ fn is_scrollable_pair((x, y): (Overflow, Overflow)) -> bool {
         .any(|value| matches!(value, Overflow::Hidden | Overflow::Auto | Overflow::Scroll))
 }
 
-/// Resource metadata marks decoded images and embedded resource boxes. Native
-/// passive media and canvas retain their replaced layout class even before a
-/// resource is installed. A failed image instead uses its block-flow fallback
-/// class, as HTMLImageElement::CreateLayoutObject does in the pinned source.
 pub(crate) fn is_replaced_layout_box(doc: &dyn LayoutDocument, node: NodeId) -> bool {
     let item = doc.node(node);
-    item.replaced.is_some()
-        || matches!(
-            item.tag,
-            ElementTag::Video | ElementTag::Audio | ElementTag::Canvas
-        )
+    // Children of an `img` are only ever its fallback content. Block layout
+    // lays them out, so the box is not replaced then, with or without the
+    // engine's mark (`image-alt-columns` of `nested-columns-v1`).
+    let image_box = item.is_image_box() && doc.children(node).next().is_none();
+    replaced_box::has_replaced_box(item.tag, item.replaced.as_ref(), image_box)
 }
 
 /// A textarea is sized like a replaced box but scrolls the text it edits.

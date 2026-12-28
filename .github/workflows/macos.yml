@@ -32,6 +32,7 @@ jobs:
       # compiler does not know. A test in crates/div-cli/src/skia.rs keeps them
       # equal to the flags `div new` writes for an app on macOS.
       SKIA_GN_ARGS: >-
+        skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
         extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
         "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
         "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",

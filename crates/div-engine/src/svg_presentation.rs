@@ -7,7 +7,7 @@
 
 use div_dom::{Namespace, NodeId, ReplacedContent, ReplacedResourceKind};
 use div_paint::svg_presentation_declarations as presentation_declarations;
-use div_style::{Display, Length, Overflow};
+use div_style::{Display, Length, Overflow, OverflowClipBox};
 use div_svg::length::{Axis, Length as SvgLength, LengthContext, Unit};
 use div_svg::viewport::parse_view_box;
 
@@ -16,7 +16,8 @@ use crate::{Engine, EngineError, InvalidationClass, NodeHandle, SceneRect};
 
 /// The natural size an outer `svg` takes from its attributes: `width` and
 /// `height` unless they are missing or percentages, and the ratio of the
-/// two, or else of `viewBox`.
+/// two, or of `viewBox` when one of them is missing or zero
+/// (`inline-svg-sizes-v1`, `zero-height`).
 fn natural_size(
     width: Option<&str>,
     height: Option<&str>,
@@ -39,7 +40,7 @@ fn natural_size(
     let intrinsic_width = size(width, Axis::Horizontal);
     let intrinsic_height = size(height, Axis::Vertical);
     let intrinsic_ratio = match (intrinsic_width, intrinsic_height) {
-        (Some(width), Some(height)) => Some((width, height)),
+        (Some(width), Some(height)) if width > 0.0 && height > 0.0 => Some((width, height)),
         _ => view_box
             .and_then(parse_view_box)
             .map(|view_box| (view_box.width, view_box.height)),
@@ -110,6 +111,11 @@ impl Engine {
                 style.transform_origin = (Length::px(0.0), Length::px(0.0));
             })?;
         } else {
+            // HTML's user-agent style sheet clips an `svg` at its content box
+            // (HTML Standard, section 15.4.1, "Embedded content").
+            self.set_native_defaults(handle, |style| {
+                style.overflow_clip_box = OverflowClipBox::ContentBox;
+            })?;
             let node = self.resolve(handle)?;
             self.sync_svg_natural_size(node);
         }

@@ -4,7 +4,8 @@
 //!
 //! A path keeps two fast forms besides the general `SkPathBuilder`: a single
 //! line (drawn with `drawLine`) and a single arc on an empty path (drawn with
-//! `drawArc`, since `CanvasUsesArcPaintOp` is `stable` in 147). The general
+//! `drawArc`: Chromium 147 draws such a path on its own by default, recorded in
+//! `tests/fidelity/fixtures/default-features-v1`). The general
 //! builder doubles as a cache of those forms, exactly as in Blink, because
 //! the cache's presence changes later decisions (`IsEmpty`).
 

@@ -196,7 +196,10 @@ impl ClickCounter {
                 self.count
             }
             PointerInputKind::Up => self.count,
-            PointerInputKind::Move | PointerInputKind::Leave | PointerInputKind::Cancel => {
+            PointerInputKind::Move
+            | PointerInputKind::Leave
+            | PointerInputKind::Cancel
+            | PointerInputKind::ReleaseMissed => {
                 if !input.buttons_held && !continues(self) {
                     self.count = 0;
                     self.anchor = None;
@@ -238,7 +241,10 @@ impl ClickCounter {
                 Some(previous) if previous.button == input.button => previous.count,
                 _ => 1,
             },
-            PointerInputKind::Move | PointerInputKind::Leave | PointerInputKind::Cancel => 0,
+            PointerInputKind::Move
+            | PointerInputKind::Leave
+            | PointerInputKind::Cancel
+            | PointerInputKind::ReleaseMissed => 0,
         }
     }
 }
