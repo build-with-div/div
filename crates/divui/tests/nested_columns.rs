@@ -1,18 +1,26 @@
 //! Columns in columns against pinned Chromium 147.
 
 use std::sync::mpsc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use div::prelude::*;
 use div::StylePreset;
 use serde_json::Value;
 
-/// Adds the boxes of `[tag, style, children]` to `parent`.
+#[path = "../../div-layout/src/heap_limit.rs"]
+mod heap_limit;
+
+/// Adds the boxes of `[tag, style, children, attributes]` to `parent`. Most
+/// have no attributes.
 fn append(document: &Document, parent: &Element, part: &Value, all: &mut Vec<Element>) {
     let element = Element::create(document, part[0].as_str().unwrap()).unwrap();
     element
         .set_attribute("style", part[1].as_str().unwrap())
         .unwrap();
+    for (name, value) in part[3].as_object().into_iter().flatten() {
+        let value = value.as_str().unwrap();
+        element.set_attribute(name, value).unwrap();
+    }
     parent.append_child(&element).unwrap();
     all.push(element.clone());
     for child in part[2].as_array().unwrap() {
@@ -140,15 +148,30 @@ const DIFFERENT: &[(&str, &[usize])] = &[
     ("random-13016", &[4]),
 ];
 
-/// Runs `work` and ends the process if that takes longer than `limit`: a page
-/// that does not end also takes all of the memory, some gigabytes a second.
-fn within<T>(limit: Duration, name: &str, work: impl FnOnce() -> T) -> T {
+/// The heap that a case may take on top of what the process has: no case takes
+/// a tenth of it, and one that does not end has it after about a second.
+const HEAP_LIMIT: usize = 512 << 20;
+
+/// For a case that does not end and keeps nothing. A busy machine can take
+/// many times as long as an idle one, which needs 3 s for all of the cases.
+const TIME_LIMIT: Duration = Duration::from_secs(600);
+
+/// Runs `work` and ends the process if that goes over one of the limits.
+fn within_limits<T>(name: &str, work: impl FnOnce() -> T) -> T {
     let (done, wait) = mpsc::channel::<()>();
+    let (before, start) = (heap_limit::live(), Instant::now());
     std::thread::scope(|scope| {
         scope.spawn(move || {
-            if wait.recv_timeout(limit) == Err(mpsc::RecvTimeoutError::Timeout) {
-                eprintln!("{name}: not finished in {limit:?}");
-                std::process::abort();
+            while wait.recv_timeout(heap_limit::EVERY) == Err(mpsc::RecvTimeoutError::Timeout) {
+                let taken = heap_limit::live().saturating_sub(before);
+                if taken > HEAP_LIMIT {
+                    heap_limit::end(&format!(
+                        "{name}: {taken} bytes on the heap, the limit is {HEAP_LIMIT}"
+                    ));
+                }
+                if start.elapsed() > TIME_LIMIT {
+                    heap_limit::end(&format!("{name}: not finished in {TIME_LIMIT:?}"));
+                }
             }
         });
         let result = work();
@@ -167,16 +190,19 @@ fn boxes_break_over_nested_columns_like_in_chromium() {
     // Layout units are 1/64 px, and a rect holds sums of two.
     let near = |a: &[f64; 4], b: &[f64; 4]| (0..4).all(|i| (a[i] - b[i]).abs() < 2.1 / 64.0);
     let mut wrong = 0;
+    let mut slowest = (Duration::ZERO, "");
     let mut without_rect = Vec::new();
     for case in recorded["results"].as_array().unwrap() {
         let name = case["case"].as_str().unwrap();
         let expected: Vec<Vec<[f64; 4]>> = serde_json::from_value(case["rects"].clone()).unwrap();
-        let rects = within(Duration::from_secs(5), name, || {
+        let start = Instant::now();
+        let rects = within_limits(name, || {
             rects(
                 case["width"].as_f64().unwrap(),
                 case["boxes"].as_array().unwrap(),
             )
         });
+        slowest = slowest.max((start.elapsed(), name));
         assert_eq!(expected.len(), rects.len(), "{name}");
         for (index, (expected, rects)) in expected.iter().zip(&rects).enumerate() {
             if rects.is_empty() && !expected.is_empty() {
@@ -208,6 +234,8 @@ fn boxes_break_over_nested_columns_like_in_chromium() {
             }
         }
     }
+    let most = heap_limit::most();
+    println!("the slowest case: {slowest:?}, the most on the heap at once: {most} bytes");
     assert_eq!(wrong, 0, "cases are not as recorded");
     // The two that are left lose their place to the edges that are repeated.
     let known = [("clone-over-avoid-child", 2), ("clone-over-avoid-child", 3)];

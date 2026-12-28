@@ -24,6 +24,10 @@
 //! Dotum, Gulim, MS PGothic, MS UI Gothic, PMingLiU, SimSun and Lucida
 //! Console; for these the recorded widths at some sizes and scales fit no
 //! single average width. Faces with no glyph for `x` are not matched either.
+//!
+//! A face may lack the tables the widths are read from, or hold them cut
+//! short; such a face, and text without a face, are measured by the font
+//! engine instead (`engine_zero_width`). No recording backs that rule.
 
 use div_dom::FormControlRole;
 use div_geometry::LayoutUnit;
@@ -46,9 +50,10 @@ pub(super) struct NaturalSizeInputs<'a> {
 /// The control's natural width and height, physical: `(width, height)`.
 ///
 /// The sizes are in the units of the used style's lengths. Under
-/// `field-sizing: content` they are the measured text the caller passes in;
-/// otherwise they come from the attributes and the primary font (HTML,
-/// §15.5.6 and §15.5.17).
+/// `field-sizing: content` they are the measured text the caller passes in,
+/// except that a single-line field is exactly one line high (see
+/// [`content_line_height`]); otherwise they come from the attributes and the
+/// primary font (HTML, §15.5.6 and §15.5.17).
 pub(super) fn natural_size(inputs: &NaturalSizeInputs<'_>) -> (f32, f32) {
     natural_size_measured_by(inputs, GlyphRasterizer::platform())
 }
@@ -64,7 +69,13 @@ fn natural_size_measured_by(
         // shows. The everyday-css-boxes-v1 recording (cases `field-textarea`
         // and `field-rows`) shows that `size`, `cols`, `rows` and the
         // scrollbar then add nothing: the box is the text's own size.
-        Some((inline, block)) => (inline.to_f32(), block.to_f32()),
+        //
+        // A single-line field holds exactly one line, whatever its text
+        // (see `content_line_height`).
+        Some((inline, block)) => match inputs.role {
+            FormControlRole::TextArea => (inline.to_f32(), block.to_f32()),
+            _ => (inline.to_f32(), content_line_height(inputs)),
+        },
         None => match inputs.role {
             FormControlRole::TextArea => textarea_size(inputs, rasterizer),
             _ => text_field_size(inputs, rasterizer),
@@ -172,6 +183,22 @@ fn single_line_height(inputs: &NaturalSizeInputs<'_>) -> f32 {
     }
     let metrics = primary_metrics(inputs.font);
     div_text::used_line_height(&metrics, &LineHeight::Normal, inputs.style.font_size)
+}
+
+/// The block size of a single-line field under `field-sizing: content`: its
+/// one line, as [`single_line_height`] gives it for a field sized by its
+/// attributes, held in whole layout units (cut down, as layout holds a
+/// measured block size).
+///
+/// No specification fixes it: HTML, §15.5.6 leaves the size to the text,
+/// and a line box is never lower than its line height (CSS 2, §10.8.1, the
+/// strut). Chrome's content height in the everyday-css-boxes-v1 recording
+/// (`field-input`, and the field of `field-rows`, at `font: 0/20px`) is the
+/// 20px line whatever the value, and in text-limits-v1 (`10px/10px Ahem`)
+/// the 10px line; this rule gives both. No recording sets the line height
+/// apart from the normal line here, so the single-line rule decides.
+fn content_line_height(inputs: &NaturalSizeInputs<'_>) -> f32 {
+    LayoutUnit::from_f32(single_line_height(inputs)).to_f32()
 }
 
 /// The used height of one line of the control's text (CSS Inline Layout 3,
@@ -368,7 +395,8 @@ struct CharacterWidths {
     average: f64,
     maximum: f64,
     /// Whether every character counts as the same width, `average` and
-    /// `maximum` alike (the names of [`ZERO_WIDTH_FAMILIES`]).
+    /// `maximum` alike (the names of [`ZERO_WIDTH_FAMILIES`], and text
+    /// measured by the font engine alone; see [`engine_zero_width`]).
     uniform: bool,
 }
 
@@ -392,8 +420,8 @@ impl CharacterWidths {
     /// - as the maximum, the width of the face's bounding box (`head` table,
     ///   `xMax - xMin`) at that size, rounded to the nearest whole pixel;
     /// - for the names of [`ZERO_WIDTH_FAMILIES`], instead, the advance of
-    ///   `0` (see [`glyph_for`]; a face with no glyph for it takes glyph 0,
-    ///   the missing-glyph glyph, which no recording covers) with the face
+    ///   `0` (see [`glyph_for`]; for a face with no glyph for it, the font
+    ///   engine's measure, which no recording covers) with the face
     ///   size cut to whole 64ths of a pixel (the rows with `size=100` and
     ///   `cols=100`, and those at scale 1.25, need it), plus the letter
     ///   spacing, for both. HTML, §15.5.6 and §15.5.17 leave letter spacing
@@ -406,12 +434,16 @@ impl CharacterWidths {
     /// the font that this rule does not read. These faces are a known
     /// Windows gap.
     ///
-    /// A face without these tables, or text without a face, has widths of
-    /// zero: no recording covers it. The tables are copied from the face on
-    /// every call; no copy is kept between calls.
+    /// A face may lack these tables, hold them cut short, or declare no
+    /// units per em. Such a face, and text without any face, are measured by
+    /// the font engine instead: each width the tables cannot give is the
+    /// advance of `0` as the engine measures it (see [`engine_zero_width`]),
+    /// and a missing maximum is the average. No recording backs this rule.
+    /// The tables are copied from the face on every call, only those the
+    /// rule reads; no copy is kept between calls.
     fn measured_by(style: &ComputedStyle, font: &Font, rasterizer: GlyphRasterizer) -> Self {
         let Some(face) = font.primary_font() else {
-            return Self::zero();
+            return Self::measured_by_engine(style, font);
         };
         let size = f64::from(face.size());
         if !(size.is_finite() && size > 0.0) {
@@ -419,23 +451,62 @@ impl CharacterWidths {
         }
         let typeface = face.typeface();
         let Some(units_per_em) = typeface.units_per_em().filter(|&units| units > 0) else {
-            return Self::zero();
+            return Self::measured_by_engine(style, font);
         };
-        let units_per_em = f64::from(units_per_em);
         let table = |tag: [u8; 4]| typeface.copy_table_data(u32::from_be_bytes(tag));
+        let by_zero = sized_by_zero(&style.font_family);
+        let (cmap, hhea, hmtx) = if by_zero || rasterizer == GlyphRasterizer::DirectWrite {
+            (table(*b"cmap"), table(*b"hhea"), table(*b"hmtx"))
+        } else {
+            (None, None, None)
+        };
+        let (os2, head) = if by_zero {
+            (None, None)
+        } else {
+            (table(*b"OS/2"), table(*b"head"))
+        };
+        let tables = FaceTables {
+            size,
+            units_per_em: f64::from(units_per_em),
+            cmap: cmap.as_ref().map(|data| data.as_bytes()),
+            hhea: hhea.as_ref().map(|data| data.as_bytes()),
+            hmtx: hmtx.as_ref().map(|data| data.as_bytes()),
+            os2: os2.as_ref().map(|data| data.as_bytes()),
+            head: head.as_ref().map(|data| data.as_bytes()),
+        };
+        Self::from_tables(style, font, rasterizer, &tables)
+    }
+
+    /// [`CharacterWidths::measured_by`] from the primary face's size, units
+    /// per em and tables; `font` measures what the tables cannot give.
+    fn from_tables(
+        style: &ComputedStyle,
+        font: &Font,
+        rasterizer: GlyphRasterizer,
+        tables: &FaceTables<'_>,
+    ) -> Self {
+        let FaceTables {
+            size, units_per_em, ..
+        } = *tables;
         // The advance of `character` in font units, with whether the face
         // has a glyph for it (without one, glyph 0's advance); `None` when
-        // the tables cannot answer.
+        // the tables cannot answer at all.
         let advance = |character: u32| {
-            let (cmap, hhea, hmtx) = (table(*b"cmap")?, table(*b"hhea")?, table(*b"hmtx")?);
-            let glyph = glyph_for(cmap.as_bytes(), character);
-            let units = glyph_advance(hhea.as_bytes(), hmtx.as_bytes(), glyph.unwrap_or(0))?;
+            let (cmap, hhea, hmtx) = (tables.cmap?, tables.hhea?, tables.hmtx?);
+            let glyph = glyph_for(cmap, character);
+            let units = glyph_advance(hhea, hmtx, glyph.unwrap_or(0))?;
             Some((glyph.is_some(), units))
         };
         if sized_by_zero(&style.font_family) {
-            let units = advance(DIGIT_ZERO).map(|(_, units)| units);
             let cut = (size * 64.0).floor() / 64.0;
-            let width = units.map_or(0.0, |units| f64::from(units) * cut / units_per_em)
+            // Without a glyph for `0` in the `cmap` (also one cut short), the
+            // font engine measures it.
+            let width = advance(DIGIT_ZERO)
+                .filter(|&(mapped, _)| mapped)
+                .map_or_else(
+                    || engine_zero_width(style, font),
+                    |(_, units)| f64::from(units) * cut / units_per_em,
+                )
                 + f64::from(style.letter_spacing);
             return Self {
                 average: width,
@@ -448,27 +519,48 @@ impl CharacterWidths {
         // the other order they land a pixel off.
         let size = whole_hundredths(size);
         let scaled = |units: f64| units * size / units_per_em;
-        let os2 = table(*b"OS/2");
-        let os2 = os2.as_ref().map_or(&[][..], |os2| os2.as_bytes());
         let x_advance = match rasterizer {
             GlyphRasterizer::DirectWrite => advance(LATIN_SMALL_X)
                 .filter(|&(mapped, _)| mapped)
                 .map(|(_, units)| units),
             GlyphRasterizer::FreeTypeOrFontations | GlyphRasterizer::CoreText => None,
         };
-        let average = scaled(average_units(rasterizer, os2, x_advance));
-        let maximum = table(*b"head")
-            .and_then(|head| {
-                let head = head.as_bytes();
-                Some((be16(head, 36)? as i16, be16(head, 40)? as i16))
-            })
-            .map_or(0.0, |(min, max)| {
-                scaled((f64::from(max) - f64::from(min)).max(0.0)).round()
-            });
+        let units = average_units(rasterizer, tables.os2.unwrap_or(&[]), x_advance);
+        let average = units.map_or_else(
+            || engine_zero_width(style, font),
+            |units| {
+                let average = scaled(units);
+                average.max(average.round())
+            },
+        );
+        let bounds = tables
+            .head
+            .and_then(|head| Some((be16(head, 36)? as i16, be16(head, 40)? as i16)));
+        let maximum = bounds.map_or(average, |(min, max)| {
+            scaled((f64::from(max) - f64::from(min)).max(0.0)).round()
+        });
         Self {
-            average: average.max(average.round()),
+            average,
             maximum,
-            uniform: false,
+            // Widths the font engine alone gives count every character
+            // alike, as `measured_by_engine` does.
+            uniform: units.is_none() && bounds.is_none(),
+        }
+    }
+
+    /// The widths of text whose face, if any, has no tables to read: every
+    /// character is the advance of `0` as the font engine measures it, plus
+    /// the letter spacing for the names of [`ZERO_WIDTH_FAMILIES`]. No
+    /// recording backs this rule.
+    fn measured_by_engine(style: &ComputedStyle, font: &Font) -> Self {
+        let mut width = engine_zero_width(style, font);
+        if sized_by_zero(&style.font_family) {
+            width += f64::from(style.letter_spacing);
+        }
+        Self {
+            average: width,
+            maximum: width,
+            uniform: true,
         }
     }
 
@@ -514,6 +606,52 @@ impl CharacterWidths {
     }
 }
 
+/// The primary face's size and units per em, and the tables the widths are
+/// read from; `None` for a table the face does not have.
+#[derive(Clone, Copy)]
+struct FaceTables<'a> {
+    size: f64,
+    units_per_em: f64,
+    cmap: Option<&'a [u8]>,
+    hhea: Option<&'a [u8]>,
+    hmtx: Option<&'a [u8]>,
+    os2: Option<&'a [u8]>,
+    head: Option<&'a [u8]>,
+}
+
+/// The advance of `0` as the font engine measures it, for text whose face
+/// lacks the tables the widths are read from (see [`usable_zero_width`]).
+///
+/// This is the width CSS Values 4, §6.1.1 gives the `ch` unit. HTML,
+/// §15.5.6 asks only for an average and a maximum character width; no
+/// recording backs taking this one for both.
+fn engine_zero_width(style: &ComputedStyle, font: &Font) -> f64 {
+    let primary = font.font_metrics().map(|metrics| metrics.zero_width);
+    usable_zero_width(primary, || font.width("0"), style.font_size)
+}
+
+/// The first usable width of `0`: the primary face's (`primary`), else the
+/// width of the text `0` in whatever face draws it (`any_face`), else half
+/// of `font_size`, which CSS Values 4, §6.1.1 assumes for `ch` when the `0`
+/// cannot be measured. A usable width is finite and above zero; without
+/// one and without a usable size the width is zero.
+fn usable_zero_width(primary: Option<f32>, any_face: impl FnOnce() -> f32, font_size: f32) -> f64 {
+    let usable = |width: f32| width.is_finite() && width > 0.0;
+    if let Some(width) = primary.filter(|&width| usable(width)) {
+        return f64::from(width);
+    }
+    let width = any_face();
+    if usable(width) {
+        return f64::from(width);
+    }
+    let half = font_size / 2.0;
+    if usable(half) {
+        f64::from(half)
+    } else {
+        0.0
+    }
+}
+
 /// U+0030 DIGIT ZERO.
 const DIGIT_ZERO: u32 = 0x30;
 /// U+0078 LATIN SMALL LETTER X.
@@ -534,18 +672,20 @@ const LATIN_SMALL_X: u32 = 0x78;
 ///   taken when it is greater than zero, else `xAvgCharWidth`; no recording
 ///   confirms either for such a face.
 /// - macOS (CoreText): `xAvgCharWidth`, as on Linux. No recording covers it.
-fn average_units(rasterizer: GlyphRasterizer, os2: &[u8], x_advance: Option<u16>) -> f64 {
-    let average = be16(os2, 2).map_or(0.0, |units| f64::from(units as i16).max(0.0));
+///
+/// `None` when neither is there to read: no `OS/2` table, or one cut short.
+fn average_units(rasterizer: GlyphRasterizer, os2: &[u8], x_advance: Option<u16>) -> Option<f64> {
+    let average = be16(os2, 2).map(|units| f64::from(units as i16).max(0.0));
     match (rasterizer, x_advance) {
         (GlyphRasterizer::FreeTypeOrFontations | GlyphRasterizer::CoreText, _) => average,
-        (GlyphRasterizer::DirectWrite, Some(units)) => f64::from(units),
+        (GlyphRasterizer::DirectWrite, Some(units)) => Some(f64::from(units)),
         (GlyphRasterizer::DirectWrite, None) => {
             let version = be16(os2, 0).unwrap_or(0);
             let x_height = be16(os2, 86)
                 .filter(|_| version >= 2)
                 .map(|units| units as i16)
                 .filter(|&units| units > 0);
-            x_height.map_or(average, f64::from)
+            x_height.map(f64::from).or(average)
         }
     }
 }
@@ -2546,19 +2686,23 @@ mod tests {
         };
         let windows = GlyphRasterizer::DirectWrite;
         let macos = GlyphRasterizer::CoreText;
-        assert_eq!(average_units(LINUX, &os2(4, 900, 500), Some(1000)), 900.0);
-        assert_eq!(average_units(macos, &os2(4, 900, 500), Some(1000)), 900.0);
-        assert_eq!(average_units(LINUX, &os2(4, -5, 500), Some(1000)), 0.0);
+        let average = |rasterizer, os2: &[u8], x| average_units(rasterizer, os2, x);
+        assert_eq!(average(LINUX, &os2(4, 900, 500), Some(1000)), Some(900.0));
+        assert_eq!(average(macos, &os2(4, 900, 500), Some(1000)), Some(900.0));
+        assert_eq!(average(LINUX, &os2(4, -5, 500), Some(1000)), Some(0.0));
         assert_eq!(
-            average_units(windows, &os2(4, 900, 500), Some(1000)),
-            1000.0
+            average(windows, &os2(4, 900, 500), Some(1000)),
+            Some(1000.0)
         );
-        assert_eq!(average_units(windows, &os2(4, 900, 500), None), 500.0);
-        assert_eq!(average_units(windows, &os2(4, 900, 0), None), 900.0);
+        assert_eq!(average(windows, &os2(4, 900, 500), None), Some(500.0));
+        assert_eq!(average(windows, &os2(4, 900, 0), None), Some(900.0));
         // Version 1 has no x-height.
-        assert_eq!(average_units(windows, &os2(1, 900, 500), None), 900.0);
-        assert_eq!(average_units(windows, &os2(4, 900, 500)[..4], None), 900.0);
-        assert_eq!(average_units(windows, &[], None), 0.0);
+        assert_eq!(average(windows, &os2(1, 900, 500), None), Some(900.0));
+        assert_eq!(average(windows, &os2(4, 900, 500)[..4], None), Some(900.0));
+        // Nothing to read.
+        assert_eq!(average(windows, &[], None), None);
+        assert_eq!(average(windows, &[], Some(1000)), Some(1000.0));
+        assert_eq!(average(LINUX, &os2(4, 900, 500)[..3], Some(1000)), None);
         // The bundled DejaVu Sans at 16px, whose averages are not whole
         // pixels.
         let style = style("DejaVu Sans", 16.0, |_| {});
@@ -2601,6 +2745,215 @@ mod tests {
         assert_eq!(uniform(width).characters_to_pixels(20), 192.0);
         assert!(19.0 * (width as f32) + width as f32 > 192.0);
         assert_eq!(uniform(width).characters_to_pixels(5), 48.0);
+    }
+
+    /// The tables the widths read (`cmap`, `hhea`, `hmtx`, `OS/2`, `head`),
+    /// copied from the primary face of `font`.
+    fn copied_tables(font: &Font) -> [Option<Vec<u8>>; 5] {
+        let typeface = font.primary_font().unwrap().typeface();
+        [*b"cmap", *b"hhea", *b"hmtx", *b"OS/2", *b"head"].map(|tag| {
+            typeface
+                .copy_table_data(u32::from_be_bytes(tag))
+                .map(|data| data.as_bytes().to_vec())
+        })
+    }
+
+    /// [`FaceTables`] for `font`'s primary face with the tables `copies`.
+    fn tables_of<'a>(font: &Font, copies: &'a [Option<Vec<u8>>; 5]) -> FaceTables<'a> {
+        let face = font.primary_font().unwrap();
+        let table = |index: usize| copies[index].as_deref();
+        FaceTables {
+            size: f64::from(face.size()),
+            units_per_em: f64::from(face.typeface().units_per_em().unwrap()),
+            cmap: table(0),
+            hhea: table(1),
+            hmtx: table(2),
+            os2: table(3),
+            head: table(4),
+        }
+    }
+
+    // A face whose tables are missing or cut short is measured by the font
+    // engine: its widths are the engine's advance of `0`, non-zero and
+    // sane, and a control has a usable width. With every table whole, the
+    // widths are those of the table rule.
+    #[test]
+    fn a_face_without_tables_is_measured_by_the_font_engine() {
+        // A zero-width name is drawn here in a bundled face of its own.
+        for (family, drawn_in, zero_name) in [
+            ("DejaVu Sans", "DejaVu Sans", false),
+            ("Ahem", "Ahem", false),
+            ("Times", "DejaVu Serif", true),
+        ] {
+            for spacing in [0.0, 2.0] {
+                let style = style(family, 16.0, |s| s.letter_spacing = spacing);
+                let font = face(drawn_in, 16.0);
+                let engine = f64::from(font.font_metrics().unwrap().zero_width);
+                assert!(engine > 0.0 && engine < 32.0, "{family}: {engine}");
+                let whole = copied_tables(&font);
+                for rasterizer in [LINUX, GlyphRasterizer::DirectWrite] {
+                    // Whole tables: the table rule, as the face gives it.
+                    assert_eq!(
+                        CharacterWidths::from_tables(
+                            &style,
+                            &font,
+                            rasterizer,
+                            &tables_of(&font, &whole)
+                        ),
+                        CharacterWidths::measured_by(&style, &font, rasterizer),
+                        "{family}"
+                    );
+                    // No tables at all.
+                    let none: [Option<Vec<u8>>; 5] = Default::default();
+                    let widths = CharacterWidths::from_tables(
+                        &style,
+                        &font,
+                        rasterizer,
+                        &tables_of(&font, &none),
+                    );
+                    let expected = if zero_name {
+                        engine + f64::from(spacing)
+                    } else {
+                        engine
+                    };
+                    assert_eq!(
+                        (widths.average, widths.maximum, widths.uniform),
+                        (expected, expected, true),
+                        "{family}"
+                    );
+                    let field = whole_pixels_up(f64::from(widths.characters_to_pixels(20)));
+                    assert!(
+                        field >= 20.0 * engine as f32 && field < 640.0,
+                        "{family}: {field}"
+                    );
+                    // Each table cut to each short length, alone: never a
+                    // panic, always a usable width.
+                    for index in 0..5 {
+                        for length in 0..64 {
+                            let mut cut = whole.clone();
+                            if let Some(table) = cut[index].as_mut() {
+                                table.truncate(length);
+                            }
+                            let widths = CharacterWidths::from_tables(
+                                &style,
+                                &font,
+                                rasterizer,
+                                &tables_of(&font, &cut),
+                            );
+                            assert!(
+                                widths.average.is_finite()
+                                    && widths.average > 0.0
+                                    && widths.maximum.is_finite()
+                                    && widths.maximum > 0.0,
+                                "{family}, table {index} cut to {length}: {widths:?}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        // Without `OS/2` only the average comes from the engine; without
+        // `head` the maximum is the average.
+        let style = style("DejaVu Sans", 16.0, |_| {});
+        let font = font(&style);
+        let engine = f64::from(font.font_metrics().unwrap().zero_width);
+        let whole = copied_tables(&font);
+        let complete = CharacterWidths::measured_by(&style, &font, LINUX);
+        let mut without_os2 = whole.clone();
+        without_os2[3] = None;
+        let widths =
+            CharacterWidths::from_tables(&style, &font, LINUX, &tables_of(&font, &without_os2));
+        assert_eq!(
+            (widths.average, widths.maximum, widths.uniform),
+            (engine, complete.maximum, false)
+        );
+        let mut without_head = whole.clone();
+        without_head[4] = None;
+        let widths =
+            CharacterWidths::from_tables(&style, &font, LINUX, &tables_of(&font, &without_head));
+        assert_eq!(
+            (widths.average, widths.maximum, widths.uniform),
+            (complete.average, complete.average, false)
+        );
+        // Without both, the engine's width counts every character alike, as
+        // for a face with no tables at all.
+        let mut without_both = whole.clone();
+        without_both[3] = None;
+        without_both[4] = None;
+        let widths =
+            CharacterWidths::from_tables(&style, &font, LINUX, &tables_of(&font, &without_both));
+        assert_eq!(
+            (widths.average, widths.maximum, widths.uniform),
+            (engine, engine, true)
+        );
+        assert_eq!(widths.characters_to_pixels(20), 20.0 * engine as f32);
+    }
+
+    // A zero-width name in a face whose `cmap` maps no `0`, whole or cut
+    // short, and whose glyph 0 advances nothing: the font engine measures
+    // the `0`, so the field keeps a width.
+    #[test]
+    fn a_zero_width_name_without_a_mapped_zero_is_measured_by_the_engine() {
+        let font = face("DejaVu Serif", 16.0);
+        let engine = f64::from(font.font_metrics().unwrap().zero_width);
+        assert!(engine > 0.0);
+        // Format 0 mapping no character; one metric, glyph 0 advancing 0.
+        let unmapped: Vec<u16> = [0, 262, 0].into_iter().chain([0; 128]).collect();
+        let mut hhea = vec![0u8; 36];
+        hhea[34..36].copy_from_slice(&1u16.to_be_bytes());
+        let hmtx = vec![0u8; 4];
+        for spacing in [0.0, 2.0] {
+            let style = ComputedStyle::initial().derive(|s| {
+                s.font_family = FontFamilyList::single("Times");
+                s.font_size = 16.0;
+                s.letter_spacing = spacing;
+            });
+            for cmap in [
+                cmap(3, 1, &unmapped),
+                Vec::new(),
+                cmap(3, 1, &unmapped)[..10].to_vec(),
+            ] {
+                let tables = FaceTables {
+                    size: 16.0,
+                    units_per_em: 2048.0,
+                    cmap: Some(&cmap),
+                    hhea: Some(&hhea),
+                    hmtx: Some(&hmtx),
+                    os2: None,
+                    head: None,
+                };
+                let widths = CharacterWidths::from_tables(&style, &font, LINUX, &tables);
+                let width = engine + f64::from(spacing);
+                assert_eq!(
+                    (widths.average, widths.maximum, widths.uniform),
+                    (width, width, true)
+                );
+                let field = natural_in(&style, &font, input(None)).0;
+                assert!(field > 0.0);
+            }
+        }
+    }
+
+    // The usable width of `0`: the primary face's, else any face's, else
+    // half the font size (CSS Values 4, §6.1.1), else zero.
+    #[test]
+    fn the_engine_zero_width_falls_back_to_half_an_em() {
+        assert_eq!(usable_zero_width(Some(9.0), || 7.5, 16.0), 9.0);
+        assert_eq!(usable_zero_width(Some(0.0), || 7.5, 16.0), 7.5);
+        assert_eq!(usable_zero_width(None, || 7.5, 16.0), 7.5);
+        assert_eq!(
+            usable_zero_width(Some(f32::NAN), || f32::INFINITY, 16.0),
+            8.0
+        );
+        assert_eq!(usable_zero_width(Some(-3.0), || -1.0, 20.0), 10.0);
+        assert_eq!(usable_zero_width(None, || 0.0, 0.0), 0.0);
+        assert_eq!(usable_zero_width(None, || 0.0, f32::NAN), 0.0);
+        assert_eq!(usable_zero_width(None, || 0.0, -4.0), 0.0);
+        // `f32::MAX / 2` is finite.
+        assert_eq!(
+            usable_zero_width(None, || 0.0, f32::MAX),
+            f64::from(f32::MAX / 2.0)
+        );
     }
 
     // CSS Overflow 3, §3.1 with the `textarea_overflow` recording: `scroll`
@@ -2654,7 +3007,13 @@ mod tests {
     #[test]
     fn field_sizing_content_takes_the_measured_text() {
         let measured = Some((LayoutUnit::from_f32(50.0), LayoutUnit::from_f32(60.0)));
-        for role in [FormControlRole::TextArea, FormControlRole::TextInput] {
+        // A text area is the measured text; a single-line field is as wide
+        // as its text and one line high (see `a_content_sized_field_is_one_line_high`).
+        let line = natural(&style("Ahem", 16.0, |_| {}), input(None)).1;
+        for (role, block) in [
+            (FormControlRole::TextArea, 60.0),
+            (FormControlRole::TextInput, line),
+        ] {
             let control = || Control {
                 role,
                 size: Some("30"),
@@ -2664,11 +3023,81 @@ mod tests {
                 ..Control::default()
             };
             let horizontal = style("Ahem", 16.0, |_| {});
-            assert_eq!(natural(&horizontal, control()), (50.0, 60.0));
+            assert_eq!(natural(&horizontal, control()), (50.0, block));
             let vertical = style("Ahem", 16.0, |style| {
                 style.writing_mode = WritingMode::VerticalLr
             });
-            assert_eq!(natural(&vertical, control()), (60.0, 50.0));
+            assert_eq!(natural(&vertical, control()), (block, 50.0));
+        }
+    }
+
+    // everyday-css-boxes-v1 `field-input` and `field-rows`, at `font:
+    // 0/20px`: a single-line field under `field-sizing: content` is one line
+    // high, the line of a field sized by its attributes, whatever the
+    // measured text; a text area keeps the measured size.
+    #[test]
+    fn a_content_sized_field_is_one_line_high() {
+        let measured = |inline: f32, block: f32| {
+            Some((LayoutUnit::from_f32(inline), LayoutUnit::from_f32(block)))
+        };
+        let control = |role, inline: f32, block: f32| Control {
+            role,
+            size: Some("30"),
+            field_content: measured(inline, block),
+            ..Control::default()
+        };
+        let field = FormControlRole::TextInput;
+        let area = FormControlRole::TextArea;
+        let zero_size = |mode: WritingMode| {
+            style("Ahem", 0.0, |s| {
+                s.line_height = LineHeight::Length(20.0);
+                s.writing_mode = mode;
+            })
+        };
+        let horizontal = zero_size(WritingMode::HorizontalTb);
+        for block in [0.0, 26.0] {
+            assert_eq!(
+                natural(&horizontal, control(field, 50.0, block)),
+                (50.0, 20.0)
+            );
+        }
+        assert_eq!(natural(&horizontal, control(field, 1.0, 0.0)), (1.0, 20.0));
+        assert_eq!(natural(&horizontal, control(area, 50.0, 0.0)), (50.0, 0.0));
+        let vertical = zero_size(WritingMode::VerticalLr);
+        assert_eq!(natural(&vertical, control(field, 50.0, 0.0)), (20.0, 50.0));
+        assert_eq!(natural(&vertical, control(area, 50.0, 0.0)), (0.0, 50.0));
+        // A used line height between the font size and a taller normal line:
+        // the field keeps the used line, as a field sized by its attributes
+        // does, even when the measured text is a normal line high.
+        let normal = natural(&style("DejaVu Sans", 20.0, |_| {}), input(None)).1;
+        assert!(normal > 22.0, "{normal}");
+        let between = style("DejaVu Sans", 20.0, |s| {
+            s.line_height = LineHeight::Length(22.0)
+        });
+        assert_eq!(
+            natural(&between, control(field, 50.0, normal)),
+            (50.0, 22.0)
+        );
+        // Every line height: the content-sized field's line is the
+        // attribute-sized field's, in whole layout units.
+        for line_height in [
+            LineHeight::Normal,
+            LineHeight::Number(1.0),
+            LineHeight::Number(1.5),
+            LineHeight::Percentage(150.0),
+            LineHeight::Length(5.0),
+            LineHeight::Length(22.0),
+        ] {
+            for size in [16.0, 40.0 / 3.0 * 1.25, 20.0] {
+                let style = style("DejaVu Sans", size, |s| s.line_height = line_height);
+                let fixed = natural(&style, input(None)).1;
+                let content = natural(&style, control(field, 50.0, 0.0)).1;
+                assert_eq!(
+                    content,
+                    LayoutUnit::from_f32(fixed).to_f32(),
+                    "{line_height:?} at {size}"
+                );
+            }
         }
     }
 
