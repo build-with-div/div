@@ -31016,6 +31016,7 @@ fn layout_multicol(
                                     content_in_part = content_in_part.max_of(float_extent);
                                 }
                             }
+                            let mut breaks_before_nested_row = false;
                             if child_is_fragmentable_multicol
                                 && !subtree_has_positioned_descendant(doc, child_node_id)
                             {
@@ -31027,6 +31028,8 @@ fn layout_multicol(
                                     doc,
                                 ) {
                                     content_in_part = row_break - content_consumed;
+                                    breaks_before_nested_row = child_style.height.is_auto()
+                                        && child_style.max_height.is_none();
                                 }
                             }
                             if !is_clone
@@ -33942,6 +33945,14 @@ fn layout_multicol(
                                     place: (part_col_idx, per_col_children[part_col_idx].len()),
                                 },
                             );
+                            if breaks_before_nested_row {
+                                // The container goes on in the next column, so
+                                // this piece fills the rest of its own
+                                // (`layout-spanner-row` of `nested-columns-v1`).
+                                // What it holds was chosen without that rest.
+                                visual_part_height = visual_part_height.max_of(avail);
+                                part.size.height = part.size.height.max_of(avail);
+                            }
                             project_collapsed_table_sections(&mut part);
                             let source_block_end =
                                 child_frag.box_geometry.map_or(child_height, |geometry| {

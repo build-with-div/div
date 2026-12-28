@@ -97,6 +97,35 @@ fn find_nodes(fragment: &Fragment, node_id: NodeId) -> Vec<&Fragment> {
     result
 }
 
+/// The boxes `[left, top, width, height]` of the pieces of `node_id`, in the
+/// order of the pieces, from the top left corner of `fragment`.
+fn rects_of(fragment: &Fragment, node_id: NodeId) -> Vec<[LayoutUnit; 4]> {
+    fn collect(
+        fragment: &Fragment,
+        node_id: NodeId,
+        (left, top): (LayoutUnit, LayoutUnit),
+        rects: &mut Vec<[LayoutUnit; 4]>,
+    ) {
+        if fragment.node_id == node_id && fragment.kind != FragmentKind::ColumnBox {
+            rects.push([left, top, fragment.size.width, fragment.size.height]);
+        }
+        for child in &fragment.children {
+            let place = (left + child.offset.left, top + child.offset.top);
+            collect(child, node_id, place, rects);
+        }
+    }
+    let mut rects = Vec::new();
+    let start = (LayoutUnit::zero(), LayoutUnit::zero());
+    collect(fragment, node_id, start, &mut rects);
+    rects
+}
+
+#[track_caller]
+fn assert_rects(fragment: &Fragment, node_id: NodeId, expected: &[[i32; 4]]) {
+    let expected: Vec<_> = expected.iter().map(|rect| rect.map(lu)).collect();
+    assert_eq!(rects_of(fragment, node_id), expected);
+}
+
 #[test]
 fn used_count_and_width_redistribute_available_space() {
     let resolved = resolve_column_count_and_width(Some(4), Some(lu(80)), lu(250), lu(10));
@@ -2092,12 +2121,22 @@ fn overconstrained_cloned_decoration_makes_content_progress_per_column() {
         multicol,
         &ConstraintSpace::for_block_child(lu(100), lu(600), lu(100), lu(600), false),
     );
+    // The case `layout-cloned-edges` of
+    // `tests/fidelity/fixtures/nested-columns-v1`, recorded in Chromium 147:
+    // each piece takes 1px of the content, and its edges overflow the column.
+    let expected: Vec<_> = (0..10).map(|index| [50 * index, 0, 50, 11]).collect();
+    assert_rects(&fragment, multicol, &[[0, 0, 100, 5]]);
+    assert_rects(&fragment, child, &expected);
     let column_fragments = columns(&fragment);
-    assert_eq!(column_fragments.len(), 2);
-    for column in column_fragments {
-        assert_eq!(column.size.height, lu(11));
+    assert_eq!(column_fragments.len(), 10);
+    for (column, [left, top, width, height]) in column_fragments.into_iter().zip(expected) {
+        assert_eq!((column.offset.left, column.offset.top), (lu(left), lu(top)));
+        assert_eq!(
+            (column.size.width, column.size.height),
+            (lu(width), lu(height))
+        );
         assert_eq!(column.children.len(), 1);
-        assert_eq!(column.children[0].size.height, lu(11));
+        assert_eq!(column.children[0].node_id, child);
     }
 }
 
@@ -4819,20 +4858,24 @@ fn nested_spanner_continuation_keeps_leaf_overflow_in_its_owned_row() {
         outer,
         &ConstraintSpace::for_block_child(lu(100), lu(110), lu(100), lu(110), false),
     );
-    fn collect<'a>(fragment: &'a Fragment, node: NodeId, out: &mut Vec<&'a Fragment>) {
-        if fragment.node_id == node {
-            out.push(fragment);
-        }
-        for child in &fragment.children {
-            collect(child, node, out);
-        }
-    }
-    let mut tail_parts = Vec::new();
-    collect(&fragment, tail, &mut tail_parts);
-    assert!(!tail_parts.is_empty());
-    assert!(tail_parts.iter().any(|part| part.offset.top < lu(0)));
-    for part in tail_parts {
-        assert_eq!(part.size.height, lu(50));
+    // The case `layout-spanner-row` of
+    // `tests/fidelity/fixtures/nested-columns-v1`, recorded in Chromium 147.
+    assert_rects(&fragment, outer, &[[0, 0, 100, 110]]);
+    assert_rects(&fragment, prefix, &[[0, 0, 50, 60]]);
+    assert_rects(&fragment, inner, &[[0, 60, 50, 50], [50, 0, 50, 100]]);
+    assert_rects(
+        &fragment,
+        inner_prefix,
+        &[[0, 60, 25, 20], [25, 60, 25, 20]],
+    );
+    // The second piece is 100px high in Chromium. Div has laid the row out for
+    // the 10px that are left below the spanner, and only moves it.
+    assert_rects(&fragment, block, &[[25, 80, 25, 0], [50, 0, 25, 10]]);
+    assert_rects(&fragment, spanner, &[[0, 80, 50, 20]]);
+    // The line and the box after it are whole and in the second column only.
+    assert_rects(&fragment, line, &[[50, 0, 50, 50]]);
+    assert_rects(&fragment, tail, &[[50, 50, 50, 50]]);
+    for part in find_nodes(&fragment, tail) {
         assert!(part.decoration_slice.is_none());
     }
 }
