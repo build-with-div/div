@@ -6,7 +6,7 @@
 //! the menu Window with what macOS does to a window.
 
 pub(crate) use super::menu_keys::Choice;
-use super::menu_keys::{accelerator, choice, has_menu, item_id, takes, QUIT};
+use super::menu_keys::{accelerator, choice, has_menu, item_id, literal, takes, QUIT};
 use crate::{MenuEntry, PlatformError, WindowId};
 use muda::{CheckMenuItem, IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use objc2_app_kit::NSRunningApplication;
@@ -27,7 +27,8 @@ impl MenuBar {
         entries: &[MenuEntry],
     ) -> Result<(), PlatformError> {
         let menu = Menu::new();
-        menu.append(&app_menu(&app_name())?).map_err(failed)?;
+        menu.append(&app_menu(&literal(&app_name()))?)
+            .map_err(failed)?;
         for entry in entries {
             if let Some(submenu) = top_level(window, entry)? {
                 menu.append(&submenu).map_err(failed)?;
@@ -50,6 +51,7 @@ fn app_name() -> String {
         .map_or_else(|| "App".to_owned(), |name| name.to_string())
 }
 
+/// `name` is the app's, as a label.
 fn app_menu(name: &str) -> Result<Submenu, PlatformError> {
     // Not AppKit's own Quit, which ends the process without asking the
     // windows.

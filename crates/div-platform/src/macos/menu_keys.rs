@@ -82,6 +82,12 @@ pub(crate) fn takes(entries: &[MenuEntry], shortcut: &str) -> bool {
         })
 }
 
+/// `text` as a label that shows it unchanged: a single `&` marks the letter
+/// after it, and is not shown.
+pub(crate) fn literal(text: &str) -> String {
+    text.replace('&', "&&")
+}
+
 /// Whether the bar has a menu named `name` among `entries`.
 pub(crate) fn has_menu(entries: &[MenuEntry], name: &str) -> bool {
     entries.iter().any(|entry| match entry {
@@ -137,6 +143,12 @@ mod tests {
                 "{shortcut}"
             );
         }
+    }
+
+    #[test]
+    fn a_name_keeps_its_ampersand() {
+        assert_eq!(literal("Pen & Ink"), "Pen && Ink");
+        assert_eq!(literal("Notes"), "Notes");
     }
 
     #[test]

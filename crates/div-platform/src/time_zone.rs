@@ -3,8 +3,8 @@
 /// The IANA name of the system's time zone, such as `Europe/Stockholm`, or
 /// `None` when the system does not say one.
 ///
-/// Linux and macOS read `TZ`, then the zone `/etc/localtime` links to. Windows has
-/// names of its own; its ICU maps them, with the user's region.
+/// Linux and macOS read `TZ`, then the zone `/etc/localtime` links to. Windows
+/// has names of its own; its ICU maps them, with the user's region.
 pub fn system_time_zone() -> Option<String> {
     #[cfg(target_os = "windows")]
     {
