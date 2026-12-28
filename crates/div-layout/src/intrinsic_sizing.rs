@@ -404,6 +404,18 @@ fn compute_inline_items_intrinsic_sizes(
     container_style: &ComputedStyle,
     preserve_boundary_whitespace: bool,
 ) -> MinMaxSizes {
+    let start = crate::inline::marker_line::FirstLineStart::default();
+    compute_first_items_intrinsic_sizes(data, container_style, preserve_boundary_whitespace, &start)
+}
+
+/// The same for the items that start a box, whose first line has an indent and
+/// an inside marker before them.
+fn compute_first_items_intrinsic_sizes(
+    data: &InlineItemsData,
+    container_style: &ComputedStyle,
+    preserve_boundary_whitespace: bool,
+    line_start: &crate::inline::marker_line::FirstLineStart,
+) -> MinMaxSizes {
     let mut break_offsets: std::collections::HashMap<
         (WordBreak, OverflowWrap, LineBreak),
         Vec<usize>,
@@ -432,13 +444,19 @@ fn compute_inline_items_intrinsic_sizes(
 
     let mut stack: Vec<IntrinsicInlineBox> = Vec::new();
     let mut pending_open_edges = LayoutUnit::zero();
-    let mut min_segment = LayoutUnit::zero();
-    let mut min_content = LayoutUnit::zero();
+    // Where a line can end after the marker, the marker is a segment alone.
+    let marker_alone = line_start.breaks_before(&data.text, container_style);
+    let mut min_segment = if marker_alone {
+        LayoutUnit::zero()
+    } else {
+        line_start.advance()
+    };
+    let mut min_content = line_start.empty_width();
     let mut soft_break_pending = false;
     let mut soft_break_after_pending_edges = false;
     let mut last_content_was_text = false;
 
-    let mut max_line = LayoutUnit::zero();
+    let mut max_line = line_start.advance();
     let mut max_content = LayoutUnit::zero();
     let mut pending_collapsible_space = LayoutUnit::zero();
     let mut pending_min_collapsible_space = LayoutUnit::zero();
@@ -1050,7 +1068,9 @@ fn compute_intrinsic_block_sizes_uncached(
     let bp_inline = border.inline_sum() + padding.inline_sum() + scrollbars.inline_sum();
     let bp_block = border.block_sum() + padding.block_sum() + scrollbars.block_sum();
 
-    let mut min_inline = LayoutUnit::zero();
+    let line_start =
+        crate::inline::marker_line::FirstLineStart::of(doc, node_id, style, LayoutUnit::zero());
+    let mut min_inline = line_start.empty_width();
     // CSS Sizing 3 §4.1: Max-content inline size must accommodate all floats
     // side-by-side (summed), plus the widest non-float child (maxed).
     let mut non_float_max_inline = LayoutUnit::zero();
@@ -1277,6 +1297,10 @@ fn compute_intrinsic_block_sizes_uncached(
             float_block_sum = float_block_sum + child_sizes.min_content_block_size;
             float_block_max = float_block_max.max_of(child_sizes.max_content_block_size);
         } else if child_is_inline {
+            if ordered_index == 0 && has_block_children_with_layout {
+                // The first line has the indent and the marker before it.
+                inline_children_max_sum = line_start.advance();
+            }
             // CSS Sizing 3 §4.1: Inline-level children share a line.
             // min-content: widest individual inline item.
             // max-content: inline items are summed within each explicit line;
@@ -1327,7 +1351,8 @@ fn compute_intrinsic_block_sizes_uncached(
 
     // Max-content inline: floats and an unbroken inline line may share a row,
     // while block-level children occupy their own rows.
-    let mut max_inline = non_float_max_inline.max_of(widest_float_inline_line);
+    let mut max_inline = (non_float_max_inline.max_of(widest_float_inline_line))
+        .max_of(line_start.empty_width());
 
     // BFC roots include float bottom margin edge in auto height (§10.6.7).
     if is_bfc {
@@ -1361,7 +1386,12 @@ fn compute_intrinsic_block_sizes_uncached(
             if !inline_data.block_in_inline.is_empty() {
                 measure_block_in_inline_items(doc, std::sync::Arc::make_mut(&mut inline_data));
             }
-            let inline_sizes = compute_inline_items_intrinsic_sizes(&inline_data, style, false);
+            let inline_sizes = compute_first_items_intrinsic_sizes(
+                &inline_data,
+                style,
+                false,
+                &line_start,
+            );
             min_inline = inline_sizes.min;
             max_inline = inline_sizes.max;
         }

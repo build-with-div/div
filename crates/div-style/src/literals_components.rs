@@ -677,7 +677,6 @@ fn content(input: &str) -> Option<Option<Vec<GeneratedContentItem>>> {
     Some(Some(joined))
 }
 
-/// `none | [ <string> <string> ]+`. `auto` is the initial value.
 /// `<image> | none` (CSS Lists 3, section 3.3).
 fn list_style_image(input: &str) -> Option<Option<crate::CssImage>> {
     if input.eq_ignore_ascii_case("none") {
@@ -686,6 +685,7 @@ fn list_style_image(input: &str) -> Option<Option<crate::CssImage>> {
     crate::gradient_literal::image(input).map(Some)
 }
 
+/// `none | [ <string> <string> ]+`. `auto` is the initial value.
 fn quotes(input: &str) -> Option<Vec<QuotePair>> {
     match input {
         "none" => return Some(Vec::new()),

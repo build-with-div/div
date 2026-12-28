@@ -7,6 +7,7 @@
 //! draw calls, paint flags, and coordinate handling as Blink.
 
 mod applied_decorations;
+mod underline_place;
 mod backdrop_raster;
 mod blur_mask_filters;
 mod broken_image_sign;

@@ -210,12 +210,65 @@ pub fn list_marker(doc: &Document, node: NodeId, style: &ComputedStyle) -> Optio
     })
 }
 
-/// The space an inside marker takes at the start of an item's first line.
-pub(crate) fn inside_advance(doc: &Document, node: NodeId, style: &ComputedStyle) -> LayoutUnit {
+/// What an inside marker takes of the item's first line.
+#[derive(Clone)]
+pub(crate) struct InsideMarker {
+    /// From the start of the marker to the text beside it.
+    pub(crate) advance: LayoutUnit,
+    /// Without the spaces at its end, which hang where a line ends there.
+    pub(crate) visible: LayoutUnit,
+    pub(crate) end: MarkerEnd,
+}
+
+/// What an inside marker ends with, which settles whether a line can end there.
+#[derive(Clone)]
+pub(crate) enum MarkerEnd {
+    /// A shape or a picture.
+    Box,
+    Text(String),
+}
+
+/// The inside marker of an item, or `None` for one outside or without marker.
+pub(crate) fn inside(
+    doc: &Document,
+    node: NodeId,
+    style: &ComputedStyle,
+) -> Option<InsideMarker> {
     if style.list_style_position != ListStylePosition::Inside {
-        return LayoutUnit::zero();
+        return None;
     }
-    list_marker(doc, node, style).map_or(LayoutUnit::zero(), |marker| marker.advance)
+    let ListMarker { shape, advance, .. } = list_marker(doc, node, style)?;
+    let last = match &shape {
+        MarkerShape::Text(text) => Some(text),
+        MarkerShape::Pieces(pieces) => match pieces.last() {
+            Some(ShapedPiece::Text(text)) => Some(text),
+            _ => None,
+        },
+        _ => None,
+    };
+    let text = last.and_then(|_| match &doc.node(node).marker {
+        Some(MarkerContent::Pieces(pieces)) if style.marker_content().is_some() => {
+            match pieces.last()? {
+                MarkerPiece::Text(text) => Some(text.clone()),
+                MarkerPiece::Picture(_) => None,
+            }
+        }
+        _ => doc.list_marker_text(node, style.list_style_type),
+    });
+    let (Some(shaped), Some(text)) = (last, text) else {
+        return Some(InsideMarker {
+            advance,
+            visible: advance,
+            end: MarkerEnd::Box,
+        });
+    };
+    let kept = text.trim_end_matches(' ').chars().count();
+    let spaces = text_advance(shaped) - LayoutUnit::from_f32_ceil(shaped.width_for_range(0, kept));
+    Some(InsideMarker {
+        advance,
+        visible: advance - spaces,
+        end: MarkerEnd::Text(text),
+    })
 }
 
 /// The ascent and descent that `style`'s font gives a line.

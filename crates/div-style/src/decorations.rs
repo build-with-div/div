@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use crate::{
     Color, ComputedStyle, Display, Float, Length, TextDecorationLine, TextDecorationStyle,
-    TextDecorationThickness,
+    TextDecorationThickness, TextUnderlinePosition,
 };
 
 /// One decorating element's decoration.
@@ -21,6 +21,7 @@ pub struct TextDecoration {
     pub color: Color,
     pub thickness: TextDecorationThickness,
     pub underline_offset: Length,
+    pub underline_position: TextUnderlinePosition,
     /// The decorating element's font size, which an `auto` line follows.
     pub font_size: f32,
 }
@@ -52,6 +53,7 @@ pub fn propagate(style: &mut ComputedStyle, parent: &ComputedStyle) {
                 .resolve(&style.effective_text_fill_color()),
             thickness: style.text_decoration_thickness,
             underline_offset: style.text_underline_offset.clone(),
+            underline_position: style.text_underline_position,
             font_size: style.font_size,
         };
         Some(

@@ -1555,7 +1555,7 @@ fn compute_baseline_shift(
 /// space widths subtracted). For `pre-wrap` the spaces "hang" past the line
 /// box — their width is recorded in `hang_width` and *not* included in
 /// `used_width`, so the alignment math naturally excludes them.
-fn compute_text_align_offset(
+pub(super) fn compute_text_align_offset(
     line_info: &LineInfo,
     available_width: LayoutUnit,
     direction: Direction,
@@ -1933,20 +1933,33 @@ pub(crate) fn inline_layout_from_items_with_layout(
         breaker
     });
 
-    // Step 3b: Resolve text-indent for the first line.
-    let text_indent = crate::length_resolver::resolve_length(
-        &style.text_indent,
+    // Step 3b: What the first line starts with: text-indent and an inside
+    // marker. A marker without room for the text beside it has the line alone.
+    let mut line_start = super::marker_line::FirstLineStart::of(
+        doc,
+        node_id,
+        style,
         available_inline_size,
-        LayoutUnit::zero(),
-        LayoutUnit::zero(),
     );
-    // An inside marker takes the start of the item's first line.
-    let text_indent = if item_start == 0 {
-        text_indent + crate::list_marker::inside_advance(doc.source_document(), node_id, style)
+    if item_start != 0 {
+        line_start.marker = None;
+    }
+    let is_clamped = style.used_line_clamp() != div_style::LineClamp::None
+        || space.line_clamp_context.is_some();
+    let marker_alone = if line_start.marker.is_none() || is_clamped {
+        None
     } else {
-        text_indent
+        let (breaker, data) = match (&mut first_line_breaker, &first_line_items_data) {
+            (Some(breaker), Some(data)) => (breaker, data),
+            _ => (&mut line_breaker, working_items_data),
+        };
+        super::marker_line::before_text(doc, node_id, style, space, &line_start, data, breaker)
     };
-    let marker_extent = (item_start == 0)
+    let text_indent = match marker_alone {
+        Some(_) => LayoutUnit::zero(),
+        None => line_start.advance(),
+    };
+    let marker_extent = (item_start == 0 && marker_alone.is_none())
         .then(|| crate::list_marker::extent(doc.source_document(), node_id, style))
         .flatten();
 
@@ -2014,6 +2027,18 @@ pub(crate) fn inline_layout_from_items_with_layout(
     // splitting (CSS Fragmentation §4.4).
     let mut boxes_open_at_line_start: Vec<InlineBoxState> = Vec::new();
 
+    let marker_lines = usize::from(marker_alone.is_some());
+    if let Some(alone) = marker_alone {
+        block_offset = alone.line.offset.top + alone.line.size.height;
+        line_item_bounds.push(None);
+        line_static_inline_data.push((alone.info, alone.inline_start));
+        line_fragments.push(alone.line);
+        is_first_line = false;
+        if let Some(context) = &space.first_line_context {
+            context.consume();
+        }
+    }
+
     // Dereference the exclusion space once for the entire line loop.
     let exclusion_ref = space.exclusion_space.as_deref();
     // BFC block offset of this inline content's start within the exclusion space.
@@ -2057,10 +2082,10 @@ pub(crate) fn inline_layout_from_items_with_layout(
         );
         let wrap_width = (wrap_plan
             .as_ref()
-            .and_then(|plan| plan.width(line_fragments.len()))
+            .and_then(|plan| plan.width(line_fragments.len() - marker_lines))
             .or_else(|| {
                 let (width, lines) = balanced_width?;
-                (line_fragments.len() < lines).then_some(width)
+                (line_fragments.len() - marker_lines < lines).then_some(width)
             })
             .map(|balanced| balanced.min_of(line_available))
             .unwrap_or(line_available)
@@ -3567,19 +3592,36 @@ pub(crate) fn inline_layout_for_children_with_layout(
     line_breaker.set_text_align(style.text_align);
     line_breaker.set_container_white_space(style.white_space);
 
-    let text_indent = crate::length_resolver::resolve_length(
-        &style.text_indent,
+    let is_item_start = children.first() == doc.children(node_id).next().as_ref();
+    let mut line_start = super::marker_line::FirstLineStart::of(
+        doc,
+        node_id,
+        style,
         available_inline_size,
-        LayoutUnit::zero(),
-        LayoutUnit::zero(),
     );
-    // An inside marker takes the start of the item's first line.
-    let text_indent = if children.first() == doc.children(node_id).next().as_ref() {
-        text_indent + crate::list_marker::inside_advance(doc.source_document(), node_id, style)
+    if !is_item_start {
+        line_start.marker = None;
+    }
+    let is_clamped = style.used_line_clamp() != div_style::LineClamp::None
+        || space.line_clamp_context.is_some();
+    let marker_alone = if line_start.marker.is_none() || is_clamped {
+        None
     } else {
-        text_indent
+        super::marker_line::before_text(
+            doc,
+            node_id,
+            style,
+            space,
+            &line_start,
+            &items_data,
+            &mut line_breaker,
+        )
     };
-    let marker_extent = (children.first() == doc.children(node_id).next().as_ref())
+    let text_indent = match marker_alone {
+        Some(_) => LayoutUnit::zero(),
+        None => line_start.advance(),
+    };
+    let marker_extent = (is_item_start && marker_alone.is_none())
         .then(|| crate::list_marker::extent(doc.source_document(), node_id, style))
         .flatten();
 
@@ -3596,6 +3638,18 @@ pub(crate) fn inline_layout_for_children_with_layout(
 
     // Track which inline boxes are open at the start of each line.
     let mut boxes_open_at_line_start: Vec<InlineBoxState> = Vec::new();
+
+    let marker_lines = usize::from(marker_alone.is_some());
+    if let Some(alone) = marker_alone {
+        block_offset = alone.line.offset.top + alone.line.size.height;
+        line_item_bounds.push(None);
+        line_static_inline_data.push((alone.info, alone.inline_start));
+        line_fragments.push(alone.line);
+        is_first_line = false;
+        if let Some(context) = &space.first_line_context {
+            context.consume();
+        }
+    }
 
     // Dereference the exclusion space once for the entire line loop.
     let exclusion_ref = space.exclusion_space.as_deref();

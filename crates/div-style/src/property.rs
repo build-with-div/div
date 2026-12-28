@@ -1783,13 +1783,9 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
             "all" => TextDecorationSkipInk::All,
             _ => return None,
         }),
-        P::TextUnderlinePosition => TypographyValue::TextUnderlinePosition(match input {
-            "auto" | "from-font" => TextUnderlinePosition::Auto,
-            "under" => TextUnderlinePosition::Under,
-            "left" => TextUnderlinePosition::Left,
-            "right" => TextUnderlinePosition::Right,
-            _ => return None,
-        }),
+        P::TextUnderlinePosition => {
+            TypographyValue::TextUnderlinePosition(TextUnderlinePosition::from_css(input)?)
+        }
         P::TextEmphasisStyle => TypographyValue::TextEmphasisStyle(emphasis_style(input)?),
         P::TextEmphasisPosition => {
             let mut position = TextEmphasisPosition::INITIAL;

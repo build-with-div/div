@@ -16,6 +16,7 @@ use crate::decoration_painter::{
 };
 use crate::paint_record::PaintCanvas;
 use crate::text_painter::to_sk_color4f;
+use crate::underline_place;
 
 /// The text the decorations are drawn on.
 struct Text<'a> {
@@ -67,7 +68,8 @@ impl Text<'_> {
                 fields.text_decoration_style = decoration.style;
                 fields.text_decoration_color = div_style::StyleColor::Resolved(decoration.color);
                 fields.text_decoration_thickness = decoration.thickness;
-                fields.text_underline_offset = decoration.underline_offset.clone();
+                fields.text_underline_offset =
+                    underline_place::wave_offset(decoration, self.metrics, self.style);
             });
             paint_text_decorations_tracked(
                 canvas,
@@ -101,13 +103,7 @@ impl Text<'_> {
             }
             // The top of the line, and where a second one is.
             let (top, second) = if line == TextDecorationLine::UNDERLINE {
-                let gap = if decoration.underline_offset.is_percent() {
-                    decoration.underline_offset.value() / 100.0 * decoration.font_size
-                } else if decoration.underline_offset.is_fixed() {
-                    decoration.underline_offset.value()
-                } else {
-                    (thickness / 2.0).ceil()
-                };
+                let gap = underline_place::gap(decoration, self.metrics, self.style, thickness);
                 (baseline + gap, baseline + gap + thickness + 1.0)
             } else if line == TextDecorationLine::OVERLINE {
                 let top = baseline - self.metrics.int_ascent() - whole;
