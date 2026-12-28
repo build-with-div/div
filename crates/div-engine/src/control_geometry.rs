@@ -4,6 +4,8 @@
 //! positioning, hit testing and painting share the retained layout. Explicit
 //! resource/renderer metadata keeps its own dimensions.
 
+mod text_area_style;
+
 use crate::{Engine, EngineError, NodeHandle};
 use div_dom::{ElementTag, FormControlRole, NodeId, ReplacedContent, ReplacedResourceKind};
 use div_geometry::LayoutUnit;
@@ -156,19 +158,7 @@ impl Engine {
         {
             return;
         }
-        style.update_derived(|style| {
-            // Blink's text-area style adjustment treats visible overflow as
-            // auto, including after an author reset. Contents has no box.
-            if style.overflow_x == Overflow::Visible {
-                style.overflow_x = Overflow::Auto;
-            }
-            if style.overflow_y == Overflow::Visible {
-                style.overflow_y = Overflow::Auto;
-            }
-            if style.display == Display::Contents {
-                style.display = Display::None;
-            }
-        });
+        text_area_style::adjust_text_area_style(style);
     }
 
     pub(crate) fn refresh_native_control_geometry(&mut self) {
