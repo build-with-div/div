@@ -53,7 +53,7 @@ pub(super) fn resolve(length: TransformLengthCoefficients, reference: f32) -> f3
 ///
 /// - At progress exactly 0 the result is `from` and at exactly 1 it is `to`,
 ///   each with its own kind (CSS Values 4, §3: p = 0 produces VA and p = 1
-///   produces VB; the brief and the parent's baseline test). This rule comes
+///   produces VB; the parent's baseline test). This rule comes
 ///   before the rules below. Chrome's serialisation shows a px endpoint of a
 ///   mixed blend as `calc(0% + Xpx)` and a zero endpoint as `0%`, where this
 ///   returns the endpoint unchanged; the oracle shows no difference in used
