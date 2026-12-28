@@ -31,6 +31,9 @@ text results are from Linux.
   ICU, skparagraph, skshaper and the two skunicode libraries are gone.
 - `cargo test -p div-text -p div-canvas` on Linux without ICU: 1211 passed,
   0 failed, 0 ignored, `multi_run_width` among them.
+  Again with `next` 7780c3dc merged: 1211 passed, 0 failed, 0 ignored.
+- The README's `cargo run --locked --package hello` on Linux, with no Skia
+  variable in the environment, links and writes `hello.png`.
 - 23 `divui` test targets about text, fonts and inline SVG on Linux: 61 passed.
 - Pixels: 564 WPT pages (480 with right-to-left, bidi, vertical or orthogonal
   in their names, and all of `css_display`) at four scales. Div draws the same
