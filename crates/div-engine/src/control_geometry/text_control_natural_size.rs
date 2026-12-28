@@ -454,7 +454,7 @@ impl CharacterWidths {
             GlyphRasterizer::DirectWrite => advance(LATIN_SMALL_X)
                 .filter(|&(mapped, _)| mapped)
                 .map(|(_, units)| units),
-            GlyphRasterizer::FreeTypeOrFontations => None,
+            GlyphRasterizer::FreeTypeOrFontations | GlyphRasterizer::CoreText => None,
         };
         let average = scaled(average_units(rasterizer, os2, x_advance));
         let maximum = table(*b"head")
@@ -533,10 +533,11 @@ const LATIN_SMALL_X: u32 = 0x78;
 ///   for `x`, the `OS/2` x-height (`sxHeight`, version 2 and later) is
 ///   taken when it is greater than zero, else `xAvgCharWidth`; no recording
 ///   confirms either for such a face.
+/// - macOS (CoreText): `xAvgCharWidth`, as on Linux. No recording covers it.
 fn average_units(rasterizer: GlyphRasterizer, os2: &[u8], x_advance: Option<u16>) -> f64 {
     let average = be16(os2, 2).map_or(0.0, |units| f64::from(units as i16).max(0.0));
     match (rasterizer, x_advance) {
-        (GlyphRasterizer::FreeTypeOrFontations, _) => average,
+        (GlyphRasterizer::FreeTypeOrFontations | GlyphRasterizer::CoreText, _) => average,
         (GlyphRasterizer::DirectWrite, Some(units)) => f64::from(units),
         (GlyphRasterizer::DirectWrite, None) => {
             let version = be16(os2, 0).unwrap_or(0);
@@ -2532,8 +2533,8 @@ mod tests {
         assert_eq!(natural(&above, input(None)).1, 17.0);
     }
 
-    // The average in font units: `xAvgCharWidth` on Linux; on Windows the
-    // advance of `x`, else the x-height, else `xAvgCharWidth`.
+    // The average in font units: `xAvgCharWidth` on Linux and macOS; on
+    // Windows the advance of `x`, else the x-height, else `xAvgCharWidth`.
     #[test]
     fn the_average_follows_the_platform() {
         let os2 = |version: u16, average: i16, x_height: i16| -> Vec<u8> {
@@ -2544,7 +2545,9 @@ mod tests {
             table
         };
         let windows = GlyphRasterizer::DirectWrite;
+        let macos = GlyphRasterizer::CoreText;
         assert_eq!(average_units(LINUX, &os2(4, 900, 500), Some(1000)), 900.0);
+        assert_eq!(average_units(macos, &os2(4, 900, 500), Some(1000)), 900.0);
         assert_eq!(average_units(LINUX, &os2(4, -5, 500), Some(1000)), 0.0);
         assert_eq!(
             average_units(windows, &os2(4, 900, 500), Some(1000)),
