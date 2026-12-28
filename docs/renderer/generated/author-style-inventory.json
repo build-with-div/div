@@ -3729,6 +3729,7 @@
       "consumers": [
         "crates/div-layout/src/scroll_area.rs",
         "crates/div-paint/src/painter.rs",
+        "crates/div-paint/src/replaced_clip.rs",
         "crates/div-paint/src/svg/outer_clip.rs",
         "crates/div-paint/src/video_frame.rs",
         "crates/div-engine/src/compositor_scene.rs",
