@@ -1625,6 +1625,7 @@
         "crates/div-engine/src/aria.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/blockify.rs",
+        "crates/div-engine/src/control_geometry/text_area_style.rs",
         "crates/div-engine/src/control_geometry.rs",
         "crates/div-engine/src/css_animations.rs",
         "crates/div-engine/src/dialog.rs",
@@ -3578,6 +3579,7 @@
       "classification": "internal",
       "consumers": [
         "crates/div-engine/src/blockify.rs",
+        "crates/div-engine/src/control_geometry/text_area_style.rs",
         "crates/div-engine/src/generated_boxes.rs"
       ],
       "css_name": null,
@@ -3696,6 +3698,7 @@
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/svg/outer_clip.rs",
         "crates/div-engine/src/compositor_scene.rs",
+        "crates/div-engine/src/control_geometry/text_area_style.rs",
         "crates/div-engine/src/image_fallback.rs"
       ],
       "css_name": "overflow-clip-margin",
@@ -3750,6 +3753,7 @@
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/compositor_scene.rs",
+        "crates/div-engine/src/control_geometry/text_area_style.rs",
         "crates/div-engine/src/control_geometry.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/image_fallback.rs",
@@ -3791,6 +3795,7 @@
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/compositor_scene.rs",
+        "crates/div-engine/src/control_geometry/text_area_style.rs",
         "crates/div-engine/src/control_geometry.rs",
         "crates/div-engine/src/dialog.rs",
         "crates/div-engine/src/focus_navigation.rs",
@@ -4058,6 +4063,7 @@
         "crates/div-engine/src/blockify.rs",
         "crates/div-engine/src/canvas_element.rs",
         "crates/div-engine/src/container_queries.rs",
+        "crates/div-engine/src/control_geometry/text_area_style.rs",
         "crates/div-engine/src/css_animations.rs",
         "crates/div-engine/src/custom_properties.rs",
         "crates/div-engine/src/date_fields.rs",
