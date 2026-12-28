@@ -107,6 +107,8 @@ each twice with equal results.
   underline does not skip the ink of upright letters.
 - The line through a link's own text next to a raised child: a pixel lower in
   Chromium.
+- On Linux a word whose space hangs at a line's end is 1/64 of a pixel wider than
+  in Chromium.
 - Fonts at `http:` and `https:` URLs are not loaded.
 - `initial-letter`, `text-combine-upright`, `@font-palette-values` and
   `@font-feature-values` are not built.

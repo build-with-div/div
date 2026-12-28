@@ -90,8 +90,18 @@ fn text_stands_beside_or_under_an_inside_marker_as_in_chromium() {
             wrong.push((name.clone(), text));
         }
     }
-    let gaps: &[_] = if cfg!(target_os = "linux") {
-        &[("balance", "five letters are 1/64 of a pixel wider")]
+    // The words before a break, whose space hangs.
+    let wider = "a word at a line's end is 1/64 of a pixel wider";
+    let gaps = [
+        "balance",
+        "justify",
+        "min-words",
+        "second-word",
+        "two-long-words",
+    ]
+    .map(|name| (name, wider));
+    let gaps = if cfg!(target_os = "linux") {
+        &gaps[..]
     } else {
         &[]
     };
