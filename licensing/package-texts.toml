@@ -34,6 +34,10 @@ schema = 1
 #   libxcb-cursor-COPYING.txt       1,284 bytes, sha256 0dde91ae1d443105dc9e13cbaed6674c36683b7095836ad9ddfce26be270aad5
 #   wuff-LICENSE.txt                1,104 bytes, sha256 4b373ba4395e35d44ba1f41202c179b57ca3c5ba5e4a1aaafa1547aede7e1eb7
 
+# The entries for AccessKit's six packages: their own texts are under MIT,
+# Apache-2.0 and a BSD-style licence, which LICENSING.md allows; the entries
+# rest on that. The project owner's answer of 27 December 2026 allowed the
+# download of the texts.
 [[text]]
 name = "accesskit"
 version = "0.25.0"
@@ -66,6 +70,10 @@ files = ["licensing/notices/accesskit-LICENSE-APACHE.txt", "licensing/notices/ac
 status = "approved"
 note = "The package on crates.io has no licence file. It names the AccessKit contributors as its authors. The texts here are the files LICENSE-APACHE, LICENSE-MIT and AUTHORS of AccessKit's repository at the commit the package was published from, https://raw.githubusercontent.com/AccessKit/accesskit/42e53b0d829e7a0b34dc8803bb06012db2e80cc6/LICENSE-APACHE, https://raw.githubusercontent.com/AccessKit/accesskit/42e53b0d829e7a0b34dc8803bb06012db2e80cc6/LICENSE-MIT and https://raw.githubusercontent.com/AccessKit/accesskit/42e53b0d829e7a0b34dc8803bb06012db2e80cc6/AUTHORS. One file in it says that it is derived from zbus, under the MIT licence; the common text of that licence is here too."
 
+# brotli-decompressor: its own licence file (BSD-3-Clause) and the text of
+# Google's Brotli 1.1.0 added here (MIT) are licences LICENSING.md allows; the
+# entry rests on that. The project owner's answer of 27 December 2026 allowed
+# the download of the text.
 [[text]]
 name = "brotli-decompressor"
 version = "5.0.3"
@@ -90,6 +98,7 @@ files = ["licensing/notices/accesskit-LICENSE-APACHE.txt", "licensing/notices/ac
 status = "approved"
 note = "The package on crates.io has no licence file. It names the AccessKit contributors as its authors. The texts here are the files LICENSE-APACHE and AUTHORS of AccessKit's repository at the commit the package was published from, https://raw.githubusercontent.com/AccessKit/accesskit/42e53b0d829e7a0b34dc8803bb06012db2e80cc6/LICENSE-APACHE and https://raw.githubusercontent.com/AccessKit/accesskit/42e53b0d829e7a0b34dc8803bb06012db2e80cc6/AUTHORS."
 
+# Its own text is under a licence LICENSING.md allows; the entry rests on that.
 [[text]]
 name = "gl"
 version = "0.14.0"
@@ -98,6 +107,7 @@ files = ["licensing/notices/gl-rs-LICENSE.txt"]
 status = "approved"
 note = "The package on crates.io has no licence file. It names Brendan Zabarauskas, Corey Richardson and Arseny Kapoulkine as its authors. The text here is the file LICENSE of its repository gl-rs at the commit the package was published from, https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE."
 
+# Its own text is under a licence LICENSING.md allows; the entry rests on that.
 [[text]]
 name = "gl_generator"
 version = "0.14.0"
@@ -106,6 +116,7 @@ files = ["licensing/notices/gl-rs-LICENSE.txt"]
 status = "approved"
 note = "Code made from this package is compiled into the programs. The package on crates.io has no licence file. The text here is the file LICENSE of its repository gl-rs at the commit the package was published from, https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE."
 
+# Its own text is under a licence LICENSING.md allows; the entry rests on that.
 [[text]]
 name = "khronos_api"
 version = "3.1.0"
@@ -120,8 +131,9 @@ version = "1.0.3"
 licence = "MIT/Apache-2.0"
 files = ["LICENSE"]
 status = "approved"
-note = "The package on crates.io has a file with its copyright lines that names both licences, without their texts. The second text here is the common one of Apache-2.0."
+note = "The package on crates.io has a file with its copyright lines that names both licences, without their texts. The second text here is this repository's file LICENSE, the Apache License, Version 2.0."
 
+# Its own text is under a licence LICENSING.md allows; the entry rests on that.
 [[text]]
 name = "wuff"
 version = "0.2.9"
@@ -130,6 +142,9 @@ files = ["licensing/notices/wuff-LICENSE.txt"]
 status = "approved"
 note = "The package on crates.io has no licence file. It names Nico Burns as its author and says that it is ported by hand from Google's woff2. Two of its source files have copyright lines of Google and say that they are distributed under the MIT licence. The text here is the file LICENSE of its repository at the commit the package was published from, https://raw.githubusercontent.com/nicoburns/wuff/78e67f52713c0a2c36bd083fea18ba029565c9ec/LICENSE; it names the WOFF2 Authors and Nico Burns."
 
+# The text of libxcb-cursor added here is the MIT licence with the X
+# Consortium's clause on the use of the authors' names, a licence LICENSING.md
+# does not list.
 [[text]]
 name = "x11rb"
 version = "0.13.2"
@@ -237,8 +252,8 @@ note = "Comments in its source files say which of them come from other projects;
 
 # Names and descriptions from a W3C specification, under the W3C's software
 # and document licence, which is not one of those LICENSING.md allows. The
-# project owner approved it on 27 December 2026. The comments hold the W3C
-# licence and the W3C short notice.
+# project owner approved it for these two packages on 27 December 2026. The
+# comments hold the W3C licence and the W3C short notice.
 [[comments]]
 packages = ["cursor-icon 1.2.0", "winit 0.30.13"]
 status = "approved"
