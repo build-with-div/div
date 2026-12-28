@@ -50,7 +50,8 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
 
 const GRIP: &str = "the scroll bars of a text area are painted over its resize grip, \
     and the line Chromium draws around their corner is missing";
-const FLOAT: &str = "text beside a float is 1/64 of a pixel narrower than in Chromium";
+const FLOAT: &str =
+    "the ground of text beside a float is 1/64 of a pixel narrower than in Chromium";
 
 /// These hold Div's own pixels, so that another difference is a failure.
 const KNOWN_PICTURES: &[(&str, &str, &str, &str)] = &[

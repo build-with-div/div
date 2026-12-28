@@ -26,4 +26,5 @@
   are compared exactly. Each is alone on its page: Chrome's raster of a round edge changes by a level with its place on a longer page.
 - **Two known differences**, which the test holds with Div's own pixels. The scroll bars of a text area (`overflow: scroll`) cover its resize grip, in
   the page's own colors too, and the line Chrome draws around that corner is missing (`paint_element_scrollbars` in `div-paint/src/painter.rs` paints
-  after `paint_textarea_resize_grip`). A text beside a float is 1/64 of a pixel narrower than in Chrome (`div-layout`).
+  after `paint_textarea_resize_grip`). The plain ground of a text beside a float is 1/64 of a pixel narrower than in Chrome. It has the
+  width of the text's fragment; the text's client rectangles are as wide beside a float as without one.
