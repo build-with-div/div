@@ -19,6 +19,8 @@ use super::render_settings::AppliedPlatformFontSettings;
 use super::source::FontSelectionSource;
 use super::{FontFeatureDefault, FontMetricOverrides};
 
+mod raster_policy;
+
 /// Glyph rasterizer behind Chromium's typefaces on the build target.
 ///
 /// Blink's `WebFontTypefaceFactory` instantiates conventional web fonts with
@@ -348,41 +350,32 @@ impl FontPlatformData {
             raster_configuration.backend,
             RasterBackend::ChromiumLinux | RasterBackend::GaneshGl
         );
-        // Windows Blink builds every SkFont in `FontPlatformData::CreateSkFont`
-        // from one process-wide render style: it never applies a per-face or
-        // per-control Fontconfig answer, never sets hinting (SkFont's default
-        // stays) and links subpixel positioning to antialiasing.
-        let windows_chromium =
-            chromium_backend && GlyphRasterizer::platform() == GlyphRasterizer::DirectWrite;
-        let settings = if windows_chromium {
-            raster_configuration.author_text
-        } else if native_control_text {
-            raster_configuration.native_text
-        } else if embedded_document_text {
-            raster_configuration.embedded_text
-        } else if escapes_aliased_profile {
-            TextRasterConfiguration::chromium_lcd()
-        } else {
-            raster_configuration.author_text
-        };
-        let subpixel = if windows_chromium {
-            settings.edging != TextEdging::Alias
-        } else {
-            settings.subpixel_positioning
-        } && !native_button_text_metrics;
+        let choice = raster_policy::choose_raster_settings(
+            &raster_configuration,
+            raster_policy::FontRasterInputs {
+                chromium_backend,
+                rasterizer: GlyphRasterizer::platform(),
+                native_control_text,
+                embedded_document_text,
+                escapes_aliased_profile,
+                native_button_text_metrics,
+            },
+            |settings: &TextRasterConfiguration| {
+                resolve_hinting(
+                    settings.hinting,
+                    settings.edging,
+                    family_name.as_str(),
+                    physical_font_size(size, device_scale_factor),
+                    display_scale,
+                    web_font,
+                )
+            },
+        );
+        let windows_chromium = choice.windows_render_style;
+        let settings = choice.settings;
+        let subpixel = choice.subpixel;
         sk_font.set_subpixel(subpixel);
-        let hinting = if windows_chromium {
-            FontHinting::Normal
-        } else {
-            resolve_hinting(
-                settings.hinting,
-                settings.edging,
-                family_name.as_str(),
-                physical_font_size(size, device_scale_factor),
-                display_scale,
-                web_font,
-            )
-        };
+        let hinting = choice.hinting;
         sk_font.set_hinting(hinting);
         // Linux Chromium asks for subpixel positioning only for system faces
         // on a scaled display. Everywhere else advances are the hinter's, and
@@ -416,26 +409,15 @@ impl FontPlatformData {
             sk_font.set_skew_x(-oblique_angle.to_radians().tan());
         }
 
-        // Blink's WebFontRenderStyle::ApplyToSkFont force-enables subpixel
-        // metrics outside web-test mode unless the resolved hinting is Full.
-        // Its linear-metrics flag still follows the requested positioning
-        // preference. Keep that metric font separate from the application's
-        // explicit raster positioning policy: changing advances must not
-        // silently change the owned font used to build paint strikes.
-        // Windows Blink shapes with the same `CreateSkFont` font it paints.
-        //
-        // Linux Chromium resolves full hinting whenever Fontconfig disables
-        // antialiasing (`ui/gfx/font_render_params_linux.cc`), so aliased
-        // text is never force-positioned at subpixels and its HarfBuzz
-        // advances round to whole pixels (`SkFontGetGlyphWidthForHarfBuzz`).
-        // The raster hinting of the paint strike stays as configured.
-        let mut shaping_font = sk_font.clone();
-        if chromium_backend && !windows_chromium {
-            let chromium_full_hinting =
-                hinting == FontHinting::Full || settings.edging == TextEdging::Alias;
-            shaping_font.set_subpixel(!chromium_full_hinting || subpixel);
-            shaping_font.set_linear_metrics(linear_metrics);
-        }
+        let shaping_font = raster_policy::shaping_font(
+            &sk_font,
+            chromium_backend,
+            windows_chromium,
+            hinting,
+            settings.edging,
+            subpixel,
+            linear_metrics,
+        );
 
         let (_, sk_metrics) = sk_font.metrics();
         let mut metrics = Self::convert_metrics(&sk_metrics, &typeface, &sk_font);
