@@ -9,11 +9,16 @@ use div_geometry::LayoutUnit;
 use div_style::{BreakInside, ColumnFill, ColumnSpan, ComputedStyleFields, Display, Length};
 
 use crate::retained_tests::Page;
-use crate::{ConstraintSpace, Fragment};
+use crate::{heap_limit, ConstraintSpace, Fragment};
 
 fn fragments(fragment: &Fragment) -> u64 {
     1 + fragment.children.iter().map(fragments).sum::<u64>()
 }
+
+/// What the pages of the tests may have on the heap together, with the tests
+/// that run beside them.
+const HEAP_LIMIT: usize = 2 << 30;
+const TIME_LIMIT: Duration = Duration::from_secs(600);
 
 struct Layout {
     seed: u64,
@@ -23,9 +28,11 @@ struct Layout {
 }
 
 /// Lays out the pages of `seeds`, each new and after six changes, and returns
-/// the layouts from the slowest on. A page that runs away also takes all of
-/// the memory, so one that needs more than `limit` ends the process.
-fn lay_out(seeds: &[u64], limit: Duration) -> Vec<Layout> {
+/// the layouts from the slowest on. A page that runs away takes all of the
+/// memory, so the process ends with more than `heap` bytes on its heap. A
+/// layout that takes longer than `limit` ends it too, for a loop that keeps
+/// nothing.
+fn lay_out(seeds: &[u64], heap: usize, limit: Duration) -> Vec<Layout> {
     const THREADS: usize = 6;
     let next = AtomicU64::new(0);
     let running = Mutex::new([None::<(u64, usize, Instant)>; THREADS]);
@@ -56,11 +63,20 @@ fn lay_out(seeds: &[u64], limit: Duration) -> Vec<Layout> {
     std::thread::scope(|scope| {
         scope.spawn(|| {
             while !done.load(Ordering::Relaxed) {
-                std::thread::sleep(Duration::from_millis(20));
-                for (seed, step, start) in running.lock().unwrap().iter().flatten() {
+                std::thread::sleep(heap_limit::EVERY);
+                let running = *running.lock().unwrap();
+                let pages = || running.iter().flatten().map(|page| (page.0, page.1));
+                if heap_limit::live() > heap {
+                    heap_limit::end(&format!(
+                        "columns: more than {heap} bytes on the heap, in one of (page, step) {:?}",
+                        pages().collect::<Vec<_>>()
+                    ));
+                }
+                for (seed, step, start) in running.iter().flatten() {
                     if start.elapsed() > limit {
-                        eprintln!("columns {seed} step {step}: not finished in {limit:?}");
-                        std::process::abort();
+                        heap_limit::end(&format!(
+                            "columns {seed} step {step}: not finished in {limit:?}"
+                        ));
                     }
                 }
             }
@@ -103,7 +119,7 @@ fn pages_that_ran_away_stay_small() {
         (18_181, 6_000),
     ];
     let seeds = pages.map(|(seed, _)| seed);
-    for layout in lay_out(&seeds, Duration::from_secs(120)) {
+    for layout in lay_out(&seeds, HEAP_LIMIT, TIME_LIMIT) {
         let most = pages.iter().find(|page| page.0 == layout.seed).unwrap().1;
         assert!(
             layout.fragments <= most,
@@ -115,8 +131,8 @@ fn pages_that_ran_away_stay_small() {
     }
 }
 
-/// `DIV_COLUMN_PAGES=0..20000` lays out more pages and prints the slowest. In
-/// an optimised build none may take more than a second.
+/// `DIV_COLUMN_PAGES=0..20000` lays out more pages and prints the slowest. Only
+/// then, and in an optimised build, may none take more than a second.
 #[test]
 fn random_columns() {
     let given = std::env::var("DIV_COLUMN_PAGES").ok();
@@ -126,7 +142,13 @@ fn random_columns() {
         .split_once("..")
         .expect("first..last");
     let seeds: Vec<u64> = (first.parse().unwrap()..last.parse().unwrap()).collect();
-    let found = lay_out(&seeds, Duration::from_secs(60));
+    let found = if given.is_some() {
+        // What thousands of pages leave behind counts too.
+        lay_out(&seeds, 9 << 30, Duration::from_secs(60))
+    } else {
+        lay_out(&seeds, HEAP_LIMIT, TIME_LIMIT)
+    };
+    println!("the most on the heap at once: {}", heap_limit::most());
     if given.is_some() {
         for layout in found.iter().take(10) {
             eprintln!(

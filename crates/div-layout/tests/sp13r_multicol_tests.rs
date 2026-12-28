@@ -6088,3 +6088,54 @@ fn floated_multicol_with_overflowing_monolithic_child_does_not_continue() {
         vec![(lu(10), lu(90))]
     );
 }
+
+#[test]
+fn fallback_content_of_an_image_takes_neither_columns_nor_a_size() {
+    let mut doc = Document::new();
+    let outer = doc.create_node(ElementTag::Div);
+    doc.update_resolved_style(outer, |style| {
+        style.display = Display::Block;
+        style.width = Length::px(100.0);
+        style.height = Length::px(100.0);
+    });
+    let image = doc.create_node(ElementTag::Image);
+    doc.update_resolved_style(image, |style| {
+        style.width = Length::px(300.0);
+        style.height = Length::px(200.0);
+        style.column_count = Some(5);
+        style.background_color = Color::RED;
+        style.line_height = LineHeight::Length(20.0);
+    });
+    doc.append_child(outer, image);
+    let icon = doc.create_node(ElementTag::Canvas);
+    doc.update_resolved_style(icon, |style| {
+        style.display = Display::Block;
+        style.float = Float::Left;
+        style.width = Length::px(16.0);
+        style.height = Length::px(16.0);
+    });
+    doc.append_child(image, icon);
+    let text = doc.create_node(ElementTag::Text);
+    doc.update_resolved_style(text, |style| {
+        style.line_height = LineHeight::Length(20.0);
+    });
+    doc.node_mut(text).text = Some("XXXXX XXXXX XXXXX XXXXX XXXXX".into());
+    doc.append_child(image, text);
+
+    let fragment = block_layout(
+        &doc,
+        outer,
+        &ConstraintSpace::for_block_child(lu(100), lu(600), lu(100), lu(600), false),
+    );
+    // The case `image-alt-columns` of `nested-columns-v1`: Chromium 147 gives
+    // the image the 100px around it and five lines of 20px, not its own size
+    // of 300px by 200px, and no columns.
+    assert!(!contains_kind(&fragment, FragmentKind::ColumnBox));
+    let lines = rects_of(&fragment, image);
+    assert_eq!(lines.len(), 5);
+    for (index, [left, top, width, height]) in (0..).zip(lines) {
+        assert_eq!(left, if index == 0 { lu(16) } else { lu(0) });
+        assert!(left + width <= lu(100));
+        assert!(top >= lu(20 * index) && top + height <= lu(20 * (index + 1)));
+    }
+}
