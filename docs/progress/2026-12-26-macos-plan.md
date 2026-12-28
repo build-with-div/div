@@ -191,7 +191,7 @@ cargo +nightly check -Zbuild-std --target aarch64-apple-darwin \
   --features divui/desktop,divui/dialog,divui/menu,divui/http,divui/testing
 ```
 
-On 27 December 2026 it passed for these crates, `div-components`, `div-ffi` and
+On 28 December 2026 it passed for these crates, `div-components`, `div-ffi` and
 the 21 examples with their window features. Linux's Skia bindings stand in for
 those of macOS there, so a difference between the two would not show.
 

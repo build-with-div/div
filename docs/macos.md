@@ -4,7 +4,7 @@ Div has no windows on macOS yet. This page says what there is, how to try it,
 and what is missing. The order of the remaining work is in
 [the plan](progress/2026-12-26-macos-plan.md).
 
-**Status, 27 December 2026:** the code for a Mac without windows is written, and
+**Status, 28 December 2026:** the code for a Mac without windows is written, and
 the compiler accepts it for `aarch64-apple-darwin`. It has not been linked or run
 on a Mac. Treat everything below as untested until the first green run of the
 [macOS workflow](CI.md#macos).
