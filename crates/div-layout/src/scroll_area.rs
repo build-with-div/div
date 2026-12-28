@@ -4,6 +4,9 @@
 //! adds child overflow, then includes padding around in-flow bounds. The
 //! border box used for painting is not the native scroll content size.
 
+mod box_overflow;
+mod replaced_box;
+
 use crate::fragment_children::Stage;
 use crate::layout_context::LayoutDocument;
 use crate::perspective::Perspective;
@@ -246,30 +249,11 @@ fn directions(style: &ComputedStyle) -> (bool, bool) {
 }
 
 pub fn overflow_pair(style: &ComputedStyle) -> (Overflow, Overflow) {
-    let mut x = style.overflow_x;
-    let mut y = style.overflow_y;
-    if !matches!(x, Overflow::Visible | Overflow::Clip)
-        || !matches!(y, Overflow::Visible | Overflow::Clip)
-    {
-        // Blink StyleAdjuster::AdjustOverflow: table boxes retain only a
-        // matching hidden pair; other non-visible/non-clip pairs become visible.
-        // Internal cells/captions remain block containers and use normal rules.
-        if style.display.is_table_wrapper() {
-            return if x == Overflow::Hidden && y == Overflow::Hidden {
-                (Overflow::Hidden, Overflow::Hidden)
-            } else {
-                (Overflow::Visible, Overflow::Visible)
-            };
-        }
-        let computed = |value| match value {
-            Overflow::Visible => Overflow::Auto,
-            Overflow::Clip => Overflow::Hidden,
-            other => other,
-        };
-        x = computed(x);
-        y = computed(y);
-    }
-    (x, y)
+    box_overflow::overflow_pair_for_box(
+        style.overflow_x,
+        style.overflow_y,
+        style.display.is_table_wrapper(),
+    )
 }
 
 fn is_scrollable_pair((x, y): (Overflow, Overflow)) -> bool {
@@ -278,17 +262,9 @@ fn is_scrollable_pair((x, y): (Overflow, Overflow)) -> bool {
         .any(|value| matches!(value, Overflow::Hidden | Overflow::Auto | Overflow::Scroll))
 }
 
-/// Resource metadata marks decoded images and embedded resource boxes. Native
-/// passive media and canvas retain their replaced layout class even before a
-/// resource is installed. A failed image instead uses its block-flow fallback
-/// class, as HTMLImageElement::CreateLayoutObject does in the pinned source.
 pub(crate) fn is_replaced_layout_box(doc: &dyn LayoutDocument, node: NodeId) -> bool {
     let item = doc.node(node);
-    item.replaced.is_some()
-        || matches!(
-            item.tag,
-            ElementTag::Video | ElementTag::Audio | ElementTag::Canvas
-        )
+    replaced_box::has_replaced_box(item.tag, item.replaced.as_ref(), item.is_image_box())
 }
 
 /// A textarea is sized like a replaced box but scrolls the text it edits.
