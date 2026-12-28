@@ -283,6 +283,17 @@ impl Engine {
         })
     }
 
+    /// Whether the last [`Self::accessibility_update`] is out of date.
+    pub fn has_accessibility_changes(&self) -> bool {
+        self.dirty.accessibility
+    }
+
+    /// The next [`Self::accessibility_update`] holds the whole tree: who gets
+    /// it does not know what the earlier ones said.
+    pub fn restart_accessibility_updates(&mut self) {
+        self.accessibility_initialized = false;
+    }
+
     /// Return a complete owned semantic tree without consuming the incremental
     /// AccessKit update stream. Callers can compare successive snapshots.
     pub fn accessibility_snapshot(&mut self) -> Result<Vec<(NodeId, Node)>, EngineError> {

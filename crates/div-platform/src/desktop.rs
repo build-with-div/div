@@ -1293,6 +1293,19 @@ impl WindowState {
         Ok(())
     }
 
+    /// Tell a screen reader what no frame is going to tell it, such as a
+    /// message that shows nothing on the page.
+    fn update_accessibility_without_frame(&mut self) -> Result<(), PlatformError> {
+        if self.accessibility_active
+            && !self.redraw_wanted.get()
+            && !self.in_frame_round()
+            && self.application.accessibility_changed()
+        {
+            self.update_accessibility()?;
+        }
+        Ok(())
+    }
+
     fn redraw(
         &mut self,
         display: &OwnedDisplayHandle,
@@ -1449,6 +1462,11 @@ impl WindowState {
         match event {
             AccessibilityEvent::InitialTreeRequested => {
                 self.accessibility_active = true;
+                window_recovery::call(
+                    self.application.as_mut(),
+                    "the start of a screen reader",
+                    |app| app.accessibility_requested(),
+                );
                 self.update_accessibility()
             }
             AccessibilityEvent::ActionRequested(request) => {
@@ -2094,6 +2112,12 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
             file_drag |= window.poll_file_drag();
         }
         let next_frame = self.request_frames();
+        for index in 0..self.windows.len() {
+            let result = self.windows[index].update_accessibility_without_frame();
+            if !self.check(event_loop, result) {
+                return;
+            }
+        }
         let wakeup = self
             .windows
             .iter_mut()

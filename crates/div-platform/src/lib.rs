@@ -739,6 +739,21 @@ pub trait PlatformApplication: 'static {
         Ok(CursorIcon::Default)
     }
 
+    /// A screen reader starts to look at the window, for the first time or
+    /// again. It knows nothing yet, so the next [`Self::accessibility_update`]
+    /// holds the whole tree.
+    #[cfg(any(feature = "linux", feature = "windows"))]
+    fn accessibility_requested(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// Whether the last [`Self::accessibility_update`] is out of date. A
+    /// change for a screen reader alone needs no frame.
+    #[cfg(any(feature = "linux", feature = "windows"))]
+    fn accessibility_changed(&self) -> bool {
+        false
+    }
+
     #[cfg(any(feature = "linux", feature = "windows"))]
     fn accessibility_update(&mut self) -> Result<TreeUpdate, String>;
 
