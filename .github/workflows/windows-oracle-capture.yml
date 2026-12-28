@@ -1,0 +1,95 @@
+# Records the Windows text-control natural-size and replaced-element oracles
+# with pinned Chromium 147 on GitHub-hosted Windows images, one job and one
+# artifact per image. Runs on pushes to this branch only.
+name: windows-oracle-capture
+
+on:
+  push:
+    branches: [qualification/windows-oracle-capture]
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/qualification/windows-oracle-capture'
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: 1
+      CHROME_BASE: https://storage.googleapis.com/chrome-for-testing-public/147.0.7727.50
+      WINDOWS_CHROME_SHA256: 5a261cd9e0fa71f40fa5df4b9841da4f3311f9175d2e5868c27cb510ccd28505
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+      - name: Pinned Chromium
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/chrome.zip" "$CHROME_BASE/win64/chrome-win64.zip"
+          # The runner has no unzip.
+          python -m zipfile -e "$RUNNER_TEMP/chrome.zip" "$RUNNER_TEMP"
+          chrome="$RUNNER_TEMP/chrome-win64/chrome.exe"
+          python -m pip install Pillow==12.2.0
+          # From stdin: Git Bash prefixes the hash with a backslash for a
+          # path that contains one.
+          actual=$(sha256sum < "$chrome" | cut -d' ' -f1)
+          if [ "$actual" != "$WINDOWS_CHROME_SHA256" ]; then
+            echo "Chrome sha256 $actual does not match the pin $WINDOWS_CHROME_SHA256"
+            exit 1
+          fi
+          echo "CHROME=$chrome" >> "$GITHUB_ENV"
+          echo "CHROME_SHA256=$actual" >> "$GITHUB_ENV"
+      - name: Text control natural sizes
+        run: |
+          mkdir -p out/capture
+          python tools/qualification/capture_text_control_natural_size_oracle.py \
+            --chrome "$CHROME" --profile-root "$RUNNER_TEMP/profiles/natural-size" \
+            --output out/capture/compact/text-control-natural-size-v1 \
+            --full-output out/capture/full/text-control-natural-size-v1 \
+            2>&1 | tee out/capture/text-control-natural-size.log
+          exit "${PIPESTATUS[0]}"
+      - name: Replaced elements
+        run: |
+          python tools/qualification/capture_replaced_and_textarea_computed_oracle.py \
+            --chrome "$CHROME" --profile-root "$RUNNER_TEMP/profiles/replaced" \
+            --output out/capture/compact/replaced-and-textarea-computed-v1 \
+            --full-output out/capture/full/replaced-and-textarea-computed-v1 \
+            2>&1 | tee out/capture/replaced-and-textarea-computed.log
+          exit "${PIPESTATUS[0]}"
+      - name: Receipt
+        if: always()
+        run: |
+          mkdir -p out/capture
+          python - <<'PY'
+          import json, os, platform
+          receipt = {
+              "chromium": "147.0.7727.50",
+              "chrome_sha256": os.environ.get("CHROME_SHA256", ""),
+              "image": "${{ matrix.image }}",
+              "image_os": os.environ.get("ImageOS", ""),
+              "image_version": os.environ.get("ImageVersion", ""),
+              "runner_arch": os.environ.get("RUNNER_ARCH", ""),
+              "python_machine": platform.machine(),
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "commit": os.environ["GITHUB_SHA"],
+          }
+          with open("out/capture/receipt.json", "w", encoding="utf-8") as f:
+              json.dump(receipt, f, indent=1, sort_keys=True)
+          print(json.dumps(receipt, indent=1, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-oracle-capture-${{ matrix.image }}
+          path: out/capture
+          retention-days: 7
