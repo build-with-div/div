@@ -1805,6 +1805,7 @@
         "crates/div-layout/src/grid.rs",
         "crates/div-layout/src/inline/algorithm/baseline_type.rs",
         "crates/div-layout/src/inline/algorithm.rs",
+        "crates/div-layout/src/inline/aligned_box.rs",
         "crates/div-layout/src/inline/filled_items.rs",
         "crates/div-layout/src/inline/first_letter.rs",
         "crates/div-layout/src/inline/items_builder.rs",
@@ -3293,7 +3294,6 @@
       "classification": "internal",
       "consumers": [
         "crates/div-layout/src/list_marker.rs",
-        "crates/div-engine/src/generated_boxes.rs",
         "crates/div-engine/src/lib.rs"
       ],
       "css_name": null,
