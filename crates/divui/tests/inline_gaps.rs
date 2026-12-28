@@ -12,7 +12,7 @@ use div::StylePreset;
 use serde_json::Value;
 
 /// How many boxes of each page there are, so that none is dropped unnoticed.
-const WIDTH_BOXES: usize = 35;
+const WIDTH_BOXES: usize = 39;
 const FLOAT_BOXES: usize = 44;
 
 fn append(document: &Document, parent: &Element, content: &Value, all: &mut Vec<Element>) {
@@ -45,7 +45,11 @@ fn document(scale: f64) -> Document {
             FontFaceDescriptor::new("Ahem"),
         )
         .unwrap();
-    document.body().set_attribute("style", "margin:0").unwrap();
+    // Without the scroll bar of a page that is taller than the window.
+    document
+        .body()
+        .set_attribute("style", "margin:0;overflow:hidden")
+        .unwrap();
     document
 }
 

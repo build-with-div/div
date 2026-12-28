@@ -84,10 +84,10 @@ WIDTHS = {
     "spaced-letters": [INLINE + ";letter-spacing:1px", ["XXXXXXX"]],
     "right": ["text-align:right;width:20em", [["span", "", ["XXXXXXX"]]]],
     "center": ["text-align:center;width:20em", [["span", "", ["XXXXXXX"]]]],
-    "hyphen": ["width:8em", [["span", "", ["XXX\u00adXXXXXXX"]]]],
-    "hyphen-center": ["width:8em;text-align:center", [["span", "", ["XXX\u00adXXXXXXX"]]]],
-    "hyphen-right": ["width:8em;text-align:right", [["span", "", ["XXX\u00adXXXXXXX"]]]],
-    "hyphen-just-fits": ["width:4em", [["span", "", ["XXX\u00adXXXX"]], END]],
+    "hyphen": ["width:5em", [["span", "", ["XXX\u00adXXX"]]]],
+    "hyphen-center": ["width:5em;text-align:center", [["span", "", ["XXX\u00adXXX"]]]],
+    "hyphen-right": ["width:5em;text-align:right", [["span", "", ["XXX\u00adXXX"]]]],
+    "hyphen-just-fits": ["width:4em", [["span", "", ["XXX\u00adXXX"]], END]],
 }
 
 
@@ -260,7 +260,7 @@ def write_page(page: Path, boxes: str) -> None:
     font = base64.b64encode(AHEM.read_bytes()).decode()
     page.write_text(
         "<!DOCTYPE html><meta charset=utf-8><style>@font-face{font-family:Ahem;src:url("
-        f"data:font/ttf;base64,{font})}}body{{margin:0}}</style>{boxes}", encoding="utf-8")
+        f"data:font/ttf;base64,{font})}}body{{margin:0;overflow:hidden}}</style>{boxes}", encoding="utf-8")
 
 
 def pages(name: str) -> dict[str, tuple[str, dict]]:

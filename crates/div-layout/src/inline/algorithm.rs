@@ -4768,7 +4768,9 @@ fn create_line_box(
         let shaper = TextShaper::new();
         let hyphen_text = last_style.hyphenate_character.as_deref().unwrap_or("-");
         let hyphen_sr = shaper.shape(hyphen_text, &hyphen_font, div_text::TextDirection::Ltr);
-        let hyphen_width = LayoutUnit::from_f32(hyphen_sr.width);
+        // Rounded up on its own, as every text of a line is (fixture
+        // inline-gaps-v1, widths: `hyphen`).
+        let hyphen_width = LayoutUnit::from_f32_ceil(hyphen_sr.width);
         Some((
             Arc::new(hyphen_sr),
             hyphen_width,
