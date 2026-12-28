@@ -1,7 +1,8 @@
 //! Selectors of typed style rules (RFC 0001).
 //!
-//! A [`Selector`] is a complex selector stored right to left, starting at
-//! the subject compound, as Blink stores it. Each compound keeps its simple
+//! A [`Selector`] is a complex selector stored subject first, in the order
+//! in which Selectors 4 §17.3 matches it: the rightmost compound, then one
+//! combinator at a time to the left. Each compound keeps its simple
 //! selectors in source order; the `specificity` module counts them.
 //! Selectors are built at compile time by the style macros; nothing parses
 //! selector text at run time.

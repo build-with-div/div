@@ -14,6 +14,10 @@ be in a file the ledger lists, or in a crate manifest, crate root or module
 root summarising ported files inside it. Every tracked file is also checked
 for copyleft licence grants in its header and SPDX lines.
 
+A sentence in Div's source that says what an engine does or keeps, with the
+engine's name as its subject, needs the same: a record that lists the file,
+or a recording named beside it (`citations.ENGINE_CLAIM`).
+
 Files awaiting reimplementation are listed in
 licensing/provenance-baseline.toml with their class and the exact violations
 they have; licensing/provenance-baseline.txt repeats the classes in a plain
@@ -186,8 +190,10 @@ def provenance_violations(ledger: Ledger, findings: list[citations.Finding]) -> 
     for finding in findings:
         if finding.name is None:
             if finding.path not in listed and not summarises_ports(finding.path, ported):
-                out.append(Violation(finding.path, finding.line, finding.key(),
-                                     "port-style wording in a file the ledger does not list"))
+                reason = ("port-style wording in a file the ledger does not list" if finding.wording == "port" else
+                          "an engine's behaviour stated in a file the ledger does not list, with no recording "
+                          "named beside it; add a record, name the recording, or reword")
+                out.append(Violation(finding.path, finding.line, finding.key(), reason))
             continue
         matches = [s for s in active if s.matches(finding.name)]
         if not matches:
@@ -1159,8 +1165,10 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     for error in sorted(set(errors)):
         print(error, file=sys.stderr)
     cited = sum(1 for f in findings if f.name)
+    engine = sum(1 for f in findings if f.wording == "engine")
     classes = collections.Counter(entry.klass for entry in baseline.values())
-    print(f"provenance: {cited} citations and {len(findings) - cited} port-style claims in "
+    print(f"provenance: {cited} citations, {len(findings) - cited - engine} port-style claims and {engine} engine "
+          f"claims in "
           f"{len({f.path for f in findings})} files; {len(ledger.sources)} ledger sources; "
           f"baseline {classes.get('R', 0)} R + {classes.get('P', 0)} P files; {len(set(errors))} errors")
     return 1 if errors else 0
