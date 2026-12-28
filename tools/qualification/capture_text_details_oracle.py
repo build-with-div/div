@@ -135,6 +135,11 @@ def underline_cases() -> dict[str, tuple[str, str]]:
                     continue
                 key = f"{position}|{font}|{rule}"
                 cases[key] = (f"p{{font:{font};text-underline-position:{position};{rule}}}", "<p>xxxx")
+        # Sizes that tell a font's em box from its ascent and descent.
+        for size in ["12.5px", "25px", "29px", "42px"] if position == "under" else []:
+            for rule in ["", "text-underline-offset:25%", "text-underline-offset:0.3px"]:
+                cases[f"{position}|{size}/40px DejaVu|{rule}"] = (
+                    f"p{{font:{size}/40px DejaVu;text-underline-position:{position};{rule}}}", "<p>xxxx")
         for style in ["double", "dotted", "dashed", "wavy"]:
             cases[f"{position}|{style}"] = (
                 f"p{{text-decoration-style:{style};text-underline-position:{position}}}", "<p>xxxx")
@@ -164,6 +169,12 @@ RAISED_RULES = {
     "middle-small": "vertical-align:middle;font-size:13px",
     "text-top-small": "vertical-align:text-top;font-size:13px",
     "small": "font-size:10px", "big": "font-size:32px",
+    "top-short": "vertical-align:top;line-height:20px",
+    "bottom-short": "vertical-align:bottom;line-height:20px",
+    "top-tall": "vertical-align:top;line-height:60px",
+    "bottom-tall": "vertical-align:bottom;line-height:60px",
+    "top-padded": "vertical-align:top;padding:5px 0",
+    "bottom-big": "vertical-align:bottom;font-size:32px;line-height:50px",
 }
 
 

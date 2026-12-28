@@ -3,9 +3,9 @@
 
 use div_dom::Document;
 use div_style::{ComputedStyle, VerticalAlign};
-use div_text::FontMetrics;
+use div_text::{used_line_height, FontMetrics};
 
-use super::algorithm::{compute_baseline_shift, compute_line_height_metrics, used_line_height};
+use super::algorithm::{compute_baseline_shift, compute_line_height_metrics};
 use super::items_builder::style_to_font_description;
 
 /// How far the baseline of an inline box is under that of its parent, or

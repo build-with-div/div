@@ -2328,7 +2328,7 @@ pub(crate) fn block_layout_contents(
     if style.has_list_marker()
         && style.list_style_position == ListStylePosition::Inside
         && has_block
-        && !has_inline
+        && (!has_inline || crate::list_marker::starts_with_block(doc.source_document(), node_id))
     {
         let marker_line = crate::list_marker::line_height(doc.source_document(), style);
         block_offset = block_offset + marker_line;

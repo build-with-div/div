@@ -9,7 +9,9 @@
 
 use div_dom::{Document, NodeId};
 use div_geometry::LayoutUnit;
-use div_style::{ComputedStyle, Direction, Float, ListStylePosition, ListStyleType};
+use div_style::{
+    ComputedStyle, Direction, Display, Float, ListStylePosition, ListStyleType, WhiteSpace,
+};
 use div_text::{
     used_line_height_metrics, Font, ShapeResult, TextDirection, TextShaper, UsedLineHeightMetrics,
 };
@@ -187,7 +189,8 @@ fn reach(doc: &Document, style: &ComputedStyle) -> (f32, f32) {
 
 /// The ascent and descent of a line that holds only the item's marker.
 pub fn own_line(doc: &Document, style: &ComputedStyle) -> (f32, f32) {
-    let own = strut(doc, style);
+    // It is the item's first line, so `::first-line` styles it.
+    let own = strut(doc, style.first_line_style.as_deref().unwrap_or(style));
     match extent(doc, style) {
         Some((ascent, descent)) => (own.ascent.max(ascent), own.descent.max(descent)),
         None => (own.ascent, own.descent),
@@ -198,6 +201,31 @@ pub fn own_line(doc: &Document, style: &ComputedStyle) -> (f32, f32) {
 pub fn line_height(doc: &Document, style: &ComputedStyle) -> LayoutUnit {
     let (ascent, descent) = own_line(doc, style);
     LayoutUnit::from_f32(ascent + descent)
+}
+
+/// Whether the first content of `node` in the flow is a block, before which an
+/// inside marker has a line of its own.
+pub(crate) fn starts_with_block(doc: &Document, node: NodeId) -> bool {
+    let first = doc.children(node).find_map(|child| {
+        let data = doc.node(child);
+        let style = &data.style;
+        let is_skipped = style.display == Display::None
+            || style.float != Float::None
+            || style.is_out_of_flow()
+            || (matches!(style.white_space, WhiteSpace::Normal | WhiteSpace::Nowrap)
+                && (data.text.as_ref()).is_some_and(|text| text.trim().is_empty()));
+        if is_skipped {
+            None
+        } else if style.display == Display::Contents {
+            doc.children(child)
+                .next()
+                .is_some()
+                .then(|| starts_with_block(doc, child))
+        } else {
+            Some(style.display.is_block_level())
+        }
+    });
+    first == Some(true)
 }
 
 /// How far an outside marker lowers the first line of `child`, the item's

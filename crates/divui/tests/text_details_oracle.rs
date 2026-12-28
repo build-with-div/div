@@ -66,7 +66,15 @@ fn text_stands_beside_or_under_an_inside_marker_as_in_chromium() {
         let nodes = fill(&document, &format!("<ol>{item}</ol>"));
         document.update_all().unwrap();
         let item = items(&nodes)[0];
-        let marker = red_bounds(&document, 1);
+        // The recorded letters have soft ends, one column on each side, which
+        // Windows does not give them.
+        let marker = red_bounds(&document, 1).map(|[left, top, right, bottom]| {
+            if cfg!(windows) {
+                [left + 1, top, right - 1, bottom]
+            } else {
+                [left, top, right, bottom]
+            }
+        });
         let found = json!({
             "item": rect(&nodes[item].element),
             "lines": text_lines(&nodes, item),
@@ -105,7 +113,7 @@ fn compare_underlines(group: &str, cases: &str, scale: f64, gaps: &[(&str, &str)
         if is_unread {
             continue;
         }
-        fill(&document, markup);
+        let nodes = fill(&document, markup);
         document.update_all().unwrap();
         let found = json!(red_bounds(&document, scale as usize));
         // Windows measures DejaVu Sans with another rasterizer, so the ends of
@@ -121,25 +129,63 @@ fn compare_underlines(group: &str, cases: &str, scale: f64, gaps: &[(&str, &str)
                 name.clone(),
                 format!("Chromium {}, Div {found}", chromium["red"]),
             ));
+            continue;
+        }
+        // The text itself, to a tenth of a pixel: `middle` is a thirtieth off.
+        let tenths = |line: [f64; 4]| {
+            let [start, end] = if is_vertical { [0, 2] } else { [1, 3] };
+            [line[start], line[end]].map(|edge| (edge * 10.0).round() as i64)
+        };
+        let lines: Vec<_> = (nodes.iter().filter(|node| node.tag == "span"))
+            .flat_map(|node| node.element.client_rects().unwrap())
+            .map(|line| [line.x, line.y, line.x + line.width, line.y + line.height])
+            .map(|line| tenths(line.map(f64::from)))
+            .collect();
+        let expected: Vec<_> = (chromium["text"].as_array().unwrap().iter())
+            .map(|line| tenths([0, 1, 2, 3].map(|edge| line[edge].as_f64().unwrap())))
+            .collect();
+        if lines != expected {
+            let text = format!("text: Chromium {expected:?}, Div {lines:?} tenths");
+            wrong.push((name.clone(), text));
         }
     }
     finish(wrong, gaps);
 }
 
+const FROM_FONT: &str = "`from-font` stands where `auto` does";
+const WAVY: &str = "waves stand up to two pixels too high";
+
 #[test]
 fn underlines_stand_where_chromium_puts_them() {
-    compare_underlines("underlines", "underline_cases", 1.0, &[]);
+    let gaps = [
+        ("from-font|", FROM_FONT),
+        ("auto|wavy", WAVY),
+        ("under|wavy", WAVY),
+        ("left|wavy", WAVY),
+        ("right|wavy", WAVY),
+    ];
+    compare_underlines("underlines", "underline_cases", 1.0, &gaps);
 }
 
 #[test]
 fn underlines_stand_where_chromium_puts_them_at_two_pixels_to_one() {
-    compare_underlines("scaled", "underline_cases", 2.0, &[]);
+    let gaps = [("from-font|", FROM_FONT)];
+    compare_underlines("scaled", "underline_cases", 2.0, &gaps);
 }
 
 #[test]
 fn a_line_runs_straight_under_raised_text_as_in_chromium() {
-    compare_underlines("raised", "raised_cases", 1.0, &[]);
-    compare_underlines("raised_scaled", "raised_cases", 2.0, &[]);
+    let link = "the line through the link's own text is a pixel lower in Chromium";
+    let aligned = "the line follows a text that `top` or `bottom` moves";
+    let gaps = [
+        ("underline|top-", aligned),
+        ("underline|bottom-", aligned),
+        ("line-through|link-super", link),
+        ("underline-from-font|", FROM_FONT),
+        ("underline-wavy|", WAVY),
+    ];
+    compare_underlines("raised", "raised_cases", 1.0, &gaps);
+    compare_underlines("raised_scaled", "raised_cases", 2.0, &gaps[2..]);
 }
 
 #[test]

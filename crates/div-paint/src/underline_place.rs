@@ -4,8 +4,9 @@
 //! and `vertical` of `tests/fidelity/fixtures/text-details-v1`.
 
 use div_geometry::Length;
-use div_style::{ComputedStyle, TextDecoration, TextDecorationLine, TextUnderlinePosition};
-use div_text::font::FontMetrics;
+use div_style::{TextDecoration, TextDecorationLine, TextUnderlinePosition};
+
+use crate::decoration_baseline::DecoratingBox;
 
 /// The `text-underline-offset`, or `None` for `auto`.
 fn offset(decoration: &TextDecoration) -> Option<f32> {
@@ -19,25 +20,16 @@ fn offset(decoration: &TextDecoration) -> Option<f32> {
     }
 }
 
-/// From the baseline to the top of the underline of the given `thickness`.
-/// `metrics` and `style` are those of the text that the line is drawn on.
-pub(crate) fn gap(
-    decoration: &TextDecoration,
-    metrics: &FontMetrics,
-    style: &ComputedStyle,
-    thickness: f32,
-) -> f32 {
+/// From the baseline of the decorating box `around` to the top of the underline
+/// of the given `thickness`.
+pub(crate) fn gap(decoration: &TextDecoration, around: &DecoratingBox, thickness: f32) -> f32 {
     let offset = offset(decoration);
-    if decoration.underline_position != TextUnderlinePosition::Under {
-        return offset.unwrap_or_else(|| (thickness / 2.0).ceil());
-    }
-    // The line follows the font of the element that has the decoration.
-    let scale = if style.font_size > 0.0 {
-        decoration.font_size / style.font_size
+    if decoration.underline_position == TextUnderlinePosition::Under {
+        // A pixel outside the em box, on the row that this is in.
+        (around.em_descent + 1.0 + offset.unwrap_or(0.0)).floor()
     } else {
-        1.0
-    };
-    (metrics.descent * scale).round() + offset.unwrap_or(0.0).ceil()
+        offset.unwrap_or_else(|| (thickness / 2.0).ceil())
+    }
 }
 
 /// The top of the `line` of vertical text, which is painted turned clockwise,
@@ -72,17 +64,13 @@ pub(crate) fn beside(
 
 /// The offset that moves a wavy line, which is placed on its own, as far as
 /// `under` moves a straight one.
-pub(crate) fn wave_offset(
-    decoration: &TextDecoration,
-    metrics: &FontMetrics,
-    style: &ComputedStyle,
-) -> Length {
+pub(crate) fn wave_offset(decoration: &TextDecoration, around: &DecoratingBox) -> Length {
     if decoration.underline_position != TextUnderlinePosition::Under {
         return decoration.underline_offset.clone();
     }
     let thickness = (decoration.font_size / 10.0).max(1.0);
     let mut plain = decoration.clone();
     plain.underline_position = TextUnderlinePosition::Auto;
-    let moved = gap(decoration, metrics, style, thickness) - gap(&plain, metrics, style, thickness);
+    let moved = gap(decoration, around, thickness) - gap(&plain, around, thickness);
     Length::px(offset(decoration).unwrap_or(0.0) + moved.round())
 }

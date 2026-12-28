@@ -108,6 +108,9 @@ pub(super) fn starts_next_line(
         return false;
     }
     let style = &data.styles[item.style_index];
+    // The line can leave out the spaces that hang at its end.
+    let after = &data.text[last.text_range.end..];
+    let end = last.text_range.end + after.len() - after.trim_start_matches([' ', '\t']).len();
     !line.has_forced_hyphen
         && !find_break_opportunities(
             &data.text,
@@ -115,7 +118,7 @@ pub(super) fn starts_next_line(
             OverflowWrap::Normal,
             style.line_break,
         )
-        .contains(&last.text_range.end)
+        .contains(&end)
 }
 
 /// A line that holds only the marker.
@@ -131,7 +134,6 @@ pub(super) struct Alone {
 /// would start.
 pub(super) fn alone(
     doc: &dyn LayoutDocument,
-    node: NodeId,
     style: &ComputedStyle,
     start: &FirstLineStart,
     (left, width): (LayoutUnit, LayoutUnit),
@@ -167,7 +169,6 @@ pub(super) fn alone(
 /// it, in the exclusions of `space`.
 pub(super) fn before_text(
     doc: &dyn LayoutDocument,
-    node: NodeId,
     style: &ComputedStyle,
     space: &ConstraintSpace,
     start: &FirstLineStart,
@@ -189,7 +190,7 @@ pub(super) fn before_text(
     if !starts_next_line(breaker, data, room) {
         return None;
     }
-    let mut alone = alone(doc, node, style, start, (line.inline_start, width))?;
+    let mut alone = alone(doc, style, start, (line.inline_start, width))?;
     alone.line.offset.top = (line.block_offset - top).clamp_negative_to_zero();
     Some(alone)
 }

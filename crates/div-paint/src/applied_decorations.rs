@@ -11,6 +11,7 @@ use div_text::font::FontMetrics;
 use div_text::shaping::ShapeResult;
 use skia_safe::{ColorSpace, Paint, PaintCap, PaintStyle, PathEffect, Point, Rect};
 
+use crate::decoration_baseline::DecoratingBox;
 use crate::decoration_painter::{
     is_cjk_character, paint_text_decorations_tracked, DecorationPhase,
 };
@@ -27,11 +28,13 @@ pub(crate) struct Place {
     /// For vertical text, which is painted turned clockwise: how wide its line
     /// is. The right side of the line is at zero.
     pub(crate) across: Option<f32>,
-    /// For upright glyphs in vertical text, around which the canvas is not
-    /// turned yet: the top right corner of the text.
-    pub(crate) turned_at: Option<(f32, f32)>,
-    /// How far under the text's baseline each decorating box has its own.
-    pub(crate) drops: Vec<f32>,
+    /// For vertical text: how far the canvas moves for the lines, and by how
+    /// many degrees it turns then.
+    pub(crate) moved: Option<((f32, f32), f32)>,
+    /// Whether the glyphs stand upright beside the lines.
+    pub(crate) is_upright: bool,
+    /// The boxes that the decorations come from, in their order.
+    pub(crate) boxes: Vec<DecoratingBox>,
 }
 
 /// The text the decorations are drawn on.
@@ -64,15 +67,15 @@ pub(crate) fn paint(
         metrics,
         content,
     };
-    if let Some(corner) = place.turned_at {
+    if let Some((by, degrees)) = place.moved {
         canvas.save();
-        canvas.translate(corner.into());
-        canvas.rotate(90.0, None);
+        canvas.translate(Point::new(by.0, by.1));
+        canvas.rotate(degrees, None);
     }
-    for (decoration, drop) in decorations.iter().zip(&place.drops) {
-        text.paint(canvas, decoration, *drop, phase);
+    for (decoration, around) in decorations.iter().zip(&place.boxes) {
+        text.paint(canvas, decoration, around, phase);
     }
-    if place.turned_at.is_some() {
+    if place.moved.is_some() {
         canvas.restore();
     }
 }
@@ -82,7 +85,7 @@ impl Text<'_> {
         &self,
         canvas: &dyn PaintCanvas,
         decoration: &TextDecoration,
-        drop: f32,
+        around: &DecoratingBox,
         phase: DecorationPhase,
     ) {
         let lines: &[TextDecorationLine] = match phase {
@@ -92,6 +95,12 @@ impl Text<'_> {
             DecorationPhase::AfterText => &[TextDecorationLine::LINE_THROUGH],
         };
         let origin = self.place.origin;
+        // Upright and turned text is not raised or lowered here.
+        let drop = if self.place.across.is_some() {
+            0.0
+        } else {
+            around.drop
+        };
         if decoration.style == TextDecorationStyle::Wavy {
             // Waves keep the older painter until their shape is measured.
             for &line in lines {
@@ -105,8 +114,7 @@ impl Text<'_> {
                     fields.text_decoration_color =
                         div_style::StyleColor::Resolved(decoration.color);
                     fields.text_decoration_thickness = decoration.thickness;
-                    fields.text_underline_offset =
-                        underline_place::wave_offset(decoration, self.metrics, self.style);
+                    fields.text_underline_offset = underline_place::wave_offset(decoration, around);
                 });
                 paint_text_decorations_tracked(
                     canvas,
@@ -147,14 +155,16 @@ impl Text<'_> {
             } else if line == TextDecorationLine::UNDERLINE {
                 // An underline runs straight under raised text; the others
                 // follow the text.
-                let gap = underline_place::gap(decoration, self.metrics, self.style, thickness);
+                let gap = underline_place::gap(decoration, around, thickness);
                 let top = baseline + drop + gap;
                 (top, top + thickness + 1.0)
             } else if line == TextDecorationLine::OVERLINE {
                 let top = baseline - self.metrics.int_ascent() - whole;
                 (top, top - thickness - 1.0)
             } else {
-                let middle = baseline - self.metrics.int_ascent() / 3.0 - thickness / 2.0;
+                // As far under the top of the text as in the box that has it.
+                let top = baseline - self.metrics.int_ascent();
+                let middle = top + around.ascent * 2.0 / 3.0 - thickness / 2.0;
                 (middle, (middle + 0.5).floor() + whole + 1.0)
             };
             let skips = line != TextDecorationLine::LINE_THROUGH;
@@ -170,7 +180,7 @@ impl Text<'_> {
     /// does not skip ideographs and kana (CSS Text Decoration 4, section 5.1).
     fn ink(&self, top: f32, thickness: f32) -> Vec<(f32, f32)> {
         let skip = self.style.text_decoration_skip_ink;
-        if skip == TextDecorationSkipInk::None || self.place.turned_at.is_some() {
+        if skip == TextDecorationSkipInk::None || self.place.is_upright {
             return Vec::new();
         }
         let Some(blob) = self.shape.to_text_blob() else {
