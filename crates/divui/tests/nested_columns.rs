@@ -53,7 +53,7 @@ fn rects(width: f64, boxes: &[Value]) -> Vec<Vec<[f64; 4]>> {
 /// spanner), padding and spanners higher than the column, boxes inside a piece
 /// that repeats its edges or that was laid out for a higher column, a box in a
 /// row of columns that was laid out for the room below a spanner and then goes
-/// to the next column (`layout-spanner-row`), and `column-fill: auto` without a
+/// to the next column (`layout-spanner-row`, `spanner-*`), and `column-fill: auto` without a
 /// height, which Div balances.
 const DIFFERENT: &[(&str, &[usize])] = &[
     ("columns-max-height-0", &[0, 1]),
@@ -112,6 +112,18 @@ const DIFFERENT: &[(&str, &[usize])] = &[
     ("place-avoid-spanner", &[1, 2, 3, 4]),
     ("empty-vertical", &[4]),
     ("layout-spanner-row", &[4]),
+    ("spanner-direct", &[2, 3, 4, 5]),
+    ("spanner-edges", &[2, 3, 4, 5]),
+    ("spanner-clone", &[2, 3, 4, 5]),
+    ("spanner-balance", &[2, 3, 4, 5]),
+    ("spanner-auto", &[0, 2, 3, 4, 5]),
+    ("spanner-height", &[5]),
+    ("spanner-height-less", &[2, 5]),
+    ("spanner-limit", &[2, 3, 4, 5]),
+    ("spanner-limit-less", &[2, 3, 4, 5]),
+    ("spanner-least", &[2, 3, 4, 5]),
+    ("spanner-after", &[2, 3, 4, 5, 6]),
+    ("spanner-breakable", &[2, 3, 4, 5]),
     ("random-20173", &[10, 11, 13, 14, 15]),
     ("random-30300", &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]),
     (
