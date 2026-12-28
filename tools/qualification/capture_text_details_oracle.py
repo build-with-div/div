@@ -8,7 +8,7 @@ needs: `unshare --user --map-root-user --net`, bring `lo` up, then run
     python3 tools/qualification/capture_text_details_oracle.py --chrome PATH
 
 It drives Chrome-for-Testing 147.0.7727.50 headless through CDP and writes
-five groups, and some cases again at two device pixels to a CSS pixel. Rectangles are left, top, right and bottom.
+six groups, and some cases again at two device pixels to a CSS pixel. Rectangles are left, top, right and bottom.
 
 `inside`: a list item whose marker is `inside`, in narrow boxes and in boxes as
 wide as their content. For each, the rectangle of the item, those of each line
@@ -25,6 +25,10 @@ raised or lowered by `vertical-align` or has another font size.
 `elements`: elements with `content: url()` of their own. For each, the
 rectangles of the element and of its child, the bounds of the red picture, and
 the nodes of the accessibility tree.
+
+`boxes`: small pages (`text_details_boxes.py`). For each, the rectangles of
+every element, with each text in a `span` of its own, and the bounds of what is
+red: markers and lines.
 
 The capture runs twice and the two runs must match.
 """
@@ -44,6 +48,7 @@ import capture_collapsed_borders_oracle as borders  # noqa: E402
 import capture_generated_lists_oracle as lists  # noqa: E402
 import capture_image_element_oracle as images  # noqa: E402
 import capture_offset_metrics_oracle as offsets  # noqa: E402
+import text_details_boxes as boxes  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests/fidelity/fixtures/text-details-v1/chromium-linux.json"
@@ -283,6 +288,22 @@ RECTS = """(() => {
 })()"""
 
 
+# Puts each text in a `span` first.
+ALL_RECTS = """(() => {
+  const main = document.querySelector('main');
+  const texts = [];
+  const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) texts.push(node);
+  for (const text of texts) {
+    const span = document.createElement('span');
+    text.replaceWith(span);
+    span.append(text);
+  }
+  return [...main.querySelectorAll('*')].map(element =>
+    [element.localName, [...element.getClientRects()].map(box => [box.left, box.top, box.right, box.bottom])]);
+})()"""
+
+
 def red(browser) -> tuple[list[int] | None, list[int]]:
     """The bounds of what is red, and the first and last row of each stretch of
     red in the column in its middle."""
@@ -310,7 +331,7 @@ def nodes(browser) -> list[list[str]]:
 def capture(chrome: Path, directory: Path) -> dict:
     fonts = [(ROOT / "crates/div-text/fonts" / name).as_uri() for name in ("Ahem.ttf", "DejaVuSans.ttf")]
     result = {"inside": {}, "underlines": {}, "scaled": {}, "raised": {}, "raised_scaled": {}, "vertical": {},
-              "elements": {}}
+              "elements": {}, "boxes": {}}
     page = directory / "page.html"
 
     def load(browser, style: str, body: str) -> None:
@@ -343,6 +364,9 @@ def capture(chrome: Path, directory: Path) -> dict:
                                                         if name != "flex-item" else "div"))
             result["elements"][name] = {"box": rects["box"], "child": rects["child"],
                                         "picture": red(browser)[0], "tree": nodes(browser)}
+        for name, (style, body) in boxes.CASES.items():
+            load(browser, boxes.BASE + style, f"<main>{body}</main>")
+            result["boxes"][name] = {"rects": browser.evaluate(ALL_RECTS), "red": red(browser)[0]}
     with offsets.LinuxChrome(chrome, scale=2.0) as browser:
         for name, case in underline_cases().items():
             if any(name.endswith(end) for end in SCALED):
@@ -387,6 +411,7 @@ def main() -> int:
         "inside_base": INSIDE_BASE, "inside_cases": INSIDE,
         "underline_base": UNDERLINE_BASE, "underline_cases": underline_cases(),
         "raised_cases": raised_cases(), "vertical_cases": vertical_cases(),
+        "box_base": boxes.BASE, "box_cases": boxes.CASES,
         "element_base": ELEMENT_BASE, "element_cases": ELEMENTS,
         **runs[0],
     }

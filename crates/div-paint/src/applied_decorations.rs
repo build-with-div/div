@@ -132,11 +132,11 @@ impl Text<'_> {
         paint.set_anti_alias(true);
         paint.set_color4f(to_sk_color4f(&decoration.color), None::<&ColorSpace>);
         let thickness = match decoration.thickness {
-            TextDecorationThickness::Auto => decoration.font_size / 10.0,
+            TextDecorationThickness::Auto => around.font_size / 10.0,
             TextDecorationThickness::FromFont if self.metrics.underline_thickness > 0.0 => {
                 self.metrics.underline_thickness
             }
-            TextDecorationThickness::FromFont => decoration.font_size / 10.0,
+            TextDecorationThickness::FromFont => around.font_size / 10.0,
             TextDecorationThickness::Length(length) => length.round(),
         }
         .max(1.0);
@@ -147,8 +147,9 @@ impl Text<'_> {
             if decoration.line.0 & line.0 == 0 {
                 continue;
             }
-            let beside = (self.place.across)
-                .and_then(|across| underline_place::beside(decoration, line, across, thickness));
+            let beside = (self.place.across).and_then(|across| {
+                underline_place::beside(decoration, around, line, across, thickness)
+            });
             // The top of the line, and where a second one is.
             let (top, second) = if let Some(tops) = beside {
                 tops

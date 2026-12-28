@@ -3,7 +3,8 @@
 Owning subsystems: `div-style` (`counter_names.rs`, `counter_names/styles.rs`),
 `div-dom` (`generated_text.rs`, `list_ordinals.rs`), `div-layout`
 (`list_marker.rs`, `inline/marker_line.rs`, `inline/pretty_wrap.rs`,
-`inline/raised_text.rs`, `intrinsic_sizing.rs`), `div-paint` (`list_marker.rs`,
+`inline/raised_text.rs`, `inline/aligned_box.rs`, `inline/line_breaker.rs`,
+`intrinsic_sizing.rs`), `div-paint` (`list_marker.rs`,
 `applied_decorations.rs`, `decoration_baseline.rs`, `underline_place.rs`),
 `div-engine` (`generated_boxes.rs`, `counter_style_sheets.rs`,
 `font_face_sheet.rs`).
@@ -54,6 +55,7 @@ each twice with equal results.
 | `raised`, `raised_scaled` | Each kind of line in a box with a child that `vertical-align` moves or that has another font size |
 | `vertical` | Underlines of vertical text on both sides, with thicknesses and offsets |
 | `elements` | `content: url()` on elements, for the work that is left |
+| `boxes` | Small pages (`tools/qualification/text_details_boxes.py`): every box in them, and the bounds of the markers or lines. Items with blocks, empty markers, what is in boxes that `vertical-align` puts at the top or the bottom, `text-indent` in boxes as wide as their content, odd counter styles, lines of outer blocks, and lines that end before an inline box |
 
 ## What the recordings settle
 
@@ -82,11 +84,43 @@ each twice with equal results.
   and not its border box. What is in that box makes the box taller, and the line
   only where the box does not fit in it. `text-top` and `text-bottom` align to
   the rounded ascent and descent of the parent's font.
+- A box with `vertical-align: top` or `bottom` goes to the edge of the line with
+  all that is in it. Another such box in it goes to the edge of the line too, on
+  its own.
 - An inside marker before a block has a line of its own, with or without text
-  after the block. `::first-line` styles that line.
+  after the block. `::first-line` styles that line. The marker stands on it as
+  text would, with the item's `text-align` and `text-indent`.
+- A marker without text, as with `list-style-type: ''`, has no line and lowers
+  nothing. An outside marker lowers the first block in the item that has a line.
+- `text-indent` counts once in the width of a box that is as wide as its
+  content, and text after a block has no indent.
+- An underline that comes from a block around the text's own block has the
+  thickness and the place that the font of the inner block gives. An element
+  with `display: contents` has no line of its own.
+- An alphabetic or symbolic counter style has no text for zero, whatever its
+  `range` says, and uses its fallback.
+- A line ends before an inline box only when the box has no room up to the first
+  place where a line can end, in the box or behind it. Before, the widest word
+  of the box decided, so a line could end too early.
 
 ## Named gaps
 
+- Floats and boxes out of the flow in an item whose inside marker is alone on
+  its line: Chromium puts a float beside that line. A box out of the flow that
+  has no place of its own counts the item's line without the marker.
+- An outside marker does not follow a block that `position: relative` moves,
+  does not count in the height of columns, does not widen the item of a flex
+  container, and stands 2px lower beside a table. Inside markers beside vertical
+  text stand as beside horizontal text.
+- An empty inline box beside an inside marker is a little higher on the line in
+  Chromium. A smaller text in decorated vertical text has a line of its own
+  there.
+- A word that is wider than the line and goes on behind the end of an inline box
+  breaks at that end.
+- The least width of a text with a negative indent leaves out its spaces.
+- One change in a list with `content` or another font on `::marker` lays out
+  more than it has to: with 3000 items it takes about ten times as long as
+  without such a rule.
 - `list-style-image`, `url()` and gradients in `content`, the names of
   `@counter-style` rules and of other predefined styles in `counter()` and
   `counters()`, and `text-underline-position` with `from-font` or with two
@@ -117,5 +151,6 @@ each twice with equal results.
 
     cargo test -p div-style --lib -- counter shorthand
     cargo test -p div-dom --lib
+    cargo test -p div-layout --lib -- line marker intrinsic aligned
     cargo test -p divui --features async,testing --test generated_lists --test generated_lists_oracle --test text_details_oracle
     cargo test -p divui --features async,testing --test pseudo_elements --test list_markers --test font_face_rule --test text_limits

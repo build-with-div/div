@@ -2,7 +2,10 @@
 //! `div_layout::list_marker`'s; this places them on the item's first line.
 
 use div_dom::Document;
-use div_layout::list_marker::{first_line, list_marker, marker_style, own_line, MarkerShape};
+use div_layout::list_marker::{
+    edge_on_bare_line, first_line, is_before_block, list_marker, marker_style, own_line,
+    MarkerShape,
+};
 use div_layout::Fragment;
 use div_style::{ComputedStyle, Direction, ListStylePosition, ListStyleType};
 use skia_safe::{Paint, PaintStyle, PathBuilder, Point, Rect};
@@ -28,19 +31,26 @@ pub(crate) fn paint(
     let rtl = style.direction == Direction::Rtl;
     let advance = marker.advance.to_f32();
     let content_left = (fragment.border.left + fragment.padding.left).to_f32();
-    let content_right =
-        (fragment.size.width - fragment.border.right - fragment.padding.right).to_f32();
     let content_top = (fragment.border.top + fragment.padding.top).to_f32();
-    let (own_ascent, own_descent) = own_line(doc, style);
-    let own_baseline = content_top + own_ascent;
-    let line = first_line(fragment, doc, 0.0, 0.0);
+    let own_baseline = content_top + own_line(doc, style).0;
     // An inside marker before a block has a line of its own.
-    let line = line.filter(|line| !inside || line.baseline < own_baseline + own_descent);
+    let line = if is_before_block(doc, fragment.node_id, style) {
+        None
+    } else {
+        first_line(fragment, doc, 0.0, 0.0)
+    };
     let baseline = top + line.as_ref().map_or(own_baseline, |line| line.baseline);
+    let own_edge = || {
+        let width = fragment.size.width
+            - (fragment.border.left + fragment.padding.left)
+            - (fragment.border.right + fragment.padding.right);
+        content_left + edge_on_bare_line(doc, fragment.node_id, style, width).to_f32()
+    };
+    let line = line.filter(|line| !inside || !line.is_bare);
     // `start` is the marker's edge away from the text.
     let start = match (inside, rtl) {
-        (true, false) => line.map_or(content_left, |line| line.left - advance),
-        (true, true) => line.map_or(content_right, |line| line.right + advance),
+        (true, false) => line.map_or_else(own_edge, |line| line.left - advance),
+        (true, true) => line.map_or_else(own_edge, |line| line.right + advance),
         (false, false) => 0.0,
         (false, true) => fragment.size.width.to_f32(),
     };

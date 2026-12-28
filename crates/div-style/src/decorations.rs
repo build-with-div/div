@@ -22,8 +22,6 @@ pub struct TextDecoration {
     pub thickness: TextDecorationThickness,
     pub underline_offset: Length,
     pub underline_position: TextUnderlinePosition,
-    /// The decorating element's font size, which an `auto` line follows.
-    pub font_size: f32,
 }
 
 /// The decorations drawn on an element's text, outermost first.
@@ -42,7 +40,9 @@ pub fn propagate(style: &mut ComputedStyle, parent: &ComputedStyle) {
     } else {
         parent.decorations.clone()
     };
-    let decorations = if style.text_decoration_line.is_none() {
+    // Without a box, `display: contents` has no line of its own.
+    let decorations = if style.text_decoration_line.is_none() || style.display == Display::Contents
+    {
         from_parent
     } else {
         let own = TextDecoration {
@@ -54,7 +54,6 @@ pub fn propagate(style: &mut ComputedStyle, parent: &ComputedStyle) {
             thickness: style.text_decoration_thickness,
             underline_offset: style.text_underline_offset.clone(),
             underline_position: style.text_underline_position,
-            font_size: style.font_size,
         };
         Some(
             from_parent
@@ -76,7 +75,6 @@ pub(crate) fn zoomed(decorations: &TextDecorations, zoom: f32) -> TextDecoration
             .iter()
             .cloned()
             .map(|mut decoration| {
-                decoration.font_size *= zoom;
                 if let TextDecorationThickness::Length(value) = &mut decoration.thickness {
                     *value *= zoom;
                 }

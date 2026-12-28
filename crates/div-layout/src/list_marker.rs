@@ -7,7 +7,7 @@
 //! the drawn pixels. How a marker makes its line taller is the group `markers` of
 //! `tests/fidelity/fixtures/generated-lists-v1`.
 
-use div_dom::{Document, NodeId};
+use div_dom::{Document, NodeData, NodeId};
 use div_geometry::LayoutUnit;
 use div_style::{
     ComputedStyle, Direction, Display, Float, ListStylePosition, ListStyleType, WhiteSpace,
@@ -187,11 +187,47 @@ fn reach(doc: &Document, style: &ComputedStyle) -> (f32, f32) {
     (strut.ascent, strut.descent)
 }
 
+/// Whether the marker is an empty text: `''` as `list-style-type` or in
+/// `content`. A line takes no notice of it, but an item with nothing else
+/// still has the height of one when its marker is outside.
+fn is_empty(doc: &Document, node: NodeId, style: &ComputedStyle) -> bool {
+    let is_text = style.marker_content().is_some()
+        || matches!(style.list_style_type, ListStyleType::String(_));
+    is_text
+        && (doc.list_marker_text(node, style.list_style_type)).is_none_or(|text| text.is_empty())
+}
+
+/// Whether an inside marker of `node` has a line of its own before a block.
+pub fn is_before_block(doc: &Document, node: NodeId, style: &ComputedStyle) -> bool {
+    style.has_list_marker()
+        && style.list_style_position == ListStylePosition::Inside
+        && !is_empty(doc, node, style)
+        && starts_with_block(doc, node)
+}
+
+/// Whether an item that has no line of its own is as high as one.
+pub(crate) fn makes_line(
+    doc: &Document,
+    node: NodeId,
+    style: &ComputedStyle,
+    children: &[Fragment],
+) -> bool {
+    style.has_list_marker()
+        && match style.list_style_position {
+            ListStylePosition::Inside => !is_empty(doc, node, style),
+            ListStylePosition::Outside => !has_line(doc, children),
+        }
+}
+
 /// The ascent and descent of a line that holds only the item's marker.
 pub fn own_line(doc: &Document, style: &ComputedStyle) -> (f32, f32) {
     // It is the item's first line, so `::first-line` styles it.
     let own = strut(doc, style.first_line_style.as_deref().unwrap_or(style));
     match extent(doc, style) {
+        // One outside only lowers the line until the marker's top is in it.
+        Some((ascent, _)) if style.list_style_position == ListStylePosition::Outside => {
+            (own.ascent.max(ascent), own.descent)
+        }
         Some((ascent, descent)) => (own.ascent.max(ascent), own.descent.max(descent)),
         None => (own.ascent, own.descent),
     }
@@ -203,18 +239,30 @@ pub fn line_height(doc: &Document, style: &ComputedStyle) -> LayoutUnit {
     LayoutUnit::from_f32(ascent + descent)
 }
 
+/// Whether a child is not on a line and not a block in the flow.
+fn is_beside_flow(data: &NodeData) -> bool {
+    let style = &data.style;
+    style.display == Display::None
+        || style.float != Float::None
+        || style.is_out_of_flow()
+        || (matches!(style.white_space, WhiteSpace::Normal | WhiteSpace::Nowrap)
+            && (data.text.as_ref()).is_some_and(|text| text.trim().is_empty()))
+}
+
+/// Whether nothing of `node` in the flow is before its child `first`.
+pub(crate) fn is_first_in_flow(doc: &Document, node: NodeId, first: Option<NodeId>) -> bool {
+    (doc.children(node))
+        .take_while(|child| Some(*child) != first)
+        .all(|child| is_beside_flow(doc.node(child)))
+}
+
 /// Whether the first content of `node` in the flow is a block, before which an
 /// inside marker has a line of its own.
-pub(crate) fn starts_with_block(doc: &Document, node: NodeId) -> bool {
+fn starts_with_block(doc: &Document, node: NodeId) -> bool {
     let first = doc.children(node).find_map(|child| {
         let data = doc.node(child);
         let style = &data.style;
-        let is_skipped = style.display == Display::None
-            || style.float != Float::None
-            || style.is_out_of_flow()
-            || (matches!(style.white_space, WhiteSpace::Normal | WhiteSpace::Nowrap)
-                && (data.text.as_ref()).is_some_and(|text| text.trim().is_empty()));
-        if is_skipped {
+        if is_beside_flow(data) {
             None
         } else if style.display == Display::Contents {
             doc.children(child)
@@ -228,21 +276,36 @@ pub(crate) fn starts_with_block(doc: &Document, node: NodeId) -> bool {
     first == Some(true)
 }
 
-/// How far an outside marker lowers the first line of `child`, the item's
-/// first box in the flow: down to where the marker's top is at the box's top.
+/// How far the outside marker of `node` lowers the first line in one of its
+/// blocks: down to where the marker's top is at the block's top. Returns the
+/// place of that block in `children` too, which moves with those after it.
 pub(crate) fn block_child_shift(
     doc: &Document,
+    node: NodeId,
     style: &ComputedStyle,
-    child: &Fragment,
-) -> LayoutUnit {
-    let (ascent, _) = reach(doc, style);
-    let shift = first_line(child, doc, 0.0, 0.0).map_or(0.0, |line| ascent - line.baseline);
-    LayoutUnit::from_f32(shift.max(0.0))
+    children: &[Fragment],
+) -> Option<(usize, LayoutUnit)> {
+    if !style.has_list_marker() || style.list_style_position != ListStylePosition::Outside {
+        return None;
+    }
+    let (index, line) = children.iter().enumerate().find_map(|(index, child)| {
+        if child.node_id.is_none() {
+            // A line of the item's own has made room for the marker already.
+            return Some((index, None));
+        }
+        let style = &doc.node(child.node_id).style;
+        if style.float != Float::None || style.is_out_of_flow() {
+            return None;
+        }
+        first_line(child, doc, 0.0, 0.0).map(|line| (index, Some(line)))
+    })?;
+    let shift = LayoutUnit::from_f32(reach(doc, style).0 - line?.baseline);
+    (shift > LayoutUnit::zero() && !is_empty(doc, node, style)).then_some((index, shift))
 }
 
 /// Whether one of an item's boxes is or has a line, beside which an outside
 /// marker stands.
-pub(crate) fn has_line(doc: &Document, children: &[Fragment]) -> bool {
+fn has_line(doc: &Document, children: &[Fragment]) -> bool {
     children.iter().any(|child| {
         child.node_id.is_none() && child.kind == FragmentKind::Box && child.baseline_offset > 0.0
             || first_line(child, doc, 0.0, 0.0).is_some()
@@ -254,6 +317,20 @@ pub struct Line {
     pub left: f32,
     pub right: f32,
     pub baseline: f32,
+    /// Whether only a forced break is on it, so that nothing shows where its
+    /// text would start.
+    pub is_bare: bool,
+}
+
+/// Where the inside marker of `node` starts on a line that has nothing else, in
+/// a content box of `width`: its edge away from the text, from the left.
+pub fn edge_on_bare_line(
+    doc: &Document,
+    node: NodeId,
+    style: &ComputedStyle,
+    width: LayoutUnit,
+) -> LayoutUnit {
+    crate::inline::marker_line::marker_edge(doc, node, style, width)
 }
 
 /// The first line of the box `fragment`, in its own or a descendant's block,
@@ -285,6 +362,7 @@ pub fn first_line(fragment: &Fragment, doc: &Document, left: f32, top: f32) -> O
                 left: x + start,
                 right: x + end,
                 baseline: y + child.baseline_offset,
+                is_bare: child.children.is_empty() && child.size.width > LayoutUnit::zero(),
             });
         }
         if let Some(line) = first_line(child, doc, x, y) {

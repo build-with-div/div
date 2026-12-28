@@ -82,13 +82,19 @@ fn decorating_boxes(doc: &Document, node: NodeId, style: &ComputedStyle) -> Vec<
     }
     let mut drop = Some(0.0);
     let mut around = doc.node(node).parent;
+    // The block that has the text's line. The lines of a box around it are as
+    // if this block had them.
+    let mut block: Option<&ComputedStyle> = None;
     while left > 0 && !around.is_none() {
         let data = doc.node(around);
-        if !data.style.text_decoration_line.is_none() {
+        if block.is_none() && !matches!(data.style.display, Display::Inline | Display::Contents) {
+            block = Some(&data.style);
+        }
+        if !data.style.text_decoration_line.is_none() && data.style.display != Display::Contents {
             left -= 1;
             boxes[left] = DecoratingBox {
                 drop: drop.unwrap_or(0.0),
-                ..DecoratingBox::of(doc, &data.style, &decorations[left])
+                ..DecoratingBox::of(doc, block.unwrap_or(&data.style), &decorations[left])
             };
         }
         if data.style.display == Display::Inline
@@ -108,6 +114,8 @@ fn decorating_boxes(doc: &Document, node: NodeId, style: &ComputedStyle) -> Vec<
 pub(crate) struct DecoratingBox {
     /// How far its baseline is under the text's.
     pub(crate) drop: f32,
+    /// The size of its font.
+    pub(crate) font_size: f32,
     /// The rounded ascent of its font.
     pub(crate) ascent: f32,
     /// How far its em box reaches under the baseline. Only for `under`.
@@ -121,6 +129,7 @@ impl DecoratingBox {
         let is_under = decoration.underline_position == TextUnderlinePosition::Under;
         Self {
             drop: 0.0,
+            font_size: style.font_size,
             ascent: metrics.int_ascent(),
             em_descent: if is_under {
                 let em = em_box(&font).unwrap_or((metrics.ascent, metrics.descent));

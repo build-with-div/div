@@ -305,3 +305,52 @@ fn rules_that_are_not_valid() {
         );
     }
 }
+
+#[test]
+fn alphabets_leave_zero_to_the_fallback_whatever_the_range() {
+    let rules = ["alphabetic", "symbolic"].map(|system| {
+        rule(
+            system,
+            &[
+                ("system", system),
+                ("symbols", "a b"),
+                ("range", "infinite infinite"),
+            ],
+        )
+    });
+    let styles = CounterStyles::new(&rules);
+    for name in ["alphabetic", "symbolic"] {
+        assert_eq!(styles.representation(name, 0), "0", "{name}");
+        assert_eq!(styles.representation(name, -1), "-a", "{name}");
+    }
+}
+
+#[test]
+fn a_long_chain_of_styles_is_settled_once() {
+    // Each extends the next, and the last one an earlier one. Settling every
+    // style from its own end would take minutes.
+    let count = 5000;
+    let rules: Vec<CounterStyleRule> = (0..count)
+        .map(|index| {
+            let next = if index + 1 < count {
+                index + 1
+            } else {
+                count - 2
+            };
+            let system = format!("extends s{next}");
+            let mut descriptors = vec![("system", system.as_str())];
+            if index == count - 3 {
+                descriptors.push(("prefix", "'p'"));
+            }
+            if index == count - 1 {
+                descriptors.push(("suffix", "'s'"));
+            }
+            rule(&format!("s{index}"), &descriptors)
+        })
+        .collect();
+    let styles = CounterStyles::new(&rules);
+    // The last two are a circle, so each of them extends `decimal`.
+    assert_eq!(styles.marker("s0", 7), "p7. ");
+    assert_eq!(styles.marker(&format!("s{}", count - 2), 7), "7. ");
+    assert_eq!(styles.marker(&format!("s{}", count - 1), 7), "7s");
+}

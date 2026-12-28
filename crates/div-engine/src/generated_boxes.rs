@@ -115,8 +115,7 @@ impl Engine {
 
     /// Note that `node`'s style was resolved.
     pub(crate) fn note_generated_boxes(&mut self, node: NodeId) {
-        self.generated.markers |= self.rule_set.styles_pseudo_element(PseudoElement::Marker)
-            || self.document.node(node).style.marker_content().is_some();
+        self.generated.markers |= self.document.node(node).style.marker_content().is_some();
         if self.rule_set.styles_pseudo_element(PseudoElement::Before)
             || self.rule_set.styles_pseudo_element(PseudoElement::After)
             || self.generated.markers
@@ -133,16 +132,13 @@ impl Engine {
         let data = self.document.node(node);
         let is_marked = matches!(data.local_name(), Some("ol" | "li"))
             || data.style.display == Display::ListItem;
-        let is_read = ["value", "start", "reversed", "type"]
+        let numbers = ["value", "start", "reversed", "type"]
             .iter()
-            .any(|number| name.eq_ignore_ascii_case(number))
-            || data
-                .style
-                .marker_style
-                .as_ref()
-                .is_some_and(|marker| marker.content.is_some());
-        if is_marked && is_read {
+            .any(|number| name.eq_ignore_ascii_case(number));
+        if is_marked && numbers {
             self.mark_dirty(InvalidationClass::Subtree);
+            self.generated.stale.insert(node);
+        } else if data.style.marker_content().is_some() {
             self.generated.stale.insert(node);
         }
         for (_, kind) in BOXES {

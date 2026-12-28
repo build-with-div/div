@@ -470,10 +470,18 @@ fn compute_first_items_intrinsic_sizes(
     // leading for min-content and interior for max-content at the same time.
     let mut min_leading_collapsible_whitespace = leading_collapsible_whitespace;
 
+    // While a negative indent keeps the text left of the box, a line has room
+    // for more of it.
+    let is_hanging = line_start.advance() < LayoutUnit::zero();
     let commit_soft_segment = |min_segment: &mut LayoutUnit,
                                min_content: &mut LayoutUnit,
                                pending_open_edges: &mut LayoutUnit,
                                stack: &mut [IntrinsicInlineBox]| {
+        if is_hanging && *min_segment < LayoutUnit::zero() {
+            *min_segment = *min_segment + *pending_open_edges;
+            *pending_open_edges = LayoutUnit::zero();
+            return;
+        }
         *min_content = (*min_content).max_of(*min_segment + active_clone_end_edges(stack));
         *min_segment = active_clone_start_edges(stack) + *pending_open_edges;
         *pending_open_edges = LayoutUnit::zero();
@@ -1068,8 +1076,13 @@ fn compute_intrinsic_block_sizes_uncached(
     let bp_inline = border.inline_sum() + padding.inline_sum() + scrollbars.inline_sum();
     let bp_block = border.block_sum() + padding.block_sum() + scrollbars.block_sum();
 
-    let line_start =
-        crate::inline::marker_line::FirstLineStart::of(doc, node_id, style, LayoutUnit::zero());
+    // An inline box is on the first line of the block container around it.
+    let line_start = if style.display == div_style::Display::Inline {
+        crate::inline::marker_line::FirstLineStart::default()
+    } else {
+        crate::inline::marker_line::FirstLineStart::of(doc, node_id, style, LayoutUnit::zero())
+    };
+    let mut is_first_line = true;
     let mut min_inline = line_start.empty_width();
     // CSS Sizing 3 §4.1: Max-content inline size must accommodate all floats
     // side-by-side (summed), plus the widest non-float child (maxed).
@@ -1297,7 +1310,7 @@ fn compute_intrinsic_block_sizes_uncached(
             float_block_sum = float_block_sum + child_sizes.min_content_block_size;
             float_block_max = float_block_max.max_of(child_sizes.max_content_block_size);
         } else if child_is_inline {
-            if ordered_index == 0 && has_block_children_with_layout {
+            if std::mem::take(&mut is_first_line) {
                 // The first line has the indent and the marker before it.
                 inline_children_max_sum = line_start.advance();
             }
@@ -1336,6 +1349,12 @@ fn compute_intrinsic_block_sizes_uncached(
             // Block-size for inline children is computed via inline layout below
             // (not by summing individual contributions, which would double-count).
         } else {
+            // The line before a block ends there.
+            is_first_line = false;
+            widest_float_inline_line =
+                widest_float_inline_line.max_of(float_max_inline_sum + inline_children_max_sum);
+            non_float_max_inline = non_float_max_inline.max_of(inline_children_max_sum);
+            inline_children_max_sum = LayoutUnit::zero();
             // CSS Sizing 3 §4.1: non-float block children contribute via max.
             min_inline = min_inline.max_of(child_sizes.min_content_inline_size);
             non_float_max_inline = non_float_max_inline.max_of(child_sizes.max_content_inline_size);

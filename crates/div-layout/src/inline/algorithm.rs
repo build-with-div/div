@@ -34,6 +34,7 @@ use crate::fragment::{resolve_text_run_orientation, Fragment, FragmentKind};
 use crate::length_resolver::{resolve_length, resolve_margin_or_padding};
 use crate::out_of_flow::OutOfFlowCandidate;
 
+use super::aligned_box::{AlignedBoxes, Reach};
 use super::collected_items;
 use super::items::{InlineItemResult, InlineItemType};
 use super::items_builder::{style_to_font_description, FloatPlaceholder, InlineItemsData};
@@ -1125,6 +1126,8 @@ struct InlineLineBox {
     has_right_edge: bool,
     children: Vec<InlineLineChild>,
     forced_break: Option<(NodeId, PhysicalRect)>,
+    /// How far `top` or `bottom` moves the box down.
+    aligned_shift: Option<f32>,
 }
 
 fn attach_inline_line_child(
@@ -1161,7 +1164,6 @@ fn materialize_inline_line_child(
     items_data: &InlineItemsData,
     percentage_base: LayoutUnit,
     baseline: LayoutUnit,
-    line_height: LayoutUnit,
     parent_metrics: &FontMetrics,
     parent_font_size: f32,
     font_baseline: FontBaseline,
@@ -1196,7 +1198,6 @@ fn materialize_inline_line_child(
                         items_data,
                         percentage_base,
                         baseline,
-                        line_height,
                         &metrics,
                         style.font_size,
                         font_baseline,
@@ -1265,13 +1266,7 @@ fn materialize_inline_line_child(
                 item_lh.descent,
                 element_line_height,
             );
-            let block_shift = match style.vertical_align {
-                // The box of the element's line height goes to the edge of the
-                // line (CSS 2.2, section 10.8.1), not its border box.
-                VerticalAlign::Top => item_lh.ascent - baseline.to_f32(),
-                VerticalAlign::Bottom => (line_height - baseline).to_f32() - item_lh.descent,
-                _ => keyword_shift,
-            };
+            let block_shift = record.aligned_shift.unwrap_or(keyword_shift);
             let shifted_box_top = box_top + LayoutUnit::from_f32(block_shift);
             for child in &mut children {
                 child.offset.left = child.offset.left - record.border_start;
@@ -3588,11 +3583,17 @@ pub(crate) fn inline_layout_for_children_with_layout(
     line_breaker.set_text_align(style.text_align);
     line_breaker.set_container_white_space(style.white_space);
 
-    let is_item_start = children.first() == doc.children(node_id).next().as_ref();
+    // Behind a block these children don't have the box's first line, which is
+    // the only one with an indent (CSS Text 3, section 7.1) and a marker.
+    let is_item_start = crate::list_marker::is_first_in_flow(
+        doc.source_document(),
+        node_id,
+        children.first().copied(),
+    );
     let mut line_start =
         super::marker_line::FirstLineStart::of(doc, node_id, style, available_inline_size);
     if !is_item_start {
-        line_start.marker = None;
+        line_start = super::marker_line::FirstLineStart::default();
     }
     let is_clamped =
         style.used_line_clamp() != div_style::LineClamp::None || space.line_clamp_context.is_some();
@@ -4200,18 +4201,8 @@ fn create_line_box(
         }
     }
 
-    // Track items that need deferred vertical-align resolution (top/bottom).
-    struct DeferredItem {
-        item_ascent: f32,
-        item_descent: f32,
-        is_top: bool,
-    }
-    let mut deferred_items: Vec<DeferredItem> = Vec::new();
-    // The box with `top` or `bottom` around the current item, if any: its place
-    // in `deferred_items`, and how far it lowers its content. What is in such a
-    // box moves with it, so it makes that item taller and not the line
-    // (CSS 2.2, section 10.8.1, "aligned subtree").
-    let mut aligned_subtrees: Vec<Option<(usize, f32)>> = Vec::new();
+    // What `top` and `bottom` align waits until the rest of the line is there.
+    let mut aligned_boxes = AlignedBoxes::default();
 
     // Stack of parent inline font metrics for vertical-align resolution.
     // When inside a nested inline (e.g., <span style="font-size:30px">),
@@ -4243,20 +4234,11 @@ fn create_line_box(
         );
         let shift = inline_shift_stack.last().unwrap_or(&0.0) + shift;
         inline_shift_stack.push(shift);
-        let is_top = style.vertical_align == VerticalAlign::Top;
-        let around = aligned_subtrees.last().copied().flatten();
-        aligned_subtrees.push(
-            if line_has_content && (is_top || style.vertical_align == VerticalAlign::Bottom) {
-                deferred_items.push(DeferredItem {
-                    item_ascent: item_lh.ascent,
-                    item_descent: item_lh.descent,
-                    is_top,
-                });
-                Some((deferred_items.len() - 1, shift))
-            } else {
-                around
-            },
-        );
+        let own_reach = Reach {
+            ascent: item_lh.ascent,
+            descent: item_lh.descent,
+        };
+        aligned_boxes.reopen(&style.vertical_align, own_reach, shift, line_has_content);
         inline_metrics_stack.push(metrics);
         inline_font_size_stack.push(style.font_size);
     }
@@ -4401,37 +4383,20 @@ fn create_line_box(
                     element_line_height,
                 ) + inline_shift_stack.last().unwrap_or(&0.0);
 
-                match effective_vertical_align {
-                    VerticalAlign::Top => {
-                        deferred_items.push(DeferredItem {
-                            item_ascent,
-                            item_descent,
-                            is_top: true,
-                        });
-                    }
-                    VerticalAlign::Bottom => {
-                        deferred_items.push(DeferredItem {
-                            item_ascent,
-                            item_descent,
-                            is_top: false,
-                        });
-                    }
-                    _ => {
-                        let subtree = aligned_subtrees.last().copied().flatten();
-                        let (ascent, descent, shift) = match subtree {
-                            Some((index, base)) => {
-                                let item = &mut deferred_items[index];
-                                (
-                                    &mut item.item_ascent,
-                                    &mut item.item_descent,
-                                    baseline_shift - base,
-                                )
-                            }
-                            None => (&mut line_ascent, &mut line_descent, baseline_shift),
-                        };
-                        *ascent = ascent.max(item_ascent - shift);
-                        *descent = descent.max(item_descent + shift);
-                    }
+                let reach = Reach {
+                    ascent: item_ascent,
+                    descent: item_descent,
+                };
+                if aligned_boxes
+                    .add(&effective_vertical_align, reach)
+                    .is_none()
+                {
+                    let mut line = Reach {
+                        ascent: line_ascent,
+                        descent: line_descent,
+                    };
+                    aligned_boxes.grow(&mut line, reach, baseline_shift);
+                    (line_ascent, line_descent) = (line.ascent, line.descent);
                 }
             }
             InlineItemType::AtomicInline => {
@@ -4612,24 +4577,21 @@ fn create_line_box(
 
                 // Inside a raised or lowered box, its part of the line moves too.
                 let boxes_shift = *inline_shift_stack.last().unwrap_or(&0.0);
-                let other_items = (line_ascent, line_descent);
-                if boxes_shift != 0.0 {
+                let mut other_items = Reach {
+                    ascent: line_ascent,
+                    descent: line_descent,
+                };
+                let is_moved = boxes_shift != 0.0 || aligned_boxes.is_inside();
+                if is_moved {
                     (line_ascent, line_descent) = (f32::NEG_INFINITY, f32::NEG_INFINITY);
                 }
                 match style.vertical_align {
-                    VerticalAlign::Top => {
-                        deferred_items.push(DeferredItem {
-                            item_ascent: margin_box_height,
-                            item_descent: 0.0,
-                            is_top: true,
-                        });
-                    }
-                    VerticalAlign::Bottom => {
-                        deferred_items.push(DeferredItem {
-                            item_ascent: margin_box_height,
-                            item_descent: 0.0,
-                            is_top: false,
-                        });
+                    VerticalAlign::Top | VerticalAlign::Bottom => {
+                        let reach = Reach {
+                            ascent: margin_box_height,
+                            descent: 0.0,
+                        };
+                        aligned_boxes.add(&style.vertical_align, reach);
                     }
                     VerticalAlign::Middle => {
                         // CSS defines "middle" relative to the parent inline's
@@ -4715,9 +4677,13 @@ fn create_line_box(
                         }
                     }
                 }
-                if boxes_shift != 0.0 {
-                    line_ascent = other_items.0.max(line_ascent - boxes_shift);
-                    line_descent = other_items.1.max(line_descent + boxes_shift);
+                if is_moved {
+                    let reach = Reach {
+                        ascent: line_ascent,
+                        descent: line_descent,
+                    };
+                    aligned_boxes.grow(&mut other_items, reach, boxes_shift);
+                    (line_ascent, line_descent) = (other_items.ascent, other_items.descent);
                 }
             }
             // OpenTag: push this inline element's font metrics onto the stack
@@ -4768,43 +4734,21 @@ fn create_line_box(
                 // Font metrics from an inline box only enlarge an established
                 // line. A line made solely of empty, undecorated inline boxes
                 // is zero-height under CSS 2.1 §9.4.2.
-                let mut subtree = aligned_subtrees.last().copied().flatten();
-                if line_has_content {
-                    match style.vertical_align {
-                        VerticalAlign::Top => deferred_items.push(DeferredItem {
-                            item_ascent,
-                            item_descent,
-                            is_top: true,
-                        }),
-                        VerticalAlign::Bottom => deferred_items.push(DeferredItem {
-                            item_ascent,
-                            item_descent,
-                            is_top: false,
-                        }),
-                        _ => {
-                            let (ascent, descent, shift) = match subtree {
-                                Some((index, base)) => {
-                                    let item = &mut deferred_items[index];
-                                    (
-                                        &mut item.item_ascent,
-                                        &mut item.item_descent,
-                                        baseline_shift - base,
-                                    )
-                                }
-                                None => (&mut line_ascent, &mut line_descent, baseline_shift),
-                            };
-                            *ascent = ascent.max(item_ascent - shift);
-                            *descent = descent.max(item_descent + shift);
-                        }
-                    }
-                    if matches!(
-                        style.vertical_align,
-                        VerticalAlign::Top | VerticalAlign::Bottom
-                    ) {
-                        subtree = Some((deferred_items.len() - 1, baseline_shift));
-                    }
-                }
-                aligned_subtrees.push(subtree);
+                let mut line = Reach {
+                    ascent: line_ascent,
+                    descent: line_descent,
+                };
+                let reach = Reach {
+                    ascent: item_ascent,
+                    descent: item_descent,
+                };
+                aligned_boxes.open(
+                    &style.vertical_align,
+                    reach,
+                    baseline_shift,
+                    line_has_content.then_some(&mut line),
+                );
+                (line_ascent, line_descent) = (line.ascent, line.descent);
                 inline_metrics_stack.push(metrics);
                 inline_font_size_stack.push(style.font_size);
                 inline_shift_stack.push(baseline_shift);
@@ -4814,7 +4758,7 @@ fn create_line_box(
                 inline_metrics_stack.pop();
                 inline_font_size_stack.pop();
                 inline_shift_stack.pop();
-                aligned_subtrees.pop();
+                aligned_boxes.close();
             }
             InlineItemType::Control => {
                 // A semantic <br> has no inline-size or painted fragment, but
@@ -4850,8 +4794,16 @@ fn create_line_box(
                     };
                     // In a raised or lowered inline box the break moves with it.
                     let shift = inline_shift_stack.last().unwrap_or(&0.0);
-                    line_ascent = line_ascent.max(item_lh.ascent - shift);
-                    line_descent = line_descent.max(item_lh.descent + shift);
+                    let mut line = Reach {
+                        ascent: line_ascent,
+                        descent: line_descent,
+                    };
+                    let reach = Reach {
+                        ascent: item_lh.ascent,
+                        descent: item_lh.descent,
+                    };
+                    aligned_boxes.grow(&mut line, reach, *shift);
+                    (line_ascent, line_descent) = (line.ascent, line.descent);
                 }
             }
             // BlockInInline: handled separately in block layout.
@@ -4862,21 +4814,12 @@ fn create_line_box(
     // === STEP 2b: Resolve deferred top/bottom items ===
     // Top/bottom aligned items may expand the line box but use the already-
     // computed line height from other items.
-    for deferred in &deferred_items {
-        let item_total = deferred.item_ascent + deferred.item_descent;
-        let line_total = line_ascent + line_descent;
-        if item_total > line_total {
-            // Expand the line to fit this item.
-            let extra = item_total - line_total;
-            if deferred.is_top {
-                // Top-aligned: extra goes to descent side.
-                line_descent += extra;
-            } else {
-                // Bottom-aligned: extra goes to ascent side.
-                line_ascent += extra;
-            }
-        }
-    }
+    let mut line = Reach {
+        ascent: line_ascent,
+        descent: line_descent,
+    };
+    aligned_boxes.resolve(&mut line);
+    (line_ascent, line_descent) = (line.ascent, line.descent);
 
     // An explicit line height remains authoritative for a line made solely
     // from atomic inlines that all fit inside that strut.
@@ -4896,7 +4839,7 @@ fn create_line_box(
                 .is_none_or(|text| text.chars().all(char::is_whitespace)),
             _ => false,
         });
-    if atomic_only_explicit_line && deferred_items.is_empty() {
+    if atomic_only_explicit_line && aligned_boxes.is_empty() {
         let used_height = used_line_height(
             block_metrics,
             &block_style.line_height,
@@ -5109,6 +5052,7 @@ fn create_line_box(
             has_right_edge: false,
             children: Vec::new(),
             forced_break: None,
+            aligned_shift: aligned_boxes.shift(index, baseline, line_height),
         });
         attach_inline_line_child(
             &inline_box_record_stack,
@@ -5390,6 +5334,7 @@ fn create_line_box(
                     has_right_edge: false,
                     children: Vec::new(),
                     forced_break: None,
+                    aligned_shift: aligned_boxes.shift(index, baseline, line_height),
                 });
                 attach_inline_line_child(
                     &inline_box_record_stack,
@@ -5571,19 +5516,29 @@ fn create_line_box(
 
                 let atomic_top = match style.vertical_align {
                     VerticalAlign::Top => {
-                        // Top margin edge flush with top of line box.
-                        margin_top_lu
+                        // Top margin edge flush with top of line box, or of
+                        // the box around it that is aligned itself.
+                        aligned_boxes
+                            .edges(&inline_box_record_stack, baseline, line_height)
+                            .0
+                            + margin_top_lu
                     }
                     VerticalAlign::Bottom => {
                         // Bottom margin edge flush with bottom of the line box.
-                        line_height - item_height - margin_bottom_lu
+                        aligned_boxes
+                            .edges(&inline_box_record_stack, baseline, line_height)
+                            .1
+                            - item_height
+                            - margin_bottom_lu
                     }
                     VerticalAlign::Middle => {
                         // Center of margin box at baseline - x_height/2.
                         let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
                         let above_baseline =
                             middle_alignment_ascent(margin_box_height_lu, parent_metrics.x_height);
-                        (baseline - above_baseline + margin_top_lu).max_of(LayoutUnit::zero())
+                        let (line_top, _) =
+                            aligned_boxes.edges(&inline_box_record_stack, baseline, line_height);
+                        (baseline - above_baseline + margin_top_lu).max_of(line_top)
                     }
                     VerticalAlign::TextTop => {
                         // Top margin edge aligns with parent font ascent.
@@ -5912,7 +5867,6 @@ fn create_line_box(
                 items_data,
                 percentage_base,
                 baseline,
-                line_height,
                 block_metrics,
                 block_style.font_size,
                 ifc_baseline,

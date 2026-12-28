@@ -175,6 +175,9 @@ impl System {
                 let at = usize::try_from(value - i64::from(*first)).ok()?;
                 symbols.get(at).map(|symbol| symbol.to_string())
             }
+            // These two have no zero (sections 3.1.3 and 3.1.4), whatever `range`
+            // says.
+            Self::Symbolic(_) | Self::Alphabetic(_) if value == 0 => None,
             Self::Symbolic(symbols) => {
                 let count = symbols.len() as i64;
                 let symbol = &symbols[usize::try_from((value - 1).rem_euclid(count)).ok()?];
@@ -998,10 +1001,10 @@ impl CounterStyles {
             .into_iter()
             .map(|rule| (rule.name.as_str(), rule))
             .collect();
-        let authored = rules
-            .values()
-            .map(|rule| (rule.name.clone(), settled(rule, &rules)))
-            .collect();
+        let mut authored = BTreeMap::new();
+        for rule in rules.values() {
+            settle(rule, &rules, &mut authored);
+        }
         Self { authored }
     }
 
@@ -1020,6 +1023,10 @@ impl CounterStyles {
     /// `value` in the style `name`, as `counter()` shows it (section 2). A
     /// style nobody defined counts as `decimal`.
     pub fn representation(&self, name: &str, value: i32) -> String {
+        // The one that most lists have. No rule can define it.
+        if name == "decimal" {
+            return value.to_string();
+        }
         let mut seen = HashSet::new();
         let mut name = name;
         while seen.insert(name) {
@@ -1042,32 +1049,48 @@ impl CounterStyles {
     }
 }
 
-/// The style of `rule` with those it extends. Rules that extend each other in
-/// a circle extend `decimal` (section 3.1.7).
-fn settled(rule: &CounterStyleRule, rules: &HashMap<&str, &CounterStyleRule>) -> Style {
-    let extended = |rule: &CounterStyleRule| match &rule.system {
-        Some(SystemName::Extends(name)) => Some(name.clone()),
-        _ => None,
-    };
-    let mut chain: Vec<&CounterStyleRule> = vec![rule];
+/// Put the style of `rule` in `done`, and those it extends. Rules that extend
+/// each other in a circle extend `decimal` (section 3.1.7).
+fn settle(
+    rule: &CounterStyleRule,
+    rules: &HashMap<&str, &CounterStyleRule>,
+    done: &mut BTreeMap<String, Style>,
+) {
+    let mut chain: Vec<&CounterStyleRule> = Vec::new();
+    let mut places: HashMap<&str, usize> = HashMap::new();
+    let mut next = Some(rule);
     let mut base = None;
-    while let Some(name) = extended(chain[chain.len() - 1]) {
-        let Some(&next) = rules.get(name.as_str()) else {
-            base = PREDEFINED.get(name.as_str()).cloned();
-            break;
-        };
-        if let Some(start) = chain.iter().position(|one| one.name == next.name) {
-            // Each rule of the circle stands on `decimal` by itself.
-            chain.truncate(start + 1);
+    while let Some(rule) = next {
+        if let Some(style) = done.get(&rule.name) {
+            base = Some(style.clone());
             break;
         }
-        chain.push(next);
+        if let Some(&start) = places.get(rule.name.as_str()) {
+            // Each rule of the circle stands on `decimal` by itself.
+            for rule in chain.drain(start..) {
+                done.insert(rule.name.clone(), rule.settle(None));
+            }
+            base = done.get(&rule.name).cloned();
+            break;
+        }
+        places.insert(&rule.name, chain.len());
+        chain.push(rule);
+        next = match &rule.system {
+            Some(SystemName::Extends(name)) => {
+                let extended = rules.get(name.as_str()).copied();
+                if extended.is_none() {
+                    base = PREDEFINED.get(name.as_str()).cloned();
+                }
+                extended
+            }
+            _ => None,
+        };
     }
-    chain
-        .iter()
-        .rev()
-        .fold(base, |base, rule| Some(rule.settle(base)))
-        .expect("the chain has the rule itself")
+    for rule in chain.into_iter().rev() {
+        let style = rule.settle(base);
+        done.insert(rule.name.clone(), style.clone());
+        base = Some(style);
+    }
 }
 
 #[cfg(test)]

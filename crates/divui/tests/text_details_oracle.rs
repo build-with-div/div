@@ -1,4 +1,5 @@
-//! Inside list markers and `text-underline-position` against pinned Chromium 147
+//! List markers, indents, boxes that `vertical-align` puts at the top or the
+//! bottom, and lines under and through text, against pinned Chromium 147
 //! (`tools/qualification/capture_text_details_oracle.py`).
 //!
 //! What still differs is listed by name, and a listed difference that goes
@@ -8,7 +9,7 @@
 #[allow(dead_code)]
 mod oracle_page;
 
-use div::Element;
+use div::{Element, StylePreset};
 use oracle_page::{fill, finish, is_unread_picture, items, page_and_report, red_bounds, Node};
 use serde_json::{json, Value};
 
@@ -201,4 +202,111 @@ fn a_line_runs_straight_under_raised_text_as_in_chromium() {
 #[test]
 fn vertical_text_has_its_line_where_chromium_puts_it() {
     compare_underlines("vertical", "vertical_cases", 1.0, &[]);
+}
+
+#[test]
+fn boxes_stand_where_chromium_puts_them() {
+    let oracle = oracle();
+    let base = oracle["box_base"].as_str().unwrap();
+    let mut wrong = Vec::new();
+    for (name, chromium) in oracle["boxes"].as_object().unwrap() {
+        let case = &oracle["box_cases"][name];
+        let [style, markup] = [0, 1].map(|index| case[index].as_str().unwrap());
+        let (document, report) = page_and_report(&format!("{base} {style}"), 1.0);
+        assert_eq!(report, "", "{name}");
+        // Its sheet makes a list item of `summary`.
+        if markup.contains("<summary>") {
+            document.set_style_preset(StylePreset::BROWSER).unwrap();
+        }
+        let nodes = fill(&document, &format!("<main>{markup}</main>"));
+        document.update_all().unwrap();
+        // Windows has other widths and another raster for DejaVu Sans, so only
+        // the rows are compared there.
+        let is_lines = name.starts_with("dec-");
+        let part = |bounds: &Value| match bounds.as_array() {
+            Some(bounds) if is_lines => json!([bounds[1], bounds[3]]),
+            _ => bounds.clone(),
+        };
+        let expected = chromium["rects"].as_array().unwrap();
+        assert_eq!(nodes.len(), expected.len() + 1, "{name}");
+        let mut found = Vec::new();
+        for (node, expected) in nodes[1..].iter().zip(expected) {
+            assert_eq!(expected[0], json!(node.tag), "{name}");
+            let rects: Vec<_> = (node.element.client_rects().unwrap().iter())
+                .map(|rect| [rect.x, rect.y, rect.x + rect.width, rect.y + rect.height])
+                .map(|rect| part(&units(&json!(rect.map(f64::from)))))
+                .collect();
+            let chromium: Vec<_> = (expected[1].as_array().unwrap().iter())
+                .map(|rect| part(&units(rect)))
+                .collect();
+            if rects != chromium {
+                found.push(format!(
+                    "{} in sixty-fourths: Chromium {}, Div {}",
+                    node.tag,
+                    json!(chromium),
+                    json!(rects)
+                ));
+            }
+        }
+        // The letters of a marker are smoothed for an LCD in the recording (see
+        // above), and the edges of a triangle are soft.
+        let red = red_bounds(&document, 1).map(|[left, top, right, bottom]| match is_lines {
+            true => [left, top, right, bottom],
+            false => [left + 1, top, right - 1, bottom],
+        });
+        if part(&json!(red)) != part(&chromium["red"]) && !markup.contains("<summary>") {
+            found.push(format!("red: Chromium {}, Div {red:?}", chromium["red"]));
+        }
+        if !found.is_empty() {
+            wrong.push((name.clone(), format!("\n    {}", found.join("\n    "))));
+        }
+    }
+    let float = "Chromium puts a float beside the line that an inside marker has alone";
+    let place = "a box out of the flow counts the line of an item without its marker";
+    let gaps = [
+        ("in-float-after", float),
+        ("in-float-only", float),
+        ("in-float-p", float),
+        ("in-float-wide", float),
+        ("in-abs-only", place),
+        ("in-abs-text-p", place),
+        ("out-abs-static", place),
+        (
+            "in-empty-inline",
+            "an empty inline box is higher on the line",
+        ),
+        (
+            "in-vertical",
+            "markers beside vertical text stand as beside horizontal text",
+        ),
+        (
+            "out-columns",
+            "columns don't count how far a marker lowers its block",
+        ),
+        (
+            "out-in-flex",
+            "Chromium makes the item at least as wide as its marker",
+        ),
+        (
+            "out-relative-p",
+            "the marker moves with a block that `top` moves",
+        ),
+        (
+            "out-table",
+            "Chromium puts the marker 2px higher beside a table",
+        ),
+        (
+            "indent-min-hang",
+            "the least width leaves out spaces under a negative indent",
+        ),
+        (
+            "wrap-b-glued-long",
+            "a word wider than the line breaks at the end of an inline box",
+        ),
+        (
+            "dec-vertical-nested",
+            "a smaller text in vertical text has its own line in Chromium",
+        ),
+    ];
+    finish(wrong, &gaps);
 }

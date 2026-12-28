@@ -41,6 +41,27 @@ impl FirstLineStart {
         }
     }
 
+    /// Where an inside marker starts on a line that it has alone, in a space of
+    /// `width`: its edge away from the text, from the left.
+    fn alone_at(&self, style: &ComputedStyle, width: LayoutUnit) -> LayoutUnit {
+        let mut info = LineInfo::new(width);
+        info.used_width = self
+            .marker
+            .as_ref()
+            .map_or(LayoutUnit::zero(), |marker| marker.visible);
+        info.text_align = style.text_align;
+        let align = super::algorithm::compute_text_align_offset(
+            &info,
+            width - self.indent,
+            style.direction,
+            style.text_align_last,
+        );
+        match style.direction {
+            Direction::Ltr => align + self.indent,
+            Direction::Rtl => align + info.used_width,
+        }
+    }
+
     /// The width that a first line without text has.
     pub(crate) fn empty_width(&self) -> LayoutUnit {
         self.marker
@@ -79,6 +100,18 @@ impl FirstLineStart {
     }
 }
 
+/// Where the inside marker of `node` starts on a line that it has alone or that
+/// is empty but for it, in a content box of `width`: its edge away from the
+/// text, from the left of the box.
+pub(crate) fn marker_edge(
+    doc: &dyn LayoutDocument,
+    node: NodeId,
+    style: &ComputedStyle,
+    width: LayoutUnit,
+) -> LayoutUnit {
+    FirstLineStart::of(doc, node, style, width).alone_at(style, width)
+}
+
 /// Whether the first word or box of the item does not fit in `room`, the space
 /// beside the marker. `breaker` is put back to where it was.
 pub(super) fn starts_next_line(
@@ -93,7 +126,7 @@ pub(super) fn starts_next_line(
     let Some(line) = line else {
         return false;
     };
-    if line.used_width - line.hang_width > room {
+    if line.used_width > room {
         return true;
     }
     if finished || line.has_forced_break {
@@ -142,16 +175,11 @@ pub(super) fn alone(
     let mut info = LineInfo::new(width);
     info.used_width = marker.visible;
     info.text_align = style.text_align;
-    let align = super::algorithm::compute_text_align_offset(
-        &info,
-        width - start.indent,
-        style.direction,
-        style.text_align_last,
-    );
-    let at = match style.direction {
-        Direction::Ltr => left + align + start.indent + marker.advance,
+    let edge = left + start.alone_at(style, width);
+    let (at, inline_start) = match style.direction {
+        Direction::Ltr => (edge + marker.advance, edge - start.indent),
         // The text's side of the marker is on the left.
-        Direction::Rtl => left + align + marker.visible - marker.advance,
+        Direction::Rtl => (edge - marker.advance, edge - marker.visible),
     };
     let (ascent, descent) = crate::list_marker::own_line(doc.source_document(), style);
     let height = LayoutUnit::from_f32(ascent + descent);
@@ -161,7 +189,7 @@ pub(super) fn alone(
     Some(Alone {
         line,
         info,
-        inline_start: left + align,
+        inline_start,
     })
 }
 
