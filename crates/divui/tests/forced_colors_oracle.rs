@@ -63,8 +63,6 @@ const ROUND: &[&str] = &[
     "button that keeps its colours",
     "colour field",
     "disabled button",
-    "disabled drop-down",
-    "disabled slider",
     "low meter",
     "meter",
 ];
@@ -333,8 +331,17 @@ fn cells(pictures: &serde_json::Map<String, Value>, style: &str, font: &str) -> 
     document
 }
 
+/// The ID in a picture that says what is done to it before it is painted.
+fn marked(node: &Value) -> Option<&str> {
+    let parts = node.as_array()?;
+    let own = parts[1]["id"].as_str();
+    own.filter(|id| id.starts_with("focus") || id.starts_with("select"))
+        .or_else(|| parts[2..].iter().find_map(marked))
+}
+
 /// How many pixels of each picture's cell have which colour. An element whose
-/// ID starts with `select` has its text selected.
+/// ID starts with `focus` has the focus, and one whose ID starts with `select`
+/// has its text selected.
 fn paint(
     environment: &Value,
     pictures: &serde_json::Map<String, Value>,
@@ -344,20 +351,20 @@ fn paint(
     let (width, height) = CELL;
     let document = cells(pictures, style, font);
     enter(&document, environment);
-    if let Some(element) = document.element_by_id("focus").unwrap() {
-        let visible = FocusOptions {
-            focus_visible: Some(true),
-            ..FocusOptions::default()
-        };
-        element.focus_with(visible).unwrap();
-    }
     let mut bitmap = document.render_to_bitmap().unwrap();
     let mut counts = Vec::new();
     for (index, node) in pictures.values().enumerate() {
-        let id = node[1]["id"].as_str().unwrap_or_default();
-        if id.starts_with("select") {
+        if let Some(id) = marked(node) {
             let element = document.element_by_id(id).unwrap().unwrap();
-            document.selection().select_all_children(&element).unwrap();
+            if id.starts_with("focus") {
+                let visible = FocusOptions {
+                    focus_visible: Some(true),
+                    ..FocusOptions::default()
+                };
+                element.focus_with(visible).unwrap();
+            } else {
+                document.selection().select_all_children(&element).unwrap();
+            }
             bitmap = document.render_to_bitmap().unwrap();
         }
         let mut colors = BTreeMap::new();

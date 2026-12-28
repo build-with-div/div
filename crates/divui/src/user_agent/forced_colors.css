@@ -12,7 +12,7 @@
  * does too.
  */
 @media (forced-colors: active) {
-  :focus-visible { outline-color: Highlight; forced-color-adjust: inherit; }
+  :focus-visible { outline-color: Highlight; }
 
   a[href], area[href], details > summary { color: LinkText; }
   a[href]:active, area[href]:active { color: ActiveText; }

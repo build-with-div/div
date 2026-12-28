@@ -876,6 +876,11 @@ fn paint_plain_progress(
 ) {
     let track = content_box(fragment, offset).round();
     let track = Rect::from_irect(track);
+    if let Some(theme) = theme_of_bars(doc, fragment.node_id) {
+        // Both parts take the ground's colour, so Chromium shows no bar.
+        canvas.draw_rect(track, &fill_paint(&theme.canvas_color(), opacity, false));
+        return;
+    }
     canvas.draw_rect(track, &fill_paint(&gray(128, 255), opacity, false));
     if let Some(fraction) = progress_fraction(doc, fragment.node_id) {
         let width = (track.width() * fraction).round();
@@ -884,6 +889,13 @@ fn paint_plain_progress(
             &fill_paint(&Color::from_rgba8(0, 128, 0, 255), opacity, false),
         );
     }
+}
+
+/// The user's own colours for the parts of a bar without its native look,
+/// which are boxes and follow `forced-color-adjust` as such.
+fn theme_of_bars(doc: &Document, node: NodeId) -> Option<div_style::ForcedColors> {
+    let adjust = doc.node(node).style.forced_color_adjust;
+    forced(doc).filter(|_| adjust == div_style::ForcedColorAdjust::Auto)
 }
 
 /// The part of a bar `width` long, from the side its text starts on.
@@ -912,6 +924,11 @@ fn paint_plain_meter(
     let (fraction, rank) = meter_value(doc, fragment.node_id);
     let width = (track.width() * fraction).round();
     let value = started_part(doc, fragment.node_id, track, width);
+    if let Some(theme) = theme_of_bars(doc, fragment.node_id) {
+        canvas.draw_rect(track, &fill_paint(&theme.canvas_color(), opacity, false));
+        canvas.draw_rect(value, &fill_paint(&theme.highlight_color(), opacity, false));
+        return;
+    }
     let (edge, light, middle) = match rank {
         MeterRank::Good => ((170, 221, 119), (204, 238, 170), (119, 170, 51)),
         MeterRank::Fair => ((255, 238, 119), (255, 255, 204), (221, 187, 51)),

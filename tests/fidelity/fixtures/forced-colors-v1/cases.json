@@ -162,7 +162,17 @@
   "disabled scroll bars": ["textarea", {"style": "width: 100px; height: 60px; overflow: scroll", "disabled": ""}],
   "animated box": ["div", {"style": "width: 60px; height: 24px; animation: all 100s paused"}],
   "disabled field that keeps its colours": ["input", {"disabled": "", "style": "width: 60px; forced-color-adjust: none"}],
-  "drop-down that keeps its colours": ["select", {"style": "width: 60px; forced-color-adjust: none"}]
+  "drop-down that keeps its colours": ["select", {"style": "width: 60px; forced-color-adjust: none"}],
+  "edited number field": ["input", {"id": "focus-number", "type": "number", "style": "box-sizing: border-box; width: 60px; font: 13px Arial; height: 24px; caret-color: transparent"}],
+  "edited large number field": ["input", {"id": "focus-large-number", "type": "number", "style": "box-sizing: border-box; width: 60px; font: 13px Arial; height: 40px; font-size: 30px; caret-color: transparent"}],
+  "edited number field in a dark scheme": ["input", {"id": "focus-dark-number", "type": "number", "style": "box-sizing: border-box; width: 60px; font: 13px Arial; height: 30px; font-size: 18px; caret-color: transparent; color-scheme: dark"}],
+  "edited field that keeps its colours": ["input", {"id": "focus-kept", "style": "width: 60px; caret-color: transparent; forced-color-adjust: none"}],
+  "focus ring in a block that keeps its colours": ["div", {"style": "margin: 12px; forced-color-adjust: none"}, ["div", {"id": "focus-in-kept", "tabindex": "0", "style": "width: 40px; height: 20px"}]],
+  "progress with a background": ["progress", {"value": "0.5", "style": "background: red"}],
+  "progress with a background that keeps its colours": ["progress", {"value": "0.5", "style": "background: red; forced-color-adjust: none"}],
+  "meter with a background": ["meter", {"value": "0.5", "style": "background: red; appearance: none"}],
+  "meter with a background that keeps its colours": ["meter", {"value": "0.5", "style": "background: red; appearance: none; forced-color-adjust: none"}],
+  "picture without a source": ["img", {"width": "40", "height": "40"}]
  },
  "texts": {
   "text fill": ["p", {"style": "margin: 0; -webkit-text-fill-color: red"}, "HH"],
@@ -183,6 +193,11 @@
   "emphasis": ["p", {"style": "margin: 0; text-emphasis: filled red"}, "HH"],
   "kept link": ["a", {"href": "#", "style": "forced-color-adjust: none"}, "HH"],
   "mark": ["mark", {}, "HH"],
-  "link in a block that keeps its colours": ["div", {"style": "margin: 0; forced-color-adjust: none"}, ["a", {"href": "#"}, "HH"]]
+  "link in a block that keeps its colours": ["div", {"style": "margin: 0; forced-color-adjust: none"}, ["a", {"href": "#"}, "HH"]],
+  "file field": ["input", {"type": "file", "style": "font: inherit"}],
+  "disabled file field": ["input", {"type": "file", "disabled": "", "style": "font: inherit"}],
+  "edited search field": ["input", {"id": "focus-search", "type": "search", "value": "HH", "style": "font: inherit; width: 190px; caret-color: transparent"}],
+  "edited date field": ["input", {"id": "focus-date", "type": "date", "value": "2026-12-27", "style": "font: inherit"}],
+  "edited date field that keeps its colours": ["input", {"id": "focus-kept-date", "type": "date", "value": "2026-12-27", "style": "font: inherit; forced-color-adjust: none"}]
  }
 }

@@ -186,6 +186,17 @@ fn a_line_does_not_lead_out_of_the_text_that_is_read() {
     let heading = part(&document.body(), "h2", &[], "All ");
     part(&heading, "i", &[], "news");
     let region = add(&document, &document.body(), "div", &[("role", "document")]);
+    // Fields and buttons without text, over which a walk must not turn back.
+    part(&region, "p", &[], "Name");
+    add(&document, &region, "input", &[]);
+    add(&document, &region, "textarea", &[]);
+    add(
+        &document,
+        &region,
+        "input",
+        &[("type", "submit"), ("value", "")],
+    );
+    part(&region, "button", &[], " ");
     let button = part(&region, "button", &[], "Now ");
     part(&button, "b", &[], "this");
     button.append_text_node(" one").unwrap();
@@ -211,14 +222,20 @@ fn a_line_does_not_lead_out_of_the_text_that_is_read() {
             });
             line.set_end(at.forward_to_line_end());
             assert!(range.text().contains(&line.text()));
-            assert!(!line.bounding_boxes().is_empty());
+            let start = at.backward_to_paragraph_start();
+            assert!(start <= at && at <= start.forward_to_paragraph_end());
+            // The words of an `<input type="submit">` have no places.
+            let placed = !line.bounding_boxes().is_empty();
+            assert!(placed || node.role() == Role::Document);
             at = at.forward_to_character_start();
         }
     }
     texts.sort();
-    for text in ["One ", "two", "Now this one\n"] {
+    for text in ["One ", "two"] {
         assert!(texts.iter().any(|own| own == text), "{texts:?}");
     }
+    let region = |own: &String| own.starts_with("Name\n") && own.ends_with("Now this one\n");
+    assert!(texts.iter().any(region), "{texts:?}");
 }
 
 /// Kept line breaks give no empty line of their own, and a line has places

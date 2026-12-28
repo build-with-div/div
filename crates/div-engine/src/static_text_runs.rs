@@ -208,7 +208,7 @@ fn block_of(semantics: &Semantics<'_>, node: DomNodeId) -> DomNodeId {
 }
 
 /// End the paragraph a run is the last of with a line break of no width.
-fn end_paragraph(node: &mut Node) {
+pub(crate) fn end_paragraph(node: &mut Node) {
     let value = node.value().unwrap_or_default();
     if value.ends_with('\n') || node.character_lengths().len() >= usize::from(u8::MAX) {
         return;

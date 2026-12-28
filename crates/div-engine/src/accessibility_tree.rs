@@ -132,6 +132,9 @@ impl Engine {
                     continue;
                 }
                 if runs.is_empty() {
+                    if place.said {
+                        node = Node::new(Role::GenericContainer);
+                    }
                     nodes.insert(id, node);
                     continue;
                 }
@@ -176,7 +179,13 @@ impl Engine {
                 child_ids.push(id);
                 nodes.insert(id, marker);
             }
-            for (id, run) in semantics.entered_text(place.node, handle, &mut node) {
+            for (id, mut run) in semantics.entered_text(place.node, handle, &mut node) {
+                // A field without text has an empty run for its caret. In a
+                // text around the field AccessKit goes back and forth over
+                // one for ever, so there it has a line break of no width.
+                if place.reads != root && run.value().unwrap_or_default().is_empty() {
+                    crate::static_text_runs::end_paragraph(&mut run);
+                }
                 child_ids.push(id);
                 nodes.insert(id, run);
             }

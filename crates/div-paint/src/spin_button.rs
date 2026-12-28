@@ -55,12 +55,18 @@ pub(super) fn paint(
         return;
     };
     let focused = doc.attribute(node, "data-divui-focused").is_some();
+    // In a contrast theme what stands on the field has the colour of text.
+    let shade = |own: u8| match &doc.forced_colors {
+        Some(theme) => theme.canvas_text,
+        None => [own; 3],
+    };
     if let Some(button) = div_layout::spin_button::search_cancel_button(doc, fragment) {
         let usable =
             !doc.effective_form_control_disabled(node) && doc.attribute(node, "readonly").is_none();
         if focused && usable && !div_layout::text_control::text_control_value(doc, node).is_empty()
         {
-            paint_cancel(canvas, button, offset, control.dark, opacity);
+            let color = shade(if control.dark { 0xc8 } else { 0x40 });
+            paint_cancel(canvas, button, offset, ink(color, opacity));
         }
         return;
     }
@@ -71,7 +77,8 @@ pub(super) fn paint(
         return;
     }
     if let Some((_, triangle)) = div_layout::spin_button::list_indicator(doc, fragment) {
-        paint_indicator(canvas, triangle, offset, control.dark, opacity);
+        let color = shade(if control.dark { 0xff } else { 0 });
+        paint_indicator(canvas, triangle, offset, ink(color, opacity));
         return;
     }
     let Some((left, top, right, bottom)) = div_layout::spin_button::spin_button(doc, fragment)
@@ -89,19 +96,31 @@ pub(super) fn paint(
     if area.width() < 1.0 || area.height() < 2.0 {
         return;
     }
-    let paint_of = |level: u8| {
-        let level = f32::from(level) / 255.0;
-        let mut paint = Paint::new(Color4f::new(level, level, level, opacity), None);
+    let paint_of = |color: [u8; 3]| {
+        let mut paint = ink(color, opacity);
         paint.set_anti_alias(false);
         paint
     };
-    let (face, rest, pressed) = if control.dark {
-        (0x2c, 0x9f, 0xd1)
-    } else {
-        (0xfc, 0x8b, 0x63)
+    let (face, rest, pressed) = match &doc.forced_colors {
+        Some(theme) => (theme.button_face, theme.button_text, theme.button_text),
+        None if control.dark => ([0x2c; 3], [0x9f; 3], [0xd1; 3]),
+        None => ([0xfc; 3], [0x8b; 3], [0x63; 3]),
     };
     canvas.draw_rect(area, &paint_of(face));
     let height = (area.height() / 2.0).floor();
+    if doc.forced_colors.is_some() {
+        // A contrast theme has a line around the arrows and one between them.
+        let (width, line) = (area.width(), paint_of(rest));
+        for (left, top, width, height) in [
+            (area.left, area.top, width, 1.0),
+            (area.left, area.top + height - 1.0, width, 1.0),
+            (area.left, area.bottom - 1.0, width, 1.0),
+            (area.left, area.top, 1.0, area.height()),
+            (area.right - 1.0, area.top, 1.0, area.height()),
+        ] {
+            canvas.draw_rect(Rect::from_xywh(left, top, width, height), &line);
+        }
+    }
     let (base, starts) = arrow(area.width() as i32, height as i32);
     let rows = (base + 1) / 2;
     let start_of_base = area.left + ((area.width() - base as f32) / 2.0).floor();
@@ -127,13 +146,20 @@ pub(super) fn paint(
     }
 }
 
+/// The smooth paint of one colour, to fill or, with a width, to stroke.
+fn ink(color: [u8; 3], opacity: f32) -> Paint {
+    let [red, green, blue] = color.map(|channel| f32::from(channel) / 255.0);
+    let mut paint = Paint::new(Color4f::new(red, green, blue, opacity), None);
+    paint.set_anti_alias(true);
+    paint
+}
+
 /// A cross, 9px square in Chromium's at 100%, centred on the button's line.
 fn paint_cancel(
     canvas: &Canvas,
     (left, top, right, bottom): (f32, f32, f32, f32),
     offset: PhysicalOffset,
-    dark: bool,
-    opacity: f32,
+    mut paint: Paint,
 ) {
     let (x, y) = (offset.left.to_f32(), offset.top.to_f32());
     let side = (right - left).floor();
@@ -142,9 +168,6 @@ fn paint_cancel(
     }
     let left = (x + left).round();
     let top = (y + (top + bottom - side) / 2.0).round();
-    let level = if dark { 0xc8 } else { 0x40 } as f32 / 255.0;
-    let mut paint = Paint::new(Color4f::new(level, level, level, opacity), None);
-    paint.set_anti_alias(true);
     paint.set_stroke_width((side / 6.0).max(1.0));
     paint.set_style(skia_safe::paint::Style::Stroke);
     let inset = 0.5;
@@ -197,13 +220,9 @@ fn paint_indicator(
     canvas: &Canvas,
     [left, top, right, apex]: [f32; 4],
     offset: PhysicalOffset,
-    dark: bool,
-    opacity: f32,
+    paint: Paint,
 ) {
     let (x, y) = (offset.left.to_f32(), offset.top.to_f32());
-    let shade = if dark { 1.0 } else { 0.0 };
-    let mut paint = Paint::new(Color4f::new(shade, shade, shade, opacity), None);
-    paint.set_anti_alias(true);
     let mut path = skia_safe::PathBuilder::new();
     path.move_to(skia_safe::Point::new(x + left, y + top));
     path.line_to(skia_safe::Point::new(x + right, y + top));

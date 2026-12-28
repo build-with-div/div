@@ -8,11 +8,11 @@ The tool emulates `forced-colors` and `prefers-color-scheme` through CDP
 colours, the queries that match, and the colours of every element with an ID.
 The palette is the one Chromium emulates, not that of a Windows theme. It also
 paints each of `pictures` alone in a cell and records how many pixels have which
-colour; the element with the ID `focus` has the keyboard's focus. `texts` are
-painted the same way in a large bold font, and only the colours of many pixels
-are recorded; those whose ID starts with `select` have their text selected. The
-whole capture runs twice and must match. `crates/divui/tests/forced_colors_oracle.rs`
-compares Div with it.
+colour. `texts` are painted the same way in a large bold font, and only the
+colours of many pixels are recorded. An element whose ID starts with `focus` has
+the keyboard's focus in its picture, and one whose ID starts with `select` has its
+text selected. The whole capture runs twice and must match.
+`crates/divui/tests/forced_colors_oracle.rs` compares Div with it.
 """
 
 from __future__ import annotations
@@ -110,8 +110,8 @@ PAINT = """(input) => {
     cell.append(make(node, false));
     return cell;
   }));
-  document.getElementById('focus')?.focus({focusVisible: true});
 }"""
+FOCUS = "document.getElementById(%s).focus({focusVisible: true})"
 SELECT = "getSelection().selectAllChildren(document.getElementById(%s))"
 
 
@@ -166,6 +166,15 @@ def evaluate(client, expression: str) -> dict:
     return result["result"].get("value")
 
 
+def marked(node) -> str | None:
+    """The ID in a picture that says what is done to it before it is painted."""
+    if isinstance(node, str):
+        return None
+    if node[1].get("id", "").startswith(("focus", "select")):
+        return node[1]["id"]
+    return next(filter(None, map(marked, node[2:])), None)
+
+
 def paint(client, url: str, pictures: dict, style: str, font: str) -> dict[str, Counter]:
     """How many pixels of each picture's cell have which colour."""
     load(client, url)
@@ -177,10 +186,11 @@ def paint(client, url: str, pictures: dict, style: str, font: str) -> dict[str, 
     evaluate(client, f"({PAINT})({json.dumps(argument)})")
     counts = {}
     for index, (name, node) in enumerate(pictures.items()):
-        selected = node[1].get("id", "").startswith("select")
-        if selected:
-            evaluate(client, SELECT % json.dumps(node[1]["id"]))
-        if selected or index == 0:
+        name_of_mark = marked(node)
+        if name_of_mark:
+            script = FOCUS if name_of_mark.startswith("focus") else SELECT
+            evaluate(client, script % json.dumps(name_of_mark))
+        if name_of_mark or index == 0:
             png = client.command("Page.captureScreenshot", {"format": "png"})["data"]
             image = Image.open(io.BytesIO(base64.b64decode(png))).convert("RGB")
         cell = image.crop((0, index * height, width, (index + 1) * height))
