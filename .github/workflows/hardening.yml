@@ -27,6 +27,7 @@ env:
   FORCE_SKIA_BUILD: "1"
   PKG_CONFIG_SYSROOT_DIR: ""
   SKIA_GN_ARGS: >-
+    skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
     extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
     "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
     "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
@@ -157,6 +158,9 @@ jobs:
           cargo test --locked --package div-platform --features "linux dialog" --lib dialog
           DIV_REQUIRE_SESSION_BUS=1 dbus-run-session -- \
             cargo test --locked --package div-platform --features "linux dialog" --test dialog_portal
+      # cargo-audit skips the vendored zbus, so this is what shows its correction.
+      - name: Stay on the bus after a message with an unknown header field (RUSTSEC-2026-0724)
+        run: cargo test --locked --package div-platform --test zbus_unknown_header
       - name: Read the appearance settings from a stand-in portal, without a session bus
         # Twenty runs, stopping at the first failure: one local incremental
         # build aborted inside zbus's handshake, unexplained (see #164).

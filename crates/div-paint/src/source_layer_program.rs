@@ -1093,7 +1093,7 @@ impl SourceLayerProgram {
                         let mut paint = Paint::default();
                         paint.set_color4f(color, None);
                         paint.set_blend_mode(source.solid_blend);
-                        // SoftwareRenderer::IsScaleAndIntegerTranslate accepts any
+                        // viz::IsScaleAndIntegerTranslate accepts any
                         // scale, but integer translation. Keep external clips/alpha.
                         let device = Matrix::concat(
                             &tracked.raw_tracking_target().local_to_device_as_3x3(),

@@ -1,6 +1,6 @@
 //! Physical offset in 2D space — extracted from Blink's `PhysicalOffset`.
 //!
-//! Source: third_party/blink/renderer/core/layout/geometry/physical_offset.h
+//! Source: third_party/blink/renderer/platform/geometry/physical_offset.h
 
 use crate::LayoutUnit;
 

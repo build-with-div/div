@@ -263,8 +263,9 @@ fn legacy_pointer_input(
 /// thread or a tree view.
 ///
 /// Multi-column boxes directly in each other, and `display: table-cell` boxes
-/// in each other without a table, take about twice as long to lay out with
-/// each level. Keep those below ten levels.
+/// in each other without a table, take more stack: keep those to 20 levels.
+/// A `fieldset` with columns in another one still takes about twice as long to
+/// lay out with each level: keep those below ten levels.
 #[derive(Clone)]
 pub struct Document {
     pub(crate) inner: Rc<DocumentInner>,

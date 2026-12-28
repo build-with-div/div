@@ -2,8 +2,9 @@
 
 use std::ops::{Deref, DerefMut};
 use std::sync::atomic::{AtomicU8, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
+use crate::slice_contents::Contents;
 use crate::{AnonymousLayoutBox, Fragment};
 
 /// The children of a [`Fragment`]. It is used like the `Vec<Fragment>` it
@@ -22,6 +23,9 @@ struct List {
     /// Whether a fieldset's content box is among the fragments or below
     /// them: 0 until someone asks, then 1 for no and 2 for yes.
     fieldset_content: AtomicU8,
+    /// What is in the fragments and below them, once someone has asked. Each
+    /// piece of a box in columns asks for it.
+    contents: OnceLock<Option<Contents>>,
 }
 
 impl Clone for List {
@@ -30,6 +34,7 @@ impl Clone for List {
             fragments: self.fragments.clone(),
             settled: self.settled,
             fieldset_content: AtomicU8::new(self.fieldset_content.load(Ordering::Relaxed)),
+            contents: self.contents.clone(),
         }
     }
 }
@@ -80,6 +85,23 @@ impl FragmentChildren {
         }
     }
 
+    /// What is in the children together, or none without children.
+    pub(crate) fn contents(&self) -> Option<Contents> {
+        *self.0.contents.get_or_init(|| {
+            self.iter()
+                .map(|child| Contents::of(child).moved_by(child.offset.top))
+                .reduce(Contents::and)
+        })
+    }
+
+    /// Like `retain`, but leaves a shared list alone if all stay in it, and
+    /// does not copy what goes.
+    pub(crate) fn keep(&mut self, stays: impl Fn(&Fragment) -> bool) {
+        if !self.iter().all(&stays) {
+            *self = self.iter().filter(|child| stays(child)).cloned().collect();
+        }
+    }
+
     /// Lets `stage` go over the children. With `keeps` it leaves out a list
     /// it has been over since the last change in it, and notes that for this
     /// one. A caller sets `keeps` only where the document gives each node
@@ -97,6 +119,7 @@ impl FragmentChildren {
         // The stages change different fields, and none reads what a later
         // one sets.
         let list = Arc::make_mut(&mut self.0);
+        list.contents = OnceLock::new();
         list.fragments.iter_mut().for_each(&mut each);
         if keeps {
             list.settled |= stage;
@@ -133,6 +156,7 @@ impl DerefMut for FragmentChildren {
         let list = Arc::make_mut(&mut self.0);
         list.settled = 0;
         *list.fieldset_content.get_mut() = 0;
+        list.contents = OnceLock::new();
         &mut list.fragments
     }
 }

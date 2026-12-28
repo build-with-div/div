@@ -11,7 +11,6 @@
 use std::sync::LazyLock;
 
 use crate::color_function;
-use crate::literals_box::number;
 use crate::shorthand::{parts, Part};
 use crate::value_parts::{angle, comma_list, function, keyword};
 use crate::Color;
@@ -160,7 +159,9 @@ impl SpacedColor {
 
 /// Parses a CSS `<color>` as [`crate::parse_css_color`] does, keeping its
 /// space. `currentcolor`, alone or inside `color-mix()` or a relative colour,
-/// resolves to `current_color`; without one it is not a colour.
+/// resolves to `current_color`; without one it is not a colour. With one, a
+/// system colour is the one of a light colour scheme, as it is in a canvas
+/// whatever its element's scheme (`tests/fidelity/fixtures/named-colors-v1`).
 pub fn parse_css_color_in_space(input: &str, current_color: Option<Color>) -> Option<SpacedColor> {
     let input = input.trim();
     let parsed = parse_in(input, current_color);
@@ -172,7 +173,10 @@ pub fn parse_css_color_in_space(input: &str, current_color: Option<Color>) -> Op
         spaced: parsed.filter(|(_, legacy)| !legacy).map(|(color, _)| color),
         unrounded: parse_in_with(input, current_color, false)
             .filter(|(color, legacy)| *legacy && matches!(color.space, Space::Hsl | Space::Hwb))
-            .map(|(color, _)| self::srgb(&color)),
+            .map(|(color, _)| Color {
+                a: srgb.a,
+                ..self::srgb(&color)
+            }),
     })
 }
 
@@ -223,24 +227,26 @@ fn serialize(color: &Spaced) -> String {
 
 /// A number with at most six significant digits, trailing zeros removed and
 /// no negative zero. Channels are single-precision floats, as Chromium stores
-/// them.
+/// them. From a million on and below a millionth it has an exponent and all its
+/// digits: `1.00000e+6`, `1.00000e-7`
+/// (`tests/fidelity/fixtures/color-values-v1`).
 fn css_number(value: f64) -> String {
-    let value = f64::from(value as f32);
-    if value == 0.0 || !value.is_finite() {
+    let value = (value as f32).clamp(f32::MIN, f32::MAX);
+    if value == 0.0 || value.is_nan() {
         return "0".to_string();
     }
-    let magnitude = value.abs().log10().floor() as i32;
-    let decimals = usize::try_from(5 - magnitude).unwrap_or(0);
+    let scientific = format!("{value:.5e}");
+    let (digits, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
+    let exponent: i32 = exponent.parse().unwrap_or(0);
+    if !(-6..6).contains(&exponent) {
+        return format!("{digits}e{exponent:+}");
+    }
+    let decimals = usize::try_from(5 - exponent).unwrap_or(0);
     let text = format!("{value:.decimals$}");
-    let text = if text.contains('.') {
-        text.trim_end_matches('0').trim_end_matches('.')
+    if text.contains('.') {
+        text.trim_end_matches('0').trim_end_matches('.').to_string()
     } else {
-        &text
-    };
-    if text == "-0" {
-        "0".to_string()
-    } else {
-        text.to_string()
+        text
     }
 }
 
@@ -262,57 +268,88 @@ fn parse(input: &str) -> Option<Spaced> {
 /// A colour, and whether it is a legacy sRGB one (hex, named, `rgb()`,
 /// `hsl()` or `hwb()` without `from`), which CSS Color 4 section 15.2
 /// serializes as `rgb()` and section 12.1 lets gradients interpolate in sRGB.
-/// `currentcolor` resolves to `current`, and is not a colour without it.
+/// `currentcolor` resolves to `current`, and is not a colour without it; nor
+/// is a system colour.
 fn parse_in(input: &str, current: Option<Color>) -> Option<(Spaced, bool)> {
     parse_in_with(input, current, true)
 }
 
-/// [`parse_in`], except that with `round_legacy` false a legacy `hsl()` or
-/// `hwb()` colour stays in its own space, its channels not rounded to bytes.
+/// A colour inside another one, where the channels of an `rgb()`, `hsl()` or
+/// `hwb()` colour are not rounded to bytes, nor the alpha of the last two, and
+/// `none` stays missing (`tests/fidelity/fixtures/color-values-v1`).
+fn nested(input: &str, current: Option<Color>) -> Option<Spaced> {
+    parse_in_with(input, current, false).map(|(color, _)| color)
+}
+
+/// [`parse_in`], except that with `round_legacy` false an `hsl()` or `hwb()`
+/// colour stays in its own space, and no channel is rounded to a byte.
 fn parse_in_with(
     input: &str,
     current: Option<Color>,
     round_legacy: bool,
 ) -> Option<(Spaced, bool)> {
-    let legacy = |color: Color| Spaced {
-        space: Space::Srgb,
-        values: [color.r, color.g, color.b].map(f64::from),
-        alpha: f64::from(color.a),
-        missing: [false; 4],
-    };
     if input.eq_ignore_ascii_case("currentcolor") {
         return current.map(|color| (legacy(color), true));
     }
-    if let Some(color) = crate::property::legacy_srgb_color(input) {
+    if let Some(color) = Some(input)
+        .filter(|input| round_legacy || !color_function::has_rounded_channels(input))
+        .and_then(crate::property::legacy_srgb_color)
+        .or_else(|| current.and_then(|_| crate::system_colors::system_color(input, false)))
+    {
         return Some((legacy(color), true));
     }
     let (name, body) = function(input)?;
     let arguments = parts(body);
     if name == "color-mix" {
-        return mix(&arguments, current).map(|color| (color, false));
+        return single_precision_mix(body)
+            .or_else(|| mix(&arguments, current))
+            .map(|color| (color, false));
     }
     if name == "contrast-color" {
         let [color] = arguments.as_slice() else {
             return None;
         };
-        let color = parse_in(color.text, current)?.0;
-        // The one with more contrast (WCAG 2.1), white when both have the
-        // same.
-        let luminance = convert(present(&color), color.space, Space::XyzD65)[1];
-        let white = 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.05;
-        return Some((
-            legacy(if white { Color::WHITE } else { Color::BLACK }),
-            true,
-        ));
+        return Some((contrasting(nested(color.text, current)?), true));
     }
-    let relative = arguments.first()?.is("from");
-    let mut rest = &arguments[..];
-    let mut origin = None;
-    if relative {
-        origin = Some(parse_in(arguments.get(1)?.text, current)?.0);
-        rest = &arguments[2..];
+    let origin = if arguments.first()?.is("from") {
+        Some(nested(arguments.get(1)?.text, current)?)
+    } else {
+        None
+    };
+    of_function(&name, &arguments, origin, round_legacy)
+}
+
+/// A legacy sRGB colour.
+fn legacy(color: Color) -> Spaced {
+    Spaced {
+        space: Space::Srgb,
+        values: [color.r, color.g, color.b].map(f64::from),
+        alpha: f64::from(color.a),
+        missing: [false; 4],
     }
-    let space = match name.as_str() {
+}
+
+/// `contrast-color()` of this colour.
+fn contrasting(color: Spaced) -> Spaced {
+    // The one with more contrast (WCAG 2.1), white when both have the same.
+    let luminance = convert(present(&color), color.space, Space::XyzD65)[1];
+    let white = 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.05;
+    legacy(if white { Color::WHITE } else { Color::BLACK })
+}
+
+/// The function of a colour space with these arguments, relative to `origin`
+/// after `from`. Like [`contrasting`] and [`mix_of`], this isn't a part of
+/// [`parse_in_with`] because that function's stack frame counts for every nested
+/// colour.
+fn of_function(
+    name: &str,
+    arguments: &[Part],
+    origin: Option<Spaced>,
+    round_legacy: bool,
+) -> Option<(Spaced, bool)> {
+    let relative = origin.is_some();
+    let mut rest = &arguments[if relative { 2 } else { 0 }..];
+    let space = match name {
         "rgb" | "rgba" => Space::Srgb,
         "hsl" | "hsla" => Space::Hsl,
         "hwb" => Space::Hwb,
@@ -327,9 +364,18 @@ fn parse_in_with(
         }
         _ => return None,
     };
-    let origin = origin.map(|origin| into(origin, space));
+    // A missing component of the origin is zero, not missing in the result
+    // (`tests/fidelity/fixtures/color-values-v1`).
+    let origin = origin.map(|origin| {
+        let origin = Spaced {
+            values: present(&origin),
+            missing: [false; 4],
+            ..origin
+        };
+        into(origin, space)
+    });
     // `rgb()` counts to 255 and `hsl()` and `hwb()` in hundredths of a percent.
-    let eight_bit = matches!(name.as_str(), "rgb" | "rgba");
+    let eight_bit = matches!(name, "rgb" | "rgba");
     let scale: Triple = match space {
         _ if eight_bit => [255.0; 3],
         Space::Hsl | Space::Hwb => [1.0, 100.0, 100.0],
@@ -338,7 +384,7 @@ fn parse_in_with(
     let commas = rest.iter().any(|part| part.is(","));
     let (channels, alpha) = if commas {
         // The legacy syntax: no `none`, and only for the oldest functions.
-        if relative || !matches!(name.as_str(), "rgb" | "rgba" | "hsl" | "hsla") {
+        if relative || !matches!(name, "rgb" | "rgba" | "hsl" | "hsla") {
             return None;
         }
         let groups = comma_list(rest)?;
@@ -412,14 +458,20 @@ fn parse_in_with(
     match space {
         Space::Lab | Space::Lch => values[0] = values[0].clamp(0.0, 100.0),
         Space::Oklab | Space::Oklch => values[0] = values[0].clamp(0.0, 1.0),
-        Space::Hsl => values[1] = values[1].max(0.0),
+        // These only without `from` (`tests/fidelity/fixtures/color-values-v1`).
+        Space::Hsl if !relative => values[1] = values[1].max(0.0),
+        Space::Hwb if !relative => {
+            values[1] = values[1].max(0.0);
+            values[2] = values[2].max(0.0);
+        }
         _ => {}
     }
     if matches!(space, Space::Lch | Space::Oklch) {
         values[1] = values[1].max(0.0);
     }
     if let Some(hue) = space.hue() {
-        values[hue] = values[hue].rem_euclid(360.0);
+        // In single precision the largest is 360, also in the computed value.
+        values[hue] = f64::from(values[hue].rem_euclid(360.0) as f32);
     }
     let color = Spaced {
         space,
@@ -429,16 +481,25 @@ fn parse_in_with(
     };
     if relative || !(eight_bit || matches!(space, Space::Hsl | Space::Hwb)) {
         // A relative colour of the old functions is an sRGB one.
-        let color = if eight_bit || matches!(space, Space::Hsl | Space::Hwb) {
+        let color = if round_legacy && matches!(space, Space::Hsl | Space::Hwb) {
             into(color, Space::Srgb)
         } else {
             color
         };
         return Some((color, false));
     }
+    if !round_legacy && !eight_bit {
+        return Some((color, true));
+    }
     let alpha = (alpha * 255.0).round() / 255.0;
-    if !round_legacy && matches!(space, Space::Hsl | Space::Hwb) {
-        return Some((Spaced { alpha, ..color }, true));
+    if !round_legacy {
+        let values = values.map(|value| value.clamp(0.0, 1.0));
+        let color = Spaced {
+            values,
+            alpha,
+            ..color
+        };
+        return Some((color, true));
     }
     // A colour of the old functions has 8-bit channels.
     let [r, g, b] = convert(present(&color), space, Space::Srgb)
@@ -457,6 +518,29 @@ enum Component {
     None,
     Number(f64),
     Percent(f64),
+}
+
+/// A `color-mix()` that [`color_function`] resolves, step by step in single
+/// precision as Chromium does.
+fn single_precision_mix(body: &str) -> Option<Spaced> {
+    let (space, values, alpha, missing) = color_function::color_mix(body)?;
+    let space = match space {
+        "oklab" => Space::Oklab,
+        "oklch" => Space::Oklch,
+        _ => Space::Srgb,
+    };
+    Some(Spaced {
+        space,
+        values: values.map(f64::from),
+        alpha: f64::from(alpha),
+        missing,
+    })
+}
+
+/// A number; one too large for single precision is the largest there is.
+fn number(text: &str) -> Option<f32> {
+    let clamp = |value: f64| value.clamp(f32::MIN.into(), f32::MAX.into()) as f32;
+    crate::literals_box::number(text).or_else(|| crate::hsl_color::css_number(text).map(clamp))
 }
 
 /// `none`, a number, a percentage or an angle; a component's name and a
@@ -492,6 +576,10 @@ fn component(text: &str, names: &[(&str, f64, bool)], hue: bool) -> Option<Compo
         return number(percent).map(|percent| Component::Percent(f64::from(percent)));
     }
     if hue {
+        // In double precision until it is brought into one turn.
+        if let Some(degrees) = crate::hsl_color::css_number(text) {
+            return Some(Component::Number(degrees));
+        }
         if let Some(degrees) = angle(text) {
             return Some(Component::Number(f64::from(degrees)));
         }
@@ -570,8 +658,18 @@ fn mix(arguments: &[Part], current: Option<Color>) -> Option<Spaced> {
         }
         Some(_) => return None,
     };
-    let (first, one) = operand(first, current)?;
-    let (second, two) = operand(second, current)?;
+    let first = operand(first, current)?;
+    let second = operand(second, current)?;
+    mix_of(first, second, space, path)
+}
+
+/// The mix of two colours with their percentages.
+fn mix_of(
+    (first, one): (Spaced, Option<f64>),
+    (second, two): (Spaced, Option<f64>),
+    space: Space,
+    path: HuePath,
+) -> Option<Spaced> {
     // Missing percentages complete the other (CSS Color 5, section 3.2).
     let (one, two) = match (one, two) {
         (None, None) => (0.5, 0.5),
@@ -583,7 +681,12 @@ fn mix(arguments: &[Part], current: Option<Color>) -> Option<Spaced> {
     if sum <= 0.0 {
         return None;
     }
-    let mut mixed = interpolate(into(first, space), into(second, space), two / sum, path);
+    let mut mixed = interpolate(
+        without_powerless_hue(first, space),
+        without_powerless_hue(second, space),
+        two / sum,
+        path,
+    );
     mixed.alpha *= sum.min(1.0);
     // Mixing in the old functions' spaces gives an sRGB colour.
     Some(if matches!(space, Space::Hsl | Space::Hwb) {
@@ -599,10 +702,10 @@ fn operand(parts: &[Part], current: Option<Color>) -> Option<(Spaced, Option<f64
         _ => None,
     };
     match parts {
-        [color] => Some((parse_in(color.text, current)?.0, None)),
+        [color] => Some((nested(color.text, current)?, None)),
         [first, second] => match percentage(first) {
-            Some(share) => Some((parse_in(second.text, current)?.0, Some(share))),
-            None => Some((parse_in(first.text, current)?.0, Some(percentage(second)?))),
+            Some(share) => Some((nested(second.text, current)?, Some(share))),
+            None => Some((nested(first.text, current)?, Some(percentage(second)?))),
         },
         _ => None,
     }
@@ -646,7 +749,7 @@ fn interpolate(mut from: Spaced, mut to: Spaced, progress: f64, path: HuePath) -
     let values = std::array::from_fn(|index| {
         if hue == Some(index) {
             let value = from.values[index] + (to.values[index] - from.values[index]) * progress;
-            return value.rem_euclid(360.0);
+            return turn(value);
         }
         let (start_alpha, end_alpha) = if missing[3] {
             (1.0, 1.0)
@@ -670,8 +773,38 @@ fn interpolate(mut from: Spaced, mut to: Spaced, progress: f64, path: HuePath) -
     }
 }
 
+/// [`into`] for mixing, where a hue that a converted colour hardly has counts
+/// as missing. In a relative colour Chromium 147 keeps it. In `lch()` and
+/// `oklch()` its limit lies between the chromas 0.0199 and 0.0201; only a grey
+/// has no hue in `hsl()` and `hwb()` (`tests/fidelity/fixtures/color-values-v1`).
+fn without_powerless_hue(color: Spaced, space: Space) -> Spaced {
+    let mut converted = into(color, space);
+    let values = converted.values;
+    let powerless = color.space != space
+        && match space {
+            Space::Hsl => values[1] == 0.0,
+            Space::Hwb => values[1] + values[2] >= 1.0 - 1e-9,
+            Space::Lch | Space::Oklch => values[1] <= 0.02,
+            _ => false,
+        };
+    if let (true, Some(hue)) = (powerless, space.hue()) {
+        converted.missing[hue] = true;
+    }
+    converted
+}
+
+/// A hue in [0, 360), in single precision too.
+fn turn(hue: f64) -> f64 {
+    let hue = hue.rem_euclid(360.0);
+    if hue as f32 >= 360.0 {
+        0.0
+    } else {
+        hue
+    }
+}
+
 /// The colour in another space, with the components that mean the same kept
-/// missing and a powerless hue missing.
+/// missing.
 fn into(color: Spaced, space: Space) -> Spaced {
     if color.space == space {
         return color;
@@ -682,28 +815,23 @@ fn into(color: Spaced, space: Space) -> Spaced {
     let kind = |space: Space| match space {
         Space::Hsl => ["hue", "colorfulness", "lightness"],
         Space::Hwb => ["hue", "", ""],
-        Space::Lab | Space::Oklab => ["lightness", "", ""],
+        Space::Lab | Space::Oklab => ["lightness", "a", "b"],
         Space::Lch | Space::Oklch => ["lightness", "colorfulness", "hue"],
         Space::XyzD50 | Space::XyzD65 => ["red", "green", "blue"],
         _ => ["red", "green", "blue"],
     };
-    let (from, to) = (kind(color.space), kind(space));
+    let (from, mut to) = (kind(color.space), kind(space));
+    if space == Space::Hwb && color.space != Space::Hsl {
+        // Chromium 147 carries a missing hue to `hwb()` from `hsl()` only
+        // (`tests/fidelity/fixtures/color-values-v1`).
+        to = [""; 3];
+    }
     for (index, name) in from.iter().enumerate() {
         if color.missing[index] && !name.is_empty() {
             for (target, other) in to.iter().enumerate() {
                 missing[target] |= name == other;
             }
         }
-    }
-    let powerless = match space {
-        Space::Hsl => values[1] <= 0.000_01,
-        Space::Hwb => values[1] + values[2] >= 0.999_99,
-        Space::Lch => values[1] <= 0.001_5,
-        Space::Oklch => values[1] <= 0.000_004,
-        _ => false,
-    };
-    if let (true, Some(hue)) = (powerless, space.hue()) {
-        missing[hue] = true;
     }
     Spaced {
         space,
@@ -727,8 +855,17 @@ fn convert(values: Triple, from: Space, to: Space) -> Triple {
     if on_srgb(from) && on_srgb(to) {
         return from_srgb(to_srgb(values, from), to);
     }
+    match (from, to) {
+        (Space::Lab, Space::Lch) | (Space::Oklab, Space::Oklch) => return polar(values),
+        (Space::Lch, Space::Lab) | (Space::Oklch, Space::Oklab) => return rectangular(values),
+        _ => {}
+    }
     from_d50(to_d50(values, from), to)
 }
+
+/// Chromium 147 has 2.2 for `a98-rgb`, where CSS Color 4 has
+/// 563/256 (`tests/fidelity/fixtures/color-values-v1`).
+const A98_GAMMA: f64 = 2.2;
 
 /// XYZ with a D50 white, where the spaces meet: Chromium converts through it,
 /// with the constants of [`color_function`] for sRGB and OKLab.
@@ -740,11 +877,11 @@ fn to_d50(values: Triple, from: Space) -> Triple {
             single(color_function::srgb_to_xyz_d50, to_srgb(values, from))
         }
         Space::DisplayP3 => adapted(apply(&matrices.p3.0, values.map(linear_from_srgb))),
-        Space::A98Rgb => adapted(apply(
-            &matrices.a98.0,
-            values.map(|v| power(v, 563.0 / 256.0)),
-        )),
-        Space::ProphotoRgb => apply(&matrices.prophoto.0, values.map(linear_from_prophoto)),
+        Space::A98Rgb => apply(&matrices.a98.0, values.map(|v| power(v, A98_GAMMA))),
+        Space::ProphotoRgb => apply(
+            &matrices.prophoto.0,
+            values.map(|v| power(v, PROPHOTO_GAMMA)),
+        ),
         Space::Rec2020 => adapted(apply(&matrices.rec2020.0, values.map(linear_from_rec2020))),
         Space::XyzD65 => adapted(values),
         Space::XyzD50 => values,
@@ -763,8 +900,10 @@ fn from_d50(xyz: Triple, to: Space) -> Triple {
             from_srgb(single(color_function::xyz_d50_to_srgb, xyz), to)
         }
         Space::DisplayP3 => apply(&matrices.p3.1, d65()).map(srgb_from_linear),
-        Space::A98Rgb => apply(&matrices.a98.1, d65()).map(|v| power(v, 256.0 / 563.0)),
-        Space::ProphotoRgb => apply(&matrices.prophoto.1, xyz).map(prophoto_from_linear),
+        Space::A98Rgb => apply(&matrices.a98.1, xyz).map(|v| power(v, 1.0 / A98_GAMMA)),
+        Space::ProphotoRgb => {
+            apply(&matrices.prophoto.1, xyz).map(|v| power(v, 1.0 / PROPHOTO_GAMMA))
+        }
         Space::Rec2020 => apply(&matrices.rec2020.1, d65()).map(rec2020_from_linear),
         Space::XyzD65 => d65(),
         Space::XyzD50 => xyz,
@@ -801,7 +940,10 @@ fn from_srgb(rgb: Triple, to: Space) -> Triple {
         Space::Hwb => {
             let low = rgb.into_iter().fold(f64::INFINITY, f64::min);
             let high = rgb.into_iter().fold(f64::NEG_INFINITY, f64::max);
-            [hsl_from_srgb(rgb)[0], low, 1.0 - high]
+            // Without the half turn of an `hsl()` hue far outside the gamut
+            // (`tests/fidelity/fixtures/color-values-v1`).
+            let [hue, ..] = hue_and_range(rgb);
+            [hue, low, 1.0 - high]
         }
         _ => rgb,
     }
@@ -813,6 +955,23 @@ fn srgb_from_hsl([hue, saturation, lightness]: Triple) -> Triple {
         let a = saturation * lightness.min(1.0 - lightness);
         lightness - a * (k - 3.0).min(9.0 - k).clamp(-1.0, 1.0)
     })
+}
+
+/// The hue in degrees, and the largest less the smallest channel.
+fn hue_and_range([red, green, blue]: Triple) -> [f64; 2] {
+    let high = red.max(green).max(blue);
+    let range = high - red.min(green).min(blue);
+    if range == 0.0 {
+        return [0.0, 0.0];
+    }
+    let sextant = if high == red {
+        (green - blue) / range + if green < blue { 6.0 } else { 0.0 }
+    } else if high == green {
+        (blue - red) / range + 2.0
+    } else {
+        (red - green) / range + 4.0
+    };
+    [60.0 * sextant, range]
 }
 
 fn hsl_from_srgb([red, green, blue]: Triple) -> Triple {
@@ -828,14 +987,7 @@ fn hsl_from_srgb([red, green, blue]: Triple) -> Triple {
     } else {
         (high - lightness) / lightness.min(1.0 - lightness)
     };
-    let mut hue = 60.0
-        * if high == red {
-            (green - blue) / range + if green < blue { 6.0 } else { 0.0 }
-        } else if high == green {
-            (blue - red) / range + 2.0
-        } else {
-            (red - green) / range + 4.0
-        };
+    let [mut hue, _] = hue_and_range([red, green, blue]);
     // A colour far outside the gamut has a negative saturation.
     if saturation < 0.0 {
         hue += 180.0;
@@ -865,21 +1017,9 @@ fn srgb_from_linear(value: f64) -> f64 {
     }
 }
 
-fn linear_from_prophoto(value: f64) -> f64 {
-    if value.abs() <= 16.0 / 512.0 {
-        value / 16.0
-    } else {
-        power(value, 1.8)
-    }
-}
-
-fn prophoto_from_linear(value: f64) -> f64 {
-    if value.abs() >= 1.0 / 512.0 {
-        power(value, 1.0 / 1.8)
-    } else {
-        16.0 * value
-    }
-}
+/// Chromium 147 has no straight part near zero, where CSS Color 4
+/// has one below 1/512 (`tests/fidelity/fixtures/color-values-v1`).
+const PROPHOTO_GAMMA: f64 = 1.8;
 
 const REC2020: (f64, f64) = (1.099_296_826_809_44, 0.018_053_968_510_807);
 
@@ -956,8 +1096,8 @@ fn rectangular([lightness, chroma, hue]: Triple) -> Triple {
 /// Each matrix and its inverse.
 struct Matrices {
     p3: (Matrix, Matrix),
+    /// To XYZ with a D50 white, like the next one.
     a98: (Matrix, Matrix),
-    /// To XYZ with a D50 white.
     prophoto: (Matrix, Matrix),
     rec2020: (Matrix, Matrix),
     /// From a D65 white to a D50 one.
@@ -980,23 +1120,16 @@ static MATRICES: LazyLock<Matrices> = LazyLock::new(|| {
             ],
             [0.0, 32229.0 / 714400.0, 5220557.0 / 5000800.0],
         ]),
-        a98: both([
+        // The three primaries as Chromium 147 converts them, all of them whole
+        // parts of 65536 (`tests/fidelity/fixtures/color-values-v1`).
+        a98: both(
             [
-                573536.0 / 994567.0,
-                263643.0 / 1420810.0,
-                187206.0 / 994567.0,
-            ],
-            [
-                591459.0 / 1989134.0,
-                6239551.0 / 9945670.0,
-                374412.0 / 4972835.0,
-            ],
-            [
-                53769.0 / 1989134.0,
-                351524.0 / 4972835.0,
-                4929758.0 / 4972835.0,
-            ],
-        ]),
+                [39960.0, 13453.0, 9777.0],
+                [20389.0, 41004.0, 4143.0],
+                [1276.0, 3989.0, 48796.0],
+            ]
+            .map(|row| row.map(|part| part / 65536.0)),
+        ),
         prophoto: both([
             [
                 0.797_766_644_900_642_3,
@@ -1210,6 +1343,13 @@ mod tests {
             (119.034_2, "119.034"),
             (-0.0, "0"),
             (0.1, "0.1"),
+            (999_999.4, "999999"),
+            (999_999.5, "1.00000e+6"),
+            (-1_234_567.0, "-1.23457e+6"),
+            (9.999_996e-7, "0.000001"),
+            (1.234_567e-6, "0.00000123457"),
+            (1e-7, "1.00000e-7"),
+            (1e39, "3.40282e+38"),
         ] {
             assert_eq!(css_number(value), expected, "{value}");
         }

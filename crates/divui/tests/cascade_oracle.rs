@@ -18,6 +18,10 @@ stylesheet!(
     "../../tests/fidelity/fixtures/cascade-v1/attributes.css"
 );
 stylesheet!(
+    buckets,
+    "../../tests/fidelity/fixtures/cascade-v1/buckets.css"
+);
+stylesheet!(
     functional,
     "../../tests/fidelity/fixtures/cascade-v1/functional.css"
 );
@@ -34,6 +38,10 @@ stylesheet!(
     "../../tests/fidelity/fixtures/cascade-v1/nesting.css"
 );
 stylesheet!(
+    nesting_list,
+    "../../tests/fidelity/fixtures/cascade-v1/nesting-list.css"
+);
+stylesheet!(
     specificity,
     "../../tests/fidelity/fixtures/cascade-v1/specificity.css"
 );
@@ -45,15 +53,21 @@ stylesheet!(
     style_attribute,
     "../../tests/fidelity/fixtures/cascade-v1/style-attribute.css"
 );
+stylesheet!(
+    changes,
+    "../../tests/fidelity/fixtures/cascade-changes-v1/page.css"
+);
 
 /// Every case, in the oracle's (sorted) order.
 fn sheets() -> Vec<(&'static str, &'static StyleSheet)> {
     vec![
         ("attributes", &*attributes::SHEET),
+        ("buckets", &*buckets::SHEET),
         ("functional", &*functional::SHEET),
         ("inheritance", &*inheritance::SHEET),
         ("layers", &*layers::SHEET),
         ("nesting", &*nesting::SHEET),
+        ("nesting-list", &*nesting_list::SHEET),
         ("specificity", &*specificity::SHEET),
         ("structural", &*structural::SHEET),
         ("style-attribute", &*style_attribute::SHEET),
@@ -235,6 +249,44 @@ fn stylesheets_cascade_as_chromium_cascades_them() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-    // 43 elements, 8 probes each.
-    assert_eq!(compared, 43 * 8);
+    // 60 elements, 8 probes each.
+    assert_eq!(compared, 60 * 8);
+}
+
+/// The steps of `capture_cascade_changes_oracle.py`: after each change of one
+/// attribute every element has the style Chromium gives it.
+#[test]
+fn attribute_changes_restyle_what_chromium_restyles() {
+    let directory = fixtures().join("../cascade-changes-v1");
+    let read = |name: &str| std::fs::read_to_string(directory.join(name)).unwrap();
+    let oracle: serde_json::Value = serde_json::from_str(&read("chromium-windows.json")).unwrap();
+    let document = Document::new(200, 200).unwrap();
+    let elements = build(&document, &read("page.html"));
+    document.adopt_stylesheet(&changes::SHEET).unwrap();
+    let mut failures = Vec::new();
+    let mut compared = 0;
+    for step in oracle["steps"].as_array().unwrap() {
+        if let Some([element, attribute, value]) = step["change"].as_array().map(Vec::as_slice) {
+            let element = &elements[element.as_str().unwrap()];
+            let attribute = attribute.as_str().unwrap();
+            match value.as_str() {
+                Some(value) => element.set_attribute(attribute, value).unwrap(),
+                None => assert!(element.remove_attribute(attribute).unwrap()),
+            }
+        }
+        document.update_all().unwrap();
+        let expected = step["elements"].as_object().unwrap();
+        assert_eq!(expected.len(), elements.len());
+        for (id, values) in expected {
+            let values: BTreeMap<String, String> = serde_json::from_value(values.clone()).unwrap();
+            let style = elements[id].computed_style().unwrap();
+            compared += values.len();
+            for difference in compare(&style, &values) {
+                failures.push(format!("{} #{id} {difference}", step["change"]));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    // 26 steps, 10 elements, 8 probes each.
+    assert_eq!(compared, 26 * 10 * 8);
 }

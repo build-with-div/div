@@ -1,6 +1,6 @@
 //! LineInfo — information about a single laid-out line.
 //!
-//! Mirrors Blink's `InlineLayoutResult` / `LineInfo` from
+//! Mirrors Blink's `LineInfo` from
 //! `third_party/blink/renderer/core/layout/inline/line_info.h`.
 
 use div_geometry::LayoutUnit;

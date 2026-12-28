@@ -10,20 +10,17 @@
 //! plays Blink's document node, so `:root` is its element child, and only
 //! authored elements take part: text, generated pseudo-elements and the
 //! viewport do not.
-//!
-//! `:hover`, `:active`, `:focus`, `:focus-visible` and `:focus-within` read
-//! the engine's interaction state, and the form pseudo-classes read control
-//! state as Blink's `SelectorChecker` does. `:open` and `:modal` read the
-//! `open` attribute and the top layer (`dialog.rs`). `:valid` and `:invalid`
-//! read the constraints of controls (`form_validation.rs`).
+
+mod attribute_match;
+mod form_state;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
 
 use div_dom::{AttributeNamespace, ElementTag, Namespace};
 use div_style::selector::{
-    AttributeMatcher, AttributeSelector, Combinator, Compound, PseudoClass, RelativeSelector,
-    Selector, SelectorList, SimpleSelector,
+    AttributeSelector, Combinator, Compound, PseudoClass, RelativeSelector, Selector, SelectorList,
+    SimpleSelector,
 };
 
 use crate::sibling_index::SiblingPlace;
@@ -251,51 +248,11 @@ impl Engine {
         let value = attribute.value();
         let insensitive =
             selector.case_insensitive || is_legacy_case_insensitive_attribute(&selector.name);
-        let equal = |a: &str, b: &str| {
-            if insensitive {
-                a.eq_ignore_ascii_case(b)
-            } else {
-                a == b
-            }
-        };
-        // As Blink's `AttributeValueMatches`.
-        Ok(match &selector.matcher {
-            AttributeMatcher::Present => true,
-            AttributeMatcher::Exact(expected) => equal(value, expected),
-            AttributeMatcher::Includes(word) => {
-                !word.is_empty()
-                    && !word.contains(is_html_space)
-                    && value.split(is_html_space).any(|token| equal(token, word))
-            }
-            AttributeMatcher::DashMatch(prefix) => {
-                value.len() >= prefix.len()
-                    && value.is_char_boundary(prefix.len())
-                    && equal(&value[..prefix.len()], prefix)
-                    && (value.len() == prefix.len() || value.as_bytes()[prefix.len()] == b'-')
-            }
-            AttributeMatcher::Prefix(prefix) => {
-                !prefix.is_empty()
-                    && value.len() >= prefix.len()
-                    && value.is_char_boundary(prefix.len())
-                    && equal(&value[..prefix.len()], prefix)
-            }
-            AttributeMatcher::Suffix(suffix) => {
-                !suffix.is_empty()
-                    && value.len() >= suffix.len()
-                    && value.is_char_boundary(value.len() - suffix.len())
-                    && equal(&value[value.len() - suffix.len()..], suffix)
-            }
-            AttributeMatcher::Substring(part) => {
-                !part.is_empty()
-                    && if insensitive {
-                        value
-                            .to_ascii_lowercase()
-                            .contains(&part.to_ascii_lowercase())
-                    } else {
-                        value.contains(part.as_str())
-                    }
-            }
-        })
+        Ok(attribute_match::attribute_value_matches(
+            &selector.matcher,
+            value,
+            insensitive,
+        ))
     }
 
     fn match_pseudo(
@@ -659,231 +616,123 @@ impl Engine {
     }
 }
 
-/// Form control state, as Blink's `SelectorChecker` reads it from
-/// `HTMLInputElement`, `HTMLTextAreaElement`, `HTMLSelectElement`,
-/// `HTMLOptionElement` and `HTMLProgressElement`.
 impl Engine {
-    /// The input's type in lowercase; a missing or unknown type is `text`.
     pub(crate) fn input_type(
         &self,
         element: NodeHandle,
     ) -> Result<Option<&'static str>, EngineError> {
-        if self.element_tag(element)? != ElementTag::Input {
-            return Ok(None);
-        }
-        let kind = self.attribute(element, "type")?.unwrap_or_default();
-        Ok(Some(
-            INPUT_TYPES
-                .iter()
-                .find(|known| kind.eq_ignore_ascii_case(known))
-                .copied()
-                .unwrap_or("text"),
+        Ok(form_state::input_type(
+            self.element_tag(element)?,
+            self.attribute(element, "type")?,
         ))
-    }
-
-    fn has_attribute(&self, element: NodeHandle, name: &str) -> Result<bool, EngineError> {
-        Ok(self.attribute(element, name)?.is_some())
     }
 
     fn control(&self, element: NodeHandle) -> Option<&ControlState> {
         self.controls.get(&element.index)
     }
 
-    /// `ShouldAppearChecked`: a checked checkbox or radio, or an option's
-    /// selectedness.
     fn is_checked(&self, element: NodeHandle) -> Result<bool, EngineError> {
-        if matches!(self.input_type(element)?, Some("checkbox" | "radio")) {
-            return Ok(self.control(element).is_some_and(|control| control.checked));
-        }
-        if self.element_tag(element)? == ElementTag::Option {
-            return self.option_selectedness(element);
-        }
-        Ok(false)
+        form_state::appears_checked(
+            self.input_type(element)?,
+            self.element_tag(element)?,
+            self.control(element),
+            || self.option_selectedness(element),
+        )
     }
 
-    /// `ShouldAppearIndeterminate`: a checkbox with its indeterminate flag, a
-    /// radio whose group has no checked radio, or a progress element without
-    /// a `value` attribute.
     fn is_indeterminate(&self, element: NodeHandle) -> Result<bool, EngineError> {
-        match self.input_type(element)? {
-            Some("checkbox") => {
-                return Ok(self
-                    .control(element)
-                    .is_some_and(|control| control.indeterminate))
-            }
-            Some("radio") => {
-                for member in self.radio_group_members(element)? {
-                    if self.control(member).is_some_and(|control| control.checked) {
-                        return Ok(false);
-                    }
-                }
-                return Ok(true);
-            }
-            _ => {}
-        }
-        Ok(self.element_tag(element)? == ElementTag::Progress
-            && !self.has_attribute(element, "value")?)
+        form_state::appears_indeterminate(
+            self.input_type(element)?,
+            self.element_tag(element)?,
+            self.control(element),
+            self.attribute(element, "value")?.is_some(),
+            || self.radio_group_members(element),
+            |member| self.control(member),
+        )
     }
 
-    /// `IsPlaceholderVisible`: a text field or textarea with a `placeholder`
-    /// attribute, even an empty one, and an empty value.
     fn is_placeholder_shown(&self, element: NodeHandle) -> Result<bool, EngineError> {
-        let supports = match self.input_type(element)? {
-            Some(kind) => TEXT_FIELD_TYPES.contains(&kind),
-            None => self.element_tag(element)? == ElementTag::TextArea,
-        };
-        Ok(supports
-            && self.has_attribute(element, "placeholder")?
-            && self
-                .control(element)
-                .is_some_and(|control| control.value.is_empty()))
+        Ok(form_state::placeholder_shown(
+            self.input_type(element)?,
+            self.element_tag(element)?,
+            self.attribute(element, "placeholder")?.is_some(),
+            self.control(element),
+        ))
     }
 
-    /// `MatchesReadWritePseudoClass`: a textarea, or an input whose type
-    /// supports `readonly` (the text fields and the date and time types),
-    /// that is neither read-only nor disabled.
     fn is_read_write(&self, element: NodeHandle) -> Result<bool, EngineError> {
-        let supports = match self.input_type(element)? {
-            Some(kind) => TEXT_FIELD_TYPES.contains(&kind) || TEMPORAL_TYPES.contains(&kind),
-            None => self.element_tag(element)? == ElementTag::TextArea,
-        };
-        Ok(supports
-            && !self.has_attribute(element, "readonly")?
-            && !self.is_effectively_disabled(element)?)
+        form_state::read_write(
+            self.input_type(element)?,
+            self.element_tag(element)?,
+            self.attribute(element, "readonly")?.is_some(),
+            || self.is_effectively_disabled(element),
+        )
     }
 
-    /// `IsRequiredFormControl`: a select, textarea or input with `required`,
-    /// except the input types that do not support it.
     fn is_required(&self, element: NodeHandle) -> Result<bool, EngineError> {
-        let supports = match self.input_type(element)? {
-            Some(kind) => !matches!(
-                kind,
-                "hidden" | "range" | "color" | "button" | "submit" | "reset" | "image"
-            ),
-            None => matches!(
-                self.element_tag(element)?,
-                ElementTag::Select | ElementTag::TextArea
-            ),
-        };
-        Ok(supports && self.has_attribute(element, "required")?)
+        Ok(form_state::required(
+            self.input_type(element)?,
+            self.element_tag(element)?,
+            self.attribute(element, "required")?.is_some(),
+        ))
     }
 
-    /// Whether an option is one of its select's [`Self::selected_options`].
     pub(crate) fn option_selectedness(&self, option: NodeHandle) -> Result<bool, EngineError> {
-        match self.option_select(option)? {
-            Some(select) => Ok(self.selected_options(select)?.contains(&option)),
-            None => Ok(self.is_flagged_selected(option)),
-        }
+        form_state::option_selectedness(
+            option,
+            self.option_select(option)?,
+            self.control(option),
+            |select| self.selected_options(select),
+        )
     }
 
-    /// The options that are selected in a tree built from attributes, as
-    /// HTML's selectedness setting algorithm leaves them: in a single select
-    /// the last option with `selected` wins, and with none, a select whose
-    /// display size is 1 selects its first option that is not disabled.
     pub(crate) fn selected_options(
         &self,
         select: NodeHandle,
     ) -> Result<Vec<NodeHandle>, EngineError> {
-        let options = self.list_of_options(select)?;
-        let mut selected = options.clone();
-        selected.retain(|option| self.is_flagged_selected(*option));
-        if !selected.is_empty() {
-            if !self.has_attribute(select, "multiple")? {
-                selected.drain(..selected.len() - 1);
-            }
-            return Ok(selected);
-        }
-        // It stays selected when the select shows more options later.
-        let settled = self
-            .control(select)
-            .and_then(|control| control.settled_option)
-            .filter(|option| options.contains(option));
-        Ok(match settled {
-            None if self.is_drop_down(select) => self.first_enabled_option(select)?,
-            settled => settled,
-        }
-        .into_iter()
-        .collect())
+        form_state::selected_options(
+            self.list_of_options(select)?,
+            |option| self.control(option),
+            self.attribute(select, "multiple")?.is_some(),
+            self.control(select),
+            self.is_drop_down(select),
+            || self.first_enabled_option(select),
+        )
     }
 
-    fn is_flagged_selected(&self, option: NodeHandle) -> bool {
-        self.control(option).is_some_and(|control| control.selected)
-    }
-
-    /// Looks no further than that option, so that a long list can be taken
-    /// out from its front one by one.
     pub(crate) fn first_enabled_option(
         &self,
         select: NodeHandle,
     ) -> Result<Option<NodeHandle>, EngineError> {
-        let children = |parent: NodeHandle| {
-            let nodes = self.document.children(self.resolve(parent)?);
-            Ok::<_, EngineError>(
-                nodes
-                    .filter_map(|node| self.node_slots.get(&node))
-                    .map(|index| self.handle_for_slot(*index)),
-            )
-        };
-        for child in children(select)? {
-            match self.element_tag(child)? {
-                ElementTag::Option if !self.is_effectively_disabled(child)? => {
-                    return Ok(Some(child));
-                }
-                ElementTag::OptGroup => {
-                    for option in children(child)? {
-                        if self.element_tag(option)? == ElementTag::Option
-                            && !self.is_effectively_disabled(option)?
-                        {
-                            return Ok(Some(option));
-                        }
-                    }
-                }
-                _ => {}
-            }
-        }
-        Ok(None)
+        form_state::first_enabled_option(
+            select,
+            |node| self.first_child(node),
+            |node| self.next_sibling(node),
+            |node| self.element_tag(node),
+            |node| self.is_effectively_disabled(node),
+        )
     }
 
-    /// The select whose list of options holds `option`: its parent, or its
-    /// optgroup parent's parent.
     pub(crate) fn option_select(
         &self,
         option: NodeHandle,
     ) -> Result<Option<NodeHandle>, EngineError> {
-        let Some(parent) = self.parent(option)? else {
-            return Ok(None);
-        };
-        match self.element_tag(parent)? {
-            ElementTag::Select => Ok(Some(parent)),
-            ElementTag::OptGroup => match self.parent(parent)? {
-                Some(select) if self.element_tag(select)? == ElementTag::Select => Ok(Some(select)),
-                _ => Ok(None),
-            },
-            _ => Ok(None),
-        }
+        form_state::option_select(
+            option,
+            |node| self.parent(node),
+            |node| self.element_tag(node),
+        )
     }
 
-    /// HTML's list of options: option children, and the option children of
-    /// optgroup children, in tree order.
     pub(crate) fn list_of_options(
         &self,
         select: NodeHandle,
     ) -> Result<Vec<NodeHandle>, EngineError> {
-        let mut options = Vec::new();
-        for child in self.children(select)? {
-            match self.element_tag(child)? {
-                ElementTag::Option => options.push(child),
-                ElementTag::OptGroup => {
-                    for grandchild in self.children(child)? {
-                        if self.element_tag(grandchild)? == ElementTag::Option {
-                            options.push(grandchild);
-                        }
-                    }
-                }
-                _ => {}
-            }
-        }
-        Ok(options)
+        form_state::list_of_options(
+            select,
+            |node| self.children(node),
+            |node| self.element_tag(node),
+        )
     }
 }
 
@@ -913,7 +762,9 @@ const INPUT_TYPES: &[&str] = &[
     "image",
 ];
 
-/// Blink's `TextFieldInputType` subclasses.
+/// Blink's `TextFieldInputType` subclasses. Of these, `focus-visible-matrix-v1`
+/// records text, search, email, password and number showing focus after a
+/// click in Chromium 147, as text fields do.
 pub(crate) const TEXT_FIELD_TYPES: &[&str] = &[
     "text", "search", "email", "password", "tel", "url", "number",
 ];
@@ -977,14 +828,14 @@ pub(crate) fn is_html_space(c: char) -> bool {
     matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0C')
 }
 
-/// HTML 4.01 attributes whose values Blink compares ASCII
-/// case-insensitively in HTML documents (`HTMLDocument::
-/// IsCaseSensitiveAttribute`).
+/// The attributes whose values attribute selectors compare ASCII
+/// case-insensitively in HTML documents: the HTML Standard's list, in its
+/// order (§4.16.2, "Case-sensitivity of selectors").
 fn is_legacy_case_insensitive_attribute(name: &str) -> bool {
     matches!(
         name,
-        "accept-charset"
-            | "accept"
+        "accept"
+            | "accept-charset"
             | "align"
             | "alink"
             | "axis"
