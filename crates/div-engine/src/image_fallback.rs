@@ -392,6 +392,10 @@ impl Engine {
                         style.aspect_ratio = None;
                     }
                 }
+                // The text and the icon are not laid out in columns
+                // (`image-*` of `nested-columns-v1`).
+                style.column_count = None;
+                style.column_width = None;
                 // The icon is a float, and the element contains it.
                 if style.display == Display::Block {
                     style.display = Display::FlowRoot;
