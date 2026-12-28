@@ -23,7 +23,6 @@ pub mod constructor_tokens;
 pub mod container_query;
 mod contextual;
 pub mod counter_names;
-pub mod counter_styles;
 mod css_animations;
 mod css_math;
 mod css_tokens;
@@ -31,7 +30,6 @@ mod custom_property;
 #[doc(hidden)]
 pub mod declaration_block;
 pub mod decorations;
-mod underline_position;
 mod display;
 mod enums;
 mod filter;

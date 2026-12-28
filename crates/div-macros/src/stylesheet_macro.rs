@@ -461,7 +461,7 @@ fn counter_style_tokens(
         .constructor_tokens(media_root)
         .map_err(|error| error.to_string())?;
     Ok(quote!(#root::stylesheet::LayeredCounterStyle {
-        rule: #root::counter_styles::CounterStyleRule::from_descriptors(
+        rule: #root::counter_names::styles::CounterStyleRule::from_descriptors(
             #prelude,
             &[#(#descriptors),*],
         )

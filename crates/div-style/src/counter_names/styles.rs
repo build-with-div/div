@@ -1071,5 +1071,5 @@ fn settled(rule: &CounterStyleRule, rules: &HashMap<&str, &CounterStyleRule>) ->
 }
 
 #[cfg(test)]
-#[path = "counter_styles_tests.rs"]
+#[path = "styles_tests.rs"]
 mod tests;

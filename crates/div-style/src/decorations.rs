@@ -13,6 +13,8 @@ use crate::{
     TextDecorationThickness, TextUnderlinePosition,
 };
 
+mod underline_position;
+
 /// One decorating element's decoration.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextDecoration {

@@ -172,7 +172,7 @@ pub struct LayeredProperty {
 /// in.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LayeredCounterStyle {
-    pub rule: crate::counter_styles::CounterStyleRule,
+    pub rule: crate::counter_names::styles::CounterStyleRule,
     pub layer: Option<String>,
     pub media: Vec<MediaQueryListData>,
 }

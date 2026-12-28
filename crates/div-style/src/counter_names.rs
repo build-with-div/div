@@ -6,6 +6,8 @@
 use std::collections::HashSet;
 use std::sync::{LazyLock, Mutex};
 
+pub mod styles;
+
 /// A text that is kept once.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Name(&'static str);
@@ -77,7 +79,7 @@ pub(crate) fn list_style_type(input: &str) -> Option<crate::ListStyleType> {
     if is(&"upper-latin") {
         return Some(crate::ListStyleType::UpperAlpha);
     }
-    counter_style_name(&name).map(crate::ListStyleType::Named)
+    counter_style_name(&name).map(crate::ListStyleType::Unknown)
 }
 
 /// The name of a counter style that has no keyword of its own here: any but
@@ -97,7 +99,7 @@ fn counter_style_name(name: &str) -> Option<Name> {
         return None;
     }
     Some(Name::new(
-        crate::counter_styles::predefined_name(name).unwrap_or(name),
+        styles::predefined_name(name).unwrap_or(name),
     ))
 }
 
@@ -174,7 +176,7 @@ impl crate::ListStyleType {
     pub fn counter_style(self) -> Option<&'static str> {
         match self {
             Self::None | Self::String(_) => None,
-            Self::Named(name) => Some(name.as_str()),
+            Self::Unknown(name) => Some(name.as_str()),
             keyword => KEYWORDS
                 .iter()
                 .find(|(_, value)| *value == keyword)
@@ -187,7 +189,7 @@ impl crate::ListStyleType {
     pub fn to_css(self) -> String {
         match self {
             Self::String(text) => serialize_name(text.as_str(), true),
-            Self::Named(name) => serialize_name(name.as_str(), false),
+            Self::Unknown(name) => serialize_name(name.as_str(), false),
             keyword => KEYWORDS
                 .iter()
                 .find(|(_, value)| *value == keyword)
@@ -279,7 +281,7 @@ mod tests {
         };
         assert_eq!(text.as_str(), "- ");
         assert_eq!(parse("\"- \""), parse("'- '"));
-        assert!(matches!(parse("foo"), Some(ListStyleType::Named(name)) if name.as_str() == "foo"));
+        assert!(matches!(parse("foo"), Some(ListStyleType::Unknown(name)) if name.as_str() == "foo"));
         assert_eq!(parse("lower-greek"), Some(ListStyleType::LowerGreek));
         // A predefined name has one spelling (CSS Counter Styles 3, section 2).
         assert_eq!(

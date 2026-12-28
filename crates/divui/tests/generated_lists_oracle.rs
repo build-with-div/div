@@ -14,7 +14,7 @@ mod oracle_page;
 
 use accessibility_tree::Tree;
 use div::prelude::*;
-use div::typed_style::counter_styles::CounterStyles;
+use div::typed_style::counter_names::styles::CounterStyles;
 use div::typed_style::stylesheet::StyleSheet;
 use div::{Document, Element};
 use oracle_page::{fill, finish, first_child, items, page_and_report, red_bounds};

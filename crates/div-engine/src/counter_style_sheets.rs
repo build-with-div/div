@@ -4,7 +4,7 @@
 //! with the rules: of the rules for one name whose media queries match, the
 //! last in cascade order counts (CSS Counter Styles 3, section 3).
 
-use div_style::counter_styles::{CounterStyleRule, CounterStyles};
+use div_style::counter_names::styles::{CounterStyleRule, CounterStyles};
 use div_style::media_query::{MediaQueryListData, MediaValues};
 use div_style::stylesheet::StyleSheet;
 

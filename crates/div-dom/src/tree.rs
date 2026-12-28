@@ -10,7 +10,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use div_geometry::RasterConfiguration;
-use div_style::counter_styles::CounterStyles;
+use div_style::counter_names::styles::CounterStyles;
 use div_style::{
     apply_to_computed, Color, ComputedStyle, ContainerCondition, Containment, Display, FontFamily,
     GeneratedContentItem, GenericFontFamily, ImageResourceId, Overflow, PropertyTypeError,
