@@ -55,6 +55,11 @@ impl<T: AnimationListItem> AnimationList<T> {
         self.0.is_none()
     }
 
+    /// The items without a copy; none when the list is the initial value.
+    pub fn declared(&self) -> &[T] {
+        self.0.as_deref().unwrap_or_default()
+    }
+
     /// The number of items, at least one.
     pub fn count(&self) -> usize {
         self.0.as_ref().map_or(1, |values| values.len())

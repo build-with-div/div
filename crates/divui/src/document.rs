@@ -3273,11 +3273,12 @@ impl Document {
     }
 
     pub(crate) fn focus_element(&self, target: NodeHandle) -> Result<(), Error> {
-        // A scroll button's focusability, and a scroller's, follow layout.
+        // A scroll button's focusability, and a scroller's, follow layout. An
+        // inert element may be on its way back.
         if self.with_engine(|engine| {
-            engine
-                .is_scroll_button(target)
-                .map(|button| button || !engine.qualifies_for_focus(target))
+            engine.is_scroll_button(target).map(|button| {
+                button || !engine.qualifies_for_focus(target) || engine.is_inert(target)
+            })
         })?? {
             self.with_engine_mut(|engine| engine.update().map(|_| ()))?;
         }

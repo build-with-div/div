@@ -184,3 +184,115 @@ fn the_pointer_goes_through_an_element_that_leaves() {
     document.begin_frame(1210.0).unwrap();
     assert!(!hit());
 }
+
+stylesheet!(leaving {
+    dialog, [popover] {
+        opacity: 0;
+        transition: opacity 200ms, display 200ms allow-discrete, overlay 200ms allow-discrete;
+    }
+    dialog:open, [popover]:popover-open {
+        opacity: 1;
+        @starting-style { opacity: 0 }
+    }
+    #panel { transition: display 200ms allow-discrete }
+    #panel.off { display: none }
+});
+
+/// The page with two buttons: one outside, and one inside a new `tag`.
+fn with_buttons(tag: &str) -> (Document, [Element; 3]) {
+    let document = Document::new(200, 200).unwrap();
+    document.adopt_stylesheet(&leaving::SHEET).unwrap();
+    let body = document.body();
+    let outside = Element::create(&document, "button").unwrap();
+    let container = Element::create(&document, tag).unwrap();
+    let inside = Element::create(&document, "button").unwrap();
+    container.set_attribute("id", "panel").unwrap();
+    body.append_child(&outside).unwrap();
+    body.append_child(&container).unwrap();
+    container.append_child(&inside).unwrap();
+    (document, [outside, container, inside])
+}
+
+#[test]
+fn a_dialog_opened_again_while_it_fades_takes_the_focus() {
+    let (document, [outside, dialog, inside]) = with_buttons("dialog");
+    document.begin_frame(0.0).unwrap();
+    outside.focus().unwrap();
+    dialog.show_modal().unwrap();
+    assert!(inside.has_focus().unwrap());
+    document.begin_frame(10.0).unwrap();
+    document.begin_frame(500.0).unwrap();
+    dialog.close(None).unwrap();
+    assert!(outside.has_focus().unwrap());
+    dialog.show_modal().unwrap();
+    assert!(inside.has_focus().unwrap(), "in the same turn");
+    dialog.close(None).unwrap();
+    document.begin_frame(510.0).unwrap();
+    document.begin_frame(600.0).unwrap();
+    dialog.show_modal().unwrap();
+    assert!(inside.has_focus().unwrap(), "half-way");
+    dialog.close(None).unwrap();
+    document.begin_frame(1510.0).unwrap();
+    document.begin_frame(1600.0).unwrap();
+    dialog.show().unwrap();
+    assert!(inside.has_focus().unwrap(), "without being modal");
+}
+
+/// Chromium 147.0.7727.50 leaves the focus where it is when an element that
+/// is on its way out asks for it.
+#[test]
+fn an_element_that_leaves_takes_no_focus_until_it_comes_back() {
+    let (document, [_, panel, inside]) = with_buttons("div");
+    document.begin_frame(0.0).unwrap();
+    panel.set_class("off").unwrap();
+    document.begin_frame(10.0).unwrap();
+    document.begin_frame(50.0).unwrap();
+    let _ = inside.focus();
+    assert!(!inside.has_focus().unwrap());
+    panel.set_class("").unwrap();
+    inside.focus().unwrap();
+    assert!(inside.has_focus().unwrap());
+}
+
+/// Whatever happens to a popover while it fades out, nothing goes on moving.
+#[test]
+fn an_interrupted_exit_ends() {
+    let steps: [(&str, fn(&Document, &Element)); 4] = [
+        ("removed", |document, popover| {
+            popover.detach().unwrap();
+            document.begin_frame(80.0).unwrap();
+            document.body().append_child(popover).unwrap();
+        }),
+        ("no popover", |document, popover| {
+            popover.remove_attribute("popover").unwrap();
+            document.begin_frame(80.0).unwrap();
+            popover.set_attribute("popover", "manual").unwrap();
+        }),
+        ("hidden parent", |document, popover| {
+            let body = popover.parent().unwrap().unwrap();
+            body.set_attribute("style", "display: none").unwrap();
+            document.begin_frame(80.0).unwrap();
+            body.set_attribute("style", "").unwrap();
+        }),
+        ("toggled", |_, popover| {
+            popover.show_popover(None).unwrap();
+            popover.hide_popover().unwrap();
+        }),
+    ];
+    for (name, step) in steps {
+        let (document, [_, popover, _]) = with_buttons("div");
+        popover.set_attribute("popover", "manual").unwrap();
+        document.begin_frame(0.0).unwrap();
+        popover.show_popover(None).unwrap();
+        document.begin_frame(10.0).unwrap();
+        document.begin_frame(60.0).unwrap();
+        popover.hide_popover().unwrap();
+        document.begin_frame(70.0).unwrap();
+        assert!(document.is_animating().unwrap(), "{name}");
+        step(&document, &popover);
+        for time in [90.0, 500.0, 510.0] {
+            document.begin_frame(time).unwrap();
+        }
+        assert!(!document.is_animating().unwrap(), "{name}");
+    }
+}

@@ -7,11 +7,12 @@
 //! change of the animated element's own style.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use div_dom::NodeId;
 use div_style::{
-    AnimationName, AnimationRangeEdge, AnimationTimelineValue, ComputedStyle, TimelineAxis,
-    TimelineScope, TimelineScroller, ViewTimelineInset,
+    AnimationList, AnimationName, AnimationRangeEdge, AnimationTimelineValue, ComputedStyle,
+    TimelineAxis, TimelineScope, TimelineScroller, ViewTimelineInset,
 };
 
 use crate::animation::RetainedAnimationTimeline;
@@ -29,15 +30,21 @@ pub(crate) enum CssTimeline {
 
 /// The timeline names that animations have used, each kept once.
 #[derive(Default)]
-pub(crate) struct TimelineNames(Vec<String>);
+pub(crate) struct TimelineNames {
+    names: Vec<Arc<str>>,
+    places: HashMap<Arc<str>, u32>,
+}
 
 impl TimelineNames {
     fn index(&mut self, name: &str) -> u32 {
-        let known = self.0.iter().position(|other| other == name);
-        known.unwrap_or_else(|| {
-            self.0.push(name.to_owned());
-            self.0.len() - 1
-        }) as u32
+        if let Some(place) = self.places.get(name) {
+            return *place;
+        }
+        let place = self.names.len() as u32;
+        let name: Arc<str> = name.into();
+        self.names.push(name.clone());
+        self.places.insert(name, place);
+        place
     }
 }
 
@@ -52,18 +59,19 @@ fn declared(
     owner: NodeHandle,
     name: &str,
 ) -> Option<AnimationTimelineSource> {
-    let last = |names: Vec<AnimationName>| {
+    let last = |names: &AnimationList<AnimationName>| {
         names
+            .declared()
             .iter()
             .rposition(|item| item.0.as_deref() == Some(name))
     };
-    if let Some(index) = last(style.scroll_timeline_name.values()) {
+    if let Some(index) = last(&style.scroll_timeline_name) {
         return Some(AnimationTimelineSource::Scroll {
             source: owner,
             axis: style.scroll_timeline_axis.at(index),
         });
     }
-    last(style.view_timeline_name.values()).map(|index| AnimationTimelineSource::ViewWithInset {
+    last(&style.view_timeline_name).map(|index| AnimationTimelineSource::ViewWithInset {
         subject: owner,
         axis: style.view_timeline_axis.at(index),
         inset: style.view_timeline_inset.at(index),
@@ -138,7 +146,7 @@ impl Engine {
                 inset,
             },
             CssTimeline::Named(index) => {
-                let name = &self.css_animations.timeline_names.0[index as usize];
+                let name = &self.css_animations.timeline_names.names[index as usize];
                 self.named_timeline(node, index, name)?
             }
         };

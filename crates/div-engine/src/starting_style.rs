@@ -110,11 +110,17 @@ impl Engine {
 
     /// Whether `handle` is in a popover or modal dialog that closed and is
     /// still drawn. The pointer goes through it (`visual-effects-v1`,
-    /// `popovers`).
+    /// `popovers`), but not through one that is open again.
     pub(crate) fn leaves_top_layer(&self, handle: NodeHandle) -> bool {
-        self.top_layer_exits
-            .iter()
-            .any(|leaving| self.subtree_contains(leaving.element, handle))
+        self.top_layer_exits.iter().any(|leaving| {
+            self.subtree_contains(leaving.element, handle)
+                && !self.is_in_top_layer(leaving.element)
+                && !self.is_dialog_open(leaving.element).unwrap_or(false)
+        })
+    }
+
+    fn is_in_top_layer(&self, element: NodeHandle) -> bool {
+        self.top_layer().contains(&element) || self.is_popover_showing(element).unwrap_or(false)
     }
 
     /// Start the `overlay` transitions of the elements that left the top
@@ -150,8 +156,10 @@ impl Engine {
         let Ok(node) = self.resolve(element) else {
             return Ok(None);
         };
-        let open = self.top_layer().contains(&element) || self.is_popover_showing(element)?;
-        if open || !self.node_is_connected(node) || !self.css_ancestors_rendered(node) {
+        if self.is_in_top_layer(element)
+            || !self.node_is_connected(node)
+            || !self.css_ancestors_rendered(node)
+        {
             return Ok(None);
         }
         let style = self.document.node(node).computed_style();
