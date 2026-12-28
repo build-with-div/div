@@ -1,8 +1,8 @@
-# Skia without ICU, a trial on Linux (27 December 2026)
+# Skia without ICU (27 and 28 December 2026)
 
 Owning subsystems: `crates/div-text`, the Skia build arguments. Branch
-`try/skia-without-icu`, based on b935bf33c. All pixel and
-text results are from Linux.
+`try/skia-without-icu`, based on b935bf33c. The results under Evidence are from
+Linux unless a line says otherwise; those from Windows have their own section.
 
 - **What needed ICU.** skia-safe's feature `textlayout` turns on Skia's
   modules skparagraph, skshaper and skunicode, and with them ICU. Div used one
@@ -51,7 +51,47 @@ text results are from Linux.
   bytes with the old Skia and 25,181,688 with the new one. The linker had left
   ICU out before as well.
 
-Not run yet: a census pair, and a comparison of pictures on Windows.
+## Windows, 28 December
+
+With `next` e00fc138 merged (956b411a). Skia is the archive of the GitHub runner
+(run 52128006648: clang 20.1.8, MSVC 14.44.35207), Div itself is compiled with
+MSVC 14.52. Older local builds have a Skia from clang 23.1.3, so neither pictures
+nor sizes can be compared with them as if only ICU had changed.
+
+- `cargo test -p div-text -p div-canvas -p div-svg`: 1292 passed, 0 failed,
+  1 ignored (it needs Linux's font fallback). Both tests of `multi_run_width`
+  passed.
+- `cargo test -p divui --features async,http,testing`, the library and 59 test
+  files, those about text, fonts, inline SVG, selection and editing among them:
+  406 passed, 0 failed, 4 ignored (three compare with Linux pictures or fonts,
+  one records a cost by hand). The other `divui` test files were not run.
+- A new app: `div new my-app --framework-path <checkout>` in an empty folder, then
+  `div build`, both without a network. One line differs from a stranger's
+  app: `FORCE_SKIA_BUILD` was taken out of its `.cargo/config.toml`, so that the
+  runner's archive was used and Skia was not compiled. The program, 24,354,304
+  bytes, wrote its first frame through `DIV_RENDER_PNG` with exit status 0, and the
+  picture shows the template's page. Its notices list HarfBuzz and not ICU.
+- ICU's data is gone: `icudt`, `icudtl` and the data's mark `CmnD` are nowhere in
+  the app or in the three demos below. The same search finds `icudt` 2,241 times
+  in each of these demos as packed on 26 December.
+- Release programs with the feature `windows`, in bytes. The sources are two days
+  apart and Skia's compilers differ, so not all of the difference is ICU; its data
+  file alone is 10,468,208.
+
+  | Demo | Package of 26 December | Without ICU |
+  | --- | --- | --- |
+  | chart-dashboard | 36,222,976 | 22,772,736 |
+  | components-gallery | 40,335,360 | 26,962,944 |
+  | markdown | 36,610,560 | 23,077,888 |
+
+- `package_demos.py texts --offline` still stops, with 33 lines for Windows and 45
+  for Linux; `next` has 36 and 48. The three missing on each system are ICU's.
+  What is left are licence texts and source notices of crates, Tailwind CSS, the
+  hyphenation patterns, libjpeg-turbo and libpng, all waiting for a decision.
+
+Not run yet: a census pair, a comparison of pictures on Windows, a window on the
+screen, and Linux again after this merge, which changed nothing in `div-text`,
+`div-canvas` or `div-cli`.
 
 ## Other ways
 
