@@ -1,4 +1,10 @@
 //! Selectors of typed style rules (RFC 0001).
+//!
+//! A [`Selector`] is a complex selector stored right to left, starting at
+//! the subject compound, as Blink stores it. Each compound keeps its simple
+//! selectors in source order; the `specificity` module counts them.
+//! Selectors are built at compile time by the style macros; nothing parses
+//! selector text at run time.
 
 use std::sync::Arc;
 
