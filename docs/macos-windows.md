@@ -26,6 +26,7 @@ the system calls nobody has watched at work.
 | Menus (`menu`) | The menu bar at the top of the screen shows the menus of the window that has the focus |
 | Dark mode, Reduce motion | Read at the start and followed while the app runs |
 | Links, "show in folder" | The user's browser and the Finder, through `/usr/bin/open` |
+| Icon | A program without a bundle, such as one `cargo run` starts, shows its windows' icon in the Dock. In a bundle the icon is the bundle's |
 | App folders | `~/Library/Application Support/<id>/data` and `/config`, and `~/Library/Caches/<id>` |
 
 ## The app's own menu
@@ -37,6 +38,7 @@ bundle.
 
 Quit (Command-Q) asks every window to close, as its close button does. If one
 of them stays open, for example to ask about unsaved text, the app stays too.
+Quit in the Dock's menu and logging out do the same.
 
 The menus of a window follow behind it:
 
@@ -47,6 +49,12 @@ The menus of a window follow behind it:
   macOS. It shows no other shortcut in the menu; the app still answers to it.
 - The bar can hold only menus. An item placed there directly gets a menu of
   its own, and a separator there is left out.
+
+The last menu is Window, with Minimize (Command-M), Zoom, Toggle Full Screen
+(Control-Command-F) and Close Window (Command-W), which asks the app as the
+close button does. An app that has a menu named Window keeps its own instead,
+and a shortcut that one of the app's items uses is the app's: an item Close Tab
+with Command-W takes the place of Close Window.
 
 ## Keys in text
 
@@ -89,14 +97,16 @@ panel with a loop of its own.
 
 - Popups, such as a select's list, stay inside their window. A borderless
   window would take the keyboard from its owner.
-- The window icon does nothing: macOS takes the icon from the app's bundle.
+- The Dock's icon is drawn from a picture of 128 pixels, so it is not sharp
+  where it is shown larger.
 - Option with Up and Down moves by a line, not to the edge of the paragraph.
   Control with O and T does nothing. Access keys (`accesskey`) do not work.
 - `mousedown` for a click with Control has `button` 2. Which one Chrome has on
   macOS is not recorded.
 - Pinching and the other gestures of a trackpad do nothing. Scrolling works.
-- Quit in the Dock's menu, and logging out, end the app without asking its
-  windows.
+- An app that stays open does not tell macOS so: a logout waits for it until
+  macOS gives up.
+- Files that the user opens with the app in the Finder do not reach it.
 - The accent color and the blinking speed of the caret are not read.
 - A mouse wheel without precise scrolling moves 100/3 pixels per line, the size
   of a line on Windows. Chrome's own value on macOS is not measured.

@@ -10,8 +10,9 @@
 - The winit runtime (`desktop.rs`) also builds for macOS. OpenGL and softbuffer
   are left out there.
 - New, in `crates/div-platform/src/macos/`: `layer.rs` (frames as images in a
-  `CALayer`), `clipboard.rs`, `dialog.rs`, `menu.rs`, `preferences.rs` and
-  `popup_windows.rs` (says that popups stay inside).
+  `CALayer`), `clipboard.rs`, `dialog.rs`, `menu.rs` with `menu_keys.rs`,
+  `quit.rs` (the Dock's Quit and a logout), `icon.rs` (the Dock's icon),
+  `preferences.rs` and `popup_windows.rs` (says that popups stay inside).
 - `shell.rs`, `paths.rs`, `time_zone.rs`, `local_clock.rs`, `click.rs` and
   `wheel.rs` have an answer for macOS.
 - `divui`, `div-ffi` and the 21 Rust examples have a feature `macos`;
@@ -44,6 +45,8 @@ seen it run:
 | `clipboard.rs` | `NSPasteboard.generalPasteboard`, `clearContents`, `setString:forType:`, `stringForType:` |
 | `dialog.rs` | `NSOpenPanel`, `NSSavePanel` and their setters, `setAllowedFileTypes:` (deprecated since macOS 12), `beginSheetModalForWindow:completionHandler:`, `beginWithCompletionHandler:`, `runModal`, `URL`, `URLs`, the main dispatch queue |
 | `menu.rs` | muda's menus, its predefined items and `init_for_nsapp`, `NSRunningApplication.localizedName` |
+| `quit.rs` | `NSAppleEventManager.setEventHandler:andSelector:forEventClass:andEventID:` for the event `aevt`/`quit`, and its removal. AppKit must have installed its own handler before `resumed` |
+| `icon.rs` | `NSBundle.mainBundle.bundleIdentifier` without a bundle, `NSImage.initWithCGImage:size:`, `NSApplication.setApplicationIconImage:` |
 | `preferences.rs` | `NSUserDefaults` `AppleInterfaceStyle`, `accessibilityDisplayShouldReduceMotion`, the notification of its change |
 | `desktop.rs` | winit's loop without its default menu, `ThemeChanged`, input methods, AccessKit's adapter |
 | `shell.rs` | `/usr/bin/open` with a link and with `-R` |

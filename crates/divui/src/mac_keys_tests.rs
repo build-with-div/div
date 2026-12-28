@@ -190,6 +190,37 @@ fn left_is_the_end_of_a_line_that_runs_to_the_left() {
     assert_eq!(press(70, "f", CONTROL), MacKey::Like(37, "ArrowLeft", NONE));
 }
 
+/// Option with a letter is a character of the keyboard layout, also where an
+/// element has that access key.
+#[test]
+fn option_types_and_runs_no_access_key() {
+    for (mac, typed, clicks) in [(true, "\u{df}", 0), (false, "", 1)] {
+        let document = Document::new(400, 200).unwrap();
+        if mac {
+            document.use_mac_keys();
+        }
+        let button = Element::create(&document, "button").unwrap();
+        button.set_attribute("accesskey", "\u{df}").unwrap();
+        document.body().append_child(&button).unwrap();
+        let heard = Rc::new(RefCell::new(0));
+        let into = heard.clone();
+        button.on("click", move |_| *into.borrow_mut() += 1).unwrap();
+        let input = field(&document, "input", "");
+        document
+            .dispatch_native_key(
+                KeyEventType::Down,
+                83,
+                Some("\u{df}"),
+                Some("\u{df}"),
+                OPTION,
+                false,
+                &Default::default(),
+            )
+            .unwrap();
+        assert_eq!((value(&input).as_str(), *heard.borrow()), (typed, clicks));
+    }
+}
+
 /// Without a window on macOS, nothing changes.
 #[test]
 fn other_documents_keep_their_keys() {
