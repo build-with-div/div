@@ -347,6 +347,7 @@ mod tests {
     fn c_editing_units_directions_and_extensions_match_public_rust_state() {
         for tag in [23, 31] {
             let fixture = Fixture::new(tag);
+            println!("TRIAL {tag}: {:?}", fixture.native().bounding_rect());
             let state = document(fixture.document as usize).unwrap();
             let rust =
                 div::Element::create(&state.native, if tag == 23 { "input" } else { "textarea" })
