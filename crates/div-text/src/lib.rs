@@ -1,8 +1,11 @@
 //! div-text — Font resolution, metrics, text measurement, and shaping.
 //!
-//! Extracted from Blink's font subsystem:
+//! Parts are ported from or follow Blink's font subsystem:
 //! - `third_party/blink/renderer/platform/fonts/`
 //! - `third_party/blink/renderer/platform/fonts/shaping/`
+//!
+//! Each such file names its sources, and `THIRD_PARTY.md` lists them with
+//! their notices.
 //!
 //! This crate provides:
 //! - Font resolution via Skia's `SkFontMgr`

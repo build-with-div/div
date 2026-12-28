@@ -1,0 +1,19 @@
+#q { font-weight: 200 }
+.a.a { padding-left: 2px }
+.a, #b {
+  & { opacity: 0.2; font-weight: 300 }
+  &.on { margin-top: 1px }
+  .t { color: rgb(0, 0, 255) }
+  :where(&) .u { color: rgb(0, 0, 255) }
+  .c & { background-color: rgb(1, 2, 3) }
+  .e, & { & > .v { opacity: 0.3 } }
+  & { font-size: 11px }
+  padding-left: 1px;
+}
+.a.a.a.a { opacity: 0.4 }
+.a.on.on.on { margin-top: 3px }
+.a .t.t.t { color: rgb(0, 128, 0) }
+.a .u { color: rgb(0, 128, 0) }
+.c .a.a.a { background-color: rgb(4, 5, 6) }
+.e > .v.v.v { opacity: 0.5 }
+#q { font-size: 12px }

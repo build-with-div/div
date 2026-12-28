@@ -1,0 +1,19 @@
+div.a { opacity: 0.1 }
+div[data-k] { opacity: 0.2 }
+div[data-k] { margin-top: 1px }
+div.a { margin-top: 2px }
+#x { padding-left: 3px }
+.a.a.a.a { padding-left: 4px }
+:is(#x) { color: rgb(0, 0, 255) }
+.a { color: rgb(0, 128, 0) }
+:not(.z) { background-color: rgb(1, 2, 3) }
+.a { background-color: rgb(4, 5, 6) }
+:not(.z).b { background-color: rgb(7, 8, 9) }
+div { font-weight: 200 }
+* { font-weight: 300 }
+.d, #y, div { font-size: 11px }
+.b { font-size: 12px }
+#x .c { margin-top: 7px }
+.c.c.a { margin-top: 8px }
+#x.b.z { opacity: 0.5 }
+.z.a { opacity: 0.6 }

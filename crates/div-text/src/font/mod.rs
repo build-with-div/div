@@ -1,11 +1,17 @@
 //! Font subsystem — resolution, metrics, caching, and fallback.
 //!
-//! Architecture mirrors Blink's `platform/fonts/`:
-//! - `FontDescription` — what CSS wants (family, weight, size, etc.)
-//! - `FontPlatformData` — resolved Skia typeface + cached metrics
-//! - `FontCollection` — document-owned faces and bounded instance cache
-//! - `FontFallbackList` — ordered chain of resolved fonts for a description
-//! - `Font` — main entry point combining description + fallback
+//! - `description`: what a style asks of its fonts (family, weight, size and
+//!   the rest).
+//! - `platform`: a resolved Skia typeface with its cached metrics.
+//! - `collection`: the document's own faces and a bounded cache of instances.
+//! - `fallback`: the faces a description resolves to, in the order text
+//!   tries them.
+//! - `font`: what text uses, a description and the faces it resolves to.
+//! - `metrics`: font metrics and the baseline a line aligns on.
+//!
+//! The replacement of description.rs, fallback.rs, font.rs and metrics.rs,
+//! and the names they keep, are recorded in
+//! `licensing/provenance-approvals.toml`.
 
 pub mod cache;
 mod collection;

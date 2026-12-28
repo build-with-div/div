@@ -45,6 +45,8 @@ use super::line_width::{
     compute_line_availability, compute_line_availability_for_block_size, next_float_bottom,
 };
 
+mod baseline_type;
+
 /// Blink sizes text-emphasis marks to one half of the originating font em.
 /// Keep layout's reserved extent paired with the paint-side mark size.
 const TEXT_EMPHASIS_FONT_SIZE_RATIO: f32 = 0.5;
@@ -782,10 +784,12 @@ fn inline_block_last_line_baseline(
         if is_table(child) {
             continue;
         }
-        if !child.node_id.is_none()
-            && writing_mode.is_some_and(|mode| doc.node(child.node_id).style.writing_mode != mode)
-        {
-            continue;
+        if !child.node_id.is_none() {
+            let style = &doc.node(child.node_id).style;
+            if style.is_out_of_flow() || writing_mode.is_some_and(|mode| style.writing_mode != mode)
+            {
+                continue;
+            }
         }
         // A block-in-inline reconstruction may place a synthetic anonymous
         // line around a block that owns the actual last in-flow line box.
@@ -1410,17 +1414,6 @@ fn compute_line_height_metrics(
     used_line_height_metrics(metrics, line_height, font_size)
 }
 
-/// The baseline that aligns every line box of this inline formatting context.
-///
-/// Blink: `InlineLayoutAlgorithm` passes the container's
-/// `ComputedStyle::GetFontBaseline()` to every box state on the line.
-fn ifc_font_baseline(style: &ComputedStyle) -> FontBaseline {
-    FontBaseline::for_orientation(div_style::font_orientation(
-        style.writing_mode,
-        style.text_orientation,
-    ))
-}
-
 /// Synthesized baseline metrics of an atomic inline without a baseline.
 ///
 /// Blink: `LogicalBoxFragment::BaselineMetrics` synthesizes the alphabetic
@@ -1879,6 +1872,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
         filtered.block_in_inline = Vec::new(); // already handled by caller
         Cow::Owned(filtered)
     };
+    let working_items_data = super::filled_items::fill_line(doc, working_items_data, space);
     let working_items_data: &InlineItemsData = &working_items_data;
     // Ordinary vertical RTL lines cross the logical-to-physical boundary in
     // their owning block. Keep the established positioned-inline path when
@@ -2467,14 +2461,15 @@ pub(crate) fn inline_layout_from_items_with_layout(
             }
             if physical_clamp_after_this_line || clamp_after_this_line {
                 if let Some(ink_end) = under_ruby_ink_end {
-                    let integer_clamp_rounding = (clamp_after_this_line
+                    let ink_end = ink_end - ruby_padding_allowance;
+                    let to_whole_line = clamp_after_this_line
                         && !physical_clamp_after_this_line
-                        && ruby_padding_allowance == LayoutUnit::zero())
-                    .then_some(LayoutUnit::from_i32(1))
-                    .unwrap_or(LayoutUnit::zero());
-                    next_block_offset = next_block_offset.max_of(
-                        (ink_end - ruby_padding_allowance).floor() + integer_clamp_rounding,
-                    );
+                        && ruby_padding_allowance == LayoutUnit::zero();
+                    next_block_offset = next_block_offset.max_of(if to_whole_line {
+                        ink_end.ceil()
+                    } else {
+                        ink_end.floor()
+                    });
                 }
             }
             block_offset = next_block_offset;
@@ -3203,8 +3198,8 @@ fn find_static_inline_for_item_index(
 /// between any two line boxes. Orphans/widows constraints (§4.1) may shift
 /// the break point to satisfy minimum line counts.
 ///
-/// Blink: `InlineLayoutAlgorithm::BreakLine()` and `BreakBeforeLine()` in
-/// `inline_layout_algorithm.cc`.
+/// Blink: `BlockLayoutAlgorithm::BreakBeforeChildIfNeeded()` in
+/// `block_layout_algorithm.cc`.
 ///
 /// # Parameters
 /// - `fragment`: The fully laid-out inline fragment (all lines).
@@ -3535,7 +3530,9 @@ pub(crate) fn inline_layout_for_children_with_layout(
 
     // Collect inline items only from the specified children.
     let collected = collected_items::collect(doc, node_id, Some(children));
-    let items_data = collected.shaped(doc, node_id);
+    let shaped = collected.shaped(doc, node_id);
+    let items_data = super::filled_items::fill_line(doc, Cow::Borrowed(&*shaped), space);
+    let items_data: &InlineItemsData = &items_data;
     let inline_float_placeholders = &collected.floats;
     let normalize_vertical_rtl = normalize_positioned_vertical_rtl
         || (!space.writing_direction.is_horizontal()
@@ -3885,14 +3882,15 @@ pub(crate) fn inline_layout_for_children_with_layout(
             }
             if physical_clamp_after_this_line || clamp_after_this_line {
                 if let Some(ink_end) = under_ruby_ink_end {
-                    let integer_clamp_rounding = (clamp_after_this_line
+                    let ink_end = ink_end - ruby_padding_allowance;
+                    let to_whole_line = clamp_after_this_line
                         && !physical_clamp_after_this_line
-                        && ruby_padding_allowance == LayoutUnit::zero())
-                    .then_some(LayoutUnit::from_i32(1))
-                    .unwrap_or(LayoutUnit::zero());
-                    next_block_offset = next_block_offset.max_of(
-                        (ink_end - ruby_padding_allowance).floor() + integer_clamp_rounding,
-                    );
+                        && ruby_padding_allowance == LayoutUnit::zero();
+                    next_block_offset = next_block_offset.max_of(if to_whole_line {
+                        ink_end.ceil()
+                    } else {
+                        ink_end.floor()
+                    });
                 }
             }
             block_offset = next_block_offset;
@@ -4078,9 +4076,9 @@ fn create_line_box(
     clearance_only_break: bool,
 ) -> Fragment {
     // === STEP 0: Check if line has content (CSS 2.1 §9.4.2) ===
-    // "Line boxes that contain no text, no preserved white space, no inline
-    // elements with a non-zero margin, padding, or border, and no other
-    // in-flow content must be treated as zero-height line boxes."
+    // A line box with nothing in it (no text, no preserved white space, no
+    // other in-flow content, and no inline box with a margin, padding or
+    // border) is given zero height.
     // A forced break (<br> or preserved newline) establishes a strut even
     // when it is the only item on the line. Without this, `<p><br></p>` has
     // zero height and following block content overlaps it.
@@ -4114,7 +4112,8 @@ fn create_line_box(
     // === STEP 1: Compute strut (minimum line height from block's font) ===
     // Every metric on the line is measured from the formatting context's
     // baseline: alphabetic, or central in vertical flow.
-    let ifc_baseline = ifc_font_baseline(block_style);
+    let ifc_baseline =
+        baseline_type::line_baseline_type(block_style.writing_mode, block_style.text_orientation);
     let block_metrics = &block_metrics.relative_to_baseline(ifc_baseline);
     let strut = compute_line_height_metrics(
         block_metrics,
@@ -5841,7 +5840,7 @@ fn create_line_box(
 /// After the line breaker produces a line in logical order, this function
 /// reorders items so RTL runs are visually reversed.
 ///
-/// Blink: `InlineLayoutAlgorithm::BidiReorder` / `ReorderInlineItems`.
+/// Blink: `LogicalLineBuilder::BidiReorder` in `logical_line_builder.cc`.
 fn bidi_reorder_line(items: &mut Vec<InlineItemResult>, items_data: &InlineItemsData) {
     if items.is_empty() {
         return;
@@ -6007,7 +6006,7 @@ fn bidi_reorder_line(items: &mut Vec<InlineItemResult>, items_data: &InlineItems
 /// partially fits, it is trimmed instead of fully removed. The caller
 /// is responsible for actually painting the ellipsis character.
 ///
-/// Blink: `NGLineInfo::SetHasEllipsis` / `NGLineTruncator`.
+/// Blink: `LineTruncator::TruncateLine` in `line_truncator.cc`.
 fn apply_text_overflow_ellipsis(
     line_info: &mut LineInfo,
     available_width: LayoutUnit,
@@ -6894,7 +6893,10 @@ pub(crate) fn append_clamp_marker_to_last_line(
     let baseline = LayoutUnit::from_f32(line.baseline_offset)
         + glyph_baseline_offset(
             &metrics,
-            &metrics.relative_to_baseline(ifc_font_baseline(fallback_style)),
+            &metrics.relative_to_baseline(baseline_type::line_baseline_type(
+                fallback_style.writing_mode,
+                fallback_style.text_orientation,
+            )),
         );
     let top = baseline - LayoutUnit::from_f32_ceil(metrics.ascent);
     let inline_end = line

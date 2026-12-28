@@ -16,6 +16,8 @@
 
 use crate::css_tokens::{component_values, ComponentValue, Token};
 
+mod serialize_list;
+
 /// A comma-separated list of media queries. It matches when any query
 /// matches; an empty list matches. The `Data` suffix leaves the web's name
 /// for `div::MediaQueryList`, the handle `Document::match_media` returns.
@@ -1085,20 +1087,9 @@ fn token_text(token: &Token) -> String {
 
 // ── Serialization ───────────────────────────────────────────────────────
 
-/// CSSOM's "serialize a media query list", as Chromium 147's
-/// `MediaQuerySet::MediaText` produces it: queries joined by `", "`, each
-/// as Blink's `MediaQuery::Serialize` and `MediaQueryExp::Serialize`
-/// (`core/css/media_query.cc`, `media_query_exp.cc`, BSD) write it. This is
-/// `matchMedia(query).media`.
 impl std::fmt::Display for MediaQueryListData {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        for (index, query) in self.queries.iter().enumerate() {
-            if index > 0 {
-                f.write_str(", ")?;
-            }
-            write!(f, "{query}")?;
-        }
-        Ok(())
+        serialize_list::write_query_list(f, &self.queries)
     }
 }
 

@@ -1905,7 +1905,9 @@ mod tests {
     #[test]
     fn native_replaced_elements_use_chromium_host_clip_defaults() {
         let document = Document::new(100, 100).unwrap();
-        for tag in ["img", "canvas", "video", "iframe", "embed"] {
+        // Recorded in tests/fidelity/fixtures/replaced-and-textarea-computed-v1;
+        // an `object` starts clipped with an image and with fallback content.
+        for tag in ["img", "canvas", "video", "iframe", "embed", "object"] {
             let element = Element::create(&document, tag).unwrap();
             let style = element.computed_style().unwrap();
             assert_eq!(style.overflow_x, Overflow::Clip, "{tag}");
@@ -1923,16 +1925,6 @@ mod tests {
         // CSS Overflow 3, section 3.1: `clip` computes to `hidden` once the
         // other axis scrolls.
         assert_eq!(image.computed_style().unwrap().overflow_y, Overflow::Hidden);
-        // Object fallback children currently use a native block-flow path;
-        // its host clip needs separate qualification against Chromium.
-        assert_eq!(
-            Element::create(&document, "object")
-                .unwrap()
-                .computed_style()
-                .unwrap()
-                .overflow_x,
-            Overflow::Visible
-        );
         assert_eq!(
             Element::create(&document, "div")
                 .unwrap()

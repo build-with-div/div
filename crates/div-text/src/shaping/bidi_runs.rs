@@ -3,8 +3,7 @@
 //! Most callers have split their text into runs of one level already. Those
 //! that shape a whole string (the text of a browser control, an alternative
 //! text, SVG text) rely on this split. It needs no data file, so it is the
-//! same on every platform; Skia's ICU iterator needs `icudtl.dat` on Windows,
-//! where it is missing, and then gives no runs.
+//! same on every platform.
 
 use unicode_bidi::{BidiInfo, Level};
 
@@ -113,42 +112,84 @@ mod tests {
         assert_eq!(runs("", 0), [(0, 0)]);
     }
 
-    /// The runs are those of ICU, which Skia links with its data on Linux.
-    #[cfg(target_os = "linux")]
+    /// Recorded on 27 December 2026 from ICU's bidi iterator in Skia, in a
+    /// build with ICU (rust-skia a31b86ba). Each entry is a run's end in
+    /// bytes and its level, for paragraph levels 0 to 3.
     #[test]
-    fn runs_are_those_of_icu() {
-        use skia_safe::shaper::{RunIterator, Shaper};
-        let texts = [
-            "plain text, 12.5 %",
-            "ab אב cd",
-            "אב 12 ג",
-            "אב 1,234.5 ג%",
-            "abc العربية 123 def",
-            "العربية ١٢٣ 456 (x)",
-            "(אב) [cd] {ג}",
-            "a\u{202e}bc\u{202c}d",
-            "a\u{202b}bc 12\u{202c}d",
-            "x\u{2067}אב c\u{2069}y",
-            "x\u{2066}אב\u{2069}!",
-            "\u{200f}abc\u{200e}",
-            "tab\tאב\tcd \t ",
-            "one\nאב two\n",
-            "e\u{301}א\u{5b0}\u{200d}ב",
-            "😀 אב 😀",
-            "-5 אב +6 € 7",
-            "   ",
-            "אב   ",
+    fn runs_are_those_recorded_from_icu() {
+        let recorded = [
+            ("plain text, 12.5 %", "18:0 | 16:2 18:1 | 18:0 | 16:2 18:1"),
+            (
+                "ab אב cd",
+                "3:0 7:1 10:0 | 2:2 8:1 10:2 | 3:0 7:1 10:0 | 2:2 8:1 10:2",
+            ),
+            (
+                "אב 12 ג",
+                "5:1 7:2 10:1 | 5:1 7:2 10:1 | 5:1 7:2 10:1 | 5:1 7:2 10:1",
+            ),
+            (
+                "אב 1,234.5 ג%",
+                "5:1 12:2 15:1 16:0 | 5:1 12:2 16:1 | 5:1 12:2 15:1 16:0 | 5:1 12:2 16:1",
+            ),
+            (
+                "abc العربية 123 def",
+                "4:0 19:1 22:2 26:0 | 3:2 19:1 22:2 23:1 26:2 | 4:0 19:1 22:2 26:0 | 3:2 19:1 22:2 23:1 26:2",
+            ),
+            (
+                "العربية ١٢٣ 456 (x)",
+                "15:1 21:2 22:1 25:2 29:0 | 15:1 21:2 22:1 25:2 27:1 28:2 29:1 | 15:1 21:2 22:1 25:2 29:0 | 15:1 21:2 22:1 25:2 27:1 28:2 29:1",
+            ),
+            (
+                "(אב) [cd] {ג}",
+                "1:0 5:1 13:0 15:1 16:0 | 8:1 10:2 16:1 | 1:0 5:1 13:0 15:1 16:0 | 8:1 10:2 16:1",
+            ),
+            (
+                "a\u{202e}bc\u{202c}d",
+                "1:0 6:1 10:0 | 1:2 6:3 10:2 | 1:0 6:1 10:0 | 1:2 6:3 10:2",
+            ),
+            (
+                "a\u{202b}bc 12\u{202c}d",
+                "1:0 9:2 13:0 | 1:2 9:4 13:2 | 1:0 9:2 13:0 | 1:2 9:4 13:2",
+            ),
+            (
+                "x\u{2067}אב c\u{2069}y",
+                "4:0 9:1 10:2 14:0 | 4:2 9:3 10:4 14:2 | 4:0 9:1 10:2 14:0 | 4:2 9:3 10:4 14:2",
+            ),
+            (
+                "x\u{2066}אב\u{2069}!",
+                "4:0 8:3 12:0 | 1:2 4:1 8:3 12:1 | 4:0 8:3 12:0 | 1:2 4:1 8:3 12:1",
+            ),
+            (
+                "\u{200f}abc\u{200e}",
+                "3:1 9:0 | 3:1 9:2 | 3:1 9:0 | 3:1 9:2",
+            ),
+            (
+                "tab\tאב\tcd \t ",
+                "4:0 8:1 14:0 | 3:2 9:1 11:2 14:1 | 4:0 8:1 14:0 | 3:2 9:1 11:2 14:1",
+            ),
+            (
+                "one\nאב two\n",
+                "4:0 8:1 13:0 | 3:2 9:1 12:2 13:1 | 4:0 8:1 13:0 | 3:2 9:1 12:2 13:1",
+            ),
+            (
+                "e\u{301}א\u{5b0}\u{200d}ב",
+                "3:0 12:1 | 3:2 12:1 | 3:0 12:1 | 3:2 12:1",
+            ),
+            ("😀 אב 😀", "5:0 9:1 14:0 | 14:1 | 5:0 9:1 14:0 | 14:1"),
+            (
+                "-5 אב +6 € 7",
+                "3:0 9:1 10:2 15:1 16:2 | 1:1 2:2 9:1 10:2 15:1 16:2 | 3:0 9:1 10:2 15:1 16:2 | 1:1 2:2 9:1 10:2 15:1 16:2",
+            ),
+            ("   ", "3:0 | 3:1 | 3:0 | 3:1"),
+            ("אב   ", "4:1 7:0 | 7:1 | 4:1 7:0 | 7:1"),
         ];
-        for text in texts {
-            for level in 0..=3 {
-                let mut icu =
-                    Shaper::new_icu_bidi_run_iterator(text, level).expect("Linux links ICU's data");
-                let mut expected = Vec::new();
-                while !icu.at_end() {
-                    icu.consume();
-                    expected.push((icu.end_of_current_run(), icu.current_level()));
-                }
-                assert_eq!(runs(text, level), expected, "{text:?} at level {level}");
+        for (text, expected) in recorded {
+            for (level, expected) in (0..=3).zip(expected.split(" | ")) {
+                let listed: Vec<String> = runs(text, level)
+                    .iter()
+                    .map(|(end, level)| format!("{end}:{level}"))
+                    .collect();
+                assert_eq!(listed.join(" "), expected, "{text:?} at level {level}");
             }
         }
     }

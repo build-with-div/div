@@ -8,26 +8,6 @@
 schema = 2
 
 [[file]]
-path = "crates/div-canvas/src/lib.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-canvas/tests/support/rcpps.rs"
-class = "P"
-owner = "canvas"
-approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
-[file.violations]
-
-[[file]]
-path = "crates/div-components/src/primitives/mod.rs"
-class = "P"
-owner = "components"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording; Radix needs a fetch source (user decision)"
-[file.violations]
-
-[[file]]
 path = "crates/div-engine/src/interaction.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -54,48 +34,7 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 [file.violations]
 
 [[file]]
-path = "crates/div-engine/tests/native_scrollbar_arrow_chromium_oracles/README.md"
-class = "P"
-owner = "engine"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
-[file.violations]
-
-[[file]]
-path = "crates/div-ffi/src/generated.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-geometry/src/length.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"<port claim without a file>" = 1
-"platform/geometry/length.h" = 2
-"third_party/blink/renderer/platform/geometry/length.h" = 1
-
-[[file]]
-path = "crates/div-layout/src/flex/alignment.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
 path = "crates/div-layout/src/fragment.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-layout/src/grid.rs"
-class = "P"
-owner = "engine"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
-[file.violations]
-
-[[file]]
-path = "crates/div-layout/src/inline/mod.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
@@ -108,22 +47,9 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 [file.violations]
 
 [[file]]
-path = "crates/div-layout/src/lib.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
 path = "crates/div-layout/src/scroll_area.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-layout/tests/grid_auto_placement_cursor_tests.rs"
-class = "P"
-owner = "engine"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
 
 [[file]]
@@ -134,43 +60,7 @@ approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26:
 [file.violations]
 
 [[file]]
-path = "crates/div-paint/src/lib.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-platform/src/dialog.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-platform/tests/dialog_portal.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
 path = "crates/div-style/src/animation.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/animation_value.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/authored_style.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/authored_style_tests.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
@@ -183,67 +73,6 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 
 [[file]]
 path = "crates/div-style/src/color_function.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/color_function_tests.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/constructor_tokens.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/css_tokens.rs"
-class = "P"
-owner = "engine"
-approval = "Orchestrator ruling 2026-12-09 (round 2): the whole of crates/div-style/src is class P"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/declaration_block.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/generated_authored_fields.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/generated_computed_accessors.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/generated_properties.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/grid_literal.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/inline_style.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/layout_systems.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
@@ -269,18 +98,6 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): the whole of crates/div-st
 [file.violations]
 
 [[file]]
-path = "crates/div-style/src/property.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/radius_axes.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
 path = "crates/div-style/src/selector.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -293,74 +110,7 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
-path = "crates/div-style/src/stylesheet.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/stylesheet_parser.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
 path = "crates/div-style/src/transform_composition.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/transform_literal.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/src/typography.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-svg/src/arc.rs"
-class = "P"
-owner = "svg"
-approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger L0300"
-[file.violations]
-
-[[file]]
-path = "crates/div-svg/src/lib.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-text/src/font/mod.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-text/src/hyphenation/mod.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-text/src/lib.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-text/src/shaping/harfbuzz.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-text/src/shaping/mod.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
@@ -373,77 +123,10 @@ approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26:
 [file.violations]
 
 [[file]]
-path = "crates/divui/src/generated_style_setters.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "docs/v02/generated/style-properties.md"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "include/divui.h"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "include/divui_style_properties.h"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "tests/fidelity/fixtures/canvas-traces-v1/README.md"
-class = "P"
-owner = "canvas"
-approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
-[file.violations]
-
-[[file]]
 path = "tests/wpt-script/src/runtime/input.rs"
 class = "P"
 owner = "framework"
 approval = "Orchestrator ruling 2026-12-09 (round 4): .js/.mjs citations; re-derive test_driver.Actions from the WebDriver Actions spec, WPT testdriver files and black-box Chrome 147, without testdriver-vendor.js"
-[file.violations]
-"testdriver-actions.js" = 1
-
-[[file]]
-path = "tools/accountability/generate_sp12_5_csv.py"
-class = "P"
-owner = "setup"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
-[file.violations]
-
-[[file]]
-path = "tools/qualification/reproducers/oklch_chromium_emulation.py"
-class = "P"
-owner = "fidelity"
-approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
-[file.violations]
-
-[[file]]
-path = "tools/skia_prebuilt.py"
-class = "P"
-owner = "setup"
-approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
-[file.violations]
-
-[[file]]
-path = "tools/svg/paint_corpus.py"
-class = "P"
-owner = "svg"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
-[file.violations]
-
-[[file]]
-path = "tools/svg/text_corpus.py"
-class = "P"
-owner = "svg"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
 
 [[file]]

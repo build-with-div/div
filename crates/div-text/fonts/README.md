@@ -24,9 +24,12 @@ glyph outlines to the headless-Chromium reference.
   sha256: 72a635cb3d2f3524c51620cdde406b217204e8a6a06c6a096ff8ed4b5fd6e27b
   Source: Chromium `third_party/blink/web_tests/third_party/NotoColorEmoji/`.
 
-`DroidSansFallback-reduced.ttf` and `NotoSansDevanagari-Regular.ttf` are
-distributed under Apache-2.0 (`LICENSE-Apache-2.0.txt`). Noto Color Emoji is
-distributed under OFL-1.1 (`LICENSE-OFL-1.1.txt`).
+Each font's licence is the statement in its own name table.
+`DroidSansFallback-reduced.ttf` is under Apache-2.0 (`LICENSE-Apache-2.0.txt`).
+`NotoSansDevanagari-Regular.ttf` is under OFL-1.1
+(`LICENSE-NotoSansDevanagari.txt`); until 28 December 2026 this file said
+Apache-2.0. Noto Color Emoji is under OFL-1.1 (`LICENSE-OFL-1.1.txt`). Ahem
+belongs to the public domain by its own statement (`LICENSE-Ahem.txt`).
 
 - `DejaVuSans.ttf` — DejaVu Sans Book 2.37.
   sha256: ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280
@@ -42,5 +45,5 @@ distributed under OFL-1.1 (`LICENSE-OFL-1.1.txt`).
   sha256: 847b33e13925f19ff87e4d934d6b3cf7cac35ce16424f6f670e40c2f377cf2df
 
 The deterministic collection aliases CSS `sans-serif`, `monospace`, and
-`serif` generics to these exact assets. The license is recorded in
-`LICENSE-DejaVu.txt`.
+`serif` generics to these exact assets. Their licence statement, with the
+Arev part that DejaVu Sans carries, is in `LICENSE-DejaVu.txt`.
