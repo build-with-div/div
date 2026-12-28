@@ -486,18 +486,10 @@ fn inline_replaced_resources_are_atomic_independent_of_container_tag() {
         assert!(!data.items.iter().any(|item| item.node_id == fallback));
 
         // Without a retained replacement, an ordinary inline container keeps
-        // its child stream. So does an image that failed, which the engine
-        // marks as showing its fallback content; without that mark it is still
-        // an image box.
+        // its child stream. So does an image that failed: children of an image
+        // are its fallback content, whether or not the engine has marked it.
         if tag != ElementTag::Canvas {
             doc.node_mut(replaced).replaced = None;
-            if tag == ElementTag::Image {
-                let data = InlineItemsBuilder::collect(&doc, container);
-                assert_eq!(data.items.len(), 1);
-                assert_eq!(data.items[0].node_id, replaced);
-                assert_eq!(data.items[0].item_type, InlineItemType::AtomicInline);
-                doc.node_mut(replaced).image_fallback = true;
-            }
             let data = InlineItemsBuilder::collect(&doc, container);
             assert!(!data.items.iter().any(|item| {
                 item.node_id == replaced && item.item_type == InlineItemType::AtomicInline

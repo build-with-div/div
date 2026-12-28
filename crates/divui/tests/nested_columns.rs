@@ -7,12 +7,17 @@ use div::prelude::*;
 use div::StylePreset;
 use serde_json::Value;
 
-/// Adds the boxes of `[tag, style, children]` to `parent`.
+/// Adds the boxes of `[tag, style, children, attributes]` to `parent`. Most
+/// have no attributes.
 fn append(document: &Document, parent: &Element, part: &Value, all: &mut Vec<Element>) {
     let element = Element::create(document, part[0].as_str().unwrap()).unwrap();
     element
         .set_attribute("style", part[1].as_str().unwrap())
         .unwrap();
+    for (name, value) in part[3].as_object().into_iter().flatten() {
+        let value = value.as_str().unwrap();
+        element.set_attribute(name, value).unwrap();
+    }
     parent.append_child(&element).unwrap();
     all.push(element.clone());
     for child in part[2].as_array().unwrap() {
