@@ -68,6 +68,17 @@ class SkiaPrebuiltTest(unittest.TestCase):
         found = sorted(path.parent.parent.name for path, _ in skia_prebuilt.skia_runs_since(target, since))
         self.assertEqual(found, ["skia-bindings-new", "skia-bindings-t"])
 
+    def test_only_a_build_with_icu_needs_icu_data(self) -> None:
+        names = lambda skia_dir: sorted(path.name for path in skia_prebuilt.packed_files(skia_dir))
+        source = self.root / "source" / "skia"
+        write_skia(source, b"built")
+        self.assertEqual(names(source), ["bindings.rs", "icudtl.dat", "skia.lib", "skparagraph.lib"])
+        (source / "icudtl.dat").unlink()
+        with self.assertRaises(SystemExit):
+            names(source)
+        (source / "skparagraph.lib").unlink()
+        self.assertEqual(names(source), ["bindings.rs", "skia.lib"])
+
     def test_installed_archive_must_equal_its_source_build(self) -> None:
         source = self.root / "source" / "skia"
         write_skia(source, b"built")

@@ -68,6 +68,21 @@ mod date_fields;
 #[path = "spin_button.rs"]
 mod spin_button;
 
+#[path = "overflow_controls_frame.rs"]
+mod overflow_controls_frame;
+#[path = "scroll_overflow.rs"]
+mod scroll_overflow;
+#[path = "scrollbar_frame.rs"]
+mod scrollbar_frame;
+use scrollbar_frame::native_scrollbar_frame;
+#[path = "canvas_background_layer.rs"]
+mod canvas_background_layer;
+#[path = "select_arrow.rs"]
+mod select_arrow;
+#[path = "textarea_resize.rs"]
+mod textarea_resize;
+use textarea_resize::native_textarea_can_resize;
+
 use crate::paint_order::{
     has_stacking_effect, is_grid_item_with_z_index, is_item_with_z_index, source_children,
 };
@@ -1505,7 +1520,7 @@ fn paint_fragment_contents(
         crate::paint_program::PaintOwnerScope::contents(canvas.raw_tracking_target(), fragment);
     // Keep accumulated offset fractional (sub-pixel precision).
     // Pixel snapping happens only at the point of drawing (paint_box_decoration_background,
-    // paint_text_fragment, etc.) using Blink's PixelSnappedIntRect approach:
+    // paint_text_fragment, etc.) snapping each edge to whole pixels:
     //   left = round(abs.x), top = round(abs.y),
     //   right = round(abs.x + w), bottom = round(abs.y + h)
     // This ensures adjacent elements at fractional boundaries share the same
@@ -3236,7 +3251,14 @@ fn paint_form_control(
             if doc.node(fragment.node_id).form_control_native_appearance
                 && doc.attribute(fragment.node_id, "multiple").is_none()
             {
-                paint_select_arrow(canvas, fragment, doc, abs_offset, opacity_multiplier);
+                select_arrow::paint_select_arrow(
+                    canvas,
+                    abs_offset,
+                    fragment.size,
+                    fragment.border.right,
+                    doc.zoom(),
+                    opacity_multiplier,
+                );
             }
         }
         Some(FormControlRole::Checkbox | FormControlRole::Radio)
@@ -3277,54 +3299,6 @@ fn paint_form_control(
     }
 }
 
-/// Paint the passive Linux select indicator used by the pinned Chromium
-/// theme. The theme centers a downward chevron in very small controls and
-/// lets the border box clip it; larger controls retain the conventional
-/// right-side placement.
-fn paint_select_arrow(
-    canvas: &Canvas,
-    fragment: &Fragment,
-    doc: &Document,
-    abs_offset: PhysicalOffset,
-    opacity_multiplier: f32,
-) {
-    let rect_x = abs_offset.left.round().to_i32();
-    let rect_y = abs_offset.top.round().to_i32();
-    let rect_width = fragment.size.width.round().to_i32();
-    let rect_height = fragment.size.height.round().to_i32();
-    if rect_width <= 2 || rect_height <= 2 {
-        return;
-    }
-
-    // ThemePainterDefault::SetupMenuListArrow uses the 15px Linux scrollbar
-    // button measure as the arrow padding box and truncates the resulting
-    // coordinates into integer ExtraParams. NativeThemeBase then draws an
-    // 8x4 open path centered on the control's integer paint rect.
-    let border_right = fragment.border.right.floor().to_i32();
-    let right = rect_x + rect_width - border_right;
-    let px = |size: f32| doc.zoomed(size);
-    let arrow_x = (right as f32 - px((15.0 + 8.0) / 2.0)) as i32;
-    let arrow_y = rect_y + rect_height / 2;
-    let arrow_x = arrow_x as f32;
-    let arrow_top = (arrow_y - px(2.0) as i32) as f32;
-
-    let mut path = PathBuilder::new();
-    path.move_to(Point::new(arrow_x, arrow_top));
-    path.line_to(Point::new(arrow_x + px(4.0), arrow_top + px(4.0)));
-    path.line_to(Point::new(arrow_x + px(8.0), arrow_top));
-
-    let mut paint = Paint::default();
-    paint.set_style(PaintStyle::Stroke);
-    paint.set_stroke_width(px(2.0));
-    paint.set_anti_alias(true);
-    set_paint_css_color(
-        &mut paint,
-        &Color::from_rgba8(0, 0, 0, (255.0 * opacity_multiplier).round() as u8),
-    );
-
-    canvas.draw_path(&path.detach(), &paint);
-}
-
 /// The integer FRAME operands used by Chromium's overflow-controls clip.
 /// `first_offset` determines the snapped stitched size used for containment;
 /// `current_offset` independently positions the installed clip in paint space.
@@ -3353,65 +3327,6 @@ struct OverflowControlsFrameGeometry {
     corner: Option<IRect>,
     controls_bounds: Option<IRect>,
     border_clip: Option<Rect>,
-}
-
-impl OverflowControlsFrameGeometry {
-    fn resolve(input: OverflowControlsFrameInputs) -> Self {
-        let snapped = snapped_border_contour_rect(input.first_offset, input.stitched_size, false);
-        let border_box = IRect::from_xywh(0, 0, snapped.width() as i32, snapped.height() as i32);
-        // PaintLayerScrollableArea::CornerRect uses actual bar thickness when
-        // present; otherwise ThemeAuto is independent of intrinsic capture A.
-        let (width, height) = match (input.horizontal, input.vertical) {
-            (Some(horizontal), Some(vertical)) => (vertical.thickness, horizontal.thickness),
-            (Some(bar), None) | (None, Some(bar)) => (bar.thickness, bar.thickness),
-            (None, None) => (input.theme_auto_thickness, input.theme_auto_thickness),
-        };
-        let corner = (input.can_resize || input.has_scroll_corner).then(|| {
-            IRect::from_xywh(
-                if input.vertical_on_left {
-                    input.border.left.to_i32()
-                } else {
-                    border_box.right - width - input.border.right.to_i32()
-                },
-                border_box.bottom - height - input.border.bottom.to_i32(),
-                width,
-                height,
-            )
-        });
-        let mut controls_bounds: Option<IRect> = None;
-        for rect in [
-            corner,
-            input.horizontal.map(|bar| bar.rect),
-            input.vertical.map(|bar| bar.rect),
-        ]
-        .into_iter()
-        .flatten()
-        .filter(|rect| !rect.is_empty())
-        {
-            controls_bounds = Some(match controls_bounds {
-                None => rect,
-                Some(union) => IRect::new(
-                    union.left.min(rect.left),
-                    union.top.min(rect.top),
-                    union.right.max(rect.right),
-                    union.bottom.max(rect.bottom),
-                ),
-            });
-        }
-        let border_clip = controls_bounds
-            .filter(|bounds| {
-                bounds.left < border_box.left
-                    || bounds.top < border_box.top
-                    || bounds.right > border_box.right
-                    || bounds.bottom > border_box.bottom
-            })
-            .map(|_| snapped_border_contour_rect(input.current_offset, input.stitched_size, false));
-        Self {
-            corner,
-            controls_bounds,
-            border_clip,
-        }
-    }
 }
 
 /// Installs the hard snapped border clip only when a control FRAME protrudes.
@@ -3480,121 +3395,12 @@ fn computed_control_borders(style: &ComputedStyle) -> BoxStrut {
     )
 }
 
-fn native_textarea_can_resize(style: &ComputedStyle) -> bool {
-    // LayoutBox::CanResize: a scroll container and computed HasResize.
-    style.is_scroll_container() && style.resize != div_style::Resize::None
-}
-
 /// An element scroller's placement operands: its computed borders and the
 /// paint offset of its border box.
 #[derive(Clone, Copy, Debug)]
 struct ElementScrollbarPlacement {
     border: BoxStrut,
     offset: PhysicalOffset,
-}
-
-/// A scrollbar frame in border-box coordinates.
-///
-/// Element scrollers follow Blink's integer geometry: the frames are laid out
-/// in `PixelSnappedBorderBoxSize` at the rounded paint offset
-/// (`PaintLayerScrollableArea::RectForVerticalScrollbar`,
-/// `RectForHorizontalScrollbar`, `CornerRect`, and
-/// `ScrollableAreaPainter::PaintScrollbar`). The vertical bar ends at the far
-/// edge and the horizontal bar at the bottom, so a bar thicker than the box
-/// leaves it on the start or top side. A bar with no room keeps zero length
-/// with its end at the corner, where the corner picture continues it.
-/// Viewport scrollbars keep their client anchoring.
-fn native_scrollbar_frame(
-    scrollport: div_layout::ViewportScrollport,
-    element: Option<ElementScrollbarPlacement>,
-    horizontal: bool,
-    vertical_on_left: bool,
-) -> div_geometry::PhysicalRect {
-    let client = scrollport.client_rect;
-    let thickness = scrollport.scrollbar_thickness;
-    let Some(ElementScrollbarPlacement { border, offset }) = element else {
-        return if horizontal {
-            div_geometry::PhysicalRect::new(
-                PhysicalOffset::new(client.x(), client.y() + client.height()),
-                PhysicalSize::new(client.width(), thickness),
-            )
-        } else {
-            div_geometry::PhysicalRect::new(
-                PhysicalOffset::new(
-                    if vertical_on_left {
-                        client.x() - thickness
-                    } else {
-                        client.x() + client.width()
-                    },
-                    client.y(),
-                ),
-                PhysicalSize::new(thickness, client.height()),
-            )
-        };
-    };
-    let snap = |size: LayoutUnit, origin: LayoutUnit| {
-        (origin.fraction() + size).round_i32() - origin.fraction().round_i32()
-    };
-    let layout_box = scrollport.layout_box_rect;
-    let width = snap(layout_box.width(), offset.left);
-    let height = snap(layout_box.height(), offset.top);
-    let (left, top, right, bottom) = (
-        border.left.to_i32(),
-        border.top.to_i32(),
-        border.right.to_i32(),
-        border.bottom.to_i32(),
-    );
-    let thick = thickness.to_i32();
-    let vertical_thickness = if scrollport.vertical_scrollbar {
-        thick
-    } else {
-        0
-    };
-    let horizontal_thickness = if scrollport.horizontal_scrollbar {
-        thick
-    } else {
-        0
-    };
-    let has_corner = scrollport.vertical_scrollbar && scrollport.horizontal_scrollbar;
-    let (x, y, w, h) = if horizontal {
-        let start = left
-            + if vertical_on_left {
-                vertical_thickness
-            } else {
-                0
-            };
-        let length = width - left - right - if has_corner { vertical_thickness } else { 0 };
-        let x = if length < 0 && !vertical_on_left {
-            start + length
-        } else {
-            start
-        };
-        (
-            x,
-            height - bottom - horizontal_thickness,
-            length.max(0),
-            horizontal_thickness,
-        )
-    } else {
-        let x = if vertical_on_left {
-            left
-        } else {
-            width - right - vertical_thickness
-        };
-        let length = height - top - bottom - if has_corner { horizontal_thickness } else { 0 };
-        let y = if length < 0 { top + length } else { top };
-        (x, y, vertical_thickness, length.max(0))
-    };
-    // Express the integer frame relative to the unsnapped border-box origin.
-    let shift_x = offset.left.round() - offset.left;
-    let shift_y = offset.top.round() - offset.top;
-    div_geometry::PhysicalRect::new(
-        PhysicalOffset::new(
-            LayoutUnit::from_i32(x) + shift_x,
-            LayoutUnit::from_i32(y) + shift_y,
-        ),
-        PhysicalSize::new(LayoutUnit::from_i32(w), LayoutUnit::from_i32(h)),
-    )
 }
 
 fn native_scrollbar_paint_frame(
@@ -6452,32 +6258,13 @@ fn replaced_object_rect(
 /// (Chromium BSD and Apple BSD): the whole bitmap into the pixel-snapped
 /// object rectangle, `SrcOver`, or `Src` for an opaque canvas. A slot with no
 /// frame has no context, and paints nothing.
-/// `LayoutHTMLCanvas::DrawsBackgroundOntoContentLayer` for a canvas with a
-/// frame: no box decorations or background image, and a background inside the
-/// replaced content rect. `HasBoxDecorations` is taken here as a border,
-/// border radius, border image or box shadow.
 fn canvas_draws_background_on_layer(
     fragment: &Fragment,
     style: &ComputedStyle,
     abs_offset: PhysicalOffset,
     object: Rect,
 ) -> bool {
-    if style.has_border_radius()
-        || style.border_image.is_some()
-        || !style.box_shadow.is_empty()
-        || [
-            (style.border_top_width, style.border_top_style),
-            (style.border_right_width, style.border_right_style),
-            (style.border_bottom_width, style.border_bottom_style),
-            (style.border_left_width, style.border_left_style),
-        ]
-        .iter()
-        .any(|(width, border)| {
-            *width > 0 && !matches!(border, BorderStyle::None | BorderStyle::Hidden)
-        })
-        || !style.background_layers.is_empty()
-        || style.background_linear_gradient.is_some()
-    {
+    if canvas_background_layer::decoration_blocks_layer_background(style) {
         return false;
     }
     if style.background_color.is_transparent() {
@@ -11183,7 +10970,7 @@ fn paint_overflow_pair(
 
 /// CSS overflow axes and independent containment/fragmentation boundaries
 /// share geometry, but a visible CSS axis must not erase a layout-owned clip.
-fn paint_overflow_clip_axes(
+pub(crate) fn paint_overflow_clip_axes(
     fragment: &Fragment,
     style: &ComputedStyle,
     doc: &Document,
@@ -12678,7 +12465,7 @@ fn paint_composited_scroll_contents(
 
 /// Apply overflow clipping, paint children, then restore the canvas.
 ///
-/// Mirrors Blink's `BoxFragmentPainter::PaintOverflowClip()`:
+/// Steps:
 ///   1. `canvas.save()`
 ///   2. Clip to padding box (with rounded corners when border-radius is set)
 ///   3. Translate for scroll offset (overflow: scroll/auto — currently 0,0)
@@ -13508,7 +13295,7 @@ fn paint_with_overflow_clip(
 /// Blink starts from the padding-box rounded rect and outsets that contour to
 /// the requested `overflow-clip-margin` visual box, applying the CSS
 /// corner-correction formula while doing so.
-fn build_clip_rrect(
+pub(crate) fn build_clip_rrect(
     clip_rect: &Rect,
     fragment: &Fragment,
     style: &ComputedStyle,
@@ -14861,10 +14648,9 @@ fn native_scrollbar_track_paint(doc: &Document, style: &ComputedStyle) -> Paint 
 }
 
 /// Whether Chromium composites this scroller, and so its overflow controls.
-/// A scroll node exists when the area scrolls overflow
-/// (`PaintLayerScrollableArea::HasHorizontalOverflow` and
-/// `HasVerticalOverflow`, which compare against unclamped client sizes). It is
-/// composited when LCD text is not preferred, at device scale 1.5 or more
+/// Only a scroller that overflows has a scroll node
+/// (`scroll_overflow::overflowing_scroll_size`). It is composited when LCD
+/// text is not preferred, at device scale 1.5 or more
 /// (`WidgetBase::ComputeLCDTextPreference`), or when an opaque background can
 /// cover its contents, which an empty scroll area always allows
 /// (`PaintArtifactCompositor::ComputeNeedsCompositedScrolling`).
@@ -14890,33 +14676,14 @@ fn scroller_is_composited(
     (overflow_x, overflow_y): (div_style::Overflow, div_style::Overflow),
     device_scale: f64,
 ) -> bool {
-    let vertical = if scrollport.vertical_scrollbar {
-        scrollport.scrollbar_thickness
-    } else {
-        LayoutUnit::zero()
-    };
-    let horizontal = if scrollport.horizontal_scrollbar {
-        scrollport.scrollbar_thickness
-    } else {
-        LayoutUnit::zero()
-    };
-    let client_width = size.width - border.left - border.right - vertical;
-    let client_height = size.height - border.top - border.bottom - horizontal;
-    let scroll_width = scrollport
-        .content_rect
-        .width()
-        .max(client_width.clamp_negative_to_zero());
-    let scroll_height = scrollport
-        .content_rect
-        .height()
-        .max(client_height.clamp_negative_to_zero());
-    let overflows_x =
-        overflow_x.is_scrollable() && scroll_width.round_i32() > client_width.round_i32();
-    let overflows_y =
-        overflow_y.is_scrollable() && scroll_height.round_i32() > client_height.round_i32();
-    if !(overflows_x || overflows_y) {
+    let Some((scroll_width, scroll_height)) = scroll_overflow::overflowing_scroll_size(
+        size,
+        border,
+        scrollport,
+        (overflow_x, overflow_y),
+    ) else {
         return false;
-    }
+    };
     device_scale >= 1.5
         || (scroll_width == LayoutUnit::zero() && scroll_height == LayoutUnit::zero())
 }
@@ -21516,7 +21283,7 @@ fn paint_box_decoration_background(
     } else {
         false
     };
-    // Pixel-snap all four edges independently (Blink's PixelSnappedIntRect).
+    // Pixel-snap all four edges independently.
     // Fractional abs_offset flows through from parent so that adjacent elements
     // at fractional boundaries (e.g. flex items at 133.33px intervals) share
     // the same snapped pixel edge — no gaps.

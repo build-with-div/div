@@ -44,29 +44,9 @@ const GAPS: &[(&str, f64, &str)] = &[
     // An infinite line height saturates the layout unit; Chromium reports
     // the saturated box as 33554428px, Div as 33554432px (div-layout).
     ("calc(1 / 0)", 14.0, "1lh 33554432 (Chromium 33554428)"),
-    (
-        "calc(1px / 0)",
-        14.0,
-        "height 33554432 (Chromium 33554428); 1lh 33554432 (Chromium 33554428)",
-    ),
     ("calc(1 / 0)", 16.0, "1lh 33554432 (Chromium 33554428)"),
-    (
-        "calc(1px / 0)",
-        16.0,
-        "height 33554432 (Chromium 33554428); 1lh 33554432 (Chromium 33554428)",
-    ),
     ("calc(1 / 0)", 13.5, "1lh 33554432 (Chromium 33554428)"),
-    (
-        "calc(1px / 0)",
-        13.5,
-        "height 33554432 (Chromium 33554428); 1lh 33554432 (Chromium 33554428)",
-    ),
     ("calc(1 / 0)", 15.75, "1lh 33554432 (Chromium 33554428)"),
-    (
-        "calc(1px / 0)",
-        15.75,
-        "height 33554432 (Chromium 33554428); 1lh 33554432 (Chromium 33554428)",
-    ),
 ];
 
 fn set(element: &Element, property: StyleProperty, literal: &str) {

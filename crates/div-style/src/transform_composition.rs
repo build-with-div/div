@@ -17,10 +17,16 @@
 
 use crate::{LengthValue, Transform2D, Transform3D, TransformList, TransformOperation};
 
+mod transform_length;
+
 /// Full column-major transform used by retained geometry. The old affine
 /// `Transform2D` field is a compatibility view, not the applied 3D transform.
 #[doc(hidden)]
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
 pub struct TransformMatrix(pub [f64; 16]);
 
 impl TransformMatrix {
@@ -903,37 +909,13 @@ struct TransformLengthCoefficients {
     percent: f32,
     kind: TransformLengthKind,
 }
-impl TransformLengthCoefficients {
-    fn scalar(self) -> f32 {
-        if self.kind == TransformLengthKind::Percent {
-            self.percent
-        } else {
-            self.pixels
-        }
-    }
-    fn simple(kind: TransformLengthKind, value: f32) -> Self {
-        if kind == TransformLengthKind::Percent {
-            Self {
-                pixels: 0.0,
-                percent: value,
-                kind,
-            }
-        } else {
-            Self {
-                pixels: value,
-                percent: 0.0,
-                kind,
-            }
-        }
-    }
-}
 
-/// Resolve a computed transform length with the same kind-sensitive float
-/// arithmetic used by Blink's FloatValueForLength/CalculationValue::Evaluate.
 #[doc(hidden)]
 pub fn transform_length_for_reference_box(length: div_geometry::Length, reference: f32) -> f32 {
-    TransformLengthExpression::Value(LengthValue::Computed(length)).evaluate(reference as f64)
-        as f32
+    transform_length::resolve(
+        TransformLengthExpression::Value(LengthValue::Computed(length)).coefficients(),
+        reference,
+    )
 }
 
 impl TransformLengthExpression {
@@ -981,73 +963,16 @@ impl TransformLengthExpression {
             }
             Self::Value(_) => unreachable!("font-relative transform length was not resolved"),
             Self::Blend(a, b, p) => {
-                let a = a.coefficients();
-                let b = b.coefficients();
-                // Length::Blend preserves the original endpoint's type at
-                // endpoints, including calculated zero-pixel coefficients.
-                if *p == 0.0 {
-                    return a;
-                }
-                if *p == 1.0 {
-                    return b;
-                }
-                if a.kind == Calculated
-                    || b.kind == Calculated
-                    || (a.scalar() != 0.0 && b.scalar() != 0.0 && a.kind != b.kind)
-                {
-                    return TransformLengthCoefficients {
-                        pixels: blend_float(a.pixels, b.pixels, *p),
-                        percent: blend_float(a.percent, b.percent, *p),
-                        kind: Calculated,
-                    };
-                }
-                if a.scalar() == 0.0 && b.scalar() == 0.0 {
-                    return b;
-                }
-                let kind = if b.scalar() == 0.0 { a.kind } else { b.kind };
-                TransformLengthCoefficients::simple(kind, blend_float(a.scalar(), b.scalar(), *p))
+                transform_length::interpolate(a.coefficients(), b.coefficients(), *p)
             }
-            Self::Add(a, b) => {
-                // TranslateTransformOperation::AddLengths collapses its
-                // summed coefficients, unlike Length::Blend mixed types.
-                let a = a.coefficients();
-                let b = b.coefficients();
-                let pixels = a.pixels + b.pixels;
-                let percent = a.percent + b.percent;
-                let kind = if percent == 0.0 {
-                    Fixed
-                } else if pixels == 0.0 {
-                    Percent
-                } else {
-                    Calculated
-                };
-                TransformLengthCoefficients {
-                    pixels,
-                    percent,
-                    kind,
-                }
-            }
+            Self::Add(a, b) => transform_length::sum(a.coefficients(), b.coefficients()),
             Self::ScalarBlend(..) | Self::ScalarAdd(..) => {
                 unreachable!("scalar z length used for x/y")
             }
         }
     }
     fn evaluate(&self, reference: f64) -> f64 {
-        let value = self.coefficients();
-        let result = match value.kind {
-            TransformLengthKind::Fixed => value.pixels,
-            TransformLengthKind::Percent => (reference as f32) * value.percent / 100.0,
-            // CalculationValue::Evaluate deliberately divides before the
-            // reference-box multiply. Pure percent uses a different order.
-            TransformLengthKind::Calculated => {
-                value.pixels + value.percent / 100.0 * (reference as f32)
-            }
-        };
-        if result.is_nan() {
-            0.0
-        } else {
-            result.clamp(f32::MIN, f32::MAX) as f64
-        }
+        transform_length::resolve(self.coefficients(), reference as f32) as f64
     }
     fn depends_on_box(&self) -> bool {
         match self {
@@ -1097,16 +1022,23 @@ fn blend_double(from: f64, to: f64, p: f64) -> f64 {
 
 /// Operations produced by composition retain double scalar values. Existing
 /// native constructors remain unchanged; this is an internal publication
-/// form, not a replacement public CSS syntax.
+/// form, not a replacement public CSS syntax. A parsed `matrix()`,
+/// `matrix3d()`, `skew()` or rotation that single precision can't hold is one too.
 #[doc(hidden)]
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
 pub enum ResolvedTransformOperation {
+    #[cfg_attr(feature = "constructor-tokens", constructor_tokens(unsupported))]
     Translate {
         x: TransformLengthExpression,
         y: TransformLengthExpression,
         z: TransformLengthExpression,
         is_3d: bool,
     },
+    #[cfg_attr(feature = "constructor-tokens", constructor_tokens(unsupported))]
     Scale {
         values: [f64; 3],
         is_3d: bool,
@@ -1116,6 +1048,7 @@ pub enum ResolvedTransformOperation {
         degrees: f64,
         is_3d: bool,
     },
+    #[cfg_attr(feature = "constructor-tokens", constructor_tokens(unsupported))]
     Perspective(Option<f64>),
     Matrix {
         value: TransformMatrix,
@@ -1856,35 +1789,9 @@ fn apply_remaining_into(
     out
 }
 
-/// Apply actual transform operations, retaining the source representation.
-/// Origin brackets follow ComputedStyle::ApplyTransform and are skipped for
-/// lists containing only translation operations. Font/viewport units must be
-/// mapped before this post-layout application.
+mod origin_bracket;
 #[doc(hidden)]
-pub fn transform_list_applied(
-    list: &TransformList,
-    size: (f64, f64),
-    origin: Option<(f64, f64, f64)>,
-) -> AppliedTransform {
-    let brackets = origin.filter(|_| {
-        list.0.iter().any(|op| match op {
-            TransformOperation::Translate(..) | TransformOperation::Translate3d(..) => false,
-            TransformOperation::Resolved(value) => {
-                !matches!(&**value, ResolvedTransformOperation::Translate { .. })
-            }
-            _ => true,
-        })
-    });
-    let mut start = Applied::identity();
-    if let Some((x, y, z)) = brackets {
-        start.translate(x, y, z);
-    }
-    let mut result = apply_remaining_into(list, size, 0, start);
-    if let Some((x, y, z)) = brackets {
-        result.translate(-x, -y, -z);
-    }
-    AppliedTransform::from_internal(result)
-}
+pub use origin_bracket::transform_list_applied;
 
 /// Resolve a complete list against the actual physical reference box after
 /// font-relative lengths have been mapped by the Engine. This same operation

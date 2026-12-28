@@ -117637,7 +117637,6 @@ fn css_position_position_absolute_replaced_intrinsic_size_tentative(
             intrinsic_ratio: Some((50.0, 50.0)),
         })),
     );
-    doc.set_style(n2, RendererStyleValue::Display(Display::Block));
     doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -117794,7 +117793,6 @@ fn css_position_position_absolute_replaced_no_intrinsic_size_tentative(
             intrinsic_ratio: Some((50.0, 50.0)),
         })),
     );
-    doc.set_style(n2, RendererStyleValue::Display(Display::Block));
     doc.set_style(n2, RendererStyleValue::MarginTop(Length::auto()));
     doc.set_style(n2, RendererStyleValue::MarginRight(Length::auto()));
     doc.set_style(n2, RendererStyleValue::MarginBottom(Length::auto()));

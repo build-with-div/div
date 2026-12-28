@@ -11,7 +11,7 @@
 
 use div_dom::FormControlRole;
 
-use crate::interaction::PointerEventKind;
+use crate::interaction::{CaptureChange, PointerEventKind};
 use crate::{Engine, EngineError, NodeHandle, PointerUpdate};
 
 /// The width and the height of the thumb, in CSS pixels, as the painter draws
@@ -82,18 +82,82 @@ impl Engine {
                 }
             }
             PointerEventKind::Up if !held => {
-                if let Some(drag) = self.pointers.range_drags.remove(&pointer_id) {
-                    if self.is_open_range(drag.range)
-                        && self.control_value(drag.range)?.unwrap_or_default() != drag.value
-                    {
-                        update.range_change = Some(drag.range);
-                    }
-                }
+                update.range_change = self.end_range_drag(pointer_id);
             }
             PointerEventKind::Up => {}
             PointerEventKind::Cancel => self.forget_range_drag(pointer_id),
         }
         Ok(())
+    }
+
+    /// The thumb that a press just took hold of keeps the pointer: the range
+    /// gets its events until the release, also outside the window
+    /// (pointer-leave-v1, `pressed-range`).
+    pub fn capture_range_drag(&mut self, pointer_id: u64) {
+        if self.pointers.thumb_captures.contains_key(&pointer_id) {
+            return;
+        }
+        if let Some(drag) = self.pointers.range_drags.get(&pointer_id) {
+            let range = drag.range;
+            self.pointers.thumb_captures.insert(pointer_id, range);
+            self.pointers.pending_capture.insert(pointer_id, range);
+        }
+    }
+
+    /// Whether the pointer's capture is that of the thumb `handle` has. The
+    /// page doesn't see it in `hasPointerCapture`, as in Chromium 147.
+    pub(crate) fn thumb_has_capture(&self, pointer_id: u64, handle: NodeHandle) -> bool {
+        self.pointers.thumb_captures.get(&pointer_id) == Some(&handle)
+    }
+
+    /// The capture of a thumb ends when the main button lets go of it, also
+    /// while another button is held (pointer-leave-v1, `range-two-buttons`).
+    /// Reports the `lostpointercapture` to fire.
+    pub fn end_thumb_capture(&mut self, pointer_id: u64) -> Vec<CaptureChange> {
+        if self.pointers.range_drags.contains_key(&pointer_id) {
+            return Vec::new();
+        }
+        let thumb = self.pointers.thumb_captures.remove(&pointer_id);
+        if thumb.is_none() || self.pointers.pending_capture.get(&pointer_id) != thumb.as_ref() {
+            return Vec::new();
+        }
+        self.end_pointer_capture(pointer_id)
+    }
+
+    /// Whether the pointer holds the thumb of a range that a script disabled
+    /// or removed since: [`Self::end_closed_range_drag`] is due.
+    pub fn holds_closed_range(&self, pointer_id: u64) -> bool {
+        self.pointers
+            .thumb_captures
+            .get(&pointer_id)
+            .is_some_and(|&range| {
+                !self.is_open_range(range) || !self.is_connected(range).unwrap_or(false)
+            })
+    }
+
+    /// A range that was disabled or removed lets go of the pointer, whose next
+    /// event reports the lost capture. Returns the range when it has another
+    /// value than at the press, for the `change` that comes first
+    /// (pointer-leave-v1, `range-disabled`).
+    pub fn end_closed_range_drag(&mut self, pointer_id: u64) -> Option<NodeHandle> {
+        if !self.holds_closed_range(pointer_id) {
+            return None;
+        }
+        let thumb = self.pointers.thumb_captures.remove(&pointer_id);
+        if self.pointers.pending_capture.get(&pointer_id) == thumb.as_ref() {
+            self.pointers.pending_capture.remove(&pointer_id);
+        }
+        let RangeDrag { range, value } = self.pointers.range_drags.remove(&pointer_id)?;
+        let now = self.control_value(range).ok()?.unwrap_or_default();
+        (now != value).then_some(range)
+    }
+
+    /// Let go of the thumb that the pointer holds. The range, if it has
+    /// another value than at the press.
+    pub(crate) fn end_range_drag(&mut self, pointer_id: u64) -> Option<NodeHandle> {
+        let RangeDrag { range, value } = self.pointers.range_drags.remove(&pointer_id)?;
+        let now = self.control_value(range).ok()?.unwrap_or_default();
+        (self.is_open_range(range) && now != value).then_some(range)
     }
 
     /// Let go of the thumb that the pointer holds, without a `change`. The

@@ -26,7 +26,7 @@ pub struct BidiParagraph {
 
 /// A contiguous run of characters sharing the same bidi embedding level.
 ///
-/// Blink: `BidiRun` / `InlineItem` bidi_level field.
+/// Blink: `BidiParagraph::Run` / `InlineItem` bidi_level field.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BidiRun {
     /// Byte offset of the start in the original text.

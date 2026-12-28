@@ -34,8 +34,9 @@
 //! of its ancestors) matches, or inside `:has()`. A change to one element
 //! looks its features up and restyles, in that order of reach, the element
 //! (and its subtree only if its own style changed), its subtree, its
-//! parent's subtree or the document. A feature no selector reads restyles
-//! nothing.
+//! parent's subtree or, for a feature inside `:has()`, the ancestors that a
+//! rule with that `:has()` can select. Only a `:has()` that looks at siblings
+//! restyles the document. A feature no selector reads restyles nothing.
 //!
 //! Attribute changes made through the public API restyle at once. State
 //! changes (interaction and form state) and the attributes the engine

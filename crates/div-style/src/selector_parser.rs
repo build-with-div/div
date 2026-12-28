@@ -1019,6 +1019,8 @@ impl<'a> Parser<'a> {
 
 /// `&` as a simple selector: `:is(<parent>)`, which has the parent list's
 /// largest specificity, as Blink gives `&`.
+/// The selector-specificity-v1 capture and `nesting-list` in cascade-v1
+/// record it.
 fn nesting_simple(parent: &SelectorList) -> SimpleSelector {
     SimpleSelector::PseudoClass(PseudoClass::Is(parent.clone()))
 }
