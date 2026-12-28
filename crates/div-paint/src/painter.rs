@@ -14647,6 +14647,13 @@ fn native_scrollbar_track_paint(doc: &Document, style: &ComputedStyle) -> Paint 
     track
 }
 
+/// Whether Chromium composites this scroller, and so its overflow controls.
+/// Only a scroller that overflows has a scroll node
+/// (`scroll_overflow::overflowing_scroll_size`). It is composited when LCD
+/// text is not preferred, at device scale 1.5 or more
+/// (`WidgetBase::ComputeLCDTextPreference`), or when an opaque background can
+/// cover its contents, which an empty scroll area always allows
+/// (`PaintArtifactCompositor::ComputeNeedsCompositedScrolling`).
 fn overflow_controls_composited(
     fragment: &Fragment,
     style: &ComputedStyle,
