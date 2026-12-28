@@ -6705,9 +6705,10 @@ fn paint_replaced_content(
     let clip_y = overflow_y != Overflow::Visible
         || (overflow_y == Overflow::Visible
             && !matches!(overflow_x, Overflow::Visible | Overflow::Clip));
-    let clip_margin = style.overflow_clip_margin;
+    let (clip_box, clip_margin) =
+        crate::replaced_clip::used_clip_margin(doc.node(fragment.node_id).tag, style);
     let clip_edge = crate::replaced_clip::with_margin(
-        crate::replaced_clip::clip_reference_box(fragment, style, content_rect),
+        crate::replaced_clip::clip_reference_box(fragment, clip_box, content_rect),
         clip_margin,
     );
     if clip_x && clip_y && style.has_border_radius() && !fragment.ignore_border_radius {
@@ -6716,7 +6717,7 @@ fn paint_replaced_content(
                 &clip_edge,
                 fragment,
                 style,
-                style.overflow_clip_box,
+                clip_box,
                 clip_margin,
                 clip_margin,
             ),

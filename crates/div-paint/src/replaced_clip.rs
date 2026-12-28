@@ -6,19 +6,33 @@
 //! `margins` and `edges` of `tests/fidelity/fixtures/video-frames-v1` record
 //! both for frames of video, and `margins` for a poster too.
 
+use div_dom::ElementTag;
 use div_layout::{Fragment, ScrollArea};
 use div_style::{ComputedStyle, OverflowClipBox};
 use skia_safe::Rect;
+
+/// The box and the length of the `overflow-clip-margin` that an element uses.
+/// An `iframe`, an `embed` and an `object` keep a bare `content-box` whatever
+/// an author sets (`tests/fidelity/fixtures/replaced-and-textarea-computed-v1`).
+pub(crate) fn used_clip_margin(tag: ElementTag, style: &ComputedStyle) -> (OverflowClipBox, f32) {
+    if matches!(
+        tag,
+        ElementTag::IFrame | ElementTag::Embed | ElementTag::Object
+    ) {
+        return (OverflowClipBox::ContentBox, 0.0);
+    }
+    (style.overflow_clip_box, style.overflow_clip_margin)
+}
 
 /// The box that `overflow-clip-margin` names, around the content box
 /// `content`, without the margin's length. It is `content` itself for the
 /// value an element starts with.
 pub(crate) fn clip_reference_box(
     fragment: &Fragment,
-    style: &ComputedStyle,
+    named: OverflowClipBox,
     content: Rect,
 ) -> Rect {
-    if style.overflow_clip_box == OverflowClipBox::ContentBox {
+    if named == OverflowClipBox::ContentBox {
         return content;
     }
     let padding = ScrollArea::used_padding(fragment);
@@ -28,7 +42,7 @@ pub(crate) fn clip_reference_box(
         content.right + padding.right.to_f32(),
         content.bottom + padding.bottom.to_f32(),
     );
-    if style.overflow_clip_box == OverflowClipBox::PaddingBox {
+    if named == OverflowClipBox::PaddingBox {
         return padding_box;
     }
     let border = ScrollArea::used_border(fragment);
@@ -54,6 +68,23 @@ mod tests {
     use div_geometry::{BoxStrut, LayoutUnit, PhysicalSize};
 
     #[test]
+    fn an_object_keeps_the_content_box() {
+        let mut style = ComputedStyle::default();
+        style.update_derived(|style| {
+            style.overflow_clip_box = OverflowClipBox::BorderBox;
+            style.overflow_clip_margin = 5.0;
+        });
+        for tag in [ElementTag::Image, ElementTag::Video] {
+            let used = used_clip_margin(tag, &style);
+            assert_eq!(used, (OverflowClipBox::BorderBox, 5.0));
+        }
+        for tag in [ElementTag::IFrame, ElementTag::Embed, ElementTag::Object] {
+            let used = used_clip_margin(tag, &style);
+            assert_eq!(used, (OverflowClipBox::ContentBox, 0.0));
+        }
+    }
+
+    #[test]
     fn the_box_that_is_named_is_the_reference() {
         let length = LayoutUnit::from_i32;
         let mut fragment = Fragment::new_box(
@@ -69,9 +100,7 @@ mod tests {
             OverflowClipBox::PaddingBox,
             OverflowClipBox::BorderBox,
         ] {
-            let mut style = ComputedStyle::default();
-            style.update_derived(|style| style.overflow_clip_box = named);
-            found.push(clip_reference_box(&fragment, &style, content));
+            found.push(clip_reference_box(&fragment, named, content));
         }
         assert_eq!(
             found,

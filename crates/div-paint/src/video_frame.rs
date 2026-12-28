@@ -97,7 +97,7 @@ pub(crate) fn paint_video_frame(
 
     canvas.save();
     let (clip_x, clip_y) = paint_overflow_clip_axes(fragment, style, doc);
-    let clip_box = clip_reference_box(fragment, style, content);
+    let clip_box = clip_reference_box(fragment, style.overflow_clip_box, content);
     let margin = style.overflow_clip_margin;
     let is_rounded = style.has_border_radius() && !fragment.ignore_border_radius;
     if clip_x && clip_y && is_rounded {
