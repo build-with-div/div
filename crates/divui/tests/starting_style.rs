@@ -117,3 +117,70 @@ fn a_popover_stays_above_the_page_until_its_transition_ends() {
     assert_eq!(green(&document), 0);
     assert!(!document.is_animating().unwrap());
 }
+
+stylesheet!(marked {
+    #t::before {
+        content: "";
+        display: block;
+        width: 50px;
+        height: 50px;
+        background-color: rgb(0, 0, 0);
+        opacity: 1;
+        transition: opacity 100ms linear;
+        @starting-style { opacity: 0 }
+    }
+});
+
+#[test]
+fn a_generated_box_fades_in() {
+    let (document, element) = page();
+    document.adopt_stylesheet(&marked::SHEET).unwrap();
+    element.set_attribute("id", "t").unwrap();
+    let alpha = || {
+        let bitmap = document.render_to_bitmap().unwrap();
+        255 - bitmap.pixels()[25 * bitmap.stride() + 25 * 4]
+    };
+    document.begin_frame(0.0).unwrap();
+    assert_eq!(alpha(), 0);
+    document.begin_frame(50.0).unwrap();
+    assert!((126..=129).contains(&alpha()));
+    document.begin_frame(100.0).unwrap();
+    assert_eq!(alpha(), 255);
+}
+
+stylesheet!(closing {
+    #t { width: 100px; height: 100px; transition: display 100ms allow-discrete }
+    #t.off { display: none }
+});
+
+/// Chromium 147.0.7727.50 finds the body under an element that is drawn only
+/// because its `display` changes with a transition.
+#[test]
+fn the_pointer_goes_through_an_element_that_leaves() {
+    let (document, element) = page();
+    document.adopt_stylesheet(&closing::SHEET).unwrap();
+    element.set_attribute("id", "t").unwrap();
+    let hit = || {
+        let hit = document.hit_test(50.0, 50.0).unwrap();
+        hit.and_then(|hit| hit.get_attribute("id").unwrap())
+            .is_some()
+    };
+    document.begin_frame(0.0).unwrap();
+    assert!(hit());
+    element.set_class("off").unwrap();
+    document.begin_frame(10.0).unwrap();
+    document.begin_frame(50.0).unwrap();
+    assert!(element
+        .bounding_rect()
+        .unwrap()
+        .is_some_and(|rect| rect.width == 100.0));
+    assert!(!hit());
+    element.set_class("").unwrap();
+    document.begin_frame(60.0).unwrap();
+    assert!(hit());
+    element.set_class("off").unwrap();
+    document.begin_frame(1000.0).unwrap();
+    document.begin_frame(1200.0).unwrap();
+    document.begin_frame(1210.0).unwrap();
+    assert!(!hit());
+}

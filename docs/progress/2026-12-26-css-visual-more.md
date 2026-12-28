@@ -16,7 +16,8 @@
   the property out.
 - **`@starting-style`**, nested or around rules, also for `::backdrop`: the style an element's first transitions
   start from. `overlay` in `transition-property` keeps a closing dialog or popover in the top layer until its
-  transition ends, and lets the pointer through meanwhile (`crates/div-engine/src/starting_style.rs`).
+  transition ends, and lets the pointer through meanwhile (`crates/div-engine/src/starting_style.rs`). So does any
+  element on its way to `display: none`. `::before` and `::after` take starting styles too.
 - **Scroll timelines**: `animation-timeline` (`auto`, `none`, `scroll()`, `view()`, names), `animation-range`,
   `scroll-timeline`, `view-timeline` and `timeline-scope` with their longhands
   (`crates/div-style/src/scroll_timelines.rs`, `crates/div-engine/src/css_timelines.rs`). They run on the timelines
@@ -43,6 +44,9 @@ comparison of all pages were not run.
 - An animation on a timeline name that nobody declares has no effect; Chromium holds it at its start. It also goes on
   holding an animation whose timeline changes from `none` back to `scroll()`; here it follows the scrolling again. The
   three cases are listed as `GAPS` in `visual_effects_oracle`, which fails when one of them starts to match.
+- An element with a `clip` that applies is a stacking context. In Chromium it is none, so a `z-index` inside it
+  still counts outside.
+- A transition of `overlay` sends no events; Chromium sends `transitionrun`, `transitionstart` and `transitionend` for it.
 - `path()` shapes with the same commands interpolate by CSS Shapes 1, and pictures fade into each other by CSS Images 4.
   Here both change in one step.
 - `add` and `accumulate` act like `replace` for the values in the first point above.

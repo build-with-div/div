@@ -177,3 +177,43 @@ impl Engine {
             .then_some(Stage::Page))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use div_dom::ElementTag;
+    use div_geometry::ViewportMetrics;
+    use div_style::stylesheet::StyleSheet;
+
+    use super::*;
+
+    #[test]
+    fn a_popover_toggled_between_frames_leaves_no_effect_behind() {
+        let viewport = ViewportMetrics::from_logical_size(400.0, 400.0, 1.0).unwrap();
+        let mut engine = Engine::new(viewport).unwrap();
+        let (sheet, report) = StyleSheet::from_css(
+            "div { display: block; \
+             transition: overlay 100ms allow-discrete, display 100ms allow-discrete }",
+        );
+        assert!(report.is_empty(), "{report:?}");
+        engine.adopt_style_sheet(&sheet).unwrap();
+        let popover = engine.create_native_element(ElementTag::Div).unwrap();
+        engine.append_child(engine.root(), popover).unwrap();
+        engine.set_attribute(popover, "popover", "manual").unwrap();
+        let frame = |engine: &mut Engine, time| {
+            engine.set_animation_time(time).unwrap();
+            engine.update().unwrap();
+        };
+        engine.enter_popover(popover, None, None).unwrap();
+        frame(&mut engine, 0.0);
+        engine.leave_popover(popover);
+        frame(&mut engine, 10.0);
+        assert_eq!(engine.animations.keys().count(), 1);
+        engine.enter_popover(popover, None, None).unwrap();
+        engine.leave_popover(popover);
+        frame(&mut engine, 20.0);
+        assert_eq!(engine.animations.keys().count(), 1);
+        frame(&mut engine, 500.0);
+        frame(&mut engine, 510.0);
+        assert_eq!(engine.animations.keys().count(), 0);
+    }
+}
