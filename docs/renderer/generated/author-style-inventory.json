@@ -1571,6 +1571,7 @@
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block/aspect_ratio_box_sizing.rs",
         "crates/div-layout/src/block.rs",
+        "crates/div-layout/src/fieldset/scrollbar_style.rs",
         "crates/div-layout/src/fieldset.rs",
         "crates/div-layout/src/flex/algorithm.rs",
         "crates/div-layout/src/flex/inline_axis.rs",
@@ -1602,6 +1603,7 @@
         "crates/div-layout/src/scroll_area/box_overflow.rs",
         "crates/div-layout/src/scroll_area/replaced_box.rs",
         "crates/div-layout/src/scroll_area.rs",
+        "crates/div-layout/src/scroll_origin.rs",
         "crates/div-layout/src/scrollbars.rs",
         "crates/div-layout/src/sticky/inset_length.rs",
         "crates/div-layout/src/sticky_layout.rs",
@@ -2847,6 +2849,7 @@
         "crates/div-layout/src/resolved_table_borders.rs",
         "crates/div-layout/src/retained_tests.rs",
         "crates/div-layout/src/scroll_area.rs",
+        "crates/div-layout/src/scroll_origin.rs",
         "crates/div-layout/src/scrollbars.rs",
         "crates/div-layout/src/sticky.rs",
         "crates/div-layout/src/sticky_layout.rs",
@@ -3718,6 +3721,7 @@
       "consumers": [
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block.rs",
+        "crates/div-layout/src/fieldset/scrollbar_style.rs",
         "crates/div-layout/src/fieldset.rs",
         "crates/div-layout/src/flex/algorithm.rs",
         "crates/div-layout/src/inline/algorithm.rs",
@@ -3762,6 +3766,7 @@
       "consumers": [
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block.rs",
+        "crates/div-layout/src/fieldset/scrollbar_style.rs",
         "crates/div-layout/src/fieldset.rs",
         "crates/div-layout/src/flex/algorithm.rs",
         "crates/div-layout/src/inline/mixed_text_corpus.rs",
@@ -4534,7 +4539,7 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/fieldset.rs",
+        "crates/div-layout/src/fieldset/scrollbar_style.rs",
         "crates/div-paint/src/painter.rs"
       ],
       "css_name": "scrollbar-thumb-color",
@@ -4547,7 +4552,7 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/fieldset.rs",
+        "crates/div-layout/src/fieldset/scrollbar_style.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/render.rs"
       ],
@@ -4561,7 +4566,7 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/fieldset.rs",
+        "crates/div-layout/src/fieldset/scrollbar_style.rs",
         "crates/div-layout/src/scrollbars.rs",
         "crates/div-layout/src/viewport.rs",
         "crates/div-paint/src/painter.rs",
@@ -5319,6 +5324,7 @@
         "crates/div-layout/src/resolved_table_borders.rs",
         "crates/div-layout/src/retained_tests.rs",
         "crates/div-layout/src/scroll_area.rs",
+        "crates/div-layout/src/scroll_origin.rs",
         "crates/div-layout/src/scrollbars.rs",
         "crates/div-layout/src/sticky.rs",
         "crates/div-layout/src/sticky_layout.rs",
