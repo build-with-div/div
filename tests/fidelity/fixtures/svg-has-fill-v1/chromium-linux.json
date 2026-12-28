@@ -1,0 +1,571 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, no input, no network; one screenshot of the page; hit tests with document.elementFromPoint at each shape's centre",
+ "page": "<!doctype html><meta charset=utf-8><style>html, body { margin: 0; background: white }</style><body><svg width=\"0\" height=\"0\" style=\"position:absolute\"><defs><linearGradient id=grad><stop offset=\"0\" stop-color=\"rgb(0,0,255)\"/><stop offset=\"1\" stop-color=\"rgb(255,255,0)\"/></linearGradient><rect id=notpaint width=\"1\" height=\"1\"/></defs></svg><svg id=svg-0 width=\"60\" height=\"60\" style=\"position:absolute;left:0px;top:0px\"><rect id=s-0 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:none\"/></svg><svg id=svg-1 width=\"60\" height=\"60\" style=\"position:absolute;left:64px;top:0px\"><rect id=s-1 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:red\"/></svg><svg id=svg-2 width=\"60\" height=\"60\" style=\"position:absolute;left:128px;top:0px\"><rect id=s-2 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:url(#missing)\"/></svg><svg id=svg-3 width=\"60\" height=\"60\" style=\"position:absolute;left:192px;top:0px\"><rect id=s-3 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:url(#missing) none\"/></svg><svg id=svg-4 width=\"60\" height=\"60\" style=\"position:absolute;left:256px;top:0px\"><rect id=s-4 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:url(#missing) red\"/></svg><svg id=svg-5 width=\"60\" height=\"60\" style=\"position:absolute;left:320px;top:0px\"><rect id=s-5 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:url(#grad)\"/></svg><svg id=svg-6 width=\"60\" height=\"60\" style=\"position:absolute;left:0px;top:64px\"><rect id=s-6 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:url(#grad) none\"/></svg><svg id=svg-7 width=\"60\" height=\"60\" style=\"position:absolute;left:64px;top:64px\"><rect id=s-7 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:url(#notpaint)\"/></svg><svg id=svg-8 width=\"60\" height=\"60\" style=\"position:absolute;left:128px;top:64px\"><rect id=s-8 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:url(#notpaint) red\"/></svg><svg id=svg-9 width=\"60\" height=\"60\" style=\"position:absolute;left:192px;top:64px\"><rect id=s-9 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:context-fill\"/></svg><svg id=svg-10 width=\"60\" height=\"60\" style=\"position:absolute;left:256px;top:64px\"><defs><marker id=m-10 markerUnits=\"userSpaceOnUse\" markerWidth=\"20\" markerHeight=\"20\" refX=\"10\" refY=\"10\" overflow=\"visible\"><rect id=s-10 class=s x=\"0\" y=\"0\" width=\"20\" height=\"20\" style=\"fill:context-fill\"/></marker></defs><path id=p-10 d=\"M30,30 L50,30\" style=\"fill:rgb(0,128,255);stroke:none\" marker-start=\"url(#m-10)\"/></svg><svg id=svg-11 width=\"60\" height=\"60\" style=\"position:absolute;left:320px;top:64px\"><defs><marker id=m-11 markerUnits=\"userSpaceOnUse\" markerWidth=\"20\" markerHeight=\"20\" refX=\"10\" refY=\"10\" overflow=\"visible\"><rect id=s-11 class=s x=\"0\" y=\"0\" width=\"20\" height=\"20\" style=\"fill:context-fill\"/></marker></defs><path id=p-11 d=\"M30,30 L50,30\" style=\"fill:none;stroke:none\" marker-start=\"url(#m-11)\"/></svg><svg id=svg-12 width=\"60\" height=\"60\" style=\"position:absolute;left:0px;top:128px\"><rect id=s-12 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:currentColor;color:blue\"/></svg><svg id=svg-13 width=\"60\" height=\"60\" style=\"position:absolute;left:64px;top:128px\"><rect id=s-13 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:red;fill-opacity:0\"/></svg><svg id=svg-14 width=\"60\" height=\"60\" style=\"position:absolute;left:128px;top:128px\"><rect id=s-14 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:transparent\"/></svg><svg id=svg-15 width=\"60\" height=\"60\" style=\"position:absolute;left:192px;top:128px\"><rect id=s-15 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:rgba(255,0,0,0)\"/></svg><svg id=svg-16 width=\"60\" height=\"60\" style=\"position:absolute;left:256px;top:128px\"><rect id=s-16 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:red;visibility:hidden\"/></svg><svg id=svg-17 width=\"60\" height=\"60\" style=\"position:absolute;left:320px;top:128px\"><rect id=s-17 class=s x=\"10\" y=\"10\" width=\"40\" height=\"40\" style=\"fill:red;opacity:0\"/></svg></body>",
+ "pointer_events": [
+  "visiblePainted",
+  "visibleFill",
+  "painted",
+  "fill",
+  "visible",
+  "all"
+ ],
+ "record": "computed_fill = getComputedStyle(shape).fill; pixel = screenshot [r, g, b] at the shape's centre; in_fill/out_fill = isPointInFill at inside/outside (user space); hit = id of elementFromPoint at the centre per pointer-events value on the shape; path_hit = the same with pointer-events on a marker's referencing path",
+ "results": [
+  {
+   "case": "none",
+   "style": "fill:none",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "none",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "svg-0",
+    "visibleFill": "s-0",
+    "painted": "svg-0",
+    "fill": "s-0",
+    "visible": "s-0",
+    "all": "s-0"
+   },
+   "pixel": [
+    255,
+    255,
+    255
+   ]
+  },
+  {
+   "case": "red",
+   "style": "fill:red",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "rgb(255, 0, 0)",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "s-1",
+    "visibleFill": "s-1",
+    "painted": "s-1",
+    "fill": "s-1",
+    "visible": "s-1",
+    "all": "s-1"
+   },
+   "pixel": [
+    255,
+    0,
+    0
+   ]
+  },
+  {
+   "case": "url-missing",
+   "style": "fill:url(#missing)",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "url(\"#missing\")",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "svg-2",
+    "visibleFill": "s-2",
+    "painted": "svg-2",
+    "fill": "s-2",
+    "visible": "s-2",
+    "all": "s-2"
+   },
+   "pixel": [
+    255,
+    255,
+    255
+   ]
+  },
+  {
+   "case": "url-missing-none",
+   "style": "fill:url(#missing) none",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "url(\"#missing\") none",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "svg-3",
+    "visibleFill": "s-3",
+    "painted": "svg-3",
+    "fill": "s-3",
+    "visible": "s-3",
+    "all": "s-3"
+   },
+   "pixel": [
+    255,
+    255,
+    255
+   ]
+  },
+  {
+   "case": "url-missing-red",
+   "style": "fill:url(#missing) red",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "url(\"#missing\") rgb(255, 0, 0)",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "s-4",
+    "visibleFill": "s-4",
+    "painted": "s-4",
+    "fill": "s-4",
+    "visible": "s-4",
+    "all": "s-4"
+   },
+   "pixel": [
+    255,
+    0,
+    0
+   ]
+  },
+  {
+   "case": "url-grad",
+   "style": "fill:url(#grad)",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "url(\"#grad\")",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "s-5",
+    "visibleFill": "s-5",
+    "painted": "s-5",
+    "fill": "s-5",
+    "visible": "s-5",
+    "all": "s-5"
+   },
+   "pixel": [
+    130,
+    130,
+    124
+   ]
+  },
+  {
+   "case": "url-grad-none",
+   "style": "fill:url(#grad) none",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "url(\"#grad\") none",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "s-6",
+    "visibleFill": "s-6",
+    "painted": "s-6",
+    "fill": "s-6",
+    "visible": "s-6",
+    "all": "s-6"
+   },
+   "pixel": [
+    130,
+    130,
+    124
+   ]
+  },
+  {
+   "case": "url-not-paint-server",
+   "style": "fill:url(#notpaint)",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "url(\"#notpaint\")",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "svg-7",
+    "visibleFill": "s-7",
+    "painted": "svg-7",
+    "fill": "s-7",
+    "visible": "s-7",
+    "all": "s-7"
+   },
+   "pixel": [
+    255,
+    255,
+    255
+   ]
+  },
+  {
+   "case": "url-not-paint-server-red",
+   "style": "fill:url(#notpaint) red",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "url(\"#notpaint\") rgb(255, 0, 0)",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "s-8",
+    "visibleFill": "s-8",
+    "painted": "s-8",
+    "fill": "s-8",
+    "visible": "s-8",
+    "all": "s-8"
+   },
+   "pixel": [
+    255,
+    0,
+    0
+   ]
+  },
+  {
+   "case": "context-fill-outside-marker",
+   "style": "fill:context-fill",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "context-fill",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "svg-9",
+    "visibleFill": "s-9",
+    "painted": "svg-9",
+    "fill": "s-9",
+    "visible": "s-9",
+    "all": "s-9"
+   },
+   "pixel": [
+    255,
+    255,
+    255
+   ]
+  },
+  {
+   "case": "context-fill-in-marker",
+   "style": "fill:context-fill",
+   "kind": "marker:rgb(0,128,255)",
+   "inside": [
+    10,
+    10
+   ],
+   "outside": [
+    -5,
+    -5
+   ],
+   "path_hit": {
+    "visiblePainted": "p-10",
+    "visibleFill": "p-10",
+    "painted": "p-10",
+    "fill": "p-10",
+    "visible": "p-10",
+    "all": "p-10"
+   },
+   "computed_fill": "context-fill",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "p-10",
+    "visibleFill": "p-10",
+    "painted": "p-10",
+    "fill": "p-10",
+    "visible": "p-10",
+    "all": "p-10"
+   },
+   "pixel": [
+    0,
+    128,
+    255
+   ]
+  },
+  {
+   "case": "context-fill-in-marker-none",
+   "style": "fill:context-fill",
+   "kind": "marker:none",
+   "inside": [
+    10,
+    10
+   ],
+   "outside": [
+    -5,
+    -5
+   ],
+   "path_hit": {
+    "visiblePainted": "svg-11",
+    "visibleFill": "p-11",
+    "painted": "svg-11",
+    "fill": "p-11",
+    "visible": "p-11",
+    "all": "p-11"
+   },
+   "computed_fill": "context-fill",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "svg-11",
+    "visibleFill": "svg-11",
+    "painted": "svg-11",
+    "fill": "svg-11",
+    "visible": "svg-11",
+    "all": "svg-11"
+   },
+   "pixel": [
+    255,
+    255,
+    255
+   ]
+  },
+  {
+   "case": "current-color",
+   "style": "fill:currentColor;color:blue",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "rgb(0, 0, 255)",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "s-12",
+    "visibleFill": "s-12",
+    "painted": "s-12",
+    "fill": "s-12",
+    "visible": "s-12",
+    "all": "s-12"
+   },
+   "pixel": [
+    0,
+    0,
+    255
+   ]
+  },
+  {
+   "case": "fill-opacity-0",
+   "style": "fill:red;fill-opacity:0",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "rgb(255, 0, 0)",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "s-13",
+    "visibleFill": "s-13",
+    "painted": "s-13",
+    "fill": "s-13",
+    "visible": "s-13",
+    "all": "s-13"
+   },
+   "pixel": [
+    255,
+    255,
+    255
+   ]
+  },
+  {
+   "case": "transparent",
+   "style": "fill:transparent",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "rgba(0, 0, 0, 0)",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "s-14",
+    "visibleFill": "s-14",
+    "painted": "s-14",
+    "fill": "s-14",
+    "visible": "s-14",
+    "all": "s-14"
+   },
+   "pixel": [
+    255,
+    255,
+    255
+   ]
+  },
+  {
+   "case": "zero-alpha",
+   "style": "fill:rgba(255,0,0,0)",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "rgba(255, 0, 0, 0)",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "s-15",
+    "visibleFill": "s-15",
+    "painted": "s-15",
+    "fill": "s-15",
+    "visible": "s-15",
+    "all": "s-15"
+   },
+   "pixel": [
+    255,
+    255,
+    255
+   ]
+  },
+  {
+   "case": "visibility-hidden",
+   "style": "fill:red;visibility:hidden",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "rgb(255, 0, 0)",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "svg-16",
+    "visibleFill": "svg-16",
+    "painted": "s-16",
+    "fill": "s-16",
+    "visible": "svg-16",
+    "all": "s-16"
+   },
+   "pixel": [
+    255,
+    255,
+    255
+   ]
+  },
+  {
+   "case": "opacity-0",
+   "style": "fill:red;opacity:0",
+   "kind": "rect",
+   "inside": [
+    30,
+    30
+   ],
+   "outside": [
+    5,
+    5
+   ],
+   "path_hit": null,
+   "computed_fill": "rgb(255, 0, 0)",
+   "in_fill": true,
+   "out_fill": false,
+   "hit": {
+    "visiblePainted": "s-17",
+    "visibleFill": "s-17",
+    "painted": "s-17",
+    "fill": "s-17",
+    "visible": "s-17",
+    "all": "s-17"
+   },
+   "pixel": [
+    255,
+    255,
+    255
+   ]
+  }
+ ]
+}
