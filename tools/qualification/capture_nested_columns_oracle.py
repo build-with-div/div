@@ -31,6 +31,11 @@ Cases:
 - `place-*`: boxes that were left out of all pieces in Div, or in more than
   one, and nested columns with a box that avoids breaks;
 - `empty-*`: columns that are balanced around nothing. Div did not end one;
+- `layout-*`: the boxes of two tests of `sp13r_multicol_tests.rs` in
+  `div-layout`, which name these cases. The line there has `font-size: 0`
+  here, so that the rect of its `br` does not depend on the fonts;
+- `spanner-*`: a nested container that goes on in the next column because
+  nothing fits below its spanner, with edges, sizes and limits of its own;
 - `random-*`: pages of the random test in `column_work_tests.rs`, with their
   text left out. Chromium does not finish some others of them.
 
@@ -323,12 +328,49 @@ EMPTY = {
     "vertical": box("writing-mode:vertical-rl", box("column-count:3", box(
         "columns:4 40px;height:3.3px", box("break-before:column"), box("border-bottom:1px solid")))),
 }
+LAYOUT = {
+    # overconstrained_cloned_decoration_makes_content_progress_per_column
+    "cloned-edges": box("width:100px;height:5px;column-count:2;column-gap:0", box(
+        "height:10px;padding:4px 0;border:1px dotted;border-width:1px 0;box-decoration-break:clone")),
+    # nested_spanner_continuation_keeps_leaf_overflow_in_its_owned_row
+    "spanner-row": box(
+        "width:100px;height:110px;column-count:2;column-fill:auto;column-gap:0", box("height:60px"), box(
+            "column-count:2;column-fill:auto;column-gap:0", box("height:40px"), box(
+                "height:100px", box("column-span:all;height:20px"),
+                box("width:200%;line-height:50px;font-size:0", ["br", "", []]),
+                box("width:200%;height:50px")))),
+}
+
+
+def below_spanner(inner: str, *after: list, outer: str = "height:110px;column-fill:auto",
+                  last: str = "height:50px;contain:size") -> list:
+    """Columns with 10px left below the spanner, where `last` has no room."""
+    return box(f"width:100px;column-count:2;column-gap:0;{outer}", box("height:60px"), box(
+        f"column-count:2;column-fill:auto;column-gap:0;{inner}", box("height:40px"),
+        box("column-span:all;height:20px"), box(last)), *after)
+
+
+SPANNER = {
+    "direct": below_spanner(""),
+    "edges": below_spanner("padding:3px 0;border:1px solid;border-width:1px 0"),
+    "clone": below_spanner("padding:3px 0;box-decoration-break:clone"),
+    "balance": below_spanner("", outer="height:110px"),
+    "auto": below_spanner("", outer=""),
+    "height": below_spanner("height:130px"),
+    "height-less": below_spanner("height:45px"),
+    "limit": below_spanner("max-height:130px"),
+    "limit-less": below_spanner("max-height:45px"),
+    "least": below_spanner("min-height:130px"),
+    "after": below_spanner("", box("height:5px")),
+    "breakable": below_spanner("", last="height:50px"),
+}
 CASES = [
     (f"{group}-{name}", width, [case])
     for group, width, cases in [
         ("columns", 300, COLUMNS), ("rows", 300, ROWS), ("clone", 300, CLONE),
         ("auto", 420, AUTO_CASES), ("table", 420, TABLES),
-        ("basis", 400, BASIS), ("place", 400, PLACE), ("empty", 100, EMPTY)]
+        ("basis", 400, BASIS), ("place", 400, PLACE), ("empty", 100, EMPTY),
+        ("layout", 300, LAYOUT), ("spanner", 300, SPANNER)]
     for name, case in cases.items()
 ] + [(name, 420, boxes) for name, boxes in RANDOM.items()]
 
