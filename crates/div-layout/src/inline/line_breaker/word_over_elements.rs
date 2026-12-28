@@ -88,6 +88,15 @@ impl LineBreaker<'_> {
         true
     }
 
+    /// Whether the text at the byte `start` goes on, without a gap, from a
+    /// text that is before it on the line.
+    pub(super) fn word_begins_in_another_element(&self, start: usize, line: &LineInfo) -> bool {
+        !self.items_data.text[..start].ends_with(char::is_whitespace)
+            && line.items.iter().any(|result| {
+                result.item_type == InlineItemType::Text && result.text_range.end == start
+            })
+    }
+
     /// The place where the line ended, when only tags are between the text
     /// before it and the text after it.
     fn element_edge_in_text(&self, line: &LineInfo) -> Option<WordBreakPoint> {
@@ -116,7 +125,6 @@ impl LineBreaker<'_> {
             let item = &data.items[next];
             if item.item_type != InlineItemType::Text
                 || item.text_range.start != at
-                || item.node_id == data.items[previous].node_id
                 || data.text[at..].starts_with(char::is_whitespace)
                 || self.current_item > next
                 || (self.current_item == next && self.current_text_offset > at)

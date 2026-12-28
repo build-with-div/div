@@ -2088,7 +2088,7 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
         }
         P::TextDecoration => {
             let mut value = TextDecorationShorthand::default();
-            for token in input.split_whitespace() {
+            for token in crate::css_tokens::words(input) {
                 if let Some(line) = decoration_line(token) {
                     value.line = TextDecorationLine(value.line.0 | line.0);
                     continue;
@@ -2120,19 +2120,25 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
             TypographyValue::TextDecoration(value)
         }
         P::TextEmphasis => {
-            let mut tokens: Vec<_> = input.split_whitespace().collect();
-            let emphasis_color = tokens.last().and_then(|token| {
+            // The mark and its colour come in any order, and a part that is
+            // left out has its initial value (CSS Text Decoration 3, 3.3).
+            let mut tokens = crate::css_tokens::words(input);
+            let read_color = |token: &&str| {
                 if token.eq_ignore_ascii_case("currentcolor") {
                     Some(StyleColor::CurrentColor)
                 } else {
                     color(token).map(StyleColor::Resolved)
                 }
-            });
-            if emphasis_color.is_some() {
-                tokens.pop();
-            }
+            };
+            let place = tokens.iter().position(|token| read_color(token).is_some());
+            let emphasis_color = place.and_then(|place| read_color(&tokens.remove(place)));
+            let style = if tokens.is_empty() && emphasis_color.is_some() {
+                TextEmphasisStyle::default()
+            } else {
+                emphasis_style(&tokens.join(" "))?
+            };
             TypographyValue::TextEmphasis(TextEmphasisShorthand {
-                style: emphasis_style(&tokens.join(" "))?,
+                style,
                 color: emphasis_color.unwrap_or(StyleColor::CurrentColor),
                 position: TextEmphasisPosition::INITIAL,
             })
@@ -4088,6 +4094,43 @@ mod tests {
                 .unwrap_or_else(|_| panic!("failed to apply {name}"));
             let _ = value_from_computed(&style, property);
         }
+    }
+
+    /// CSS Text Decoration 3, section 3.3: a mark and a colour in any order,
+    /// and a colour with spaces is one value.
+    #[test]
+    fn text_emphasis_takes_a_mark_and_a_color_in_any_order() {
+        let read = |text: &str| match parse_literal(StyleProperty::TextEmphasis, text) {
+            Ok(StyleValue::Typography(TypographyValue::TextEmphasis(value))) => {
+                Some((value.style.mark, value.style.fill, value.color))
+            }
+            _ => None,
+        };
+        let blue = StyleColor::Resolved(color("blue").unwrap());
+        let (filled, open) = (
+            crate::TextEmphasisFill::Filled,
+            crate::TextEmphasisFill::Open,
+        );
+        for text in [
+            "filled dot blue",
+            "filled dot rgb(0, 0, 255)",
+            "rgb(0 0 255) dot filled",
+            "blue dot",
+        ] {
+            let expected = Some((TextEmphasisMark::Dot, filled, blue));
+            assert_eq!(read(text), expected, "{text}");
+        }
+        assert_eq!(
+            read("open circle"),
+            Some((TextEmphasisMark::Circle, open, StyleColor::CurrentColor))
+        );
+        assert_eq!(read("blue").unwrap().0, TextEmphasisMark::None);
+        assert_eq!(read("dot blue red"), None);
+        assert!(parse_literal(
+            StyleProperty::TextDecoration,
+            "underline 2px rgb(0, 0, 255)"
+        )
+        .is_ok());
     }
 
     /// `text-transform-v1` records which values pinned Chrome 147 takes. It

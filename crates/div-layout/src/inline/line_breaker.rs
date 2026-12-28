@@ -1761,6 +1761,10 @@ impl<'a> LineBreaker<'a> {
         if legal || resume == logical_end {
             return;
         }
+        if previous == logical_start && self.word_begins_in_another_element(logical_start, line) {
+            // `keep_word_over_elements` sees the whole word.
+            return;
+        }
         if matches!(
             style.overflow_wrap,
             OverflowWrap::BreakWord | OverflowWrap::Anywhere
