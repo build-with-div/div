@@ -67,15 +67,6 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
-path = "crates/div-geometry/src/length.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"<port claim without a file>" = 1
-"platform/geometry/length.h" = 2
-"third_party/blink/renderer/platform/geometry/length.h" = 1
-
-[[file]]
 path = "crates/div-layout/src/flex/alignment.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
