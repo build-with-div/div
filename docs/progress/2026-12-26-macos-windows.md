@@ -21,7 +21,13 @@
 
 - Text has the keys of the Mac in a window on macOS (`divui/src/mac_keys.rs`),
   and `InputType` has `deleteSoftLineBackward` and `deleteSoftLineForward`.
-- A left press with Control is one of the right button (`click.rs`).
+- A left press with Control is one of the right button (`click.rs`). Command
+  adds to the choice of a list box instead.
+- A drag that leaves the window keeps its button until the release: AppKit sends
+  both to the view that got the press (`desktop.rs`, `system_mouse`).
+- `multi_window`, `wake` and `clipboard` in `crates/div-platform/tests` also run
+  on macOS, and the workflow sets `DIV_REQUIRE_DISPLAY`, so its first run checks
+  windows, frames, the wake-up of the loop and the pasteboard.
 - Frames are paced to the display's rate, as with the software presenter on
   Linux: showing a layer's contents does not wait for the display.
 
@@ -54,6 +60,8 @@ seen it run:
 To look at first on a Mac: whether a frame is upright, sharp and at the top
 left while the window is resized; whether a sheet answers when its window
 closes first; whether a check item keeps the state the app gave it; whether
+Command with C and V works in the name field of a save panel, as the menu bar
+has no menu Edit of its own; whether
 `/etc/localtime` is a file of version 2, which `local_clock.rs` needs.
 
 ## Named gaps

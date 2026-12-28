@@ -1,8 +1,10 @@
 name: macOS
 
-# Builds the framework on an Apple silicon Mac and runs its tests; no step opens
-# a window: docs/macos.md. Started by hand only. No check of it is a required one,
-# it makes no release and uploads nothing but this run's own artifacts.
+# Builds the framework on an Apple silicon Mac and runs its tests: docs/macos.md.
+# Two tests of div-platform open small windows for a moment, and a third writes to
+# the clipboard; the rest needs no window. Started by hand only. No check of it is
+# a required one, it makes no release and uploads nothing but this run's own
+# artifacts.
 
 on:
   workflow_dispatch:
@@ -15,8 +17,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  headless:
-    name: headless
+  tests:
+    name: tests
     runs-on: macos-15
     timeout-minutes: 240
     env:
@@ -90,7 +92,11 @@ jobs:
           set -o pipefail
           cargo build --locked --keep-going --tests $PACKAGES 2>&1 | tee out/macos/build.log
 
+      # The tests with a window end themselves after a minute. Without a runtime
+      # for windows they fail instead of being passed over.
       - name: Run the tests
+        env:
+          DIV_REQUIRE_DISPLAY: "1"
         run: |
           set -o pipefail
           cargo test --locked --no-fail-fast $PACKAGES 2>&1 | tee out/macos/test.log
@@ -133,7 +139,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: macos-headless
+          name: macos
           path: out/macos
           if-no-files-found: warn
           retention-days: 14

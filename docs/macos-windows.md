@@ -11,7 +11,13 @@ divui = { version = "0.2", features = ["desktop", "menu", "dialog"] }
 
 **This runtime is new and has not run on a Mac yet.** The
 [record](progress/2026-12-26-macos-windows.md) says what was checked and lists
-the system calls nobody has watched at work.
+the system calls nobody has watched at work. On a Mac, begin with the tests that
+open two small windows, wake the event loop and use the clipboard:
+
+```bash
+cargo test -p div-platform --features macos,menu,dialog \
+  --test multi_window --test wake --test clipboard
+```
 
 ## What an app gets
 
