@@ -1139,6 +1139,20 @@ class ProvenanceTests(unittest.TestCase):
                       f"its interface list; the rest is 0% in any order (0% in order)", output)
         self.assertEqual(self.check()[0], 0)  # admitted: no longer reported on every run
 
+    def test_a_row_admitted_later_fails_in_a_shallow_clone_and_says_history_is_missing(self):
+        base = self.left_on("2026-12-25")
+        self.admit_later("2026-12-25", record="#216")
+        self.commit()
+        self.assertEqual(self.check("--base", base)[0], 0)
+        shallow = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, shallow, ignore_errors=True)
+        subprocess.run(["git", "clone", "-q", "--depth", "2", self.root.as_uri(), str(shallow / "clone")],
+                       check=True, capture_output=True)
+        code, output = run(check_provenance.main, "--base", base, root=shallow / "clone")
+        self.assertEqual(code, 1, output)
+        self.assertIn(f"{self.PATH}: admitted_later: history is missing; this clone is shallow", output)
+        self.assertIn("git fetch --unshallow", output)
+
     def test_a_row_admitted_later_states_the_date_the_file_left(self):
         base = self.left_on("2026-12-24")
         self.admit_later("2026-12-25")
