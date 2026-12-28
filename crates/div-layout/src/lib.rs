@@ -14,8 +14,6 @@ mod block_axis;
 pub mod browser_control;
 #[cfg(test)]
 mod column_work_tests;
-#[cfg(test)]
-mod heap_limit;
 mod compressible;
 mod constraint_space;
 mod containing_blocks;
@@ -33,6 +31,8 @@ pub use authored_projection::AuthoredProjection;
 pub mod field_content_size;
 pub mod fragmentation;
 pub mod grid;
+#[cfg(test)]
+mod heap_limit;
 pub mod inflow_position;
 pub mod inline;
 pub mod intrinsic_sizing;

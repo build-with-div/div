@@ -1197,7 +1197,8 @@
         "crates/div-layout/src/retained_tests.rs",
         "crates/div-layout/src/table.rs",
         "crates/div-layout/src/unused_columns.rs",
-        "crates/div-paint/src/painter.rs"
+        "crates/div-paint/src/painter.rs",
+        "crates/div-engine/src/image_fallback.rs"
       ],
       "css_name": "column-count",
       "field": "column_count",
@@ -1337,7 +1338,8 @@
         "crates/div-layout/src/multicol/intrinsic.rs",
         "crates/div-layout/src/multicol/mod.rs",
         "crates/div-layout/src/retained_tests.rs",
-        "crates/div-paint/src/painter.rs"
+        "crates/div-paint/src/painter.rs",
+        "crates/div-engine/src/image_fallback.rs"
       ],
       "css_name": "column-width",
       "field": "column_width",
