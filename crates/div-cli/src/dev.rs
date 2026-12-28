@@ -55,8 +55,20 @@ pub fn run(options: &DevOptions) -> Result<()> {
                 eprintln!("div: {error}; waiting for changes");
             }
         }
-        watcher.wait_for_change(&sources);
+        watcher.wait_for_change(&sources, || report_end(&mut running));
         eprintln!("div: change detected, rebuilding");
+    }
+}
+
+/// Say once that the app has ended by itself: its window was closed, or it
+/// failed. Without this `div dev` looks as if it hangs.
+fn report_end(running: &mut Option<Child>) {
+    let Some(child) = running else {
+        return;
+    };
+    if let Ok(Some(status)) = child.try_wait() {
+        eprintln!("div: the app ended ({status}); it starts again at your next change, Ctrl+C ends `div dev`");
+        *running = None;
     }
 }
 

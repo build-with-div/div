@@ -41,8 +41,9 @@ Nothing of Div is on crates.io yet, so `cargo add` cannot fetch it. The `div`
 command, built from this repository, makes a project with the right
 dependencies.
 
-You need Rust 1.85 or newer, Git, Python 3, Ninja and clang, and on Windows the
-Visual Studio C++ build tools.
+You need a PC with a 64-bit x86 processor, about 15 GB of free disk space, Rust
+1.85 or newer, Git, Python 3, Ninja and clang, and on Windows the Visual Studio
+C++ build tools.
 [Getting started](site/src/content/docs/docs/getting-started.md) says how to
 install them on each system.
 
@@ -54,13 +55,21 @@ cd my-app
 div dev         # opens the app; builds it again when you save a file
 ```
 
-The first `div dev` also compiles the Skia graphics library. For the smallest
-template that took 8 to 16 minutes on CI machines. In your code the package
-`divui` is called `div`: `use div::prelude::*`.
+Installing downloads about 850 MB (2 GB on disk), mostly the sources of the
+Skia graphics library, and warns about patches `not used in the crate graph`;
+that is expected. The first `div dev` compiles Skia. For the smallest template
+that took 8 to 16 minutes on CI machines. In your code the package `divui` is
+called `div`: `use div::prelude::*`.
+
+No screen, as over SSH or in a container? `DIV_RENDER_PNG=first-frame.png cargo run`
+draws the app's first frame into a picture instead of opening a window.
+[Without a screen](site/src/content/docs/docs/getting-started.md#without-a-screen)
+has the line for PowerShell.
 
 ## Run the examples
 
-They need the same tools, and a copy of this repository:
+They need the same tools, and a copy of this repository. The first one compiles
+Skia again, for this copy:
 
 ```bash
 git clone https://github.com/build-with-div/div
@@ -93,8 +102,9 @@ The documentation website is not public yet. Until it is, read its pages here:
 4. [Guides](site/src/content/docs/docs/guides) for one task each, and a
    [cookbook](site/src/content/docs/docs/cookbook.mdx). Their code is in
    [`examples/guides`](examples/guides).
-5. [The `div` command](site/src/content/docs/docs/services/cli.mdx) and
-   [testing](site/src/content/docs/docs/services/testing.mdx).
+5. [The `div` command](site/src/content/docs/docs/services/cli.mdx),
+   [testing](site/src/content/docs/docs/services/testing.mdx) and
+   [troubleshooting](site/src/content/docs/docs/troubleshooting.mdx).
 
 On GitHub these pages do not show the code they include, so open the named
 files beside them, and their links to other pages lead nowhere: come back to

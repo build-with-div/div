@@ -28,6 +28,13 @@ The package is named `divui`, and code imports it as `div`.
 
 ## The build
 
+**`patch ... was not used in the crate graph` while the command installs.**
+Expected: Div's repository names patched crates for apps, and the `div` command
+uses none of them.
+
+**`unsupported option '-msse3'`.** Div builds only for 64-bit x86 processors so
+far, not for ARM.
+
 **Skia fails to compile after moving a project to another system.** The Skia
 settings are in `.cargo/config.toml`, and they differ between Windows and Linux.
 Run `div dev` or `div build` once; it rewrites a file that you have not edited.
@@ -44,6 +51,14 @@ of Skia is not on this machine. See [`div build`](/docs/services/cli/#div-build)
 
 **The program ends with a stack overflow on Windows.** Copy the `build.rs` of a
 template. See [Stack size](/docs/getting-started/#stack-size-on-windows).
+
+## No window
+
+**The app ends with an error about the display, or no window appears, over SSH
+or in a container.** There is no screen to open a window on. Set
+`DIV_RENDER_PNG` to a file name: the app draws its first frame into it. See
+[Without a screen](/docs/getting-started/#without-a-screen). Tests never need a
+screen.
 
 ## The view
 

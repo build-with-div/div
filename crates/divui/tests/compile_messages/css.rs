@@ -23,5 +23,7 @@ fn main() {
     let _ = div::css! {
         &:hover { widht: 10px } //~ ERROR did you mean `width`?
     };
+    // A sheet with a mistake is still there, so its uses are no second error.
+    let _ = (&*cards::SHEET, cards::classes::card, &*missing::SHEET);
     let _ = Document::new(1, 1);
 }
