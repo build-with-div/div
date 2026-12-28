@@ -92,3 +92,54 @@ fn paper_without_a_size_is_an_error() {
     options.resolution = f64::NAN;
     assert!(document.print(&options).is_err());
 }
+
+stylesheet!(named { .named { page: letter } });
+
+static COVER: ScopedStyle = css! {
+    page: cover;
+};
+
+/// Wherever a style can be written, `page` names the pages of an element, and
+/// a page has the name of its first content (CSS Paged Media 3, section 9.1).
+#[test]
+fn every_way_to_write_a_style_can_name_a_page() {
+    let viewport = ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap();
+    let mut app = HeadlessApp::new(viewport).unwrap();
+    let content = || {
+        view! {
+            <main>
+                <div class="named">"A sheet"</div>
+                <div style:page="cover">"A value of its own"</div>
+                <div style="page: Cover">"An attribute"</div>
+                <div class={&COVER}>"A block"</div>
+                <div>"At run time"</div>
+                <div><p>"In another"</p></div>
+            </main>
+        }
+    };
+    app.mount(content).unwrap();
+    let document = app.document();
+    document.adopt_stylesheet(&named::SHEET).unwrap();
+    let main = document.body().first_child().unwrap().unwrap();
+    let next = |one: &Element| one.next_sibling().unwrap();
+    let divs: Vec<Element> = std::iter::successors(main.first_child().unwrap(), next).collect();
+    divs[4].set_style("page", "late").unwrap();
+    divs[5].set_style("page", "outer").unwrap();
+    let names = || -> Vec<Option<String>> {
+        let printed = document.print(&PrintOptions::default()).unwrap();
+        printed.pages.into_iter().map(|page| page.name).collect()
+    };
+    let all_named = |names: &[&str]| -> Vec<Option<String>> {
+        names.iter().map(|name| Some(name.to_string())).collect()
+    };
+    assert_eq!(
+        names(),
+        all_named(&["letter", "cover", "Cover", "cover", "late", "outer"])
+    );
+    assert!(divs[4].remove_style("page").unwrap());
+    assert!(!divs[4].remove_style("page").unwrap());
+    assert!(divs[4].set_style("page", "two names").is_err());
+    let mut after = all_named(&["letter", "cover", "Cover", "cover", "", "outer"]);
+    after[4] = None;
+    assert_eq!(names(), after);
+}

@@ -70,7 +70,9 @@ def difference(found: list[dict], expected: list[dict]) -> str | None:
     if len(found) != len(expected):
         return f"{len(found)} pages, Chromium {len(expected)}"
     for number, (one, other) in enumerate(zip(found, expected), 1):
-        if any(abs(a - b) > 1 for a, b in zip(one["size"], other["size"])):
+        # A page of Div's file has whole pixels, and one of Chromium's whole
+        # 1/300 inches. `print_oracle.rs` compares the size without this half.
+        if any(abs(a - b) > 1.5 for a, b in zip(one["size"], other["size"])):
             return f"page {number}: size {one['size']}, Chromium {other['size']}"
         if sorted(one["text"].replace(" ", "")) != sorted(other["text"].replace(" ", "")):
             return f"page {number}: text {one['text']!r}, Chromium {other['text']!r}"

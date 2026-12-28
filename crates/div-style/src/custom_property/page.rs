@@ -5,7 +5,7 @@
 //! A declaration is therefore kept with the custom properties. Its name there
 //! is `page`, which can't meet a custom property's: that starts with `--`.
 
-use super::{CustomDeclaration, CustomPropertyName, UnparsedValue};
+use super::{CustomPropertyName, UnparsedValue};
 use crate::css_tokens::{component_values, ComponentValue};
 use crate::{ComputedStyle, CssWideKeyword, LiteralError};
 
@@ -60,14 +60,6 @@ fn page_value(text: &str) -> Option<Option<String>> {
     }
     let reserved = name.eq_ignore_ascii_case("default") || CssWideKeyword::from_css(name).is_some();
     (!reserved).then(|| Some(name.to_owned()))
-}
-
-impl CustomDeclaration {
-    /// Whether this declares the `page` property and no custom property.
-    #[doc(hidden)]
-    pub fn is_page(&self) -> bool {
-        self.name().as_str() == PAGE
-    }
 }
 
 impl ComputedStyle {

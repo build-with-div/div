@@ -4,32 +4,29 @@
 
 use div_geometry::PhysicalOffset;
 use div_layout::Fragment;
-use skia_safe::{AutoCanvasRestore, Canvas, ClipOp, PathBuilder, Rect};
+use skia_safe::{Canvas, ClipOp, Rect};
 
-/// Clip to the parts of `cell` that are on the pages until the guard is
-/// dropped. A cell that is whole has none, and nothing is clipped.
-pub(crate) fn clip_to_parts<'a>(
-    canvas: &'a Canvas,
+/// Call `paint` for each part of `cell` that is on a page, cut to that part.
+/// A cell that is whole is painted once, as it is.
+pub(crate) fn for_each_part(
+    canvas: &Canvas,
     cell: &Fragment,
     offset: PhysicalOffset,
-) -> Option<skia_safe::canvas::AutoRestoredCanvas<'a>> {
-    let parts = &cell.decoration_clip_rects;
-    if parts.is_empty() {
-        return None;
+    paint: &dyn Fn(),
+) {
+    if cell.decoration_clip_rects.is_empty() {
+        return paint();
     }
-    let rects = parts.iter().map(|part| {
-        Rect::from_xywh(
+    for part in &cell.decoration_clip_rects {
+        let rect = Rect::from_xywh(
             offset.left.to_f32() + part.offset.left.to_f32(),
             offset.top.to_f32() + part.offset.top.to_f32(),
             part.size.width.to_f32(),
             part.size.height.to_f32(),
-        )
-    });
-    let guard = AutoCanvasRestore::guard(canvas, true);
-    let mut path = PathBuilder::new();
-    for rect in rects {
-        path.add_rect(rect, None, None);
+        );
+        canvas.save();
+        canvas.clip_rect(rect, ClipOp::Intersect, false);
+        paint();
+        canvas.restore();
     }
-    canvas.clip_path(&path.detach(), ClipOp::Intersect, false);
-    Some(guard)
 }

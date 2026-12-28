@@ -211,6 +211,39 @@ def cut(a, b):
     return left, top, max(left, min(a[2], b[2])), max(top, min(a[3], b[3]))
 
 
+def rectangles(path: list) -> list:
+    """The rectangles of a path, with `None` for what is another shape."""
+    found, corners = [], []
+    for part in [*path, ("m", None)]:
+        if part is None or len(part) == 4:
+            found.append(part)
+        elif part[0] == "l":
+            corners.append(part[1])
+        elif part[0] == "m":
+            if len(corners) > 1:
+                if corners[-1] == corners[0]:
+                    corners.pop()
+                xs, ys = ({point[axis] for point in corners} for axis in (0, 1))
+                sides = zip(corners, corners[1:] + corners[:1])
+                is_box = len(corners) == 4 and len(xs) == len(ys) == 2 and all(
+                    (one[0] == two[0]) != (one[1] == two[1]) for one, two in sides)
+                found.append((min(xs), min(ys), max(xs), max(ys)) if is_box else None)
+            corners = [part[1]]
+    return found
+
+
+def ring(outer: tuple, inner: tuple) -> list:
+    """What is between two rectangles, one in the other, as four."""
+    if outer[0] > inner[0]:
+        outer, inner = inner, outer
+    if not (outer[0] <= inner[0] and outer[1] <= inner[1] and outer[2] >= inner[2] and outer[3] >= inner[3]):
+        raise SystemExit("two rectangles that overlap")
+    return [
+        (outer[0], outer[1], outer[2], inner[1]), (outer[0], inner[3], outer[2], outer[3]),
+        (outer[0], inner[1], inner[0], inner[3]), (inner[2], inner[1], outer[2], inner[3]),
+    ]
+
+
 class Page:
     def __init__(self, pdf: Pdf, page: dict):
         self.pdf, self.page = pdf, page
@@ -292,11 +325,16 @@ class Page:
                 state["matrix"] = product(operands, state["matrix"])
             elif value == "re":
                 path.append(self.box(state["matrix"], operands))
-            elif value in ("m", "l", "c", "v", "y", "h"):
+            elif value in ("m", "l"):
+                path.append((value, place(state["matrix"], *operands)))
+            elif value == "h":
+                path.append((value, None))
+            elif value in ("c", "v", "y"):
                 path.append(None)
             elif value in ("W", "W*"):
                 clips = True
             elif value in ("n", "f", "f*", "F", "S", "s", "B", "b", "B*", "b*"):
+                path = rectangles(path)
                 if clips:
                     if len(path) != 1 or path[0] is None:
                         raise SystemExit("a clip that is not one rectangle")
@@ -308,6 +346,8 @@ class Page:
                         raise SystemExit(f"a painted path: {value}")
                     if state["alpha"] != 1:
                         raise SystemExit("a transparent rectangle")
+                    if value == "f*" and len(path) == 2:
+                        path = ring(*path)
                     self.rects += [
                         (cut(state["clip"], rect), state["fill"]) for rect in path
                     ]
