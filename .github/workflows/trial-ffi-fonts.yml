@@ -1,0 +1,46 @@
+# TRIAL ONLY, never to land: the two failing C interface tests with the fonts
+# that the v0.2 Hardening job installs, and which faces the controls get there.
+name: TRIAL ffi-fonts
+
+on:
+  push:
+    branches: [ci/trial-ffi-fonts]
+
+permissions:
+  contents: read
+
+jobs:
+  faces:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      # Copied exactly from the `conformance-and-platform` job.
+      - name: Install toolchain and Linux runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential clang libclang-18-dev libfontconfig1-dev \
+            libfreetype-dev libgl1-mesa-dev libx11-dev \
+            libx11-xcb-dev libxcb1-dev libxkbcommon-dev mesa-utils \
+            ninja-build pkg-config python3 weston xwayland xvfb libxkbcommon-x11-0 dbus-daemon \
+            openbox x11-utils xdotool \
+            fonts-dejavu-core fonts-dejavu-mono
+          rustup toolchain install 1.94.1 --profile minimal --component rustfmt
+          rustup default 1.94.1
+      - uses: ./.github/actions/skia-ninja
+        with:
+          flags: hardening
+      - name: The faces a text control gets
+        run: RUST_MIN_STACK=4194304 cargo test --locked --package div-engine --test zz_face_report -- --nocapture
+      - name: The two tests, with the window code
+        if: always()
+        run: RUST_MIN_STACK=4194304 cargo test --locked --package div-ffi --features linux --lib -- --nocapture c_editing_units c_focus_events 2>&1 | cut -c1-400
+      - name: The two tests, without it
+        if: always()
+        run: RUST_MIN_STACK=4194304 cargo test --locked --package div-ffi --lib -- --nocapture c_editing_units 2>&1 | cut -c1-400
