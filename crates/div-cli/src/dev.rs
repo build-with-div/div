@@ -22,7 +22,9 @@ const MAX_COPIES: u32 = 32;
 
 pub fn run(options: &DevOptions) -> Result<()> {
     let app = cargo::app(options.manifest_path.as_deref())?;
-    crate::skia::adapt_config(app.directory(), std::env::consts::OS)?;
+    crate::skia::adapt_config(app.directory(), std::env::consts::OS, || {
+        crate::skia::used_by(&app.manifest_path, false)
+    })?;
     let bin = app.bin(options.bin.as_deref())?;
     let watcher = Watcher::new(watched_paths(app.directory(), &app.assets, &app.watch));
     let build = Build {

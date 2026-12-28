@@ -233,7 +233,7 @@ Each target directory otherwise compiles Skia itself, once per Skia feature
 set. `tools/skia_prebuilt.py` compiles it once and lets every worktree
 install that build through rust-skia's binary cache
 (`FORCE_SKIA_BINARIES_DOWNLOAD` with a `file://` `SKIA_BINARIES_URL`). The
-archive is a byte copy of the libraries, `icudtl.dat` and `bindings.rs` of a
+archive is a byte copy of the libraries and `bindings.rs` of a
 normal from-source build with the same inputs, so pixels do not change. (Two
 from-source builds already differ, but only in object timestamps and the
 debug-info path of their output directory.) The

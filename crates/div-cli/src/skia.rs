@@ -5,7 +5,9 @@
 //! the two drift apart. Apps get them through `.cargo/config.toml`, so plain
 //! `cargo build` produces the same Skia as `div dev` and `div build`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+use serde_json::Value;
 
 // div-text calls HarfBuzz, which Skia's PDF module brings: rust-skia's own
 // switch for HarfBuzz, the feature `textlayout`, would add ICU.
@@ -103,21 +105,31 @@ pub fn cargo_config(os: &str) -> String {
 /// project created on another system carries that system's flags. Only a
 /// file still exactly as `div new` wrote it is replaced; an edited one is
 /// left alone, with a warning.
-pub fn adapt_config(app: &Path, os: &str) -> Result<(), String> {
+///
+/// Before that, it stops a build that cannot link, because Skia's options do
+/// not bring HarfBuzz. Only then `skia` is asked how the app uses Skia, see
+/// [`used_by`].
+pub fn adapt_config(
+    app: &Path,
+    os: &str,
+    skia: impl FnOnce() -> Result<Skia, String>,
+) -> Result<(), String> {
+    // A finished Skia from elsewhere was not built with these options.
+    let finished = ["FORCE_SKIA_BINARIES_DOWNLOAD", "SKIA_LIBRARY_SEARCH_PATH"]
+        .iter()
+        .any(|name| std::env::var_os(name).is_some());
+    let environment = std::env::var_os("SKIA_GN_ARGS");
+    let environment = environment.as_ref().map(|value| value.to_string_lossy());
+    if !finished {
+        require_harfbuzz(&configs(app), environment.as_deref(), skia)?;
+    }
     let path = app.join(".cargo/config.toml");
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text.replace("\r\n", "\n"),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(error) => return Err(format!("cannot read {}: {error}", path.display())),
     };
-    if text == cargo_config(os) {
-        return Ok(());
-    }
-    // A variable in the environment replaces the one in the file.
-    if std::env::var_os("SKIA_GN_ARGS").is_none() {
-        require_harfbuzz(&path, &text)?;
-    }
-    if !text.starts_with(MARKER) {
+    if !text.starts_with(MARKER) || text == cargo_config(os) {
         return Ok(());
     }
     if ["linux", "windows", "macos"]
@@ -139,25 +151,124 @@ pub fn adapt_config(app: &Path, os: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Stop before a long build that cannot link: a file from before Div built
-/// Skia without ICU sets Skia's options, but not those that bring HarfBuzz.
-fn require_harfbuzz(path: &Path, config: &str) -> Result<(), String> {
-    // GN allows spaces around `=`, and so does TOML.
-    let settings: String = config
-        .lines()
+/// The configuration files cargo reads for `app`, the one that wins first:
+/// those of the app's folder and the folders around it, then cargo's own.
+fn configs(app: &Path) -> Vec<(PathBuf, String)> {
+    let home = std::env::var_os("CARGO_HOME")
+        .map(PathBuf::from)
+        .or_else(|| {
+            let user = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+            Some(PathBuf::from(std::env::var_os(user)?).join(".cargo"))
+        });
+    app.ancestors()
+        .map(|folder| folder.join(".cargo"))
+        .chain(home)
+        .flat_map(|folder| [folder.join("config"), folder.join("config.toml")])
+        .filter_map(|path| {
+            let text = std::fs::read_to_string(&path).ok()?;
+            Some((path, text))
+        })
+        .collect()
+}
+
+fn require_harfbuzz(
+    configs: &[(PathBuf, String)],
+    environment: Option<&str>,
+    skia: impl FnOnce() -> Result<Skia, String>,
+) -> Result<(), String> {
+    match without_harfbuzz(configs, environment) {
+        Some(remedy) if skia()? == Skia::WithoutIcu => {
+            Err(format!("{remedy}: without it the app does not link"))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// What to do if Skia's options do not bring HarfBuzz. They come from the
+/// `environment`, else from the first of the `configs` that has them.
+fn without_harfbuzz(configs: &[(PathBuf, String)], environment: Option<&str>) -> Option<String> {
+    let place = match environment {
+        Some(options) if has_harfbuzz(options) => return None,
+        Some(_) => "the environment variable SKIA_GN_ARGS".into(),
+        None => match configs.iter().find(|(_, text)| sets_gn_args(text)) {
+            Some((_, text)) if has_harfbuzz(text) => return None,
+            Some((path, _)) => format!("SKIA_GN_ARGS in {}", path.display()),
+            // A file can include others, which this does not follow.
+            None if configs
+                .iter()
+                .any(|(_, text)| settings(text).contains("include=")) =>
+            {
+                return None;
+            }
+            None => {
+                return Some(format!(
+                    "copy .cargo/config.toml from a project of `div new`, or set SKIA_GN_ARGS to `{HARFBUZZ_ARGS}`"
+                ));
+            }
+        },
+    };
+    Some(format!(
+        "add `{HARFBUZZ_ARGS}` at the start of the value of {place}"
+    ))
+}
+
+/// How an app uses Skia.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Skia {
+    Unused,
+    /// As in versions of Div from before Skia was built without ICU. The
+    /// feature `textlayout` brings ICU, and HarfBuzz without further options.
+    WithIcu,
+    WithoutIcu,
+}
+
+/// How the app at `manifest` uses Skia, by its resolved dependencies.
+pub fn used_by(manifest: &Path, locked: bool) -> Result<Skia, String> {
+    let arguments: &[&str] = if locked { &["--locked"] } else { &[] };
+    Ok(used_in(&crate::cargo::metadata(manifest, arguments)?))
+}
+
+fn used_in(metadata: &Value) -> Skia {
+    let list = |value: &Value| value.as_array().cloned().unwrap_or_default();
+    let packages = list(&metadata["packages"]);
+    let nodes = list(&metadata["resolve"]["nodes"]);
+    let Some(node) = packages
+        .iter()
+        .filter(|package| package["name"] == "skia-bindings")
+        .find_map(|package| nodes.iter().find(|node| node["id"] == package["id"]))
+    else {
+        return Skia::Unused;
+    };
+    if list(&node["features"])
+        .iter()
+        .any(|feature| feature == "textlayout")
+    {
+        Skia::WithIcu
+    } else {
+        Skia::WithoutIcu
+    }
+}
+
+/// What the lines of `text` that are no comments say, without spaces: GN
+/// allows them around `=`, and so does TOML.
+fn settings(text: &str) -> String {
+    text.lines()
         .filter(|line| !line.trim_start().starts_with('#'))
         .flat_map(str::split_whitespace)
-        .collect();
-    let complete = HARFBUZZ_ARGS
+        .collect()
+}
+
+fn sets_gn_args(config: &str) -> bool {
+    settings(config).contains("SKIA_GN_ARGS")
+}
+
+/// Whether Skia's options, or a file with them, bring HarfBuzz. Those from
+/// before Div built Skia without ICU do not.
+fn has_harfbuzz(options: &str) -> bool {
+    let settings = settings(options);
+    HARFBUZZ_ARGS
         .split(' ')
-        .all(|argument| settings.contains(argument));
-    if complete || !settings.contains("SKIA_GN_ARGS=") {
-        return Ok(());
-    }
-    Err(format!(
-        "in {}, add `{HARFBUZZ_ARGS}` at the start of the value of SKIA_GN_ARGS: without it the app does not link",
-        path.display()
-    ))
+        .all(|argument| settings.contains(argument))
 }
 
 #[cfg(test)]
@@ -255,28 +366,111 @@ mod tests {
 
     #[test]
     fn an_older_config_says_what_to_add() {
-        let path = Path::new("config.toml");
+        let configs = |texts: &[&str]| -> Vec<(PathBuf, String)> {
+            let named =
+                |(index, text): (usize, &&str)| (format!("{index}.toml").into(), text.to_string());
+            texts.iter().enumerate().map(named).collect()
+        };
+        let check = |texts: &[&str], environment| {
+            require_harfbuzz(&configs(texts), environment, || Ok(Skia::WithoutIcu))
+        };
+        let add = |place: &str| {
+            Err(format!(
+                "add `skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false` at the start of \
+                 the value of {place}: without it the app does not link"
+            ))
+        };
         for os in ["linux", "windows", "macos"] {
             let config = cargo_config(os);
-            assert_eq!(require_harfbuzz(path, &config), Ok(()));
+            assert_eq!(check(&[&config], None), Ok(()));
             let old = config.replace(&format!("'{HARFBUZZ_ARGS} "), "'");
             assert_ne!(old, config);
-            assert_eq!(
-                require_harfbuzz(path, &old).unwrap_err(),
-                "in config.toml, add `skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false` \
-                 at the start of the value of SKIA_GN_ARGS: without it the app does not link"
-            );
-            // What the sentence asks for is enough, however it is spaced.
+            assert_eq!(check(&[&old], None), add("SKIA_GN_ARGS in 0.toml"));
+            // What the message asks for is enough, however it is spaced.
             let mended = old.replace(
                 "SKIA_GN_ARGS = '",
                 "SKIA_GN_ARGS = 'skia_pdf_subset_harfbuzz = true skia_use_system_harfbuzz = false ",
             );
-            assert_eq!(require_harfbuzz(path, &mended), Ok(()));
+            assert_eq!(check(&[&mended], None), Ok(()));
+            // The first file that sets the options decides.
+            assert_eq!(check(&["[build]", &config, &old], None), Ok(()));
+            assert_eq!(
+                check(&["[build]", &old, &config], None),
+                add("SKIA_GN_ARGS in 1.toml")
+            );
+            // The environment replaces the files.
+            assert_eq!(check(&[&old], Some(GN_ARGS)), Ok(()));
+            assert_eq!(
+                check(&[&config], Some("is_official_build=true")),
+                add("the environment variable SKIA_GN_ARGS")
+            );
+            // An app that needs no options: with an older Div, or without Skia.
+            for skia in [Skia::WithIcu, Skia::Unused] {
+                assert_eq!(
+                    require_harfbuzz(&configs(&[&old]), None, || Ok(skia)),
+                    Ok(())
+                );
+                assert_eq!(require_harfbuzz(&[], None, || Ok(skia)), Ok(()));
+            }
         }
-        // A file that leaves Skia's options to something else.
-        for other in ["", "[build]\njobs = 2\n", "[env]\n# SKIA_GN_ARGS = ''\n"] {
-            assert_eq!(require_harfbuzz(path, other), Ok(()));
+        assert_eq!(
+            check(&["[env.SKIA_GN_ARGS]\nvalue = ''\n"], None),
+            add("SKIA_GN_ARGS in 0.toml")
+        );
+        // Nothing sets the options.
+        for texts in [
+            &[][..],
+            &["[build]\njobs = 2\n"],
+            &["[env]\n# SKIA_GN_ARGS = ''\n"],
+        ] {
+            assert_eq!(
+                check(texts, None).unwrap_err(),
+                "copy .cargo/config.toml from a project of `div new`, or set SKIA_GN_ARGS to \
+                 `skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false`: \
+                 without it the app does not link"
+            );
         }
+        assert_eq!(check(&["include = ['skia.toml']\n"], None), Ok(()));
+    }
+
+    /// Someone who clones the repository and runs an example sets nothing.
+    #[test]
+    fn a_plain_clone_gets_harfbuzz_too() {
+        let config = include_str!("../../../.cargo/config.toml");
+        assert!(sets_gn_args(config) && has_harfbuzz(config));
+    }
+
+    #[test]
+    fn the_nearest_config_comes_first() {
+        let outer = std::env::temp_dir().join(format!("div-cli-configs-{}", std::process::id()));
+        let app = outer.join("app");
+        for folder in [&outer, &app] {
+            std::fs::create_dir_all(folder.join(".cargo")).unwrap();
+        }
+        std::fs::write(outer.join(".cargo/config.toml"), "outer").unwrap();
+        std::fs::write(app.join(".cargo/config.toml"), "inner").unwrap();
+        let texts: Vec<String> = configs(&app).into_iter().map(|(_, text)| text).collect();
+        assert_eq!(texts[..2], ["inner", "outer"]);
+    }
+
+    #[test]
+    fn skias_features_say_whether_it_has_icu() {
+        let metadata = |features: &[&str]| {
+            serde_json::json!({
+                "packages": [{ "name": "skia-bindings", "id": "skia" }, { "name": "app", "id": "app" }],
+                "resolve": { "nodes": [
+                    { "id": "app", "features": ["textlayout"] },
+                    { "id": "skia", "features": features },
+                ] },
+            })
+        };
+        assert_eq!(used_in(&metadata(&["pdf", "textlayout"])), Skia::WithIcu);
+        assert_eq!(used_in(&metadata(&["pdf"])), Skia::WithoutIcu);
+        let other = serde_json::json!({
+            "packages": [{ "name": "app", "id": "app" }],
+            "resolve": { "nodes": [{ "id": "app", "features": [] }] },
+        });
+        assert_eq!(used_in(&other), Skia::Unused);
     }
 
     #[test]
@@ -285,14 +479,14 @@ mod tests {
         let path = app.join(".cargo/config.toml");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, cargo_config("linux").replace('\n', "\r\n")).unwrap();
-        adapt_config(&app, "windows").unwrap();
+        adapt_config(&app, "windows", || Ok(Skia::Unused)).unwrap();
         assert_eq!(
             std::fs::read_to_string(&path).unwrap(),
             cargo_config("windows")
         );
         let edited = cargo_config("linux") + "EXTRA = '1'\n";
         std::fs::write(&path, &edited).unwrap();
-        adapt_config(&app, "windows").unwrap();
+        adapt_config(&app, "windows", || Ok(Skia::Unused)).unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), edited);
     }
 }

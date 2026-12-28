@@ -3,6 +3,9 @@
 //! Most callers have split their text into runs of one script already; those
 //! that shape a whole string rely on this split. The Script property comes
 //! from the `unicode-script` crate, so no other Unicode library is needed.
+//!
+//! Two refinements of UAX #24 are missing: a closing bracket does not take the
+//! script of its opening one, and Script_Extensions are not looked at.
 
 use unicode_script::{Script, UnicodeScript};
 

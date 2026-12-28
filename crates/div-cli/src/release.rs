@@ -8,11 +8,22 @@ use std::path::{Path, PathBuf};
 
 use crate::args::BuildOptions;
 use crate::cargo::{self, Build};
+use crate::skia::{self, Skia};
 use crate::Result;
 
 pub fn run(options: &BuildOptions) -> Result<()> {
     let app = cargo::app(options.manifest_path.as_deref())?;
-    crate::skia::adapt_config(app.directory(), std::env::consts::OS)?;
+    // Before the long build: `notices` has no text for ICU.
+    let skia = skia::used_by(&app.manifest_path, options.locked)?;
+    if skia == Skia::WithIcu {
+        return Err(
+            "this app builds Skia with ICU, as older versions of Div do, and this `div` has no licence text for ICU; \
+             move the app to a newer Div, or package it with the `div` of its own version: \
+             `cargo install --locked --git https://github.com/build-with-div/div --rev <the rev in its Cargo.toml> div-cli`"
+                .into(),
+        );
+    }
+    skia::adapt_config(app.directory(), std::env::consts::OS, || Ok(skia))?;
     let bin = app.bin(options.bin.as_deref())?;
     let built = cargo::build(&Build {
         app: &app,

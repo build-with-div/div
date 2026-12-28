@@ -14,13 +14,16 @@ text results are from Linux.
   HarfBuzz out. `skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false`
   in `SKIA_GN_ARGS` brings it back through Skia's PDF module. These arguments
   are now in the eight workflow blocks, the flags `div new` writes, fuzz, the
-  showcase script and the two guides.
+  showcase script and the two guides. The repository's own `.cargo/config.toml`
+  sets the two as well: without them the README's
+  `cargo run --locked --package hello` ended in missing `hb_` symbols.
 - `to_skia_features` in `font/features.rs`, which nothing called, is gone.
 
 ## Evidence
 
 - In a build with ICU, the new script runs equal those of Skia's iterator for
-  every character and for 400,000 generated texts (a temporary test).
+  every character and for 400,000 generated texts (a temporary test, not in the
+  branch; a second one, written for the review, found no difference either).
 - ICU's bidi runs and Skia's script runs for 19 texts each are recorded in the
   unit tests, which had compared with ICU at run time.
 - All 795 objects in `libskia.a` and all 70 in `libharfbuzz.a` are the same
@@ -34,9 +37,10 @@ text results are from Linux.
   pixels with and without ICU in all 2,256 comparisons; 2,106 of them equal
   Chrome's on both sides. This is a subset check, not a census. Both sides were
   measured with page list v35, to which the recorded Chrome frames belong.
-- `div-cli`: 60 passed on Linux and 59 on Windows. There,
-  `profile_matches_both_ci_platforms` was left out, because that checkout had
-  the old workflow.
+- `div-cli`, with `next` 7780c3dc merged: 72 passed on Linux and 73 on Windows,
+  none ignored. On both systems the built `div` was also tried on apps with an
+  older and the new Div, and with the new options, the old ones and none, in the
+  file and in the environment.
 - Size on Windows: ICU's data file (10,468,208 bytes) is whole in a release
   program, 35.4 % of `chart-dashboard.exe` (29,545,984 bytes, 25 December).
   skia-safe refers to it wherever it draws a text blob.
@@ -44,7 +48,7 @@ text results are from Linux.
   bytes with the old Skia and 25,181,688 with the new one. The linker had left
   ICU out before as well.
 
-Not run yet: a census pair, and anything that draws on Windows.
+Not run yet: a census pair, and a comparison of pictures on Windows.
 
 ## Other ways
 
@@ -58,12 +62,22 @@ Not run yet: a census pair, and anything that draws on Windows.
 ## What a switch needs
 
 - **Windows:** one new Skia archive, since the features and arguments are part
-  of its identity. Not built and not tested. `tools/skia_prebuilt.py` now
-  accepts an archive without `icudtl.dat` when the build has no skparagraph.
+  of its identity. A GitHub runner built it from commit b8c4d785 (run
+  52128006648) with clang 20.1.8 and MSVC 14.44.35207, and the tests of div-text
+  and div-canvas passed there. Local archives come from clang 23.1.3, so pictures
+  drawn with the two cannot be compared as if only ICU had changed.
+  `tools/skia_prebuilt.py` now accepts an archive without `icudtl.dat` when the
+  build has no skparagraph.
 - **CI:** every Skia cache is built once more.
-- **Apps:** an app without the new arguments in `.cargo/config.toml` no longer
-  links (`hb_` symbols are missing). `div dev` and `div build` stop before the
-  build and say what to add. rust-skia's published archives cannot be used.
+- **Apps:** an app without the new arguments no longer links (`hb_` symbols are
+  missing). `div dev` and `div build` stop before the build and say what to do,
+  whether the old options are in a `.cargo/config.toml`, in the environment, or
+  missing altogether. They do not follow a config's `include`, and a plain
+  `cargo build` has only the entry in the troubleshooting page. rust-skia's
+  published archives cannot be used.
+- **Apps on an older Div,** which has ICU: `div dev` builds them as before.
+  `div build` has no licence text for ICU any more, so it says at once that the
+  `div` of the app's own version has to package them.
 
 ## Licence records
 
@@ -77,3 +91,17 @@ for Windows reports three lines fewer, all about ICU.
 Nothing else brings ICU's code or data: the three lockfiles have no ICU crate.
 On Windows, `div-platform/src/time_zone.rs` asks the `icu.dll` of Windows for a
 time zone's name; Div does not ship that library.
+
+## Open
+
+- The census pair, and pictures on Windows from two Skia builds that differ only
+  in ICU, for example both from the runner.
+- `tools/skia_prebuilt.py env` does not compare the id in an archive's own record
+  with the folder it lies in, and on Windows the runner image never enters the
+  id, because the names are looked up in the wrong case.
+- The script runs leave out two refinements of UAX #24, as Skia's iterator did:
+  in `abc (гд) def` the closing bracket goes to the Cyrillic run and the opening
+  one to the Latin run, and Script_Extensions are not looked at.
+- Not from this change: Thai, Lao, Khmer and Burmese get no line breaks between
+  words, and Chinese and Japanese words are not found, because that takes a
+  dictionary. Div never used ICU's.
