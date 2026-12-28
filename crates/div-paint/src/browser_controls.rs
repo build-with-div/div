@@ -842,10 +842,15 @@ fn paint_file_field(
     canvas.clip_rect(content, ClipOp::Intersect, true);
     button_frame(doc, id).draw(canvas, doc, bounds, opacity);
     let baseline = content.top + down + ascent;
-    let button_style = if doc.effective_form_control_disabled(id) {
-        button_style.derive(|style| style.color = Color::from_rgba8(16, 16, 16, DISABLED_ALPHA))
-    } else {
-        button_style
+    let disabled = doc.effective_form_control_disabled(id);
+    let label_color = match forced(doc) {
+        Some(forced) if disabled => Some(rgb(forced.gray_text)),
+        Some(forced) => Some(rgb(forced.button_text)),
+        None => disabled.then(|| Color::from_rgba8(16, 16, 16, DISABLED_ALPHA)),
+    };
+    let button_style = match label_color {
+        Some(color) => button_style.derive(|style| style.color = color),
+        None => button_style,
     };
     crate::text_painter::paint_text_tracked(
         canvas,
