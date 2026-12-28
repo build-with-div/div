@@ -23,6 +23,8 @@ pub(crate) struct WindowFocus {
     /// The focused element and those of its ancestors that the focus entered
     /// while the window was away. Not read while the window has the focus.
     entered_away: Vec<NodeHandle>,
+    /// Whether an element has ever had the focus.
+    was_on_element: bool,
 }
 
 /// What the focus leaves behind on its way to another element: see
@@ -43,6 +45,7 @@ impl Default for WindowFocus {
             released: None,
             key_pressed: None,
             entered_away: Vec::new(),
+            was_on_element: false,
         }
     }
 }
@@ -105,8 +108,14 @@ impl Engine {
         self.focused.filter(|_| self.window_focus.focused)
     }
 
+    /// Whether an element of the document has ever been the focused element,
+    /// with its window active or not.
+    pub fn has_ever_focused(&self) -> bool {
+        self.window_focus.was_on_element
+    }
+
     /// Whether an element matches `:focus-within`.
-    pub(crate) fn has_focus_within(&self, element: NodeHandle) -> Result<bool, EngineError> {
+    pub(crate) fn matches_focus_within(&self, element: NodeHandle) -> Result<bool, EngineError> {
         let Some(focused) = self.focused else {
             return Ok(false);
         };
@@ -126,8 +135,10 @@ impl Engine {
         }
     }
 
-    /// The focus has moved: note what it entered with the window away.
+    /// The focus is on an element that didn't have it: note what it entered
+    /// with the window away.
     pub(crate) fn note_focus_entered(&mut self, left: &FocusLeft) -> Result<(), EngineError> {
+        self.window_focus.was_on_element = true;
         self.window_focus.entered_away = match self.focused {
             Some(focused) if !self.window_focus.focused => {
                 let mut path = self.path_to_root(focused)?;
@@ -210,7 +221,7 @@ mod tests {
         for two_steps in [false, true] {
             let (mut engine, group, [first, second]) = away();
             let within = |engine: &Engine| {
-                [group, first, second].map(|node| engine.has_focus_within(node).unwrap())
+                [group, first, second].map(|node| engine.matches_focus_within(node).unwrap())
             };
             assert_eq!(within(&engine), [false; 3]);
             if two_steps {
@@ -233,12 +244,12 @@ mod tests {
         let (mut engine, group, [first, second]) = away();
         engine.blur(first).unwrap();
         engine.focus(second).unwrap();
-        assert!(engine.has_focus_within(group).unwrap());
-        assert!(engine.has_focus_within(second).unwrap());
+        assert!(engine.matches_focus_within(group).unwrap());
+        assert!(engine.matches_focus_within(second).unwrap());
         // Removing the focused element takes the focus away without a trace.
         engine.remove(second).unwrap();
-        assert!(!engine.has_focus_within(group).unwrap());
+        assert!(!engine.matches_focus_within(group).unwrap());
         engine.focus(first).unwrap();
-        assert!(engine.has_focus_within(group).unwrap());
+        assert!(engine.matches_focus_within(group).unwrap());
     }
 }

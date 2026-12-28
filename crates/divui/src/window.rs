@@ -48,9 +48,10 @@
 //!
 //! - A window opens without the focus. Until the system activates it,
 //!   `Element::focus` chooses the focused element without events.
-//! - The first activation fires `focus` on the window. If an element is
-//!   focused, it gets `focus` and `focusin` next. If none is, the window gets
-//!   `focus` a second time, so a listener must not count activations.
+//! - The first activation fires `focus` on the window. If no element has ever
+//!   been focused, the window gets `focus` a second time, so a listener must
+//!   not count activations. The focused element, if there is one, gets `focus`
+//!   and `focusin` next.
 //! - When the window goes away, the focused element stays the focused element,
 //!   but it hears `blur` and matches neither `:focus` nor `:focus-within`. It
 //!   hears `focus` when the window comes back.

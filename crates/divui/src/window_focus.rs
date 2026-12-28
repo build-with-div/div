@@ -30,7 +30,7 @@ impl Document {
     /// The document hears nothing of it: until the first activation the focus
     /// moves without events, and there is no `blur` for a focus that the
     /// window never had. The first activation fires `focus` on the window,
-    /// and once more if no element is focused, as in Chromium.
+    /// and a second time if no element has ever been focused, as in Chromium.
     ///
     /// An element focused before, while the document had the focus, has heard
     /// of it. The first activation doesn't tell it again, and it hears `blur`
@@ -92,9 +92,13 @@ impl Document {
         let window = self.viewport_target()?;
         if focused {
             let heard = self.inner.focus_heard.take();
-            let is_new = self.inner.window_is_new.take();
+            // Chromium's page then has no place for the focus yet, and gives
+            // it to the document as well. A listener of the first event can't
+            // change that any more, even if it focuses an element.
+            let twice = self.inner.window_is_new.take()
+                && !self.with_engine(Engine::has_ever_focused)?;
             self.dispatch_to(window.handle, &Event::focus("focus", None))?;
-            if is_new && self.has_focus() && self.with_engine(Engine::focused)?.is_none() {
+            if twice && self.has_focus() {
                 self.dispatch_to(window.handle, &Event::focus("focus", None))?;
             }
             for event in ["focus", "focusin"] {
@@ -153,8 +157,8 @@ mod tests {
 
     type Log = Rc<RefCell<Vec<String>>>;
 
-    /// Two fields, the first focused, and the focus events since.
-    fn fields() -> (Document, [Element; 2], Log) {
+    /// Two fields, neither ever focused, and the focus events since.
+    fn untouched_fields() -> (Document, [Element; 2], Log) {
         let document = Document::new(200, 100).unwrap();
         let fields = ["first", "second"].map(|id| {
             let field = Element::create(&document, "input").unwrap();
@@ -177,6 +181,12 @@ mod tests {
                 })
                 .unwrap();
         }
+        (document, fields, log)
+    }
+
+    /// Two fields, the first focused, and the focus events since.
+    fn fields() -> (Document, [Element; 2], Log) {
+        let (document, fields, log) = untouched_fields();
         fields[0].focus().unwrap();
         assert_eq!(taken(&log), ["focus first", "focusin first"]);
         (document, fields, log)
@@ -209,10 +219,8 @@ mod tests {
     }
 
     #[test]
-    fn only_the_first_activation_with_nothing_focused_fires_the_windows_focus_twice() {
-        let (document, [first, _], log) = fields();
-        first.blur().unwrap();
-        taken(&log);
+    fn only_the_first_activation_of_an_untouched_document_fires_the_windows_focus_twice() {
+        let (document, _fields, log) = untouched_fields();
         document.enter_window().unwrap();
         // X11 repeats the state when the window appears.
         document.set_window_focus(false).unwrap();
@@ -221,6 +229,15 @@ mod tests {
         document.set_window_focus(false).unwrap();
         document.set_window_focus(true).unwrap();
         assert_eq!(taken(&log), ["blur window", "focus window"]);
+
+        // The document whose element has had the focus hears it once
+        // (`blurred_before` in window-open-linux.json).
+        let (document, [first, _], log) = fields();
+        first.blur().unwrap();
+        taken(&log);
+        document.enter_window().unwrap();
+        document.set_window_focus(true).unwrap();
+        assert_eq!(taken(&log), ["focus window"]);
     }
 
     #[test]
