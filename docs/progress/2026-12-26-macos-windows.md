@@ -47,8 +47,9 @@ No line of the macOS side has run. What was checked, on 28 December 2026:
   still pass, so the other systems' keys are as before.
 - **For `aarch64-apple-darwin`, the type check** that [the
   plan](2026-12-26-macos-plan.md#verify) describes, with the feature `macos` of
-  every crate and example. It found four errors after a merge, which are
-  repaired. @@CHECK@@
+  every crate and example. It found four errors after a merge; since
+  their repair it passes. The keys for paragraphs came later. They have no code
+  of their own for macOS and are compiled and tested on Windows.
 
 ```bash
 cargo test -p divui --features async,testing --lib mac_keys
