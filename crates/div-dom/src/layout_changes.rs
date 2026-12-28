@@ -87,12 +87,6 @@ impl NodeArena {
         &self.numbers
     }
 
-    pub(crate) fn iter_mut(&mut self) -> std::slice::IterMut<'_, NodeData> {
-        self.numbers.get_mut().forget();
-        self.everything_changed();
-        self.nodes.iter_mut()
-    }
-
     pub(crate) fn push(&mut self, data: NodeData) {
         if let Some(journal) = &mut self.journal {
             journal.touched.push(true);

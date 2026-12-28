@@ -230,19 +230,36 @@ mod tests {
             div_geometry::LayoutUnit::from_i32(200),
         );
         let mut cache = crate::LayoutCache::default();
+        // The same looked up in every box of the tree.
+        fn all<'a>(fragment: &'a Fragment, found: &mut Vec<&'a Fragment>) {
+            found.push(fragment);
+            for child in &fragment.children {
+                all(child, found);
+            }
+        }
         let mut layout = |document: &mut Document| {
             // Twice: the second one returns the tree of the first.
             cache.layout(document, &space);
             let root = cache.layout(document, &space);
-            [
+            let facts = [
                 has_sticky_box(document, &root),
                 has_pieces(&root),
                 has_tables(&root),
-            ]
+            ];
+            let mut boxes = Vec::new();
+            all(&root, &mut boxes);
+            let any = |is: &dyn Fn(&Fragment) -> bool| boxes.iter().any(|fragment| is(fragment));
+            let looked_up = [
+                any(&|fragment| fragment.sticky_timeline_geometry.is_some()),
+                any(&is_piece),
+                any(&|fragment| fragment.table_part == Some(FragmentTablePart::Table)),
+            ];
+            assert_eq!(facts, looked_up);
+            facts
         };
         assert_eq!(layout(&mut document), [false, false, false]);
         for node in [rows[1], cells[2], leaves[0]] {
-            let mut change = |sticky, columns, table| {
+            let mut change = |sticky: bool, columns: bool, table: bool| {
                 document.update_resolved_style(node, |style| {
                     style.position = if sticky {
                         Position::Sticky
@@ -262,6 +279,10 @@ mod tests {
                 });
                 document.update_resolved_style(scroller, |style| {
                     style.column_count = columns.then_some(2);
+                });
+                // Taller than the columns, so that they break it.
+                document.update_resolved_style(rows[3], |style| {
+                    style.height = Length::px(if columns { 150.0 } else { 60.0 });
                 });
                 document.node_mut(scroller).scroll_top = if sticky { 30.0 } else { 0.0 };
                 assert_eq!(layout(&mut document), [sticky, columns, table], "{node:?}");

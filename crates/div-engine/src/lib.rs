@@ -3754,7 +3754,8 @@ impl Engine {
         // Freeze one post-layout progress-timeline snapshot per native barrier.
         // A layout-affecting sample gets a second layout without recursively
         // re-snapshotting a feedback-dependent view timeline in this barrier.
-        let snapshot_needed = self.dirty.visual() || self.latest_fragment.is_none();
+        let snapshot_needed =
+            self.dirty.visual() || self.restyle_pending() || self.latest_fragment.is_none();
         self.update_once()?;
         if snapshot_needed {
             self.sample_progress_animations_after_layout()?;

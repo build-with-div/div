@@ -16,7 +16,12 @@ pub struct PixelBuffer(Arc<Vec<u8>>);
 impl PixelBuffer {
     /// The bytes as a vector: without a copy when this is the only owner.
     pub fn into_vec(self) -> Vec<u8> {
-        Arc::try_unwrap(self.0).unwrap_or_else(|shared| shared.as_ref().clone())
+        Arc::unwrap_or_clone(self.0)
+    }
+
+    /// The bytes as a vector, or nothing while another clone has them.
+    pub fn into_only(self) -> Option<Vec<u8>> {
+        Arc::into_inner(self.0)
     }
 }
 
@@ -112,8 +117,10 @@ mod tests {
     fn a_shared_buffer_becomes_a_vector_of_its_own() {
         let drawn = PixelBuffer::from(vec![5; 8]);
         let shown = drawn.clone();
+        assert_eq!(drawn.clone().into_only(), None);
         let mut bytes = drawn.into_vec();
         bytes[0] = 0;
         assert_eq!(shown, vec![5; 8]);
+        assert_eq!(shown.into_only(), Some(vec![5; 8]));
     }
 }

@@ -32,7 +32,7 @@ impl Page {
         engine.adopt_style_sheet(&sheet).unwrap();
         let root = engine.root();
         let mut add = |parent, tag, name, value| {
-            let node = engine.create_element(tag).unwrap();
+            let node = engine.create_native_element(tag).unwrap();
             engine.set_attribute(node, name, value).unwrap();
             engine.append_child(parent, node).unwrap();
             node
@@ -40,8 +40,11 @@ impl Page {
         let list = add(root, ElementTag::Div, "class", "list");
         let rows = ["row first", "row", "row", "row last"]
             .map(|class| add(list, ElementTag::Div, "class", class));
-        let label = add(root, ElementTag::Label, "for", "field");
         let field = add(root, ElementTag::Input, "id", "field");
+        let label = engine.create_native_element(ElementTag::Div).unwrap();
+        engine.set_qualified_name(label, None, "label").unwrap();
+        engine.set_attribute(label, "for", "field").unwrap();
+        engine.append_child(root, label).unwrap();
         engine.update().unwrap();
         Self {
             engine,
@@ -118,4 +121,18 @@ fn moves_between_two_frames_and_other_changes_add_up() {
     page.engine.update().unwrap();
     let opacity = |node| page.engine.computed_style(node).unwrap().opacity;
     assert_eq!([first, second, third].map(opacity), [1.0, 0.5, 0.25]);
+}
+
+#[test]
+fn a_move_that_changes_no_style_draws_nothing() {
+    let mut page = Page::new();
+    // The sheet has rules for `:hover`, but none for a label or its list.
+    page.engine.set_attribute(page.label, "for", "").unwrap();
+    let drawn = page.engine.scene().unwrap().generation();
+    page.point(page.label);
+    assert_eq!(page.look(), [1.0; 5]);
+    assert!(page.engine.is_scene_current(drawn));
+    page.point(page.rows[0]);
+    assert_eq!(page.look(), [0.5, 0.25, 1.0, 1.0, 1.0]);
+    assert!(!page.engine.is_scene_current(drawn));
 }

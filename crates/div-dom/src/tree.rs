@@ -858,6 +858,7 @@ impl Document {
     ) {
         self.raster_configuration = raster_configuration;
         self.device_scale_factor = device_scale_factor;
+        self.nodes.everything_changed();
         for index in 0..self.nodes.len() {
             let mut style = self.nodes[index].style.clone();
             set_surface(&mut style, raster_configuration, device_scale_factor);

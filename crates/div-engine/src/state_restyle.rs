@@ -39,11 +39,10 @@ impl StateRestyle {
 impl Engine {
     /// A pointer went into or out of `elements`. That changes their `:hover`
     /// and that of the controls the labels among them name. They restyle at
-    /// the next `update()`.
+    /// the next `update()`, which draws the page again only if a style changed.
     pub(crate) fn note_crossed_elements(&mut self, elements: impl Iterator<Item = NodeHandle>) {
         if self.rule_set.reads_states() {
             self.state_restyle.cross(elements);
-            self.dirty.ink = true;
         }
     }
 

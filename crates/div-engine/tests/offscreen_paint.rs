@@ -112,6 +112,7 @@ fn a_frame_shows_what_the_whole_page_does() {
 #[test]
 fn a_changed_row_shows_in_the_next_frame() {
     const LOOKS: &str = "\
+        #scroller > span { height: 20px }\n\
         .shadow { box-shadow: 0 -700px 4px 10px rgb(0, 0, 255) }\n\
         .text .em { text-shadow: 0 -700px 3px rgb(0, 0, 255) }\n\
         .moved .em { position: relative; top: -700px }\n\
@@ -146,7 +147,7 @@ fn a_changed_row_shows_in_the_next_frame() {
     engine.scroll_to(scroller, 0.0, 0.0).unwrap();
     assert!(pixels(&mut engine) == still);
     for look in ["shadow", "text", "moved", "turned", "thick", "tall"] {
-        // The row lies about 700 pixels below the first one.
+        // They are 25 pixels high, so these lie 700 to 800 pixels down.
         for row in [28, 30, 32] {
             engine.set_attribute(rows[row], "class", look).unwrap();
         }
