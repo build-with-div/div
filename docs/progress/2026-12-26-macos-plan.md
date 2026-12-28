@@ -107,7 +107,7 @@ With `linux` or `windows` on macOS the library compiles without `desktop.rs`, so
 | `dialog.rs` | `NSOpenPanel` and `NSSavePanel`; today it answers `Unavailable` | 6, M |
 | `shell.rs` | **done:** `/usr/bin/open` with an argument list, no shell | - |
 | `paths.rs` | **done:** `~/Library/Application Support/<id>` and `~/Library/Caches/<id>` | - |
-| `time_zone.rs`, `local_clock.rs` | **done:** `/etc/localtime`, as on Linux; the zone's name follows `zoneinfo/` in another folder | - |
+| `time_zone.rs`, `local_clock.rs` | **done:** `/etc/localtime`, as on Linux; the zone's name follows `zoneinfo/` in another folder. The offset does not read the rule at the end of a zone file: if macOS' files leave summer time to that rule, today's date in a date picker is wrong for an hour a day in summer. Check it on a Mac | 2, S |
 | `text_raster.rs`, `linux_text_raster.rs` | the system's font smoothing setting, if recordings show that Chromium follows it | 3, S |
 
 ### Tools, C library, examples
