@@ -1,8 +1,8 @@
 # Accessibility: contrast themes, reading a page's text, messages (26 December 2026)
 
 - **Contrast themes.** `forced-colors`, `prefers-contrast` and `prefers-reduced-transparency` are evaluated, and `forced-color-adjust` works
-  (`div-style/src/forced_colors.rs`, `div-engine/src/forced_style.rs`). Built-in controls, scroll bars, focus rings, selections and the ground
-  behind text follow the theme. Windows reads the theme; Linux reads the portal's `contrast`. `Document::set_forced_colors` is for tests and previews.
+  (`div-style/src/forced_colors.rs`, `div-engine/src/forced_style.rs`). Built-in controls, their lists and pickers, scroll bars, focus rings, selections and the
+  ground behind text follow the theme. Windows reads the theme; Linux reads the portal's `contrast`. `Document::set_forced_colors` is for tests and previews.
 - **Reading.** Each line of page text and of a field is a run with words and character places, right-to-left lines too (`static_text_runs.rs`).
 - **Messages, braille, canvas.** `Document::aria_notify`, `aria-braillelabel`, `aria-brailleroledescription`, and the place of a focus ring drawn on a canvas.
 - **Evidence.** `tests/fidelity/fixtures/forced-colors-v1`: computed colours, pictures and texts of the pinned Chrome 147 with its emulated light and
@@ -13,6 +13,6 @@
   page as one text are missing. The Linux bridge has no place for braille attributes and several states. A text that a screen reader asks to see
   is scrolled into view whole, not the line it reads. A button inside a sentence divides it into three paragraphs, and an empty line made with `<br>`
   is not read. The words of `aria_notify` stay in the tree until the next message. Options of a drop-down that are disabled are gray; Chrome leaves
-  their computed color alone.
-- **Pictures.** Ten round or see-through controls (`ROUND` in the test) are compared with a play of one color level and eight pixels: Chrome itself drew
+  their computed color alone. The menu bar that Div draws on Linux marks its open menu with a ground only, which a theme takes away.
+- **Pictures.** Eight round or see-through controls (`ROUND` in the test) are compared with a play of one color level and eight pixels: Chrome itself drew
   one of them a level apart when the page got longer. All other pictures are compared exactly.

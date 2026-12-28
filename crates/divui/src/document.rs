@@ -1408,7 +1408,8 @@ impl Document {
 
     /// Show the page in the user's own colours, or in its own again:
     /// `forced-colors: active`. An app follows Windows' contrast themes by
-    /// itself; this is for a test, a preview or a setting of the app's own.
+    /// itself, and the next change of the system's settings takes the place of
+    /// what is set here; this is for a test or a preview.
     ///
     /// Every system colour becomes one of `colors`, an author's colours give
     /// way to them unless `forced-color-adjust` is `none`, shadows and
@@ -1419,6 +1420,7 @@ impl Document {
             engine.set_forced_colors(colors);
             Ok(())
         })?;
+        self.force_popup_colors(colors)?;
         self.note_media_input_change();
         Ok(())
     }

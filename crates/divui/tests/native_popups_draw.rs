@@ -102,6 +102,41 @@ fn a_select_draws_its_list_over_the_page_and_takes_the_pointer() {
     assert_eq!(color_at(&app, 60, 40), [0, 255, 0], "the list is gone");
 }
 
+/// The list has the theme's ground and `Highlight`, which lets a fifth of the
+/// ground show, and follows a theme that goes off while it is open.
+#[test]
+fn a_list_follows_a_contrast_theme() {
+    let mut app = app(300.0, 200.0);
+    let select = element(
+        &app,
+        "select",
+        &[(
+            "style",
+            "position: absolute; left: 10px; top: 10px; width: 100px; height: 20px; margin: 0",
+        )],
+    );
+    for name in ["Apple", "Banana", "Cherry"] {
+        let option = Element::create(app.document(), "option").unwrap();
+        option.set_text(name).unwrap();
+        select.append_child(&option).unwrap();
+    }
+    let theme = Some(div::ForcedColors {
+        canvas: [0, 0, 40],
+        highlight: [255, 255, 0],
+        ..div::ForcedColors::DARK
+    });
+    app.document().set_forced_colors(theme).unwrap();
+    frame(&mut app);
+    app.click(&select);
+    frame(&mut app);
+    // The chosen option, and the ground beside the next one's name.
+    let colors = |app: &TestApp| [color_at(app, 100, 40), color_at(app, 100, 60)];
+    assert_eq!(colors(&app), [[204, 204, 8], [0, 0, 40]]);
+    app.document().set_forced_colors(None).unwrap();
+    frame(&mut app);
+    assert_eq!(colors(&app), [[0, 0x75, 0xff], [255, 255, 255]]);
+}
+
 #[test]
 fn a_closed_select_navigates_from_no_selection() {
     let app = app(300.0, 200.0);
