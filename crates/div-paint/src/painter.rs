@@ -75,6 +75,8 @@ mod scroll_overflow;
 #[path = "scrollbar_frame.rs"]
 mod scrollbar_frame;
 use scrollbar_frame::native_scrollbar_frame;
+#[path = "select_arrow.rs"]
+mod select_arrow;
 
 use crate::paint_order::{
     has_stacking_effect, is_grid_item_with_z_index, is_item_with_z_index, source_children,
@@ -3244,7 +3246,14 @@ fn paint_form_control(
             if doc.node(fragment.node_id).form_control_native_appearance
                 && doc.attribute(fragment.node_id, "multiple").is_none()
             {
-                paint_select_arrow(canvas, fragment, doc, abs_offset, opacity_multiplier);
+                select_arrow::paint_select_arrow(
+                    canvas,
+                    abs_offset,
+                    fragment.size,
+                    fragment.border.right,
+                    doc.zoom(),
+                    opacity_multiplier,
+                );
             }
         }
         Some(FormControlRole::Checkbox | FormControlRole::Radio)
@@ -3283,54 +3292,6 @@ fn paint_form_control(
         }
         _ => {}
     }
-}
-
-/// Paint the passive Linux select indicator used by the pinned Chromium
-/// theme. The theme centers a downward chevron in very small controls and
-/// lets the border box clip it; larger controls retain the conventional
-/// right-side placement.
-fn paint_select_arrow(
-    canvas: &Canvas,
-    fragment: &Fragment,
-    doc: &Document,
-    abs_offset: PhysicalOffset,
-    opacity_multiplier: f32,
-) {
-    let rect_x = abs_offset.left.round().to_i32();
-    let rect_y = abs_offset.top.round().to_i32();
-    let rect_width = fragment.size.width.round().to_i32();
-    let rect_height = fragment.size.height.round().to_i32();
-    if rect_width <= 2 || rect_height <= 2 {
-        return;
-    }
-
-    // ThemePainterDefault::SetupMenuListArrow uses the 15px Linux scrollbar
-    // button measure as the arrow padding box and truncates the resulting
-    // coordinates into integer ExtraParams. NativeThemeBase then draws an
-    // 8x4 open path centered on the control's integer paint rect.
-    let border_right = fragment.border.right.floor().to_i32();
-    let right = rect_x + rect_width - border_right;
-    let px = |size: f32| doc.zoomed(size);
-    let arrow_x = (right as f32 - px((15.0 + 8.0) / 2.0)) as i32;
-    let arrow_y = rect_y + rect_height / 2;
-    let arrow_x = arrow_x as f32;
-    let arrow_top = (arrow_y - px(2.0) as i32) as f32;
-
-    let mut path = PathBuilder::new();
-    path.move_to(Point::new(arrow_x, arrow_top));
-    path.line_to(Point::new(arrow_x + px(4.0), arrow_top + px(4.0)));
-    path.line_to(Point::new(arrow_x + px(8.0), arrow_top));
-
-    let mut paint = Paint::default();
-    paint.set_style(PaintStyle::Stroke);
-    paint.set_stroke_width(px(2.0));
-    paint.set_anti_alias(true);
-    set_paint_css_color(
-        &mut paint,
-        &Color::from_rgba8(0, 0, 0, (255.0 * opacity_multiplier).round() as u8),
-    );
-
-    canvas.draw_path(&path.detach(), &paint);
 }
 
 /// The integer FRAME operands used by Chromium's overflow-controls clip.
