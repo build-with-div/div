@@ -13,6 +13,12 @@ const STACK: usize = 8 * 1024 * 1024;
 /// The depth the documentation promises: see `Document`, "Nesting".
 const DEPTH: usize = if cfg!(debug_assertions) { 32 } else { 128 };
 
+/// The kinds of box that take more stack for each level, and the depth
+/// `Document` gives for them. Their layout used to take twice as long with
+/// each level.
+const TALL_KINDS: &[&str] = &["cells", "multicol"];
+const TALL_DEPTH: usize = 20;
+
 /// A name, the tags of the levels in turn, and their style.
 const KINDS: &[(&str, &str, &str)] = &[
     ("blocks", "div", "padding: 1px"),
@@ -33,6 +39,8 @@ const KINDS: &[(&str, &str, &str)] = &[
     ("positioned", "div", "position: absolute"),
     ("scrollers", "div", "overflow: auto"),
     ("inlines", "span", "color: black"),
+    ("cells", "div", "display: table-cell"),
+    ("multicol", "div", "columns: 2"),
 ];
 
 fn draw(kind: &str, depth: usize) {
@@ -76,6 +84,11 @@ fn the_documented_depth_draws_on_the_stack_of_a_new_app() {
         return on_main_thread_stack(kind.to_owned(), depth.parse().unwrap());
     }
     for (kind, ..) in KINDS {
-        on_main_thread_stack((*kind).to_owned(), DEPTH);
+        let depth = if TALL_KINDS.contains(kind) {
+            TALL_DEPTH
+        } else {
+            DEPTH
+        };
+        on_main_thread_stack((*kind).to_owned(), depth);
     }
 }

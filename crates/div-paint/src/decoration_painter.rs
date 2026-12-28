@@ -10,7 +10,7 @@
 //! ## Skip-ink
 //!
 //! The `text-decoration-skip-ink` property controls whether decoration lines
-//! skip over glyph ink (Blink: `ApplyDecorationOverrideForSkipInk`).
+//! skip over glyph ink (Blink: `TextPainter::ClipDecorationLine`).
 //! Intercepts are computed via Skia's `TextBlob::get_intercepts()`, which
 //! returns x-ranges where glyph outlines cross the decoration stripe. Gaps
 //! are added with a horizontal padding of 1px and a vertical dilation of
@@ -48,7 +48,8 @@ pub enum DecorationLineKind {
 
 /// Paint text decorations (underline, overline, line-through) for a text fragment.
 ///
-/// Mirrors Blink's `TextDecorationPainter::Paint()`.
+/// Mirrors Blink's `TextDecorationPainter::PaintExceptLineThrough()` and
+/// `PaintOnlyLineThrough()`.
 ///
 /// Decorations are drawn relative to the baseline position. The inline layout
 /// algorithm positions text fragments such that `origin.1` is the baseline Y.
@@ -105,7 +106,7 @@ pub(crate) fn paint_text_decorations_tracked(
     let baseline_y = origin.1;
 
     // Resolve decoration color.
-    // Blink: TextDecorationInfo::ResolvedColor()
+    // Blink: TextDecorationInfo::LineColor()
     let resolved_color = style
         .text_decoration_color
         .resolve(&style.effective_text_fill_color());
@@ -206,12 +207,13 @@ pub(crate) fn paint_text_decorations_tracked(
 // `core/paint/text_decoration_painter.cc` and Firefox's rendering engine.
 
 /// Horizontal padding added on each side of a glyph ink intercept gap.
-/// Blink: hardcoded 1.0px in `ApplyDecorationOverrideForSkipInk`.
+/// Blink's `TextPainter::ClipDecorationLine` outsets the clip by 1.0px
+/// vertically and by min(thickness, 13) horizontally; Div swaps the two axes.
 const SKIP_INK_HORIZONTAL_PADDING: f32 = 1.0;
 
 /// Maximum vertical dilation applied to the decoration stripe when querying
 /// intercepts. Caps at 13px to avoid excessive gap detection on thick lines.
-/// Blink: `ClampDilationAdjustment` in `text_decoration_painter.cc` caps at 13.
+/// Blink: `kDecorationClipMaxDilation` in `text_painter.cc` caps at 13.
 /// Firefox uses the same 13px cap.
 const SKIP_INK_MAX_DILATION: f32 = 13.0;
 
@@ -221,8 +223,8 @@ const SKIP_INK_MAX_DILATION: f32 = 13.0;
 /// queries Skia's `TextBlob::get_intercepts()` to detect glyph ink regions
 /// that cross the decoration stripe, then draws segmented lines around them.
 ///
-/// Blink: `TextDecorationPainter::PaintDecorationUnderOrOverLine()` calls
-/// `ApplyDecorationOverrideForSkipInk()` which uses clip-out rectangles.
+/// Blink: `TextDecorationPainter::PaintUnderOrOverLineDecorations()` calls
+/// `TextPainter::ClipDecorationLine()`, which uses clip-out rectangles.
 /// We achieve the equivalent effect by splitting the line into segments.
 fn draw_decoration_line_with_skip_ink(
     canvas: &dyn crate::paint_record::PaintCanvas,
@@ -317,8 +319,8 @@ fn draw_decoration_line_with_skip_ink(
 /// Returns pairs of `(start_x, end_x)` positions (in device pixels, relative
 /// to the canvas) where glyph ink intersects the decoration stripe.
 ///
-/// Blink: `TextDecorationPainter::ApplyDecorationOverrideForSkipInk()` calls
-/// `SkTextBlob::getIntercepts()` with dilated bounds.
+/// Blink: `TextPainter::ClipDecorationLine()` shrinks the bounds by 0.5px
+/// before `SkTextBlob::getIntercepts()`; Div passes them unchanged.
 ///
 /// The decoration stripe is vertically dilated by `min(thickness, 13px)` on
 /// each side to ensure intercepts are detected even for thin lines near glyph
@@ -341,7 +343,7 @@ pub(crate) fn compute_skip_ink_intercepts(
     };
 
     // Compute the dilated decoration stripe bounds.
-    // Blink: dilation = ClampDilationAdjustment(thickness) = min(thickness, 13)
+    // Blink: dilation = min(thickness, kDecorationClipMaxDilation = 13)
     let dilation = thickness.min(SKIP_INK_MAX_DILATION);
     let stripe_top = decoration_y - thickness / 2.0 - dilation;
     let stripe_bottom = decoration_y + thickness / 2.0 + dilation;
@@ -387,8 +389,9 @@ pub(crate) fn compute_skip_ink_intercepts(
 ///
 /// In Auto mode, CJK ideographs and related scripts are excluded from
 /// skip-ink because their complex strokes create excessive gaps that harm
-/// readability. This matches Blink's `ShouldSkipForTextDecorationSkipInk()`
-/// which checks `Character::IsCJKIdeographOrSymbol()`.
+/// readability. Blink's `ShapeResultBloberizer::IsSkipInkException()` uses
+/// `Character::CanTextDecorationSkipInk()`, which also excludes solidus, reverse
+/// solidus, low line and the Hangul blocks; Div checks CJK ideographs only.
 fn filter_non_cjk_intercepts(
     intercepts: &[(f32, f32)],
     shape_result: &ShapeResult,
@@ -525,8 +528,8 @@ fn resolve_thickness(
 
 /// Draw a single decoration line with the given style.
 ///
-/// Blink: `TextDecorationPainter::PaintDecorationUnderOrOverLine()` and
-/// `PaintDecorationLineThrough()` dispatch to style-specific drawing.
+/// Blink: `TextDecorationPainter::PaintUnderOrOverLineDecorations()` and
+/// `PaintLineThroughDecorations()` dispatch to style-specific drawing.
 fn draw_decoration_line(
     canvas: &dyn crate::paint_record::PaintCanvas,
     paint: &Paint,
@@ -576,7 +579,7 @@ fn draw_solid_line(
 
 /// Double decoration: two parallel solid lines separated by a gap.
 ///
-/// Blink: `TextDecorationInfo::PaintDoubleDecorationLine()`.
+/// Blink: `TextDecorationInfo::ComputeLineData()` (the double line's offset).
 /// The offset between strokes is `thickness + 1.0` (fixed 1px gap),
 /// matching Blink's `double_offset = thickness + 1.0`.
 fn draw_double_line(
@@ -671,8 +674,10 @@ fn draw_dashed_line(
 
 /// Wavy decoration: a sinusoidal wave using cubic Bézier curves.
 ///
-/// Blink: `TextDecorationPainter::PaintWavyTextDecoration()` / `MakeWave`.
-/// Uses `step = thickness + 1.0` for both amplitude and half-wavelength step.
+/// Uses `step = thickness + 1.0` for both amplitude and half-wavelength step,
+/// the wavy offset of Blink's `TextDecorationInfo::ComputeLineData`. Blink's
+/// `MakeWave` (`decoration_line_painter.cc`) uses another wavelength and
+/// control distance; Div does not follow it.
 /// The wave is offset away from text for underline/overline (by `step`).
 fn draw_wavy_line(
     canvas: &dyn crate::paint_record::PaintCanvas,

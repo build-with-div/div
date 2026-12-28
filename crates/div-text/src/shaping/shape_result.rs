@@ -395,7 +395,7 @@ pub struct ShapeResult {
 
 /// A contiguous run of glyphs using the same font.
 ///
-/// Blink: `ShapeResult::RunInfo` in `platform/fonts/shaping/shape_result.h`.
+/// Blink: `ShapeResultRun` in `platform/fonts/shaping/shape_result_run.h`.
 pub struct ShapeResultRun {
     /// Font used for this run.
     pub font_data: Arc<FontPlatformData>,
@@ -561,7 +561,7 @@ impl ShapeResult {
 
     /// Get the X position for a character offset (for cursor placement).
     ///
-    /// Blink: `ShapeResult::XPositionForOffset`.
+    /// Blink: `ShapeResult::PositionForOffset`.
     pub fn x_position_for_offset(&self, offset: usize) -> f32 {
         if self.character_data.is_empty() {
             return 0.0;
@@ -604,7 +604,7 @@ impl ShapeResult {
 
     /// Check if it's safe to break before a character offset.
     ///
-    /// Blink: `ShapeResult::SafeToBreakBefore`.
+    /// Blink: `HarfBuzzRunGlyphData::IsSafeToBreakBefore` (`glyph_data.h`).
     pub fn safe_to_break_before(&self, offset: usize) -> bool {
         if offset == 0 {
             return true;

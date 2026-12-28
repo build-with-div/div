@@ -10,7 +10,8 @@
 - `properties`: read on an element with nothing set, on a child of an element
   that sets them all, and on an HTML element.
 - `boxes`: every outer `svg` of `svgs` in every container, as its rectangle in
-  the container.
+  the container. A container that is a list of styles is that many boxes in
+  each other, the outermost first.
 - `rects`: `getBoundingClientRect` of the elements with an id, in the `svg`'s
   own rectangle.
 - `hits`: `elementFromPoint` at points in the `svg`'s own rectangle.
@@ -18,6 +19,7 @@
   of the way, or `null` when none starts.
 
 The native test `crates/divui/tests/inline_svg_oracle.rs` reads the result.
+`--fixtures inline-svg-sizes-v1` records `boxes` alone, for more containers.
 Chromium is the oracle only: none of its source is read. The script runs the
 pinned Linux Chromium (pass it with --chrome) the way
 `capture_document_root_oracle.py` does.
@@ -36,12 +38,19 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import capture_document_root_oracle as root_oracle  # noqa: E402
 
-FIXTURES = root_oracle.ROOT / "tests/fidelity/fixtures/inline-svg-v1"
+FIXTURES = root_oracle.ROOT / "tests/fidelity/fixtures"
+
+# What a folder doesn't ask for.
+NOTHING = {
+    "page": "", "context": "", "inherited": "", "properties": [], "values": [], "containers": {},
+    "svgs": {}, "rects": [], "hits": [], "transitions": [],
+}
 
 SCRIPT = """
 (() => {
   const input = %s;
   const SVG = 'http://www.w3.org/2000/svg';
+  document.documentElement.setAttribute('style', input.page);
   document.body.style.margin = '0';
   const host = document.createElement('div');
   document.body.append(host);
@@ -95,10 +104,18 @@ SCRIPT = """
   for (const [container, style] of Object.entries(input.containers)) {
     boxes[container] = {};
     for (const [name, markup] of Object.entries(input.svgs)) {
-      reset(style);
-      host.innerHTML = markup;
+      const [outer, ...nested] = [].concat(style);
+      reset(outer);
+      let inside = host;
+      for (const each of nested) {
+        const box = document.createElement('div');
+        box.setAttribute('style', each);
+        inside.append(box);
+        inside = box;
+      }
+      inside.innerHTML = markup;
       boxes[container][name] = [
-        ...rectangle(host.firstChild, host), host.getBoundingClientRect().height];
+        ...rectangle(inside.firstChild, host), host.getBoundingClientRect().height];
     }
   }
 
@@ -166,28 +183,32 @@ def write(record: dict, output) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
-    parser.add_argument("--output", type=Path, default=FIXTURES / "chromium-linux.json")
+    parser.add_argument("--fixtures", default="inline-svg-v1", help="the folder with the cases")
+    parser.add_argument("--output", type=Path, help="default: that folder's record")
     args = parser.parse_args()
     if os.name == "nt":
         raise SystemExit("Linux only")
-    if args.output.exists():
-        raise SystemExit(f"{args.output} exists")
-    cases = (FIXTURES / "cases.json").read_bytes()
+    output = args.output or FIXTURES / args.fixtures / "chromium-linux.json"
+    if output.exists():
+        raise SystemExit(f"{output} exists")
+    cases = (FIXTURES / args.fixtures / "cases.json").read_bytes()
+    asked = {**NOTHING, **json.loads(cases)}
     with tempfile.TemporaryDirectory(prefix="div-inline-svg-oracle-") as directory:
         page = Path(directory) / "page.html"
         page.write_text(root_oracle.PAGE, encoding="utf-8")
         with root_oracle.LinuxChrome(args.chrome) as chrome:
             chrome.load(page)
-            result = json.loads(chrome.evaluate(SCRIPT % json.dumps(json.loads(cases))))
+            result = json.loads(chrome.evaluate(SCRIPT % json.dumps(asked)))
     record = {
         "chromium": root_oracle.CHROMIUM_VERSION,
         "platform": "linux",
         "cases_sha256": hashlib.sha256(cases).hexdigest(),
         **result,
     }
-    with open(args.output, "x", encoding="utf-8", newline="\n") as output:
-        write(record, output)
-    print(f"{len(record['values'])} values, {len(record['hits'])} hit cases")
+    with open(output, "x", encoding="utf-8", newline="\n") as file:
+        write(record, file)
+    boxes = sum(len(svgs) for svgs in record["boxes"].values())
+    print(f"{len(record['values'])} values, {boxes} boxes, {len(record['hits'])} hit cases")
     return 0
 
 

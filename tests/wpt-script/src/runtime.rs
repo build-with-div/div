@@ -2269,6 +2269,38 @@ mod tests {
         assert_eq!(rt.to_number(&rt.get(&log, "length").unwrap()).unwrap(), 3.0);
     }
 
+    /// Dispatch each tick queued in the actions queue, one at a time, and
+    /// give the pointer input Div received from it at the document element:
+    /// its kind and client point, or `None` when the tick dispatched none.
+    fn dispatched_ticks(rt: &Rt) -> Vec<Option<(div::PointerInputKind, f64, f64)>> {
+        let seen = Rc::new(RefCell::new(Vec::new()));
+        let root = rt.document().document_element();
+        for (name, kind) in [
+            ("pointermove", div::PointerInputKind::Move),
+            ("pointerdown", div::PointerInputKind::Down),
+            ("pointerup", div::PointerInputKind::Up),
+        ] {
+            let seen = seen.clone();
+            root.on_with(name, div::ListenerOptions::default(), move |event| {
+                if let Some(info) = event.pointer_info() {
+                    let client = info.mouse.client;
+                    seen.borrow_mut().push((kind, client.x, client.y));
+                }
+            })
+            .unwrap();
+        }
+        let count = rt.0.pending_input.borrow().len();
+        (0..count)
+            .map(|_| {
+                seen.borrow_mut().clear();
+                rt.run_input_tick();
+                let seen = seen.borrow();
+                assert!(seen.len() <= 1, "one tick dispatched {:?}", *seen);
+                seen.first().copied()
+            })
+            .collect()
+    }
+
     #[test]
     fn a_touch_pointer_moves_only_while_pressed_and_each_action_is_a_tick() {
         let rt = Rt::new(None);
@@ -2293,12 +2325,7 @@ mod tests {
             rt.call_method(&actions, method, args).unwrap();
         }
         rt.call_method(&actions, "send", Vec::new()).unwrap();
-        let ticks: Vec<_> =
-            rt.0.pending_input
-                .borrow()
-                .iter()
-                .map(|tick| tick.summary())
-                .collect();
+        let ticks = dispatched_ticks(&rt);
         assert_eq!(
             ticks,
             [

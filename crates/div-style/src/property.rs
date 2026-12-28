@@ -402,7 +402,6 @@ pub enum TransformOperation {
         effect: Box<TransformList>,
     },
     #[doc(hidden)]
-    #[cfg_attr(feature = "constructor-tokens", constructor_tokens(unsupported))]
     Resolved(Box<crate::ResolvedTransformOperation>),
 }
 

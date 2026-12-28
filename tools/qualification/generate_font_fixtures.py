@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Generate the hash-pinned renderer font-container certification fixtures.
 
-The inputs are licensed files from Chromium's pinned WPT checkout.  The OTC
+The inputs are licensed files from Chromium's pinned WPT checkout, and for
+WOFF2 the Geist font this repository already carries, with its OFL.txt.  The OTC
 fixture is a deterministic one-face OpenType collection derived from the OTF
 input; it does not depend on a host font tool or its version.
 """
@@ -41,10 +42,6 @@ SOURCES = {
         "css/css-fonts/support/fonts/pass.woff",
         "4e0e5135fa60f01e456e74ea50af23537d39cfc7822ab01dfa499a6efd8544e0",
     ),
-    "fixture.woff2": (
-        "css/css-font-loading/resources/GenR102.woff2",
-        "984e2d1e7062a65a5ac746f38520a9ce0e1058e33533bfddd243bb5cfba061d4",
-    ),
     "fixture.ttc": (
         "css/css-fonts/variations/resources/ahem.ttc",
         "29456016c3d05578b3702eb38258f2872e82048c811ae7e5927406ec8048dc55",
@@ -52,6 +49,17 @@ SOURCES = {
     "LICENSE-WPT.md": (
         "LICENSE.md",
         "5fac07febb0e2a97fb0d7b0def149ec08b642e1ba4b9c345283ab1cbd2af6570",
+    ),
+}
+# Inputs read from this repository, not from the WPT checkout.
+REPOSITORY_SOURCES = {
+    "fixture.woff2": (
+        "crates/div-components/assets/fonts/geist/Geist-Variable.woff2",
+        "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e",
+    ),
+    "OFL.txt": (
+        "crates/div-components/assets/fonts/geist/OFL.txt",
+        "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137",
     ),
 }
 OTC_SHA256 = "d646722927f94b620e35e3ed3a99ad34e856b400dd2fb191a51d3d357a97d216"
@@ -63,13 +71,15 @@ def digest(data: bytes) -> str:
 
 def read_sources() -> dict[str, bytes]:
     values = {}
-    for output_name, (relative, expected_hash) in SOURCES.items():
-        path = WPT_ROOT / relative
+    inputs = [(WPT_ROOT, item) for item in SOURCES.items()]
+    inputs += [(ROOT, item) for item in REPOSITORY_SOURCES.items()]
+    for root, (output_name, (relative, expected_hash)) in inputs:
+        path = root / relative
         data = path.read_bytes()
         actual_hash = digest(data)
         if actual_hash != expected_hash:
             raise ValueError(
-                f"pinned WPT input changed: {relative}: "
+                f"pinned input changed: {relative}: "
                 f"expected {expected_hash}, got {actual_hash}"
             )
         values[output_name] = data
@@ -108,8 +118,9 @@ def generated_outputs() -> dict[Path, bytes]:
     otc = make_otc(inputs["fixture.otf"])
     outputs[OUTPUT / "fixture.otc"] = otc
     fixtures = []
-    for output_name, (relative, input_hash) in SOURCES.items():
-        if output_name.startswith("LICENSE"):
+    pinned = [*SOURCES.items(), *REPOSITORY_SOURCES.items()]
+    for output_name, (relative, input_hash) in pinned:
+        if not output_name.startswith("fixture."):
             continue
         data = inputs[output_name]
         fixtures.append(
@@ -120,6 +131,11 @@ def generated_outputs() -> dict[Path, bytes]:
                 "sha256": digest(data),
                 "source": relative,
                 "source_sha256": input_hash,
+                **(
+                    {"source_root": "repository"}
+                    if output_name in REPOSITORY_SOURCES
+                    else {}
+                ),
             }
         )
     fixtures.append(
@@ -163,7 +179,8 @@ def main() -> None:
         OUTPUT.mkdir(parents=True, exist_ok=True)
         for path, data in outputs.items():
             path.write_bytes(data)
-    print(f"font certification fixtures: {len(outputs) - 2} font formats")
+    formats = sum(1 for path in outputs if path.name.startswith("fixture."))
+    print(f"font certification fixtures: {formats} font formats")
 
 
 if __name__ == "__main__":

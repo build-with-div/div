@@ -2,7 +2,8 @@
 //!
 //! The crate is a port of Blink's canvas2d at Chromium 147.0.7727.50
 //! (`third_party/blink/renderer/modules/canvas/canvas2d`, BSD licences; the
-//! notices are in `THIRD_PARTY.md`, and each module names its source files).
+//! notices are in `THIRD_PARTY.md`, and each module that ports Blink code
+//! names its source files).
 //! It draws with Skia onto its own raster backing store and needs no
 //! document, so it is tested on its own: each test replays a call trace
 //! (see [`trace`]) and compares the bitmap and every read with Chromium's,

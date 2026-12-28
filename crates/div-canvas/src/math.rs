@@ -50,9 +50,9 @@ pub fn rad2deg_f32(r: f32) -> f32 {
     r * (180.0f32 / PI_FLOAT)
 }
 
-/// `WebCoreFloatNearlyEqual(a, b)`: Skia's `SkScalarNearlyEqual` with
-/// `SK_ScalarNearlyZero` (1/4096). Written from Skia's definition; the Blink
-/// wrapper (`skia_utils.h`) was not part of the approved source set.
+/// `WebCoreFloatNearlyEqual(a, b)` (`skia_geometry_utils.h`): Skia's
+/// `SkScalarNearlyEqual` with `SK_ScalarNearlyZero` (1/4096). Unlike that
+/// wrapper, it does not first set non-finite inputs to zero.
 pub fn float_nearly_equal(a: f32, b: f32) -> bool {
     (a - b).abs() <= 1.0 / 4096.0
 }

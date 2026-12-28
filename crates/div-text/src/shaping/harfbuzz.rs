@@ -25,7 +25,7 @@ use std::ops::Range;
 use std::sync::{Mutex, OnceLock};
 
 use super::bidi_runs::BidiRuns;
-use skia_safe::shaper::{self, RunIterator};
+use super::script_runs::ScriptRuns;
 use skia_safe::{Font as SkFont, GlyphId, Typeface};
 
 // ── The C API ───────────────────────────────────────────────────────────
@@ -709,15 +709,14 @@ struct Segment {
 /// The runs `SkShaper`'s `RunIteratorQueue` yields: the intersection of the
 /// bidi and script runs (the font and language runs cover the whole text).
 fn segments(text: &str, level: u8) -> Vec<Segment> {
-    let mut script = shaper::Shaper::new_hb_icu_script_run_iterator(text);
-    intersect_runs(&mut BidiRuns::new(text, level), &mut script)
+    intersect_runs(&mut BidiRuns::new(text, level), &mut ScriptRuns::new(text))
 }
 
 /// `RunIteratorQueue::advanceRuns` over the bidi and script iterators. Every
 /// iterator starts at end 0, so the first step consumes both; each later
 /// step consumes every iterator ending at the least end, and the queue stops
 /// once the iterator ending first is exhausted.
-fn intersect_runs(bidi: &mut BidiRuns, script: &mut shaper::ScriptRunIterator) -> Vec<Segment> {
+fn intersect_runs(bidi: &mut BidiRuns, script: &mut ScriptRuns<'_>) -> Vec<Segment> {
     let mut out = Vec::new();
     let mut start = 0;
     loop {
@@ -742,7 +741,7 @@ fn intersect_runs(bidi: &mut BidiRuns, script: &mut shaper::ScriptRunIterator) -
         out.push(Segment {
             range: start..end,
             level: bidi.current_level(),
-            script: *script.current_script(),
+            script: script.current_script(),
         });
         start = end;
     }

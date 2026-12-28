@@ -6,7 +6,7 @@
 //! outlines with skrifa, hints them with skrifa, and rasterizes the resulting
 //! paths. System faces keep FreeType. Div draws a web-font run through a
 //! custom typeface whose glyphs are the same skrifa outlines, hinted with the
-//! options `SkScalerContext_Fontations` derives from the resolved font
+//! options `SkFontationsScalerContext` derives from the resolved font
 //! (`src/ports/SkTypeface_fontations.cpp` and
 //! `src/ports/fontations/src/hinting.rs` in Skia), so Skia rasterizes the same
 //! paths into the same masks. Both files (ledger L0309 and L0310) are used

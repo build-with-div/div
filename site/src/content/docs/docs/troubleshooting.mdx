@@ -28,12 +28,25 @@ The package is named `divui`, and code imports it as `div`.
 
 ## The build
 
+**`patch ... was not used in the crate graph` while the command installs.**
+Expected: Div's repository names patched crates for apps, and the `div` command
+uses none of them.
+
+**`unsupported option '-msse3'`.** Div builds only for 64-bit x86 processors so
+far, not for ARM.
+
 **Skia fails to compile after moving a project to another system.** The Skia
 settings are in `.cargo/config.toml`, and they differ between Windows and Linux.
 Run `div dev` or `div build` once; it rewrites a file that you have not edited.
 A project that `div new` did not make needs that file too, because the settings
 also decide how things are drawn. Copy it from one that `div new` made, with the
 `[patch.crates-io]` table of its `Cargo.toml`.
+
+**Linking fails with `undefined symbol: hb_...` or `unresolved external symbol
+hb_...`.** Skia was compiled without HarfBuzz, because the app has no
+`.cargo/config.toml` or an older one. Put
+`skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false` at the start of
+the value of `SKIA_GN_ARGS` in that file, or copy the file from a new project.
 
 **`Dependency 'divui' has different source paths`.** The `divui` lines under
 `[dependencies]` and `[dev-dependencies]` name different commits or branches.
@@ -44,6 +57,14 @@ of Skia is not on this machine. See [`div build`](/docs/services/cli/#div-build)
 
 **The program ends with a stack overflow on Windows.** Copy the `build.rs` of a
 template. See [Stack size](/docs/getting-started/#stack-size-on-windows).
+
+## No window
+
+**The app ends with an error about the display, or no window appears, over SSH
+or in a container.** There is no screen to open a window on. Set
+`DIV_RENDER_PNG` to a file name: the app draws its first frame into it. See
+[Without a screen](/docs/getting-started/#without-a-screen). Tests never need a
+screen.
 
 ## The view
 

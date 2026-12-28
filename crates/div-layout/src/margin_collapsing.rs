@@ -13,8 +13,8 @@
 //! - BFC / float / clearance exclusions
 //! - Negative margin arithmetic
 //!
-//! Source: CSS 2.1 §8.3.1 + Blink's `BlockLayoutAlgorithm::HandleMargin*`
-//! and `MarginStrut`.
+//! Source: CSS 2.1 §8.3.1 + the margin handling of Blink's
+//! `BlockLayoutAlgorithm` and `MarginStrut`.
 
 use div_geometry::{BoxStrut, LayoutUnit, MarginStrut};
 use div_style::{Clear, Display, Float, Overflow, Position};

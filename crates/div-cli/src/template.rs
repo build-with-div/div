@@ -307,7 +307,7 @@ mod tests {
     fn patch_table_repeats_every_workspace_patch() {
         let patches = workspace_patches().unwrap();
         let names: Vec<_> = patches.iter().map(|(name, _)| *name).collect();
-        for expected in ["skia-safe", "skia-bindings", "skrifa", "zbus_xml"] {
+        for expected in ["skia-safe", "skia-bindings", "skrifa", "zbus", "zbus_xml"] {
             assert!(
                 names.contains(&expected),
                 "{expected} missing from {names:?}"
@@ -365,6 +365,24 @@ mod tests {
         assert!(WORKSPACE_LOCKFILE.contains("\nname = \"divui\"\n"));
         assert!(WORKSPACE_LOCKFILE.contains("\nname = \"skia-bindings\"\n"));
     }
+    /// Cargo shares a crate between an app and its build scripts while both ask
+    /// for the same features, and leaves debug information out of it otherwise.
+    /// `testing` changes the features of one, so `cargo test` after `div dev`
+    /// got other build scripts and compiled Skia a second time.
+    #[test]
+    fn the_app_and_its_tests_use_one_build_of_skia() {
+        for template in TEMPLATES {
+            let mut files = template.files.iter();
+            let manifest = files.find(|file| file.path == "Cargo.toml").unwrap();
+            let text = manifest.text.replace("\r\n", "\n");
+            assert!(
+                text.contains("\n[profile.dev.build-override]\ndebug = false\n"),
+                "{}",
+                template.name
+            );
+        }
+    }
+
     #[test]
     fn manifests_get_paths_cargo_can_read() {
         for (path, windows, other) in [

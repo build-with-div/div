@@ -16,7 +16,8 @@ For each template:
    build must list Div, Skia and Rust with their texts.
 4. If the template has UI tests: `cargo test` must fail on the missing
    snapshot, `DIV_UPDATE_SNAPSHOTS=1 cargo test` must record it, and a
-   plain `cargo test` must then pass against it.
+   plain `cargo test` must then pass against it. The tests must use the
+   Skia that `cargo build` compiled, not compile it again.
 5. For the `default` template, which enables the most features: discard
    the seeded lockfile, resolve the dependencies afresh as an app without
    Div's lockfile (or `cargo install`) does, and `cargo check` the app.
@@ -112,9 +113,11 @@ def check_template(template: str, cli: str, work: Path, env: dict[str, str]) -> 
 def check_notices(template: str, path: Path) -> None:
     """The notices name what is in every app, and lack no text."""
     lines = path.read_text(encoding="utf-8").splitlines()
-    for name in ("divui ", "div-text ", "skia-safe ", "Skia", "HarfBuzz", "ICU", "The Rust standard library "):
+    for name in ("divui ", "div-text ", "skia-safe ", "Skia", "HarfBuzz", "The Rust standard library "):
         if not any(line.startswith(name) for line in lines):
             raise SystemExit(f"{template}: {path.name} does not list {name.strip()}")
+    if any(line.startswith("ICU") for line in lines):
+        raise SystemExit(f"{template}: {path.name} lists ICU, which Skia is built without")
     if any("licence text was not found" in line for line in lines):
         raise SystemExit(f"{template}: {path.name} lacks a licence text")
 
@@ -151,6 +154,8 @@ def check_fresh_lockfile(app: Path, env: dict[str, str]) -> dict:
 def check_snapshots(app: Path, env: dict[str, str]) -> dict:
     """Run the app's tests without, while recording, and against snapshots."""
     env = {key: value for key, value in env.items() if key != UPDATE_SNAPSHOTS}
+    # `tests_reuse_skia` reads what Cargo prints, which colours would break up.
+    env.update(CARGO_TERM_COLOR="never", CARGO_TERM_QUIET="false")
     print("+ cargo test (no snapshot yet, so it must fail)", flush=True)
     started = time.monotonic()
     first = subprocess.run(["cargo", "test"], cwd=app, env=env, capture_output=True, text=True)
@@ -164,6 +169,8 @@ def check_snapshots(app: Path, env: dict[str, str]) -> dict:
     run(["cargo", "test"], app, env)
     return {
         "test_build_seconds": round(test_build_seconds, 1),
+        # `cargo build` came first: the tests have to use its Skia.
+        "tests_reuse_skia": "Compiling skia-bindings " not in output,
         "missing_snapshot_refused": refused,
         "snapshots_recorded": recorded,
     }
@@ -206,6 +213,9 @@ def main() -> int:
             failed = True
         if result.get("missing_snapshot_refused") is False:
             print(f"{result['template']}: a missing snapshot did not fail the tests", file=sys.stderr)
+            failed = True
+        if result.get("tests_reuse_skia") is False:
+            print(f"{result['template']}: `cargo test` compiled Skia again after `cargo build`", file=sys.stderr)
             failed = True
     return 1 if failed else 0
 
