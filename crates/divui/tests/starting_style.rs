@@ -296,3 +296,72 @@ fn an_interrupted_exit_ends() {
         assert!(!document.is_animating().unwrap(), "{name}");
     }
 }
+
+stylesheet!(modal {
+    dialog {
+        opacity: 0;
+        transition: opacity 100ms linear, display 100ms allow-discrete, overlay 100ms allow-discrete;
+        &::backdrop {
+            background-color: rgb(0 0 0 / 0%);
+            transition: background-color 100ms linear, display 100ms allow-discrete,
+                overlay 100ms allow-discrete;
+        }
+        &:open { opacity: 1 }
+        &:open::backdrop { background-color: rgb(0 0 0 / 100%) }
+    }
+    @starting-style {
+        dialog:open { opacity: 0 }
+        dialog:open::backdrop { background-color: rgb(0 0 0 / 0%) }
+    }
+});
+
+/// The page with a dialog, and the alpha of a corner that only its backdrop
+/// covers.
+fn with_modal() -> (Document, Element, impl Fn(f64) -> u8) {
+    let document = Document::new(200, 200).unwrap();
+    document.adopt_stylesheet(&modal::SHEET).unwrap();
+    let dialog = Element::create(&document, "dialog").unwrap();
+    document.body().append_child(&dialog).unwrap();
+    let frames = document.clone();
+    let alpha = move |time| {
+        frames.begin_frame(time).unwrap();
+        let bitmap = frames.render_to_bitmap().unwrap();
+        bitmap.pixels()[5 * bitmap.stride() + 5 * 4 + 3]
+    };
+    (document, dialog, alpha)
+}
+
+#[test]
+fn a_dialog_and_its_backdrop_fade_in_and_out() {
+    let (document, dialog, alpha) = with_modal();
+    assert_eq!(alpha(0.0), 0);
+    dialog.show_modal().unwrap();
+    assert_eq!(alpha(1000.0), 0);
+    assert!((126..=129).contains(&alpha(1050.0)));
+    assert_eq!(alpha(1100.0), 255);
+    dialog.close(None).unwrap();
+    assert_eq!(alpha(2000.0), 255);
+    assert!((126..=129).contains(&alpha(2050.0)));
+    assert_eq!(opacity(&dialog), 0.5);
+    alpha(2100.0);
+    assert_eq!(alpha(2110.0), 0);
+    assert!(!document.is_animating().unwrap());
+}
+
+#[test]
+fn a_backdrop_goes_on_fading_when_a_popover_opens() {
+    let (document, dialog, alpha) = with_modal();
+    let other = Element::create(&document, "div").unwrap();
+    other.set_attribute("popover", "manual").unwrap();
+    document.body().append_child(&other).unwrap();
+    alpha(0.0);
+    dialog.show_modal().unwrap();
+    alpha(1000.0);
+    alpha(1100.0);
+    dialog.close(None).unwrap();
+    alpha(2000.0);
+    assert!((126..=129).contains(&alpha(2050.0)));
+    other.show_popover(None).unwrap();
+    alpha(2050.0);
+    assert!((62..=66).contains(&alpha(2075.0)));
+}

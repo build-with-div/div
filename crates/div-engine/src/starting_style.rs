@@ -108,6 +108,14 @@ impl Engine {
             .map(|leaving| leaving.element)
     }
 
+    /// Whether a transition of `overlay` keeps `element` in the top layer
+    /// after it closed; its backdrop stays with it.
+    pub(crate) fn is_held_by_overlay(&self, element: NodeHandle) -> bool {
+        self.top_layer_exits
+            .iter()
+            .any(|leaving| leaving.element == element && matches!(leaving.stage, Stage::Overlay(_)))
+    }
+
     /// Whether `handle` is in a popover or modal dialog that closed and is
     /// still drawn. The pointer goes through it (`visual-effects-v1`,
     /// `popovers`), but not through one that is open again.

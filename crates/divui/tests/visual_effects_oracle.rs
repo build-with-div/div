@@ -97,8 +97,9 @@ fn check(group: &str, mut run: impl FnMut(&Value, &Value) -> Vec<String>) {
 }
 
 /// Cases of `timelines` that Div gets wrong. A name that no element declares
-/// leaves an animation without an effect; Chromium 147 holds it at its start.
-/// It also goes on holding an animation that comes back from `none`.
+/// leaves an animation without an effect; Chromium 147 holds it at its start,
+/// or at its end when it has no duration and fills. Chromium also goes on
+/// holding an animation that comes back from `none`.
 const GAPS: [&str; 3] = ["missing-timed", "named-missing", "switched-back"];
 
 #[test]

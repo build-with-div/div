@@ -194,6 +194,7 @@ impl Engine {
             .filter(|handle| {
                 !self.top_layer().contains(handle)
                     && !self.is_popover_showing(*handle).unwrap_or(false)
+                    && !self.is_held_by_overlay(*handle)
             })
             .collect();
         for origin in departed {

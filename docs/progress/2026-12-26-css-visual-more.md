@@ -1,6 +1,6 @@
 # Scroll timelines, starting styles, `clip`, and more values that move
 
-26 and 27 December 2026.
+26 to 28 December 2026.
 
 ## What works
 
@@ -17,7 +17,8 @@
 - **`@starting-style`**, nested or around rules, also for `::backdrop`: the style an element's first transitions
   start from. `overlay` in `transition-property` keeps a closing dialog or popover in the top layer until its
   transition ends, and lets the pointer through meanwhile (`crates/div-engine/src/starting_style.rs`). So does any
-  element on its way to `display: none`. `::before` and `::after` take starting styles too.
+  element on its way to `display: none`. `::before` and `::after` take starting styles too. The backdrop stays with
+  its dialog and goes on fading when something else opens.
 - **Scroll timelines**: `animation-timeline` (`auto`, `none`, `scroll()`, `view()`, names), `animation-range`,
   `scroll-timeline`, `view-timeline` and `timeline-scope` with their longhands
   (`crates/div-style/src/scroll_timelines.rs`, `crates/div-engine/src/css_timelines.rs`). They run on the timelines
@@ -41,9 +42,10 @@ comparison of all pages were not run.
 
 ## Differences that remain
 
-- An animation on a timeline name that nobody declares has no effect; Chromium holds it at its start. It also goes on
-  holding an animation whose timeline changes from `none` back to `scroll()`; here it follows the scrolling again. The
-  three cases are listed as `GAPS` in `visual_effects_oracle`, which fails when one of them starts to match.
+- An animation on a timeline name that nobody declares has no effect. Chromium holds it at its start, or at its end when
+  it has no duration and fills. Chromium also goes on holding an animation whose timeline changes from `none` back to
+  `scroll()`; here it follows the scrolling again. The three cases are listed as `GAPS` in `visual_effects_oracle`, which
+  fails when one of them starts to match.
 - An element with a `clip` that applies is a stacking context. In Chromium it is none, so a `z-index` inside it
   still counts outside.
 - A transition of `overlay` sends no events; Chromium sends `transitionrun`, `transitionstart` and `transitionend` for it.
