@@ -357,13 +357,14 @@ pub(crate) fn flex_layout_contents(
             // Intrinsic keyword on container height → treat as indefinite for child percentages
             LayoutUnit::from_raw(-64) // indefinite
         } else {
-            // Container has explicit height → use it as percentage base
-            let raw = resolve_length(
+            // Container has explicit height → use it as percentage base,
+            // within its limits
+            let raw = block_size_limits(style, space).apply(resolve_length(
                 block_size,
                 space.percentage_resolution_block_size,
                 LayoutUnit::zero(),
                 LayoutUnit::zero(),
-            );
+            ));
             let content = if style.box_sizing == div_style::BoxSizing::BorderBox {
                 (raw - border_scrollbar_padding_block).clamp_negative_to_zero()
             } else {
@@ -381,7 +382,9 @@ pub(crate) fn flex_layout_contents(
         {
             let ratio = ar.ratio.0 / ar.ratio.1;
             let ar_block = LayoutUnit::from_f32(container_inline_size.to_f32() / ratio);
-            (ar_block - border_scrollbar_padding_block).clamp_negative_to_zero()
+            block_size_limits(style, space)
+                .less(style, border_scrollbar_padding_block)
+                .apply((ar_block - border_scrollbar_padding_block).clamp_negative_to_zero())
         } else {
             LayoutUnit::from_raw(-64) // indefinite
         }
@@ -745,8 +748,9 @@ pub(crate) fn flex_layout_contents(
     }
 
     // ── Step 5b: Stretch cross-axis lines BEFORE reversal ────────────
-    // Blink performs align-content:stretch before reversing lines, so
-    // remainder pixels go to the first lines in original order.
+    // Every line grows by the same whole number of layout units. What the
+    // number of lines doesn't divide stays free at the right or bottom edge,
+    // also with `wrap-reverse` (intrinsic-limits-v1, `limits-stretched-lines-*`).
     let content_cross_size = if is_column {
         content_inline_size
     } else {
@@ -765,20 +769,14 @@ pub(crate) fn flex_layout_contents(
         let total_line_gap = gap_between_lines * num_line_gaps;
         let cross_free_space = content_cross_size - total_line_cross - total_line_gap;
 
-        let should_stretch_lines = style.align_content.distribution == ContentDistribution::Stretch
-            || (style.align_content.distribution == ContentDistribution::Default
-                && style.align_content.position == ContentPosition::Normal);
-        if should_stretch_lines && cross_free_space > LayoutUnit::zero() && flex_lines.len() > 0 {
+        if stretches_lines(&style.align_content)
+            && cross_free_space > LayoutUnit::zero()
+            && flex_lines.len() > 0
+        {
             let n = flex_lines.len() as i32;
             let extra_per_line = LayoutUnit::from_raw(cross_free_space.raw() / n);
-            let remainder = cross_free_space.raw() % n;
-            for (i, line) in flex_lines.iter_mut().enumerate() {
-                let bonus = if (i as i32) < remainder {
-                    LayoutUnit::from_raw(1)
-                } else {
-                    LayoutUnit::zero()
-                };
-                line.line_cross_size = line.line_cross_size + extra_per_line + bonus;
+            for line in &mut flex_lines {
+                line.line_cross_size = line.line_cross_size + extra_per_line;
             }
         }
     }
@@ -1148,8 +1146,6 @@ fn resolve_container_block_size_for_flex(
 ) -> LayoutUnit {
     let logical_sizes = crate::ResolvedLogicalBox::from_style(style).sizes;
     let block_size = used_block_size(logical_sizes.block_size, space);
-    let min_block_size = logical_sizes.min_block_size;
-    let max_block_size = logical_sizes.max_block_size;
     // When the parent flex has set a definite block size for this container,
     // use it as the main axis size (e.g. nested column flex with stretch).
     if space.is_fixed_block_size {
@@ -1158,6 +1154,10 @@ fn resolve_container_block_size_for_flex(
     if space.stretch_block_size {
         return (space.available_block_size - border_padding_block).clamp_negative_to_zero();
     }
+
+    // The limits apply to the size that lines break at and items flex in
+    // (the intrinsic-limits-v1 capture).
+    let limits = block_size_limits(style, space).less(style, border_padding_block);
 
     if block_size.is_auto() {
         // CSS Sizing L4 §5.1: When a box has a preferred aspect ratio and
@@ -1177,42 +1177,7 @@ fn resolve_container_block_size_for_flex(
                     let height_from_ar =
                         (border_box_height - border_padding_block).clamp_negative_to_zero();
 
-                    // Apply min-height / max-height clamping
-                    let min_h = if !min_block_size.is_auto() {
-                        let raw = crate::length_resolver::resolve_min_size(
-                            min_block_size,
-                            space.percentage_resolution_block_size,
-                        );
-                        if style.box_sizing == div_style::BoxSizing::BorderBox {
-                            (raw - border_padding_block).clamp_negative_to_zero()
-                        } else {
-                            raw
-                        }
-                    } else {
-                        LayoutUnit::zero()
-                    };
-                    let max_h = if !max_block_size.is_auto()
-                        && !max_block_size.is_none()
-                        && !crate::length_resolver::max_size_is_indefinite(
-                            max_block_size,
-                            space.percentage_resolution_block_size,
-                        ) {
-                        let raw = resolve_length(
-                            max_block_size,
-                            space.percentage_resolution_block_size,
-                            LayoutUnit::zero(),
-                            LayoutUnit::zero(),
-                        );
-                        if style.box_sizing == div_style::BoxSizing::BorderBox {
-                            (raw - border_padding_block).clamp_negative_to_zero()
-                        } else {
-                            raw
-                        }
-                    } else {
-                        LayoutUnit::from_raw(i32::MAX / 2)
-                    };
-
-                    return height_from_ar.max_of(min_h).min_of(max_h);
+                    return limits.apply(height_from_ar);
                 }
             }
         }
@@ -1220,21 +1185,8 @@ fn resolve_container_block_size_for_flex(
         // size (max-height for column), use it as the available space for the
         // flex algorithm so that flex-shrink can produce negative free space.
         // Blink: FlexLayoutAlgorithm::ComputeMainAxisAutoFallbackSize().
-        if !max_block_size.is_auto() && !max_block_size.is_none() {
-            let raw = resolve_length(
-                max_block_size,
-                space.percentage_resolution_block_size,
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-            );
-            let content_max = if style.box_sizing == div_style::BoxSizing::BorderBox {
-                (raw - border_padding_block).clamp_negative_to_zero()
-            } else {
-                raw
-            };
-            if content_max.raw() > 0 {
-                return content_max;
-            }
+        if let Some(max) = limits.max {
+            return max.max_of(limits.min);
         }
         // Auto height with no max-height → indefinite main axis.
         // Items stay at hypothetical sizes; container shrink-wraps.
@@ -1251,7 +1203,62 @@ fn resolve_container_block_size_for_flex(
         } else {
             raw
         };
-        content.clamp_negative_to_zero()
+        limits.apply(content.clamp_negative_to_zero())
+    }
+}
+
+/// Whether `align-content` makes lines grow over the free room beside them.
+fn stretches_lines(align_content: &ContentAlignment) -> bool {
+    align_content.distribution == ContentDistribution::Stretch
+        || (align_content.distribution == ContentDistribution::Default
+            && align_content.position == ContentPosition::Normal)
+}
+
+/// A container's `min-height` and `max-height`, or its block axis' limits.
+struct BlockSizeLimits {
+    min: LayoutUnit,
+    max: Option<LayoutUnit>,
+}
+
+impl BlockSizeLimits {
+    /// `size` within the limits. The minimum wins (CSS Sizing 3, section 5.2).
+    fn apply(&self, size: LayoutUnit) -> LayoutUnit {
+        self.max
+            .map_or(size, |max| size.min_of(max))
+            .max_of(self.min)
+    }
+
+    /// The limits of the content box: with `box-sizing: border-box` they
+    /// count the `edges`.
+    fn less(self, style: &div_style::ComputedStyle, edges: LayoutUnit) -> Self {
+        if style.box_sizing != div_style::BoxSizing::BorderBox {
+            return self;
+        }
+        Self {
+            min: (self.min - edges).clamp_negative_to_zero(),
+            max: self.max.map(|max| (max - edges).clamp_negative_to_zero()),
+        }
+    }
+}
+
+/// The limits of a container's block size, in the box that `box-sizing`
+/// names. An intrinsic maximum, or a percentage of an indefinite size, is no
+/// limit.
+fn block_size_limits(style: &div_style::ComputedStyle, space: &ConstraintSpace) -> BlockSizeLimits {
+    let sizes = crate::ResolvedLogicalBox::from_style(style).sizes;
+    let (min, max) = (sizes.min_block_size, sizes.max_block_size);
+    let base = space.percentage_resolution_block_size;
+    let limited = !max.is_auto()
+        && !max.is_none()
+        && !max.is_content_or_intrinsic()
+        && !crate::length_resolver::max_size_is_indefinite(max, base);
+    BlockSizeLimits {
+        min: if min.is_auto() {
+            LayoutUnit::zero()
+        } else {
+            crate::length_resolver::resolve_min_size(min, base)
+        },
+        max: limited.then(|| resolve_length(max, base, LayoutUnit::zero(), LayoutUnit::zero())),
     }
 }
 
@@ -1408,7 +1415,8 @@ fn resolve_total_block_size(
         LayoutUnit::from_i32(33554431)
     };
 
-    resolved.clamp(min, max)
+    // Border and padding fit in every size of the border box.
+    resolved.clamp(min, max).max_of(border_padding_block)
 }
 
 /// Resolve a gap value (row-gap or column-gap).
@@ -1464,6 +1472,26 @@ fn construct_flex_items(
             }
         }
     }
+    // CSS Flexbox §9.2: percentage flex-basis resolves against the flex
+    // container's main size. For column flex, use main_axis_inner_size
+    // (which accounts for parent-imposed sizes), not child_percentage_block.
+    // A column of automatic height has no size for them, also where its
+    // maximum limits its items (intrinsic-limits-v1, `limits-column-maxh60`,
+    // `basis`).
+    let flex_basis_percentage_base = if !is_column {
+        child_percentage_inline
+    } else if child_percentage_block.is_indefinite()
+        && !space.is_fixed_block_size
+        && !space.stretch_block_size
+        && crate::ResolvedLogicalBox::from_style(container_style)
+            .sizes
+            .block_size
+            .is_auto()
+    {
+        child_percentage_block
+    } else {
+        main_axis_inner_size
+    };
     let mut children_with_order: Vec<(NodeId, i32)> = Vec::new();
     for child_id in flex_children {
         let child_style = &doc.node(child_id).style;
@@ -1537,6 +1565,7 @@ fn construct_flex_items(
             child_percentage_inline,
             child_percentage_block,
             main_axis_inner_size,
+            flex_basis_percentage_base,
             space,
             alignment,
         );
@@ -1840,6 +1869,7 @@ fn resolve_flex_basis(
     child_percentage_inline: LayoutUnit,
     child_percentage_block: LayoutUnit,
     main_axis_inner_size: LayoutUnit,
+    pct_base: LayoutUnit,
     space: &ConstraintSpace,
     resolved_alignment: ItemPosition,
 ) -> (LayoutUnit, bool) {
@@ -1890,15 +1920,6 @@ fn resolve_flex_basis(
             }
             return (ar_size, true);
         }
-
-        // CSS Flexbox §9.2: percentage flex-basis resolves against the flex
-        // container's main size. For column flex, use main_axis_inner_size
-        // (which accounts for parent-imposed sizes), not child_percentage_block.
-        let pct_base = if is_column {
-            main_axis_inner_size
-        } else {
-            child_percentage_inline
-        };
 
         // CSS Flexbox §9.2 step E: a percentage flex-basis with an indefinite
         // containing block falls back to content-based sizing. This includes
@@ -4433,7 +4454,11 @@ fn give_items_final_position(
         0
     };
     let total_line_gap = gap_between_lines * num_line_gaps;
-    let cross_free_after = content_cross_size - total_line_cross - total_line_gap;
+    let mut cross_free_after = content_cross_size - total_line_cross - total_line_gap;
+    if stretches_lines(align_content) && cross_free_after > LayoutUnit::zero() {
+        // What stretching left over moves no line.
+        cross_free_after = LayoutUnit::zero();
+    }
 
     let cross_align = resolve_content_alignment(
         align_content,

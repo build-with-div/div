@@ -3677,6 +3677,7 @@ impl Engine {
     /// capture takes effect.
     pub fn has_pointer_capture(&self, pointer_id: u64, handle: NodeHandle) -> bool {
         self.pointers.pending_capture.get(&pointer_id) == Some(&handle)
+            && !self.thumb_has_capture(pointer_id, handle)
     }
 
     /// The node `pointer_id`'s events currently go to, if captured.

@@ -576,6 +576,15 @@ impl Engine {
         }
     }
 
+    /// The press ended without a release: its selection stays as it is, and
+    /// text that was dragged is dropped nowhere.
+    pub fn cancel_text_press(&mut self) {
+        if let Some(press) = &mut self.text_entry.press {
+            press.held = false;
+            press.on_selection = None;
+        }
+    }
+
     /// Put the caret at `offset`, or at the end of a shorter value.
     pub fn place_caret_within(
         &mut self,
