@@ -51,8 +51,10 @@ fn rects(width: f64, boxes: &[Value]) -> Vec<Vec<[f64; 4]>> {
 /// where it finished the case (not `random-9031` and `random-18181`):
 /// columns that are to be 1 px high (`max-height: 0`, no room below a
 /// spanner), padding and spanners higher than the column, boxes inside a piece
-/// that repeats its edges or that was laid out for a higher column, and
-/// `column-fill: auto` without a height, which Div balances.
+/// that repeats its edges or that was laid out for a higher column, a box in a
+/// row of columns that was laid out for the room below a spanner and then goes
+/// to the next column (`layout-spanner-row`), and `column-fill: auto` without a
+/// height, which Div balances.
 const DIFFERENT: &[(&str, &[usize])] = &[
     ("columns-max-height-0", &[0, 1]),
     ("columns-full-spanner", &[2]),
@@ -109,6 +111,7 @@ const DIFFERENT: &[(&str, &[usize])] = &[
     ("place-avoid", &[1, 2, 3, 4]),
     ("place-avoid-spanner", &[1, 2, 3, 4]),
     ("empty-vertical", &[4]),
+    ("layout-spanner-row", &[4]),
     ("random-20173", &[10, 11, 13, 14, 15]),
     ("random-30300", &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]),
     (
