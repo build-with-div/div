@@ -5153,12 +5153,9 @@ pub(crate) fn block_layout_contents(
 
     // An outside marker that is taller than the first line of a child, such as
     // one in larger letters, lowers that child.
-    if let Some((first, shift)) = crate::list_marker::block_child_shift(
-        doc.source_document(),
-        node_id,
-        style,
-        &child_fragments,
-    ) {
+    if let Some((first, shift)) =
+        crate::list_marker::block_child_shift(doc, node_id, style, &child_fragments)
+    {
         for child in &mut child_fragments[first..] {
             child.offset.top += shift;
         }
@@ -5169,7 +5166,7 @@ pub(crate) fn block_layout_contents(
     }
 
     if height_is_effectively_auto
-        && crate::list_marker::makes_line(doc.source_document(), node_id, style, &child_fragments)
+        && crate::list_marker::makes_line(doc, node_id, style, &child_fragments)
     {
         intrinsic_block_size = intrinsic_block_size
             .max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));

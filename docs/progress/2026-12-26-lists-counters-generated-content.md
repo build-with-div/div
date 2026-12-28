@@ -117,7 +117,8 @@ each twice with equal results.
   there.
 - A word that is wider than the line and goes on behind the end of an inline box
   breaks at that end.
-- The least width of a text with a negative indent leaves out its spaces.
+- The least width of a text with a negative indent leaves out its spaces. Text
+  that stands right in a table row, without a cell, has no indent.
 - One change in a list with `content` or another font on `::marker` lays out
   more than it has to: with 3000 items it takes about ten times as long as
   without such a rule.

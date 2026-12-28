@@ -17,6 +17,7 @@ use div_text::{
 };
 
 use crate::inline::items_builder::style_to_font_description;
+use crate::layout_context::LayoutDocument;
 use crate::{Fragment, FragmentKind};
 
 /// The side of a disclosure triangle, in ems of the marker's font.
@@ -207,14 +208,14 @@ pub fn is_before_block(doc: &Document, node: NodeId, style: &ComputedStyle) -> b
 
 /// Whether an item that has no line of its own is as high as one.
 pub(crate) fn makes_line(
-    doc: &Document,
+    doc: &dyn LayoutDocument,
     node: NodeId,
     style: &ComputedStyle,
     children: &[Fragment],
 ) -> bool {
     style.has_list_marker()
         && match style.list_style_position {
-            ListStylePosition::Inside => !is_empty(doc, node, style),
+            ListStylePosition::Inside => !is_empty(doc.source_document(), node, style),
             ListStylePosition::Outside => !has_line(doc, children),
         }
 }
@@ -249,8 +250,13 @@ fn is_beside_flow(data: &NodeData) -> bool {
             && (data.text.as_ref()).is_some_and(|text| text.trim().is_empty()))
 }
 
-/// Whether nothing of `node` in the flow is before its child `first`.
-pub(crate) fn is_first_in_flow(doc: &Document, node: NodeId, first: Option<NodeId>) -> bool {
+/// Whether nothing of `node` in the flow is before its child `first`. `node` can
+/// be an anonymous box, whose children only `doc` knows.
+pub(crate) fn is_first_in_flow(
+    doc: &dyn LayoutDocument,
+    node: NodeId,
+    first: Option<NodeId>,
+) -> bool {
     (doc.children(node))
         .take_while(|child| Some(*child) != first)
         .all(|child| is_beside_flow(doc.node(child)))
@@ -270,7 +276,8 @@ fn starts_with_block(doc: &Document, node: NodeId) -> bool {
                 .is_some()
                 .then(|| starts_with_block(doc, child))
         } else {
-            Some(style.display.is_block_level())
+            // Parts of a table without one get an anonymous table.
+            Some(style.display.is_block_level() || style.display.is_table_part())
         }
     });
     first == Some(true)
@@ -278,9 +285,10 @@ fn starts_with_block(doc: &Document, node: NodeId) -> bool {
 
 /// How far the outside marker of `node` lowers the first line in one of its
 /// blocks: down to where the marker's top is at the block's top. Returns the
-/// place of that block in `children` too, which moves with those after it.
+/// place of that block in `children` too, which moves with those after it. One
+/// of them can be an anonymous table, which only `doc` knows.
 pub(crate) fn block_child_shift(
-    doc: &Document,
+    doc: &dyn LayoutDocument,
     node: NodeId,
     style: &ComputedStyle,
     children: &[Fragment],
@@ -297,18 +305,19 @@ pub(crate) fn block_child_shift(
         if style.float != Float::None || style.is_out_of_flow() {
             return None;
         }
-        first_line(child, doc, 0.0, 0.0).map(|line| (index, Some(line)))
+        line_in(child, doc, 0.0, 0.0).map(|line| (index, Some(line)))
     })?;
-    let shift = LayoutUnit::from_f32(reach(doc, style).0 - line?.baseline);
-    (shift > LayoutUnit::zero() && !is_empty(doc, node, style)).then_some((index, shift))
+    let source = doc.source_document();
+    let shift = LayoutUnit::from_f32(reach(source, style).0 - line?.baseline);
+    (shift > LayoutUnit::zero() && !is_empty(source, node, style)).then_some((index, shift))
 }
 
 /// Whether one of an item's boxes is or has a line, beside which an outside
 /// marker stands.
-fn has_line(doc: &Document, children: &[Fragment]) -> bool {
+fn has_line(doc: &dyn LayoutDocument, children: &[Fragment]) -> bool {
     children.iter().any(|child| {
         child.node_id.is_none() && child.kind == FragmentKind::Box && child.baseline_offset > 0.0
-            || first_line(child, doc, 0.0, 0.0).is_some()
+            || line_in(child, doc, 0.0, 0.0).is_some()
     })
 }
 
@@ -336,6 +345,12 @@ pub fn edge_on_bare_line(
 /// The first line of the box `fragment`, in its own or a descendant's block,
 /// when that box is at (`left`, `top`).
 pub fn first_line(fragment: &Fragment, doc: &Document, left: f32, top: f32) -> Option<Line> {
+    line_in(fragment, doc, left, top)
+}
+
+/// [`first_line`] while the box is laid out, when some of its fragments can be
+/// of anonymous tables, which only `doc` knows.
+fn line_in(fragment: &Fragment, doc: &dyn LayoutDocument, left: f32, top: f32) -> Option<Line> {
     for child in &fragment.children {
         if !child.node_id.is_none() {
             let style = &doc.node(child.node_id).style;
@@ -365,7 +380,7 @@ pub fn first_line(fragment: &Fragment, doc: &Document, left: f32, top: f32) -> O
                 is_bare: child.children.is_empty() && child.size.width > LayoutUnit::zero(),
             });
         }
-        if let Some(line) = first_line(child, doc, x, y) {
+        if let Some(line) = line_in(child, doc, x, y) {
             return Some(line);
         }
     }

@@ -192,6 +192,21 @@ CASES = {
         "ol{line-height:30px}i{display:block;width:20px;height:20px}p{line-height:10px}",
         "<ol><li><i></i><p>xx</p></ol>",
     ),
+    "out-cells": (
+        "ol{list-style-position:outside;line-height:30px}b{line-height:10px}"
+        "b{display:table-cell;font-weight:400}u{display:table-row;text-decoration:none}",
+        "<ol><li><b>xx</b><b>x</b></ol>",
+    ),
+    "out-cells-text": (
+        "ol{list-style-position:outside;line-height:30px}b{line-height:10px}"
+        "b{display:table-cell;font-weight:400}u{display:table-row;text-decoration:none}",
+        "<ol><li><b>xx</b>x<li>x<b>xx</b></ol>",
+    ),
+    "out-cells-block": (
+        "ol{list-style-position:outside;line-height:30px}b{line-height:10px}"
+        "b{display:table-cell;font-weight:400}u{display:table-row;text-decoration:none}",
+        "<ol><li><b><p>xx</p></b><p>x</p></ol>",
+    ),
     # Inside markers beside blocks and floats.
     "in-float": (
         "ol,ul{list-style-position:inside}li{width:70px}i{float:left;width:20px;height:10px}",
@@ -304,6 +319,21 @@ CASES = {
         "ol,ul{list-style-position:inside}li{white-space:pre-wrap;width:60px}"
         "b{display:inline-block;font-weight:400}",
         "<ol><li>xxxx <b>xx</b></ol>",
+    ),
+    "in-cells": (
+        "ol{list-style-position:inside;line-height:30px}b{line-height:10px}"
+        "b{display:table-cell;font-weight:400}u{display:table-row;text-decoration:none}",
+        "<ol><li><b>xx</b><b>x</b></ol>",
+    ),
+    "in-cells-text": (
+        "ol{list-style-position:inside;line-height:30px}b{line-height:10px}"
+        "b{display:table-cell;font-weight:400}u{display:table-row;text-decoration:none}",
+        "<ol><li><b>xx</b>x<li>x<b>xx</b></ol>",
+    ),
+    "in-cells-block": (
+        "ol{list-style-position:inside;line-height:30px}b{line-height:10px}"
+        "b{display:table-cell;font-weight:400}u{display:table-row;text-decoration:none}",
+        "<ol><li><b><p>xx</p></b><p>x</p></ol>",
     ),
     # What is in a box with `vertical-align: top` or `bottom`.
     "top-bigger": (
@@ -568,6 +598,21 @@ CASES = {
     ),
     "float-nested-inline": ("div{float:left;text-indent:20px}b{font-weight:400}", "<div><b>xx</b><p>xxx</p></div>"),
     "float-inline-between": ("div{float:left}", "<div>xxxx<p>xx</p>xxxx</div>"),
+    "indent-cells": (
+        "b{display:table-cell;font-weight:400}u{display:table-row;text-decoration:none}"
+        "div{text-indent:20px}",
+        "<div><b>xx</b><b>x</b></div>",
+    ),
+    "indent-cells-text": (
+        "b{display:table-cell;font-weight:400}u{display:table-row;text-decoration:none}"
+        "div{text-indent:20px}",
+        "<div><b>xx</b>x</div>",
+    ),
+    "indent-rows": (
+        "b{display:table-cell;font-weight:400}u{display:table-row;text-decoration:none}"
+        "div{text-indent:20px}",
+        "<div><u>xx</u><u><b>x</b>xx</u></div>",
+    ),
     "indent-hidden": (
         "section{display:flex}div{text-indent:-9999px;overflow:hidden}",
         "<section><div>xx xx</div><div>xx</div></section>",

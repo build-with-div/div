@@ -319,6 +319,7 @@ fn boxes_stand_where_chromium_puts_them() {
             "indent-min-hang",
             "the least width leaves out spaces under a negative indent",
         ),
+        ("indent-rows", "text right in a table row has no indent"),
         (
             "wrap-b-glued-long",
             "a word wider than the line breaks at the end of an inline box",

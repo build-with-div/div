@@ -3585,11 +3585,8 @@ pub(crate) fn inline_layout_for_children_with_layout(
 
     // Behind a block these children don't have the box's first line, which is
     // the only one with an indent (CSS Text 3, section 7.1) and a marker.
-    let is_item_start = crate::list_marker::is_first_in_flow(
-        doc.source_document(),
-        node_id,
-        children.first().copied(),
-    );
+    let is_item_start =
+        crate::list_marker::is_first_in_flow(doc, node_id, children.first().copied());
     let mut line_start =
         super::marker_line::FirstLineStart::of(doc, node_id, style, available_inline_size);
     if !is_item_start {
