@@ -15,8 +15,8 @@ without anchors and container query lengths pays nothing. Layout knows only the 
 (`crates/div-layout/src/abspos_alignment.rs`). This replaces the nine places that `position-area` had from Rust code.
 
 **Cost.** Each look at the anchors is a layout, which keeps what did not change since the one before. A menu that `display: none` closes costs
-none. On a page with an open menu and a query container, an update takes three layouts when nothing that they read changes, five when the
-button moves and seven when the menu changes sides. Boxes that never come to rest stop at the first arrangement that comes back.
+none: ten edits elsewhere on the page take ten layouts, as without the menu, and twenty while it is open. Scrolling takes none. Boxes that
+never come to rest stop at the first arrangement that comes back.
 
 **Evidence.** Two recordings of Chromium 147.0.7727.50 on Linux, each made twice with the same bytes:
 `tests/fidelity/fixtures/anchor-positioning-v1` (1294 pages, 133 values) and `container-units-v1` (291 pages), by
@@ -37,7 +37,8 @@ cargo test -p divui --test anchor_positioning_oracle --test anchored_boxes --tes
 - `position-anchor: auto` finds no implicit anchor: the button that opened a popover is not one yet.
 - `position-visibility` hides with `visibility`, so contents with `visibility: visible` still show, and `getComputedStyle` says `hidden`.
 - The scroll offset that a box starts from is that of the first layout; Chromium takes that of the first frame.
-- A `style:` attribute of `view!` takes a value of a type, so it refuses `anchor()`, `anchor-center` and `50cqw`, like `calc(1em + 2px)`. Sheets and `style="..."` take them.
+- A `style:` attribute of `view!` takes a value of a type, so it refuses `anchor()`, `anchor-center` and `50cqw`, like `calc(1em + 2px)`.
+  Sheets and `style="..."` take them.
 - Transitions do not start from or run to an inset or size that comes from an anchor.
 - A containing block that is an inline box of several lines counts with its first fragment.
 - A box takes one more layout for each anchor that hangs on another anchor, and a chain of more than about 60 is left unfinished. The first
