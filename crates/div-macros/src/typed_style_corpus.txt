@@ -326,7 +326,6 @@ position-area: self-block-start
 position-try-fallbacks: --below flip-inline, flip-block, top left
 position-try-order: most-height
 position-visibility: anchors-visible no-overflow
-justify-self: anchor-center
 overflow-inline: scroll
 overflow-block: hidden
 contain-intrinsic-inline-size: auto 40px

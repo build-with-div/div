@@ -37,7 +37,7 @@ cargo test -p divui --test anchor_positioning_oracle --test anchored_boxes --tes
 - `position-anchor: auto` finds no implicit anchor: the button that opened a popover is not one yet.
 - `position-visibility` hides with `visibility`, so contents with `visibility: visible` still show, and `getComputedStyle` says `hidden`.
 - The scroll offset that a box starts from is that of the first layout; Chromium takes that of the first frame.
-- A `style:` attribute of `view!` takes a value of a type, so it refuses `anchor()` and `50cqw`, like `calc(1em + 2px)`. Sheets and `style="..."` take both.
+- A `style:` attribute of `view!` takes a value of a type, so it refuses `anchor()`, `anchor-center` and `50cqw`, like `calc(1em + 2px)`. Sheets and `style="..."` take them.
 - Transitions do not start from or run to an inset or size that comes from an anchor.
 - A containing block that is an inline box of several lines counts with its first fragment.
 - A box takes one more layout for each anchor that hangs on another anchor, and a chain of more than about 60 is left unfinished. The first

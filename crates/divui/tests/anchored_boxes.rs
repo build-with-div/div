@@ -112,6 +112,7 @@ stylesheet!(hint {
     .hint { position: absolute; position-anchor: --owner; top: anchor(bottom); left: anchor(left); width: anchor-size(width);
         height: 60px; position-try-fallbacks: --over; }
     @position-try --over { top: auto; bottom: anchor(top); }
+    .mark { position: absolute; position-anchor: --owner; justify-self: anchor-center; top: anchor(bottom); width: 10px; height: 10px; }
     .note { position: absolute; position-anchor: --owner; position-area: right; width: 30px; height: 10px; }
 });
 
@@ -128,6 +129,7 @@ fn a_sheet_of_the_macro_and_a_style_attribute_place_a_box() {
                 <div class="owner"></div>
                 <div id="hint" class="hint"></div>
                 <div id="note" class="note"></div>
+                <div id="mark" class="mark"></div>
                 <div id="line" style="position: absolute; position-anchor: --owner; top: anchor(top); left: calc(anchor(right) + 5px); width: 3px; height: 3px"></div>
             </div>
         }
@@ -140,6 +142,7 @@ fn a_sheet_of_the_macro_and_a_style_attribute_place_a_box() {
     };
     assert_eq!(rect("hint"), [50.0, 190.0, 40.0, 60.0]);
     assert_eq!(rect("note"), [90.0, 255.0, 30.0, 10.0]);
+    assert_eq!(rect("mark"), [65.0, 270.0, 10.0, 10.0]);
     assert_eq!(rect("line"), [95.0, 250.0, 3.0, 3.0]);
 }
 
@@ -317,7 +320,7 @@ fn a_long_list_of_fallbacks_ends() {
     for (fallbacks, top) in [
         (
             format!("{}, flip-block", vec!["--gone"; 10].join(", ")),
-            156.0,
+            160.0,
         ),
         (vec!["flip-inline"; 5_000].join(", "), 260.0),
     ] {
