@@ -44,9 +44,14 @@ impl Document {
         before: &[ImageResourceId],
         after: &[ImageResourceId],
     ) {
-        if !before.is_empty() && before != after {
-            self.image_resources.styles_let_go = true;
+        if before.is_empty() || before == after {
+            return;
         }
+        let sizes = before.iter().filter_map(|id| self.image_resource(*id));
+        let size: usize = sizes.map(|image| image.bytes.len()).sum();
+        let (count, bytes) = &mut self.image_resources.let_go;
+        *count = count.saturating_add(before.len());
+        *bytes = bytes.saturating_add(size);
     }
 
     /// The images of the style `node` has now.
@@ -59,22 +64,17 @@ impl Document {
         images(self.top_layer().iter().map(|entry| &entry.used_backdrop))
     }
 
-    /// Whether a style that named an image was replaced or went with its node
-    /// since [`Self::looked_for_style_images`].
-    #[doc(hidden)]
-    pub fn styles_let_go_of_images(&self) -> bool {
-        self.image_resources.styles_let_go
-    }
-
-    /// The caller has looked for the images that no style names.
-    #[doc(hidden)]
-    pub fn looked_for_style_images(&mut self) {
-        self.image_resources.styles_let_go = false;
+    /// The most images, and bytes of them, that no style names any more since
+    /// [`Self::style_images`] was last asked for: those of each style that was
+    /// replaced or went with its node.
+    pub fn let_go_style_images(&self) -> (usize, usize) {
+        self.image_resources.let_go
     }
 
     /// Every image a node, in the page or out of it, or a backdrop names. It
     /// reads all nodes.
-    pub fn style_images(&self) -> HashSet<ImageResourceId> {
+    pub fn style_images(&mut self) -> HashSet<ImageResourceId> {
+        self.image_resources.let_go = (0, 0);
         let mut found = HashSet::new();
         let mut visit = |id| {
             found.insert(id);
@@ -109,9 +109,9 @@ mod tests {
     }
 
     fn let_go(doc: &mut Document) -> bool {
-        let noted = doc.styles_let_go_of_images();
-        doc.looked_for_style_images();
-        noted
+        let (images, _) = doc.let_go_style_images();
+        doc.style_images();
+        images > 0
     }
 
     #[test]
@@ -131,6 +131,21 @@ mod tests {
             assert!(doc.release_detached_node(node));
             assert!(let_go(&mut doc));
         }
+    }
+
+    #[test]
+    fn images_that_go_are_counted_with_their_bytes() {
+        let mut doc = Document::new();
+        let file = doc.register_shown_image("one", "image/png", "1", [0; 10]);
+        doc.name_image_resource(ImageResourceId::new(7), file);
+        for _ in 0..3 {
+            let node = doc.create_node(ElementTag::Div);
+            doc.install_computed_style(node, shown(7));
+            doc.release_detached_node(node);
+        }
+        assert_eq!(doc.let_go_style_images(), (3, 30));
+        assert!(doc.style_images().is_empty());
+        assert_eq!(doc.let_go_style_images(), (0, 0));
     }
 
     #[test]

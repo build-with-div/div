@@ -238,10 +238,10 @@ fn touches_leave_nothing() {
         document.update_all().unwrap();
         let finger = PointerId(2 + number as i32);
         if number % 5 == 0 {
-            let own = range.clone();
             range
-                .on("pointerdown", move |_| {
-                    own.set_pointer_capture(finger).unwrap();
+                .on("pointerdown", move |event| {
+                    let range = event.current_target().unwrap();
+                    range.set_pointer_capture(finger).unwrap();
                 })
                 .unwrap();
         }
@@ -253,7 +253,7 @@ fn touches_leave_nothing() {
         input(PointerInputKind::Down, 50.0);
         input(PointerInputKind::Move, 70.0);
         if number % 2 == 0 {
-            range.detach().unwrap();
+            body.remove_child(&range).unwrap();
         }
         let end = if number % 3 == 0 {
             PointerInputKind::Cancel
@@ -262,7 +262,7 @@ fn touches_leave_nothing() {
         };
         input(end, 80.0);
         if number % 2 == 1 {
-            range.detach().unwrap();
+            body.remove_child(&range).unwrap();
         }
     });
 }
@@ -302,16 +302,16 @@ fn pictures_go_with_the_last_element_that_shows_them() {
             document.update_all().unwrap();
         },
     );
-    // Two in use, and the latest 32 of the others.
-    assert_eq!(size(&document, "image URLs"), 34);
-    assert_eq!(size(&document, "image resources"), 18);
+    // Two in use, and at most twice 32 of the others: half of them loaded.
+    assert!((34..=66).contains(&size(&document, "image URLs")));
+    assert!((18..=34).contains(&size(&document, "image resources")));
 }
 
 #[test]
 fn large_pictures_go_sooner() {
     let app = app();
     let document = app.document().clone();
-    for number in 0..6 {
+    for number in 0..12 {
         let filler = format!("{number}").repeat(3 * 1024 * 1024);
         let svg = format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><!--{filler}--></svg>"#
@@ -322,8 +322,9 @@ fn large_pictures_go_sooner() {
         document.body().remove_child(&element).unwrap();
         document.update_all().unwrap();
         document.update_all().unwrap();
-        // Of 3 MB each, two take less than the 8 MB a document keeps.
-        assert!(size(&document, "image resources") <= 2, "{number}");
+        // Of 3 MB each, two take less than the 8 MB a document keeps. It
+        // looks again after another 8 MB, and this one can still be in use.
+        assert!(size(&document, "image resources") <= 6, "{number}");
     }
 }
 
@@ -363,9 +364,10 @@ stylesheet!(parts {
         background: var(--picture);
     }
     .letter::first-letter { background: var(--picture) }
-    .mask { height: 8px; background: blue; mask-image: var(--picture) }
+    .mask { height: 8px; background: blue; mask: var(--picture) no-repeat }
     .frame { height: 8px; border: 4px solid; border-image: var(--picture) 2 }
-    .moves { animation: go 100000s infinite steps(1); background: var(--picture) }
+    .moves, .still { background: var(--picture) }
+    .moves { animation: go 100000s infinite steps(1) }
     @keyframes go { from { background: none } to { background: none } }
     dialog { width: 20px; height: 8px; padding: 0; border: 0 }
     dialog::backdrop { background: var(--picture) }
@@ -396,11 +398,14 @@ fn a_picture_of_a_part_stays_when_others_go() {
         }
         document.update_all().unwrap();
         let shown = |time| {
-            if part == "moves" {
-                element.set_class("").unwrap();
-                element.set_class("moves").unwrap();
+            if part != "moves" {
+                return app.render_at(time).unwrap();
             }
-            app.render_at(time).unwrap()
+            element.set_class("still").unwrap();
+            let still = app.render_at(time).unwrap();
+            element.set_class("moves").unwrap();
+            document.update_all().unwrap();
+            still
         };
         let before = shown(0.0);
         assert_eq!(size(&document, "image resources"), 1, "{part}");
@@ -411,7 +416,7 @@ fn a_picture_of_a_part_stays_when_others_go() {
             document.update_all().unwrap();
             body.remove_child(&passing).unwrap();
         }
-        assert!(size(&document, "image resources") <= 34, "{part}");
+        assert!(size(&document, "image resources") <= 66, "{part}");
         assert!(shown(16.0).pixels() == before.pixels(), "{part}");
         // It was there all the time: the app has let go of its `Image`.
         element.set_attribute("style", "--picture: none").unwrap();
@@ -581,7 +586,7 @@ fn a_minimized_window_keeps_nothing_more() {
     }
     // Shown again, it is the page of the last round.
     app.render_at(5_000.0).unwrap();
-    assert!(size(&document, "image URLs") <= 36);
-    assert!(size(&document, "image resources") <= 36);
+    assert!(size(&document, "image URLs") <= 68);
+    assert!(size(&document, "image resources") <= 72);
     assert!(document.body().text_content().unwrap().ends_with("5002"));
 }
