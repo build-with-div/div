@@ -172,6 +172,16 @@ impl Page {
                 style.column_fill = fill;
             });
         }
+        if self.nested && self.choices.one_in(3) {
+            // Neighbours in a table share these borders.
+            let width = self.choices.of(&[1, 4, 9]);
+            self.doc.update_resolved_style(node, |style| {
+                style.border_collapse = BorderCollapse::Collapse;
+                (style.border_left_width, style.border_bottom_width) = (width, width);
+                style.border_left_style = BorderStyle::Solid;
+                style.border_bottom_style = BorderStyle::Solid;
+            });
+        }
         for _ in 0..1 + self.choices.below(4) {
             self.add_box(node, depth - 1);
         }
