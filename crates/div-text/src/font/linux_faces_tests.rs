@@ -454,7 +454,7 @@ fn families() {
             ("Div Test Ranked", &bold, Some((MONO, 400))),
             ("serif", &regular, Some((MONO, 400))),
             ("Div Test Only Type One", &regular, None),
-            // Chrome takes the family with the letters of the page's language.
+            // Chrome takes the family with the letters of the user's locale.
             ("monospace", &regular, Some((MONO, 400))),
             ("Div Test Bilingual", &regular, Some((TEXT, 400))),
             ("Div Test Bilingual", &bold, Some((TEXT, 700))),
