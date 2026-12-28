@@ -26,8 +26,8 @@
 //! parent another style. The finished tree gets its scroll extents, sticky
 //! positions and transforms anew in every layout.
 //!
-//! A result inside a fragmentainer is used again only within the pass that
-//! made it. Without that, columns inside columns doubled the work with each
+//! A result inside a fragmentainer is kept only until the end of the pass that
+//! made it. Without it, columns inside columns doubled the work with each
 //! level: a container lays its content out once to find the column height and
 //! once more at that height.
 //!
@@ -104,6 +104,8 @@ pub struct LayoutCacheStats {
 #[derive(Default)]
 struct Results {
     boxes: Vec<Option<Box<BoxResults>>>,
+    /// Boxes with results inside a fragmentainer, for this pass only.
+    in_columns: Vec<NodeId>,
     /// The identity of the document they are of.
     document: u64,
     font_generation: u64,
@@ -123,6 +125,15 @@ impl Results {
     fn drop_box(&mut self, node: NodeId) {
         if let Some(results) = self.boxes.get_mut(node.index()) {
             *results = None;
+        }
+    }
+
+    /// Drops the results that serve only the pass that made them.
+    fn drop_in_columns(&mut self) {
+        for node in std::mem::take(&mut self.in_columns) {
+            if let Some(Some(kept)) = self.boxes.get_mut(node.index()) {
+                kept.layouts.retain(|kept| !kept.space.is_fragmented());
+            }
         }
     }
 
@@ -368,9 +379,7 @@ pub(crate) fn layout(
     let found = with_results(|results| {
         let pass = results.pass;
         let found = results.boxes.get_mut(node.index())?.as_mut()?;
-        let mut layouts = found.layouts.iter_mut();
-        let kept =
-            layouts.find(|kept| kept.space == key && (!is_fragmented || kept.used == pass))?;
+        let kept = found.layouts.iter_mut().find(|kept| kept.space == key)?;
         kept.used = pass;
         results.stats.reused += 1;
         Some(kept.fragment.clone())
@@ -398,14 +407,16 @@ pub(crate) fn layout(
             // Spaces that neither this pass nor the last one here gave the
             // box are of sizes gone by.
             let last = kept.passes[1];
-            kept.layouts
-                .retain(|kept| kept.used >= last && !kept.space.is_fragmented());
+            kept.layouts.retain(|kept| kept.used >= last);
         }
         kept.layouts.push(KeptLayout {
             space: key,
             fragment: fragment.clone(),
             used: pass,
         });
+        if is_fragmented {
+            results.in_columns.push(node);
+        }
         results.stats.boxes += u64::from(first_time);
     });
     fragment
@@ -557,6 +568,7 @@ impl LayoutCache {
             });
             if let Some(active) = ACTIVE.take() {
                 *results = active.results;
+                results.drop_in_columns();
             }
             fragment
         };
@@ -569,6 +581,18 @@ impl LayoutCache {
     /// value it depends on was different.
     pub fn is_unchanged(&self) -> bool {
         self.unchanged
+    }
+
+    /// How many results inside a fragmentainer are kept.
+    #[cfg(test)]
+    pub(crate) fn kept_in_columns(&self) -> usize {
+        let layouts = self
+            .results
+            .boxes
+            .iter()
+            .flatten()
+            .flat_map(|kept| &kept.layouts);
+        layouts.filter(|kept| kept.space.is_fragmented()).count()
     }
 
     /// What the last layout did.

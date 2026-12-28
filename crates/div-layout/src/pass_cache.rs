@@ -275,11 +275,38 @@ fn computed<T>(compute: impl FnOnce() -> T) -> T {
 
 #[cfg(test)]
 mod tests {
-    use super::COMPUTED;
+    use super::{SpaceKey, COMPUTED};
     use crate::ConstraintSpace;
     use div_dom::{Document, ElementTag, NodeId};
     use div_geometry::{LayoutUnit, Length};
     use div_style::{Display, FlexDirection};
+
+    /// A result for one place in the columns never serves another place.
+    #[test]
+    fn the_key_has_all_of_the_place_in_the_columns() {
+        type Change = fn(&mut ConstraintSpace);
+        let changes: [Change; 4] = [
+            |space| space.fragmentainer_block_size = LayoutUnit::from_i32(50),
+            |space| space.outer_fragmentainer_block_size = LayoutUnit::from_i32(90),
+            |space| space.block_offset_in_fragmentainer = LayoutUnit::from_i32(7),
+            |space| space.is_resuming = true,
+        ];
+        let plain = ConstraintSpace::for_root(LayoutUnit::from_i32(400), LayoutUnit::from_i32(300));
+        let mut in_columns = plain.clone();
+        in_columns.fragmentainer_block_size = LayoutUnit::from_i32(60);
+        for around in [&plain, &in_columns] {
+            let key = SpaceKey::with_fragmentation(around);
+            for (index, change) in changes.iter().enumerate() {
+                let mut space = around.clone();
+                change(&mut space);
+                assert!(
+                    SpaceKey::with_fragmentation(&space) != key,
+                    "change {index}"
+                );
+                assert!(SpaceKey::new(&space).is_none(), "change {index}");
+            }
+        }
+    }
 
     /// `depth` nested `display: flex; flex-direction: column` containers, each
     /// `flex-grow: 1; min-height: 0`, around `rows` 18px block rows: the

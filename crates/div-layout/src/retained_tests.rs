@@ -187,8 +187,118 @@ impl Page {
         }
     }
 
+    /// Columns around rows, text, plain boxes and `depth` more levels of
+    /// columns, with the breaks and heights that a column layout looks at.
+    fn add_columns(&mut self, parent: NodeId, depth: usize) {
+        let columns = self.add(parent, ElementTag::Div, Display::Block);
+        let count = 1 + self.choices.below(3) as u32;
+        let fill = self.choices.of(&[ColumnFill::Balance, ColumnFill::Auto]);
+        let height = self.choices.of(&[None, None, Some(60.0), Some(130.0)]);
+        let is_limit = self.choices.one_in(2);
+        self.doc.update_resolved_style(columns, |style| {
+            style.column_count = Some(count);
+            style.column_fill = fill;
+            match height.map(Length::px) {
+                Some(height) if is_limit => style.max_height = height,
+                Some(height) => style.height = height,
+                None => {}
+            }
+        });
+        if self.choices.one_in(2) {
+            self.change_break(columns);
+        }
+        for _ in 0..1 + self.choices.below(4) {
+            match self.choices.below(8) {
+                0..=2 if depth > 0 => self.add_columns(columns, depth - 1),
+                3 if depth > 0 => {
+                    let display = self.choices.of(&[
+                        Display::Block,
+                        Display::Flex,
+                        Display::Grid,
+                        Display::TableCell,
+                    ]);
+                    let holder = self.add(columns, ElementTag::Div, display);
+                    self.add_columns(holder, depth - 1);
+                    self.change_break(holder);
+                }
+                4 => {
+                    let lines = self.add(columns, ElementTag::Div, Display::Block);
+                    self.add_text(lines);
+                    self.change_break(lines);
+                }
+                _ => {
+                    let row = self.add(columns, ElementTag::Div, Display::Block);
+                    let height = self.choices.of(&[7.0, 18.0, 45.0, 200.0]);
+                    self.doc
+                        .update_resolved_style(row, |style| style.height = Length::px(height));
+                    if self.choices.one_in(3) {
+                        self.change_break(row);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Change one property that says where a box or its lines may break.
+    fn change_break(&mut self, node: NodeId) {
+        let pick = self.choices.below(13);
+        let value = self.choices.of(&[
+            BreakValue::Auto,
+            BreakValue::Avoid,
+            BreakValue::Column,
+            BreakValue::AvoidColumn,
+        ]);
+        let flag = self.choices.one_in(2);
+        let lines = 1 + self.choices.below(4) as u32;
+        let height = self.choices.of(&[13.0, 40.0, 95.0, 260.0]);
+        let edge = self.edge();
+        self.doc.update_resolved_style(node, |style| match pick {
+            0 => style.break_before = value,
+            1 => style.break_after = value,
+            2 => {
+                style.break_inside = if flag {
+                    BreakInside::Avoid
+                } else {
+                    BreakInside::Auto
+                }
+            }
+            3 => {
+                style.column_span = if flag {
+                    ColumnSpan::All
+                } else {
+                    ColumnSpan::None
+                }
+            }
+            4 => (style.orphans, style.widows) = (lines, 5 - lines),
+            5 => {
+                style.box_decoration_break = if flag {
+                    BoxDecorationBreak::Clone
+                } else {
+                    BoxDecorationBreak::Slice
+                };
+                style.padding_top = edge;
+                style.padding_bottom = edge;
+            }
+            6 => style.column_gap = Some(edge),
+            7 => style.column_count = Some(lines),
+            8 => style.column_width = flag.then_some(Length::px(height)),
+            9 => {
+                style.column_fill = if flag {
+                    ColumnFill::Auto
+                } else {
+                    ColumnFill::Balance
+                }
+            }
+            10 | 11 => style.height = Length::px(height),
+            _ => style.max_height = Length::px(height),
+        });
+    }
+
     /// Change one property of a box.
     fn change_style(&mut self, node: NodeId) {
+        if self.nested && self.choices.one_in(2) {
+            return self.change_break(node);
+        }
         let pick = self.choices.below(53);
         let (length, edge) = (self.length(), self.edge());
         let display = self.display();
@@ -481,6 +591,13 @@ fn print_tree(doc: &Document, node: NodeId, depth: usize) {
         direction,
         writing_mode,
         column_count,
+        column_fill,
+        column_span,
+        column_gap,
+        column_width,
+        break_before,
+        break_after,
+        break_inside,
         box_sizing,
         text_align,
         row_gap,
@@ -510,21 +627,25 @@ fn change_and_lay_out(mut page: Page, steps: usize, name: &str) -> (u64, u64) {
             print_tree(&page.doc, page.doc.root(), 0);
             std::panic::resume_unwind(panic);
         }
+        assert_eq!(cache.kept_in_columns(), 0, "{name}: only for one pass");
         laid_out += cache.stats().laid_out;
         reused += cache.stats().reused;
     }
     (laid_out, reused)
 }
 
-/// Lays out the pages of some seeds, each after twelve changes. To look for
-/// more, give other seeds in `DIV_LAYOUT_PAGES`, such as `100..400`.
+/// The seeds in `DIV_LAYOUT_PAGES`, such as `100..400`, to look at more pages.
+fn given_seeds() -> Option<std::ops::Range<u64>> {
+    let pages = std::env::var("DIV_LAYOUT_PAGES").ok()?;
+    let (first, last) = pages.split_once("..").expect("first..last");
+    Some(first.parse().unwrap()..last.parse().unwrap())
+}
+
+/// Lays out the pages of some seeds, or the given ones, each after twelve
+/// changes.
 fn check_pages(seeds: std::ops::Range<u64>, nested: bool) {
-    let given = std::env::var("DIV_LAYOUT_PAGES").ok().map(|pages| {
-        let (first, last) = pages.split_once("..").expect("first..last");
-        first.parse().unwrap()..last.parse().unwrap()
-    });
     let (mut laid_out, mut reused) = (0, 0);
-    for seed in given.unwrap_or(seeds) {
+    for seed in given_seeds().unwrap_or(seeds) {
         let mut page = Page {
             nested,
             doc: Document::new_with_font_collection(div_text::FontCollection::deterministic_test()),
@@ -558,6 +679,26 @@ fn more_changed_pages_lay_out_like_new_ones() {
 #[test]
 fn changed_nested_boxes_lay_out_like_new_ones() {
     check_pages(0..5, true);
+}
+
+/// Columns in columns. Each of these pages gave another layout when the key of
+/// the kept results left out one of the column heights.
+#[test]
+fn changed_columns_lay_out_like_new_ones() {
+    let seeds = given_seeds().map_or(vec![45, 65, 220, 259, 339, 434], Iterator::collect);
+    for seed in seeds {
+        let mut page = Page {
+            nested: true,
+            doc: Document::new_with_font_collection(div_text::FontCollection::deterministic_test()),
+            choices: Choices(seed),
+            width: 420,
+        };
+        let root = page.doc.root();
+        // A box that no change removes: it is no plain `div`.
+        page.add(root, ElementTag::Span, Display::Block);
+        page.add_columns(root, 2);
+        change_and_lay_out(page, 6, &format!("columns {seed}"));
+    }
 }
 
 /// Direct text children of a table are laid out in a document made for them
