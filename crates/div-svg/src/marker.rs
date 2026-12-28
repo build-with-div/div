@@ -1,9 +1,9 @@
 //! Markers (SVG 2 §11.6): where each marker of a shape goes, which way it
 //! points, and how its content maps into the shape's user space.
 //!
-//! This is a clean-room implementation from the SVG 2 specification
-//! (§11.6 and the path directionality notes of §9.5) and from black-box
-//! measurement of Chromium 147 (`tools/svg/paint_corpus.py`, set v7).
+//! This is written from the SVG 2 specification (§11.6 and the path
+//! directionality notes of §9.5) and from measurements of Chromium 147
+//! (`tools/svg/paint_corpus.py`, set v7).
 //! Chromium's painting of a marker (`SVGShapePainter::PaintMarker`, BSD)
 //! saves the canvas, concatenates the marker transform, clips to the
 //! marker viewport unless `overflow` is visible, and paints the marker's

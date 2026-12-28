@@ -44,7 +44,7 @@ members = [
     "crates/div-components",
     "tests/fidelity/components/render",
 ]
-exclude = ["fuzz", "vendor/zbus_xml-v5_1"]
+exclude = ["fuzz", "vendor/zbus-v5", "vendor/zbus_xml-v5_1"]
 
 [workspace.package]
 version = "0.2.0"
@@ -70,7 +70,16 @@ read-fonts = { path = "vendor/read-fonts-v0_37" }
 font-types = { path = "vendor/font-types-v0_11" }
 bytemuck = { path = "vendor/bytemuck-v1" }
 bytemuck_derive = { path = "vendor/bytemuck_derive-v1" }
+zbus = { path = "vendor/zbus-v5" }
 zbus_xml = { path = "vendor/zbus_xml-v5_1" }
+
+[workspace.metadata.div.dependency-backports.zbus]
+version = "5.13.0"
+path = "vendor/zbus-v5"
+license = "MIT"
+provenance-sha256 = "fe92193cb396f834dc4fc1591be34754902650266b6fce4bb96e287310972d2b"
+source-inventory-sha256 = "a30254e02a98a2ab40e071fd4bd2f5336daf3ffa39c93177bb8e5096d54412f0"
+upstream-archive-sha256 = "7515214ab069b46f614dee52c1256015cdc1a0b441ed612118e2871014956741"
 
 [workspace.metadata.div.dependency-backports.zbus_xml]
 version = "5.1.0"

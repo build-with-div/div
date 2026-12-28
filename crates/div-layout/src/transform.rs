@@ -85,6 +85,10 @@ pub fn resolved_transform_for_reference_box(
     let matrix = style.transform_for_reference_box(width, height);
     // Blink stores each origin coordinate in float, including addition of
     // the owned reference-box offset, before it applies the operation list.
+    // Recorded in `tests/fidelity/fixtures/transform-origin-v1`: this gives all
+    // 72 coordinates of its boxes magnified by a matrix. With this addition in
+    // double 20 of them differ, with everything in double all but one. The
+    // translation to the origin rounds the sum to float too.
     let origin = (
         (reference_box.offset.left.to_f32() + origin(style.transform_origin.0, width) as f32)
             as f64,

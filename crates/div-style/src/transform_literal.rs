@@ -106,9 +106,10 @@ fn length(value: &str) -> Option<LengthValue> {
     crate::literals_box::absolute_length(&value.to_ascii_lowercase())
         .or_else(|| crate::css_math::length_percentage(value).map(LengthValue::Computed))
 }
-fn angle(value: &str) -> Option<f32> {
+/// Degrees that single precision has room for, in double precision.
+fn angle(value: &str) -> Option<f64> {
     if let Some(zero) = numeric(value).filter(|value| *value == 0.0) {
-        return finite_f32(zero);
+        return Some(zero);
     }
     for (unit, degrees) in [
         ("deg", 1.0),
@@ -117,7 +118,8 @@ fn angle(value: &str) -> Option<f32> {
         ("turn", 360.0),
     ] {
         if let Some(value) = suffix(value, unit).and_then(numeric) {
-            return finite_f32(value * degrees);
+            let degrees = value * degrees;
+            return finite_f32(degrees).map(|_| degrees);
         }
     }
     None
@@ -148,19 +150,66 @@ fn operation(name: &str, args: &[&str]) -> Option<TransformOperation> {
     } else if name.eq_ignore_ascii_case("scaleY") && args.len() == 1 {
         Some(TransformOperation::Scale(1.0, scale(args[0])?))
     } else if name.eq_ignore_ascii_case("rotate") && args.len() == 1 {
-        Some(TransformOperation::Rotate(angle(args[0])?))
+        let degrees = angle(args[0])?;
+        Some(if fits_single(&[degrees]) {
+            TransformOperation::Rotate(degrees as f32)
+        } else {
+            turn([0.0, 0.0, 1.0], degrees, false)
+        })
     } else if name.eq_ignore_ascii_case("matrix") && args.len() == 6 {
-        Some(TransformOperation::Matrix(Transform2D {
-            a: number(args[0])?,
-            b: number(args[1])?,
-            c: number(args[2])?,
-            d: number(args[3])?,
-            e: number(args[4])?,
-            f: number(args[5])?,
-        }))
+        let mut values = [0.0; 6];
+        for (slot, value) in values.iter_mut().zip(args) {
+            *slot = double(value)?;
+        }
+        Some(affine(values))
     } else {
         spatial_operation(name, args)
     }
+}
+
+/// A number that single precision has room for, in double precision.
+fn double(value: &str) -> Option<f64> {
+    number(value)?;
+    numeric(value)
+}
+
+/// Chromium 147 keeps the components of `matrix()`, `matrix3d()` and `skew()`
+/// and the angles of rotations in double precision, and the factors of
+/// `scale()` in single (`tests/fidelity/fixtures/transform-origin-v1`).
+fn resolved(value: [f64; 16], is_3d: bool) -> TransformOperation {
+    TransformOperation::Resolved(Box::new(crate::ResolvedTransformOperation::Matrix {
+        value: crate::TransformMatrix(value),
+        is_3d,
+    }))
+}
+
+fn turn(axis: [f32; 3], degrees: f64, is_3d: bool) -> TransformOperation {
+    TransformOperation::Resolved(Box::new(crate::ResolvedTransformOperation::Rotate {
+        axis,
+        degrees,
+        is_3d,
+    }))
+}
+
+fn fits_single(values: &[f64]) -> bool {
+    values
+        .iter()
+        .all(|value| f64::from(*value as f32) == *value)
+}
+
+/// `matrix(a, b, c, d, e, f)`.
+fn affine([a, b, c, d, e, f]: [f64; 6]) -> TransformOperation {
+    if fits_single(&[a, b, c, d, e, f]) {
+        let [a, b, c, d, e, f] = [a, b, c, d, e, f].map(|value| value as f32);
+        return TransformOperation::Matrix(Transform2D { a, b, c, d, e, f });
+    }
+    let (zero, one) = (0.0, 1.0);
+    resolved(
+        [
+            a, b, zero, zero, c, d, zero, zero, zero, zero, one, zero, e, f, zero, one,
+        ],
+        false,
+    )
 }
 
 /// `skew()` and the three-dimensional functions (CSS Transforms 1, 13.1 and
@@ -172,22 +221,17 @@ fn spatial_operation(name: &str, args: &[&str]) -> Option<TransformOperation> {
             .filter(|value| !matches!(value, LengthValue::Computed(value) if !value.is_fixed()))
     };
     let turn = |x: f32, y: f32, z: f32, value: &str| {
-        Some(TransformOperation::Rotate3d {
-            x,
-            y,
-            z,
-            degrees: angle(value)?,
+        let degrees = angle(value)?;
+        Some(if fits_single(&[degrees]) {
+            let degrees = degrees as f32;
+            TransformOperation::Rotate3d { x, y, z, degrees }
+        } else {
+            turn([x, y, z], degrees, true)
         })
     };
-    let skew = |x: f32, y: f32| {
-        TransformOperation::Matrix(Transform2D {
-            a: 1.0,
-            b: f64::from(y).to_radians().tan() as f32,
-            c: f64::from(x).to_radians().tan() as f32,
-            d: 1.0,
-            e: 0.0,
-            f: 0.0,
-        })
+    let skew = |x: f64, y: f64| {
+        let tangent = |degrees: f64| degrees.to_radians().tan();
+        affine([1.0, tangent(y), tangent(x), 1.0, 0.0, 0.0])
     };
     match (name.to_ascii_lowercase().as_str(), args) {
         ("skew", [x]) | ("skewx", [x]) => Some(skew(angle(x)?, 0.0)),
@@ -218,8 +262,12 @@ fn spatial_operation(name: &str, args: &[&str]) -> Option<TransformOperation> {
         ("matrix3d", values) if values.len() == 16 => {
             let mut matrix = [0.0; 16];
             for (slot, value) in matrix.iter_mut().zip(values) {
-                *slot = number(value)?;
+                *slot = double(value)?;
             }
+            if !fits_single(&matrix) {
+                return Some(resolved(matrix, true));
+            }
+            let matrix = matrix.map(|value| value as f32);
             Some(TransformOperation::Matrix3d(crate::Transform3D(matrix)))
         }
         _ => None,
@@ -339,10 +387,27 @@ mod tests {
             }
         );
         // The matrix of `skew()` (CSS Transforms 1, section 12).
+        let matrix = |input| {
+            let list = parse(input).unwrap();
+            let matrix = crate::transform_list_matrix(&list, (0.0, 0.0));
+            matrix.0
+        };
+        let expected = crate::TransformMatrix::from_affine(Transform2D {
+            c: 1.0,
+            ..Transform2D::IDENTITY
+        });
         assert_eq!(
-            one("skew(45deg, 0deg)"),
+            matrix("skew(45deg, 0deg)").map(|value| value as f32),
+            expected.0.map(|value| value as f32)
+        );
+        // Components that single precision can't hold stay in double.
+        assert_eq!(matrix("matrix(1.1, 0, 0, 1, 0.3, 0)")[0], 1.1);
+        assert_eq!(matrix("matrix(1.1, 0, 0, 1, 0.3, 0)")[12], 0.3);
+        assert_eq!(
+            one("matrix(1.5, 0, 0, 1, 2, 0)"),
             TransformOperation::Matrix(Transform2D {
-                c: 1.0,
+                a: 1.5,
+                e: 2.0,
                 ..Transform2D::IDENTITY
             })
         );

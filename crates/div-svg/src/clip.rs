@@ -15,9 +15,8 @@
 //!   path-based, which clips the rest;
 //! - the reference box for `url()` on an SVG element: its fill box.
 //!
-//! Written from SVG 2, CSS Masking and black-box observation of Chromium
-//! 147 (Blink's resource clipper and `clipPath` element are LGPL and are
-//! not read), checked against Chromium by `tests/paint_corpus.rs`
+//! Written from SVG 2, CSS Masking and recordings of Chromium 147, and
+//! checked against those recordings by `tests/paint_corpus.rs`
 //! (`tests/fidelity/fixtures/svg-paint-v3`):
 //!
 //! - **The content transform.** The `clipPath`'s `transform`, then for

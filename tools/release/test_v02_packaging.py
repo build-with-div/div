@@ -18,58 +18,79 @@ release = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(release)
 
 
+# The required backports: name, version and directory under vendor/.
+BACKPORTS = (("zbus_xml", "5.1.0", "zbus_xml-v5_1"), ("zbus", "5.13.0", "zbus-v5"))
+
+
 class V02PackagingTests(unittest.TestCase):
     def backport_metadata(self, source: Path) -> dict:
+        """The metadata of the backports beside `source`, that of zbus_xml first."""
         return {"packages": [{
-            "name": "zbus_xml", "version": "5.1.0", "source": None,
-            "license": "MIT", "manifest_path": str(source / "Cargo.toml"),
-        }]}
+            "name": name, "version": version, "source": None,
+            "license": "MIT", "manifest_path": str(source.parent / directory / "Cargo.toml"),
+        } for name, version, directory in BACKPORTS]}
 
     def test_backport_sdk_source_license_identity_and_example_root_patch(self) -> None:
-        source = release.RUST / "vendor/zbus_xml-v5_1"
-        metadata = self.backport_metadata(source)
+        metadata = self.backport_metadata(release.RUST / "vendor/zbus_xml-v5_1")
         backports = release.dependency_backports(metadata)
-        provenance = json.loads((source / "OPENUI-BACKPORT.json").read_bytes())
-        self.assertEqual(len(backports), 1)
-        self.assertEqual(provenance["package"]["rust_version"], "1.85")
+        self.assertEqual({(item["name"], item["version"]) for item in backports},
+                         {(name, version) for name, version, _ in BACKPORTS})
         sbom = release.make_sbom(metadata, "x86_64-unknown-linux-gnu", "abc", 1_700_000_000)
-        record = sbom["packages"][0]
-        self.assertEqual(record["downloadLocation"], "NOASSERTION")
-        self.assertEqual(record["licenseDeclared"], "MIT")
-        self.assertEqual(record["checksums"][0]["checksumValue"],
-                         provenance["source_inventory_sha256"])
-        self.assertNotEqual(record["checksums"][0]["checksumValue"],
-                            provenance["upstream"]["archive_sha256"])
-        self.assertIn(provenance["upstream"]["archive_sha256"], record["sourceInfo"])
+        records = {record["name"]: record for record in sbom["packages"]}
+        provenances = {}
+        for name, _, directory in BACKPORTS:
+            source = release.RUST / "vendor" / directory
+            provenance = json.loads((source / "OPENUI-BACKPORT.json").read_bytes())
+            provenances[name] = provenance
+            self.assertEqual(provenance["package"]["rust_version"], "1.85")
+            record = records[name]
+            self.assertEqual(record["downloadLocation"], "NOASSERTION")
+            self.assertEqual(record["licenseDeclared"], "MIT")
+            self.assertEqual(record["checksums"][0]["checksumValue"],
+                             provenance["source_inventory_sha256"])
+            self.assertNotEqual(record["checksums"][0]["checksumValue"],
+                                provenance["upstream"]["archive_sha256"])
+            self.assertIn(provenance["upstream"]["archive_sha256"], record["sourceInfo"])
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             hashes = []
             for repetition in range(2):
                 share = root / str(repetition) / "share/divui"
                 release.stage_dependency_backports(share, backports)
-                staged = share / "sources/backports/zbus_xml-5.1.0"
-                for entry in provenance["files"]:
-                    self.assertEqual((staged / entry["path"]).read_bytes(),
-                                     (source / entry["path"]).read_bytes())
-                self.assertEqual((share / "licenses/zbus_xml-5.1.0-LICENSE.txt").read_bytes(),
-                                 (source / "LICENSE").read_bytes())
                 example = share / "examples/rust/hello"
                 example.mkdir(parents=True)
                 manifest = "[package]\nname=\"example\"\nversion=\"0.1.0\"\n" + \
                     release.rust_example_backport_patches(backports)
-                parsed = tomllib.loads(manifest)
-                dependency = parsed["patch"]["crates-io"]["zbus_xml"]
-                self.assertEqual((example / dependency["path"]).resolve(), staged.resolve())
+                patches = tomllib.loads(manifest)["patch"]["crates-io"]
+                for name, version, directory in BACKPORTS:
+                    source = release.RUST / "vendor" / directory
+                    staged = share / f"sources/backports/{name}-{version}"
+                    for entry in provenances[name]["files"]:
+                        self.assertEqual((staged / entry["path"]).read_bytes(),
+                                         (source / entry["path"]).read_bytes())
+                    self.assertEqual((share / f"licenses/{name}-{version}-LICENSE.txt").read_bytes(),
+                                     (source / "LICENSE").read_bytes())
+                    self.assertEqual((example / patches[name]["path"]).resolve(), staged.resolve())
                 archive = root / f"{repetition}.tar.gz"
                 release.normalize_tree(share, 1_700_000_000)
                 release.deterministic_tar(share, archive, "sources", 1_700_000_000)
                 hashes.append(hashlib.sha256(archive.read_bytes()).digest())
             self.assertEqual(*hashes)
 
+    def test_zbus_backport_names_the_advisory_that_it_corrects(self) -> None:
+        source = release.RUST / "vendor/zbus-v5"
+        provenance = json.loads((source / "OPENUI-BACKPORT.json").read_bytes())
+        self.assertEqual(provenance["advisories"], ["RUSTSEC-2026-0724"])
+        modified = {entry["path"] for entry in provenance["files"] if entry["modified"]}
+        self.assertEqual({change["file"] for change in provenance["changes"]}, modified)
+        self.assertTrue(all("RUSTSEC-2026-0724" in change["reason"]
+                            for change in provenance["changes"]))
+
     def backport_test_root(self, root: Path) -> tuple[Path, Path]:
         rust = root / "rust"
         source = rust / "vendor/zbus_xml-v5_1"
-        shutil.copytree(release.RUST / "vendor/zbus_xml-v5_1", source)
+        for _, _, directory in BACKPORTS:
+            shutil.copytree(release.RUST / "vendor" / directory, rust / "vendor" / directory)
         shutil.copyfile(release.RUST / "Cargo.toml", rust / "Cargo.toml")
         return rust, source
 
@@ -161,7 +182,7 @@ class V02PackagingTests(unittest.TestCase):
             })
             backports = release.dependency_backports(metadata, rust_root=rust)
             self.assertEqual([(item["name"], item["version"]) for item in backports],
-                             [("zbus_xml", "5.1.0")])
+                             [("zbus", "5.13.0"), ("zbus_xml", "5.1.0")])
 
     def test_deterministic_archive_normalizes_metadata_and_symlinks(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

@@ -1,5 +1,6 @@
 //! Normalized input routing and retained form-control state.
 
+use crate::active_chain;
 use crate::focus_navigation::NavigationStart;
 use crate::text_caret::CaretMove;
 use crate::text_entry::{
@@ -67,6 +68,10 @@ pub(crate) struct PointerStates {
     /// The active pointers and their pressed buttons, as the DOM's
     /// `buttons` bits.
     pub(crate) buttons: HashMap<u64, u16>,
+    /// Pointers whose last button change was a press. The page keeps these
+    /// outside the window; once any button came up it doesn't, even while
+    /// another is held (pointer-leave-v1, `pressed-two-buttons`).
+    pub(crate) pressing: HashSet<u64>,
     /// Pointers whose hover target was removed from the document. Chromium
     /// sends a removed node no `pointerout`
     /// (`BoundaryEventDispatchTracksNodeRemoval`).
@@ -76,6 +81,8 @@ pub(crate) struct PointerStates {
     pub(crate) touches: HashSet<u64>,
     /// The ranges whose thumbs pointers hold (`range_drag.rs`).
     pub(crate) range_drags: HashMap<u64, crate::range_drag::RangeDrag>,
+    /// The ranges whose thumbs captured pointers, until the capture ends.
+    pub(crate) thumb_captures: HashMap<u64, NodeHandle>,
 }
 
 impl Default for PointerStates {
@@ -84,9 +91,11 @@ impl Default for PointerStates {
             pending_capture: HashMap::new(),
             lost_to_root: HashSet::new(),
             buttons: HashMap::from([(MOUSE_POINTER_ID, 0)]),
+            pressing: HashSet::new(),
             hover_target_removed: HashSet::new(),
             touches: HashSet::new(),
             range_drags: HashMap::new(),
+            thumb_captures: HashMap::new(),
         }
     }
 }
@@ -608,8 +617,9 @@ impl Engine {
     /// Route a pointer event at (x, y) for a pointer whose pressed buttons
     /// are now `buttons` (the DOM's bits). Pending capture is processed
     /// first; the event then goes to the captor, or else to the hit node,
-    /// and hover boundaries are computed against that target. Capture is not
-    /// released here: after dispatching an up or cancel the caller calls
+    /// and hover boundaries are computed against that target. Outside the page
+    /// a press, a release and the moves between them go to the root element.
+    /// Capture is not released here: after dispatching an up or cancel the caller calls
     /// [`Self::end_pointer_capture`], then [`Self::pointer_rehover`].
     pub fn pointer_event_with_buttons(
         &mut self,
@@ -625,11 +635,19 @@ impl Engine {
             ));
         }
         let buttons_before = self.pointers.buttons.insert(pointer_id, buttons);
+        match kind {
+            PointerEventKind::Down => self.pointers.pressing.insert(pointer_id),
+            PointerEventKind::Up | PointerEventKind::Cancel => {
+                self.pointers.pressing.remove(&pointer_id)
+            }
+            PointerEventKind::Move => false,
+        };
+        let stays = kind != PointerEventKind::Move || self.pointers.pressing.contains(&pointer_id);
         let capture_changes = self.process_pending_capture(pointer_id);
         // A cancelled mouse is forgotten here. Another pointer leaves its
         // hover path after `pointercancel`, as a lifted touch does.
         let clear = kind == PointerEventKind::Cancel && pointer_id == MOUSE_POINTER_ID;
-        let mut update = self.route_pointer(pointer_id, x, y, clear)?;
+        let mut update = self.route_pointer(pointer_id, x, y, stays, clear)?;
         update.capture_changes = capture_changes;
         let target = update.target;
 
@@ -675,19 +693,23 @@ impl Engine {
     }
 
     /// The target and hover boundaries for `pointer_id` at (x, y): its
-    /// captor, or the hit node. `clear` forgets the hover path, as a cancel
-    /// does.
+    /// captor, or the hit node. A pointer that `stays` with the page has the
+    /// root element where it hits nothing, which is outside the page.
+    /// `clear` forgets the hover path, as a cancel does.
     fn route_pointer(
         &mut self,
         pointer_id: u64,
         x: f32,
         y: f32,
+        stays: bool,
         clear: bool,
     ) -> Result<PointerUpdate, EngineError> {
-        let target = if let Some(captured) = self.pointer_capture(pointer_id) {
-            Some(captured)
-        } else {
-            self.hit_test(x, y)?
+        let target = match self.pointer_capture(pointer_id) {
+            Some(captured) => Some(captured),
+            None => match self.hit_test(x, y)? {
+                None if stays => Some(self.root_element()),
+                hit => hit,
+            },
         };
         let new_path = target
             .map(|node| self.path_to_root(node))
@@ -756,12 +778,15 @@ impl Engine {
     /// (implicit release) and report the `lostpointercapture` to fire.
     pub fn end_pointer_capture(&mut self, pointer_id: u64) -> Vec<CaptureChange> {
         self.pointers.pending_capture.remove(&pointer_id);
+        self.pointers.thumb_captures.remove(&pointer_id);
         self.process_pending_capture(pointer_id)
     }
 
     /// Hit-test `pointer_id` again after capture ended, as Chromium does on
     /// a pointer-up that released capture, and report the boundaries crossed
-    /// from the former captor to the node under the pointer.
+    /// from the former captor to the node under the pointer. Outside the page
+    /// that is the root element after the last button's release, and nothing
+    /// while another one is held.
     pub fn pointer_rehover(
         &mut self,
         pointer_id: u64,
@@ -773,7 +798,12 @@ impl Engine {
                 "pointer coordinates must be finite",
             ));
         }
-        self.route_pointer(pointer_id, x, y, false)
+        let stays = self
+            .pointers
+            .buttons
+            .get(&pointer_id)
+            .is_none_or(|b| *b == 0);
+        self.route_pointer(pointer_id, x, y, stays, false)
     }
 
     /// [`Self::pointer_rehover`] after the content moved under a resting
@@ -784,8 +814,14 @@ impl Engine {
         x: f32,
         y: f32,
     ) -> Result<PointerUpdate, EngineError> {
+        if !x.is_finite() || !y.is_finite() {
+            return Err(EngineError::InvalidInput(
+                "pointer coordinates must be finite",
+            ));
+        }
         let capture_changes = self.process_pending_capture(pointer_id);
-        let mut update = self.pointer_rehover(pointer_id, x, y)?;
+        let stays = self.pointers.pressing.contains(&pointer_id);
+        let mut update = self.route_pointer(pointer_id, x, y, stays, false)?;
         update.capture_changes = capture_changes;
         Ok(update)
     }
@@ -799,7 +835,9 @@ impl Engine {
         } else {
             self.pointers.buttons.remove(&pointer_id);
         }
+        self.pointers.pressing.remove(&pointer_id);
         self.pointers.pending_capture.remove(&pointer_id);
+        self.pointers.thumb_captures.remove(&pointer_id);
         self.pointers.lost_to_root.remove(&pointer_id);
         self.pointers.hover_target_removed.remove(&pointer_id);
         self.pointers.touches.remove(&pointer_id);
@@ -848,14 +886,20 @@ impl Engine {
     /// other than the boundary events is dispatched. The pressed target and
     /// pointer capture are kept: a leave is not a cancel, and a later
     /// pointer-up still ends the press.
+    ///
+    /// A pointer that stays with the page ([`Self::pointer_stays`]) leaves
+    /// nothing, and the update is empty. The window system can report that
+    /// the mouse left the window during a drag; the caller reports it again
+    /// after a release outside. The pointer-leave-v1 capture records both.
     pub fn pointer_leave(&mut self, pointer_id: u64) -> PointerUpdate {
-        self.note_selector_state_change();
-        let left = self.hover_paths.remove(&pointer_id).unwrap_or_default();
-        let previous_target = if self.pointers.hover_target_removed.remove(&pointer_id) {
-            None
-        } else {
-            left.first().copied()
-        };
+        let (mut left, mut previous_target) = (Vec::new(), None);
+        if !self.pointer_stays(pointer_id) {
+            self.note_selector_state_change();
+            left = self.hover_paths.remove(&pointer_id).unwrap_or_default();
+            if !self.pointers.hover_target_removed.remove(&pointer_id) {
+                previous_target = left.first().copied();
+            }
+        }
         PointerUpdate {
             target: None,
             previous_target,
@@ -867,6 +911,48 @@ impl Engine {
             range_value: None,
             range_change: None,
         }
+    }
+
+    /// Whether the pointer stays with the page outside the window: a press
+    /// lasts until a button comes up, and a capture until the last one does.
+    pub fn pointer_stays(&self, pointer_id: u64) -> bool {
+        self.pointers.pressing.contains(&pointer_id) || self.pointer_capture(pointer_id).is_some()
+    }
+
+    /// The pressed buttons of `pointer_id` came up where the platform didn't
+    /// see it, as over another program that took the mouse. The press, its
+    /// capture and a range's drag end; there is no release and no click. Only
+    /// [`PointerUpdate::capture_changes`] and [`PointerUpdate::range_change`]
+    /// of the update are set, for events in this order. The pointer-leave-v1
+    /// capture records it (`captured-release-missed`, `range-release-missed`).
+    pub fn pointer_release_missed(&mut self, pointer_id: u64) -> PointerUpdate {
+        if let Some(buttons) = self.pointers.buttons.get_mut(&pointer_id) {
+            *buttons = 0;
+        }
+        self.pointers.pressing.remove(&pointer_id);
+        self.active_pointers.remove(&pointer_id);
+        self.active_chains.remove(&pointer_id);
+        self.note_selector_state_change();
+        PointerUpdate {
+            target: None,
+            previous_target: None,
+            range_change: self.end_range_drag(pointer_id),
+            capture_changes: self.end_pointer_capture(pointer_id),
+            left: Vec::new(),
+            entered: Vec::new(),
+            activation: None,
+            pressed: None,
+            range_value: None,
+        }
+    }
+
+    /// `<html>`, or the document when it has no element: the target of a
+    /// pointer that stays with the page outside the window.
+    pub fn root_element(&self) -> NodeHandle {
+        self.document
+            .document_element()
+            .and_then(|html| self.node_slots.get(&html))
+            .map_or_else(|| self.root(), |&html| self.handle_for_slot(html))
     }
 
     /// Validate whether native focus can be requested without changing state.
@@ -903,19 +989,7 @@ impl Engine {
             self.focus_visible_option = self.requested_focus_visible.take();
             self.enter_date_field(handle, false)?;
             self.note_selector_state_change();
-            match origin {
-                FocusOrigin::Pointer => {
-                    self.last_focus_from_pointer = true;
-                    self.had_keyboard_event = false;
-                }
-                FocusOrigin::Keyboard | FocusOrigin::Accessibility => {
-                    self.last_focus_from_pointer = false;
-                }
-                // As Blink's script focus, native focus keeps the last
-                // focus type, so it is visible after keyboard focus and
-                // hidden after pointer focus.
-                FocusOrigin::Script => {}
-            }
+            self.focus_modality.note_focus_change(origin);
             if let Some(node) = self
                 .resolve(handle)
                 .ok()
@@ -930,22 +1004,13 @@ impl Engine {
         Ok(previous)
     }
 
-    /// Whether the focused element matches `:focus-visible`, as Blink's
-    /// `SelectorChecker::MatchesFocusVisiblePseudoClass`: it does when the
-    /// element takes text input, when the last focus change was not from a
-    /// pointer, or when a key went down after it.
-    ///
-    /// `focus()`'s `focusVisible` option decides instead when it was given
-    /// (`focus-options-v1`).
     pub fn focus_visible(&self) -> bool {
-        if let (Some(_), Some(option)) = (self.focused, self.focus_visible_option) {
-            return option;
-        }
         self.focused.is_some_and(|focused| {
-            self.may_trigger_virtual_keyboard(focused)
-                || self.focus_visible_after_pointer(focused)
-                || !self.last_focus_from_pointer
-                || self.had_keyboard_event
+            self.focus_modality.matches_focus_visible(
+                self.focus_visible_option,
+                self.may_trigger_virtual_keyboard(focused),
+                self.focus_visible_after_pointer(focused),
+            )
         })
     }
 
@@ -954,13 +1019,8 @@ impl Engine {
         self.requested_focus_visible = visible;
     }
 
-    /// Record a key press for `:focus-visible`, as Blink's
-    /// `Document::SetHadKeyboardEvent` on key down. Pointer focus on another
-    /// element clears it.
     pub fn note_keyboard_event(&mut self) {
-        if !self.had_keyboard_event {
-            self.had_keyboard_event = true;
-            // A pointer-focused element can now match `:focus-visible`.
+        if self.focus_modality.note_key_down() {
             self.note_selector_state_change();
         }
     }
@@ -968,6 +1028,9 @@ impl Engine {
     /// Blink's `MayTriggerVirtualKeyboard`: a textarea, or an input whose
     /// type is a text field (text, search, email, password, tel, url,
     /// number, or an unknown type). Read-only fields count.
+    /// Recorded in Chromium 147 after a click: `focus-visible-matrix-v1` for
+    /// text, search, email, password, number, textarea and date fields, and
+    /// `state-pseudo-classes-v1` for a read-only text field.
     pub(crate) fn may_trigger_virtual_keyboard(&self, handle: NodeHandle) -> bool {
         match self.controls.get(&handle.index).map(|control| control.role) {
             Some(FormControlRole::TextArea) => true,
@@ -1867,27 +1930,16 @@ impl Engine {
         Ok(false)
     }
 
-    /// `:active` covers the pressed element and its inclusive ancestors, as
-    /// Blink's `Document::UpdateActiveState` sets it on press. The chain is
-    /// the pressed element's, so moving the pointer while pressed does not
-    /// change it. When the pressed element is removed, the chain starts at
-    /// the removed subtree's former parent. A label in the chain makes its
-    /// control active too, even a disabled one.
     pub fn is_active(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         self.resolve(handle)?;
-        if self.window_focus.key_pressed == Some(handle) {
-            return Ok(true);
-        }
-        if self.window_focus.released == Some(handle) {
-            return Ok(false);
-        }
-        for active in self.active_chains.values() {
-            let path = self.path_to_root(*active)?;
-            if path.contains(&handle) || self.is_labeled_by_any(handle, &path)? {
-                return Ok(true);
-            }
-        }
-        Ok(false)
+        active_chain::is_in_active_chain(
+            handle,
+            self.window_focus.key_pressed,
+            self.window_focus.released,
+            self.active_chains.values().copied(),
+            |active| self.path_to_root(active),
+            |path| self.is_labeled_by_any(handle, path),
+        )
     }
 
     pub(crate) fn initialize_control(&mut self, handle: NodeHandle, tag: ElementTag) {
@@ -2480,7 +2532,7 @@ mod tests {
     }
 
     #[test]
-    fn leaving_the_window_leaves_the_whole_hover_path_and_keeps_the_press() {
+    fn leaving_the_window_leaves_the_whole_hover_path_once_no_button_is_held() {
         let mut engine =
             Engine::new(crate::ViewportMetrics::from_logical_size(100.0, 100.0, 1.0).unwrap())
                 .unwrap();
@@ -2496,8 +2548,21 @@ mod tests {
         expected.reverse();
         assert_eq!(expected.first(), Some(&button));
 
+        // A held button keeps the pointer in the page (pointer-leave-v1).
         // Destructured: the renderer contract counts a field access named like a
         // style field as a reader of that style field.
+        let PointerUpdate { left, .. } = engine.pointer_leave(1);
+        assert!(left.is_empty());
+        assert!(engine.is_hovered(button).unwrap());
+        assert!(engine.is_active(button).unwrap());
+        assert_eq!(
+            engine
+                .pointer_event(1, PointerEventKind::Up, 10.0, 10.0)
+                .unwrap()
+                .activation,
+            Some(button)
+        );
+
         let PointerUpdate {
             target,
             left,
@@ -2508,23 +2573,61 @@ mod tests {
         assert_eq!(target, None);
         assert!(entered_on_leave.is_empty());
         assert!(!engine.is_hovered(button).unwrap());
-        assert!(engine.is_active(button).unwrap());
         // A second leave has nothing left to leave.
         let PointerUpdate { left, .. } = engine.pointer_leave(1);
         assert!(left.is_empty());
 
-        // Coming back in enters the path again and the press still clicks.
+        // Coming back in enters the path again.
         let back = engine
             .pointer_event(1, PointerEventKind::Move, 10.0, 10.0)
             .unwrap();
         assert_eq!(back.entered, entered);
-        assert_eq!(
-            engine
-                .pointer_event(1, PointerEventKind::Up, 10.0, 10.0)
-                .unwrap()
-                .activation,
-            Some(button)
-        );
+    }
+
+    #[test]
+    fn a_leave_during_a_press_changes_nothing() {
+        let mut engine =
+            Engine::new(crate::ViewportMetrics::from_logical_size(100.0, 100.0, 1.0).unwrap())
+                .unwrap();
+        let button = sized_control(&mut engine, ElementTag::Button);
+        engine
+            .pointer_event(1, PointerEventKind::Down, 10.0, 10.0)
+            .unwrap();
+        engine.remove(button).unwrap();
+        // The removed button was hovered: the next move leaves it silently,
+        // whether or not the window system told of a leave before.
+        engine.pointer_leave(1);
+        let moved = engine
+            .pointer_event_with_buttons(1, PointerEventKind::Move, 500.0, 10.0, 1)
+            .unwrap();
+        assert_eq!(moved.target, Some(engine.root_element()));
+        assert_eq!(moved.previous_target, None);
+    }
+
+    #[test]
+    fn a_missed_release_ends_the_press_without_a_click() {
+        let mut engine =
+            Engine::new(crate::ViewportMetrics::from_logical_size(100.0, 100.0, 1.0).unwrap())
+                .unwrap();
+        let button = sized_control(&mut engine, ElementTag::Button);
+        engine
+            .pointer_event(1, PointerEventKind::Down, 10.0, 10.0)
+            .unwrap();
+        engine.set_pointer_capture(1, button).unwrap();
+        // Outside the window the captor stays the target.
+        let update = engine
+            .pointer_event_with_buttons(1, PointerEventKind::Move, 500.0, 10.0, 1)
+            .unwrap();
+        assert_eq!(update.target, Some(button));
+        assert!(engine.pointer_stays(1));
+
+        let update = engine.pointer_release_missed(1);
+        assert_eq!(update.capture_changes, [CaptureChange::Lost(button)]);
+        assert_eq!((update.activation, update.pressed), (None, None));
+        assert!(!engine.is_active(button).unwrap());
+        assert!(engine.is_hovered(button).unwrap());
+        assert!(!engine.pointer_stays(1));
+        assert_eq!(engine.pointer_leave(1).previous_target, Some(button));
     }
 
     #[test]

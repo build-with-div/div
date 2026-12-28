@@ -1,14 +1,18 @@
 //! Selectors of typed style rules (RFC 0001).
 //!
-//! A [`Selector`] is a complex selector stored right to left, starting at
-//! the subject compound, as Blink stores it. Each compound keeps its simple
-//! selectors in source order, so specificity can be computed exactly as
-//! Blink's `CSSSelector::Specificity()` computes it, including repeated
-//! simple selectors and its overflow clamping. Selectors are built at
-//! compile time by the style macros; nothing parses selector text at run
-//! time.
+//! A [`Selector`] is a complex selector stored subject first, in the order
+//! in which Selectors 4 §17.3 matches it: the rightmost compound, then one
+//! combinator at a time to the left. Each compound keeps its simple
+//! selectors in source order; the `specificity` module counts them.
+//! Selectors are built at compile time by the style macros; nothing parses
+//! selector text at run time.
 
 use std::sync::Arc;
+
+mod specificity;
+mod specificity_value;
+
+pub use specificity_value::Specificity;
 
 /// The selectors of a pseudo-class such as `:is()`. Copies share them: a
 /// nested rule has its parent's selectors once for each `&`, and these have
@@ -123,21 +127,58 @@ enum Inner<'a> {
     Selector(&'a Selector),
 }
 
-/// A complex selector, right to left.
+/// One complex selector (Selectors 4 §3.1): compound selectors joined by
+/// combinators, optionally ending in a pseudo-element.
+///
+/// It is kept from right to left. [`subject`](Self::subject) is the last
+/// compound as written, the one the matched element itself must satisfy;
+/// [`ancestors`](Self::ancestors) holds the compounds to its left, nearest
+/// first, each with the combinator that joins it to the compound on its
+/// right. That is the order in which Selectors 4 §17.3 matches a complex
+/// selector against an element: the rightmost compound first, then, through
+/// the rightmost remaining combinator, the elements related to the one
+/// already matched, until no compound is left. For `ul > li.item + a:hover`
+/// the subject is `a:hover`, and the ancestors are `li.item` (next-sibling
+/// combinator) and then `ul` (child combinator).
+///
+/// A selector that ends in a pseudo-element matches that pseudo-element,
+/// named in [`pseudo_element`](Self::pseudo_element), while its compounds
+/// match the pseudo-element's originating element (Selectors 4 §3.1,
+/// §3.6.2, §17.4).
+///
+/// Its specificity is that of Selectors 4 §15; see
+/// [`specificity`](Self::specificity).
 #[cfg_attr(
     feature = "constructor-tokens",
     derive(crate::constructor_tokens::ConstructorTokens)
 )]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Selector {
-    /// The compound that matches the styled element.
+    /// The rightmost compound selector. Without a pseudo-element it holds the
+    /// conditions on the subject of the selector, the element it is about
+    /// (Selectors 4 §3.1). With a pseudo-element, the §3.1 subject is the
+    /// pseudo-element itself, and this compound selects its originating
+    /// element (§3.6.2, §17.4); when no compound is written before the
+    /// pseudo-element, it is `*`, which §3.6.2 assumes in that case.
     pub subject: Compound,
-    /// The compounds to the subject's left, nearest first. Each combinator
-    /// relates its compound to the compound on its right.
+    /// The compound selectors left of [`subject`](Self::subject), nearest
+    /// first, each paired with the combinator (Selectors 4 §14) between it and
+    /// the compound on its right: entry 0 is joined to the subject, entry 1 to
+    /// entry 0, and so on, so the leftmost compound as written comes last.
+    /// Despite the name, compounds reached through a sibling combinator
+    /// (§14.3, §14.4) are kept here too. Empty when the selector is one
+    /// compound.
     pub ancestors: Vec<(Combinator, Compound)>,
-    /// The pseudo-element the selector ends in, if any. The subject is then
-    /// its originating element, and the selector styles the pseudo-element,
-    /// never the element itself.
+    /// The pseudo-element the selector ends in, if any (Selectors 4 §3.6).
+    /// The compounds match its originating element (§3.6.2, §17.4); the
+    /// pseudo-element names which of that element's pseudo-elements a rule
+    /// styles. It counts as a type selector in the specificity (§15).
+    ///
+    /// At most one is kept, and it must end the selector. That is a
+    /// restriction of Div's selector parser, not a Selectors 4 rule:
+    /// Selectors 4 allows certain pseudo-classes after a pseudo-element
+    /// (§3.6.3) and sub-pseudo-elements such as `::before::marker` (§3.6.4).
+    /// Div rejects such selectors.
     pub pseudo_element: Option<PseudoElement>,
 }
 
@@ -346,47 +387,6 @@ pub struct RelativeSelector {
     pub selector: Selector,
 }
 
-/// A selector's specificity, packed as Blink packs it: ID-like in bits
-/// 16..24, class-like in bits 8..16 and type-like in bits 0..8. Comparing
-/// packed values orders specificities.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
-pub struct Specificity(u32);
-
-impl Specificity {
-    const ID: u32 = 0x01_0000;
-    const CLASS_LIKE: u32 = 0x00_0100;
-    const TAG: u32 = 0x00_0001;
-    const ID_MASK: u32 = 0xff_0000;
-    const CLASS_MASK: u32 = 0x00_ff00;
-    const ELEMENT_MASK: u32 = 0x00_00ff;
-
-    /// The packed value.
-    pub const fn packed(self) -> u32 {
-        self.0
-    }
-
-    /// `(a, b, c)`: ID-like, class-like and type-like counts.
-    pub const fn tuple(self) -> (u8, u8, u8) {
-        (
-            ((self.0 & Self::ID_MASK) >> 16) as u8,
-            ((self.0 & Self::CLASS_MASK) >> 8) as u8,
-            (self.0 & Self::ELEMENT_MASK) as u8,
-        )
-    }
-
-    /// The largest specificity in a selector list, or zero for an empty
-    /// one, as Blink's `MaximumSpecificity`.
-    pub fn maximum(selectors: &[Selector]) -> Self {
-        Self(
-            selectors
-                .iter()
-                .map(|selector| selector.specificity().0)
-                .max()
-                .unwrap_or(0),
-        )
-    }
-}
-
 impl Selector {
     /// The selectors of its pseudo-classes: lists, and the plain ones of
     /// `:has()`.
@@ -438,62 +438,7 @@ impl Selector {
         })
     }
 
-    /// The specificity, as Blink's `CSSSelector::Specificity()`: the simple
-    /// selectors' contributions are added from the subject compound
-    /// leftwards, each compound in source order, and a component that would
-    /// overflow is clamped to 255.
     pub fn specificity(&self) -> Specificity {
-        let mut total: u32 = 0;
-        let compounds = std::iter::once(&self.subject).chain(self.ancestors.iter().map(|(_, c)| c));
-        for simple in compounds.flat_map(|compound| compound.simple.iter()) {
-            let temp = total.wrapping_add(simple.specificity());
-            if (temp & Specificity::ID_MASK) < (total & Specificity::ID_MASK) {
-                total |= Specificity::ID_MASK;
-            } else if (temp & Specificity::CLASS_MASK) < (total & Specificity::CLASS_MASK) {
-                total |= Specificity::CLASS_MASK;
-            } else if (temp & Specificity::ELEMENT_MASK) < (total & Specificity::ELEMENT_MASK) {
-                total |= Specificity::ELEMENT_MASK;
-            } else {
-                total = temp;
-            }
-        }
-        // A pseudo-element counts as a type selector (Selectors 4, §17).
-        if self.pseudo_element.is_some() {
-            let temp = total.wrapping_add(Specificity::TAG);
-            if (temp & Specificity::ELEMENT_MASK) < (total & Specificity::ELEMENT_MASK) {
-                total |= Specificity::ELEMENT_MASK;
-            } else {
-                total = temp;
-            }
-        }
-        Specificity(total)
-    }
-}
-
-impl SimpleSelector {
-    /// One simple selector's contribution, as Blink's
-    /// `CSSSelector::SpecificityForOneSelector()`.
-    fn specificity(&self) -> u32 {
-        match self {
-            Self::Universal => 0,
-            Self::Tag(_) => Specificity::TAG,
-            Self::Id(_) => Specificity::ID,
-            Self::Class(_) | Self::Attribute(_) => Specificity::CLASS_LIKE,
-            Self::PseudoClass(pseudo) => match pseudo {
-                PseudoClass::Where(_) => 0,
-                PseudoClass::Is(list) | PseudoClass::Not(list) => list.specificity.0,
-                PseudoClass::Has(list) => list
-                    .iter()
-                    .map(|relative| relative.selector.specificity().0)
-                    .max()
-                    .unwrap_or(0),
-                // Blink adds without clamping here; the caller clamps.
-                PseudoClass::NthChild { of: Some(list), .. }
-                | PseudoClass::NthLastChild { of: Some(list), .. } => {
-                    Specificity::CLASS_LIKE.wrapping_add(list.specificity.0)
-                }
-                _ => Specificity::CLASS_LIKE,
-            },
-        }
+        specificity::of_selector(self)
     }
 }

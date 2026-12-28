@@ -15,11 +15,9 @@
 //!   server paints black with the opacity as alpha, quantized to 8 bits,
 //!   and its fallback colour applies when the server does not.
 //!
-//! Blink's gradient and pattern layout objects and elements, and their
-//! attribute collection, are LGPL and are not read. What they compute is
-//! written from SVG 2 (§14.2 and §14.3) and checked against Chromium's
-//! pixels by `tests/paint_corpus.rs` (`tests/fidelity/fixtures/
-//! svg-paint-v4`):
+//! The gradient and pattern attributes and what they resolve to follow
+//! SVG 2 (§14.2 and §14.3) and are checked against Chromium's pixels by
+//! `tests/paint_corpus.rs` (`tests/fidelity/fixtures/svg-paint-v4`):
 //!
 //! - **Attributes and `href`** ([`GradientAttributes`],
 //!   [`PatternAttributes`]): an attribute the element does not set comes
@@ -601,8 +599,8 @@ impl fmt::Debug for PaintServer {
 }
 
 impl PaintServer {
-    /// `LayoutSVGResourcePaintServer::ApplyShader`'s shader: `None` when
-    /// the server does not apply to this element.
+    /// The gradient's or the pattern's shader: `None` when the server does
+    /// not apply to this element.
     pub fn shader(
         &self,
         reference_box: Option<Rect>,

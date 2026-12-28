@@ -23,6 +23,42 @@ const CASES: &str = include_str!("../../../tests/fidelity/fixtures/inline-svg-v1
 const CHROMIUM: &str =
     include_str!("../../../tests/fidelity/fixtures/inline-svg-v1/chromium-linux.json");
 
+/// Where an outer `svg` has another size in `inline-svg-sizes-v1`.
+const SIZE_GAPS: &[&str] = &[
+    // Half a pixel of its place.
+    "vertical view-box-tall",
+];
+
+/// The same for `inline-svg-siblings-v1`, all in flex containers that stretch
+/// the `svg` to a definite size.
+const SIBLING_GAPS: &[&str] = &[
+    // Size containment doesn't take the ratio of the `viewBox` away.
+    "column contain",
+    // A minimum in the cross axis counts instead of the stretched size.
+    "column min-width",
+    "column-height-stretch contain",
+    "column-height-stretch min-width",
+    "row-height contain",
+    "row-height min-height",
+];
+
+/// The same for `inline-svg-places-v1`.
+const PLACE_GAPS: &[&str] = &[
+    // A maximum width in percent counts for the height only up to 300px.
+    "col-auto float-maxpc",
+    // An `svg` with vertical lines out of flow doesn't fill the height.
+    "v-block abs",
+    "v-block abs-after",
+    "v-block abs-edges",
+    "v-block abs-inset",
+    "v-block abs-l",
+    "v-block abs-lr",
+    "v-block abs-max",
+    "v-block abs-maxpc",
+    "v-block abs-r",
+    "v-block abs-ratio",
+];
+
 fn capture() -> (Value, Value) {
     let chromium: Value = serde_json::from_str(CHROMIUM).unwrap();
     assert_eq!(chromium["chromium"], "147.0.7727.50");
@@ -316,17 +352,97 @@ fn attributes_and_declarations_match_chromium() {
 #[test]
 fn outer_boxes_match_chromium() {
     let (cases, chromium) = capture();
+    check_outer_boxes("boxes", (800, 600), &cases, &chromium, &[]);
+}
+
+/// `inline-svg-sizes-v1`: boxes around the `svg` that have no width of their
+/// own, that shrink to it or that align it, and natural sizes of zero.
+#[test]
+fn outer_boxes_in_more_containers_match_chromium() {
+    let cases = include_str!("../../../tests/fidelity/fixtures/inline-svg-sizes-v1/cases.json");
+    let chromium =
+        include_str!("../../../tests/fidelity/fixtures/inline-svg-sizes-v1/chromium-linux.json");
+    let chromium: Value = serde_json::from_str(chromium).unwrap();
+    assert_eq!(chromium["chromium"], "147.0.7727.50");
+    let cases = serde_json::from_str(cases).unwrap();
+    check_outer_boxes("sizes", (640, 360), &cases, &chromium, SIZE_GAPS);
+}
+
+/// `inline-svg-siblings-v1`: an `svg` beside another box, which it shares the
+/// room of its container with.
+#[test]
+fn outer_boxes_beside_others_match_chromium() {
+    let cases = include_str!("../../../tests/fidelity/fixtures/inline-svg-siblings-v1/cases.json");
+    let chromium =
+        include_str!("../../../tests/fidelity/fixtures/inline-svg-siblings-v1/chromium-linux.json");
+    let chromium: Value = serde_json::from_str(chromium).unwrap();
+    assert_eq!(chromium["chromium"], "147.0.7727.50");
+    let cases = serde_json::from_str(cases).unwrap();
+    check_outer_boxes("siblings", (640, 360), &cases, &chromium, SIBLING_GAPS);
+}
+
+/// `inline-svg-places-v1`: an `svg` that floats, is out of flow or has
+/// automatic margins.
+#[test]
+fn outer_boxes_out_of_line_match_chromium() {
+    let cases = include_str!("../../../tests/fidelity/fixtures/inline-svg-places-v1/cases.json");
+    let chromium =
+        include_str!("../../../tests/fidelity/fixtures/inline-svg-places-v1/chromium-linux.json");
+    let chromium: Value = serde_json::from_str(chromium).unwrap();
+    assert_eq!(chromium["chromium"], "147.0.7727.50");
+    let cases = serde_json::from_str(cases).unwrap();
+    check_outer_boxes("places", (640, 360), &cases, &chromium, PLACE_GAPS);
+}
+
+/// The boxes of the first `svg` of each markup in every container. A container
+/// that is a list of styles is that many boxes in each other. A `b` after the
+/// `svg` is an HTML element.
+fn check_outer_boxes(
+    what: &str,
+    (width, height): (i32, i32),
+    cases: &Value,
+    chromium: &Value,
+    known: &[&str],
+) {
     let mut found = Vec::new();
     let mut total = 0;
     for (container, style) in cases["containers"].as_object().unwrap() {
         for (name, markup) in cases["svgs"].as_object().unwrap() {
             total += 1;
-            let document = document();
-            let host = host(&document, text(style));
-            append(&document, &host, text(markup));
+            let document = Document::new(width, height).unwrap();
+            if let Some(page) = cases.get("page") {
+                let element = document.document_element();
+                element.set_attribute("style", text(page)).unwrap();
+            }
+            document
+                .body()
+                .set_attribute("style", "margin: 0; font-size: 16px")
+                .unwrap();
+            let mut styles = match style {
+                Value::Array(styles) => styles.iter().map(text).collect(),
+                style => vec![text(style)],
+            }
+            .into_iter();
+            let host = host(&document, styles.next().unwrap());
+            let mut inside = host.clone();
+            for style in styles {
+                let nested = Element::create(&document, "div").unwrap();
+                nested.set_attribute("style", style).unwrap();
+                inside.append_child(&nested).unwrap();
+                inside = nested;
+            }
+            let (svgs, other) = text(markup)
+                .split_once("<b style=\"")
+                .unwrap_or((text(markup), ""));
+            append(&document, &inside, svgs);
+            if let Some((style, _)) = other.split_once('"') {
+                let other = Element::create(&document, "b").unwrap();
+                other.set_attribute("style", style).unwrap();
+                inside.append_child(&other).unwrap();
+            }
             document.update_all().unwrap();
             let outer = host.bounding_rect().unwrap().unwrap();
-            let svg = host.first_child().unwrap().unwrap();
+            let svg = inside.first_child().unwrap().unwrap();
             let rect = svg.bounding_rect().unwrap().unwrap();
             let actual = [
                 rect.x - outer.x,
@@ -349,7 +465,7 @@ fn outer_boxes_match_chromium() {
             }
         }
     }
-    check("boxes", total, found, &[]);
+    check(what, total, found, known);
 }
 
 #[test]

@@ -29,6 +29,10 @@ use system_family_misses::SystemFamilyMisses;
 mod untrusted_input;
 use untrusted_input::{decoded_woff_size, installed_family, usable_locale, MAX_DECODED_FACE_BYTES};
 
+#[cfg_attr(not(windows), allow(dead_code))]
+#[path = "windows_generic_families.rs"]
+mod windows_generic_families;
+
 const MAX_FACE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_COLLECTION_BYTES: usize = 256 * 1024 * 1024;
 const MAX_REGISTERED_FACES: usize = 512;
@@ -1837,24 +1841,8 @@ pub(crate) fn generic_family_name(generic: GenericFontFamily) -> &'static str {
     }
 }
 
-/// Installed family for a CSS generic name on platforms whose font manager has
-/// no generic aliases. Fontconfig resolves generics itself on Linux. DirectWrite
-/// does not, so Windows uses Chromium's Windows default font settings; these
-/// remain unqualified until compared with Windows Chrome-for-Testing.
 #[cfg(windows)]
-fn platform_generic_alias(name: &str) -> Option<&'static str> {
-    Some(match name {
-        "serif" | "ui-serif" => "Times New Roman",
-        "sans-serif" | "ui-sans-serif" => "Arial",
-        "monospace" | "ui-monospace" => "Consolas",
-        "cursive" => "Comic Sans MS",
-        "fantasy" => "Impact",
-        "system-ui" | "ui-rounded" => "Segoe UI",
-        "math" => "Cambria Math",
-        "emoji" => "Segoe UI Emoji",
-        _ => return None,
-    })
-}
+use windows_generic_families::family_for_generic as platform_generic_alias;
 
 #[cfg(not(windows))]
 fn platform_generic_alias(_name: &str) -> Option<&'static str> {
@@ -2126,6 +2114,8 @@ mod tests {
         );
     }
 
+    // The WOFF2 fixture is Geist, which this repository carries; the others
+    // come from web-platform-tests.
     #[test]
     fn pinned_wpt_font_containers_report_identical_owned_metadata() {
         let fixtures: &[(&str, &[u8], FontContainerFormat)] = &[

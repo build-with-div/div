@@ -7,8 +7,19 @@ use div_dom::{Document, NodeId};
 
 use crate::{ConstraintSpace, Fragment};
 
+/// How much the full layout of `doc` works out before it keeps results of its
+/// own. The pages of the tests take less, so they are compared with nothing
+/// kept at all; all but a few boxes nested on purpose.
+///
+/// With nothing kept, a box that measures its content and then lays it out
+/// doubles the work below it, so 32 grids inside each other would take days.
+pub(crate) fn unkept_work(doc: &Document) -> u64 {
+    (1 << 14) + 8 * doc.node_count() as u64
+}
+
 /// Lays the document out again with nothing kept, not even within the pass,
-/// and compares every value of every fragment.
+/// and compares every value of every fragment. A page that takes more than
+/// [`unkept_work`] that way is laid out with new results from there on.
 ///
 /// # Panics
 ///
@@ -22,7 +33,9 @@ pub(crate) fn assert_same_as_full_layout(
 ) {
     let mut full = {
         let _collected_items = crate::inline::collected_items::enter();
-        crate::block::block_layout_with_layout(doc, doc.root(), space)
+        crate::retained::keeping_nothing_until(doc, unkept_work(doc), || {
+            crate::block::block_layout_with_layout(doc, doc.root(), space)
+        })
     };
     crate::finalize_fragment_transforms(doc, &mut full);
     let mut differences = Vec::new();

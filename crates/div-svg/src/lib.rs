@@ -1,11 +1,10 @@
 //! SVG geometry and painting for Div
 //! ([RFC 0009](../../docs/alpha/rfcs/0009-inline-svg.md)).
 //!
-//! Path data, basic shapes, lengths, transform lists and viewport transforms,
-//! producing what Chromium 147 produces. Blink's code for these is LGPL, so
-//! none of it is ported or read: the behaviour comes from SVG 2 and is
-//! checked against Chromium as a black box by `tests/geometry_corpus.rs`
-//! (oracle and known gaps: `tests/fidelity/fixtures/svg-geometry-v1`).
+//! Path data, basic shapes, lengths, transform lists and viewport transforms.
+//! They follow SVG 2; `tests/geometry_corpus.rs` compares their results with
+//! recordings of Chromium 147 (oracle and known gaps:
+//! `tests/fidelity/fixtures/svg-geometry-v1`).
 //!
 //! [`paint`] paints shapes onto a Skia canvas. It is ported from Blink's
 //! SVG painters, which are BSD-licensed, and is checked pixel for pixel
@@ -14,7 +13,7 @@
 //!
 //! [`clip`] clips content to a resolved `clipPath` (V3a). It ports Blink's
 //! BSD `clip_path_clipper` and writes the rest from the specifications and
-//! black-box observation, checked by the same test
+//! recordings of Chromium, checked by the same test
 //! (`tests/fidelity/fixtures/svg-paint-v3`).
 //!
 //! [`paint_server`] builds the shaders of `linearGradient`, `radialGradient`
@@ -28,21 +27,21 @@
 //! (`tests/fidelity/fixtures/svg-paint-v5`).
 //!
 //! [`use_element`] places the instance of a `use` and gives a `symbol` or
-//! an `svg` instance its viewport (V3d), written from SVG 2 and black-box
-//! observation and checked by the same test
+//! an `svg` instance its viewport (V3d), written from SVG 2 and recordings
+//! of Chromium, and checked by the same test
 //! (`tests/fidelity/fixtures/svg-paint-v6`), which also records the rules
 //! for building the instance tree.
 //!
 //! [`marker`] places markers (V3d): the vertices of a path and their
 //! directions, and the marker transform and viewport. Blink's marker
 //! painting is BSD and is followed by the caller; the rest is written from
-//! SVG 2 and black-box observation, checked by the same test
+//! SVG 2 and recordings of Chromium, checked by the same test
 //! (`tests/fidelity/fixtures/svg-paint-v7`).
 //!
 //! [`text`] lays out `<text>` and `<tspan>`, answers the SVG text DOM
 //! queries (character positions, extents, rotations and the computed text
 //! length) and paints the glyphs. It is written from SVG 2 and the CSS
-//! specifications it refers to, and from black-box observation.
+//! specifications it refers to, and from recordings of Chromium.
 //! `tests/text_corpus.rs` checks the positions
 //! exactly and the pixels byte for byte against Chromium per OS
 //! (`tests/fidelity/fixtures/svg-text-v1`).
