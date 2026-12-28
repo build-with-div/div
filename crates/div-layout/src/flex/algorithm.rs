@@ -3620,6 +3620,21 @@ fn resolve_main_axis_min_max(
             let content_size = transferred_suggestion
                 .filter(|_| no_picture)
                 .unwrap_or(content_size);
+            // One with only a ratio is as large as it is in the room of its
+            // container (`ratio-images-v1`).
+            let fills = !pct_inline.is_indefinite()
+                && crate::natural_sizes::fills_its_container(doc, child_id);
+            let content_size = if fills {
+                crate::natural_sizes::filling_flex_base(
+                    doc,
+                    child_id,
+                    pct_inline,
+                    pct_block,
+                    is_main_axis_horizontal,
+                )
+            } else {
+                content_size
+            };
             let ratio_only_replaced_main = natural.is_some_and(|replaced| {
                 let natural_main = if is_main_axis_horizontal {
                     replaced.intrinsic_width
@@ -3685,8 +3700,13 @@ fn resolve_main_axis_min_max(
             } else if ratio_only_replaced_main {
                 // With neither a natural main size nor a definite cross-size
                 // transfer, a ratio-only replaced item has a zero automatic
-                // minimum in the flex main axis.
-                LayoutUnit::zero()
+                // minimum in the flex main axis, unless it fills the room of
+                // its container.
+                if fills {
+                    content_size
+                } else {
+                    LayoutUnit::zero()
+                }
             } else if is_basis_from_content {
                 content_size
             } else {

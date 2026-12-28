@@ -782,10 +782,12 @@ fn inline_block_last_line_baseline(
         if is_table(child) {
             continue;
         }
-        if !child.node_id.is_none()
-            && writing_mode.is_some_and(|mode| doc.node(child.node_id).style.writing_mode != mode)
-        {
-            continue;
+        if !child.node_id.is_none() {
+            let style = &doc.node(child.node_id).style;
+            if style.is_out_of_flow() || writing_mode.is_some_and(|mode| style.writing_mode != mode)
+            {
+                continue;
+            }
         }
         // A block-in-inline reconstruction may place a synthetic anonymous
         // line around a block that owns the actual last in-flow line box.

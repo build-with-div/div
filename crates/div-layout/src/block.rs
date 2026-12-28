@@ -4725,6 +4725,15 @@ pub(crate) fn block_layout_contents(
             let oof_count_before = oof_candidates.len();
             let bubbled_count_before = bubbled_oof_candidates.len();
 
+            // Where the child starts, for a second layout beside the floats.
+            let start_before = (
+                block_offset,
+                margin_strut,
+                intrinsic_block_size,
+                start_margin_resolved,
+                saved_start_strut,
+            );
+
             layout_block_child(
                 doc,
                 node_id,
@@ -4844,10 +4853,22 @@ pub(crate) fn block_layout_contents(
                         oof_candidates.truncate(oof_count_before);
                         bubbled_oof_candidates.truncate(bubbled_count_before);
 
-                        // Revert block_offset to pre-layout state, apply verified push.
-                        block_offset = block_offset - frag_block_size - child_mb + push_amount;
+                        // Start again where the first layout did, or below the
+                        // floats. `layout_block_child` adds the top margin.
+                        (
+                            block_offset,
+                            margin_strut,
+                            intrinsic_block_size,
+                            start_margin_resolved,
+                            saved_start_strut,
+                        ) = start_before;
                         if push_amount > LayoutUnit::zero() {
+                            if !start_margin_resolved && saved_start_strut.is_none() {
+                                saved_start_strut = Some(margin_strut);
+                            }
+                            block_offset = content_edge + verified_start - child_margin_for_fc.top;
                             margin_strut = MarginStrut::new();
+                            start_margin_resolved = true;
                         }
 
                         // Re-layout with corrected available width.
@@ -5601,7 +5622,8 @@ pub(crate) fn block_layout_contents(
         let writing_mode = doc.node(node_id).style.writing_mode;
         for child in &fragment.children {
             if !child.node_id.is_none()
-                && doc.node(child.node_id).style.writing_mode != writing_mode
+                && (doc.node(child.node_id).style.writing_mode != writing_mode
+                    || doc.node(child.node_id).style.is_out_of_flow())
             {
                 continue;
             }

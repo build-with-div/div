@@ -14,6 +14,10 @@ record gives the cause of each group, what was repaired and what is left.
    box with `overflow: hidden` moves beside it too. CSS 2.2, section 9.5, says
    that a float without height shortens no line; Div follows Chromium.
    Page: `floats-zero-height-wrap-002`. Evidence: `float-lines-v1`.
+   A box with `flow-root` that is laid out again beside a float below its top
+   got its top margin twice, or lost its bottom margin when it moved down. Such
+   a float without height would have brought that to more pages; it starts
+   where the first layout did now.
 2. **An `svg` with a `viewBox` and no size was 0 wide or 300 wide.** It has a
    ratio and no natural size: it fills the width of its container (CSS 2.2,
    section 10.3.2) and gives no width to a container that shrinks to fit. Div
@@ -31,6 +35,11 @@ record gives the cause of each group, what was repaired and what is left.
    without both a left and a right inset, and with automatic margins across a
    flex container. It takes the room it has there now. Evidence:
    `inline-svg-places-v1`, 514 of 525 boxes.
+   An `img` of such a file with a `flex-basis` was as small as that basis; its
+   automatic minimum is the size it has in its container. Out of flow in a
+   positioned table cell it made the cell as high as itself, as every image and
+   every box with lines did: what floats or is out of flow gives no baseline
+   any more. Evidence: `ratio-images-v1`, 52 of 53 trees.
 3. **An outer `svg` was clipped in both axes or in none.** `overflow-x` and
    `overflow-y` clip one axis each; with both, `overflow-clip-margin` and the
    rounded corners count, measured from the content box by default;
@@ -118,6 +127,22 @@ gave the image's width. The other pages of both sets were not measured.
   a `max-width` in percent above 300px in a column as wide as the page;
   with vertical lines in a horizontal container (other wrong sizes than
   before in some) and out of flow (`PLACE_GAPS` in `inline_svg_oracle.rs`).
+- A line of text alone is as wide as the room at its top: a float that begins
+  lower in the line, with or without a height, doesn't shorten it. The repair
+  above holds for lines with an inline block. The same before this change.
+  Owner: line breaking (`crates/div-layout/src/inline/algorithm.rs`).
+- A `flow-root` box beside a float: a `width` in percent counts from the room
+  beside the float and not from the container, `margin-right` is left out where
+  no float is on that side, and a `min-width` that has no room doesn't move the
+  box down. The same before this change, for floats with a height.
+- A clamp after an annotation is right where the annotation ends on a whole
+  pixel. Chromium rounds the ascent and the descent of the annotation, Div
+  doesn't: with `-webkit-line-clamp` 11 to 16 of 40 pairs of a font size and a
+  line height are up to a pixel higher or lower at each scale, and 15 to 18
+  were before. With a bottom padding the block is up to 8 pixels too low in
+  height, as before: Div lets the annotation lie in the padding.
+- A table cell with a height and nothing in flow has its baseline at its
+  bottom (`RATIO_GAPS` in `table_columns_oracle.rs`).
 - A box with `overflow: hidden` and an `aspect-ratio` beside a float without
   height moves below it; Chromium makes it narrower, and lower with it. It
   overlapped the float before.
