@@ -5,15 +5,15 @@
 //! resource/renderer metadata keeps its own dimensions.
 
 mod text_area_style;
+mod text_control_natural_size;
 
 use crate::{Engine, EngineError, NodeHandle};
 use div_dom::{ElementTag, FormControlRole, NodeId, ReplacedContent, ReplacedResourceKind};
-use div_geometry::LayoutUnit;
 use div_style::{
-    CanonicalStyleField, ComputedStyle, Display, FontFamily, LineHeight, Overflow,
-    RendererStyleValue, ScrollbarWidth, StyleProperty, StyleValue,
+    CanonicalStyleField, ComputedStyle, Display, Overflow, RendererStyleValue, ScrollbarWidth,
+    StyleProperty, StyleValue,
 };
-use div_text::{Font, FontDescription};
+use div_text::FontDescription;
 
 impl Engine {
     /// Request the existing native intrinsic kernel with an owned standard
@@ -203,75 +203,22 @@ impl Engine {
         let font = self
             .document
             .resolve_font(FontDescription::from_computed_style(style));
-        let (average, maximum) = character_widths(&font);
-        let metrics = font.font_metrics().copied().unwrap_or_default();
-        let normal = div_text::used_line_height(&metrics, &LineHeight::Normal, style.font_size);
-        let mut line = div_text::used_line_height(&metrics, &style.line_height, style.font_size);
-        let thickness = div_layout::scrollbar_thickness(
-            self.intrinsic_scrollbar_width(node),
-            self.document.zoom(),
-        )
-        .to_f32();
-        let horizontal = style.writing_mode.is_horizontal();
-        let (inline, block) = if role == FormControlRole::TextInput {
-            // The anonymous single-line editor cannot be shorter than normal.
-            // A tall fixed or percentage block size also uses normal leading.
-            let height = if horizontal {
-                &style.height
-            } else {
-                &style.width
-            };
-            if style.font_size >= line.trunc()
-                || (height.is_percent() || (height.is_calculated() && height.value() != 0.0))
-                || (height.is_fixed() && height.value() > line.trunc())
-            {
-                line = normal;
-            }
-            let count = positive_attribute(self.document.attribute(node, "size"), 20);
-            (
-                ((average * count as f32) + (maximum - average).max(0.0)).ceil(),
-                line,
-            )
-        } else {
-            let cols = positive_attribute(self.document.attribute(node, "cols"), 20);
-            let rows = positive_attribute(self.document.attribute(node, "rows"), 2);
-            let (overflow_inline, overflow_block) = if horizontal {
-                (style.overflow_x, style.overflow_y)
-            } else {
-                (style.overflow_y, style.overflow_x)
-            };
-            let inline_bar = if matches!(overflow_block, Overflow::Auto | Overflow::Scroll) {
-                thickness
-            } else {
-                0.0
-            };
-            let block_bar = if overflow_inline == Overflow::Scroll {
-                thickness
-            } else {
-                0.0
-            };
-            let line = LayoutUnit::from_f32(line).to_f32();
-            (
-                (average * cols as f32).ceil() + inline_bar,
-                line * rows as f32 + block_bar,
-            )
-        };
-        let (inline, block) = if style.field_sizing == div_style::FieldSizing::Content {
-            let (width, height) =
-                div_layout::field_content_size::measure(&self.document, node, style, role, None);
-            if role == FormControlRole::TextInput {
-                (width.to_f32(), LayoutUnit::from_f32(line).to_f32())
-            } else {
-                (width.to_f32(), height.to_f32())
-            }
-        } else {
-            (inline, block)
-        };
-        let (width, height) = if horizontal {
-            (inline, block)
-        } else {
-            (block, inline)
-        };
+        let field_content = (style.field_sizing == div_style::FieldSizing::Content).then(|| {
+            div_layout::field_content_size::measure(&self.document, node, style, role, None)
+        });
+        let (width, height) = text_control_natural_size::natural_size(
+            &text_control_natural_size::NaturalSizeInputs {
+                role,
+                style,
+                font: &font,
+                size: self.document.attribute(node, "size"),
+                cols: self.document.attribute(node, "cols"),
+                rows: self.document.attribute(node, "rows"),
+                scrollbar_width: self.intrinsic_scrollbar_width(node),
+                zoom: self.document.zoom(),
+                field_content,
+            },
+        );
         Some(ReplacedContent {
             resource: ReplacedResourceKind::TransparentCanvas,
             intrinsic_width: Some(width),
@@ -280,105 +227,3 @@ impl Engine {
         })
     }
 }
-
-// HTML positive integer attributes accept an optional leading plus and stop at
-// the first non-digit. Zero, negative and overflowing values use the default.
-fn positive_attribute(value: Option<&str>, default: u32) -> u32 {
-    let Some(value) = value else {
-        return default;
-    };
-    let value = value.trim_start_matches([' ', '\t', '\n', '\r', '\x0c']);
-    let value = value.strip_prefix('+').unwrap_or(value);
-    let mut parsed = 0_u32;
-    let mut digits = false;
-    for byte in value.bytes().take_while(u8::is_ascii_digit) {
-        digits = true;
-        let Some(next) = parsed
-            .checked_mul(10)
-            .and_then(|n| n.checked_add((byte - b'0') as u32))
-        else {
-            return default;
-        };
-        parsed = next;
-    }
-    if !digits || parsed == 0 || parsed > i32::MAX as u32 {
-        default
-    } else {
-        parsed
-    }
-}
-
-// Linux Blink uses the primary face's OS/2 average and rounded outline extent,
-// falling back to x/zero advances for missing or historically invalid metrics.
-fn character_widths(font: &Font) -> (f32, f32) {
-    let Some(primary) = font.primary_font() else {
-        return (font.size() * 0.5, 0.0);
-    };
-    let (_, metrics) = primary.sk_font().metrics();
-    let average = if metrics.avg_char_width != 0.0 {
-        metrics.avg_char_width
-    } else if primary.sk_font().unichar_to_glyph('x' as i32) != 0 {
-        font.width("x")
-    } else {
-        primary.metrics().x_height
-    };
-    let zero = primary.metrics().zero_width;
-    let family = font
-        .description()
-        .family
-        .families
-        .first()
-        .map(|family| match family {
-            FontFamily::Named(name) => name.as_str(),
-            FontFamily::Generic(_) => "generic",
-        })
-        .unwrap_or("");
-    let valid = !family.is_empty()
-        && !(zero > 0.0 && average > zero * 1.7)
-        && !INVALID_AVERAGE_FAMILIES.contains(&family);
-    if valid {
-        (
-            average.max(average.round()),
-            (metrics.x_max - metrics.x_min).round(),
-        )
-    } else {
-        (font.width("0"), 0.0)
-    }
-}
-
-const INVALID_AVERAGE_FAMILIES: &[&str] = &[
-    "American Typewriter",
-    "Arial Hebrew",
-    "Chalkboard",
-    "Cochin",
-    "Corsiva Hebrew",
-    "Courier",
-    "Euphemia UCAS",
-    "Geneva",
-    "Gill Sans",
-    "Hei",
-    "Helvetica",
-    "Hoefler Text",
-    "InaiMathi",
-    "Kai",
-    "Lucida Grande",
-    "Marker Felt",
-    "Monaco",
-    "Mshtakan",
-    "New Peninim MT",
-    "Osaka",
-    "Raanana",
-    "STHeiti",
-    "Symbol",
-    "Times",
-    "Apple Braille",
-    "Apple LiGothic",
-    "Apple LiSung",
-    "Apple Symbols",
-    "AppleGothic",
-    "AppleMyungjo",
-    "#GungSeo",
-    "#HeadLineA",
-    "#PCMyungjo",
-    "#PilGi",
-];
