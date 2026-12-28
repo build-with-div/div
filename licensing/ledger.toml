@@ -7677,9 +7677,9 @@ version = "1.9.2"
 spdx = "OFL-1.1"
 licence_display = "SIL OFL 1.1"
 notice = "tests/fidelity/components/assets/fonts/geist/OFL.txt"
-where = "`assets/fonts/geist/` with [OFL.txt](../../tests/fidelity/components/assets/fonts/geist/OFL.txt); unmodified copies of the same three files in this crate's [assets/fonts/geist/](assets/fonts/geist/OFL.txt), which `div-components` compiles in and `div build` puts into an app's notices"
-use = "Bundled: `Geist-Variable.woff2` and `GeistMono-Variable.woff2`, unmodified. Loaded by the reference pages and compiled into `div-components`."
-crates = ["crates/div-components"]
+where = "`tests/fidelity/components/assets/fonts/geist/` with [OFL.txt](../../tests/fidelity/components/assets/fonts/geist/OFL.txt); unmodified copies of the same three files in `crates/div-components/assets/fonts/geist/`, which `div-components` compiles in and `div build` puts into an app's notices; `crates/div-text/fonts/certification/fixture.woff2` with OFL.txt"
+use = "Bundled: `Geist-Variable.woff2` and `GeistMono-Variable.woff2`, unmodified. Loaded by the reference pages and compiled into `div-components`. A further unmodified copy of `Geist-Variable.woff2`, with the same OFL.txt beside it, is `crates/div-text/fonts/certification/fixture.woff2`, the WOFF2 font certification fixture, compiled only into `div-text`'s tests."
+crates = ["crates/div-components", "crates/div-text"]
 
 [[material]]
 id = "M0010"
@@ -7774,7 +7774,7 @@ spdx = "BSD-3-Clause"
 licence_display = "BSD-3-Clause, the licence of web-platform-tests; neither font has a licence statement of its own"
 notice = "crates/div-text/fonts/certification/LICENSE-WPT.md"
 where = "`crates/div-text/fonts/certification/fixture.ttc`, `crates/div-text/fonts/certification/fixture.woff`"
-use = "Copies, under other names, of the web-platform-tests files `css/css-fonts/variations/resources/ahem.ttc` and `css/css-fonts/support/fonts/pass.woff`, made by `tools/qualification/generate_font_fixtures.py`. Their name tables hold no copyright or licence statement (Ahem 1.1 names only Todd Fahrner, who produced it). The other fixtures in the folder have records of their own: Ahem 1.50 (M0013), Rochester (M0023)."
+use = "Copies, under other names, of the web-platform-tests files `css/css-fonts/variations/resources/ahem.ttc` and `css/css-fonts/support/fonts/pass.woff`, made by `tools/qualification/generate_font_fixtures.py`. Their name tables hold no copyright or licence statement (Ahem 1.1 names only Todd Fahrner, who produced it). The other fixtures in the folder have records of their own: Ahem 1.50 (M0013), Rochester (M0023), and Geist (M0009) for `fixture.woff2`. History: until the commit that put Geist there, `fixture.woff2` was a copy of the web-platform-tests file `css/css-font-loading/resources/GenR102.woff2` (106,560 bytes, sha256 984e2d1e7062a65a5ac746f38520a9ce0e1058e33533bfddd243bb5cfba061d4), recorded under this entry as BSD-3-Clause. That font is Gentium 1.02 (2005). Its name table says: \"Copyright (c) SIL International 2003-2005. All rights reserved.\"; \"Gentium\" and \"SIL\" are Reserved Font Names; licensed under the SIL Open Font License, Version 1.0 (http://scripts.sil.org/OFL), whose text it carries. OFL 1.0 is not a licence LICENSING.md allows for fonts. It stays in the git history."
 crates = ["crates/div-text"]
 
 [[material]]
