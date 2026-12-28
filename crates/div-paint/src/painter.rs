@@ -10971,7 +10971,7 @@ fn collect_flex_negative_stacking_descendants<'a>(
 /// Prefer final retained policy, including the viewport's propagated
 /// overflow. Authored builders without a retained area use the same layout
 /// policy; anonymous structure never acquires borrowed CSS overflow.
-pub(crate) fn paint_overflow_pair(
+fn paint_overflow_pair(
     fragment: &Fragment,
     style: &ComputedStyle,
     doc: &Document,

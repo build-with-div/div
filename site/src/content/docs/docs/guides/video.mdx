@@ -51,7 +51,8 @@ do the `width` and `height` attributes. `poster` takes what the `src` of an
 `video_width`, `current_time`, `ended`, `error`, and `video_playback_quality`
 with the number of dropped pictures. `request_video_frame_callback` calls you
 in the frame that shows the next picture, for a clock or subtitles that have to
-match it.
+match it. In a minimized window the events still come, `ended` too, and those
+calls wait until the window is back.
 
 ## Your own player
 

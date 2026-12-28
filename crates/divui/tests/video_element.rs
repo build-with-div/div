@@ -285,6 +285,44 @@ fn frames_after_the_end_play_again() {
 }
 
 #[test]
+fn a_minimized_window_still_hears_of_the_end() {
+    let source = VideoSource::new();
+    let shown = source.clone();
+    let names = Rc::new(RefCell::new(Vec::new()));
+    let log = names.clone();
+    let mut app = window().mount(move || {
+        let on = move |name: &'static str| {
+            let log = log.clone();
+            move |_: &Event| log.borrow_mut().push(name)
+        };
+        view! {
+            <video id="film" src={&shown} on:loadeddata={on("loadeddata")} on:ended={on("ended")}>
+            </video>
+        }
+    });
+    let film = video(&app, "film");
+    let called = Rc::new(Cell::new(0));
+    let count = called.clone();
+    film.request_video_frame_callback(move |_, _| count.set(count.get() + 1));
+    app.advance_frame(16.0);
+    app.set_visibility_state(div::VisibilityState::Hidden);
+    // Nothing is drawn from here on.
+    source.push(plain(20, 20, RED));
+    source.end();
+    assert!(app.document().has_pending_events().unwrap());
+    app.run_until_idle();
+    assert_eq!(*names.borrow(), ["loadeddata", "ended"]);
+    assert!(film.ended());
+    assert_eq!(called.get(), 0, "no frame has shown the picture");
+    app.set_visibility_state(div::VisibilityState::Visible);
+    app.advance_frame(16.0);
+    assert_eq!(middle(&app, "film"), RED);
+    source.push(plain(20, 20, GREEN));
+    app.advance_frame(16.0);
+    assert_eq!(called.get(), 1);
+}
+
+#[test]
 fn a_callback_runs_once_for_a_new_frame_and_can_ask_again() {
     fn follow(film: &HtmlVideoElement, times: Rc<RefCell<Vec<(f64, u64)>>>) {
         let next = film.clone();

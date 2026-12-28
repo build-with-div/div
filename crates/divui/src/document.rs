@@ -580,7 +580,10 @@ impl Document {
             || self.with_engine(Engine::page_selection_changed)?
             || self.inner.dialog_events.is_pending()?
             || self.inner.image_elements.is_pending()
-            || self.inner.video_elements.is_pending()
+            || self
+                .inner
+                .video_elements
+                .is_pending(self.visibility_state())
             || self.with_engine(Engine::has_pending_scroll_events)?)
     }
     fn control_selection_snapshot(

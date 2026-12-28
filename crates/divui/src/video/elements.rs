@@ -5,10 +5,10 @@ use super::source::End;
 use super::{MediaError, MediaErrorCode, VideoFrame, VideoFrameMetadata, VideoSource};
 use crate::image::Image;
 use crate::style::Error;
-use crate::{Document, Event};
+use crate::{Document, Event, VisibilityState};
 use div_engine::{NodeHandle, VideoPoster};
 use std::cell::{Cell, RefCell};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 /// A callback for the next picture of one element.
 pub(super) type FrameCallback = Box<dyn FnOnce(f64, &VideoFrameMetadata)>;
@@ -16,14 +16,16 @@ pub(super) type FrameCallback = Box<dyn FnOnce(f64, &VideoFrameMetadata)>;
 /// The state of a document's `video` elements and the work that waits.
 #[derive(Default)]
 pub(crate) struct VideoElements {
-    /// In the order the elements came to have one.
-    states: RefCell<Vec<(NodeHandle, State)>>,
+    states: RefCell<HashMap<NodeHandle, State>>,
     /// Posters that start to load at the next checkpoint.
     posters: RefCell<Vec<PosterStart>>,
     /// Events of the next turn: the element, its version and the name.
     events: RefCell<Vec<(NodeHandle, u64, &'static str)>>,
-    /// The last number given out, for a version or a callback.
+    /// The last number given out, for a version, a callback or a place in the
+    /// order of the elements.
     last: Cell<u64>,
+    /// How many states to keep before a load looks for dead ones.
+    prune_at: Cell<usize>,
 }
 
 /// What the resource selection came to (HTML Standard, `networkState`).
@@ -40,6 +42,8 @@ enum Network {
 /// What one `video` element shows.
 #[derive(Default)]
 pub(super) struct State {
+    /// The elements take their turns in the order they came to have a state.
+    order: u64,
     /// Another for each load: events of an older one are void.
     version: u64,
     network: Network,
@@ -117,28 +121,27 @@ impl VideoElements {
 
     fn targets(&self) -> Vec<NodeHandle> {
         let states = self.states.borrow();
-        states.iter().map(|(target, _)| *target).collect()
+        let mut targets: Vec<_> = states
+            .iter()
+            .map(|(target, state)| (state.order, *target))
+            .collect();
+        targets.sort_unstable_by_key(|(order, _)| *order);
+        targets.into_iter().map(|(_, target)| target).collect()
     }
 
     /// Read the state of an element, if it has one.
     pub(super) fn read<R>(&self, target: NodeHandle, read: impl FnOnce(&State) -> R) -> Option<R> {
-        let states = self.states.borrow();
-        let (_, state) = states.iter().find(|(known, _)| *known == target)?;
-        Some(read(state))
+        self.states.borrow().get(&target).map(read)
     }
 
     /// Change the state of an element. `change` runs nothing of the
     /// application.
     pub(super) fn update<R>(&self, target: NodeHandle, change: impl FnOnce(&mut State) -> R) -> R {
         let mut states = self.states.borrow_mut();
-        let index = states
-            .iter()
-            .position(|(known, _)| *known == target)
-            .unwrap_or_else(|| {
-                states.push((target, State::default()));
-                states.len() - 1
-            });
-        change(&mut states[index].1)
+        change(states.entry(target).or_insert_with(|| State {
+            order: self.next_number(),
+            ..State::default()
+        }))
     }
 
     fn queue(&self, target: NodeHandle, names: &[&'static str]) {
@@ -148,19 +151,23 @@ impl VideoElements {
     }
 
     /// Whether an event or a poster waits for the next turn. The end of a
-    /// source whose last frame is still to be drawn does not.
-    pub(crate) fn is_pending(&self) -> bool {
-        !self.events.borrow().is_empty() || !self.posters.borrow().is_empty() || self.has_new_end()
+    /// source whose last frame is still to be drawn does not, but in a
+    /// minimized window, where nothing is drawn, a new frame does.
+    pub(crate) fn is_pending(&self, visibility: VisibilityState) -> bool {
+        !self.events.borrow().is_empty()
+            || !self.posters.borrow().is_empty()
+            || self.has_new_end()
+            || (visibility == VisibilityState::Hidden && self.has_new_frame())
     }
 
     fn has_new_end(&self) -> bool {
         let states = self.states.borrow();
-        states.iter().any(|(_, state)| state.new_end().is_some())
+        states.values().any(|state| state.new_end().is_some())
     }
 
     fn has_new_frame(&self) -> bool {
         let states = self.states.borrow();
-        states.iter().any(|(_, state)| {
+        states.values().any(|state| {
             let source = state.source.as_ref();
             source.is_some_and(|source| source.pushed_frames() > state.seen)
         })
@@ -204,7 +211,10 @@ impl Document {
     /// selection algorithm" for a source of frames: the source of
     /// `srcObject`, or the one `src` names, starts from the beginning.
     pub(crate) fn load_video(&self, target: NodeHandle) -> Result<(), Error> {
-        self.forget_dead_videos()?;
+        let count = self.inner.video_elements.states.borrow().len();
+        if count >= self.inner.video_elements.prune_at.get().max(8) {
+            self.forget_dead_videos()?;
+        }
         let url = self.with_engine(|engine| {
             let url = engine.attribute(target, "src")?;
             Ok::<_, div_engine::EngineError>(url.map(str::to_owned))
@@ -277,9 +287,18 @@ impl Document {
     /// The step of a frame that takes the newest picture of every source, and
     /// then runs the callbacks for it, before the animation frame callbacks.
     pub(crate) fn present_video_frames(&self, time_ms: f64) -> Result<(), Error> {
+        for target in self.take_video_frames()? {
+            self.run_video_frame_callbacks(target, time_ms);
+        }
+        Ok(())
+    }
+
+    /// Show the newest picture of every source that has a new one, and queue
+    /// the events for it. Returns the elements that changed.
+    fn take_video_frames(&self) -> Result<Vec<NodeHandle>, Error> {
         let videos = &self.inner.video_elements;
         if !videos.has_new_frame() {
-            return Ok(());
+            return Ok(Vec::new());
         }
         self.forget_dead_videos()?;
         let mut presented = Vec::new();
@@ -291,10 +310,7 @@ impl Document {
             videos.queue(target, events);
             presented.push(target);
         }
-        for target in presented {
-            self.run_video_frame_callbacks(target, time_ms);
-        }
-        Ok(())
+        Ok(presented)
     }
 
     /// Run the callbacks one element had before this call, in the order they
@@ -339,8 +355,16 @@ impl Document {
 
     /// Fire the events queued before this turn, then those for the sources
     /// that have stopped.
+    ///
+    /// A minimized window draws no frames, and a video goes on in it all the
+    /// same (the HTML Standard ends playback by the position in the media and
+    /// not by what is on the screen). So the pictures are taken here then,
+    /// and the callbacks for them wait for a frame that shows one.
     pub(crate) fn dispatch_video_events(&self) -> Result<(), Error> {
         let videos = &self.inner.video_elements;
+        if self.visibility_state() == VisibilityState::Hidden {
+            self.take_video_frames()?;
+        }
         let events = std::mem::take(&mut *videos.events.borrow_mut());
         for (target, version, name) in events {
             if videos.read(target, |state| state.version) == Some(version)
@@ -493,11 +517,8 @@ impl Document {
         // What a callback captured can use the document while it is dropped.
         let removed: Vec<_> = {
             let mut states = videos.states.borrow_mut();
-            let (removed, kept) = std::mem::take(&mut *states)
-                .into_iter()
-                .partition(|(target, _)| handles.contains(target));
-            *states = kept;
-            removed
+            let removed = handles.iter().filter_map(|target| states.remove(target));
+            removed.collect()
         };
         drop(removed);
     }
@@ -513,6 +534,8 @@ impl Document {
         if !dead.is_empty() {
             self.forget_removed_videos(&dead);
         }
+        let videos = &self.inner.video_elements;
+        videos.prune_at.set(2 * videos.states.borrow().len());
         Ok(())
     }
 }
