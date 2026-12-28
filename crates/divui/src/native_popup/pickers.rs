@@ -67,8 +67,8 @@ const LOOK: &str = "
   .row[data-on], .entry[data-on], .panel .on, .panel .on:hover {
     forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .row[data-on] .hint { color: HighlightText; }
-  .off, .panel .gone { color: GrayText; }
-  .separator { background: CanvasText; }
+  .off, .panel .cell.gone, .panel .command.gone { color: GrayText; }
+  .panel .separator { background: CanvasText; }
   .cell:hover, .arrow:hover, .command:hover, .item:hover { outline: 1px solid Highlight; outline-offset: -1px; }
   .panel .name:hover, .panel .number:hover, .panel .gone:hover { outline: none; }
   .panel .focus { outline: 2px solid Highlight; outline-offset: 0; }

@@ -400,6 +400,37 @@ fn a_context_menu_opens_at_the_pointer_and_runs_what_is_chosen() {
     assert_eq!(ran.borrow().len(), 2);
 }
 
+/// A page with a dark scheme has popups with colours of their own. In a theme
+/// their lines and what can't be chosen have the theme's all the same.
+#[cfg(feature = "menu")]
+#[test]
+fn a_menu_of_a_dark_page_follows_a_contrast_theme() {
+    use div::menu::{Menu, MenuItem};
+    let mut app = app(400.0, 300.0);
+    let root = app.document().document_element();
+    root.set_attribute("style", "color-scheme: dark").unwrap();
+    let menu = Menu::new()
+        .item(MenuItem::new("Open"))
+        .separator()
+        .item(MenuItem::new("\u{2588}\u{2588}").enabled(false));
+    // Edge 1, padding 4, an entry of 24, and the separator 4 below it.
+    let line = |app: &TestApp| color_at(app, 150, 50 + 1 + 4 + 24 + 4);
+    app.document().show_menu(&menu, 50.0, 50.0).unwrap();
+    frame(&mut app);
+    assert_eq!(line(&app), [0x5c; 3]);
+    let theme = div::ForcedColors {
+        canvas_text: [255, 0, 255],
+        ..div::ForcedColors::DARK
+    };
+    app.document().set_forced_colors(Some(theme)).unwrap();
+    frame(&mut app);
+    assert_eq!(line(&app), [255, 0, 255]);
+    // The disabled entry is green, the theme's `GrayText`, and nothing else is.
+    let bitmap = app.document().render_to_bitmap().unwrap();
+    let green = |pixel: &&[u8]| pixel[..3] == [0, 255, 0];
+    assert!(bitmap.pixels().chunks(4).filter(green).count() > 50);
+}
+
 div::stylesheet!(glass {
     #pop::backdrop { background: none; backdrop-filter: invert(1) }
 });

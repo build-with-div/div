@@ -245,7 +245,7 @@ impl Engine {
         let current = if semantic_dirty {
             self.build_accessibility_nodes()?
         } else {
-            self.accessibility_nodes.clone()
+            std::mem::take(&mut self.accessibility_nodes)
         };
         let full = !self.accessibility_initialized;
         let mut nodes = Vec::new();
