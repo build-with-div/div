@@ -105,6 +105,13 @@ Subset checks against the stored pictures (list version 35), not a census:
 check: in the first it was lost at all four scales, until its converted page
 gave the image's width. The other pages of both sets were not measured.
 
+After the review, merged with the branch `next` at `15d2461d` and compared with
+it: 2,165 pages (flexbox and floats whole; elsewhere the pages with a replaced
+box, and those with a float or a box out of flow beside a formatting context or
+in a table cell) at 1x and 1.5x, 4,330 pictures. 12 became exact, none was lost
+and no other one changed. Both sides used list version 35, which the stored
+pictures belong to.
+
 ## Named gaps
 
 - `crashtests_firefox-bug-1906768` at 1x: `html` and `body` both have `columns:
