@@ -62,6 +62,19 @@ pub(crate) fn color_function(input: &str) -> Option<Color> {
     Some(Color::from_rgba_f32(r, g, b, color.alpha))
 }
 
+/// The arguments of a `color-mix()` this module resolves: the space of the
+/// result, `srgb`, `oklab` or `oklch`, its channels, alpha, and which of the
+/// four are `none`.
+pub(crate) fn color_mix(body: &str) -> Option<(&'static str, [f32; 3], f32, [bool; 4])> {
+    let color = parse_color_mix(body)?;
+    let space = match color.space {
+        Space::SrgbLegacy | Space::Srgb => "srgb",
+        Space::Oklab => "oklab",
+        Space::Oklch => "oklch",
+    };
+    Some((space, color.params, color.alpha, color.none))
+}
+
 fn parse_color(input: &str) -> Option<CssColor> {
     let (name, body) = function_parts(input)?;
     if name.eq_ignore_ascii_case("oklch") {
@@ -204,8 +217,9 @@ fn alpha_channel(token: &str) -> Option<Channel> {
     Some(Channel::Value(value.clamp(0.0, 1.0)))
 }
 
-/// Percentage reference values from `color_function.h` `kMetadataMap`:
-/// L 100% is 1, and C (or a and b) 100% is 0.4.
+/// The percentage reference ranges of CSS Color 4 section 9.4: L 100% is 1,
+/// and C (or a and b) 100% is 0.4. Chromium 147 gives the same values
+/// (`tests/fidelity/fixtures/color-values-v1`).
 const OK_PERCENT_BASE: [f64; 3] = [1.0, 0.4, 0.4];
 
 fn parse_ok_function(body: &str, space: Space) -> Option<CssColor> {
@@ -356,9 +370,23 @@ fn mix_operand(input: &str) -> Option<(CssColor, Option<f64>)> {
 
 /// An absolute operand color. `currentcolor` makes the mix depend on
 /// context and is not resolved here.
+/// Whether this is an `rgb()` colour with a channel that is no whole number, so
+/// that its bytes are not its value.
+pub(crate) fn has_rounded_channels(input: &str) -> bool {
+    crate::hsl_color::function_body(input, &["rgb", "rgba"]).is_some_and(|body| {
+        body.split([',', '/', ' ', '\t', '\n', '\r', '\x0c'])
+            .filter(|part| !part.is_empty())
+            .take(3)
+            .any(|part| css_number(part).is_none_or(|value| value.fract() != 0.0))
+    })
+}
+
 fn operand_color(input: &str) -> Option<CssColor> {
     if let Some(color) = parse_color(input) {
         return Some(color);
+    }
+    if has_rounded_channels(input) {
+        return None;
     }
     // The legacy parser stores whole 8-bit channels and `a / 255.f`, as
     // `Color::FromRGBA32` does; Blink keeps the channels as 0..255 floats.

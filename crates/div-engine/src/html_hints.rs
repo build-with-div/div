@@ -457,6 +457,9 @@ fn legacy_color(text: &str) -> Option<Color> {
         if let Ok(StyleValue::Color(color)) = parse_value(P::BackgroundColor, text) {
             return Some(color);
         }
+        if let Some(color) = Color::from_named_outside_css(text) {
+            return Some(color);
+        }
     }
     let hex = |c: char| c.to_digit(16).map(|digit| digit as u8);
     if let Some(short) = text.strip_prefix('#').filter(|short| short.len() == 3) {

@@ -8772,3 +8772,91 @@ used_by = [
     "tests/fidelity/fixtures/intrinsic-limits-v1",
     "tools/qualification/capture_intrinsic_limits_oracle.py",
 ]
+
+[[fact]]
+id = "F0047"
+kind = "observed"
+subject = "Which colour names the pinned Chrome 147 accepts, and where"
+facts = [
+    "in CSS it accepts the 148 names of CSS Color 4 section 6.1, transparent, currentcolor, and the system colours of section 6.2 and appendix A except AccentColor and AccentColorText; it refuses lightslateblue, violetred and all 786 names made for the recording: each of the 148 followed by 1, 2, 3 and 4, and gray and grey followed by 0 to 100",
+    "a canvas's fillStyle, strokeStyle, shadowColor and gradient stops, and the HTML attributes color of font, bgcolor of table and text of body, also accept lightslateblue as rgb(132, 112, 255) and violetred as rgb(208, 32, 144), a canvas, bgcolor and text in mixed case too; inside color-mix() a canvas refuses them, and so do border-color, box-shadow, linear-gradient() and an SVG fill attribute",
+    "a canvas's fillStyle accepts the system colours that CSS accepts and gives the ones of a light colour scheme, all of them also where its element's color-scheme is dark; a canvas refuses -webkit-link alone and accepts it inside color-mix(), and its fillStyle refuses the 786 made names too",
+    "on Windows activetext, linktext and visitedtext are rgb(0, 102, 204), buttonface, buttonhighlight, buttonshadow and threedface rgb(240, 240, 240), graytext rgb(109, 109, 109) and highlight rgb(0, 120, 212) in a light colour scheme; GetSysColor gives these four values on the same machine for COLOR_HOTLIGHT, COLOR_BTNFACE, COLOR_GRAYTEXT and COLOR_HIGHLIGHT, but white and rgb(160, 160, 160) for COLOR_BTNHIGHLIGHT and COLOR_BTNSHADOW, which are not the values of buttonhighlight and buttonshadow; every other name has the same value on Linux, except highlight in a dark scheme: rgb(25, 103, 210) on Windows and rgba(0, 65, 198, 0.8) on Linux",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows and Linux, headless (tools/qualification/capture_named_colors_oracle.py): the oracles tests/fidelity/fixtures/named-colors-v1/chromium-linux.json (sha256 76d4c5b0a5e2beb244e5d7530d8bbc6e3a1f9486b124cc40ddda2fcdaf017292) and tests/fidelity/fixtures/named-colors-v1/chromium-windows.json (sha256 309c4086a86e9836b1aceb37341b5adf74baafa16fd9bb1860202479a5ce1572)."
+used_by = [
+    "crates/div-canvas/src/context.rs",
+    "crates/div-engine/src/html_hints.rs",
+    "crates/div-style/src/color.rs",
+    "crates/div-style/src/color_spaces.rs",
+    "crates/divui/tests/named_colors_oracle.rs",
+    "tests/fidelity/fixtures/named-colors-v1/chromium-linux.json",
+    "tests/fidelity/fixtures/named-colors-v1/chromium-windows.json",
+    "tools/qualification/capture_named_colors_oracle.py",
+]
+
+[[fact]]
+id = "F0048"
+kind = "observed"
+subject = "Precision of transform-origin and of transform functions in the pinned Chrome 147"
+facts = [
+    "the origin is kept in single precision, and its sum with the offset of the reference box is rounded to single precision before the operations: this arithmetic gives all 72 coordinates of the boxes recorded under a matrix with a scale of 1024, 16384 or 100000; with that addition in double it gives 52, and with everything in double one",
+    "a percentage is size * percent / 100, and in calc() with a length it is percent / 100 * size, each step in single precision; either one in the other's order misses four of the 72",
+    "a translate() before the matrix is added to the origin in single precision: with the origin 33.3px, translate(34066px, 12992px) matrix(1024, 1, 0, 1024, 0, 0) puts the left edge of a 100px wide box at 0.1015625",
+    "the components of matrix(), matrix3d() and skew() are in double precision: matrix(1.1, 0.2, -0.3, 0.9, 5.5, -7.25) around the centre of a 100px by 60px box gives the rectangle -8.5, -14.25, 128, 74",
+    "the angles of skew(), skewY(), rotate() and rotateZ() are in double precision too, and the factor of scale() before a matrix() is in single: a point a million pixels from the origin lands where that arithmetic puts it, for example at 0.42056971788, -0.26284053922 under translate(134849px, -501511px) rotate(30.1deg), and at 0.02384185791 under translate(-100000px, 0px) scale(1.1) matrix(1, 0, 0, 1, 0, 0)",
+    "with transform-box: content-box the box is transformed around the content box, but the computed transform and transform-origin resolve percentages against the border box",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows and Linux, headless (tools/qualification/capture_transform_origin_oracle.py): the oracles tests/fidelity/fixtures/transform-origin-v1/chromium-linux.json (sha256 f9546b07f920197c0f8607ad7eb4963366cc0d6010c7982c89368c24c74f0109) and tests/fidelity/fixtures/transform-origin-v1/chromium-windows.json (sha256 4bd834b4c3513c66dfe9133fd2f218f0bbdedf12fac09360b9609695d7fec65c)."
+used_by = [
+    "crates/div-layout/src/transform.rs",
+    "crates/div-style/src/transform_composition.rs",
+    "crates/div-style/src/transform_literal.rs",
+    "crates/divui/tests/transform_origin_oracle.rs",
+    "tests/fidelity/fixtures/transform-origin-v1/chromium-linux.json",
+    "tests/fidelity/fixtures/transform-origin-v1/chromium-windows.json",
+    "tools/qualification/capture_transform_origin_oracle.py",
+]
+
+[[fact]]
+id = "F0049"
+kind = "observed"
+subject = "Two behaviours the pinned Chrome 147 has by default"
+facts = [
+    "started without flags it accepts scroll as a range name, like cover, contain, entry, entry-crossing, exit and exit-crossing, in animation-range-start, animation-range and the rangeStart of element.animate(); started with --disable-blink-features=ScrollTimelineNamedRangeScroll it refuses that name alone",
+    "started without flags a canvas draws paths whose only segment is one arc with other pixels than when it is started with --disable-blink-features=CanvasUsesArcPaintOp, in 15 of 135 recorded cases: 7 fills, and the 8 strokes of a closed arc of a full turn or more that starts at 1 radian (the closed full turn from 0 doesn't change); none of the 45 cases that begin with moveTo() changes",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows, headless (tools/qualification/capture_default_features_oracle.py): the oracle tests/fidelity/fixtures/default-features-v1/chromium-windows.json (sha256 77c6294a067878184f8dbddbcddf7a649b3608a905527d58521e6aa0e7e48f8f)."
+used_by = [
+    "crates/div-canvas/src/path.rs",
+    "crates/div-style/src/animation.rs",
+    "crates/divui/tests/default_features_oracle.rs",
+    "tests/fidelity/fixtures/default-features-v1/chromium-windows.json",
+    "tools/qualification/capture_default_features_oracle.py",
+]
+
+[[fact]]
+id = "F0050"
+kind = "observed"
+subject = "Computed values of colour functions in the pinned Chrome 147"
+facts = [
+    "100% is 1 for L and 0.4 for a, b and C in oklab() and oklch(), 100 for L, 125 for a and b and 150 for C in lab() and lch(), 1 for every channel of color(), and 255 in rgb()",
+    "L is clamped to its range and C to at least 0; a, b and the channels of color() are not clamped; a hue is brought into one turn and takes a number or an angle and no percentage; just below a full turn it is rounded to 360 in lch() and oklch() (359.99999 and -0.000001) and to 0 in color-mix() and in a relative colour; alpha is clamped to [0, 1]",
+    "none stays none in the computed value of lab(), lch(), oklab(), oklch() and color(), alpha included; in rgb(), hsl() and hwb() it counts as 0",
+    "rgb(), hsl() and hwb() compute to rgb(), or to rgba() where alpha is below 1, with whole channels from 0 to 255; hwb() takes a negative whiteness or blackness as 0 and hsl() a negative saturation, but not in a relative colour: hsl(from red h -50% 50%) is color(srgb 0.25 0.75 0.75)",
+    "a number of a computed lab(), lch(), oklab(), oklch() or color() has six significant digits without trailing zeros; one that is a million or more, or less than a millionth, after that rounding has an exponent and all six digits: 1.00000e+6 for 999999.5, 1.00000e-7, but 0.000001 for 9.999996e-7; 1e39 becomes 3.40282e+38",
+    "in color-mix() a colour converted to lch or oklch has no hue at a chroma of 0 and 0.0199 and has one at 0.0201; one converted to hsl or hwb has none for color(srgb 0.5 0.5 0.5) and has one for color(srgb 0.5 0.5 0.500001); a relative lch() or oklch() keeps the hue of such an origin",
+    "in color-mix() a missing a or b is carried between lab and oklab; a missing hue is carried from hsl() to hwb, lch and oklch and from hwb() to hsl, lch and oklch, and not from lch() or oklch() to hwb",
+    "inside color-mix() and after from, hsl() and hwb() keep their hue, also that of a grey, and their alpha, and rgb(), hsl() and hwb() keep channels that are no whole bytes, while the alpha of rgb() is a whole part of 255: rgb(from hsl(30 50% 50% / 0.3) r g b) is color(srgb 0.75 0.5 0.25 / 0.3) and rgb(from rgb(10% 20% 30% / 0.3) r g b) is color(srgb 0.1 0.2 0.3 / 0.301961)",
+    "none in the colour after from counts as 0 in the relative colour, alpha too: oklch(from oklch(0.5 0.1 30 / none) l c h) is oklch(0.5 0.1 30 / 0)",
+    "a98-rgb is converted with the exponent 2.2 and with the primaries (39960, 20389, 1276), (13453, 41004, 3989) and (9777, 4143, 48796) in parts of 65536 as XYZ with a D50 white; prophoto-rgb with the exponent 1.8 also at 0.01 and 0.02, without a straight part near zero",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows and Linux, headless (tools/qualification/capture_color_values_oracle.py): the oracles tests/fidelity/fixtures/color-values-v1/chromium-linux.json (sha256 da1fbfad967d38f10445dd7cc217a7b71d2b315762952070ae30a0da7eca51da) and tests/fidelity/fixtures/color-values-v1/chromium-windows.json (sha256 d5c03e280d237787bb6a03f7f3972f825b5be7799c72f07d9d1942219f8f445a)."
+used_by = [
+    "crates/div-style/src/color_function.rs",
+    "crates/div-style/src/color_spaces.rs",
+    "crates/divui/tests/color_values_oracle.rs",
+    "tests/fidelity/fixtures/color-values-v1/chromium-linux.json",
+    "tests/fidelity/fixtures/color-values-v1/chromium-windows.json",
+    "tools/qualification/capture_color_values_oracle.py",
+]

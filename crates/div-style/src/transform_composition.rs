@@ -21,6 +21,10 @@ use crate::{LengthValue, Transform2D, Transform3D, TransformList, TransformOpera
 /// `Transform2D` field is a compatibility view, not the applied 3D transform.
 #[doc(hidden)]
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
 pub struct TransformMatrix(pub [f64; 16]);
 
 impl TransformMatrix {
@@ -1039,6 +1043,7 @@ impl TransformLengthExpression {
             TransformLengthKind::Percent => (reference as f32) * value.percent / 100.0,
             // CalculationValue::Evaluate deliberately divides before the
             // reference-box multiply. Pure percent uses a different order.
+            // `tests/fidelity/fixtures/transform-origin-v1` tells them apart.
             TransformLengthKind::Calculated => {
                 value.pixels + value.percent / 100.0 * (reference as f32)
             }
@@ -1097,16 +1102,23 @@ fn blend_double(from: f64, to: f64, p: f64) -> f64 {
 
 /// Operations produced by composition retain double scalar values. Existing
 /// native constructors remain unchanged; this is an internal publication
-/// form, not a replacement public CSS syntax.
+/// form, not a replacement public CSS syntax. A parsed `matrix()`,
+/// `matrix3d()`, `skew()` or rotation that single precision can't hold is one too.
 #[doc(hidden)]
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
 pub enum ResolvedTransformOperation {
+    #[cfg_attr(feature = "constructor-tokens", constructor_tokens(unsupported))]
     Translate {
         x: TransformLengthExpression,
         y: TransformLengthExpression,
         z: TransformLengthExpression,
         is_3d: bool,
     },
+    #[cfg_attr(feature = "constructor-tokens", constructor_tokens(unsupported))]
     Scale {
         values: [f64; 3],
         is_3d: bool,
@@ -1116,6 +1128,7 @@ pub enum ResolvedTransformOperation {
         degrees: f64,
         is_3d: bool,
     },
+    #[cfg_attr(feature = "constructor-tokens", constructor_tokens(unsupported))]
     Perspective(Option<f64>),
     Matrix {
         value: TransformMatrix,
