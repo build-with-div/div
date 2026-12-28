@@ -43,8 +43,9 @@ fn rects(width: f64, boxes: &[Value]) -> Vec<Vec<[f64; 4]>> {
         .collect()
 }
 
-/// The boxes, counted in document order, that Div breaks differently, as it
-/// did before nested columns were laid out in rows and pieces of their own:
+/// The boxes, counted in document order, that Div breaks differently. It did
+/// so before nested columns were laid out in rows and pieces of their own too,
+/// where it finished the case (not `random-9031` and `random-18181`):
 /// columns that are to be 1 px high (`max-height: 0`, no room below a
 /// spanner), padding and spanners higher than the column, boxes inside a piece
 /// that repeats its edges or that was laid out for a higher column, and
