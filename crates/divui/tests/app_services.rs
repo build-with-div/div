@@ -4,7 +4,10 @@ use div::prelude::*;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows"),
-    all(any(feature = "linux", feature = "windows"), target_os = "macos")
+    all(
+        any(feature = "linux", feature = "macos", feature = "windows"),
+        target_os = "macos"
+    )
 ))]
 use div::{paths, shell, shell::Opened};
 use div::{Error, Image};
@@ -127,7 +130,10 @@ fn what_is_not_an_image_says_so() {
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows"),
-    all(any(feature = "linux", feature = "windows"), target_os = "macos")
+    all(
+        any(feature = "linux", feature = "macos", feature = "windows"),
+        target_os = "macos"
+    )
 ))]
 #[test]
 fn a_headless_app_keeps_the_links_it_would_open() {
@@ -156,7 +162,10 @@ fn a_headless_app_keeps_the_links_it_would_open() {
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows"),
-    all(any(feature = "linux", feature = "windows"), target_os = "macos")
+    all(
+        any(feature = "linux", feature = "macos", feature = "windows"),
+        target_os = "macos"
+    )
 ))]
 #[test]
 fn an_app_id_names_folders_of_its_own() {
