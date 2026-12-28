@@ -1,5 +1,4 @@
-//! What `content` stands for: strings, `attr()`, quotes, counters and
-//! pictures.
+//! The text of `content`: strings, `attr()`, quotes and counters.
 //!
 //! Counters are scoped as CSS Lists 3, section 4 has them: an element takes
 //! over the counters of its parent and of its previous sibling, with the
@@ -10,7 +9,7 @@
 use div_style::{ComputedStyle, CounterOperation, Display};
 
 use crate::list_ordinals::{named, LIST_ITEM};
-use crate::tree::{resolve_generated_items, GeneratedPiece};
+use crate::tree::resolve_generated_items;
 use crate::{Document, ElementTag, NodeId};
 
 /// One counter: its name, the element that made it and its value.
@@ -25,10 +24,10 @@ pub(crate) struct Counter {
 type Counters = Vec<Counter>;
 
 impl Document {
-    /// What every pseudo-element with `content` holds, in tree order: nothing
+    /// The text of every pseudo-element with `content`, in tree order. Empty
     /// for an empty string and for `none`. A list item stands for its
     /// `::marker`, which has no node.
-    pub fn generated_contents(&self) -> Vec<(NodeId, Vec<GeneratedPiece>)> {
+    pub fn generated_texts(&self) -> Vec<(NodeId, String)> {
         let mut texts = Vec::new();
         let mut last = Counters::new();
         let mut quotes = 0;
@@ -52,7 +51,7 @@ impl Document {
         sibling: Option<&Counters>,
         last: &mut Counters,
         quotes: &mut usize,
-        texts: &mut Vec<(NodeId, Vec<GeneratedPiece>)>,
+        texts: &mut Vec<(NodeId, String)>,
     ) -> Counters {
         let data = self.node(node);
         let style = &data.style;
@@ -67,7 +66,7 @@ impl Document {
             None => None,
         };
         if let Some((items, origin, marks)) = content {
-            let pieces = resolve_generated_items(
+            let text = resolve_generated_items(
                 items,
                 (!origin.is_none()).then(|| self.node(origin)),
                 &counters,
@@ -75,7 +74,7 @@ impl Document {
                 quotes,
                 marks,
             );
-            texts.push((node, pieces));
+            texts.push((node, text));
         }
         last.clone_from(&counters);
         let mut previous: Option<Counters> = None;

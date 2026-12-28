@@ -1782,9 +1782,13 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
             "all" => TextDecorationSkipInk::All,
             _ => return None,
         }),
-        P::TextUnderlinePosition => {
-            TypographyValue::TextUnderlinePosition(TextUnderlinePosition::from_css(input)?)
-        }
+        P::TextUnderlinePosition => TypographyValue::TextUnderlinePosition(match input {
+            "auto" | "from-font" => TextUnderlinePosition::Auto,
+            "under" => TextUnderlinePosition::Under,
+            "left" => TextUnderlinePosition::Left,
+            "right" => TextUnderlinePosition::Right,
+            _ => return None,
+        }),
         P::TextEmphasisStyle => TypographyValue::TextEmphasisStyle(emphasis_style(input)?),
         P::TextEmphasisPosition => {
             let mut position = TextEmphasisPosition::INITIAL;
@@ -3800,10 +3804,10 @@ mod tests {
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
         assert_eq!(StyleProperty::BorderBottomLeftRadiusY as u16, 258);
-        assert_eq!(PROPERTY_METADATA.len(), 403);
+        assert_eq!(PROPERTY_METADATA.len(), 402);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
-            StyleProperty::ListStyleImage
+            StyleProperty::OverscrollBehaviorBlock
         );
         for (index, metadata) in PROPERTY_METADATA.iter().enumerate() {
             let id = u16::try_from(index + 1).unwrap();

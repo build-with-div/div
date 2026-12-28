@@ -2,26 +2,19 @@
 //! `div_layout::list_marker`'s; this places them on the item's first line.
 
 use div_dom::Document;
-use div_layout::list_marker::{
-    first_line, list_marker, marker_style, own_line, MarkerShape, ShapedPiece, IMAGE_GAP,
-};
+use div_layout::list_marker::{first_line, list_marker, marker_style, own_line, MarkerShape};
 use div_layout::Fragment;
-use div_style::{
-    BackgroundLayer, BackgroundRepeat, BackgroundSize, ComputedStyle, CssImage, Direction,
-    ListStylePosition, ListStyleType,
-};
+use div_style::{ComputedStyle, Direction, ListStylePosition, ListStyleType};
 use skia_safe::{Paint, PaintStyle, PathBuilder, Point, Rect};
 
 use crate::paint_record::PaintCanvas;
 
 use crate::text_painter::paint_text_tracked;
 
-type Canvas = dyn PaintCanvas;
-
 /// Paint the marker of the list item `fragment`, whose border box is at
 /// (`left`, `top`).
 pub(crate) fn paint(
-    canvas: &Canvas,
+    canvas: &dyn PaintCanvas,
     fragment: &Fragment,
     doc: &Document,
     style: &ComputedStyle,
@@ -38,7 +31,7 @@ pub(crate) fn paint(
     let content_right =
         (fragment.size.width - fragment.border.right - fragment.padding.right).to_f32();
     let content_top = (fragment.border.top + fragment.padding.top).to_f32();
-    let (own_ascent, own_descent) = own_line(doc, fragment.node_id, style);
+    let (own_ascent, own_descent) = own_line(doc, style);
     let own_baseline = content_top + own_ascent;
     let line = first_line(fragment, doc, 0.0, 0.0);
     // An inside marker before a block has a line of its own.
@@ -91,47 +84,6 @@ pub(crate) fn paint(
                 }
             }
         }
-        MarkerShape::Image { width, height } => {
-            let x = match (inside, rtl) {
-                (true, false) => start,
-                (true, true) => start - width,
-                (false, false) => start - IMAGE_GAP - width,
-                (false, true) => start + IMAGE_GAP,
-            };
-            if let Some(image) = &style.list_style_image {
-                let rect = Rect::from_xywh(left + x, baseline - height, width, height);
-                paint_picture(canvas, doc, image.clone(), rect, marker_style.color);
-            }
-        }
-        MarkerShape::Pieces(mut pieces) => {
-            let mut x = left
-                + if inside != rtl {
-                    start
-                } else {
-                    start - advance
-                };
-            // The pieces stand in the item's direction.
-            if rtl {
-                pieces.reverse();
-            }
-            for piece in &pieces {
-                match piece {
-                    ShapedPiece::Text(shaped) => {
-                        paint_text_tracked(canvas, shaped, (x, baseline), marker_style);
-                    }
-                    ShapedPiece::Picture {
-                        image,
-                        width,
-                        height,
-                    } => {
-                        let rect = Rect::from_xywh(x, baseline - height, *width, *height);
-                        let image = CssImage::Raster(*image);
-                        paint_picture(canvas, doc, image, rect, marker_style.color);
-                    }
-                }
-                x += piece.width();
-            }
-        }
         MarkerShape::Disclosure { side, open } => {
             const OUTSIDE_GAP: f32 = 8.0;
             const DISCLOSURE_HEIGHT: f32 = 0.86;
@@ -164,32 +116,4 @@ pub(crate) fn paint(
             canvas.draw_path(&path.detach(), &paint);
         }
     }
-}
-
-/// Paint `image` into `rect`, whose edges go to whole pixels.
-fn paint_picture(
-    canvas: &Canvas,
-    doc: &Document,
-    image: CssImage,
-    rect: Rect,
-    color: div_style::Color,
-) {
-    let edge = |value: f32| (value + 0.5).floor();
-    let rect = Rect::new(
-        edge(rect.left),
-        edge(rect.top),
-        edge(rect.right),
-        edge(rect.bottom),
-    );
-    let mut layer = BackgroundLayer::new(image);
-    layer.repeat_x = BackgroundRepeat::NoRepeat;
-    layer.repeat_y = BackgroundRepeat::NoRepeat;
-    let whole = div_geometry::Length::percent(100.0);
-    layer.size = BackgroundSize::Explicit(whole, whole);
-    // The colour is for a gradient with `currentcolor`.
-    let style = ComputedStyle::initial().derive(|fields| {
-        fields.color = color;
-        fields.background_layers = vec![layer];
-    });
-    crate::painter::paint_background_layers(canvas, doc, None, &style, rect, 1.0, None, false);
 }

@@ -1929,17 +1929,13 @@ pub(crate) fn inline_layout_from_items_with_layout(
 
     // Step 3b: What the first line starts with: text-indent and an inside
     // marker. A marker without room for the text beside it has the line alone.
-    let mut line_start = super::marker_line::FirstLineStart::of(
-        doc,
-        node_id,
-        style,
-        available_inline_size,
-    );
+    let mut line_start =
+        super::marker_line::FirstLineStart::of(doc, node_id, style, available_inline_size);
     if item_start != 0 {
         line_start.marker = None;
     }
-    let is_clamped = style.used_line_clamp() != div_style::LineClamp::None
-        || space.line_clamp_context.is_some();
+    let is_clamped =
+        style.used_line_clamp() != div_style::LineClamp::None || space.line_clamp_context.is_some();
     let marker_alone = if line_start.marker.is_none() || is_clamped {
         None
     } else {
@@ -1954,7 +1950,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
         None => line_start.advance(),
     };
     let marker_extent = (item_start == 0 && marker_alone.is_none())
-        .then(|| crate::list_marker::extent(doc.source_document(), node_id, style))
+        .then(|| crate::list_marker::extent(doc.source_document(), style))
         .flatten();
 
     let supports_wrap_search = inline_float_placeholders.is_empty()
@@ -3590,17 +3586,13 @@ pub(crate) fn inline_layout_for_children_with_layout(
     line_breaker.set_container_white_space(style.white_space);
 
     let is_item_start = children.first() == doc.children(node_id).next().as_ref();
-    let mut line_start = super::marker_line::FirstLineStart::of(
-        doc,
-        node_id,
-        style,
-        available_inline_size,
-    );
+    let mut line_start =
+        super::marker_line::FirstLineStart::of(doc, node_id, style, available_inline_size);
     if !is_item_start {
         line_start.marker = None;
     }
-    let is_clamped = style.used_line_clamp() != div_style::LineClamp::None
-        || space.line_clamp_context.is_some();
+    let is_clamped =
+        style.used_line_clamp() != div_style::LineClamp::None || space.line_clamp_context.is_some();
     let marker_alone = if line_start.marker.is_none() || is_clamped {
         None
     } else {
@@ -3619,7 +3611,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
         None => line_start.advance(),
     };
     let marker_extent = (is_item_start && marker_alone.is_none())
-        .then(|| crate::list_marker::extent(doc.source_document(), node_id, style))
+        .then(|| crate::list_marker::extent(doc.source_document(), style))
         .flatten();
 
     let block_font_desc = style_to_font_description(style);

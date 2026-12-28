@@ -2016,9 +2016,4 @@ impl Element {
     pub fn set_overscroll_behavior_block(&self, value: OverscrollBehavior) -> Result<(), Error> {
         self.set_property(StyleProperty::OverscrollBehaviorBlock, StyleValue::Renderer(RendererStyleValue::OverscrollBehaviorY(value)))
     }
-    /// Set the inline `list-style-image` declaration on this element.
-    /// See [`Self::set_property`] for validation and error handling.
-    pub fn set_list_style_image(&self, value: Option<CssImage>) -> Result<(), Error> {
-        self.set_property(StyleProperty::ListStyleImage, StyleValue::Renderer(RendererStyleValue::ListStyleImage(value)))
-    }
 }

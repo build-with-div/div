@@ -36,7 +36,6 @@ pub use top_layer::{backdrop_rect, TopLayerBox};
 
 pub use tree::{
     CanvasFrame, CanvasSlotId, ContainerQueryProperty, ContainerQueryRule, Document, ElementTag,
-    EncodedImageResource, FormControlRole, GeneratedPiece, LocalName, MarkerContent, MarkerPiece,
-    NodeData, NodeId, OverriddenStyle, PseudoElementKind, ReplacedContent, ReplacedResourceKind,
-    ScrollButtonDirection, TextCaret,
+    EncodedImageResource, FormControlRole, LocalName, NodeData, NodeId, OverriddenStyle,
+    PseudoElementKind, ReplacedContent, ReplacedResourceKind, ScrollButtonDirection, TextCaret,
 };

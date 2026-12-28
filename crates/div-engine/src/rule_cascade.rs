@@ -2173,8 +2173,7 @@ impl Engine {
                 author_frame: false,
             });
         }
-        let is_picture = slot.node.is_some_and(|node| self.is_content_picture(node));
-        let matched = if self.rule_set.is_empty() || is_picture {
+        let matched = if self.rule_set.is_empty() {
             Vec::new()
         } else {
             match slot.node.and_then(|node| self.generated_box(node)) {

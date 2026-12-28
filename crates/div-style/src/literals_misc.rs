@@ -41,12 +41,11 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
 }
 
 /// `<list-style-position> || <list-style-image> || <list-style-type>`. A
-/// `none` stands for the type and the image that have no other value.
+/// `none` is the type, or the image if the type has another value.
 pub(crate) fn list_style(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {
     use StyleProperty as P;
     let mut position = None;
     let mut list_type = None;
-    let mut image = None;
     let mut nones = 0;
     for part in parts {
         let value = parse_value(P::ListStylePosition, part.text).ok();
@@ -54,10 +53,11 @@ pub(crate) fn list_style(shorthand: Shorthand, parts: &[Part]) -> Result<Longhan
             nones += 1;
         } else if let (Some(value), None) = (value, &position) {
             position = Some(value);
-        } else if let Ok(value) = parse_value(P::ListStyleImage, part.text) {
-            if image.replace(value).is_some() {
-                return Err(repeated(shorthand, part, P::ListStyleImage));
-            }
+        } else if part.text.to_ascii_lowercase().starts_with("url(") {
+            return Err(format!(
+                "`{}` in `list-style`: Div has no `list-style-image` yet",
+                part.text
+            ));
         } else if let Ok(value) = parse_value(P::ListStyleType, part.text) {
             if list_type.replace(value).is_some() {
                 return Err(repeated(shorthand, part, P::ListStyleType));
@@ -66,17 +66,13 @@ pub(crate) fn list_style(shorthand: Shorthand, parts: &[Part]) -> Result<Longhan
             return Err(unexpected(shorthand, part, shorthand.longhands()));
         }
     }
-    if nones + usize::from(list_type.is_some()) + usize::from(image.is_some()) > 2 {
+    if nones + usize::from(list_type.is_some()) > 2 {
         return Err("`list-style` has too many `none` values for its type and image".into());
     }
     Ok(vec![
         position.map_or_else(
             || initial(P::ListStylePosition),
             |value| (P::ListStylePosition, value),
-        ),
-        image.map_or_else(
-            || initial(P::ListStyleImage),
-            |value| (P::ListStyleImage, value),
         ),
         match list_type {
             Some(value) => (P::ListStyleType, value),

@@ -1,6 +1,5 @@
-//! `::marker { content }`, `counter(list-item)`, `@counter-style`, pictures in
-//! `content` and fonts that a sheet names while the program runs, through the
-//! public API.
+//! `::marker { content }`, `counter(list-item)`, `@counter-style` and fonts that
+//! a sheet names while the program runs, through the public API.
 //!
 //! In Ahem every letter fills one em and a space is empty, so the ink beside a
 //! list item gives the length of its marker, and an element's width the length
@@ -13,9 +12,6 @@ use div::{stylesheet, Document, Element};
 const AHEM: &[u8] = include_bytes!("../../div-text/fonts/Ahem.ttf");
 const SIZE: usize = 10;
 const INDENT: usize = 100;
-const PICTURE: &str =
-    "<svg xmlns='http://www.w3.org/2000/svg' width='30' height='12'><rect width='30' height='12'/></svg>";
-
 stylesheet!(styles {
     @counter-style tall { system: fixed; symbols: "xx" "xxx"; suffix: "x"; }
     @layer below { @counter-style tall { symbols: y; suffix: ""; } }
@@ -120,10 +116,9 @@ fn a_counter_style_writes_the_markers_while_its_sheet_is_there() {
 fn lists_and_items_keep_the_list_item_counter() {
     let document = document();
     let (sheet, report) = StyleSheet::from_css(
-        "@counter-style bars { symbols: x; }
-         li { list-style: none }
+        "li { list-style: none }
          b { display: inline-block; font-weight: 400 }
-         b::before { content: counters(list-item, '', bars) }",
+         b::before { content: counters(list-item, 'xx') }",
     );
     assert!(report.is_empty(), "{report:?}");
     document.adopt_stylesheet(&sheet).unwrap();
@@ -137,45 +132,10 @@ fn lists_and_items_keep_the_list_item_counter() {
     let second = child_of(&document, &items[1], "b", "");
     document.update_all().unwrap();
     // Without `start`, a reversed list counts "0" and "-1"
-    // (`generated_lists_oracle.rs`). The nested list starts at 3.
+    // (`generated_lists_oracle.rs`). The nested list starts at 3: "0xx3".
     assert_eq!(width(&first), 10.0);
     assert_eq!(width(&second), 20.0);
     assert_eq!(width(&last), 40.0);
-}
-
-#[test]
-fn content_shows_pictures_in_their_natural_size() {
-    let document = document();
-    document
-        .set_resource_provider(|name| (name == "box.svg").then(|| PICTURE.as_bytes().to_vec()))
-        .unwrap();
-    let (sheet, report) = StyleSheet::from_css(
-        "b { display: inline-block; font-weight: 400 }
-         .alone::before { content: url(box.svg) }
-         .between::after { content: 'x' url('box.svg') 'xx' }
-         .missing::before { content: url(nothing.svg) }
-         img { padding: 40px }",
-    );
-    assert!(report.is_empty(), "{report:?}");
-    document.adopt_stylesheet(&sheet).unwrap();
-    let boxed = |class: &str| {
-        let element = child_of(&document, &document.body(), "b", "");
-        element.set_attribute("class", class).unwrap();
-        element
-    };
-    let alone = boxed("alone");
-    let between = boxed("between");
-    let missing = boxed("missing");
-    document.update_all().unwrap();
-    assert_eq!(width(&alone), 30.0);
-    assert_eq!(width(&between), 60.0);
-    assert_eq!(width(&missing), 0.0);
-    // The picture goes with the rule, and comes back.
-    alone.set_attribute("class", "").unwrap();
-    missing.set_attribute("class", "between").unwrap();
-    document.update_all().unwrap();
-    assert_eq!(width(&alone), 0.0);
-    assert_eq!(width(&missing), 60.0);
 }
 
 #[test]

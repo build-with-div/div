@@ -435,9 +435,8 @@ def style_inventory() -> dict[str, object]:
     # accent and text stroke, `appearance`, `field-sizing`, `zoom`, the
     # scroll and touch behaviours, `user-select`, `image-rendering`,
     # `background-blend-mode`, `container-name` and the legacy box display.
-    # List markers read `list-style-image`.
-    if public_count != 293:
-        raise ValueError(f"expected 293 consumed author fields, found {public_count}")
+    if public_count != 292:
+        raise ValueError(f"expected 292 consumed author fields, found {public_count}")
     return {
         "schema_version": 1,
         "source": COMPUTED.relative_to(ROOT).as_posix(),

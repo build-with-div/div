@@ -156,7 +156,7 @@ export const areas = [
           corner-bottom-left-shape corner-start-start-shape corner-start-end-shape corner-end-start-shape
           corner-end-end-shape d dynamic-range-limit flood-color flood-opacity forced-color-adjust image-orientation
           interactivity interest-delay interest-delay-start interest-delay-end interpolate-size lighting-color
-          mask-mode math-depth math-shift math-style object-view-box offset offset-anchor
+          list-style-image mask-mode math-depth math-shift math-style object-view-box offset offset-anchor
           offset-distance offset-path offset-position offset-rotate overflow-anchor overflow-block overflow-inline
           overlay page page-break-after page-break-before page-break-inside page-orientation position-try
           position-try-fallbacks position-try-order position-visibility reading-flow reading-order
@@ -218,6 +218,8 @@ export const areas = [
       'font-size-adjust': 'A number and from-font; pairs such as cap-height from-font are missing',
       'ruby-align': 'center and space-around only, and only with a set line-height or with line-clamp',
       quotes: 'none and marks that you write; auto always gives English marks',
+      'list-style': 'Position and type; no pictures as bullets',
+      'text-underline-position': 'auto and under; from-font has no effect, and under with left or right is missing',
       'paint-order': 'In SVG; on HTML text the outline is always drawn over the fill',
       transition: 'Sizes, spacing, colors, opacity, transform and shadows move; filter, translate, rotate, scale, clip-path, background position and grid tracks jump',
       animation: 'Sizes, spacing, colors, opacity, transform and shadows move; filter, translate, rotate, scale, clip-path, background position and grid tracks jump',
@@ -232,14 +234,13 @@ export const areas = [
       appearance: 'base-select is missing',
       'backface-visibility': 'Not in every nested 3D case',
       'transform-style': 'preserve-3d is not complete',
-      content: 'Text, counters, quotes, attr() and pictures by url() in ::before, ::after and ::marker; url() on an element itself has no effect',
+      content: 'Text, counters, quotes and attr() in ::before, ::after and ::marker; no pictures',
     },
     notYet: {
       'empty-cells': 'Read, but has no effect',
       'initial-letter': 'Read, but the letter does not grow',
       resize: 'The grip is drawn, but dragging it does nothing',
       'text-combine-upright': 'Read, but has no effect',
-      'text-underline-position': 'Read, but has no effect',
       'shape-outside': 'Read, but text does not follow the shape',
       'shape-margin': 'Read, but has no effect',
       'shape-image-threshold': 'Read, but has no effect',
@@ -280,18 +281,19 @@ export const areas = [
         name: 'Parts of an element',
         works: words`::before ::after ::first-line ::first-letter ::placeholder ::backdrop`,
         partly: [
-          ['::marker', 'Color, font and content'],
+          ['::marker', 'Color, font and content without pictures'],
           ['::selection', 'Background and text color; text-shadow and text-decoration have no effect'],
         ],
         notYet: words`::checkmark ::column ::details-content ::file-selector-button ::grammar-error ::highlight() ::picker() ::picker-icon ::scroll-button() ::scroll-marker ::scroll-marker-group ::search-text ::spelling-error ::target-text ::view-transition ::view-transition-group() ::view-transition-image-pair() ::view-transition-new() ::view-transition-old() ::-webkit-scrollbar ::-webkit-slider-thumb`,
       },
       {
         name: 'Rules',
-        works: words`@layer @property @keyframes @counter-style`,
+        works: words`@layer @property @keyframes`,
         partly: [
           ['@media', 'Size, resolution, color scheme, reduced motion, pointer and forced colors; not prefers-contrast, display-mode, color-gamut and others'],
           ['@supports', 'Properties, selectors and font formats; font-tech() is missing'],
           ['@container', 'Size and style queries work; scroll-state queries do not'],
+          ['@counter-style', 'For the markers of lists; counter() and counters() do not take its names'],
           ['@font-face', 'From files, data: URLs and your app; not from a web server'],
         ],
         notYet: words`@import @scope @starting-style @namespace @page @position-try @view-transition @font-feature-values @font-palette-values @function`,
@@ -334,9 +336,11 @@ export const areas = [
       },
       {
         name: 'Other functions',
-        works: ['var()', 'custom properties', ...words`counter() counters() minmax() repeat() fit-content() cubic-bezier() steps() linear()`],
+        works: ['var()', 'custom properties', ...words`minmax() repeat() fit-content() cubic-bezier() steps() linear()`],
         partly: [
           ['attr()', 'In generated text'],
+          ['counter()', 'Numbers, letters and Roman numerals'],
+          ['counters()', 'Numbers, letters and Roman numerals'],
         ],
         notYet: words`env() anchor() anchor-size() calc-size() if() sibling-index() sibling-count()`,
       },

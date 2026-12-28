@@ -165,7 +165,6 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         P::ContainIntrinsicHeight => intrinsic_size(input).map(R::ContainIntrinsicHeight),
         P::Content => content(input).map(R::Content),
         P::Quotes => quotes(input).map(R::Quotes),
-        P::ListStyleImage => list_style_image(input).map(R::ListStyleImage),
         P::CounterReset => counters(input, 0).map(R::CounterReset),
         P::CounterIncrement => counters(input, 1).map(R::CounterIncrement),
         P::CounterSet => counters(input, 0).map(R::CounterSet),
@@ -590,8 +589,24 @@ fn intrinsic_size(input: &str) -> Option<ContainIntrinsicLength> {
     Some(ContainIntrinsicLength { auto, fallback })
 }
 
-/// `none | normal | [ <string> | <counter> | <quote> | attr() | url() ]+`,
-/// with an alternative text that Div does not read.
+fn counter_style(part: &Part) -> Option<CounterStyle> {
+    keyword(
+        part.text,
+        &[
+            ("decimal", CounterStyle::Decimal),
+            ("decimal-leading-zero", CounterStyle::DecimalLeadingZero),
+            ("lower-alpha", CounterStyle::LowerAlpha),
+            ("lower-latin", CounterStyle::LowerAlpha),
+            ("upper-alpha", CounterStyle::UpperAlpha),
+            ("upper-latin", CounterStyle::UpperAlpha),
+            ("lower-roman", CounterStyle::LowerRoman),
+            ("upper-roman", CounterStyle::UpperRoman),
+        ],
+    )
+}
+
+/// `none | normal | [ <string> | <counter> | <quote> | attr() ]+`, with an
+/// alternative text that Div does not read.
 fn content(input: &str) -> Option<Option<Vec<GeneratedContentItem>>> {
     if input == "normal" {
         return Some(None);
@@ -624,20 +639,12 @@ fn content(input: &str) -> Option<Option<Vec<GeneratedContentItem>>> {
         ) {
             return Some(quote);
         }
-        // Which picture it is, the element settles, as for a background.
-        if let Some(url) = crate::image_url::url(part.text) {
-            if !crate::contextual::resolving() {
-                return None;
-            }
-            let image = crate::image_url::image_for_url(&url);
-            return Some(GeneratedContentItem::Image(image));
-        }
         let (name, body) = function(part.text)?;
         let arguments = parts(body);
         let arguments = comma_list(&arguments)?;
         let style = |index: usize| match arguments.get(index) {
             None => Some(CounterStyle::Decimal),
-            Some([part]) => crate::counter_names::counter_style(part),
+            Some([part]) => counter_style(part),
             Some(_) => None,
         };
         let [name_part] = arguments[0] else {
@@ -675,14 +682,6 @@ fn content(input: &str) -> Option<Option<Vec<GeneratedContentItem>>> {
         }
     }
     Some(Some(joined))
-}
-
-/// `<image> | none` (CSS Lists 3, section 3.3).
-fn list_style_image(input: &str) -> Option<Option<crate::CssImage>> {
-    if input.eq_ignore_ascii_case("none") {
-        return Some(None);
-    }
-    crate::gradient_literal::image(input).map(Some)
 }
 
 /// `none | [ <string> <string> ]+`. `auto` is the initial value.

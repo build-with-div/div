@@ -433,7 +433,6 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         original_display: _,
         list_style_position: _,
         list_style_type: _,
-        list_style_image,
         position: _,
         anchor_name: _,
         position_anchor: _,
@@ -750,9 +749,6 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
     }
     for operation in filter.iter_mut().chain(backdrop_filter) {
         *operation = operation.zoomed(zoom);
-    }
-    if let Some(image) = list_style_image {
-        zoom_image(image, zoom);
     }
     // A reference is to an SVG shape, in user units.
     if let crate::SvgReference::Shape(shape) = clip_path {

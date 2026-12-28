@@ -13,8 +13,7 @@ use div_style::{ComputedStyle, CounterOperation, Display, ListStyleType};
 
 use std::collections::HashMap;
 
-use crate::tree::text_of_pieces;
-use crate::{Document, ElementTag, MarkerContent, MarkerPiece, NodeId};
+use crate::{Document, ElementTag, NodeId};
 
 /// The numbers of the items counted so far, by list owner. Layout and the
 /// accessibility tree ask for one item after another, and counting each time
@@ -67,17 +66,13 @@ impl Document {
             if items.is_empty() {
                 return None;
             }
-            if let Some(MarkerContent::Pieces(pieces)) = &self.node(node).marker {
-                let texts = pieces.iter().filter_map(|piece| match piece {
-                    MarkerPiece::Text(text) => Some(text.as_str()),
-                    MarkerPiece::Picture(_) => None,
-                });
-                return Some(texts.collect());
+            if let Some(text) = &self.node(node).marker {
+                return Some(text.clone());
             }
             // Nobody has resolved the counters of this tree yet.
-            let mut all = self.generated_contents().into_iter();
+            let mut all = self.generated_texts().into_iter();
             let own = all.find(|(item, _)| *item == node);
-            return Some(own.map_or_else(String::new, |(_, pieces)| text_of_pieces(&pieces)));
+            return Some(own.map(|(_, text)| text).unwrap_or_default());
         }
         match kind {
             ListStyleType::Disc

@@ -406,7 +406,6 @@ pub enum StyleProperty {
     ScrollPaddingInlineEnd = 400,
     OverscrollBehaviorInline = 401,
     OverscrollBehaviorBlock = 402,
-    ListStyleImage = 403,
 }
 
 /// Schema-generated values for renderer longhands appended after the stable
@@ -739,7 +738,6 @@ pub enum RendererStyleValue {
     PrintColorAdjust(crate::PrintColorAdjust),
     WebkitTextStrokeWidth(Length),
     WebkitTextStrokeColor(StyleColor),
-    ListStyleImage(Option<CssImage>),
 }
 
 impl PartialEq for RendererStyleValue {
@@ -1079,7 +1077,6 @@ impl RendererStyleValue {
             Self::PrintColorAdjust(..) => StyleProperty::PrintColorAdjust,
             Self::WebkitTextStrokeWidth(..) => StyleProperty::WebkitTextStrokeWidth,
             Self::WebkitTextStrokeColor(..) => StyleProperty::WebkitTextStrokeColor,
-            Self::ListStyleImage(..) => StyleProperty::ListStyleImage,
         }
     }
 
@@ -1414,7 +1411,6 @@ impl RendererStyleValue {
             (StyleProperty::PrintColorAdjust, Self::PrintColorAdjust(value)) => { style.fields.print_color_adjust = value.clone(); true },
             (StyleProperty::WebkitTextStrokeWidth, Self::WebkitTextStrokeWidth(value)) => { style.fields.text_stroke_width = value.clone(); true },
             (StyleProperty::WebkitTextStrokeColor, Self::WebkitTextStrokeColor(value)) => { style.fields.text_stroke_color = value.clone(); true },
-            (StyleProperty::ListStyleImage, Self::ListStyleImage(value)) => { style.fields.list_style_image = value.clone(); true },
             _ => false,
         }
     }
@@ -1994,7 +1990,6 @@ impl RendererStyleValue {
             StyleProperty::PrintColorAdjust => Some(Self::PrintColorAdjust(style.fields.print_color_adjust.clone())),
             StyleProperty::WebkitTextStrokeWidth => Some(Self::WebkitTextStrokeWidth(style.fields.text_stroke_width.clone())),
             StyleProperty::WebkitTextStrokeColor => Some(Self::WebkitTextStrokeColor(style.fields.text_stroke_color.clone())),
-            StyleProperty::ListStyleImage => Some(Self::ListStyleImage(style.fields.list_style_image.clone())),
             _ => None,
         }
     }
@@ -2381,7 +2376,6 @@ impl ComputedStyle {
         self.fields.letter_spacing = parent.fields.letter_spacing.clone();
         self.fields.line_break = parent.fields.line_break.clone();
         self.fields.line_height = parent.fields.line_height.clone();
-        self.fields.list_style_image = parent.fields.list_style_image.clone();
         self.fields.list_style_position = parent.fields.list_style_position.clone();
         self.fields.list_style_type = parent.fields.list_style_type.clone();
         self.fields.locale = parent.fields.locale.clone();
@@ -2858,7 +2852,6 @@ impl StyleProperty {
             Self::ScrollPaddingInlineEnd => &[],
             Self::OverscrollBehaviorInline => &[],
             Self::OverscrollBehaviorBlock => &[],
-            Self::ListStyleImage => &["list_style_image"],
         }
     }
 
@@ -3242,7 +3235,6 @@ impl StyleProperty {
             "scroll-padding-inline-end" => Some(Self::ScrollPaddingInlineEnd),
             "overscroll-behavior-inline" => Some(Self::OverscrollBehaviorInline),
             "overscroll-behavior-block" => Some(Self::OverscrollBehaviorBlock),
-            "list-style-image" => Some(Self::ListStyleImage),
             _ => None,
         }
     }
@@ -7273,16 +7265,6 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         invalidation: InvalidationClass::Paint,
         interpolation: InterpolationKind::Discrete,
     },
-    PropertyMetadata {
-        property: StyleProperty::ListStyleImage,
-        css_name: "list-style-image",
-        rust_type: "Option<CssImage>",
-        value_kind: ValueKind::Compound,
-        initial: "renderer-initial",
-        inherited: true,
-        invalidation: InvalidationClass::Subtree,
-        interpolation: InterpolationKind::Discrete,
-    },
 ];
 
 /// Schema names that are not CSS properties. [`StyleProperty::from_css_name`]
@@ -7729,7 +7711,6 @@ pub const INTERNAL_CSS_NAMES: &[&str] = &[
 ///     let _ = Style::default().scroll_padding_inline_end(());
 ///     let _ = Style::default().overscroll_behavior_inline(());
 ///     let _ = Style::default().overscroll_behavior_block(());
-///     let _ = Style::default().list_style_image(());
 /// }
 /// ```
 #[doc(hidden)]
@@ -8143,7 +8124,6 @@ mod generated_property_compile_pass {
         let _ = Style::default().scroll_padding_inline_end(unimplemented!());
         let _ = Style::default().overscroll_behavior_inline(unimplemented!());
         let _ = Style::default().overscroll_behavior_block(unimplemented!());
-        let _ = Style::default().list_style_image(unimplemented!());
     }
 }
 
@@ -9354,8 +9334,5 @@ impl Style {
     }
     pub fn overscroll_behavior_block(self, value: OverscrollBehavior) -> Self {
         self.with_renderer(StyleProperty::OverscrollBehaviorBlock, RendererStyleValue::OverscrollBehaviorY(value))
-    }
-    pub fn list_style_image(self, value: Option<CssImage>) -> Self {
-        self.with_renderer(StyleProperty::ListStyleImage, RendererStyleValue::ListStyleImage(value))
     }
 }

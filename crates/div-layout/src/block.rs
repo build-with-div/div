@@ -2330,7 +2330,7 @@ pub(crate) fn block_layout_contents(
         && has_block
         && !has_inline
     {
-        let marker_line = crate::list_marker::line_height(doc.source_document(), node_id, style);
+        let marker_line = crate::list_marker::line_height(doc.source_document(), style);
         block_offset = block_offset + marker_line;
         intrinsic_block_size = intrinsic_block_size + marker_line;
         start_margin_resolved = true;
@@ -5156,7 +5156,7 @@ pub(crate) fn block_layout_contents(
     };
 
     // An outside marker that is taller than the first line of a child, such as
-    // a picture, lowers that child.
+    // one in larger letters, lowers that child.
     if style.has_list_marker() && style.list_style_position == ListStylePosition::Outside {
         let in_flow = child_fragments.iter().position(|child| {
             child.node_id.is_none() || {
@@ -5168,7 +5168,6 @@ pub(crate) fn block_layout_contents(
         if let Some(first) = in_flow.filter(|first| !child_fragments[*first].node_id.is_none()) {
             let shift = crate::list_marker::block_child_shift(
                 doc.source_document(),
-                node_id,
                 style,
                 &child_fragments[first],
             );
@@ -5189,9 +5188,8 @@ pub(crate) fn block_layout_contents(
         && (style.list_style_position == ListStylePosition::Inside
             || !crate::list_marker::has_line(doc.source_document(), &child_fragments))
     {
-        intrinsic_block_size = intrinsic_block_size.max_of(
-            content_edge + crate::list_marker::line_height(doc.source_document(), node_id, style),
-        );
+        intrinsic_block_size = intrinsic_block_size
+            .max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));
     }
 
     // HTML editing hosts generate an empty line box even when they have no
@@ -5202,9 +5200,8 @@ pub(crate) fn block_layout_contents(
         && doc.children(node_id).next().is_none()
         && height_is_effectively_auto
     {
-        intrinsic_block_size = intrinsic_block_size.max_of(
-            content_edge + crate::list_marker::line_height(doc.source_document(), node_id, style),
-        );
+        intrinsic_block_size = intrinsic_block_size
+            .max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));
     }
 
     // Add bottom border + padding
@@ -36004,7 +36001,7 @@ fn layout_multicol(
             let spanner_visual_offset = if spanner_frag.paint_zero_block_outline
                 && style.list_style_position == ListStylePosition::Inside
             {
-                (crate::list_marker::line_height(doc.source_document(), node_id, style)
+                (crate::list_marker::line_height(doc.source_document(), style)
                     - LayoutUnit::from_i32(1))
                 .clamp_negative_to_zero()
             } else {
@@ -36127,7 +36124,7 @@ fn layout_multicol(
             total_block_offset.max_of(extracted_inline_block_extent) + border_padding_block;
         if style.has_list_marker() && style.list_style_position == ListStylePosition::Inside {
             auto_block_size = auto_block_size.max_of(
-                crate::list_marker::line_height(doc.source_document(), node_id, style)
+                crate::list_marker::line_height(doc.source_document(), style)
                     + border_padding_block,
             );
         }

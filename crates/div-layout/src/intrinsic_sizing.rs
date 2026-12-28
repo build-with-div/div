@@ -1351,8 +1351,8 @@ fn compute_intrinsic_block_sizes_uncached(
 
     // Max-content inline: floats and an unbroken inline line may share a row,
     // while block-level children occupy their own rows.
-    let mut max_inline = (non_float_max_inline.max_of(widest_float_inline_line))
-        .max_of(line_start.empty_width());
+    let mut max_inline =
+        (non_float_max_inline.max_of(widest_float_inline_line)).max_of(line_start.empty_width());
 
     // BFC roots include float bottom margin edge in auto height (§10.6.7).
     if is_bfc {
@@ -1386,12 +1386,8 @@ fn compute_intrinsic_block_sizes_uncached(
             if !inline_data.block_in_inline.is_empty() {
                 measure_block_in_inline_items(doc, std::sync::Arc::make_mut(&mut inline_data));
             }
-            let inline_sizes = compute_first_items_intrinsic_sizes(
-                &inline_data,
-                style,
-                false,
-                &line_start,
-            );
+            let inline_sizes =
+                compute_first_items_intrinsic_sizes(&inline_data, style, false, &line_start);
             min_inline = inline_sizes.min;
             max_inline = inline_sizes.max;
         }

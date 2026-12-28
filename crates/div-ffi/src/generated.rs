@@ -406,7 +406,6 @@ pub(crate) fn property_from_raw(value: i32) -> Option<StyleProperty> {
         400 => Some(StyleProperty::ScrollPaddingInlineEnd),
         401 => Some(StyleProperty::OverscrollBehaviorInline),
         402 => Some(StyleProperty::OverscrollBehaviorBlock),
-        403 => Some(StyleProperty::ListStyleImage),
         _ => None,
     }
 }
@@ -815,7 +814,6 @@ pub(crate) fn expected_value_tag(property: StyleProperty) -> u32 {
         StyleProperty::ScrollPaddingInlineEnd => 1,
         StyleProperty::OverscrollBehaviorInline => 6,
         StyleProperty::OverscrollBehaviorBlock => 6,
-        StyleProperty::ListStyleImage => 6,
     }
 }
 

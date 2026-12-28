@@ -30,6 +30,14 @@ pub fn page_and_report(css: &str, scale: f64) -> (Document, String) {
     (document, problems.unwrap_or_else(|| format!("{report:?}")))
 }
 
+/// Whether `css` has a picture in a marker or in `content`. Div has none of
+/// these, and says so for the declaration (`report` of [`page_and_report`]).
+pub fn is_unread_picture(css: &str, report: &str) -> bool {
+    let has_picture = css.contains("url(") || css.contains("gradient(");
+    assert_eq!(has_picture, !report.is_empty(), "{css}: {report}");
+    has_picture
+}
+
 /// An element of a page, and the index of its parent among them.
 pub struct Node {
     pub tag: String,

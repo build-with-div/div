@@ -151,7 +151,7 @@ pub(super) fn alone(
         // The text's side of the marker is on the left.
         Direction::Rtl => left + align + marker.visible - marker.advance,
     };
-    let (ascent, descent) = crate::list_marker::own_line(doc.source_document(), node, style);
+    let (ascent, descent) = crate::list_marker::own_line(doc.source_document(), style);
     let height = LayoutUnit::from_f32(ascent + descent);
     let mut line = Fragment::new_box(NodeId::NONE, PhysicalSize::new(LayoutUnit::zero(), height));
     line.offset = PhysicalOffset::new(at, LayoutUnit::zero());

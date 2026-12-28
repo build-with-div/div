@@ -98,36 +98,7 @@ fn counter_style_name(name: &str) -> Option<Name> {
     if reserved.iter().any(|word| name.eq_ignore_ascii_case(word)) {
         return None;
     }
-    Some(Name::new(
-        styles::predefined_name(name).unwrap_or(name),
-    ))
-}
-
-/// The `<counter-style>` of `counter()` and `counters()`.
-pub(crate) fn counter_style(part: &crate::shorthand::Part) -> Option<crate::CounterStyle> {
-    use crate::CounterStyle::*;
-
-    if !part.is_ident() {
-        return None;
-    }
-    let name = part.decoded();
-    let keywords = [
-        ("decimal", Decimal),
-        ("decimal-leading-zero", DecimalLeadingZero),
-        ("lower-alpha", LowerAlpha),
-        ("lower-latin", LowerAlpha),
-        ("upper-alpha", UpperAlpha),
-        ("upper-latin", UpperAlpha),
-        ("lower-roman", LowerRoman),
-        ("upper-roman", UpperRoman),
-    ];
-    let keyword = keywords
-        .iter()
-        .find(|(keyword, _)| name.eq_ignore_ascii_case(keyword));
-    match keyword {
-        Some((_, style)) => Some(*style),
-        None => counter_style_name(&name).map(Named),
-    }
+    Some(Name::new(styles::predefined_name(name).unwrap_or(name)))
 }
 
 impl crate::CounterStyle {
@@ -140,7 +111,6 @@ impl crate::CounterStyle {
             Self::UpperAlpha => "upper-alpha",
             Self::LowerRoman => "lower-roman",
             Self::UpperRoman => "upper-roman",
-            Self::Named(name) => name.as_str(),
         }
     }
 }
@@ -148,25 +118,16 @@ impl crate::CounterStyle {
 impl crate::ComputedStyle {
     /// The `content` of the element's `::marker`, or `None` for `normal`.
     pub fn marker_content(&self) -> Option<&[crate::GeneratedContentItem]> {
-        self.marker_content_list().map(Vec::as_slice)
-    }
-
-    #[doc(hidden)]
-    pub fn marker_content_list(&self) -> Option<&Vec<crate::GeneratedContentItem>> {
-        self.marker_style.as_deref()?.content.as_ref()
+        self.marker_style.as_deref()?.content.as_deref()
     }
 
     /// Whether the box is a list item with a marker (CSS Lists 3, section
-    /// 3.2): the `content` of `::marker` decides, then `list-style-image` and
-    /// `list-style-type`.
+    /// 3.2): the `content` of `::marker` decides, then `list-style-type`.
     pub fn has_list_marker(&self) -> bool {
         self.display == crate::Display::ListItem
             && match self.marker_content() {
                 Some(items) => !items.is_empty(),
-                None => {
-                    self.list_style_type != crate::ListStyleType::None
-                        || self.list_style_image.is_some()
-                }
+                None => self.list_style_type != crate::ListStyleType::None,
             }
     }
 }
@@ -281,7 +242,9 @@ mod tests {
         };
         assert_eq!(text.as_str(), "- ");
         assert_eq!(parse("\"- \""), parse("'- '"));
-        assert!(matches!(parse("foo"), Some(ListStyleType::Unknown(name)) if name.as_str() == "foo"));
+        assert!(
+            matches!(parse("foo"), Some(ListStyleType::Unknown(name)) if name.as_str() == "foo")
+        );
         assert_eq!(parse("lower-greek"), Some(ListStyleType::LowerGreek));
         // A predefined name has one spelling (CSS Counter Styles 3, section 2).
         assert_eq!(

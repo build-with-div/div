@@ -1,9 +1,10 @@
-# Lists, counters, generated content and fonts of run-time sheets (27 December 2026)
+# Lists, counters, underlines and fonts of run-time sheets (28 December 2026)
 
-Owning subsystems: `div-style` (`counter_styles.rs`, `counter_names.rs`),
+Owning subsystems: `div-style` (`counter_names.rs`, `counter_names/styles.rs`),
 `div-dom` (`generated_text.rs`, `list_ordinals.rs`), `div-layout`
-(`list_marker.rs`, `inline/pretty_wrap.rs`), `div-paint` (`list_marker.rs`),
-`div-engine` (`generated_boxes.rs`, `css_images.rs`, `counter_style_sheets.rs`,
+(`list_marker.rs`, `inline/marker_line.rs`, `inline/pretty_wrap.rs`,
+`intrinsic_sizing.rs`), `div-paint` (`list_marker.rs`, `underline_place.rs`),
+`div-engine` (`generated_boxes.rs`, `counter_style_sheets.rs`,
 `font_face_sheet.rs`).
 
 What was missing in CSS text and fonts, sorted by how often ordinary app style
@@ -12,21 +13,24 @@ sheets use it, and what happened to it:
 1. `content` on `::marker`, and the counter `list-item`: had no effect. Built.
 2. `url()` in `@font-face` of a sheet read while the app runs: always failed.
    Built.
-3. Pictures in `content`: not valid. Built for `::before`, `::after` and
-   `::marker`.
-4. `list-style-image`: not known. Built, with `url()` and gradients.
+3. `text-underline-position: under`: had no effect. Built.
+4. Text beside an inside marker without room for it stayed on the marker's
+   line, and a box as wide as its content left out the marker and
+   `text-indent`. Both follow Chromium now.
 5. `@counter-style`, and the predefined counter styles of other scripts: not
-   valid. Built, all of CSS Counter Styles 3 but `speak-as`.
+   valid. Built for `list-style-type`, all of CSS Counter Styles 3 but
+   `speak-as`.
 6. `text-wrap: balance` with a forced break did nothing. It now balances the
    lines before the first forced break, as Chromium does.
-7. `text-underline-position`, `initial-letter`, `text-combine-upright`,
-   `@font-palette-values`, `@font-feature-values`: left. The place of the line
-   can only be recorded; the others are rare in apps.
+7. Pictures in `content` and `list-style-image`: not built, see the gaps.
 
 ## Evidence
 
-`tools/qualification/capture_generated_lists_oracle.py` records, with the pinned
-Chromium 147.0.7727.50 on Linux and the Ahem font:
+Two scripts record pinned Chromium 147.0.7727.50 on Linux with bundled fonts,
+each twice with equal results.
+
+`tools/qualification/capture_generated_lists_oracle.py`, in
+`tests/fidelity/fixtures/generated-lists-v1`:
 
 | Group | What it holds |
 | --- | --- |
@@ -34,67 +38,55 @@ Chromium 147.0.7727.50 on Linux and the Ahem font:
 | `contents` | What the accessibility tree says for `::marker` and `::before` content |
 | `numbers` | The numbers of items with `start`, `reversed`, `value`, `counter-reset`, `counter-set` and `counter-increment` |
 | `wraps` | The lines of balanced paragraphs with forced breaks |
-| `pictures` | The size of pictures in `content` |
-| `markers` | The place of marker pictures, of the item and of its text |
-| `scaled` | Some of these with two device pixels to a CSS pixel |
+| `markers`, `scaled` | Where markers, items and their text stand, at one and two device pixels to a CSS pixel |
+| `pictures` | The size of pictures in `content`, for the work that is left |
 
-Two runs gave the same bytes. The result is
-`tests/fidelity/fixtures/generated-lists-v1/chromium-linux.json`, which
-`crates/divui/tests/generated_lists_oracle.rs` compares.
+`tools/qualification/capture_text_details_oracle.py`, in
+`tests/fidelity/fixtures/text-details-v1`:
 
-## Behaviour
+| Group | What it holds |
+| --- | --- |
+| `inside` | Items with an inside marker in narrow boxes and in boxes as wide as their content: the item, each line of its text, the marker |
+| `underlines`, `scaled` | The rows and columns of the underline for each `text-underline-position`, with thicknesses, offsets, styles and vertical text |
+| `elements` | `content: url()` on elements, for the work that is left |
 
-- `ComputedStyle::has_list_marker` decides whether an item has a marker:
-  `content` of `::marker` first (`none` removes it), then the picture, then
-  `list-style-type`.
+## What the recordings settle
+
+- `content` of `::marker` comes before `list-style-type`, and `none` removes the
+  marker.
 - The number of a marker without `content` follows Chromium: `counter-set` of
   `list-item`, else `value`, else the previous number and the item's own
   `counter-increment` or the step of the list. `counter-reset` is ignored
   there. `counter(list-item)` is an ordinary counter that lists reset and items
   increment, and does not see `value`; that differs from CSS Lists 3, section
   4.6, and is what the recording shows.
-- `CounterStyles` keeps the settled `@counter-style` rules of a document and
-  writes numbers for markers, `counter()` and `counters()`. Above the ranges in
-  CSS Counter Styles 3 Chromium goes on for the Chinese, Korean, Armenian and
-  Hebrew styles, and so does Div.
-- A `list-style-image` stands 7 device pixels from the text, at any scale. One without a size, such as a
-  gradient, is a square of half the font's ascent. A picture that is missing
-  leaves the bullet or number.
+- Above the ranges in CSS Counter Styles 3 Chromium goes on for the Chinese,
+  Korean, Armenian and Hebrew styles, and so does Div.
 - A marker that is taller than the first line of the item lowers that line, also
   when the line is in a child.
-- A picture in the `content` of `::before` and `::after` is a box of its own
-  beside the text, in its natural size. No style rule selects it, and it is not
-  in the accessibility tree. A missing one is 0 by 0.
-- `Engine::set_font_file_loader` gives the bytes for a font's URL. `divui` asks
-  the resource provider, then reads `data:` and `file:` URLs, and asks again
-  when an app sets a provider.
+- An underline with `under` starts at the rounded descent of the decorating
+  element's font, and `text-underline-offset`, rounded up, comes on top.
 
 ## Named gaps
 
-- Text that does not fit beside an inside marker stays on the marker's line; in
-  Chromium it starts the next one.
-- An inside `::marker` whose `content` is a vector picture without a size: it
-  fills the line in Chromium and takes no room in Div.
-- Gradients in `content`: Chromium draws one in the size of the line; Div does
-  not read them.
-- A vector picture without a size as `list-style-image`: its soft edge differs
-  by a pixel where it is not on whole pixels.
+- `list-style-image`, `url()` and gradients in `content`, the names of
+  `@counter-style` rules and of other predefined styles in `counter()` and
+  `counters()`, and `text-underline-position` with `from-font` or with two
+  keywords. They need a new property row, a new field and new variants of the
+  style types.
 - An item that has a `counter-reset: list-item` of its own: the counter then
   goes on for the next items in Div (CSS Lists 3, section 4.4.1), but not in
   Chromium.
-- An inside number in a right-to-left list: Chromium rounds the number and its
-  full stop up to sixty-fourths of a pixel apart, Div together, so the text can
-  be 1/64px off.
 - Screen readers: Chromium leaves the name of a marker empty when its `content`
-  has a counter or a picture; Div gives the text. Chromium has a marker of two
-  spaces for a `list-style-image`, Div none.
-- `speak-as` in `@counter-style`, and `content: url()` on an element that is not
-  a pseudo-element, have no effect.
+  has a counter; Div gives the text.
+- `speak-as` in `@counter-style` has no effect.
 - Fonts at `http:` and `https:` URLs are not loaded.
+- `initial-letter`, `text-combine-upright`, `@font-palette-values` and
+  `@font-feature-values` are not built.
 
 ## Verify
 
-    cargo test -p div-style --lib -- counter shorthand list_style content
+    cargo test -p div-style --lib -- counter shorthand
     cargo test -p div-dom --lib
-    cargo test -p divui --features async,testing --test generated_lists --test generated_lists_oracle
-    cargo test -p divui --features async,testing --test pseudo_elements --test list_markers --test font_face_rule --test text_limits --test shorthands_oracle
+    cargo test -p divui --features async,testing --test generated_lists --test generated_lists_oracle --test text_details_oracle
+    cargo test -p divui --features async,testing --test pseudo_elements --test list_markers --test font_face_rule --test text_limits

@@ -3,7 +3,7 @@
 //! group `underlines` of `tests/fidelity/fixtures/text-details-v1`.
 
 use div_geometry::Length;
-use div_style::{ComputedStyle, TextDecoration};
+use div_style::{ComputedStyle, TextDecoration, TextUnderlinePosition};
 use div_text::font::FontMetrics;
 
 /// The `text-underline-offset`, or `None` for `auto`.
@@ -27,36 +27,31 @@ pub(crate) fn gap(
     thickness: f32,
 ) -> f32 {
     let offset = offset(decoration);
+    if decoration.underline_position != TextUnderlinePosition::Under {
+        return offset.unwrap_or_else(|| (thickness / 2.0).ceil());
+    }
     // The line follows the font of the element that has the decoration.
     let scale = if style.font_size > 0.0 {
         decoration.font_size / style.font_size
     } else {
         1.0
     };
-    let position = decoration.underline_position;
-    if position.is_under() {
-        (metrics.descent * scale).round() + offset.unwrap_or(0.0).ceil()
-    } else if position.is_from_font() {
-        metrics.underline_offset * scale + offset.unwrap_or(0.0)
-    } else {
-        offset.unwrap_or_else(|| (thickness / 2.0).ceil())
-    }
+    (metrics.descent * scale).round() + offset.unwrap_or(0.0).ceil()
 }
 
 /// The offset that moves a wavy line, which is placed on its own, as far as
-/// the position moves a straight one.
+/// `under` moves a straight one.
 pub(crate) fn wave_offset(
     decoration: &TextDecoration,
     metrics: &FontMetrics,
     style: &ComputedStyle,
 ) -> Length {
-    let position = decoration.underline_position;
-    if !position.is_under() && !position.is_from_font() {
+    if decoration.underline_position != TextUnderlinePosition::Under {
         return decoration.underline_offset.clone();
     }
     let thickness = (decoration.font_size / 10.0).max(1.0);
     let mut plain = decoration.clone();
-    plain.underline_position = div_style::TextUnderlinePosition::Auto;
+    plain.underline_position = TextUnderlinePosition::Auto;
     let moved = gap(decoration, metrics, style, thickness) - gap(&plain, metrics, style, thickness);
     Length::px(offset(decoration).unwrap_or(0.0) + moved.round())
 }

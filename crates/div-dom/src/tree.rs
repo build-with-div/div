@@ -452,8 +452,8 @@ pub struct NodeData {
     /// For text nodes: the text content.
     pub text: Option<String>,
 
-    /// What stands in a list item's marker in place of the number or bullet.
-    pub marker: Option<MarkerContent>,
+    /// The text of the `content` of a list item's `::marker`.
+    pub marker: Option<String>,
 
     /// How a focused text control's caret is shown.
     pub text_caret: TextCaret,
@@ -1329,22 +1329,11 @@ impl Document {
     /// released arena entries.
     pub fn materialize_generated_content(&mut self) -> Vec<NodeId> {
         let mut created = Vec::new();
-        for (node, pieces) in self.generated_contents() {
+        for (node, generated) in self.generated_texts() {
             if self.node(node).pseudo_kind.is_none() {
-                let texts = pieces.into_iter().filter_map(|piece| match piece {
-                    GeneratedPiece::Text(text) => Some(MarkerPiece::Text(text)),
-                    // Only the engine knows a picture's size.
-                    GeneratedPiece::Image(_) => None,
-                });
-                let content = MarkerContent::Pieces(texts.collect());
-                self.set_marker(node, Some(content));
-                continue;
-            }
-            for piece in pieces {
-                created.push(match piece {
-                    GeneratedPiece::Text(text) => self.append_generated_text(node, text),
-                    GeneratedPiece::Image(_) => self.append_generated_image(node),
-                });
+                self.set_marker(node, Some(generated));
+            } else if !generated.is_empty() {
+                created.push(self.append_generated_text(node, generated));
             }
         }
         created
@@ -1361,23 +1350,13 @@ impl Document {
         text
     }
 
-    /// Give the pseudo-element `node` a box for a picture of its content. As
-    /// its text does, it inherits from the pseudo-element and has none of its
-    /// box properties. It is empty until it is given its picture.
-    pub fn append_generated_image(&mut self, node: NodeId) -> NodeId {
-        let image = self.create_node(ElementTag::Image);
-        let style = ComputedStyle::for_pseudo(self.node(node).computed_style());
-        self.install_computed_style(image, style);
-        self.append_child(node, image);
-        image
-    }
-
-    /// Set what stands in a list item's marker. Returns whether it changed.
-    pub fn set_marker(&mut self, node: NodeId, content: Option<MarkerContent>) -> bool {
-        if self.node(node).marker == content {
+    /// Set the text that the `content` of a list item's `::marker` gives.
+    /// Returns whether it changed.
+    pub fn set_marker(&mut self, node: NodeId, text: Option<String>) -> bool {
+        if self.node(node).marker == text {
             return false;
         }
-        self.nodes[node.index()].marker = content;
+        self.nodes[node.index()].marker = text;
         true
     }
 
@@ -1757,39 +1736,6 @@ impl Default for Document {
     }
 }
 
-/// A part of generated content: text, or a picture beside it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum GeneratedPiece {
-    Text(String),
-    Image(ImageResourceId),
-}
-
-/// What stands in a list item's marker in place of its number or bullet.
-#[derive(Debug, Clone, PartialEq)]
-pub enum MarkerContent {
-    /// The picture of `list-style-image`.
-    Image(ReplacedContent),
-    /// The `content` of `::marker`.
-    Pieces(Vec<MarkerPiece>),
-}
-
-/// A part of the `content` of a `::marker`.
-#[derive(Debug, Clone, PartialEq)]
-pub enum MarkerPiece {
-    Text(String),
-    Picture(ReplacedContent),
-}
-
-/// The text of `pieces` without the pictures.
-pub(crate) fn text_of_pieces(pieces: &[GeneratedPiece]) -> String {
-    let texts = pieces.iter().filter_map(|piece| match piece {
-        GeneratedPiece::Text(text) => Some(text.as_str()),
-        GeneratedPiece::Image(_) => None,
-    });
-    texts.collect()
-}
-
-/// Text next to other text is one piece, and an empty text is none.
 pub(crate) fn resolve_generated_items(
     items: &[GeneratedContentItem],
     origin: Option<&NodeData>,
@@ -1797,7 +1743,7 @@ pub(crate) fn resolve_generated_items(
     counter_styles: &CounterStyles,
     quote_depth: &mut usize,
     authored_quotes: &[QuotePair],
-) -> Vec<GeneratedPiece> {
+) -> String {
     let default_quotes = [
         QuotePair {
             open: "\u{201c}".to_string(),
@@ -1814,7 +1760,6 @@ pub(crate) fn resolve_generated_items(
         authored_quotes
     };
     let quote_at = |depth: usize| &quotes[depth.min(quotes.len() - 1)];
-    let mut pieces = Vec::new();
     let mut output = String::new();
     for item in items {
         match item {
@@ -1860,18 +1805,9 @@ pub(crate) fn resolve_generated_items(
             GeneratedContentItem::NoCloseQuote => {
                 *quote_depth = quote_depth.saturating_sub(1);
             }
-            GeneratedContentItem::Image(image) => {
-                if !output.is_empty() {
-                    pieces.push(GeneratedPiece::Text(std::mem::take(&mut output)));
-                }
-                pieces.push(GeneratedPiece::Image(*image));
-            }
         }
     }
-    if !output.is_empty() {
-        pieces.push(GeneratedPiece::Text(output));
-    }
-    pieces
+    output
 }
 
 /// Iterator over children of a node.

@@ -11,7 +11,6 @@
 //! draw calls, paint flags, and coordinate handling as Blink.
 
 mod applied_decorations;
-mod underline_place;
 mod backdrop_raster;
 mod blur_mask_filters;
 mod broken_image_sign;
@@ -50,6 +49,7 @@ mod svg;
 pub mod text_painter;
 mod theme_zoom;
 mod top_layer;
+mod underline_place;
 mod visible_part;
 
 pub use canvas_frame::{canvas_frame, opaque_black_canvas_frame};

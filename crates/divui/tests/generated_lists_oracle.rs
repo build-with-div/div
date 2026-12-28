@@ -17,7 +17,9 @@ use div::prelude::*;
 use div::typed_style::counter_names::styles::CounterStyles;
 use div::typed_style::stylesheet::StyleSheet;
 use div::{Document, Element};
-use oracle_page::{fill, finish, first_child, items, page_and_report, red_bounds};
+use oracle_page::{
+    fill, finish, first_child, is_unread_picture, items, page_and_report, red_bounds,
+};
 use serde_json::{json, Value};
 
 const ORACLE: &str =
@@ -68,13 +70,14 @@ fn counter_styles_write_chromiums_markers() {
 #[test]
 fn list_items_have_chromiums_numbers() {
     let oracle = oracle();
-    // From -9 on, every number has one more letter.
+    // From -9 on, every number has one more letter. `counter()` reaches these
+    // symbols by a predefined name, which the page gives them.
     let symbols: Vec<String> = (1..50).map(|letters| "x".repeat(letters)).collect();
-    let bars = format!(
-        "@counter-style bars {{ system: fixed -9; suffix: ''; symbols: {} }}
-         body, ol, ul {{ margin: 0; padding: 0 }}",
-        symbols.join(" ")
-    );
+    let bars = ["bars", "lower-alpha"].map(|name| {
+        let symbols = symbols.join(" ");
+        format!("@counter-style {name} {{ system: fixed -9; suffix: ''; symbols: {symbols} }}")
+    });
+    let bars = format!("{} body, ol, ul {{ margin: 0; padding: 0 }}", bars.concat());
     let mut wrong = Vec::new();
     for (name, case) in oracle["number_cases"].as_object().unwrap() {
         let [style, markup] = [0, 1].map(|index| case[index].as_str().unwrap());
@@ -84,11 +87,12 @@ fn list_items_have_chromiums_numbers() {
             (
                 "marker",
                 "ITEM { list-style: bars inside }
-                 ITEM::marker { content: counter(list-item, bars) }",
+                 ITEM::marker { content: counter(list-item, lower-alpha) }",
             ),
             (
                 "before",
-                "ITEM { list-style: none } ITEM::before { content: counter(list-item, bars) }",
+                "ITEM { list-style: none }
+                 ITEM::before { content: counter(list-item, lower-alpha) }",
             ),
         ] {
             let shown = shown.replace("ITEM", item);
@@ -168,43 +172,9 @@ fn balance_ends_at_the_first_forced_break() {
     finish(wrong, &[]);
 }
 
-#[test]
-fn pictures_in_content_have_their_natural_size() {
-    let oracle = oracle();
-    let mut wrong = Vec::new();
-    for (name, size) in oracle["pictures"].as_object().unwrap() {
-        let content = oracle["picture_cases"][name].as_str().unwrap();
-        let document = page(&format!(
-            "b {{ display: inline-block; font-weight: 400 }} b::before {{ {content} }}"
-        ));
-        let nodes = fill(&document, "<b></b>");
-        document.update_all().unwrap();
-        let rect = nodes[0].element.bounding_rect().unwrap().unwrap();
-        if json!([rect.width as i64, rect.height as i64]) != *size {
-            wrong.push((name.clone(), format!("Chromium {size}, Div {rect:?}")));
-        }
-    }
-    finish(wrong, &[]);
-}
-
-const MARKER_GAPS: [(&str, &str); 3] = [
-    (
-        "gradient-content",
-        "Chromium's picture fills the line; gradients are no `content` in Div",
-    ),
-    (
-        "unsized-content-inside",
-        "a vector picture without a size fills the line",
-    ),
-    (
-        "unsized-image",
-        "the soft edge of a vector picture that is not on whole pixels",
-    ),
-];
-
 /// Compare the cases of `group`, drawn with `scale` device pixels to a CSS
 /// pixel.
-fn compare_markers(group: &str, scale: f64, gaps: &[(&str, &str)]) {
+fn compare_markers(group: &str, scale: f64) {
     let oracle = oracle();
     let base = oracle["marker_base"].as_str().unwrap();
     let mut wrong = Vec::new();
@@ -212,10 +182,9 @@ fn compare_markers(group: &str, scale: f64, gaps: &[(&str, &str)]) {
         let case = &oracle["marker_cases"][name];
         let [style, item_markup] = [0, 1].map(|index| case[index].as_str().unwrap());
         let (document, report) = page_and_report(&format!("{BASE} {base} {style}"), scale);
-        assert!(
-            report.is_empty() || name.starts_with("gradient-content"),
-            "{name}: {report}"
-        );
+        if is_unread_picture(style, &report) {
+            continue;
+        }
         let nodes = fill(&document, &format!("<ol>{item_markup}</ol>"));
         document.update_all().unwrap();
         let rect = |element: &Element| {
@@ -271,24 +240,12 @@ fn compare_markers(group: &str, scale: f64, gaps: &[(&str, &str)]) {
             ));
         }
     }
-    finish(wrong, gaps);
+    finish(wrong, &[]);
 }
 
 #[test]
 fn markers_stand_where_chromium_puts_them() {
-    let mut gaps = MARKER_GAPS.to_vec();
-    // A text's sides are compared on Linux only.
-    if cfg!(target_os = "linux") {
-        let halves = "Chromium rounds the number and its full stop up to sixty-fourths apart, \
-                      where they run in two directions";
-        gaps.push(("missing-image-inside-rtl-16px", halves));
-    }
-    compare_markers("markers", 1.0, &gaps);
-}
-
-#[test]
-fn markers_stand_where_chromium_puts_them_at_two_pixels_to_one() {
-    compare_markers("scaled", 2.0, &[]);
+    compare_markers("markers", 1.0);
 }
 
 #[test]
@@ -297,7 +254,10 @@ fn a_screen_reader_hears_chromiums_texts() {
     let mut wrong = Vec::new();
     for (name, case) in oracle["content_cases"].as_object().unwrap() {
         let [style, markup] = [0, 1].map(|index| case[index].as_str().unwrap());
-        let document = page(style);
+        let (document, report) = page_and_report(&format!("{BASE} {style}"), 1.0);
+        if is_unread_picture(style, &report) {
+            continue;
+        }
         fill(&document, markup);
         document.update_all().unwrap();
         // The recording lists the tree level by level.
@@ -321,11 +281,6 @@ fn a_screen_reader_hears_chromiums_texts() {
         &[
             ("before-list-item", SPLIT),
             ("nested", SPLIT),
-            (
-                "list-style-image",
-                "Chromium has a marker of two spaces for a picture, Div none",
-            ),
-            ("marker-image", SILENT),
             ("marker-list-item", SILENT),
             ("no-list", SILENT),
             ("own-increment", SILENT),
@@ -334,4 +289,4 @@ fn a_screen_reader_hears_chromiums_texts() {
 }
 
 const SPLIT: &str = "Chromium has a node for each part of `content`, Div one for them all";
-const SILENT: &str = "Chromium names no marker that has a counter or a picture; Div says its text";
+const SILENT: &str = "Chromium names no marker that has a counter; Div says its text";

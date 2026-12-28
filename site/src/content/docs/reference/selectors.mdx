@@ -11,9 +11,8 @@ signals. Use `class:name={condition}` to put application state in a class.
 
 ## Pseudo-elements
 
-Use `::before` and `::after` with `content` to generate text, a picture with
-`url()`, or an empty box, and `::marker` to style a list marker or to replace
-its text with `content`. `::placeholder` targets a text field's
+Use `::before` and `::after` with `content` to generate text or a box, and
+`::marker` to style a list marker or to replace its text with `content`. `::placeholder` targets a text field's
 placeholder. Some pseudo-element styles can also be supplied as a `Style`
 using `Element::set_pseudo_style`; a new call replaces that target's style
 list. See `PseudoStyleTarget` for its available targets.

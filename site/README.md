@@ -117,7 +117,7 @@ Rust source, so they list exactly what `main` supports.
 | --- | --- | --- |
 | `src/data/elements.json` (tags, kinds, default display, roles, input types) | `npm run reference` (`scripts/gen-reference.mjs`, which reads `divui` and `div-engine` source) | In CI, by `npm run check-reference`, which also fails if a tag in `tag_definition` produces no row (`npm test` covers the parser) |
 | `src/data/tree.json` (shorthands, components, SVG elements, pseudo-classes and pseudo-elements, ARIA attributes: what `/features/` has to list) | `npm run reference`, which reads `div-style`, `div-components`, `div-paint` and `div-engine` source | In CI, by `npm run check-reference` |
-| `src/data/properties.json` (371 style properties, their literal grammar, Rust types and setters) | `site/tools/style-table`, which runs `div-style`'s parser | The names in CI, by `npm run check-reference`, which compares them with `generated_properties.rs`. The rest locally: rerun it and commit when `div-style` changes, since site CI builds no Rust |
+| `src/data/properties.json` (370 style properties, their literal grammar, Rust types and setters) | `site/tools/style-table`, which runs `div-style`'s parser | The names in CI, by `npm run check-reference`, which compares them with `generated_properties.rs`. The rest locally: rerun it and commit when `div-style` changes, since site CI builds no Rust |
 
 ```sh
 cargo build --release --locked --manifest-path site/tools/style-table/Cargo.toml

@@ -230,8 +230,7 @@ shorthands! {
         AnimationName, AnimationDuration, AnimationTimingFunction, AnimationDelay,
         AnimationIterationCount, AnimationDirection, AnimationFillMode, AnimationPlayState,
     ];
-    ListStyle "list-style" literals_misc::list_style =>
-        [ListStylePosition, ListStyleImage, ListStyleType];
+    ListStyle "list-style" literals_misc::list_style => [ListStylePosition, ListStyleType];
     GridArea "grid-area" literals_misc::grid_area => [GridRow, GridColumn];
     Columns "columns" literals_misc::columns =>
         [ColumnWidth, ColumnCount, ColumnHeight, ColumnWrap];

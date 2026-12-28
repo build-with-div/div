@@ -2050,16 +2050,6 @@ pub enum TextUnderlinePosition {
     Left = 2,
     /// `right`: in vertical text, on the right as if `under`.
     Right = 3,
-    /// `from-font`: where the font has its underline.
-    FromFont = 4,
-    /// `under left`.
-    UnderLeft = 5,
-    /// `under right`.
-    UnderRight = 6,
-    /// `from-font left`.
-    FromFontLeft = 7,
-    /// `from-font right`.
-    FromFontRight = 8,
 }
 
 impl TextUnderlinePosition {
