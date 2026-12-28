@@ -2307,6 +2307,486 @@
      "value": ""
     }
    ]
+  },
+  "away_again": {
+   "steps": [
+    [
+     "focus",
+     "field"
+    ],
+    [
+     "window_blur"
+    ],
+    [
+     "focus",
+     "push"
+    ],
+    [
+     "window_focus"
+    ],
+    [
+     "window_blur"
+    ],
+    [
+     "window_focus"
+    ]
+   ],
+   "records": [
+    {
+     "events": [],
+     "hasFocus": true,
+     "activeElement": "body",
+     "focus": [],
+     "focusVisible": [],
+     "focusWithin": [],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [
+      [
+       "focus",
+       "field",
+       null
+      ],
+      [
+       "focusin",
+       "field",
+       null
+      ]
+     ],
+     "hasFocus": true,
+     "activeElement": "field",
+     "focus": [
+      "field"
+     ],
+     "focusVisible": [
+      "field"
+     ],
+     "focusWithin": [
+      "html",
+      "body",
+      "box",
+      "field"
+     ],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [
+      [
+       "blur",
+       "field",
+       null
+      ],
+      [
+       "focusout",
+       "field",
+       null
+      ],
+      [
+       "blur",
+       "window",
+       null
+      ]
+     ],
+     "hasFocus": false,
+     "activeElement": "field",
+     "focus": [],
+     "focusVisible": [],
+     "focusWithin": [],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [],
+     "hasFocus": false,
+     "activeElement": "push",
+     "focus": [],
+     "focusVisible": [],
+     "focusWithin": [
+      "push"
+     ],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [
+      [
+       "focus",
+       "window",
+       null
+      ],
+      [
+       "focus",
+       "push",
+       null
+      ],
+      [
+       "focusin",
+       "push",
+       null
+      ]
+     ],
+     "hasFocus": true,
+     "activeElement": "push",
+     "focus": [
+      "push"
+     ],
+     "focusVisible": [
+      "push"
+     ],
+     "focusWithin": [
+      "html",
+      "body",
+      "box",
+      "push"
+     ],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [
+      [
+       "blur",
+       "push",
+       null
+      ],
+      [
+       "focusout",
+       "push",
+       null
+      ],
+      [
+       "blur",
+       "window",
+       null
+      ]
+     ],
+     "hasFocus": false,
+     "activeElement": "push",
+     "focus": [],
+     "focusVisible": [],
+     "focusWithin": [],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [
+      [
+       "focus",
+       "window",
+       null
+      ],
+      [
+       "focus",
+       "push",
+       null
+      ],
+      [
+       "focusin",
+       "push",
+       null
+      ]
+     ],
+     "hasFocus": true,
+     "activeElement": "push",
+     "focus": [
+      "push"
+     ],
+     "focusVisible": [
+      "push"
+     ],
+     "focusWithin": [
+      "html",
+      "body",
+      "box",
+      "push"
+     ],
+     "active": [],
+     "value": ""
+    }
+   ]
+  },
+  "reparented_while_away": {
+   "steps": [
+    [
+     "focus",
+     "push"
+    ],
+    [
+     "window_blur"
+    ],
+    [
+     "move",
+     "push",
+     "body"
+    ],
+    [
+     "window_focus"
+    ]
+   ],
+   "records": [
+    {
+     "events": [],
+     "hasFocus": true,
+     "activeElement": "body",
+     "focus": [],
+     "focusVisible": [],
+     "focusWithin": [],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [
+      [
+       "focus",
+       "push",
+       null
+      ],
+      [
+       "focusin",
+       "push",
+       null
+      ]
+     ],
+     "hasFocus": true,
+     "activeElement": "push",
+     "focus": [
+      "push"
+     ],
+     "focusVisible": [
+      "push"
+     ],
+     "focusWithin": [
+      "html",
+      "body",
+      "box",
+      "push"
+     ],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [
+      [
+       "blur",
+       "push",
+       null
+      ],
+      [
+       "focusout",
+       "push",
+       null
+      ],
+      [
+       "blur",
+       "window",
+       null
+      ]
+     ],
+     "hasFocus": false,
+     "activeElement": "push",
+     "focus": [],
+     "focusVisible": [],
+     "focusWithin": [],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [],
+     "hasFocus": false,
+     "activeElement": "push",
+     "focus": [],
+     "focusVisible": [],
+     "focusWithin": [],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [
+      [
+       "focus",
+       "window",
+       null
+      ],
+      [
+       "focus",
+       "push",
+       null
+      ],
+      [
+       "focusin",
+       "push",
+       null
+      ]
+     ],
+     "hasFocus": true,
+     "activeElement": "push",
+     "focus": [
+      "push"
+     ],
+     "focusVisible": [
+      "push"
+     ],
+     "focusWithin": [
+      "html",
+      "body",
+      "push"
+     ],
+     "active": [],
+     "value": ""
+    }
+   ]
+  },
+  "entered_and_reparented_while_away": {
+   "steps": [
+    [
+     "focus",
+     "field"
+    ],
+    [
+     "window_blur"
+    ],
+    [
+     "focus",
+     "push"
+    ],
+    [
+     "move",
+     "push",
+     "body"
+    ],
+    [
+     "window_focus"
+    ]
+   ],
+   "records": [
+    {
+     "events": [],
+     "hasFocus": true,
+     "activeElement": "body",
+     "focus": [],
+     "focusVisible": [],
+     "focusWithin": [],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [
+      [
+       "focus",
+       "field",
+       null
+      ],
+      [
+       "focusin",
+       "field",
+       null
+      ]
+     ],
+     "hasFocus": true,
+     "activeElement": "field",
+     "focus": [
+      "field"
+     ],
+     "focusVisible": [
+      "field"
+     ],
+     "focusWithin": [
+      "html",
+      "body",
+      "box",
+      "field"
+     ],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [
+      [
+       "blur",
+       "field",
+       null
+      ],
+      [
+       "focusout",
+       "field",
+       null
+      ],
+      [
+       "blur",
+       "window",
+       null
+      ]
+     ],
+     "hasFocus": false,
+     "activeElement": "field",
+     "focus": [],
+     "focusVisible": [],
+     "focusWithin": [],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [],
+     "hasFocus": false,
+     "activeElement": "push",
+     "focus": [],
+     "focusVisible": [],
+     "focusWithin": [
+      "push"
+     ],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [],
+     "hasFocus": false,
+     "activeElement": "push",
+     "focus": [],
+     "focusVisible": [],
+     "focusWithin": [
+      "push"
+     ],
+     "active": [],
+     "value": ""
+    },
+    {
+     "events": [
+      [
+       "focus",
+       "window",
+       null
+      ],
+      [
+       "focus",
+       "push",
+       null
+      ],
+      [
+       "focusin",
+       "push",
+       null
+      ]
+     ],
+     "hasFocus": true,
+     "activeElement": "push",
+     "focus": [
+      "push"
+     ],
+     "focusVisible": [
+      "push"
+     ],
+     "focusWithin": [
+      "html",
+      "body",
+      "push"
+     ],
+     "active": [],
+     "value": ""
+    }
+   ]
   }
  }
 }

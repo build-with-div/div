@@ -86,7 +86,8 @@ FOCUS_SCRIPT = """
 """
 
 # A step is a list: an action and its arguments. `on_window_focus` makes the
-# page focus an element whenever its window gets the focus.
+# page focus an element whenever its window gets the focus. `move` puts the first
+# element at the end of the second one with `moveBefore`, which keeps the focus.
 WINDOW = {
     "field_focused": [["focus", "field"], ["window_blur"], ["window_focus"]],
     "nothing_focused": [["window_blur"], ["window_focus"]],
@@ -114,6 +115,12 @@ WINDOW = {
     "focus_in_listener": [["on_window_focus", "push"], ["window_blur"], ["window_focus"]],
     "focus_moved_in_listener": [["on_window_focus", "push"], ["focus", "field"], ["window_blur"],
                                 ["window_focus"]],
+    "away_again": [["focus", "field"], ["window_blur"], ["focus", "push"], ["window_focus"],
+                   ["window_blur"], ["window_focus"]],
+    "reparented_while_away": [["focus", "push"], ["window_blur"], ["move", "push", "body"],
+                              ["window_focus"]],
+    "entered_and_reparented_while_away": [["focus", "field"], ["window_blur"], ["focus", "push"],
+                                          ["move", "push", "body"], ["window_focus"]],
 }
 
 STYLES = {
@@ -162,6 +169,9 @@ STYLE_SCRIPT = """
 
 def page_step(step: list) -> str | None:
     """The JavaScript of a step that the page itself does."""
+    if step[0] == "move":
+        moved, parent = (f"document.getElementById({element!r})" for element in step[1:])
+        return f"{parent}.moveBefore({moved}, null)"
     if len(step) != 2:
         return None
     element = f"document.getElementById({step[1]!r})"
@@ -213,6 +223,7 @@ BEHIND = {
     "activated_again": [["window_focus"], ["window_blur"], ["window_focus"]],
     "nothing_focused_later": [["focus", "field"], ["window_focus"], ["blur", "field"],
                               ["window_blur"], ["window_focus"]],
+    "reparented": [["focus", "push"], ["move", "push", "body"], ["window_focus"]],
 }
 
 

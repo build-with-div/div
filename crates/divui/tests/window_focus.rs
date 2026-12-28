@@ -134,6 +134,9 @@ fn step(document: &Document, step: &Value) {
             .set_attribute("tabindex", "0")
             .unwrap(),
         ("remove", Some(id)) => element(document, id).remove().unwrap(),
+        ("move", Some(id)) => element(document, word(2))
+            .move_before(&element(document, id), None)
+            .unwrap(),
         ("on_window_focus", Some(id)) => {
             let target = element(document, id);
             document
@@ -195,12 +198,12 @@ fn state(document: &Document, log: &Log) -> Value {
 
 #[test]
 fn a_page_sees_its_window_lose_and_get_the_focus_as_in_chromium() {
-    assert_eq!(compare(ORACLE, true), 672);
+    assert_eq!(compare(ORACLE, true), 816);
 }
 
 #[test]
 fn a_window_that_opens_behind_others_moves_the_focus_without_events_as_in_chromium() {
-    assert_eq!(compare(BEHIND, false), 320);
+    assert_eq!(compare(BEHIND, false), 352);
 }
 
 /// Play every scenario of a capture and compare each part of each record.
