@@ -6,14 +6,16 @@
 //! a scroll container, a name or an element's place can change without a
 //! change of the animated element's own style.
 
+use std::collections::HashMap;
+
 use div_dom::NodeId;
-use div_layout::Fragment;
 use div_style::{
     AnimationName, AnimationRangeEdge, AnimationTimelineValue, ComputedStyle, TimelineAxis,
     TimelineScope, TimelineScroller, ViewTimelineInset,
 };
 
 use crate::animation::RetainedAnimationTimeline;
+use crate::animation_timeline::LayoutBoxes;
 use crate::{AnimationTimeline, AnimationTimelineSource, Engine, NodeHandle};
 
 /// What an `animation-timeline` item asks for.
@@ -38,6 +40,10 @@ impl TimelineNames {
         }) as u32
     }
 }
+
+/// What each scope and name mean, while the animations of a frame are sampled.
+pub(crate) type ScopedTimelines =
+    std::cell::RefCell<Option<HashMap<(NodeId, u32), Option<AnimationTimelineSource>>>>;
 
 /// The timeline `style`'s element declares under `name`: the last one in its
 /// list, and a scroll timeline before a view timeline.
@@ -97,12 +103,12 @@ impl Engine {
         }
     }
 
-    /// `timeline` with what it follows now in the layout `root`. `None`
+    /// `timeline` with what it follows now in the layout with `boxes`. `None`
     /// while it follows nothing.
     pub(crate) fn followed_timeline(
         &self,
         timeline: RetainedAnimationTimeline,
-        root: &Fragment,
+        boxes: &LayoutBoxes,
     ) -> Option<RetainedAnimationTimeline> {
         let RetainedAnimationTimeline::Css {
             timeline,
@@ -119,7 +125,8 @@ impl Engine {
                     TimelineScroller::Own => target,
                     TimelineScroller::Root => self.node_handle(self.document.root())?,
                     TimelineScroller::Nearest => self.node_handle(
-                        root.nearest_scroll_ancestor(self.boxed_origin(node))
+                        boxes
+                            .scroller(self.boxed_origin(node))
                             .unwrap_or(self.document.root()),
                     )?,
                 },
@@ -132,7 +139,7 @@ impl Engine {
             },
             CssTimeline::Named(index) => {
                 let name = &self.css_animations.timeline_names.0[index as usize];
-                self.named_timeline(node, name)?
+                self.named_timeline(node, index, name)?
             }
         };
         Some(RetainedAnimationTimeline::Attachment {
@@ -151,7 +158,12 @@ impl Engine {
     /// the nearest element declares, among `node` and its ancestors. An
     /// ancestor with the name in its `timeline-scope` stands for the one
     /// descendant that declares it.
-    fn named_timeline(&self, node: NodeId, name: &str) -> Option<AnimationTimelineSource> {
+    fn named_timeline(
+        &self,
+        node: NodeId,
+        index: u32,
+        name: &str,
+    ) -> Option<AnimationTimelineSource> {
         let mut current = node;
         while !current.is_none() {
             let style = self.document.node(current).computed_style();
@@ -161,7 +173,13 @@ impl Engine {
                 }
             }
             if style.timeline_scope.contains(name) {
-                return self.scoped_timeline(current, name);
+                let mut scoped = self.css_animations.scoped_timelines.borrow_mut();
+                let Some(scoped) = scoped.as_mut() else {
+                    return self.scoped_timeline(current, name);
+                };
+                return *scoped
+                    .entry((current, index))
+                    .or_insert_with(|| self.scoped_timeline(current, name));
             }
             current = self.style_parent(current);
         }

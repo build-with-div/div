@@ -575,6 +575,7 @@ pub struct Engine {
     dirty: DirtyState,
     dirty_generations: DirtyGenerations,
     latest_fragment: Option<Arc<Fragment>>,
+    timeline_boxes: animation_timeline::MeasuredBoxes,
     /// The boxes' layout results, reused where nothing changed them.
     layout_cache: div_layout::LayoutCache,
     latest_scene: Option<SceneSnapshot>,
@@ -732,6 +733,7 @@ impl Engine {
             },
             dirty_generations: DirtyGenerations::default(),
             latest_fragment: None,
+            timeline_boxes: Default::default(),
             layout_cache: div_layout::LayoutCache::default(),
             latest_scene: None,
             scene_registry: compositor_scene::SceneIdentityRegistry::default(),

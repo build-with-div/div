@@ -15,8 +15,8 @@ use div_style::{
     interpolable, is_animation_control, transition_properties, value_from_computed,
     AnimationDuration, AnimationOptions, AnimationPhase, AnimationTimelineValue,
     AuthoredStyleDeclarations, CanonicalStyleFields, ComputedStyle, CssKeyframe, Display, Easing,
-    FillMode, Keyframes, PlayState, PropertyKeyframes, StyleProperty, StyleValue,
-    TransitionBehavior, TransitionTarget,
+    FillMode, Keyframes, PlayState, PropertyKeyframes, RendererStyleValue, StyleProperty,
+    StyleValue, TransitionBehavior, TransitionTarget,
 };
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -163,6 +163,7 @@ pub(crate) struct CssAnimations {
     settled: HashSet<NodeHandle>,
     between_frames: bool,
     pub(crate) timeline_names: crate::css_timelines::TimelineNames,
+    pub(crate) scoped_timelines: crate::css_timelines::ScopedTimelines,
 }
 
 impl CssAnimations {
@@ -376,6 +377,36 @@ impl Engine {
             }
         }
         true
+    }
+
+    /// Whether `handle` is in an element whose `display` is on its way to
+    /// `none` with a transition.
+    pub(crate) fn leaves_by_transition(&self, handle: NodeHandle) -> bool {
+        let gone = |end: &StyleValue| {
+            matches!(
+                end,
+                StyleValue::Display(Display::None)
+                    | StyleValue::Renderer(RendererStyleValue::Display(Display::None))
+            )
+        };
+        let mut node = match self.resolve(handle) {
+            Ok(node) if !self.css_animations.elements.is_empty() => node,
+            _ => return false,
+        };
+        while !node.is_none() {
+            let effects = self
+                .node_handle(node)
+                .and_then(|element| self.css_animations.elements.get(&element));
+            if effects.is_some_and(|effects| {
+                effects.transitions.iter().any(|transition| {
+                    transition.property == StyleProperty::Display && gone(&transition.end)
+                })
+            }) {
+                return true;
+            }
+            node = self.document.node(node).parent;
+        }
+        false
     }
 
     fn cancel_css_effect(&mut self, id: AnimationId, name: &str) {

@@ -63,7 +63,12 @@ impl Engine {
                 self.handle_for_slot(self.node_slots[&origin]),
                 Some(PseudoElement::Backdrop),
             ),
-            None => (self.handle_for_slot(index), None),
+            None => match self.generated_box(node) {
+                Some((origin, pseudo)) => {
+                    (self.handle_for_slot(self.node_slots[&origin]), Some(pseudo))
+                }
+                None => (self.handle_for_slot(index), None),
+            },
         };
         if !self.has_starting_style(owner, pseudo)? {
             return Ok(None);
@@ -81,8 +86,14 @@ impl Engine {
     /// `element` leaves the top layer: it stays in it until the next style
     /// change event has looked at its `overlay` transition.
     pub(crate) fn note_top_layer_exit(&mut self, element: NodeHandle) {
-        self.top_layer_exits
-            .retain(|leaving| leaving.element != element);
+        // One that opened and closed again before a style change event looked
+        // at it starts a new transition.
+        let known = |leaving: &LeavingElement| leaving.element == element;
+        if let Some(index) = self.top_layer_exits.iter().position(known) {
+            if let Stage::Overlay(clock) = self.top_layer_exits.remove(index).stage {
+                self.animations.remove(&clock);
+            }
+        }
         self.top_layer_exits.push(LeavingElement {
             element,
             stage: Stage::Closed,

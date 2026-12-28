@@ -1846,6 +1846,20 @@ impl Engine {
         ids: Vec<AnimationId>,
         discontinuous: Option<AnimationId>,
     ) -> Result<Vec<NodeHandle>, EngineError> {
+        // No style changes until all are sampled.
+        self.css_animations
+            .scoped_timelines
+            .replace(Some(Default::default()));
+        let changed = self.sample_each_animation(ids, discontinuous);
+        self.css_animations.scoped_timelines.replace(None);
+        changed
+    }
+
+    fn sample_each_animation(
+        &mut self,
+        ids: Vec<AnimationId>,
+        discontinuous: Option<AnimationId>,
+    ) -> Result<Vec<NodeHandle>, EngineError> {
         let mut changed = Vec::new();
         for id in ids {
             let resolved_seek = self.refresh_progress_timeline_snapshot(id);

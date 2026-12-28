@@ -255,11 +255,15 @@ impl Engine {
     ///
     /// A node with the `inert` attribute, or inside an element that has it, is
     /// inert wherever it is. So is what is in a popover or modal dialog that
-    /// has closed and is still drawn while a transition ends.
+    /// has closed, or in an element that `display: none` hides, and is still
+    /// drawn while a transition ends.
     pub fn is_inert(&self, handle: NodeHandle) -> bool {
         // What is in a scroll button goes with that element too.
         let handle = self.public_event_target(handle);
-        if self.has_inert_attribute(handle) || self.leaves_top_layer(handle) {
+        if self.has_inert_attribute(handle)
+            || self.leaves_top_layer(handle)
+            || self.leaves_by_transition(handle)
+        {
             return true;
         }
         let Some(scope) = self.inert_scope() else {
