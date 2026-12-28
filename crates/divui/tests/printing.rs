@@ -27,7 +27,8 @@ fn document(css: &str, parts: &[(&str, &str)]) -> (Document, Vec<Element>) {
 
 #[test]
 fn the_window_keeps_its_layout_and_its_answers() {
-    let css = "body { margin: 0 } .list { height: 100px; overflow: auto; font: 20px/20px sans-serif }
+    let css =
+        "body { margin: 0 } .list { height: 100px; overflow: auto; font: 20px/20px sans-serif }
         .long { height: 3000px; transition: background-color 1s; background-color: white }
         @media print { .list { height: auto; width: 50px } .long { background-color: black } }";
     let (document, parts) = document(css, &[("list", ""), ("long", "Text")]);

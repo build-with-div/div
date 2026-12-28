@@ -296,7 +296,7 @@ export const areas = [
           ['@media', 'Size, resolution, color scheme, reduced motion, pointer and forced colors; not prefers-contrast, display-mode, color-gamut and others'],
           ['@supports', 'Properties, selectors and font formats; font-tech() is missing'],
           ['@container', 'Size and style queries work; scroll-state queries do not'],
-          ['@page', 'Names, :first, :left and :right, size, margins and the sixteen margin boxes, for Document::print; size does not take var()'],
+          ['@page', 'Names from the page property, :first, :left and :right, size, margins and the sixteen margin boxes, for Document::print. Pages of different widths need a forced break between them, and size does not take var()'],
           ['@font-face', 'A sheet that is read while the app runs cannot load font files by url()'],
         ],
         notYet: words`@import @scope @starting-style @counter-style @namespace @position-try @view-transition @font-feature-values @font-palette-values @function`,

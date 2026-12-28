@@ -38,14 +38,19 @@ printer is the app's part.
 - Without a rule the paper and margins are those of `PrintOptions`.
 - Media queries see the paper without the `@page` rules, as in Chrome.
 - What is wider than the page makes the whole document smaller, up to one and
-  a half times, as in Chrome.
+  a half times, as in Chrome. It is laid out in its own size and drawn smaller,
+  so nothing in it moves.
+- `PrintedPage` has the text that the page shows and its links, with their
+  places.
 
 ### Page breaks
 
 The document is laid out once, as long as it gets. A second step goes over the
 finished boxes and moves what must not be cut to the next page, with everything
 after it (`crates/div-layout/src/pages.rs`). A box that goes over a break is
-one box still, cut by the edges of the pages.
+one box still, cut by the edges of the pages. A table's header and footer are
+repeated on each page (`pages/repeated.rs`), and a page takes out of the flow
+what it shows (`pages/window.rs`).
 
 The first version laid pages out as columns, with the code of multi-column
 layout. Against Chrome's pages it got 103 of 461 cases wrong: breaks deep in
@@ -66,9 +71,10 @@ There were three ways, and the first is the one built.
 3. **The system's print dialog.** It is needed for a printer, not for a file,
    and is a part of its own (below).
 
-The file has no tags for screen readers, no links and no outline yet. Skia's
-writer can take all three; the document's tree has to be handed over with
-them.
+Links can be followed: an address, and a place in the document such as
+`#terms` (`crates/div-engine/src/print_links.rs`). The file has no tags for
+screen readers and no outline yet. Skia's writer can take both; the document's
+tree has to be handed over with them.
 
 ### The print dialog
 
@@ -84,12 +90,18 @@ Ctrl+P then opens it if the app asks for that.
 ## Affected tracks
 
 - **Style:** `@page`, `page`, `page-break-*`, and `recto` and `verso` for the
-  break properties. On the screen only `break-before` and `break-after:
+  break properties. `page` has no row in the property schema: `auto` takes the
+  parent's name, so the value inherits as a custom property does, and it is
+  kept with those (`crates/div-style/src/custom_property/page.rs`). `recto` is
+  read as `right` and `verso` as `left`; where a page ends is the same, and
+  only the computed keyword is another. On the screen only `break-before` and `break-after:
   column` end a column now, and `avoid-page` avoids nothing there, as in Chrome
   (`tests/fidelity/fixtures/page-break-columns-v1`). Before, every value that
   forces a page ended a column too.
-- **Layout and paint:** new files only, `pages.rs` and `page_raster.rs`.
-- **Engine:** `print.rs` and `page_boxes.rs`.
+- **Layout and paint:** `pages.rs` with its folder and `page_raster.rs`. Which
+  breaks count for columns is in `column_breaks.rs`.
+- **Engine:** `print.rs`, `print_links.rs`, `printed_text.rs` and
+  `page_boxes.rs`.
 
 ## What is missing
 
@@ -102,7 +114,11 @@ Each gap that a recording shows is a case in
   mode.
 - `box-decoration-break: clone` at a page break.
 - `var()` in the `size` descriptor.
+- The media features `color`, `update` and `overflow-block`, on a screen too.
+- A float that reaches over the block after it is painted under that block's
+  background, as on the screen.
 - `print-color-adjust`: backgrounds are always printed.
+- `page-orientation`, `marks` and `bleed` in `@page`.
 
 ## Migration
 

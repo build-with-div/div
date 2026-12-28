@@ -105,7 +105,8 @@ impl PageBreaks {
                     let mut characters = text.chars();
                     characters.all(|character| character.is_ascii_whitespace())
                 });
-                if blank || (!is_text && (data.style.display == Display::None || !in_flow(&data.style)))
+                if blank
+                    || (!is_text && (data.style.display == Display::None || !in_flow(&data.style)))
                 {
                     continue;
                 }
@@ -422,7 +423,10 @@ struct Paginator<'a> {
 impl Paginator<'_> {
     fn add_page(&mut self, name: Option<String>, starts_run: bool) {
         let index = self.pages.len();
-        let top = self.pages.last().map_or(LayoutUnit::zero(), FlowPage::bottom);
+        let top = self
+            .pages
+            .last()
+            .map_or(LayoutUnit::zero(), FlowPage::bottom);
         let mut height = LayoutUnit::from_i32(1);
         if self.failure.is_none() {
             match (self.height)(index, name.as_ref()) {
@@ -587,9 +591,10 @@ impl Paginator<'_> {
         let mut order: Vec<usize> = (0..fragment.children.len())
             .filter(|&index| self.moves_with_flow(&fragment.children[index]))
             .collect();
-        let is_table = fragment.children.iter().any(|child| {
-            matches!(child.table_part, Some(FragmentTablePart::Section))
-        });
+        let is_table = fragment
+            .children
+            .iter()
+            .any(|child| matches!(child.table_part, Some(FragmentTablePart::Section)));
         if parallel || is_table {
             order.sort_by_key(|&index| flow_top(&fragment.children[index]).raw());
         }
@@ -680,7 +685,9 @@ impl Paginator<'_> {
                 }
                 // The gap before what is under a float is no margin.
                 let is_under = self.goes_under_floats(&originals, unit) && {
-                    let above = index.checked_sub(1).map_or(zero, |above| units[above].bottom);
+                    let above = index
+                        .checked_sub(1)
+                        .map_or(zero, |above| units[above].bottom);
                     let mut ends = beside.iter().map(|&(float, _)| float_end(float));
                     ends.any(|end| end > above && end <= unit.top)
                 };
@@ -724,9 +731,8 @@ impl Paginator<'_> {
                 {
                     // The page ends between the two. The margin there is cut
                     // off.
-                    let before = self.break_before(
-                        fragment, &originals, &units, &repeated, index, first, must,
-                    );
+                    let before = self
+                        .break_before(fragment, &originals, &units, &repeated, index, first, must);
                     if index == 0 && must {
                         on += 1;
                         at = self.start(on, area);
@@ -839,12 +845,25 @@ impl Paginator<'_> {
         }
         let last_page = placed.last().map_or(page, |last| last.end_page);
         let grown = bottom - top - height;
-        self.move_positioned(fragment, &originals, &units, &placed, top, page, area, grown);
-        for child in fragment.children.iter_mut().filter(|child| is_backdrop(child)) {
+        self.move_positioned(
+            fragment, &originals, &units, &placed, top, page, area, grown,
+        );
+        for child in fragment
+            .children
+            .iter_mut()
+            .filter(|child| is_backdrop(child))
+        {
             lengthen(child, grown);
         }
         let header = placed.first().map_or(page, |header| header.end_page);
-        self.repeat_sections(fragment, &originals, &repeated, top, (header, last_page), area);
+        self.repeat_sections(
+            fragment,
+            &originals,
+            &repeated,
+            top,
+            (header, last_page),
+            area,
+        );
         lengthen(fragment, grown);
         self.cut_decorations(fragment, top, page, area, hole);
         Fit::Done
@@ -948,9 +967,9 @@ impl Paginator<'_> {
     /// Whether the box is as long as what is in it.
     fn grows(&self, fragment: &Fragment) -> bool {
         fragment.table_part.is_some()
-            || self.style(fragment).is_none_or(|style| {
-                style.height.is_auto() || style.display == Display::TableCell
-            })
+            || self
+                .style(fragment)
+                .is_none_or(|style| style.height.is_auto() || style.display == Display::TableCell)
     }
 
     /// Whether the box has a height that it is at least, which leaves room for
@@ -1054,7 +1073,11 @@ impl Paginator<'_> {
                 VerticalAlign::Middle | VerticalAlign::Bottom
             )
         });
-        let units = if is_lower { self.units(cell) } else { Vec::new() };
+        let units = if is_lower {
+            self.units(cell)
+        } else {
+            Vec::new()
+        };
         let Some(first) = units.first() else {
             return;
         };
@@ -1127,10 +1150,16 @@ impl Paginator<'_> {
             let from = original.offset.top + more;
             let moved = match (style.top.is_auto(), style.bottom.is_auto()) {
                 (true, true) => {
-                    let above = units.iter().zip(placed).rev().find(|(unit, _)| unit.top <= from);
-                    above.map_or(LayoutUnit::zero(), |(unit, placed)| match from >= unit.bottom {
-                        true => placed.end - origin - unit.bottom,
-                        false => placed.top - origin - unit.top,
+                    let above = units
+                        .iter()
+                        .zip(placed)
+                        .rev()
+                        .find(|(unit, _)| unit.top <= from);
+                    above.map_or(LayoutUnit::zero(), |(unit, placed)| {
+                        match from >= unit.bottom {
+                            true => placed.end - origin - unit.bottom,
+                            false => placed.top - origin - unit.top,
+                        }
                     })
                 }
                 // The first page is what the document's own are placed in.
@@ -1155,7 +1184,9 @@ impl Paginator<'_> {
     /// Whether a page has to end between a unit and the one before it.
     fn is_forced(&self, children: &[Fragment], units: &[Unit], index: usize) -> bool {
         let is_in = |set: &HashSet<NodeId>, unit: &Unit| {
-            unit.items.iter().any(|&item| Self::marked(set, &children[item]))
+            unit.items
+                .iter()
+                .any(|&item| Self::marked(set, &children[item]))
         };
         is_in(&self.breaks.forced_after, &units[index - 1])
             || is_in(&self.breaks.forced_before, &units[index])
@@ -1165,7 +1196,9 @@ impl Paginator<'_> {
     fn name_after(&self, children: &[Fragment], units: &[Unit], index: usize) -> Option<String> {
         let name = |names: &HashMap<NodeId, Option<String>>, unit: &Unit| {
             let nodes = unit.items.iter().map(|&item| children[item].node_id);
-            nodes.filter(|node| !node.is_none()).find_map(|node| names.get(&node).cloned())
+            nodes
+                .filter(|node| !node.is_none())
+                .find_map(|node| names.get(&node).cloned())
         };
         name(&self.breaks.names, &units[index])
             .or_else(|| name(&self.breaks.names_after, &units[index - 1]))
@@ -1174,7 +1207,9 @@ impl Paginator<'_> {
 
     fn avoids_between(&self, children: &[Fragment], units: &[Unit], index: usize) -> bool {
         let is_in = |set: &HashSet<NodeId>, unit: &Unit| {
-            unit.items.iter().any(|&item| Self::marked(set, &children[item]))
+            unit.items
+                .iter()
+                .any(|&item| Self::marked(set, &children[item]))
         };
         is_in(&self.breaks.avoid_after, &units[index - 1])
             || is_in(&self.breaks.avoid_before, &units[index])
@@ -1199,8 +1234,9 @@ impl Paginator<'_> {
     }
 
     fn orphans_and_widows(&self, fragment: &Fragment) -> (usize, usize) {
-        self.style(fragment)
-            .map_or((2, 2), |style| (style.orphans as usize, style.widows as usize))
+        self.style(fragment).map_or((2, 2), |style| {
+            (style.orphans as usize, style.widows as usize)
+        })
     }
 
     /// The unit that starts the next page when the one at `index` does not

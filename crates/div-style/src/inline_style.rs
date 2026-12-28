@@ -12,9 +12,7 @@
 use std::ops::Range;
 
 use crate::declaration_block::{collapse_whitespace, split_important};
-use crate::{
-    parse_literal, CustomDeclaration, StyleProperty, StyleValue,
-};
+use crate::{parse_literal, CustomDeclaration, StyleProperty, StyleValue};
 
 /// One custom property declaration of a `style` attribute.
 #[derive(Debug, Clone, PartialEq)]

@@ -82,10 +82,19 @@ mod tests {
     /// CSS Paged Media 3, section 9.1: `auto | <custom-ident>`.
     #[test]
     fn a_page_is_auto_or_one_name() {
-        for value in ["auto", "Cover", "inherit", "unset", "var(--kind, a)", r"\63over"] {
+        for value in [
+            "auto",
+            "Cover",
+            "inherit",
+            "unset",
+            "var(--kind, a)",
+            r"\63over",
+        ] {
             assert!(read(value), "{value}");
         }
-        for value in ["", "a b", "1", "1a", "'a'", "default", "a()", "a, b", "10px"] {
+        for value in [
+            "", "a b", "1", "1a", "'a'", "default", "a()", "a, b", "10px",
+        ] {
             assert!(!read(value), "{value}");
         }
         assert_eq!(page_value(r"\63over"), Some(Some("cover".into())));

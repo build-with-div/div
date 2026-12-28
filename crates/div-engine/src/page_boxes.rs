@@ -14,9 +14,9 @@ use std::sync::Arc;
 use div_dom::ElementTag;
 use div_geometry::{LayoutUnit, Length, RasterConfiguration, ViewportMetrics};
 use div_paint::RecordedPicture;
-use div_style::stylesheet::page_rule::{MarginBox, PageKind, PageRule, PageSize};
 use div_style::selector::Selector;
 use div_style::selector_parser::parse_selector_list;
+use div_style::stylesheet::page_rule::{MarginBox, PageKind, PageRule, PageSize};
 use div_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
 use div_style::{
     BoxSizing, ComputedStyle, CounterOperation, RendererStyleValue, Style, StyleProperty,
@@ -514,7 +514,11 @@ impl Sheet {
                 content,
             });
         }
-        engine.set_attribute(hidden, "style", "visibility: hidden; width: 0; height: 0; overflow: hidden")?;
+        engine.set_attribute(
+            hidden,
+            "style",
+            "visibility: hidden; width: 0; height: 0; overflow: hidden",
+        )?;
         Ok(Self {
             engine,
             page,
@@ -623,11 +627,7 @@ impl Sheet {
             }
         }
         let lengths = side_lengths(sizes, available);
-        let starts = [
-            0.0,
-            (available - lengths[1]) / 2.0,
-            available - lengths[2],
-        ];
+        let starts = [0.0, (available - lengths[1]) / 2.0, available - lengths[2]];
         Ok((0..3)
             .filter(|&index| sizes[index].is_some())
             .map(|index| (names[index], starts[index], lengths[index]))

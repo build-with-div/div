@@ -439,7 +439,13 @@ mod tests {
         assert_eq!(PageSize::from_css("auto"), Some(PageSize::Auto));
         let turned = PageSize::from_css("landscape").unwrap();
         assert_eq!(turned.used((600.0, 800.0)), Some((800.0, 600.0)));
-        for lengths in ["8.5in 11in", "10cm", "20em", "calc(3in + 1in) 3in", "50vw 0"] {
+        for lengths in [
+            "8.5in 11in",
+            "10cm",
+            "20em",
+            "calc(3in + 1in) 3in",
+            "50vw 0",
+        ] {
             let Some(PageSize::Lengths(style)) = PageSize::from_css(lengths) else {
                 panic!("{lengths}");
             };
@@ -480,7 +486,15 @@ mod tests {
         assert!(!read("toc:left").matches(&page));
         assert!(!read(":blank").matches(&page));
         for wrong in [
-            "auto", "a b", "a :first", ":middle", ":first,", "#a", ": left", "a, b", ":first:left",
+            "auto",
+            "a b",
+            "a :first",
+            ":middle",
+            ":first,",
+            "#a",
+            ": left",
+            "a, b",
+            ":first:left",
         ] {
             assert!(parse_page_selector(wrong).is_err(), "{wrong}");
         }

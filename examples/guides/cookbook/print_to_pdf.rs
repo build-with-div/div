@@ -41,7 +41,10 @@ fn the_invoice_has_two_pages() -> Result<(), Box<dyn std::error::Error>> {
     let printed = document.print(&PrintOptions::default())?;
     let texts: Vec<_> = printed.pages.iter().map(|page| page.text()).collect();
     assert_eq!(texts, ["Hammer", "Nails"]);
-    assert_eq!(printed.pages[1].margin_text(), "Invoice 2026-118\nPage 2 of 2");
+    assert_eq!(
+        printed.pages[1].margin_text(),
+        "Invoice 2026-118\nPage 2 of 2"
+    );
     assert!(invoice(&document)?.starts_with(b"%PDF-"));
     Ok(())
 }

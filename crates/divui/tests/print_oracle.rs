@@ -37,7 +37,9 @@ fn append(document: &Document, parent: &Element, tree: &Value) {
         element.set_attribute("style", style).unwrap();
     }
     for (name, value) in tree[1].as_object().into_iter().flatten() {
-        element.set_attribute(name, value.as_str().unwrap()).unwrap();
+        element
+            .set_attribute(name, value.as_str().unwrap())
+            .unwrap();
     }
     parent.append_child(&element).unwrap();
     for child in &tree[2..] {
@@ -123,7 +125,10 @@ fn difference(found: &div::PrintedPage, expected: &Value) -> Option<String> {
     };
     let (width, height) = found.size;
     if !(same(width, size(0)) && same(height, size(1))) {
-        return Some(format!("size {:?}, Chrome {}", found.size, expected["size"]));
+        return Some(format!(
+            "size {:?}, Chrome {}",
+            found.size, expected["size"]
+        ));
     }
     let bitmap = found.rasterize().unwrap();
     let (width, height) = (bitmap.width as usize, bitmap.height as usize);
@@ -180,7 +185,10 @@ fn different_links(page: &div::PrintedPage, expected: &Value) -> Option<String> 
             LinkTarget::Address(address) => address.clone(),
             LinkTarget::Page { number, top } => place(*number as u64, *top),
         };
-        ([rect.x, rect.y, rect.width, rect.height].map(f64::from), target)
+        (
+            [rect.x, rect.y, rect.width, rect.height].map(f64::from),
+            target,
+        )
     });
     // A link of Chromium that goes nowhere has no target.
     let recorded = expected["links"].as_array().into_iter().flatten();
@@ -189,15 +197,21 @@ fn different_links(page: &div::PrintedPage, expected: &Value) -> Option<String> 
             Some(address) => address.to_owned(),
             None => place(link[4][0].as_u64().unwrap(), link[4][1].as_f64().unwrap()),
         };
-        ([0, 1, 2, 3].map(|side| link[side].as_f64().unwrap()), target)
+        (
+            [0, 1, 2, 3].map(|side| link[side].as_f64().unwrap()),
+            target,
+        )
     });
     let (width, height) = (page.size.0.ceil() as usize, page.size.1.ceil() as usize);
     let recorded = links(recorded.collect(), width, height);
     let ours = links(found.collect(), width, height);
     let is_same = recorded.len() == ours.len()
-        && recorded.iter().zip(&ours).all(|((target, one), (other, two))| {
-            target == other && one.iter().zip(two).all(|(one, two)| one.abs_diff(*two) < 2)
-        });
+        && recorded
+            .iter()
+            .zip(&ours)
+            .all(|((target, one), (other, two))| {
+                target == other && one.iter().zip(two).all(|(one, two)| one.abs_diff(*two) < 2)
+            });
     (!is_same).then(|| format!("links {:?}, Chrome {}", page.links, expected["links"]))
 }
 
@@ -270,12 +284,16 @@ fn differences(cases: Vec<(&String, &Value)>) -> BTreeMap<String, Vec<String>> {
 
 #[test]
 fn printed_pages_are_chromes() {
-    let other = std::env::var("DIV_PRINT_ORACLE").map(|path| std::fs::read_to_string(path).unwrap());
+    let other =
+        std::env::var("DIV_PRINT_ORACLE").map(|path| std::fs::read_to_string(path).unwrap());
     let oracle: Value = serde_json::from_str(other.as_deref().unwrap_or(ORACLE)).unwrap();
     let gaps: Value = serde_json::from_str(GAPS).unwrap();
     let only = std::env::var("DIV_PRINT_CASE").ok();
     let cases = oracle["cases"].as_object().unwrap().iter();
-    let is_asked = |name: &str| only.as_ref().is_none_or(|only| only.split(',').any(|one| name.starts_with(one)));
+    let is_asked = |name: &str| {
+        only.as_ref()
+            .is_none_or(|only| only.split(',').any(|one| name.starts_with(one)))
+    };
     let found = differences(cases.filter(|(name, _)| is_asked(name)).collect());
     let mut unexpected = Vec::new();
     for (name, wrong) in &found {

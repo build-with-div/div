@@ -56,7 +56,10 @@ impl Paginator<'_> {
         let room = self.end(page, area) - self.page(page).top;
         let section = |display: Display| {
             let found = children.iter().position(|child| {
-                is_section(child) && self.style(child).is_some_and(|style| style.display == display)
+                is_section(child)
+                    && self
+                        .style(child)
+                        .is_some_and(|style| style.display == display)
             });
             let fits = |height: LayoutUnit| height.to_f64() * MOST_REPEATED <= room.to_f64();
             found.filter(|&index| fits(children[index].size.height))

@@ -47,8 +47,8 @@ mod selection_painter;
 mod source_layer_program;
 mod surface_program;
 mod svg;
-pub mod text_painter;
 mod table_part_clip;
+pub mod text_painter;
 mod theme_zoom;
 mod top_layer;
 mod visible_part;
@@ -56,6 +56,11 @@ mod visible_part;
 pub use canvas_frame::{canvas_frame, opaque_black_canvas_frame};
 pub use content_layer::RecordedContentLayer;
 pub use layered_program::*;
+pub use page_raster::PageBitmap;
+#[doc(hidden)]
+pub use page_raster::{
+    raster_page, record_page_area, write_pdf, PageContent, PdfLinkTarget, PdfPage,
+};
 pub use paint_program::{
     IntrinsicPictureStatus, PaintCaptureIncompleteReason, PaintCaptureStatus, PaintLayoutScopeRole,
     PaintOwnerPhase, PaintProgramChunk, PaintProgramOwner, PaintShaderDependency,
@@ -66,11 +71,6 @@ pub use painter::{
     clips_overflow, compute_clip_rect, compute_overflow_clip_geometry, has_overflow_border_radius,
     overflow_border_radius_reference_box, OverflowClipContour, OverflowClipContourPurpose,
     OverflowClipGeometry,
-};
-pub use page_raster::PageBitmap;
-#[doc(hidden)]
-pub use page_raster::{
-    raster_page, record_page_area, write_pdf, PageContent, PdfLinkTarget, PdfPage,
 };
 #[doc(hidden)]
 pub use partial_raster::{RasterUpdate, RetainedRaster};

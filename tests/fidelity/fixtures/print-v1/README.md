@@ -2,7 +2,7 @@
 
 `chromium-linux.json` holds what the pinned Chrome 147.0.7727.50 prints for
 small documents: for each page its size, its filled rectangles in the order
-they are painted, and its text. All text is in Ahem, whose letters are squares,
+they are painted, its text and its links. All text is in Ahem, whose letters are squares,
 so a page is rectangles alone.
 
 It was made on Linux without a network, with

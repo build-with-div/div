@@ -9265,7 +9265,8 @@ fn leading_avoid_group_extent(doc: &dyn LayoutDocument, fragment: &Fragment) -> 
         return fragment.size.height;
     }
     let style = &doc.node(fragment.node_id).style;
-    if style.break_inside.avoids_column() || node_is_monolithic_for_fragmentation(doc, fragment.node_id)
+    if style.break_inside.avoids_column()
+        || node_is_monolithic_for_fragmentation(doc, fragment.node_id)
     {
         return fragment.size.height;
     }
@@ -10000,7 +10001,9 @@ fn prepare_repeated_table_slice(
             continue;
         }
         match doc.node(child.node_id).style.display {
-            Display::TableHeaderGroup if doc.node(child.node_id).style.break_inside.avoids_column() => {
+            Display::TableHeaderGroup
+                if doc.node(child.node_id).style.break_inside.avoids_column() =>
+            {
                 if !repeats_sections {
                     child.size.height = LayoutUnit::zero();
                     child.has_overflow_clip = true;
@@ -10016,7 +10019,9 @@ fn prepare_repeated_table_slice(
                 }
                 header_offset = header_offset + child.size.height;
             }
-            Display::TableFooterGroup if doc.node(child.node_id).style.break_inside.avoids_column() => {
+            Display::TableFooterGroup
+                if doc.node(child.node_id).style.break_inside.avoids_column() =>
+            {
                 if !repeats_sections {
                     child.size.height = LayoutUnit::zero();
                     child.has_overflow_clip = true;
@@ -10208,7 +10213,8 @@ fn repeated_table_body_slice_size(
             continue;
         }
         if end <= limit
-            && (child_style.break_inside.avoids_column() || child_style.display == Display::TableRow)
+            && (child_style.break_inside.avoids_column()
+                || child_style.display == Display::TableRow)
         {
             furthest_boundary = furthest_boundary.max_of(end);
         }
@@ -11892,7 +11898,8 @@ fn discardable_avoid_start_margin_at(
                 .top;
                 let margin_start = child_top - block_start_margin;
                 if !style.position.is_positioned()
-                    && (style.break_inside.avoids_column() || is_monolithic_for_fragmentation(style))
+                    && (style.break_inside.avoids_column()
+                        || is_monolithic_for_fragmentation(style))
                     && block_start_margin > LayoutUnit::zero()
                     && margin_start <= consumed
                     && consumed < child_top
@@ -12433,7 +12440,8 @@ fn forced_descendant_balance_floor(fragment: &Fragment, doc: &dyn LayoutDocument
             continue;
         }
         let forces_before = !child.node_id.is_none()
-            && (propagated_break_before(doc, child.node_id).forces_column() || previous_forces_after);
+            && (propagated_break_before(doc, child.node_id).forces_column()
+                || previous_forces_after);
         if forces_before && segment_end > segment_start {
             floor = floor.max_of(segment_end - segment_start);
             segment_start = child.offset.top;
@@ -12517,7 +12525,8 @@ pub(crate) fn apply_forced_descendant_offsets_at(
             continue;
         }
         let child_forces_before = !child.node_id.is_none()
-            && (propagated_break_before(doc, child.node_id).forces_column() || previous_forces_after);
+            && (propagated_break_before(doc, child.node_id).forces_column()
+                || previous_forces_after);
         if child_forces_before && flow_end > LayoutUnit::zero() {
             let global_flow_end = flow_start + flow_end;
             let next_fragmentainer = LayoutUnit::from_raw(
@@ -15302,7 +15311,11 @@ fn slice_translated_fragment_descendants(
                 doc.node(descendant.node_id).style.display,
                 Display::TableHeaderGroup | Display::TableFooterGroup
             )
-            && doc.node(descendant.node_id).style.break_inside.avoids_column()
+            && doc
+                .node(descendant.node_id)
+                .style
+                .break_inside
+                .avoids_column()
         {
             // Repeated table sections are cloned as complete units in every
             // continuation. Slicing a relatively positioned section against
@@ -26412,7 +26425,8 @@ fn layout_multicol(
                     .is_some_and(|descendant| {
                         let style = &doc.node(descendant).style;
                         let leading = leading_fragmentation_extent(doc, &child_frag);
-                        (style.break_inside.avoids_column() || is_monolithic_for_fragmentation(style))
+                        (style.break_inside.avoids_column()
+                            || is_monolithic_for_fragmentation(style))
                             && leading > col_remaining
                             && leading <= column_height
                     });
@@ -28339,7 +28353,8 @@ fn layout_multicol(
                             if idx > 0
                                 && (previous_break_after_forced
                                     || (!child.node_id.is_none()
-                                        && propagated_break_before(doc, child.node_id).forces_column()))
+                                        && propagated_break_before(doc, child.node_id)
+                                            .forces_column()))
                             {
                                 split_index = Some(idx);
                                 break;
@@ -31332,7 +31347,9 @@ fn layout_multicol(
                                 let mut seen_previous = false;
                                 let mut found = false;
                                 for gc in doc.children(child_node_id) {
-                                    if doc.node(gc).style.break_inside.avoids_column() && seen_previous {
+                                    if doc.node(gc).style.break_inside.avoids_column()
+                                        && seen_previous
+                                    {
                                         found = true;
                                         break;
                                     }

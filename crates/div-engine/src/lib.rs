@@ -112,16 +112,16 @@ pub use scroll_button::{
 };
 
 pub use canvas_element::{CanvasContextSettings, CanvasSource};
+pub use div_paint::PageBitmap;
 pub use focus_navigation::FocusAfterPress;
 pub use form_validation::Validity;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
-pub use div_paint::PageBitmap;
+pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
 pub use print::{PageMargins, PrintOptions, PrintedDocument, PrintedPage, PrintedText};
 pub use print_links::{LinkTarget, PrintedLink};
-pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
 

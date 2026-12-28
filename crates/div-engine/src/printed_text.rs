@@ -41,9 +41,7 @@ fn collect(
         if is_in && !text.trim().is_empty() && is_visible(document, fragment.node_id) {
             texts.push((text.to_owned(), [left, top, right - left, bottom - top]));
         }
-    } else if !fragment.node_id.is_none()
-        && document.node(fragment.node_id).style.opacity <= 0.0
-    {
+    } else if !fragment.node_id.is_none() && document.node(fragment.node_id).style.opacity <= 0.0 {
         return;
     }
     if fragment.has_overflow_clip && fragment.kind != FragmentKind::Viewport {

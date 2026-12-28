@@ -50,6 +50,8 @@ mod open_link;
 #[cfg(feature = "desktop")]
 #[path = "../../../examples/guides/packaging.rs"]
 mod packaging;
+#[path = "../../../examples/guides/cookbook/print_to_pdf.rs"]
+mod print_to_pdf;
 #[path = "../../../examples/guides/cookbook/resize.rs"]
 mod resize;
 #[cfg(feature = "dialog")]
@@ -57,8 +59,6 @@ mod resize;
 mod save_dialog;
 #[path = "../../../examples/guides/cookbook/save_state.rs"]
 mod save_state;
-#[path = "../../../examples/guides/cookbook/print_to_pdf.rs"]
-mod print_to_pdf;
 #[path = "../../../examples/guides/cookbook/search.rs"]
 mod search;
 #[cfg(feature = "desktop")]

@@ -93,7 +93,10 @@ impl Engine {
                     names.entry((false, name)).or_insert(node);
                 }
                 if let Some(href) = data.plain_attribute("href") {
-                    hrefs.push((node, href.trim_matches(|one: char| one.is_ascii_whitespace())));
+                    hrefs.push((
+                        node,
+                        href.trim_matches(|one: char| one.is_ascii_whitespace()),
+                    ));
                 }
             }
             let children: Vec<_> = self.document.children(node).collect();
@@ -123,9 +126,11 @@ fn place_goal(place: &str, names: &HashMap<(bool, &str), NodeId>) -> Option<Link
     }
     let decoded = div_paint::data_url::percent_decode(place);
     let decoded = String::from_utf8_lossy(&decoded);
-    let named = [place, &*decoded]
-        .into_iter()
-        .find_map(|name| names.get(&(true, name)).or_else(|| names.get(&(false, name))));
+    let named = [place, &*decoded].into_iter().find_map(|name| {
+        names
+            .get(&(true, name))
+            .or_else(|| names.get(&(false, name)))
+    });
     match named {
         Some(element) => Some(LinkGoal::Element(*element)),
         None => decoded.eq_ignore_ascii_case("top").then_some(LinkGoal::Top),
@@ -211,7 +216,12 @@ impl Walk<'_> {
                 let place = world.then(WorldTransform::translate(left, top));
                 let rect = place.map_rect(width as f32, height as f32);
                 let [left, top] = [rect.x, rect.y].map(f64::from);
-                [left, top, left + f64::from(rect.width), top + f64::from(rect.height)]
+                [
+                    left,
+                    top,
+                    left + f64::from(rect.width),
+                    top + f64::from(rect.height),
+                ]
             };
             let [left, top, width, height] = [
                 border_box.offset.left,

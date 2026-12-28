@@ -573,12 +573,7 @@ impl SheetParser<'_> {
 
     /// An `@page` rule: declarations for the page box, the `size` descriptor
     /// and the margin boxes (CSS Paged Media 3).
-    fn page_rule(
-        &mut self,
-        prelude: Range<usize>,
-        block: Range<usize>,
-        scope: &Scope,
-    ) {
+    fn page_rule(&mut self, prelude: Range<usize>, block: Range<usize>, scope: &Scope) {
         let selector = match parse_page_selector(&self.text[prelude.clone()]) {
             Ok(selector) => selector,
             Err(message) => return self.error(message, trimmed_range(self.text, prelude)),
@@ -619,8 +614,7 @@ impl SheetParser<'_> {
                             }
                         }
                         "page-orientation" | "marks" | "bleed" => {
-                            let message =
-                                format!("`{}` is not supported in `@page`", name.trim());
+                            let message = format!("`{}` is not supported in `@page`", name.trim());
                             self.unsupported(message, range);
                         }
                         _ => declarations.extend(self.declarations(range)),
@@ -1396,7 +1390,7 @@ mod tests {
             "@charset \"utf-8\"; <!-- .a { colr: red; color: red; *zoom: 1; opacity: .5 } --> \
              .b, :nonsense { color: red } \
              x; .c { color: red } \
-             @nonsense { .d { color: red } } @page { margin: 0 } \
+             @nonsense { .d { color: red } } @counter-style star { symbols: \"*\" } \
              .e { COLOR: Red; font-family: \"a;b}\" } ) .f { color: red } \
              .g { .h { color: red } color: blue; & > { } } /* open",
         );

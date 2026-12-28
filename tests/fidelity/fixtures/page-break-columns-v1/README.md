@@ -18,6 +18,8 @@ for pages do nothing there. The native test `crates/divui/tests/grid_layout_orac
   loopback interface. The two results were the same bytes (sha256
   `95ddede095ca2e5d18b6186a73e52aa7f88bb84a958f11897c392b9a2e24b408`).
 
+`div-gaps.json` names the cases in which Div differs, and why.
+
 The cases are original. To record them again:
 
 ```bash

@@ -300,7 +300,13 @@ impl Flow {
     }
 
     fn run_count(&self) -> usize {
-        1 + self.paged.pages.iter().skip(1).filter(|page| page.starts_run).count()
+        1 + self
+            .paged
+            .pages
+            .iter()
+            .skip(1)
+            .filter(|page| page.starts_run)
+            .count()
     }
 }
 
@@ -490,9 +496,8 @@ impl Engine {
         self.restore_svg_html_styles(svg_html_styles);
         self.restore_unboxed_svg_content(unboxed_svg_content);
         self.restore_closed_details_content(hidden_details_content);
-        planned?.ok_or_else(|| {
-            EngineError::Render("the document's pages have no common layout".into())
-        })
+        planned?
+            .ok_or_else(|| EngineError::Render("the document's pages have no common layout".into()))
     }
 
     /// Whether pages follow each other from right to left, so that the first
@@ -620,7 +625,10 @@ impl Engine {
             let targeted = found.filter_map(|(link, rect)| {
                 let target = match links.goal(link)? {
                     LinkGoal::Address(address) => LinkTarget::Address(address.clone()),
-                    LinkGoal::Top => LinkTarget::Page { number: 1, top: 0.0 },
+                    LinkGoal::Top => LinkTarget::Page {
+                        number: 1,
+                        top: 0.0,
+                    },
                     LinkGoal::Element(element) => {
                         let (number, top) = *places.get(element)?;
                         LinkTarget::Page { number, top }
@@ -690,7 +698,11 @@ impl Engine {
                         let start = known
                             .and_then(|flow| flow.run(run_index, whole))
                             .map_or(0, |run| run.start);
-                        let numbered = if known.is_some() { (number, start) } else { (1, 0) };
+                        let numbered = if known.is_some() {
+                            (number, start)
+                        } else {
+                            (1, 0)
+                        };
                         let mut height = |index: usize, name: Option<&String>| {
                             let number = (index + numbered.0).saturating_sub(numbered.1).max(1);
                             let geometry = boxes.geometry(&kind(&name.cloned(), number));
