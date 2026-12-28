@@ -52,22 +52,47 @@ fn gap(scenario: &str, step: usize, what: &str) -> bool {
         // The element that a secondary button's release opens a context menu
         // on matches `:active` until the next input, inside the page as well.
         ("pressed-secondary" | "pressed-secondary-first-up", ":active") => step == 4,
-        ("pressed-two-buttons" | "captured-two-buttons", ":active") => step == 6,
+        (
+            "pressed-two-buttons" | "captured-two-buttons" | "pressed-again-other-held",
+            ":active",
+        ) => step == 6,
+        ("range-two-buttons", ":active") => step == 7,
+        // With a capture that lasts, the element under the mouse then matches
+        // `:hover` too, and not the captor.
+        ("captured-secondary-first-up", ":active" | ":hover") => step == 4,
+        // A captor without a box doesn't match `:hover`.
+        ("captured-then-hidden", ":hover") => (3..6).contains(&step),
+        // `:hover` ignores the capture of a pen.
+        ("pen-captured", ":hover") => step == 2 || step == 4,
         // A control that is disabled while it is pressed stops matching
         // `:active`, and gets no `mouseup`.
         ("captured-then-disabled", ":active") => step == 3 || step == 4,
         ("captured-then-disabled", "events") => step == 5,
         ("captured-then-disabled", "all events") => true,
+        ("range-disabled", "events") => step == 6,
+        ("range-disabled", "all events") => true,
+        // A range that is removed while its thumb is held sends a `change`.
+        ("range-removed", "events") => step == 3,
+        ("range-removed", "all events") => true,
+        // A list box tells its choice after the click of a release outside,
+        // and after the boundary events of the move that shows a missed one.
+        ("list-released-outside", "events") => step == 4,
+        ("list-release-missed", "events") => step == 4,
+        ("list-released-outside" | "list-release-missed", "all events") => true,
         // A captor that is removed while the mouse is outside the window
         // takes `:active` from its ancestors too, except from `<html>`.
-        ("captured-then-removed", ":active") => step == 3 || step == 4,
+        ("captured-then-removed" | "range-removed", ":active") => step == 3 || step == 4,
         // After a range's thumb is released outside, Chromium sends the leave
         // by itself; in Div the same events come with the window's leave.
         ("pressed-range", "events") => step == 6 || step == 7,
         ("pressed-range", ":hover") => step == 6,
         // A finger's element doesn't match `:active` while it is held.
-        ("touch", ":active") => step < 3,
+        ("touch" | "touch-range", ":active") => step < 3,
         ("touch-without-capture", ":active") => step < 4,
+        ("touch-cancelled", ":active") => step < 2,
+        // A range that a finger held sends its `change` last.
+        ("touch-range", "events") => step == 3,
+        ("touch-range", "all events") => true,
         _ => false,
     }
 }
@@ -104,6 +129,16 @@ fn page(scenario: &Value, id: &Rc<Cell<PointerId>>) -> (Document, Elements, Log)
                 .set_attribute("value", "some words in a field")
                 .unwrap();
             field
+        }
+        list if list.starts_with("<select") => {
+            let select = Element::create(&document, "select").unwrap();
+            select.set_attribute("size", "4").unwrap();
+            for name in ["a", "b", "c", "d", "e", "f"] {
+                let option = Element::create(&document, "option").unwrap();
+                option.set_text(name).unwrap();
+                select.append_child(&option).unwrap();
+            }
+            select
         }
         other => panic!("unknown element {other}"),
     };
@@ -197,7 +232,9 @@ fn input(kind: &str, scenario: &Value, id: PointerId, x: f32, y: f32) -> Option<
         "down2" => (PointerInputKind::Down, MouseButton::Secondary),
         "up2" => (PointerInputKind::Up, MouseButton::Secondary),
         "missed" => (PointerInputKind::ReleaseMissed, MouseButton::Main),
-        "remove" | "disable" => return None,
+        "cancel" => (PointerInputKind::Cancel, MouseButton::Main),
+        "remove" | "disable" | "hide" | "capture" | "capture-outer" | "release"
+        | "prevent-pointer" | "prevent-mouse" => return None,
         other => panic!("unknown input {other}"),
     };
     let mut input = PointerInput::mouse(kind, x, y).with_button(button);
@@ -243,6 +280,17 @@ fn a_pointer_outside_the_window_does_what_it_does_in_chromium() {
             match kind {
                 "remove" => inner.remove().unwrap(),
                 "disable" => inner.set_attribute("disabled", "").unwrap(),
+                "hide" => inner.set_attribute("style", "display: none").unwrap(),
+                "capture" => inner.set_pointer_capture(id.get()).unwrap(),
+                "capture-outer" => elements[2].1.set_pointer_capture(id.get()).unwrap(),
+                "release" => inner.release_pointer_capture(id.get()).unwrap(),
+                "prevent-pointer" | "prevent-mouse" => {
+                    let pressed = match kind {
+                        "prevent-pointer" => "pointerdown",
+                        _ => "mousedown",
+                    };
+                    inner.on(pressed, |event| event.prevent_default()).unwrap();
+                }
                 "missed" => {
                     // The move that shows it, as desktop windows send it.
                     send("missed");
@@ -338,5 +386,5 @@ fn a_pointer_outside_the_window_does_what_it_does_in_chromium() {
         failures.len(),
         failures.join("\n")
     );
-    assert_eq!((events, leaves, ignored), (1313, 32, 34));
+    assert_eq!((events, leaves, ignored), (2312, 48, 63));
 }

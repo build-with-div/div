@@ -80,6 +80,8 @@ pub(crate) struct PointerStates {
     pub(crate) touches: HashSet<u64>,
     /// The ranges whose thumbs pointers hold (`range_drag.rs`).
     pub(crate) range_drags: HashMap<u64, crate::range_drag::RangeDrag>,
+    /// The ranges whose thumbs captured pointers, until the capture ends.
+    pub(crate) thumb_captures: HashMap<u64, NodeHandle>,
 }
 
 impl Default for PointerStates {
@@ -92,6 +94,7 @@ impl Default for PointerStates {
             hover_target_removed: HashSet::new(),
             touches: HashSet::new(),
             range_drags: HashMap::new(),
+            thumb_captures: HashMap::new(),
         }
     }
 }
@@ -774,13 +777,15 @@ impl Engine {
     /// (implicit release) and report the `lostpointercapture` to fire.
     pub fn end_pointer_capture(&mut self, pointer_id: u64) -> Vec<CaptureChange> {
         self.pointers.pending_capture.remove(&pointer_id);
+        self.pointers.thumb_captures.remove(&pointer_id);
         self.process_pending_capture(pointer_id)
     }
 
     /// Hit-test `pointer_id` again after capture ended, as Chromium does on
     /// a pointer-up that released capture, and report the boundaries crossed
-    /// from the former captor to the node under the pointer, or to the root
-    /// element after a release outside the page.
+    /// from the former captor to the node under the pointer. Outside the page
+    /// that is the root element after the last button's release, and nothing
+    /// while another one is held.
     pub fn pointer_rehover(
         &mut self,
         pointer_id: u64,
@@ -792,7 +797,12 @@ impl Engine {
                 "pointer coordinates must be finite",
             ));
         }
-        self.route_pointer(pointer_id, x, y, true, false)
+        let stays = self
+            .pointers
+            .buttons
+            .get(&pointer_id)
+            .is_none_or(|b| *b == 0);
+        self.route_pointer(pointer_id, x, y, stays, false)
     }
 
     /// [`Self::pointer_rehover`] after the content moved under a resting
@@ -826,6 +836,7 @@ impl Engine {
         }
         self.pointers.pressing.remove(&pointer_id);
         self.pointers.pending_capture.remove(&pointer_id);
+        self.pointers.thumb_captures.remove(&pointer_id);
         self.pointers.lost_to_root.remove(&pointer_id);
         self.pointers.hover_target_removed.remove(&pointer_id);
         self.pointers.touches.remove(&pointer_id);
@@ -880,17 +891,14 @@ impl Engine {
     /// the mouse left the window during a drag; the caller reports it again
     /// after a release outside. The pointer-leave-v1 capture records both.
     pub fn pointer_leave(&mut self, pointer_id: u64) -> PointerUpdate {
-        let left = if self.pointer_stays(pointer_id) {
-            Vec::new()
-        } else {
+        let (mut left, mut previous_target) = (Vec::new(), None);
+        if !self.pointer_stays(pointer_id) {
             self.note_selector_state_change();
-            self.hover_paths.remove(&pointer_id).unwrap_or_default()
-        };
-        let previous_target = if self.pointers.hover_target_removed.remove(&pointer_id) {
-            None
-        } else {
-            left.first().copied()
-        };
+            left = self.hover_paths.remove(&pointer_id).unwrap_or_default();
+            if !self.pointers.hover_target_removed.remove(&pointer_id) {
+                previous_target = left.first().copied();
+            }
+        }
         PointerUpdate {
             target: None,
             previous_target,
@@ -2607,6 +2615,26 @@ mod tests {
             .pointer_event(1, PointerEventKind::Move, 10.0, 10.0)
             .unwrap();
         assert_eq!(back.entered, entered);
+    }
+
+    #[test]
+    fn a_leave_during_a_press_changes_nothing() {
+        let mut engine =
+            Engine::new(crate::ViewportMetrics::from_logical_size(100.0, 100.0, 1.0).unwrap())
+                .unwrap();
+        let button = sized_control(&mut engine, ElementTag::Button);
+        engine
+            .pointer_event(1, PointerEventKind::Down, 10.0, 10.0)
+            .unwrap();
+        engine.remove(button).unwrap();
+        // The removed button was hovered: the next move leaves it silently,
+        // whether or not the window system told of a leave before.
+        engine.pointer_leave(1);
+        let moved = engine
+            .pointer_event_with_buttons(1, PointerEventKind::Move, 500.0, 10.0, 1)
+            .unwrap();
+        assert_eq!(moved.target, Some(engine.root_element()));
+        assert_eq!(moved.previous_target, None);
     }
 
     #[test]

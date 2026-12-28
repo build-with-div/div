@@ -749,8 +749,8 @@ pub(crate) fn flex_layout_contents(
 
     // ── Step 5b: Stretch cross-axis lines BEFORE reversal ────────────
     // Every line grows by the same whole number of layout units. What the
-    // number of lines doesn't divide stays free (intrinsic-limits-v1,
-    // `limits-stretched-lines-*`).
+    // number of lines doesn't divide stays free at the right or bottom edge,
+    // also with `wrap-reverse` (intrinsic-limits-v1, `limits-stretched-lines-*`).
     let content_cross_size = if is_column {
         content_inline_size
     } else {
@@ -769,10 +769,10 @@ pub(crate) fn flex_layout_contents(
         let total_line_gap = gap_between_lines * num_line_gaps;
         let cross_free_space = content_cross_size - total_line_cross - total_line_gap;
 
-        let should_stretch_lines = style.align_content.distribution == ContentDistribution::Stretch
-            || (style.align_content.distribution == ContentDistribution::Default
-                && style.align_content.position == ContentPosition::Normal);
-        if should_stretch_lines && cross_free_space > LayoutUnit::zero() && flex_lines.len() > 0 {
+        if stretches_lines(&style.align_content)
+            && cross_free_space > LayoutUnit::zero()
+            && flex_lines.len() > 0
+        {
             let n = flex_lines.len() as i32;
             let extra_per_line = LayoutUnit::from_raw(cross_free_space.raw() / n);
             for line in &mut flex_lines {
@@ -1207,6 +1207,13 @@ fn resolve_container_block_size_for_flex(
     }
 }
 
+/// Whether `align-content` makes lines grow over the free room beside them.
+fn stretches_lines(align_content: &ContentAlignment) -> bool {
+    align_content.distribution == ContentDistribution::Stretch
+        || (align_content.distribution == ContentDistribution::Default
+            && align_content.position == ContentPosition::Normal)
+}
+
 /// A container's `min-height` and `max-height`, or its block axis' limits.
 struct BlockSizeLimits {
     min: LayoutUnit,
@@ -1465,6 +1472,26 @@ fn construct_flex_items(
             }
         }
     }
+    // CSS Flexbox §9.2: percentage flex-basis resolves against the flex
+    // container's main size. For column flex, use main_axis_inner_size
+    // (which accounts for parent-imposed sizes), not child_percentage_block.
+    // A column of automatic height has no size for them, also where its
+    // maximum limits its items (intrinsic-limits-v1, `limits-column-maxh60`,
+    // `basis`).
+    let flex_basis_percentage_base = if !is_column {
+        child_percentage_inline
+    } else if child_percentage_block.is_indefinite()
+        && !space.is_fixed_block_size
+        && !space.stretch_block_size
+        && crate::ResolvedLogicalBox::from_style(container_style)
+            .sizes
+            .block_size
+            .is_auto()
+    {
+        child_percentage_block
+    } else {
+        main_axis_inner_size
+    };
     let mut children_with_order: Vec<(NodeId, i32)> = Vec::new();
     for child_id in flex_children {
         let child_style = &doc.node(child_id).style;
@@ -1538,6 +1565,7 @@ fn construct_flex_items(
             child_percentage_inline,
             child_percentage_block,
             main_axis_inner_size,
+            flex_basis_percentage_base,
             space,
             alignment,
         );
@@ -1841,6 +1869,7 @@ fn resolve_flex_basis(
     child_percentage_inline: LayoutUnit,
     child_percentage_block: LayoutUnit,
     main_axis_inner_size: LayoutUnit,
+    pct_base: LayoutUnit,
     space: &ConstraintSpace,
     resolved_alignment: ItemPosition,
 ) -> (LayoutUnit, bool) {
@@ -1891,15 +1920,6 @@ fn resolve_flex_basis(
             }
             return (ar_size, true);
         }
-
-        // CSS Flexbox §9.2: percentage flex-basis resolves against the flex
-        // container's main size. For column flex, use main_axis_inner_size
-        // (which accounts for parent-imposed sizes), not child_percentage_block.
-        let pct_base = if is_column {
-            main_axis_inner_size
-        } else {
-            child_percentage_inline
-        };
 
         // CSS Flexbox §9.2 step E: a percentage flex-basis with an indefinite
         // containing block falls back to content-based sizing. This includes
@@ -4391,7 +4411,11 @@ fn give_items_final_position(
         0
     };
     let total_line_gap = gap_between_lines * num_line_gaps;
-    let cross_free_after = content_cross_size - total_line_cross - total_line_gap;
+    let mut cross_free_after = content_cross_size - total_line_cross - total_line_gap;
+    if stretches_lines(align_content) && cross_free_after > LayoutUnit::zero() {
+        // What stretching left over moves no line.
+        cross_free_after = LayoutUnit::zero();
+    }
 
     let cross_align = resolve_content_alignment(
         align_content,

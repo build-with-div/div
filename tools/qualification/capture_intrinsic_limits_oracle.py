@@ -166,6 +166,9 @@ LIMITED_ITEMS = {
                     for index in range(2)),
     "percent": (element("p", "width:20px;height:50%;flex-shrink:0;")
                 + element("i0", "width:20px;height:10px;")),
+    # `flex: 1` is a basis of 0%, which counts from a definite height only.
+    "basis": (element("i0", "width:20px;height:12px;flex:none;")
+              + element("p", "width:20px;flex:1;min-height:0px;", element("c", "height:90px;"))),
 }
 
 
@@ -192,13 +195,14 @@ def cases() -> dict[str, str]:
                     "w", "display:flex;width:100px;" + flow + style, items)
     # The room beside three or seven lines doesn't divide by their number.
     for direction, across in (("column", "height"), ("row", "width")):
-        for count in (3, 7):
+        for wrap, count in ((wrap, count) for wrap in ("wrap", "wrap-reverse") for count in (3, 7)):
+            reverse = "-reverse" if wrap == "wrap-reverse" else ""
             for kind, along in (("fixed", f"{'width' if across == 'height' else 'height'}:10px;"),
                                 ("stretched", "")):
                 items = "".join(element(f"i{index}", f"{across}:30px;{along}")
                                 for index in range(count))
-                result[f"limits-stretched-lines-{direction}-{count}/{kind}"] = element(
-                    "w", f"display:flex;flex-flow:{direction} wrap;width:100px;height:100px;"
+                result[f"limits-stretched-lines-{direction}{reverse}-{count}/{kind}"] = element(
+                    "w", f"display:flex;flex-flow:{direction} {wrap};width:100px;height:100px;"
                     + f"{across}:30px;", items)
     return result
 

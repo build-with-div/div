@@ -208,6 +208,7 @@ impl Document {
             | PointerInputKind::Leave
             | PointerInputKind::ReleaseMissed => PointerEventKind::Cancel,
         };
+        self.let_go_of_closed_range(step.id.engine(), step.modifiers)?;
         let update = self.with_engine_mut(|engine| {
             if touch {
                 engine.note_touch_pointer(step.id.engine());
@@ -220,8 +221,7 @@ impl Document {
                 step.buttons.bits(),
             )
         })?;
-        self.dispatch_capture_changes(&step, &update.capture_changes)?;
-        self.dispatch_boundaries(&step, &update, true, step.mouse_like())?;
+        self.dispatch_crossing(&step, &update)?;
         // A boundary or capture listener can destroy the target, and a move
         // outside the page without a press has none. There is then no element
         // to send the rest of the step to.
@@ -350,7 +350,7 @@ impl Document {
             self.dispatch_contextmenu(&step)?;
         }
         if !prevented {
-            if step.mouse_like() && input.kind == PointerInputKind::Down {
+            if input.kind == PointerInputKind::Down {
                 self.with_engine_mut(|engine| {
                     engine.capture_range_drag(step.id.engine());
                     Ok(())
@@ -379,9 +379,17 @@ impl Document {
             return Ok(());
         }
         self.disarm_drag();
-        self.release_text()?;
         if released {
+            self.release_text()?;
             self.release_native_control()?;
+        } else {
+            self.with_engine_mut(|engine| {
+                engine.cancel_text_press();
+                Ok(())
+            })?;
+            // A list box keeps and tells what the press chose
+            // (pointer-leave-v1, `list-release-missed`).
+            self.release_list_box()?;
         }
         self.release_page_text()
     }
@@ -677,13 +685,15 @@ impl Document {
     ) -> Result<(), Error> {
         let ends =
             (kind == PointerInputKind::Up && step.last_up) || kind == PointerInputKind::Cancel;
-        let mut capture_ended = false;
-        if ends {
-            let lost =
-                self.with_engine_mut(|engine| Ok(engine.end_pointer_capture(step.id.engine())))?;
-            capture_ended = !lost.is_empty();
-            self.dispatch_capture_changes(step, &lost)?;
-        }
+        let lost = self.with_engine_mut(|engine| {
+            Ok(if ends {
+                engine.end_pointer_capture(step.id.engine())
+            } else {
+                engine.end_thumb_capture(step.id.engine())
+            })
+        })?;
+        let capture_ended = !lost.is_empty();
+        self.dispatch_capture_changes(step, &lost)?;
         let touch = step.pointer_type == PointerType::Touch;
         if kind == PointerInputKind::Up && !touch {
             if let (Some(target), Some(button), Some(pressed)) =
@@ -713,7 +723,10 @@ impl Document {
             let update = self.with_engine_mut(|engine| {
                 engine.pointer_rehover(step.id.engine(), step.x, step.y)
             })?;
-            self.dispatch_boundaries(step, &update, true, true)?;
+            // Outside the page, with another button held, this is a leave, and
+            // it says that none is (pointer-leave-v1, `range-two-buttons`).
+            let buttons = update.target.map_or(Buttons::NONE, |_| step.buttons);
+            self.dispatch_boundaries(&Step { buttons, ..*step }, &update, true, true)?;
         }
         if kind == PointerInputKind::Up
             && !touch
@@ -848,6 +861,11 @@ impl Document {
 
     fn dispatch_contextmenu(&self, step: &Step) -> Result<(), Error> {
         let target = self.with_engine_mut(|engine| {
+            // Where a capture lasts, as with the main button still held, the
+            // captor gets it (pointer-leave-v1, `captured-secondary-first-up`).
+            if let Some(captor) = engine.pointer_capture(step.id.engine()) {
+                return Ok(captor);
+            }
             Ok(engine
                 .hit_test(step.x, step.y)?
                 .unwrap_or_else(|| engine.root_element()))
@@ -1037,15 +1055,29 @@ impl Document {
     /// Hit-test a resting pointer again and send what it left and entered.
     /// Whether that was anything.
     pub(super) fn rehover(&self, step: &Step) -> Result<bool, Error> {
+        self.let_go_of_closed_range(step.id.engine(), step.modifiers)?;
         let update = self.with_engine_mut(|engine| {
             engine.pointer_content_moved(step.id.engine(), step.x, step.y)
         })?;
-        self.dispatch_capture_changes(step, &update.capture_changes)?;
-        self.dispatch_boundaries(step, &update, true, true)?;
+        self.dispatch_crossing(step, &update)?;
         Ok(!update.capture_changes.is_empty()
             || !update.left.is_empty()
             || !update.entered.is_empty()
             || update.previous_target != update.target)
+    }
+
+    /// The capture that an event ended or began, and the boundaries it
+    /// crossed. `gotpointercapture` comes between the pointer's boundary
+    /// events and the mouse's (pointer-leave-v1, `capture-set-outside`).
+    fn dispatch_crossing(&self, step: &Step, update: &PointerUpdate) -> Result<(), Error> {
+        let (lost, got): (Vec<_>, Vec<_>) = update
+            .capture_changes
+            .iter()
+            .partition(|change| matches!(change, CaptureChange::Lost(_)));
+        self.dispatch_capture_changes(step, &lost)?;
+        self.dispatch_boundaries(step, update, true, false)?;
+        self.dispatch_capture_changes(step, &got)?;
+        self.dispatch_boundaries(step, update, false, step.mouse_like())
     }
 
     fn dispatch_capture_changes(

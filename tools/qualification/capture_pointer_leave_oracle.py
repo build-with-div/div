@@ -9,12 +9,12 @@ match `:hover` and `:active` and which box has the pointer's capture.
 The inputs go through the DevTools protocol (`Input.dispatchMouseEvent`, or
 `Input.dispatchTouchEvent` for a finger) to a headless browser. A step is
 `["move" | "leave" | "down" | "up" | "down2" | "up2", x, y]`, where `down2` and
-`up2` are the secondary button. A `leave` is a move to a point outside the page
+`up2` are the secondary button, and a finger also has `cancel`. A `leave` is a move to a point outside the page
 with no button held. With a button held the same move is no leave (the page
 still gets the mouse), so it is recorded as `move`. In the `frame` scenarios the
 page is in an `<iframe>` and the mouse goes to the page around it, so that the
-frame's own document is left. The steps `remove` and `disable` are no input: a
-script removes or disables the inner element while the pointer is at x, y. The
+frame's own document is left. The steps in `SCRIPTS` are no input: a script
+changes the inner element, or a capture, while the pointer is at x, y. The
 step `missed` is a move with no button held although no release came, as when
 the button came up over another program that had taken the mouse.
 
@@ -92,6 +92,9 @@ LEFT, RIGHT, BELOW = (-20, 60), (500, 60), (60, 400)
 DIV, BUTTON = '<div id="inner"></div>', '<button id="inner"></button>'
 RANGE = '<input id="inner" type="range">'
 TEXT = '<input id="inner" value="some words in a field">'
+LIST = ('<select id="inner" size="4"><option>a<option>b<option>c<option>d<option>e<option>f'
+        '</select>')
+ROW = (60, 100)
 WIDE = "#outer { width: 900px }"
 TOUCH = {"pointer": "touch", "style": "html { touch-action: none }"}
 
@@ -168,6 +171,65 @@ SCENARIOS = {
         ("move", *IN), ("down", *IN), ("move", *LEFT), ("disable", *LEFT), ("move", *BELOW),
         ("up", *BELOW), ("leave", *BELOW), ("move", *IN)],
         {"capture": True, "inner": BUTTON}),
+    "prevented-mouse": ([
+        ("prevent-mouse", *IN), ("move", *IN), ("down", *IN), ("move", *LEFT), ("move", *AGAIN),
+        ("move", *LEFT), ("up", *LEFT), ("leave", *LEFT), ("move", *IN)], {}),
+    "prevented-pointer-captured": ([
+        ("prevent-pointer", *IN), ("move", *IN), ("down", *IN), ("move", *LEFT),
+        ("move", *AGAIN), ("move", *LEFT), ("up", *LEFT), ("leave", *LEFT), ("move", *IN)],
+        {"capture": True}),
+    "released-only": ([("move", *OUTER), ("up", *IN), ("leave", *LEFT)], {}),
+    "again-without-leave": ([
+        ("move", *IN), ("down", *IN), ("move", *LEFT), ("up", *LEFT), ("move", *IN),
+        ("down", *IN), ("up", *IN), ("leave", *LEFT)], {}),
+    "pressed-again-other-held": ([
+        ("move", *IN), ("down", *IN), ("down2", *IN), ("up", *IN), ("down", *IN),
+        ("move", *LEFT), ("up2", *LEFT), ("move", *BELOW), ("up", *BELOW), ("leave", *BELOW)],
+        {}),
+    "missed-outside": ([
+        ("move", *IN), ("down", *IN), ("missed", *LEFT), ("move", *IN)], {}),
+    "captured-missed-outside": ([
+        ("move", *IN), ("down", *IN), ("move", *LEFT), ("missed", *BELOW), ("move", *IN)],
+        {"capture": True}),
+    "captured-secondary-first-up": ([
+        ("move", *IN), ("down", *IN), ("down2", *IN), ("move", *LEFT), ("up2", *LEFT),
+        ("move", *BELOW), ("up", *BELOW), ("leave", *BELOW), ("move", *IN)], {"capture": True}),
+    "captured-then-hidden": ([
+        ("move", *IN), ("down", *IN), ("move", *LEFT), ("hide", *LEFT), ("move", *BELOW),
+        ("move", *AGAIN), ("up", *AGAIN), ("leave", *LEFT)], {"capture": True}),
+    "capture-released": ([
+        ("move", *IN), ("down", *IN), ("move", *LEFT), ("release", *LEFT), ("move", *BELOW),
+        ("move", *AGAIN), ("up", *AGAIN), ("leave", *LEFT)], {"capture": True}),
+    "capture-set-outside": ([
+        ("move", *IN), ("down", *IN), ("move", *LEFT), ("capture", *LEFT), ("move", *BELOW),
+        ("up", *BELOW), ("leave", *BELOW), ("move", *IN)], {}),
+    "capture-outer": ([
+        ("move", *IN), ("down", *IN), ("capture-outer", *IN), ("move", *LEFT), ("move", *AGAIN),
+        ("move", *LEFT), ("up", *LEFT), ("leave", *LEFT), ("move", *IN)], {}),
+    "range-two-buttons": ([
+        ("move", *IN), ("down", *IN), ("down2", *IN), ("move", *LEFT), ("up", *LEFT),
+        ("move", *RIGHT), ("move", *AGAIN), ("up2", *AGAIN), ("leave", *LEFT)],
+        {"inner": RANGE}),
+    "range-disabled": ([
+        ("move", *IN), ("down", *IN), ("move", *LEFT), ("disable", *LEFT), ("move", *RIGHT),
+        ("move", *AGAIN), ("up", *AGAIN), ("leave", *LEFT)], {"inner": RANGE}),
+    "range-removed": ([
+        ("move", *IN), ("down", *IN), ("move", *LEFT), ("remove", *LEFT), ("move", *RIGHT),
+        ("up", *RIGHT), ("leave", *LEFT)], {"inner": RANGE}),
+    "list-released-outside": ([
+        ("move", *IN), ("down", *IN), ("move", *ROW), ("move", *BELOW), ("up", *BELOW),
+        ("leave", *BELOW)], {"inner": LIST}),
+    "list-release-missed": ([
+        ("move", *IN), ("down", *IN), ("move", *ROW), ("move", *LEFT), ("missed", *AGAIN),
+        ("move", *ROW), ("move", *IN), ("leave", *LEFT)], {"inner": LIST}),
+    "pen-captured": ([
+        ("move", *IN), ("down", *IN), ("move", *LEFT), ("move", *AGAIN), ("move", *LEFT),
+        ("up", *LEFT), ("leave", *LEFT), ("move", *IN)], {"capture": True, "pointer": "pen"}),
+    "touch-cancelled": ([
+        ("down", *IN), ("move", *LEFT), ("cancel", *LEFT)], {"capture": "release", **TOUCH}),
+    "touch-range": ([
+        ("down", *IN), ("move", *LEFT), ("move", *RIGHT), ("up", *RIGHT)],
+        {"capture": "keep", "inner": RANGE, **TOUCH}),
     "pen": ([
         ("move", *IN), ("leave", *LEFT), ("move", *IN), ("down", *IN), ("move", *LEFT),
         ("up", *LEFT), ("leave", *LEFT)], {"pointer": "pen"}),
@@ -193,9 +255,18 @@ FRAMES = ("new Promise((done) => requestAnimationFrame(() => requestAnimationFra
           " setTimeout(done, 250))))")
 MOUSE = {"move": "mouseMoved", "leave": "mouseMoved", "down": "mousePressed",
          "up": "mouseReleased", "down2": "mousePressed", "up2": "mouseReleased"}
-TOUCHES = {"down": "touchStart", "move": "touchMove", "up": "touchEnd"}
-SCRIPTS = {"remove": 'document.getElementById("inner").remove()',
-           "disable": 'document.getElementById("inner").disabled = true'}
+TOUCHES = {"down": "touchStart", "move": "touchMove", "up": "touchEnd", "cancel": "touchCancel"}
+INNER = 'document.getElementById("inner")'
+SCRIPTS = {
+    "remove": f"{INNER}.remove()",
+    "disable": f"{INNER}.disabled = true",
+    "hide": f'{INNER}.style.display = "none"',
+    "capture": f"{INNER}.setPointerCapture(pointer)",
+    "capture-outer": 'document.getElementById("outer").setPointerCapture(pointer)',
+    "release": f"{INNER}.releasePointerCapture(pointer)",
+    "prevent-pointer": f'{INNER}.addEventListener("pointerdown", (e) => e.preventDefault())',
+    "prevent-mouse": f'{INNER}.addEventListener("mousedown", (e) => e.preventDefault())',
+}
 
 
 def run(windows_chrome, chrome: Path, steps, options: dict) -> list[dict]:
@@ -223,7 +294,8 @@ def run(windows_chrome, chrome: Path, steps, options: dict) -> list[dict]:
                 elif options["pointer"] == "touch":
                     browser.client.command("Input.dispatchTouchEvent", {
                         "type": TOUCHES[kind],
-                        "touchPoints": [] if kind == "up" else [{"x": x, "y": y, "id": 0}],
+                        "touchPoints": [] if kind in ("up", "cancel")
+                        else [{"x": x, "y": y, "id": 0}],
                     })
                 else:
                     changes = kind not in ("move", "leave")

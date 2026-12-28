@@ -147,6 +147,10 @@ fn intrinsic_limits_gap(case: &str) -> &'static [&'static str] {
         "limits-column-ratio" | "limits-column-reverse-ratio" if width == "shrink" => {
             &["i0", "i1", "i2", "w"]
         }
+        // A row that has it from there is as high as its items' content, also
+        // where their `min-height: 0` lets them be lower.
+        "limits-row-ratio" | "limits-row-ratio-minh80" if width == "basis" => &["p", "w"],
+        "limits-row-wrap-ratio-minh80" if width == "basis" => &["w"],
         "item-column-wrap-maxw100" if width == "min" => &["a"],
         "item-column-wrap-maxw50"
         | "item-column-wrap-w80-maxw50"
