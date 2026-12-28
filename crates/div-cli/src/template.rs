@@ -253,7 +253,7 @@ mod tests {
     fn patch_table_repeats_every_workspace_patch() {
         let patches = workspace_patches().unwrap();
         let names: Vec<_> = patches.iter().map(|(name, _)| *name).collect();
-        for expected in ["skia-safe", "skia-bindings", "skrifa", "zbus_xml"] {
+        for expected in ["skia-safe", "skia-bindings", "skrifa", "zbus", "zbus_xml"] {
             assert!(
                 names.contains(&expected),
                 "{expected} missing from {names:?}"
