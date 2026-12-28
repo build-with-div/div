@@ -8679,3 +8679,96 @@ used_by = [
     "tests/fidelity/fixtures/text-transform-v1",
     "tools/qualification/capture_text_transform_oracle.py",
 ]
+
+[[fact]]
+id = "F0043"
+kind = "observed"
+subject = "What the pinned Chrome 147 does when a mouse, a pen or a finger goes outside the page"
+facts = [
+    "when a mouse move sent through the DevTools protocol goes outside the page, or from a frame to the page around it, with no button held, the former target gets pointerout, then it and each ancestor up to the document get pointerleave, innermost first; mouseout and mouseleave follow in the same order; relatedTarget is null and there is no pointermove or mousemove",
+    "after that no element matches :hover, and a second move outside sends nothing; the document of a frame that the mouse leaves gets the same events",
+    "while a button is held a move out of the page is no leave: without capture the html element becomes the target and the only one that matches :hover, and it gets the moves, pointerup, mouseup and click; with capture the captor gets the moves and the release, also after a way back in and out again, and the hover path stays; a listener that cancels mousedown changes none of this, and one that cancels pointerdown, recorded with a capture, only takes away mousedown, mousemove and mouseup",
+    "the pressed element and its ancestors keep matching :active outside the page; after a captured release outside the captor gets pointerup, mouseup, lostpointercapture and click, then its boundary events, and html is the target",
+    "with two buttons pressed and no capture, a move outside after the first one came up is a leave; with capture the captor keeps the pointer until the last one comes up; when the first one is pressed again before the move, html gets the mouse",
+    "a secondary button that is pressed alone and released outside sends auxclick and contextmenu to html; when its release ends a capture the contextmenu comes after the boundary events; while the main button still holds the capture auxclick and contextmenu go to the captor, and html alone matches :hover until the next move",
+    "a capture that a script sets outside, or for another element, takes effect at the next move, with gotpointercapture after the pointer boundary events and before the mouse boundary events; when a script releases one outside, the next move sends lostpointercapture first and html is the target",
+    "when a move comes without the button that was pressed, the press ends without pointerup, mouseup or click: a captor gets lostpointercapture, and a range then change, before the move, and a list box gets input and change after the boundary events; when that move goes outside the page it is a leave, with a captor after its lostpointercapture",
+    "an input of type range that is pressed gets gotpointercapture after its input event, hasPointerCapture is false for it, and it gets every move and input outside the page and change before lostpointercapture at the release; with a secondary button held too the release of the main one does the same, and outside the page the hover path is then left",
+    "a range that is disabled while it is held outside sends change and lostpointercapture, and html is the target; one that is removed sends change, and the document gets lostpointercapture; one that a finger holds sends change after the boundary events",
+    "a captor that is removed outside the page sends lostpointercapture to the document, and html is the target from then on; one that is disabled keeps the capture and the moves, stops matching :active itself, and gets pointerup and lostpointercapture but no mouseup or click; one that gets display: none keeps the capture, the moves, the release and the click, and stops matching :hover itself",
+    "a pen does the same as a mouse in the recorded cases, but while it is captured outside the page html alone matches :hover; a finger keeps its first target outside the page, and one whose capture was released has html as the target there, also for pointercancel",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows, headless (tools/qualification/capture_pointer_leave_oracle.py): the oracle tests/fidelity/fixtures/pointer-leave-v1/chromium-windows.json (sha256 5efea8d91601ee032de24c9aabe252d883b3baf50f525021ee24e2f2eccb530a)."
+used_by = [
+    "crates/div-engine/src/interaction.rs",
+    "crates/div-engine/src/range_drag.rs",
+    "crates/divui/src/pointer_dispatch.rs",
+    "crates/divui/src/range_drag.rs",
+    "crates/divui/tests/pointer_leave_oracle.rs",
+    "tests/fidelity/fixtures/pointer-leave-v1",
+    "tools/qualification/capture_pointer_leave_oracle.py",
+]
+
+[[fact]]
+id = "F0044"
+kind = "observed"
+subject = "Which rule wins, and what a changed attribute restyles, in the pinned Chrome 147"
+facts = [
+    "between rules whose last compound names an id, a class, an element or none of these, the more specific one wins and at equal specificity the later one: div.a and div[data-k] beat each other by order alone, #x beats a later .a.a.a.a, and :is(#x) beats a later .a",
+    "* loses to an earlier div, and a rule with the list .d, #y, div counts for an element with the most specific selector that matches it",
+    "after one element's class or data attribute is set, changed or removed, or its id changed, every element of the test page has the same values of eight properties (background-color, color, display, font-size, font-weight, margin-top, opacity, padding-left) as in a freshly parsed copy of it: the change reaches the element, its descendants, its later siblings and theirs, and ancestors and their descendants through :has()",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows, headless (tools/qualification/capture_cascade_oracle.py and tools/qualification/capture_cascade_changes_oracle.py): the oracles tests/fidelity/fixtures/cascade-v1/chromium-windows.json (sha256 e397fbde4be7334197ed3d15643818181982a47fa490fa6a23598e38b004aedd) and tests/fidelity/fixtures/cascade-changes-v1/chromium-windows.json (sha256 03c70df1d0334487b61b65aadf86fe7d9a62abf6b0a25400833df566a8e5cd9c)."
+used_by = [
+    "crates/div-engine/src/rule_cascade.rs",
+    "crates/divui/tests/cascade_oracle.rs",
+    "tests/fidelity/fixtures/cascade-changes-v1",
+    "tests/fidelity/fixtures/cascade-v1",
+    "tools/qualification/capture_cascade_changes_oracle.py",
+    "tools/qualification/capture_cascade_oracle.py",
+]
+
+[[fact]]
+id = "F0045"
+kind = "observed"
+subject = "Specificity of the nesting selector for a parent list in the pinned Chrome 147"
+facts = [
+    "& has the largest specificity of its parent's selector list, whichever selector matches the element: inside .a, #b it is (1,0,0), .c & and &:hover are (1,1,0), & & is (2,0,0) and :where(&) .c is (0,1,0)",
+    "so for an element that only .a matches, & { } inside .a, #b beats a later .a.a.a.a and an earlier #q for the same element, and loses to a later #q",
+    "declarations of the parent rule itself, also those after a nested rule, count with the selector that matches: .a, #b loses there to an earlier .a.a",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows, headless (tools/qualification/capture_selector_specificity_oracle.py and tools/qualification/capture_cascade_oracle.py): the oracles tests/fidelity/fixtures/selector-specificity-v1/chromium-windows.json (sha256 d1c0c046c31baa7b0e6a5bcbd886a11c2c8770352f66bd86573c7a81c2fd5596) and tests/fidelity/fixtures/cascade-v1/chromium-windows.json (sha256 e397fbde4be7334197ed3d15643818181982a47fa490fa6a23598e38b004aedd)."
+used_by = [
+    "crates/div-macros/tests/selector_specificity.rs",
+    "crates/div-style/src/selector_parser.rs",
+    "crates/divui/tests/cascade_oracle.rs",
+    "tests/fidelity/fixtures/cascade-v1",
+    "tests/fidelity/fixtures/selector-specificity-v1",
+    "tools/qualification/capture_cascade_oracle.py",
+    "tools/qualification/capture_selector_specificity_oracle.py",
+]
+
+[[fact]]
+id = "F0046"
+kind = "observed"
+subject = "How sizes and limits change content-based widths and the heights of flex containers, and how lines stretch, in the pinned Chrome 147"
+facts = [
+    "a wrapping flex column is as wide as its lines at max-content and as its widest item at min-content; it breaks at its height within max-height and min-height, where the minimum wins: with items 20, 35, 10, 25 and 15px wide and 30px high it is 60px wide with height 100px, 75px with max-height 60px, with height 100px and max-height 60px, and with height 30px and min-height 60px, and 35px with min-height alone",
+    "with border-box sizing, padding and border come off that height: with height 100px, 10px padding and a 1px border two 30px items fit in a line and three don't; a definite percentage height counts like a fixed one",
+    "an item whose contents are 40 to 65px wide adds 40 to 65px, 80px with width 80px, 50px with width 80px and max-width 50px, 40 to 50px with max-width 50px alone, 30px with max-width 30px, and 70px with min-width 70px and max-width 50px; with content-box sizing padding is added, with border-box sizing it is part of the width, and margin is added, a negative one too; a percentage max-width doesn't limit it",
+    "these amounts are the same in a block, a flex row and a flex column; a row adds up its items, and a wrapping row's min-content width is that of its widest item",
+    "a fixed height within max-height and min-height is the height that a flex column's items shrink and grow in: height 100px with max-height 60px and height 30px with min-height 60px both give three 30px items 20px each and two growing 10px items 30px each",
+    "it is also what an item's percentage height counts from, in columns and rows: height 50% is 30px in both; with max-height 0px a column's three 30px items are 0px high",
+    "flex: 1 with min-height 0px and 90px of content beside a 12px item is 90px high in a nowrap column without a height, 48px with max-height 60px and with height 100px and max-height 60px, 88px with height 100px and 0px with max-height 0px",
+    "three or seven lines in 100px of room all become the same whole number of 1/64px high or wide, 2133 and 914; the 1/64px or 2/64px that is left is at the bottom or right edge, also with wrap-reverse",
+    "a height from aspect-ratio follows the same limits and the minimum wins: 100px wide at 2/1 is 40px high with max-height 40px, 80px with min-height 80px and 80px with both; without a limit a column is 90px high for three 30px items and 50px for two growing 10px items",
+    "a flex container is at least as high as its padding and border, in columns and rows: 13px with 5px and 8px padding, for height 5px or max-height 5px with border-box sizing and for max-height 0px, and 19px with a 3px border too",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows, headless (tools/qualification/capture_intrinsic_limits_oracle.py): the oracle tests/fidelity/fixtures/intrinsic-limits-v1/chromium-windows.json (sha256 24fc1f80249d690b6dbb0d86c3bb40c5bc29b7b476df0459aa884cafb07a5c79)."
+used_by = [
+    "crates/div-layout/src/flex/algorithm.rs",
+    "crates/div-layout/src/intrinsic_sizing.rs",
+    "crates/divui/tests/box_layout_oracle.rs",
+    "tests/fidelity/fixtures/intrinsic-limits-v1",
+    "tools/qualification/capture_intrinsic_limits_oracle.py",
+]
