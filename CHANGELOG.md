@@ -92,6 +92,8 @@ import into this repository on 11 November 2026. Each change has a record in
   its clipboard methods and gained others, and `CursorIcon`, `PlatformEvent`,
   `WindowCommand`, `KeyboardInput`, `SoftwareFrame` and `WindowOptions` have
   new variants or fields.
+- `clipboard::write_text` returns a `Result`. It fails while another program
+  keeps the clipboard in use, and cutting then keeps the text.
 
 **New projects**
 
@@ -145,6 +147,8 @@ import into this repository on 11 November 2026. Each change has a record in
   before. What still needs a full pass is in the records of
   [incremental layout](docs/progress/2026-12-25-incremental-layout.md) and
   [frame cost](docs/progress/2026-12-25-frame-cost.md).
+- On Linux an installed font name stands for the family that Fontconfig ranks
+  first, and fonts without TrueType or CFF tables, such as Type 1, are not used.
 
 ### Known limits
 

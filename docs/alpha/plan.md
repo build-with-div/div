@@ -324,10 +324,10 @@ no pixel comparison with shadcn/ui.
 | Item | Owner | State | Behind it |
 | --- | --- | --- | --- |
 | Real-zoom oracle above scale 1 (RFC 0010) | fidelity | Done | [#55](https://github.com/build-with-div/div/pull/55), [#59](https://github.com/build-with-div/div/pull/59) |
-| A published real-zoom baseline per CSS area: the census and CSS Grid coverage at the four profiles | fidelity, engine | Done: 22,860 of 23,728 and 3,671 of 4,204 exact on 26 December 2026 (16,300 and 1,492 on 10 December) | [record](../progress/2026-12-26-final-comparison.md), [`support.json`](../../site/src/data/support.json), [status](../status.md#measured-against-chrome) |
+| A published real-zoom baseline per CSS area: the census and CSS Grid coverage at the four profiles | fidelity, engine | Done: 22,926 of 23,728 and 3,675 of 4,204 exact on 28 December 2026 (16,300 and 1,492 on 10 December) | [record](../progress/2026-12-28-final-comparison.md), [`support.json`](../../site/src/data/support.json), [status](../status.md#measured-against-chrome) |
 | Layout in device pixels (RFC 0011), brought forward from alpha.2 | engine | Done | [record](../progress/2026-12-24-device-pixel-layout.md) |
 | Each owner's non-1x oracles recaptured at real zoom ([the RFC 0010 inventory](rfcs/0010-real-zoom-oracle.md#affected-tracks)) | each oracle's owner | Partly: text, web fonts, the showcase and the components. The rest of the inventory is open | [#62](https://github.com/build-with-div/div/pull/62), [#64](https://github.com/build-with-div/div/pull/64), [#65](https://github.com/build-with-div/div/pull/65), [#73](https://github.com/build-with-div/div/pull/73) |
-| No census or coverage regression on any engine change (D4), measured from the real-zoom baseline | every engine change | Gate in force. The final measurement names the 35 pages that were exact in the baseline and are not now | [record](../progress/2026-12-26-final-comparison.md), [regressions record](../progress/regressions-2026-12-25.md) |
+| No census or coverage regression on any engine change (D4), measured from the real-zoom baseline | every engine change | Gate in force. 20 pages that were exact in the baseline are not now; 18 of them show Div's own sign for a broken image | [record](../progress/2026-12-28-final-comparison.md), [regressions record](../progress/regressions-2026-12-25.md) |
 
 Exactness is the target, not the release condition. alpha.1 publishes
 the measured exact counts; it does not require them to reach a number.
