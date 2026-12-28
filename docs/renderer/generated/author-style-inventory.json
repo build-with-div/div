@@ -1899,6 +1899,7 @@
         "crates/div-engine/src/page_layout.rs",
         "crates/div-engine/src/page_selection.rs",
         "crates/div-engine/src/page_text.rs",
+        "crates/div-engine/src/paragraph_moves.rs",
         "crates/div-engine/src/popover.rs",
         "crates/div-engine/src/range_drag.rs",
         "crates/div-engine/src/resize_observation/content_box.rs",
