@@ -361,7 +361,10 @@ impl<'a> LineBreaker<'a> {
                             None
                         };
                         if needed.is_some_and(|needed| {
-                            needed > line.remaining_width() + self.split_run_slack(&line, None)
+                            needed
+                                > line.remaining_width()
+                                    + LINE_FIT_SLACK
+                                    + self.split_run_slack(&line, None)
                         }) {
                             // External whitespace tests the full leading
                             // min-content unit. Internal leading whitespace
@@ -850,9 +853,14 @@ impl<'a> LineBreaker<'a> {
             && item.end_collapse_type == CollapseType::Collapsible
             && text_slice.chars().all(|ch| ch.is_ascii_whitespace());
 
-        let limit = remaining + TEXT_FIT_SLACK + self.split_run_slack(line, Some(item_index));
+        let limit = remaining + LINE_FIT_SLACK + self.split_run_slack(line, Some(item_index));
         let fits = fit_width <= limit;
         if fits || discardable_space || hangs || !allows_wrap {
+            let text_width = if style.white_space == WhiteSpace::PreWrap {
+                self.width_with_spaces(item_index, [text_start, fit_end, text_end], limit)
+            } else {
+                text_width
+            };
             // Entire text fits (or we're in nowrap mode)
             line.items.push(InlineItemResult {
                 item_index,
@@ -1135,7 +1143,7 @@ impl<'a> LineBreaker<'a> {
                 Font::new_in_collection(font_desc, Arc::clone(&self.items_data.font_collection));
             let marker = style.hyphenate_character.as_deref().unwrap_or("-");
             let sr = shaper.shape(marker, &font, div_text::TextDirection::Ltr);
-            LayoutUnit::from_f32(sr.width)
+            LayoutUnit::from_f32_ceil(sr.width)
         };
 
         if let Some(ref sr) = item.shape_result {
@@ -1155,7 +1163,7 @@ impl<'a> LineBreaker<'a> {
                 let local_end = break_char - item_char_start;
                 let width = LayoutUnit::from_f32_ceil(sr.width_for_range(local_start, local_end));
 
-                if width + hyphen_advance <= remaining + TEXT_FIT_SLACK {
+                if width + hyphen_advance <= remaining + LINE_FIT_SLACK {
                     line.items.push(InlineItemResult {
                         item_index,
                         text_range: text_start..break_byte,
@@ -1192,6 +1200,24 @@ impl<'a> LineBreaker<'a> {
                 .len()
     }
 
+    /// The width of a text and the preserved spaces at its end, which start at
+    /// the second of the three places. Spaces that don't fit in `limit` are
+    /// rounded up on their own (fixture inline-gaps-v1, widths: the
+    /// `hanging-spaces-overflow` boxes).
+    fn width_with_spaces(
+        &self,
+        item_index: usize,
+        [start, spaces, end]: [usize; 3],
+        limit: LayoutUnit,
+    ) -> LayoutUnit {
+        let width = self.measure_text_range(item_index, start, end);
+        if width <= limit || spaces == start || spaces == end {
+            return width;
+        }
+        self.measure_text_range(item_index, start, spaces)
+            + self.measure_text_range(item_index, spaces, end)
+    }
+
     /// Where a line can wrap in the text of `item_index` from `start` to
     /// `end`, with `limit` left for it.
     fn soft_breaks(
@@ -1215,7 +1241,7 @@ impl<'a> LineBreaker<'a> {
                 Font::new_in_collection(font_desc, Arc::clone(&self.items_data.font_collection));
             let marker = style.hyphenate_character.as_deref().unwrap_or("-");
             let sr = shaper.shape(marker, &font, div_text::TextDirection::Ltr);
-            LayoutUnit::from_f32(sr.width)
+            LayoutUnit::from_f32_ceil(sr.width)
         };
         let text = &self.items_data.text[start..end];
         let item_char_start = self.char_map.get(item.text_range.start);
@@ -1232,7 +1258,11 @@ impl<'a> LineBreaker<'a> {
             // the line, or lets it hang.
             let fit_end = self.end_of_fit(start, break_byte, style.white_space);
             let width = width_to(fit_end);
-            let raw_width = width_to(break_byte);
+            let raw_width = if style.white_space == WhiteSpace::PreWrap {
+                self.width_with_spaces(item_index, [start, fit_end, break_byte], limit)
+            } else {
+                width_to(break_byte)
+            };
             let is_shy = text[at..].starts_with('\u{00AD}');
             // A break inside a word shows a hyphen, which has to fit too.
             let effective_width = if is_shy || is_auto_hyphen {
@@ -1323,10 +1353,14 @@ impl<'a> LineBreaker<'a> {
         };
 
         if newline > text_start {
-            let width = self.measure_text_range(item_index, text_start, newline);
             let fit_end = self.end_of_fit(text_start, newline, style.white_space);
             let remaining = line.remaining_width();
-            let limit = remaining + TEXT_FIT_SLACK;
+            let limit = remaining + LINE_FIT_SLACK;
+            let width = if style.white_space == WhiteSpace::PreWrap {
+                self.width_with_spaces(item_index, [text_start, fit_end, newline], limit)
+            } else {
+                self.measure_text_range(item_index, text_start, newline)
+            };
             let fits = fit_end == text_start
                 || self.measure_text_range(item_index, text_start, fit_end) <= limit;
             if wrappable && !fits {
@@ -1413,7 +1447,7 @@ impl<'a> LineBreaker<'a> {
                 let local_start = char_start - item_char_start;
                 let local_end = local_break;
                 let width = LayoutUnit::from_f32_ceil(sr.width_for_range(local_start, local_end));
-                if width <= remaining + TEXT_FIT_SLACK {
+                if width <= remaining + LINE_FIT_SLACK {
                     best_byte = Some(break_byte);
                     best_width = width;
                 } else {
@@ -1446,7 +1480,7 @@ impl<'a> LineBreaker<'a> {
                         let local_end = break_char - item_char_start;
                         let width =
                             LayoutUnit::from_f32_ceil(sr.width_for_range(local_start, local_end));
-                        if width <= remaining + TEXT_FIT_SLACK {
+                        if width <= remaining + LINE_FIT_SLACK {
                             best_byte = Some(break_byte);
                             best_width = width;
                         } else {
@@ -1553,7 +1587,7 @@ impl<'a> LineBreaker<'a> {
         // The container's nowrap applies to all inline content within.
         let allows_wrap = allows_line_wrap(self.container_white_space);
 
-        if margin_box_width <= remaining + self.split_run_slack(line, None)
+        if margin_box_width <= remaining + LINE_FIT_SLACK + self.split_run_slack(line, None)
             || !line.has_content()
             || !allows_wrap
         {
@@ -1893,7 +1927,15 @@ impl<'a> LineBreaker<'a> {
 /// All of them do where the line wraps. Before a forced break, and at the end
 /// of the text, they hang only as far as they don't fit (CSS Text 3, section
 /// 4.1.3; fixture inline-gaps-v1, widths: the `hanging-spaces` boxes).
-fn hanging_part(line: &LineInfo, spaces: LayoutUnit) -> LayoutUnit {
+///
+/// The width that hangs is rounded down, but up where the spaces don't fit
+/// and were measured on their own (`LineBreaker::width_with_spaces`).
+fn hanging_part(line: &LineInfo, spaces: f32) -> LayoutUnit {
+    let spaces = if line.used_width > line.available_width + LINE_FIT_SLACK {
+        LayoutUnit::from_f32_ceil(spaces)
+    } else {
+        LayoutUnit::from_f32(spaces)
+    };
     if line.is_last_line || line.has_forced_break {
         spaces.min_of((line.used_width - line.available_width).clamp_negative_to_zero())
     } else {
@@ -1916,8 +1958,8 @@ fn hanging_part(line: &LineInfo, spaces: LayoutUnit) -> LayoutUnit {
 /// handled correctly.
 ///
 /// The text that is left is as wide as its own glyphs, rounded up to a layout
-/// unit; the width of hanging spaces is rounded down (fixture inline-gaps-v1,
-/// widths: `space-before-break` and `hanging-spaces-wrapped`).
+/// unit (fixture inline-gaps-v1, widths: `space-before-break` and
+/// `hanging-spaces-wrapped`).
 fn strip_trailing_spaces(
     line: &mut LineInfo,
     items: &[InlineItem],
@@ -1997,10 +2039,7 @@ fn strip_trailing_spaces(
                 if char_count > 0 && num_trimmed_chars > 0 {
                     let kept_end = char_count.saturating_sub(num_trimmed_chars);
                     let space_lu = if ws == WhiteSpace::PreWrap {
-                        hanging_part(
-                            line,
-                            LayoutUnit::from_f32(sr.width_for_range(kept_end, char_count)),
-                        )
+                        hanging_part(line, sr.width_for_range(kept_end, char_count))
                     } else {
                         let kept_start = kept_end.saturating_sub(trimmed.chars().count());
                         line.items[target_idx].inline_size
@@ -2046,10 +2085,7 @@ fn strip_trailing_spaces(
                     if local_end >= num_trimmed_chars && local_end <= sr.num_characters {
                         let kept_end = local_end - num_trimmed_chars;
                         let space_lu = if ws == WhiteSpace::PreWrap {
-                            hanging_part(
-                                line,
-                                LayoutUnit::from_f32(sr.width_for_range(kept_end, local_end)),
-                            )
+                            hanging_part(line, sr.width_for_range(kept_end, local_end))
                         } else {
                             let kept_start = kept_end.saturating_sub(trimmed.chars().count());
                             line.items[target_idx].inline_size
@@ -2106,11 +2142,11 @@ pub fn find_break_opportunities(
     find_break_opportunities_before(text, text.len(), word_break, overflow_wrap, line_break)
 }
 
-/// How much wider than the rest of the line a text may be, in Chromium 147,
-/// and still fit. The room isn't added up over the texts of a line (fixture
-/// inline-gaps-v1, widths: `wrapped`, `wrapped-a-unit-short`,
-/// `wrapped-anywhere-spans`).
-const TEXT_FIT_SLACK: LayoutUnit = LayoutUnit::from_raw(1);
+/// How much wider than the rest of the line a text or a box may be, in
+/// Chromium 147, and still fit. The room isn't added up over the texts of a
+/// line (fixture inline-gaps-v1, widths: `wrapped`, `wrapped-a-unit-short`,
+/// `wrapped-anywhere-spans`, `wrapped-box`, `hyphen-or-space`).
+const LINE_FIT_SLACK: LayoutUnit = LayoutUnit::from_raw(1);
 
 /// How many bytes of a text are searched first for a line's end.
 const FIRST_BREAK_SEARCH: usize = 256;

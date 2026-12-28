@@ -12,13 +12,17 @@ use div::StylePreset;
 use serde_json::Value;
 
 /// How many boxes of each page there are, so that none is dropped unnoticed.
-const WIDTH_BOXES: usize = 53;
+const WIDTH_BOXES: usize = 56;
 const FLOAT_BOXES: usize = 59;
 
 /// The boxes that still differ. A float in the middle of a word: Chrome moves
 /// the whole word below an earlier float, and this float below the word. Div
 /// places the floats of a text before its lines, so the word can't move.
-const FLOAT_GAPS: [&str; 1] = ["float-after-wide-line"];
+const FLOAT_GAPS: [&str; 1] = ["20@1 float-after-wide-line"];
+
+/// An advance of 36.000004px that ends a long text: Div takes it as the
+/// difference of two 32-bit positions, 36px, a layout unit less than Chrome.
+const WIDTH_GAPS: [&str; 2] = ["24@1.5 wrapped-anywhere", "24@1.5 hyphen-narrow"];
 
 fn append(document: &Document, parent: &Element, content: &Value, all: &mut Vec<Element>) {
     for part in content.as_array().unwrap() {
@@ -110,8 +114,9 @@ fn compare(oracle: &str, boxes: usize, gaps: &[&str]) {
                     .into_iter()
                     .map(|child| units(child, [0.0; 2], scale)),
             );
-            if found != expected && gaps.contains(&name.as_str()) {
-                open.push(name.as_str());
+            let place = format!("{page} {name}");
+            if found != expected && gaps.contains(&place.as_str()) {
+                open.push(place);
             } else if found != expected {
                 let show = |list: Vec<[i64; 4]>| -> Vec<[f64; 4]> {
                     list.iter()

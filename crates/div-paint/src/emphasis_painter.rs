@@ -109,8 +109,11 @@ pub(crate) fn paint_emphasis_marks_tracked(
             None => return,
         };
 
-    // Measure the emphasis mark width for horizontal centering over each character.
-    let (mark_width, _) = emphasis_sk_font.measure_str(&emphasis_str, None);
+    // Chromium 147 centers the box of the mark's pixels, which has whole
+    // pixels, and not its advance: up to half a pixel apart (fixture
+    // emphasis-marks-v1, `afib` of capture 4).
+    let (_, mark_bounds) = emphasis_sk_font.measure_str(&emphasis_str, None);
+    let mark_center = mark_bounds.center_x();
 
     let color = resolve_emphasis_color(&style.text_emphasis_color, &style.color);
 
@@ -135,7 +138,7 @@ pub(crate) fn paint_emphasis_marks_tracked(
         }
 
         // Center the emphasis mark horizontally over the unit.
-        let mut mark_x = base_x + unit.left + (unit.width - mark_width) / 2.0;
+        let mut mark_x = base_x + unit.left + unit.width / 2.0 - mark_center;
         let mut mark_y = baseline_y + mark_offset_y;
         if !style.raster_configuration.author_text.subpixel_positioning {
             let snapping = RasterSnapping::new(style.device_scale_factor);
