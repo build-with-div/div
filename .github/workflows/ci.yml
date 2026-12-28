@@ -95,6 +95,7 @@ jobs:
       # -O2 is the level Chromium compiles Skia with. rust-skia passes Cargo's
       # OPT_LEVEL (-O0 in dev builds) after Skia's own -O3; this later flag wins.
       SKIA_GN_ARGS: >-
+        skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
         extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
         "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
         "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
@@ -242,6 +243,7 @@ jobs:
       # fuses multiply-adds in Skia's AVX2 code, and Skia's own GN turns
       # contraction off for clang on non-Windows only.
       SKIA_GN_ARGS: >-
+        skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
         extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
         "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
         "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",

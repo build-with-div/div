@@ -523,15 +523,6 @@ status = "pending_user_decision"
 ships = true
 
 [[bundled]]
-name = "ICU 74.2 (in Skia)"
-source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/icu at 364118a1d9da24bb5b770ac3d762ac144d6da5a4 (https://chromium.googlesource.com/chromium/deps/icu.git)"
-licence = "Unicode-3.0 (ICU's published licence)"
-note = "Built into Skia. ICU's licence text is the file LICENSE of ICU 74.2's release (https://github.com/unicode-org/icu/releases/tag/release-74-2); in Skia's sources it is third_party/externals/icu/LICENSE (25,185 bytes). Without Skia's sources, div build names ICU, this licence and where the text is, in the notices and in a warning. With Skia's sources on the machine, div build reproduces that file in the app's notices, as upstream ships it. Which text Div carries is open. Skia's build compiles ICU's source/common and source/i18n and its data file common/icudtl.dat, which ICU's LICENSE covers; the only other licence file, scripts/LICENSE (BSD-3-Clause, The Chromium Authors), belongs to build scripts, of which Skia's build runs make_data_assembly.py on some systems to wrap the data file, and which are not in the programs (seen on 26 December 2026 by file name and the first lines of README.chromium and scripts/LICENSE)."
-status = "pending_user_decision"
-ships = true
-skia_library = "ICU"
-
-[[bundled]]
 name = "libjpeg-turbo (in Skia)"
 source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/libjpeg-turbo at e14cbfaa85529d47f9f55b0f104a579c1061f9ad"
 licence = "IJG AND BSD-3-Clause AND Zlib (its LICENSE.md and README.ijg)"

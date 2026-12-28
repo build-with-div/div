@@ -17,6 +17,7 @@ mod harfbuzz;
 mod lifetime_tests;
 #[cfg(test)]
 mod long_text_tests;
+mod script_runs;
 mod segmenter;
 mod shape_cache;
 mod shape_result;

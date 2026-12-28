@@ -13,7 +13,9 @@ description = "Deterministic font resolution, metrics, bidi, and shaping for Div
 [dependencies]
 div-style = { version = "=0.2.0", path = "../div-style" }
 div-geometry = { version = "=0.2.0", path = "../div-geometry" }
-skia-safe = { version = "0.94", features = ["textlayout", "freetype-woff2"] }
+# Without `textlayout`, which would add ICU. HarfBuzz comes from Skia's PDF
+# module, through the two HarfBuzz arguments in SKIA_GN_ARGS.
+skia-safe = { version = "0.94", features = ["freetype-woff2"] }
 unicode-script = "0.5"
 unicode-bidi = "0.3"
 unicode-segmentation = "1.10"

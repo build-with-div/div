@@ -12,9 +12,9 @@ reuses a stale Skia.
 ``build`` first asks rust-skia which key the given cargo arguments request
 (a forced download from a missing file prints it), then compiles Skia once
 from source with FORCE_SKIA_BUILD in its own target directory and packs the
-files rust-skia's own export ships: the static libraries, ``icudtl.dat`` and
-``bindings.rs``. (rust-skia's export hook itself refuses to run on Windows,
-where it calls the workspace's ``freetype-woff2`` feature redundant.)
+files rust-skia's own export ships: the static libraries, ``bindings.rs`` and,
+when Skia has ICU, ``icudtl.dat``. (rust-skia's export hook itself refuses to
+run on Windows, where it calls the workspace's ``freetype-woff2`` feature redundant.)
 ``env`` prints the variables that make a worktree's Cargo install that
 archive instead of compiling Skia. The archive holds the same bytes the
 from-source build linked, so pixels do not change.
@@ -241,9 +241,12 @@ def skia_out_dir(stdout: str) -> Path:
 
 
 def packed_files(skia_dir: Path) -> list[Path]:
-    """The files rust-skia's own export ships: libraries, ICU data, bindings."""
+    """The files rust-skia's own export ships: libraries, bindings and, in a
+    build with ICU (rust-skia's feature `textlayout`), ICU's data."""
     files = sorted(skia_dir.glob("*.lib"))
-    files += [skia_dir / name for name in ("icudtl.dat", "bindings.rs")]
+    if (skia_dir / "skparagraph.lib").is_file():
+        files.append(skia_dir / "icudtl.dat")
+    files.append(skia_dir / "bindings.rs")
     missing = [path.name for path in files if not path.is_file()]
     if missing or not (skia_dir / "skia.lib").is_file():
         fail(f"incomplete Skia build in {skia_dir}: missing {missing or ['skia.lib']}")
