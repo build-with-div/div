@@ -4094,14 +4094,19 @@ mod tests {
     /// refuses `full-width` and `full-size-kana` (CSS Text 3, section 2.1).
     #[test]
     fn text_transform_takes_the_keywords_that_chrome_takes() {
-        let recorded = include_str!(
-            "../../../tests/fidelity/fixtures/text-transform-v1/chromium-linux.json"
-        );
+        let recorded =
+            include_str!("../../../tests/fidelity/fixtures/text-transform-v1/chromium-linux.json");
         let end = recorded.find("\"results\"").unwrap();
         let mut keywords = 0;
-        for entry in recorded[..end].split("\"supports\": ").collect::<Vec<_>>().windows(2) {
+        for entry in recorded[..end]
+            .split("\"supports\": ")
+            .collect::<Vec<_>>()
+            .windows(2)
+        {
             // The keyword is the last name before the answer.
-            let name = entry[0].trim_end().trim_end_matches(['{', ':', ' ', '\n', '"']);
+            let name = entry[0]
+                .trim_end()
+                .trim_end_matches(['{', ':', ' ', '\n', '"']);
             let name = &name[name.rfind('"').unwrap() + 1..];
             let taken = parse_literal(StyleProperty::TextTransform, name).is_ok();
             assert_eq!(taken, entry[1].starts_with("true"), "{name}");

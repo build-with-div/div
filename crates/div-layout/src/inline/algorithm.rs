@@ -155,14 +155,8 @@ fn balanced_wrap_width(
     while low < high {
         let mid = low + (high - low) / 2;
         let candidate = LayoutUnit::from_raw(mid);
-        let candidate_lines = line_count_at_width(
-            items_data,
-            available_width,
-            candidate,
-            style,
-            space,
-            locale,
-        );
+        let candidate_lines =
+            line_count_at_width(items_data, available_width, candidate, style, space, locale);
         if candidate_lines <= line_count {
             high = mid;
         } else {
