@@ -57,6 +57,14 @@ fn gap(scenario: &str, step: usize, what: &str) -> bool {
         // `:active`, and gets no `mouseup`.
         ("captured-then-disabled", ":active") => step == 3 || step == 4,
         ("captured-then-disabled", "events") => step == 5,
+        ("captured-then-disabled", "all events") => true,
+        // A captor that is removed while the mouse is outside the window
+        // takes `:active` from its ancestors too, except from `<html>`.
+        ("captured-then-removed", ":active") => step == 3 || step == 4,
+        // After a range's thumb is released outside, Chromium sends the leave
+        // by itself; in Div the same events come with the window's leave.
+        ("pressed-range", "events") => step == 6 || step == 7,
+        ("pressed-range", ":hover") => step == 6,
         // A finger's element doesn't match `:active` while it is held.
         ("touch", ":active") => step < 3,
         ("touch-without-capture", ":active") => step < 4,
@@ -219,6 +227,9 @@ fn a_pointer_outside_the_window_does_what_it_does_in_chromium() {
         let inner = elements[3].1.clone();
         // Whether a button is held and none came up since.
         let mut pressed = false;
+        let mut time = 0.0;
+        // Of the whole scenario, whichever step the events came with.
+        let (mut all_expected, mut all_actual) = (Vec::new(), Vec::new());
         for (index, step) in scenario["steps"].as_array().unwrap().iter().enumerate() {
             let recorded_input = &step["input"];
             let kind = recorded_input[0].as_str().unwrap();
@@ -254,7 +265,10 @@ fn a_pointer_outside_the_window_does_what_it_does_in_chromium() {
                 "up" | "up2" | "missed" => false,
                 _ => pressed,
             };
-            document.update_all().unwrap();
+            // Chromium drew frames after every input. In a frame both look
+            // again at what is under a mouse that rests.
+            time += 100.0;
+            document.begin_frame(time).unwrap();
             let matching = |test: &dyn Fn(&Element) -> bool| -> Vec<&str> {
                 let matching = elements.iter().filter(|(_, element)| {
                     // A removed element is in no document.
@@ -276,6 +290,8 @@ fn a_pointer_outside_the_window_does_what_it_does_in_chromium() {
             let expected: Vec<Value> = expected.into_iter().filter(here).collect();
             let mut actual = log.borrow_mut().split_off(0);
             actual.retain(here);
+            all_expected.extend(expected.iter().cloned());
+            all_actual.extend(actual.iter().cloned());
             for (what, expected, actual) in [
                 ("events", json!(expected), json!(actual)),
                 (
@@ -306,6 +322,14 @@ fn a_pointer_outside_the_window_does_what_it_does_in_chromium() {
                     ));
                 }
             }
+        }
+        let gap = gap(name, 0, "all events");
+        if gap == (all_expected == all_actual) {
+            failures.push(format!(
+                "{name}: all events in order: gap {gap}\n  Chromium {}\n  Div      {}",
+                json!(all_expected),
+                json!(all_actual)
+            ));
         }
     }
     assert!(

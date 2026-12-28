@@ -1,6 +1,10 @@
 # Recordings of four behaviours, and the pointer outside the window (27 December 2026)
 
-Recorded in the pinned Windows Chrome 147, each capture twice and equal:
+Recorded in the pinned Windows Chrome 147. The scripts for the pointer, the changes and the limits write nothing unless
+two runs are equal. All four were run again on the same day and gave the same files, after one repair: the pointer
+script waited 30 ms after an input, and Chrome's own second look at a resting mouse came before or after that with the
+load of the machine. It waits 250 ms now. About one run in 50 of `captured-then-removed` still differs, and then the
+script stops.
 
 - `pointer-leave-v1` (27 scenarios, 1313 events): the mouse, a pen and a finger outside the page, with and without a
   button, a capture, a release that never comes, and a captor that is removed or disabled.
@@ -29,9 +33,15 @@ Recorded in the pinned Windows Chrome 147, each capture twice and equal:
 - A control that is disabled while it is pressed keeps `:active` and gets a `mouseup`.
 - After a context menu opens by mouse, Chrome's element stays `:active` until the next input. Div's doesn't.
 - An element under a finger matches `:active` in Div, and not in the recording.
+- A captor that is removed while the mouse is outside the window takes `:active` from its ancestors in Chrome, except
+  from `<html>`. Div's ancestors keep it until the release.
+- After a range's thumb is released outside the window, Chrome sends the leave by itself. In Div the same events come
+  with the window's leave.
 - Div's events have no `relatedTarget`. Chrome's values are recorded but not compared.
 - Percentage heights in the content-based width of a wrapping column; the base size that an item with `max-width`
   shrinks from; the automatic minimum height of a column item whose content wraps, and of a column with `aspect-ratio`.
+
+The test draws a frame after each input, and compares every scenario's events also as one sequence.
 
 Not tried: a real window on either system. The rules for lost releases have unit tests (`mouse_buttons.rs`).
 

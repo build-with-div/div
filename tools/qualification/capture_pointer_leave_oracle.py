@@ -18,6 +18,9 @@ script removes or disables the inner element while the pointer is at x, y. The
 step `missed` is a move with no button held although no release came, as when
 the button came up over another program that had taken the mouse.
 
+A step's record has everything up to 250 ms after its input, so also what the
+browser sends by itself once the page is laid out again.
+
 Every scenario runs twice, each time in a fresh browser, and must match. The
 test `crates/divui/tests/pointer_leave_oracle.rs` replays the inputs in Div.
 
@@ -180,8 +183,14 @@ SCENARIOS = {
 }
 DEFAULTS = {"frame": False, "capture": False, "pointer": "mouse", "inner": DIV, "style": ""}
 
+# After a layout the browser looks again at what is under a resting mouse, and
+# sends what follows from that a moment later. The wait should include it, or the
+# load of the machine decides which step gets those events: at 30 ms
+# `captured-then-removed` came out in two ways, 2 to 2. At 250 ms one run in
+# about 50 still differed. Then the two runs aren't equal and nothing is written:
+# run the script again.
 FRAMES = ("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() =>"
-          " setTimeout(done, 30))))")
+          " setTimeout(done, 250))))")
 MOUSE = {"move": "mouseMoved", "leave": "mouseMoved", "down": "mousePressed",
          "up": "mouseReleased", "down2": "mousePressed", "up2": "mouseReleased"}
 TOUCHES = {"down": "touchStart", "move": "touchMove", "up": "touchEnd"}
