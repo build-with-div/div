@@ -9,7 +9,9 @@ use div_geometry::{LayoutUnit, Length, PhysicalOffset, PhysicalRect, PhysicalSiz
 use div_style::{ComputedStyle, Position};
 
 use crate::fragment::Fragment;
-use crate::length_resolver::resolve_length;
+
+mod inset_length;
+pub(crate) use inset_length::resolve_sticky_length;
 
 // ---------------------------------------------------------------------------
 // StickyConstraintRect
@@ -91,15 +93,6 @@ pub fn compute_sticky_constraint_rect(
         bottom: resolve(&style.bottom, containing_block_block_size),
         left: resolve(&style.left, containing_block_inline_size),
         right: resolve(&style.right, containing_block_inline_size),
-    }
-}
-
-/// Chromium MinimumValueForLength, shared by sticky insets and margins.
-pub(crate) fn resolve_sticky_length(length: &Length, basis: LayoutUnit) -> LayoutUnit {
-    if length.is_percent() {
-        LayoutUnit::from_f32(basis.to_f32() * length.value() / 100.0)
-    } else {
-        resolve_length(length, basis, LayoutUnit::zero(), LayoutUnit::zero())
     }
 }
 
