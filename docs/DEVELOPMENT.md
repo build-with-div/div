@@ -86,9 +86,9 @@ you work on one crate, name it, for example `cargo test --locked -p div-layout`.
 The workspace test command uses the same 4 MiB libtest worker-thread stack as
 CI; a fragmented multicol integration case exceeds libtest's 2 MiB default.
 
-The public Rust graph is versioned together at 0.2.0. Internal dependencies
-must keep exact `version = "=0.2.0"` plus `path` so local work and crates.io
-packages resolve the same graph.
+The public Rust graph is versioned together, at the workspace's version.
+Internal dependencies must keep that exact version, `version = "=X.Y.Z"`, plus
+`path`, so local work and crates.io packages resolve the same graph.
 
 ## Generated contracts
 

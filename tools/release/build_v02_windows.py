@@ -129,7 +129,7 @@ default = []
 windows = ["divui/windows"]
 
 [dependencies]
-divui = "={VERSION}"
+divui = "={common.CRATE_VERSION}"
 """ + common.rust_example_backport_patches(backports),
         )
         shutil.copytree(RUST / "examples" / "rust" / example / "src", destination / "src", dirs_exist_ok=True)

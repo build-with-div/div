@@ -635,7 +635,7 @@ dependencies = [
 
 [[package]]
 name = "div-canvas"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "div-geometry",
  "div-style",
@@ -647,14 +647,14 @@ dependencies = [
 
 [[package]]
 name = "div-components"
-version = "0.0.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "divui",
 ]
 
 [[package]]
 name = "div-compositor"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "div-geometry",
  "div-layout",
@@ -664,7 +664,7 @@ dependencies = [
 
 [[package]]
 name = "div-dom"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "div-geometry",
  "div-style",
@@ -673,7 +673,7 @@ dependencies = [
 
 [[package]]
 name = "div-engine"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "accesskit",
  "div-canvas",
@@ -690,11 +690,11 @@ dependencies = [
 
 [[package]]
 name = "div-geometry"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "div-layout"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "div-dom",
  "div-geometry",
@@ -706,7 +706,7 @@ dependencies = [
 
 [[package]]
 name = "div-macros"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "div-style",
  "proc-macro2",
@@ -716,7 +716,7 @@ dependencies = [
 
 [[package]]
 name = "div-paint"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "div-dom",
  "div-geometry",
@@ -730,7 +730,7 @@ dependencies = [
 
 [[package]]
 name = "div-platform"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "accesskit",
  "accesskit_winit",
@@ -764,7 +764,7 @@ dependencies = [
 
 [[package]]
 name = "div-style"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "div-geometry",
  "div-style-derive",
@@ -774,7 +774,7 @@ dependencies = [
 
 [[package]]
 name = "div-style-derive"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -783,7 +783,7 @@ dependencies = [
 
 [[package]]
 name = "div-svg"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "div-geometry",
  "div-style",
@@ -793,7 +793,7 @@ dependencies = [
 
 [[package]]
 name = "div-text"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "div-geometry",
  "div-style",
@@ -807,7 +807,7 @@ dependencies = [
 
 [[package]]
 name = "divui"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "async-executor",
  "async-io",

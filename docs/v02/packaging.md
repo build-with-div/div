@@ -4,7 +4,7 @@ This page is about the SDK for C and C++ programs. An app written in Rust is
 packed with `div build`, which writes the program and its third-party notices
 to `dist/`; see
 [getting started](../../site/src/content/docs/docs/getting-started.md). No SDK has
-been published, and the version number 0.2.0 is the engine's internal one.
+been published. Its number 0.2.0 is its own, not the version of the Rust crates.
 
 ## Linux
 
@@ -122,8 +122,8 @@ Chromium/Blink, generated files drift, or a package install/example test fails.
 
 ## Crates.io publication order
 
-All supported crates carry both a local path and exact `=0.2.0` registry
-version. Cargo deliberately cannot fully package a dependent crate until that
+All supported crates carry both a local path and the exact registry version of
+the workspace. Cargo deliberately cannot fully package a dependent crate until that
 version of its Div prerequisites exists in the registry. Inspect every
 package with `cargo package --list`, then publish and verify in this order:
 
