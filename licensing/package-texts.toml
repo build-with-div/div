@@ -143,8 +143,9 @@ status = "approved"
 note = "The package on crates.io has no licence file. It names Nico Burns as its author and says that it is ported by hand from Google's woff2. Two of its source files have copyright lines of Google and say that they are distributed under the MIT licence. The text here is the file LICENSE of its repository at the commit the package was published from, https://raw.githubusercontent.com/nicoburns/wuff/78e67f52713c0a2c36bd083fea18ba029565c9ec/LICENSE; it names the WOFF2 Authors and Nico Burns."
 
 # The text of libxcb-cursor added here is the MIT licence with the X
-# Consortium's clause on the use of the authors' names, a licence LICENSING.md
-# does not list.
+# Consortium's clause on the use of the authors' names (X11), a licence
+# LICENSING.md does not list. The project owner approved it for this package
+# on 28 December 2026; the list of allowed licences does not change.
 [[text]]
 name = "x11rb"
 version = "0.13.2"
