@@ -1,6 +1,6 @@
 # Records the Windows text-control natural-size and replaced-element oracles
-# with pinned Chromium 147 on GitHub-hosted Windows images, one job and one
-# artifact per image. Runs on pushes to this branch only.
+# with pinned Chromium 147 on the GitHub-hosted windows-2025 image and
+# uploads them as an artifact. Runs on pushes to this branch only.
 name: windows-oracle-capture
 
 on:
@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [windows-2025, windows-11-arm]
+        image: [windows-2025]
     runs-on: ${{ matrix.image }}
     timeout-minutes: 90
     defaults:

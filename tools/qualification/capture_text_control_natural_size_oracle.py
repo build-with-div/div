@@ -118,6 +118,17 @@ Compact record (`chromium-<platform>.json`):
   settings it keeps fixed) and a table whose settings are the key values,
   with one row per family key, in `family_order`.
 
+The header's `font_files` identifies each font a probe used (of the
+reference families, the present names and the pass-2 families):
+`[family, PostScript name, SHA-256 of the font file, head.fontRevision]`,
+the file found through the system (fontconfig on Linux; the system font
+folder, whose files the font registry names, on Windows) by PostScript name
+(name ID 6) or else by family (name ID 1 or 16); the revision is the 16.16
+value with three decimals; SHA-256 and revision are null when no file
+matches. A published record may also carry `recording_systems`, which names
+the system it was recorded on, the system its values were checked against
+and the differences that check found.
+
 The full record (`--full-output`) has the same header; there, each name of
 `pass1.names` is an object with `present`, `probe`, `computed_font_family`
 and `rows` ({fallback: {control: {padding, border_width, sizes: {size:
@@ -161,20 +172,42 @@ NUMBERS = ["rect_width", "rect_height", "offset_width", "offset_height", "client
            "border_top", "border_right", "border_bottom", "border_left", "font_size"]
 BATCH = 1500
 
-# Each name below behaves differently in pass 1 from the fonts the generics
-# give, on at least one recording system.
+# Chosen from pass 1 of the Windows recording (GitHub windows-2025, workflow
+# run 52312516246) and of the Linux recording; numbers are border-box widths
+# and heights in px at 16 px with the serif fallback (input with no size,
+# size=1, size=7; textarea with no attributes). The generics already stand
+# for the fonts they resolve to (Windows: Times New Roman, Arial, Consolas,
+# Comic Sans MS, Impact, Segoe UI, Cambria Math; Linux: DejaVu Serif, Sans,
+# Sans Mono).
 SECOND_PASS_NAMES = [
-    # Names that resolve to a font that another name also reaches.
+    # Names whose input width differs from that of the font they resolve to.
+    # Windows: "Arial" and "Helvetica" both use Arial, input size=1 is 51 and
+    # 17; "Times" uses Times New Roman (size=1 16 against 50); "Courier" uses
+    # Courier New (size=1 18 against 20). Linux: all four are absent, and
+    # "Helvetica", "Times" and "Courier" give 212, 19, 80 for the input and
+    # 225 for the textarea where the serif fallback alone (and "Arial") gives
+    # 210, 54, 104 and 186.
     "Arial", "Helvetica", "Times", "Courier",
-    # A large fixed extra width at small `size`.
+    # A large fixed extra width at small `size`: Windows input size=1 is 97
+    # for Segoe UI Historic and 77 for Cambria (Times New Roman: 50).
     "Segoe UI Historic", "Cambria",
-    # Tall line boxes.
+    # Tall line boxes: Windows input heights 48, 42 and 33 (Times New Roman:
+    # 24), textarea heights 90, 78 and 60 (42).
     "Sans Serif Collection", "Javanese Text", "Gabriola",
-    # Symbol and icon fonts.
+    # Symbol and icon fonts. Windows: Wingdings steps 17 px per character
+    # (input 30, 132, 353); Symbol gives input size=1 16 and, on Linux, where it
+    # is absent, the same widths as "Helvetica"; Segoe MDL2 Assets' probe falls
+    # back to Times New Roman while its input height is 22 (Times New Roman:
+    # 24).
     "Wingdings", "Symbol", "Segoe MDL2 Assets",
-    # Fractional per-character steps, a short monospace font, CJK fonts.
+    # Windows: Bahnschrift has a fractional step (input 43, 93: 8.33 px per
+    # character); Lucida Console is short (input height 22, textarea 38);
+    # Yu Gothic is tall (input 32, textarea 58); SimSun's input is 24, 72, 176
+    # with the textarea at Times New Roman's 181.
     "Bahnschrift", "Lucida Console", "Yu Gothic", "SimSun",
-    # Linux system fonts that no generic resolves to.
+    # Linux system fonts no generic resolves to: Ubuntu (input 222, 32, 92),
+    # Ubuntu Mono (196, 25, 79; textarea 201) and Ubuntu Sans (213, 32, 89;
+    # textarea 211), against DejaVu Serif's 210, 54, 104 and 186.
     "Ubuntu", "Ubuntu Mono", "Ubuntu Sans",
 ]
 
@@ -675,6 +708,15 @@ def capture(chrome: Path, root: ob.ProfileRoot, system: list[str]) -> dict:
     return record
 
 
+def used_fonts(record: dict) -> list[list]:
+    """Every [family, PostScript name, glyph count] a probe of the record used."""
+    p1, p2 = record["pass1"], record["pass2"]
+    out = [f for r in p1["references"].values() for f in r["probe_fonts"]]
+    out += [f for n in p1["names"] if n["present"] for p in n["probe"].values() for f in p["fonts"]]
+    out += [f for fam in p2["families"].values() for f in fam["probe_fonts"]]
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ob.common_arguments(parser, FIXTURE)
@@ -695,6 +737,7 @@ def main() -> int:
         "core_controls": {k: {"tag": t, "attributes": a} for k, (t, a) in CORE_CONTROLS.items()},
         "shape_controls": {k: {"tag": t, "attributes": a} for k, (t, a) in SHAPE_CONTROLS.items()},
         "second_pass_names": SECOND_PASS_NAMES,
+        "font_files": names.font_identities(used_fonts(record)),
         **record,
     })
     small = ob.round_trip(compact(full))
