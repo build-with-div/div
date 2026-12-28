@@ -41,6 +41,7 @@ mod painter;
 mod partial_raster;
 mod recording_reuse;
 mod render;
+mod replaced_clip;
 mod rounded_sides;
 mod selection_painter;
 mod source_layer_program;

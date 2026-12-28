@@ -1487,6 +1487,10 @@ mod tests {
         assert!(!app.needs_redraw());
     }
 
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
     #[test]
     fn a_new_video_frame_asks_for_one_redraw() {
         use crate::video::{HtmlVideoElement, VideoFrame, VideoSource};

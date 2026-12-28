@@ -6705,34 +6705,39 @@ fn paint_replaced_content(
     let clip_y = overflow_y != Overflow::Visible
         || (overflow_y == Overflow::Visible
             && !matches!(overflow_x, Overflow::Visible | Overflow::Clip));
+    let clip_margin = style.overflow_clip_margin;
+    let clip_edge = crate::replaced_clip::with_margin(
+        crate::replaced_clip::clip_reference_box(fragment, style, content_rect),
+        clip_margin,
+    );
     if clip_x && clip_y && style.has_border_radius() && !fragment.ignore_border_radius {
         canvas.clip_rrect(
             build_clip_rrect(
-                &content_rect,
+                &clip_edge,
                 fragment,
                 style,
-                OverflowClipBox::ContentBox,
-                0.0,
-                0.0,
+                style.overflow_clip_box,
+                clip_margin,
+                clip_margin,
             ),
             ClipOp::Intersect,
             true,
         );
     } else if (clip_x || clip_y)
-        && (unsnapped_object_rect.left < content_rect.left - 1.0e-5
-            || unsnapped_object_rect.top < content_rect.top - 1.0e-5
-            || unsnapped_object_rect.right > content_rect.right + 1.0e-5
-            || unsnapped_object_rect.bottom > content_rect.bottom + 1.0e-5)
+        && (unsnapped_object_rect.left < clip_edge.left - 1.0e-5
+            || unsnapped_object_rect.top < clip_edge.top - 1.0e-5
+            || unsnapped_object_rect.right > clip_edge.right + 1.0e-5
+            || unsnapped_object_rect.bottom > clip_edge.bottom + 1.0e-5)
     {
         // Avoid a second raster edge when the object already fits. For the
         // `visible clip` mixed-axis case, make the visible axis effectively
         // unbounded while retaining the authored clip on the other axis.
         let big = 100_000.0_f32;
         let clip = Rect::from_ltrb(
-            if clip_x { content_rect.left } else { -big },
-            if clip_y { content_rect.top } else { -big },
-            if clip_x { content_rect.right } else { big },
-            if clip_y { content_rect.bottom } else { big },
+            if clip_x { clip_edge.left } else { -big },
+            if clip_y { clip_edge.top } else { -big },
+            if clip_x { clip_edge.right } else { big },
+            if clip_y { clip_edge.bottom } else { big },
         );
         let clip = if clip_x
             && clip_y
@@ -6871,7 +6876,7 @@ fn paint_replaced_content(
         }
     }
     let (draw_source, destination) = if clip_x && clip_y {
-        visible_image_part(draw_source, destination, content_rect)
+        visible_image_part(draw_source, destination, clip_edge)
     } else {
         (draw_source, destination)
     };
@@ -6963,7 +6968,7 @@ fn above_scale_one(style: &ComputedStyle) -> bool {
         || (style.raster_configuration.display_scale() - 1.0).abs() > 1.0e-5
 }
 
-/// The part of an image that shows in the content box, and where it goes. The
+/// The part of an image that shows in the clip `content`, and where it goes. The
 /// edge of that part is an edge of the image: no colour from behind it blends
 /// in (WPT `overflow-img-scroll-replaced` at a scale of 1.5).
 fn visible_image_part(source: Rect, destination: Rect, content: Rect) -> (Rect, Rect) {

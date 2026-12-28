@@ -13,6 +13,8 @@ part of the result. `tests/fidelity/fixtures/video-frames-v1` gets
   `requestAnimationFrame` callbacks in one frame, and their times.
 - `drawn`: the pixels that `drawImage(video)` draws, by state.
 - `boxes`: the size of the box, by style, attributes and state.
+- `press`: what is selected after a click on a `<video>` and after a drag from
+  it over text.
 - `scenes`: the elements of the screenshots.
 
 and `chromium-linux/<scene>-<scale>.png`, screenshots at real device scales.
@@ -324,12 +326,70 @@ SCENES = {
         ("overflow: hidden; border-radius: 10px; padding: 4px", "tall"),
         ("overflow-clip-margin: 3px", "tall"),
     ]]),
+    # The other values of `overflow` and boxes with padding. Without a frame a
+    # cell is a poster, which paints as an `<img>`.
+    "margins": scene([(style + "; object-fit: cover; width: 40px; height: 40px; margin: 15px 25px", name)
+                      for style, name in [
+        ("overflow: hidden; overflow-clip-margin: 5px", "wide"),
+        ("overflow: auto; overflow-clip-margin: 5px", "tall"),
+        ("overflow-x: hidden; overflow-y: visible", "tall"),
+        ("overflow-clip-margin: 5px; padding: 4px; background: rgb(250, 220, 90)", "wide"),
+        ("overflow-clip-margin: border-box 2px; padding: 4px; border: 3px solid rgb(20, 90, 200); "
+         "border-radius: 12px", "tall"),
+        ("overflow-clip-margin: padding-box; padding: 6px; border: 3px solid rgb(20, 90, 200); "
+         "border-radius: 12px; overflow: hidden", "wide"),
+        ("overflow: visible; contain: paint", "wide"),
+        ("overflow-clip-margin: 2.4px", "wide"),
+        ("overflow-clip-margin: 5px", None),
+        ("overflow-clip-margin: border-box; padding: 6px; background: rgb(250, 220, 90)", None),
+        ("overflow-clip-margin: 5px; border-radius: 10px", None),
+        ("overflow: hidden; overflow-clip-margin: 5px", None),
+    ]]),
+    # Clips whose edges are between two pixels.
+    "edges": scene([("object-fit: cover; width: 40px; height: 40px; margin: 15px 25px; " + style, name)
+                    for style, name in [
+        ("margin-left: 25.3px; overflow-clip-margin: 5px", "wide"),
+        ("margin-left: 25.3px", "wide"),
+        ("margin-left: 25.5px; overflow-clip-margin: 2.4px", "wide"),
+        ("overflow-clip-margin: 2.4px", "wide"),
+        ("margin-left: 25.6px; overflow-clip-margin: 5px", "wide"),
+        ("margin-left: 25.6px; overflow-clip-margin: 2.6px", "wide"),
+        ("margin-top: 15.3px; overflow-clip-margin: 5px", "tall"),
+        ("margin-top: 15.6px; overflow-clip-margin: 2.4px", "tall"),
+        ("width: 40.7px; overflow-clip-margin: 3px", "wide"),
+        ("margin-left: 25.3px; border-radius: 10px", "wide"),
+        ("margin-left: 25.3px; border-radius: 10px; overflow-clip-margin: 5px", "wide"),
+        ("margin-left: 25.6px; width: 40.7px", "wide"),
+    ]]),
     "poster": scene([
         ("", None), ("object-fit: cover", None), ("object-fit: none", None),
         ("border-radius: 12px; object-fit: cover", None),
         ("background: rgb(0, 0, 0)", None), ("object-position: 0 100%", None),
     ]),
 }
+
+# A page to press on, by the state of its video, and what stays or becomes
+# selected: after a click with a word selected, and after a drag from the
+# video to the end of the text below it.
+PRESS = """(async state => {
+  document.body.style.margin = 0;
+  const line = text => {
+    const paragraph = document.createElement('p');
+    paragraph.style.cssText = 'margin: 0; font: 20px/30px monospace';
+    paragraph.textContent = text;
+    document.body.append(paragraph);
+    return paragraph;
+  };
+  const above = line('one two');
+  const video = make(state === 'poster' ? {poster: POSTER} : {});
+  video.style.cssText = 'display: block; width: 120px; height: 90px';
+  document.body.append(video);
+  line('three');
+  await sleep(100);
+  if (state === 'frame') await show(video, 'wide');
+  getSelection().setBaseAndExtent(above.firstChild, 0, above.firstChild, 3);
+  await frames(2);
+})('%STATE%')"""
 
 PAINT = """(async cells => {
   document.documentElement.style.background = 'white';
@@ -344,6 +404,10 @@ PAINT = """(async cells => {
   for (const [video, name] of videos) if (name) await show(video, name);
   await frames(4);
 })(%CELLS%)"""
+
+
+# The points of a press, a drag and a release on that page.
+PRESSES = {"click": [(60, 75)], "drag": [(60, 75), (62, 90), (40, 130), (119, 135)]}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -390,6 +454,8 @@ def main() -> int:
     parser.add_argument("--scene", action="append", choices=sorted(SCENES),
                         help="record only this scene and keep the rest of the record in --output; "
                              "repeatable")
+    parser.add_argument("--press", action="store_true",
+                        help="record only `press` and the scenes of --scene, and keep the rest")
     args = parser.parse_args()
     (args.output / "chromium-linux").mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -397,13 +463,16 @@ def main() -> int:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     origin = f"http://127.0.0.1:{server.server_port}"
 
+    def open_page(browser) -> None:
+        browser.client.command("Page.navigate", {"url": f"{origin}/page"})
+        browser.evaluate(
+            "new Promise(done => { const wait = () => document.readyState === 'complete' && "
+            "location.pathname === '/page' ? done() : setTimeout(wait, 10); wait() })",
+            await_promise=True)
+
     def fresh(expression: str, scale: float = 1.0, shot: bool = False):
         with ScaledChrome(args.chrome, scale) as browser:
-            browser.client.command("Page.navigate", {"url": f"{origin}/page"})
-            browser.evaluate(
-                "new Promise(done => { const wait = () => document.readyState === 'complete' && "
-                "location.pathname === '/page' ? done() : setTimeout(wait, 10); wait() })",
-                await_promise=True)
+            open_page(browser)
             if browser.evaluate("devicePixelRatio") != scale:
                 raise RuntimeError(f"the device scale is not {scale}")
             value = browser.evaluate(expression, await_promise=True)
@@ -413,13 +482,37 @@ def main() -> int:
                 "format": "png", "captureBeyondViewport": False})
             return base64.b64decode(picture["data"])
 
+    def press(state: str) -> dict:
+        found = {}
+        for name, points in PRESSES.items():
+            with ScaledChrome(args.chrome, 1.0) as browser:
+                open_page(browser)
+                browser.evaluate(PRESS.replace("%STATE%", state), await_promise=True)
+                for index, (x, y) in enumerate(points):
+                    browser.client.command("Input.dispatchMouseEvent", {
+                        "type": "mousePressed" if index == 0 else "mouseMoved", "x": x, "y": y,
+                        "button": "left", "buttons": 1, "clickCount": 1 if index == 0 else 0})
+                x, y = points[-1]
+                browser.client.command("Input.dispatchMouseEvent", {
+                    "type": "mouseReleased", "x": x, "y": y, "button": "left", "clickCount": 1})
+                found[name] = browser.evaluate("getSelection().toString()")
+        return found
+
+    def presses() -> dict:
+        return {"points": PRESSES, "selected": {
+            state: twice(f"press on {state}", lambda: press(state))
+            for state in ("empty", "poster", "frame")}}
+
     target = args.output / "chromium-linux.json"
-    if args.scene:
+    if args.scene or args.press:
         record = json.loads(target.read_text(encoding="utf-8"))
         known = [record["chromium"], record["viewport"], record["poster"], record["frames"]]
         if known != [offsets.CHROMIUM_VERSION, [WIDTH, HEIGHT], POSTER, json.loads(
                 json.dumps(FRAMES))]:
             raise RuntimeError("the record is of another browser or page")
+        record.pop("scenes")
+        if args.press:
+            record["press"] = presses()
         record["scenes"] = SCENES
     else:
         boxes = [list(box) for box in BOXES]
@@ -432,10 +525,10 @@ def main() -> int:
             "drawn": twice("drawn", lambda: fresh(DRAWN)),
             "boxes": {"cases": boxes, "sizes": twice("boxes", lambda: fresh(
                 MEASURE.replace("%BOXES%", json.dumps(boxes))))},
-            "scenes": SCENES,
+            "press": presses(), "scenes": SCENES,
         }
     for name, cells in SCENES.items():
-        if args.scene and name not in args.scene:
+        if (args.scene or args.press) and name not in (args.scene or ()):
             continue
         for scale in SCALES:
             shot = twice(f"{name} at {scale:g}", lambda: fresh(

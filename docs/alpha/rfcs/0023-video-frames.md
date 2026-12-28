@@ -49,7 +49,7 @@ code.
 Until then an app can decode a video itself and draw the frames on a
 `<canvas>` with `put_image_data`. This has not been tried with real video.
 
-## As built, 26 December 2026
+## As built, 28 December 2026
 
 The first version is there. The names that the sketch left open:
 
@@ -65,8 +65,8 @@ The first version is there. The names that the sketch left open:
 - There is no YUV form yet: this document names none.
 
 `crates/divui/tests/video_oracle.rs` compares events, box sizes, canvas
-drawings and 42 pictures at four display scales with recordings of Chromium
-147, and lists every difference that is left.
+drawings, mouse presses and 78 pictures at four display scales with recordings
+of Chromium 147, and lists every difference that is left.
 
 ## Affected tracks
 

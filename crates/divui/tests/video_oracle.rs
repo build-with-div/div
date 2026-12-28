@@ -11,7 +11,10 @@
 
 use div::prelude::*;
 use div::video::{HtmlVideoElement, VideoFrame, VideoReadyState, VideoSource};
-use div::{Bitmap, CanvasRenderingContext2dSettings, HtmlCanvasElement};
+use div::{
+    Bitmap, CanvasRenderingContext2dSettings, HtmlCanvasElement, MouseButton, PointerInput,
+    PointerInputKind,
+};
 use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -40,8 +43,13 @@ type Gap = (&'static str, usize, [(usize, u8); 4], &'static str);
 /// A sample whose place is exactly between two of the filter's sixteen steps
 /// takes the other one: some rows or columns are one step off.
 const SIXTEENTH: &str = "a filter step";
-/// The soft pixels on the edge of a rounded or circular clip.
+/// The soft pixels on the edge of a rounded or circular clip. With a clip
+/// margin that is no whole number of device pixels, the curve is up to a pixel
+/// off.
 const CORNER: &str = "a rounded edge";
+/// A picture between two pixels whose element has paint containment goes to
+/// the other one.
+const CONTAINED: &str = "paint containment";
 /// Chrome puts the half transparent layer together with another rounding, and
 /// without a background it fades the last half texel at the right and bottom.
 const OPACITY: &str = "opacity";
@@ -127,6 +135,90 @@ const GAPS: &[Gap] = &[
         "poster",
         3,
         [(716, 1), (511, 114), (384, 122), (586, 2)],
+        IMAGE,
+    ),
+    (
+        "clip",
+        2,
+        [(0, 0), (0, 0), (800, 16), (1498, 16)],
+        SIXTEENTH,
+    ),
+    ("clip", 5, [(0, 0), (0, 0), (0, 0), (78, 16)], SIXTEENTH),
+    ("clip", 6, [(0, 0), (0, 0), (42, 16), (224, 16)], SIXTEENTH),
+    ("clip", 7, [(0, 0), (0, 0), (0, 0), (160, 16)], SIXTEENTH),
+    (
+        "clip",
+        8,
+        [(41, 36), (69, 133), (127, 201), (46, 24)],
+        CORNER,
+    ),
+    (
+        "clip",
+        10,
+        [(0, 0), (0, 0), (556, 16), (188, 16)],
+        SIXTEENTH,
+    ),
+    ("clip", 11, [(0, 0), (0, 0), (834, 16), (0, 0)], SIXTEENTH),
+    ("edges", 1, [(0, 0), (0, 0), (0, 0), (160, 16)], SIXTEENTH),
+    ("edges", 2, [(0, 0), (0, 0), (60, 16), (80, 16)], SIXTEENTH),
+    ("edges", 3, [(0, 0), (0, 0), (0, 0), (160, 16)], SIXTEENTH),
+    (
+        "edges",
+        6,
+        [(0, 0), (0, 0), (750, 16), (1400, 16)],
+        SIXTEENTH,
+    ),
+    ("edges", 7, [(0, 0), (0, 0), (201, 16), (0, 0)], SIXTEENTH),
+    ("edges", 9, [(0, 0), (0, 0), (17, 23), (85, 16)], CORNER),
+    (
+        "edges",
+        10,
+        [(41, 36), (109, 196), (176, 201), (121, 24)],
+        CORNER,
+    ),
+    (
+        "edges",
+        11,
+        [(0, 0), (0, 0), (60, 16), (160, 16)],
+        SIXTEENTH,
+    ),
+    (
+        "margins",
+        2,
+        [(0, 0), (0, 0), (600, 16), (1120, 16)],
+        SIXTEENTH,
+    ),
+    (
+        "margins",
+        4,
+        [(25, 1), (21, 1), (75, 26), (115, 37)],
+        CORNER,
+    ),
+    (
+        "margins",
+        5,
+        [(35, 27), (38, 16), (85, 41), (217, 37)],
+        CORNER,
+    ),
+    (
+        "margins",
+        6,
+        [(0, 0), (0, 0), (3600, 48), (80, 16)],
+        CONTAINED,
+    ),
+    ("margins", 7, [(0, 0), (0, 0), (0, 0), (160, 16)], SIXTEENTH),
+    ("margins", 8, [(0, 0), (50, 129), (0, 0), (0, 0)], IMAGE),
+    ("margins", 9, [(80, 2), (0, 0), (120, 3), (240, 3)], IMAGE),
+    (
+        "margins",
+        10,
+        [(0, 0), (241, 115), (126, 196), (0, 0)],
+        IMAGE,
+    ),
+    (
+        "margins",
+        11,
+        [(0, 0), (700, 62), (660, 129), (0, 0)],
         IMAGE,
     ),
 ];
@@ -347,6 +439,66 @@ fn a_canvas_draws_what_chromium_draws() {
             "{state}"
         );
     }
+}
+
+/// The selection stays, and none starts, whatever the element shows.
+#[test]
+fn a_press_selects_what_it_selects_in_chromium() {
+    let oracle = oracle();
+    let press = &oracle["press"];
+    let source = VideoSource::new();
+    source.push(frame(&oracle, "wide"));
+    let mut ours = json!({});
+    for state in ["empty", "poster", "frame"] {
+        for (name, points) in press["points"].as_object().unwrap() {
+            let app = app(&oracle, 1.0);
+            let document = app.document();
+            let body = document.body();
+            body.set_attribute("style", "margin: 0").unwrap();
+            let line = |text: &str| {
+                let line = Element::create(document, "p").unwrap();
+                let style = "margin: 0; font: 20px/30px monospace";
+                line.set_attribute("style", style).unwrap();
+                line.set_text(text).unwrap();
+                body.append_child(&line).unwrap();
+                line
+            };
+            let above = line("one two");
+            let video = video(&app, &body);
+            let style = "display: block; width: 120px; height: 90px";
+            video.element().set_attribute("style", style).unwrap();
+            if state == "poster" {
+                let poster = oracle["poster"].as_str().unwrap();
+                video.element().set_attribute("poster", poster).unwrap();
+            } else if state == "frame" {
+                video.set_src_object(Some(&source)).unwrap();
+            }
+            line("three");
+            settle(&app);
+            let text = above.child_nodes().unwrap().remove(0);
+            let selection = document.selection();
+            selection
+                .set_base_and_extent(text.clone(), 0, text, 3)
+                .unwrap();
+            let points = points.as_array().unwrap();
+            let at = |index: usize| [0, 1].map(|at| points[index][at].as_f64().unwrap() as f32);
+            let send = |kind, [x, y]: [f32; 2]| {
+                let input = PointerInput::mouse(kind, x, y).with_button(MouseButton::Main);
+                let input = match kind {
+                    PointerInputKind::Move => PointerInput::mouse(kind, x, y),
+                    _ => input.with_click_count(1),
+                };
+                document.dispatch_pointer_input(input).unwrap();
+            };
+            send(PointerInputKind::Down, at(0));
+            for index in 1..points.len() {
+                send(PointerInputKind::Move, at(index));
+            }
+            send(PointerInputKind::Up, at(points.len() - 1));
+            ours[state][name] = json!(selection.text().unwrap());
+        }
+    }
+    assert_eq!(ours, press["selected"]);
 }
 
 #[test]
