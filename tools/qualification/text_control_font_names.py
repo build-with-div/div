@@ -240,33 +240,38 @@ def all_names(system: list[str]) -> list[dict]:
 # --- the recording system's own font names -------------------------------------------
 
 
-def _name_records(data: bytes, offset: int) -> dict[int, str]:
+def _face_records(data: bytes, offset: int) -> dict:
+    """Name IDs 1, 6 and 16 (Windows platform, en-US) and `head.fontRevision` of one face."""
+    out: dict = {}
     tables = struct.unpack_from(">H", data, offset + 4)[0]
     for i in range(tables):
         tag, _sum, start, _length = struct.unpack_from(">4sIII", data, offset + 12 + 16 * i)
+        if tag == b"head":
+            out["revision"] = struct.unpack_from(">i", data, start + 4)[0]
         if tag != b"name":
             continue
         _fmt, count, strings = struct.unpack_from(">HHH", data, start)
-        out = {}
         for j in range(count):
             pid, _eid, lid, nid, length, at = struct.unpack_from(">HHHHHH", data, start + 6 + 12 * j)
             if pid == 3 and lid == 0x409 and nid in (1, 6, 16):
                 raw = data[start + strings + at:start + strings + at + length]
                 out[nid] = raw.decode("utf-16-be", "replace")
-        return out
-    return {}
+    return out
 
 
-def font_file_names(path: Path) -> list[dict[int, str]]:
-    """The en-US Windows-platform name IDs 1, 6 and 16 of each face in a font file."""
-    data = path.read_bytes()
+def font_file_faces(data: bytes) -> list[dict]:
+    """`_face_records` of each face of a font file (several for a collection)."""
     if data[:4] == b"ttcf":
         count = struct.unpack_from(">I", data, 8)[0]
-        return [_name_records(data, struct.unpack_from(">I", data, 12 + 4 * k)[0])
+        return [_face_records(data, struct.unpack_from(">I", data, 12 + 4 * k)[0])
                 for k in range(count)]
     if data[:4] in (b"\x00\x01\x00\x00", b"OTTO", b"true"):
-        return [_name_records(data, 0)]
+        return [_face_records(data, 0)]
     return []
+
+
+def font_file_names(path: Path) -> list[dict]:
+    return font_file_faces(path.read_bytes())
 
 
 def windows_font_files() -> list[dict]:
@@ -321,6 +326,45 @@ def system_font_names() -> list[str]:
         if file.startswith("/usr/share/fonts/"):
             names.update(f.strip() for f in families.split(",") if f.strip())
     return sorted(names)
+
+
+def _system_font_paths() -> list[Path]:
+    """Font files as the system lists them: on Windows the files of the system font folder
+    (the registry's font entries name files there); on Linux every file fontconfig lists."""
+    if platform.system() == "Windows":
+        return sorted(p for p in (Path(os.environ["WINDIR"]) / "Fonts").iterdir() if p.is_file())
+    listing = subprocess.run(["fc-list", ":", "file"], capture_output=True, text=True,
+                             check=True).stdout
+    return sorted({Path(line.rstrip(": \n")) for line in listing.splitlines() if line.strip()})
+
+
+def font_identities(used: list[list]) -> list[list]:
+    """[family, PostScript name, file SHA-256, `head.fontRevision`] for each distinct
+    [family, PostScript name] Chrome reported, matched to a face of a system font file by
+    PostScript name (name ID 6), else by family (name ID 1 or 16). The revision is the
+    16.16 fixed-point value as a decimal string with three decimals; SHA-256 and revision
+    are null when no face matches, and a name matched by several distinct files gets one
+    entry per file."""
+    import hashlib
+
+    faces = []
+    for path in _system_font_paths():
+        try:
+            data = path.read_bytes()
+            records = font_file_faces(data)
+        except (OSError, struct.error):
+            continue
+        digest = hashlib.sha256(data).hexdigest() if records else None
+        faces += [(digest, record) for record in records]
+    out = []
+    for family, postscript in sorted({(u[0], u[1]) for u in used}):
+        hits = [(d, r) for d, r in faces if postscript and r.get(6) == postscript] or \
+               [(d, r) for d, r in faces if family in (r.get(1), r.get(16))]
+        found = sorted({(d, f"{r['revision'] / 65536:.3f}" if "revision" in r else None)
+                        for d, r in hits})
+        for digest, revision in found or [(None, None)]:
+            out.append([family, postscript, digest, revision])
+    return out
 
 
 if __name__ == "__main__":

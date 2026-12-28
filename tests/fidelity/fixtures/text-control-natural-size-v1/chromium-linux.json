@@ -51,6 +51,15 @@
   }
  },
  "second_pass_names": ["Arial", "Helvetica", "Times", "Courier", "Segoe UI Historic", "Cambria", "Sans Serif Collection", "Javanese Text", "Gabriola", "Wingdings", "Symbol", "Segoe MDL2 Assets", "Bahnschrift", "Lucida Console", "Yu Gothic", "SimSun", "Ubuntu", "Ubuntu Mono", "Ubuntu Sans"],
+ "font_files": [
+  ["DejaVu Sans", "DejaVuSans", "b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c", "2.370"],
+  ["DejaVu Sans Mono", "DejaVuSansMono", "a54dca07c76d6289e717e75e0a58c0128f6d7269ef3faf76417c9d7d3bba37ab", "2.370"],
+  ["DejaVu Serif", "DejaVuSerif", "a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315", "2.370"],
+  ["Ubuntu", "Ubuntu-Regular", "28c4c189a44803b1986fd16074187034dc6d94ad35f5e87de13dd0e786b70b73", "0.869"],
+  ["Ubuntu Mono", "UbuntuMono-Regular", "fbf1e748836994f730e602f7dcf2525564d6d78aa336080cbb73af909d0e08ee", "0.862"],
+  ["Ubuntu Sans", "UbuntuSans-Regular", "37e90bba45a2a1172d9f6078e45daebaa1b4e537943205cc1309f142a254fe40", "1.006"],
+  ["Ubuntu Sans Mono", "UbuntuSansMono-Regular", "507870a3fe5737eb5b02f366587d30607c02a5ad45d8fe94b3ee20a80ccad32a", "1.006"]
+ ],
  "numbers": ["rect_width", "rect_height", "offset_width", "offset_height", "client_width", "client_height", "scroll_width", "scroll_height", "computed_width", "computed_height", "padding_top", "padding_right", "padding_bottom", "padding_left", "border_top", "border_right", "border_bottom", "border_left", "font_size"],
  "pass1": {
   "references": {
