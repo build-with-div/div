@@ -92,7 +92,7 @@ struct SoftBreaks {
     /// The last opportunity whose text fits.
     best: Option<SoftBreak>,
     /// The first one whose text doesn't, for a word wider than the line.
-    first_overflow: Option<(usize, LayoutUnit)>,
+    first_overflow: Option<SoftBreak>,
 }
 
 /// Internal state for line-building loop.
@@ -827,18 +827,15 @@ impl<'a> LineBreaker<'a> {
         // the next line. Keep the full range for `strip_trailing_spaces`, but
         // use the shaped width without its final collapsed space for the fit
         // decision.
-        let fit_width =
-            if item.end_collapse_type == CollapseType::Collapsible && text_slice.ends_with(' ') {
-                self.measure_text_range(item_index, text_start, text_end - 1)
-            } else if style.white_space == WhiteSpace::PreWrap {
-                // Preserved spaces at the end of a line hang.
-                match self.end_of_fit(text_start, text_end, style.white_space) {
-                    end if end == text_end => text_width,
-                    end => self.measure_text_range(item_index, text_start, end),
-                }
-            } else {
-                text_width
-            };
+        let fit_end = if style.white_space == WhiteSpace::PreWrap {
+            // Preserved spaces at the end of a line hang.
+            self.end_of_fit(text_start, text_end, style.white_space)
+        } else if item.end_collapse_type == CollapseType::Collapsible && text_slice.ends_with(' ') {
+            text_end - 1
+        } else {
+            text_end
+        };
+        let fit_width = self.measure_text_range(item_index, text_start, fit_end);
         // White space that follows a line's text hangs with nothing before it.
         let hangs = style.white_space == WhiteSpace::PreWrap
             && self.end_of_fit(text_start, text_end, style.white_space) == text_start;
@@ -853,8 +850,8 @@ impl<'a> LineBreaker<'a> {
             && item.end_collapse_type == CollapseType::Collapsible
             && text_slice.chars().all(|ch| ch.is_ascii_whitespace());
 
-        let fits = fit_width <= remaining
-            || fit_width <= remaining + self.split_run_slack(line, Some(item_index));
+        let limit = remaining + TEXT_FIT_SLACK + self.split_run_slack(line, Some(item_index));
+        let fits = fit_width <= limit;
         if fits || discardable_space || hangs || !allows_wrap {
             // Entire text fits (or we're in nowrap mode)
             line.items.push(InlineItemResult {
@@ -875,12 +872,7 @@ impl<'a> LineBreaker<'a> {
         let SoftBreaks {
             best,
             first_overflow: first_overflow_break,
-        } = self.soft_breaks(
-            item_index,
-            text_start,
-            text_end,
-            remaining + self.split_run_slack(line, Some(item_index)),
-        );
+        } = self.soft_breaks(item_index, text_start, text_end, limit);
 
         if let Some(best) = best {
             let break_at = best.at;
@@ -917,23 +909,15 @@ impl<'a> LineBreaker<'a> {
                 }
                 OverflowWrap::Normal => {
                     if !line.has_content() {
-                        if let Some((break_at, width)) = first_overflow_break {
+                        if let Some(overflow) = first_overflow_break {
                             // An unbreakable first word may overflow the empty
                             // line, but the rest of the text item still resumes
                             // at its next soft opportunity. Forcing the entire
                             // item here incorrectly suppresses all later
-                            // whitespace breaks in narrow columns.
-                            let break_byte = text_start + break_at;
-                            line.items.push(InlineItemResult {
-                                item_index,
-                                text_range: text_start..break_byte,
-                                inline_size: width,
-                                shape_result: item.shape_result.clone(),
-                                has_forced_break: false,
-                                item_type: InlineItemType::Text,
-                            });
-                            line.used_width = line.used_width + width;
-                            self.current_text_offset = break_byte;
+                            // whitespace breaks in narrow columns. A soft
+                            // hyphen shows there too (fixture inline-gaps-v1,
+                            // widths: `hyphen-narrow`).
+                            self.place_soft_break(item_index, text_start, &overflow, line);
                         } else {
                             // Shaping may split one logical word at a script,
                             // orientation, or fallback-font boundary. Those
@@ -1151,7 +1135,7 @@ impl<'a> LineBreaker<'a> {
                 Font::new_in_collection(font_desc, Arc::clone(&self.items_data.font_collection));
             let marker = style.hyphenate_character.as_deref().unwrap_or("-");
             let sr = shaper.shape(marker, &font, div_text::TextDirection::Ltr);
-            LayoutUnit::from_f32_ceil(sr.width)
+            LayoutUnit::from_f32(sr.width)
         };
 
         if let Some(ref sr) = item.shape_result {
@@ -1171,7 +1155,7 @@ impl<'a> LineBreaker<'a> {
                 let local_end = break_char - item_char_start;
                 let width = LayoutUnit::from_f32_ceil(sr.width_for_range(local_start, local_end));
 
-                if width + hyphen_advance <= remaining {
+                if width + hyphen_advance <= remaining + TEXT_FIT_SLACK {
                     line.items.push(InlineItemResult {
                         item_index,
                         text_range: text_start..break_byte,
@@ -1231,7 +1215,7 @@ impl<'a> LineBreaker<'a> {
                 Font::new_in_collection(font_desc, Arc::clone(&self.items_data.font_collection));
             let marker = style.hyphenate_character.as_deref().unwrap_or("-");
             let sr = shaper.shape(marker, &font, div_text::TextDirection::Ltr);
-            LayoutUnit::from_f32_ceil(sr.width)
+            LayoutUnit::from_f32(sr.width)
         };
         let text = &self.items_data.text[start..end];
         let item_char_start = self.char_map.get(item.text_range.start);
@@ -1257,16 +1241,17 @@ impl<'a> LineBreaker<'a> {
                 width
             };
             let hangs = style.white_space == WhiteSpace::PreWrap && fit_end == start && at > 0;
+            let here = SoftBreak {
+                at,
+                width: raw_width,
+                inserts_hyphen: is_shy || is_auto_hyphen,
+                skips_soft_hyphen: is_shy,
+            };
             if effective_width <= limit || hangs {
-                found.best = Some(SoftBreak {
-                    at,
-                    width: raw_width,
-                    inserts_hyphen: is_shy || is_auto_hyphen,
-                    skips_soft_hyphen: is_shy,
-                });
+                found.best = Some(here);
             } else {
-                if at > 0 && !is_shy {
-                    found.first_overflow = Some((at, raw_width));
+                if at > 0 {
+                    found.first_overflow = Some(here);
                 }
                 break;
             }
@@ -1341,10 +1326,11 @@ impl<'a> LineBreaker<'a> {
             let width = self.measure_text_range(item_index, text_start, newline);
             let fit_end = self.end_of_fit(text_start, newline, style.white_space);
             let remaining = line.remaining_width();
+            let limit = remaining + TEXT_FIT_SLACK;
             let fits = fit_end == text_start
-                || self.measure_text_range(item_index, text_start, fit_end) <= remaining;
+                || self.measure_text_range(item_index, text_start, fit_end) <= limit;
             if wrappable && !fits {
-                let found = self.soft_breaks(item_index, text_start, newline, remaining);
+                let found = self.soft_breaks(item_index, text_start, newline, limit);
                 if let Some(best) = found.best.filter(|best| best.at > 0) {
                     self.place_soft_break(item_index, text_start, &best, line);
                     *state = LineState::Done;
@@ -1359,11 +1345,10 @@ impl<'a> LineBreaker<'a> {
                     // The next line starts with this text.
                     OverflowWrap::Normal if line.has_content() => {}
                     OverflowWrap::Normal => {
-                        if let Some((at, width)) = found.first_overflow {
+                        if let Some(overflow) = found.first_overflow {
                             // Only the word that is wider than the line
                             // overflows; the text after it wraps below.
-                            place(line, text_start + at, width);
-                            self.current_text_offset = text_start + at;
+                            self.place_soft_break(item_index, text_start, &overflow, line);
                         } else {
                             place(line, newline, width);
                             self.end_line_at_newline(newline, text_end, line);
@@ -1428,7 +1413,7 @@ impl<'a> LineBreaker<'a> {
                 let local_start = char_start - item_char_start;
                 let local_end = local_break;
                 let width = LayoutUnit::from_f32_ceil(sr.width_for_range(local_start, local_end));
-                if width <= remaining {
+                if width <= remaining + TEXT_FIT_SLACK {
                     best_byte = Some(break_byte);
                     best_width = width;
                 } else {
@@ -1461,7 +1446,7 @@ impl<'a> LineBreaker<'a> {
                         let local_end = break_char - item_char_start;
                         let width =
                             LayoutUnit::from_f32_ceil(sr.width_for_range(local_start, local_end));
-                        if width <= remaining {
+                        if width <= remaining + TEXT_FIT_SLACK {
                             best_byte = Some(break_byte);
                             best_width = width;
                         } else {
@@ -1644,9 +1629,9 @@ impl<'a> LineBreaker<'a> {
     /// Each text is rounded up to a layout unit, by the line and by the
     /// intrinsic size alike. Only a text that is shaped in several runs is
     /// rounded up once by the intrinsic size and once per run by the line, so
-    /// each such cut allows one unit. Elsewhere Chromium wraps a line that is
-    /// one unit too wide (fixture inline-gaps-v1, widths: `wrapped-spans`).
-    /// `next` is the text that is about to follow.
+    /// each such cut allows one unit. Between elements nothing is allowed
+    /// (fixture inline-gaps-v1, widths: `wrapped-spans`). `next` is the text
+    /// that is about to follow.
     fn split_run_slack(&self, line: &LineInfo, next: Option<usize>) -> LayoutUnit {
         let texts = line
             .items
@@ -2120,6 +2105,12 @@ pub fn find_break_opportunities(
 ) -> Vec<usize> {
     find_break_opportunities_before(text, text.len(), word_break, overflow_wrap, line_break)
 }
+
+/// How much wider than the rest of the line a text may be, in Chromium 147,
+/// and still fit. The room isn't added up over the texts of a line (fixture
+/// inline-gaps-v1, widths: `wrapped`, `wrapped-a-unit-short`,
+/// `wrapped-anywhere-spans`).
+const TEXT_FIT_SLACK: LayoutUnit = LayoutUnit::from_raw(1);
 
 /// How many bytes of a text are searched first for a line's end.
 const FIRST_BREAK_SEARCH: usize = 256;

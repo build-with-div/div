@@ -7,7 +7,7 @@
 //! counted the same way.
 
 use div::prelude::*;
-use div::{Bitmap, StylePreset};
+use div::{Bitmap, EngineOptions, RasterConfiguration, StylePreset};
 use serde_json::Value;
 
 const COLUMNS: usize = 10;
@@ -61,7 +61,10 @@ fn cells(devanagari: bool) -> Vec<Cell> {
 /// A page of the cells, as the capture script builds it.
 fn picture(cells: &[Cell], font: &'static [u8]) -> Bitmap {
     let viewport = ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap();
-    let document = Document::with_viewport_metrics(viewport).unwrap();
+    let options = EngineOptions {
+        raster_configuration: RasterConfiguration::chromium(),
+    };
+    let document = Document::with_options(viewport, options).unwrap();
     document.set_style_preset(StylePreset::BROWSER).unwrap();
     document
         .register_font_face(

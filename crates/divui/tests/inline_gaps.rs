@@ -12,7 +12,7 @@ use div::StylePreset;
 use serde_json::Value;
 
 /// How many boxes of each page there are, so that none is dropped unnoticed.
-const WIDTH_BOXES: usize = 41;
+const WIDTH_BOXES: usize = 53;
 const FLOAT_BOXES: usize = 59;
 
 /// The boxes that still differ. A float in the middle of a word: Chrome moves
