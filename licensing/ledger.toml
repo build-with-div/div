@@ -69,6 +69,18 @@ exclude = [
 ]
 
 [[notice]]
+id = "chromium-event-handler-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-event-handler-cc.txt"
+description = "The header of `third_party/blink/renderer/core/input/event_handler.cc` at 147.0.7727.50."
+
+[[notice]]
+id = "chromium-html-dialog-element-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-html-dialog-element-cc.txt"
+description = "The header of `third_party/blink/renderer/core/html/html_dialog_element.cc` at 147.0.7727.50."
+
+[[notice]]
 id = "chromium-character-cc"
 spdx = "BSD-3-Clause"
 file = "licensing/notices/chromium-character-cc.txt"
@@ -7504,6 +7516,58 @@ ported_to = [
 referenced_by = [
 ]
 
+[[source]]
+id = "L0485"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/input/mouse_event_manager.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:22; licence header check of 2026-11-23"
+copyright = "2016 The Chromium Authors"
+note = "a second record of the file of L0033, which is retired"
+ported_to = [
+    "crates/div-engine/src/keyboard_scroll.rs",
+    "crates/div-engine/src/lib.rs",
+    "crates/divui/src/events.rs",
+    "crates/divui/src/pointer_dispatch.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0486"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/input/event_handler.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-event-handler-cc"
+licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:20; licence header check of 2026-11-23; notice saved on 2026-12-28 with tools/licensing/fetch_upstream.py --notice-to"
+copyright = "2006, 2007, 2008, 2009, 2010, 2011 Apple Inc.; 2006 Alexey Proskuryakov; 2012 Digia Plc. and/or its subsidiary(-ies)"
+note = "a second record of the file of L0031, which is retired"
+ported_to = [
+    "crates/divui/src/pointer_dispatch.rs",
+]
+referenced_by = [
+    "tools/qualification/capture_pointer_events_oracle.py",
+]
+
+[[source]]
+id = "L0487"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/html_dialog_element.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-html-dialog-element-cc"
+licence_evidence = "out/chromium-ref/SOURCES.txt:273; notice saved on 2026-12-28 with tools/licensing/fetch_upstream.py --notice-to, which classified the header as BSD-2-Clause"
+copyright = "2012 Google Inc."
+note = "a second record of the file of L0030, which is retired; L0030 gives BSD-3-Clause, the header has two clauses"
+ported_to = [
+    "tools/wpt/port_wpt.py",
+]
+referenced_by = [
+    "crates/div-engine/tests/dialog.rs",
+]
+
 [[crate]]
 path = "crates/div-components"
 title = "Third-party material in `components/`"
@@ -7613,9 +7677,9 @@ version = "1.9.2"
 spdx = "OFL-1.1"
 licence_display = "SIL OFL 1.1"
 notice = "tests/fidelity/components/assets/fonts/geist/OFL.txt"
-where = "`assets/fonts/geist/` with [OFL.txt](../../tests/fidelity/components/assets/fonts/geist/OFL.txt); unmodified copies of the same three files in this crate's [assets/fonts/geist/](assets/fonts/geist/OFL.txt), which `div-components` compiles in and `div build` puts into an app's notices"
-use = "Bundled: `Geist-Variable.woff2` and `GeistMono-Variable.woff2`, unmodified. Loaded by the reference pages and compiled into `div-components`."
-crates = ["crates/div-components"]
+where = "`tests/fidelity/components/assets/fonts/geist/` with [OFL.txt](../../tests/fidelity/components/assets/fonts/geist/OFL.txt); unmodified copies of the same three files in `crates/div-components/assets/fonts/geist/`, which `div-components` compiles in and `div build` puts into an app's notices; `crates/div-text/fonts/certification/fixture.woff2` with OFL.txt"
+use = "Bundled: `Geist-Variable.woff2` and `GeistMono-Variable.woff2`, unmodified. Loaded by the reference pages and compiled into `div-components`. A further unmodified copy of `Geist-Variable.woff2`, with the same OFL.txt beside it, is `crates/div-text/fonts/certification/fixture.woff2`, the WOFF2 font certification fixture, compiled only into `div-text`'s tests."
+crates = ["crates/div-components", "crates/div-text"]
 
 [[material]]
 id = "M0010"
@@ -7656,25 +7720,25 @@ crates = ["crates/div-components"]
 [[material]]
 id = "M0013"
 kind = "font"
-name = "Ahem (`Ahem.ttf`)"
-version = "WPT"
-spdx = "NOASSERTION"
-licence_display = "not recorded in Div"
-notice = ""
-where = "`crates/div-text/fonts/Ahem.ttf`, `tools/accountability/data/wpt_assets/sp20/b719ecb31c5b21fc573c03f6421c74ac63c271a5a3ff841e34f9705fb94b8448.ttf`"
-use = "Bundled, unmodified, in the deterministic test font collection."
+name = "Ahem (`Ahem.ttf`; the same font as `certification/fixture.ttf`)"
+version = "1.50"
+spdx = "LicenseRef-Ahem-public-domain"
+licence_display = "Public domain, by the font's own statement; where public domain is not recognised, the Creative Commons Zero declaration at http://labs.creativecommons.org/licenses/zero-waive/1.0/us/legalcode applies, as the statement says"
+notice = "crates/div-text/fonts/LICENSE-Ahem.txt"
+where = "`crates/div-text/fonts/Ahem.ttf`, `crates/div-text/fonts/certification/fixture.ttf`, `tools/accountability/data/wpt_assets/sp20/b719ecb31c5b21fc573c03f6421c74ac63c271a5a3ff841e34f9705fb94b8448.ttf`"
+use = "Bundled, unmodified, in the deterministic test font collection and as a font certification fixture. The statement is name ID 0 of the font; name ID 14 points to http://dev.w3.org/CSS/fonts/ahem/COPYING. The web-platform-tests file is `preload/resources/font.ttf` (sha256 b719ecb3…)."
 crates = ["crates/div-text"]
 
 [[material]]
 id = "M0014"
 kind = "font"
-name = "Droid Sans Fallback (reduced) and Noto Sans Devanagari"
-version = "Chromium 147.0.7727.50 test fixtures"
+name = "Droid Sans Fallback (reduced)"
+version = "Chromium 147.0.7727.50 test fixture, font version 2.54b"
 spdx = "Apache-2.0"
-licence_display = "Apache-2.0"
+licence_display = "Apache-2.0; Digitized data copyright Google Corporation 2006"
 notice = "crates/div-text/fonts/LICENSE-Apache-2.0.txt"
-where = "`crates/div-text/fonts/`"
-use = "Bundled, unmodified, in the deterministic test font collection."
+where = "`crates/div-text/fonts/DroidSansFallback-reduced.ttf`"
+use = "Bundled, unmodified, in the deterministic test font collection. The font's name table says Apache-2.0."
 crates = ["crates/div-text"]
 
 [[material]]
@@ -7694,23 +7758,23 @@ id = "M0016"
 kind = "font"
 name = "DejaVu Sans, Sans Mono and Serif"
 version = "2.37"
-spdx = "Bitstream-Vera"
-licence_display = "Bitstream Vera Fonts licence with DejaVu changes"
+spdx = "Bitstream-Vera AND LicenseRef-Arev-Fonts"
+licence_display = "Bitstream Vera Fonts licence (Copyright (c) 2003 by Bitstream, Inc.); for the glyphs DejaVu Sans imports from Arev, the Arev Fonts licence (Copyright (c) 2006 by Tavmjong Bah); DejaVu changes in the public domain"
 notice = "crates/div-text/fonts/LICENSE-DejaVu.txt"
 where = "`crates/div-text/fonts/DejaVu*.ttf`"
-use = "Bundled, unmodified, in the deterministic test font collection."
+use = "Bundled, unmodified, in the deterministic test font collection. The notice is the licence statement the fonts carry (name ID 13 of DejaVuSans.ttf)."
 crates = ["crates/div-text"]
 
 [[material]]
 id = "M0017"
 kind = "font"
-name = "Font certification fixtures"
+name = "Font certification fixtures `fixture.ttc` (Ahem and AhemNBSP 1.1) and `fixture.woff` (WOFF Test TTF)"
 version = "WPT 09d377d9"
 spdx = "BSD-3-Clause"
-licence_display = "BSD-3-Clause (web-platform-tests)"
+licence_display = "BSD-3-Clause, the licence of web-platform-tests; neither font has a licence statement of its own"
 notice = "crates/div-text/fonts/certification/LICENSE-WPT.md"
-where = "`crates/div-text/fonts/certification/`"
-use = "Test fixtures generated by `tools/qualification/generate_font_fixtures.py`."
+where = "`crates/div-text/fonts/certification/fixture.ttc`, `crates/div-text/fonts/certification/fixture.woff`"
+use = "Copies, under other names, of the web-platform-tests files `css/css-fonts/variations/resources/ahem.ttc` and `css/css-fonts/support/fonts/pass.woff`, made by `tools/qualification/generate_font_fixtures.py`. Their name tables hold no copyright or licence statement (Ahem 1.1 names only Todd Fahrner, who produced it). The other fixtures in the folder have records of their own: Ahem 1.50 (M0013), Rochester (M0023), and Geist (M0009) for `fixture.woff2`. History: until the commit that put Geist there, `fixture.woff2` was a copy of the web-platform-tests file `css/css-font-loading/resources/GenR102.woff2` (106,560 bytes, sha256 984e2d1e7062a65a5ac746f38520a9ce0e1058e33533bfddd243bb5cfba061d4), recorded under this entry as BSD-3-Clause. That font is Gentium 1.02 (2005). Its name table says: \"Copyright (c) SIL International 2003-2005. All rights reserved.\"; \"Gentium\" and \"SIL\" are Reserved Font Names; licensed under the SIL Open Font License, Version 1.0 (http://scripts.sil.org/OFL), whose text it carries. OFL 1.0 is not a licence LICENSING.md allows for fonts. It stays in the git history."
 crates = ["crates/div-text"]
 
 [[material]]
@@ -7760,6 +7824,42 @@ notice = "tests/fidelity/components/reference/tw-animate-css/LICENSE.md"
 where = "`reference/tw-animate-css/` with [LICENSE.md](../../tests/fidelity/components/reference/tw-animate-css/LICENSE.md)"
 use = "Vendored, not compiled in. The popup animations of the Rust components are reimplementations of its utilities."
 crates = ["crates/div-components"]
+
+[[material]]
+id = "M0022"
+kind = "data"
+name = "American English hyphenation patterns (the 4,938 patterns of `hyph-en-us.tex`, complete and in order, kept as data in a Rust source file; not its 14 exceptions)"
+version = "hyphenation/tex-hyphen `5684c0f`"
+spdx = "LicenseRef-hyph-en-us"
+licence_display = "The terms in the file's header, Copyright (C) 1990, 2004, 2005 Gerard D.C. Kuiken"
+notice = "crates/div-text/licences/LICENSE-hyph-en-us.txt"
+where = "[src/hyphenation/patterns.rs](src/hyphenation/patterns.rs), with the copyright line and the terms in [licences/LICENSE-hyph-en-us.txt](licences/LICENSE-hyph-en-us.txt), which `div build` puts into an app's notices. The file is `hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-en-us.tex` of https://github.com/hyphenation/tex-hyphen at 5684c0f51c0b81133db2efbe60a408b4155a3ff5"
+use = "Compiled in: `patterns.rs` holds the 4,938 patterns of the file's patterns block, one per line and in the same order (compared on 27 December 2026); the 14 words of its exceptions block (`\\hyphenation`) are not in it. Its record in `licensing/dependencies.toml` says more; the project owner approved the terms on 27 December 2026."
+crates = ["crates/div-text"]
+
+[[material]]
+id = "M0023"
+kind = "font"
+name = "Rochester (`certification/fixture.otf`, and `certification/fixture.otc` made from it)"
+version = "1.005 (WPT 09d377d9)"
+spdx = "Apache-2.0"
+licence_display = "Apache-2.0; Copyright (c) 2010 by Font Diner, Inc DBA Sideshow"
+notice = "crates/div-text/fonts/certification/LICENSE-Rochester.txt"
+where = "`crates/div-text/fonts/certification/fixture.otf`, `crates/div-text/fonts/certification/fixture.otc`"
+use = "Font certification fixtures made by `tools/qualification/generate_font_fixtures.py` from the web-platform-tests file `css/css-font-loading/resources/Rochester.otf`. `fixture.otf` is an unmodified copy. `fixture.otc` is not: the script puts a 16-byte collection header in front and shifts each table offset by 16. The licence is the font's own statement (name IDs 0, 13 and 14)."
+crates = ["crates/div-text"]
+
+[[material]]
+id = "M0024"
+kind = "font"
+name = "Noto Sans Devanagari"
+version = "1.06 uh (Chromium 147.0.7727.50 test fixture)"
+spdx = "OFL-1.1"
+licence_display = "SIL OFL 1.1; Copyright 2012 Google Inc."
+notice = "crates/div-text/fonts/LICENSE-NotoSansDevanagari.txt"
+where = "`crates/div-text/fonts/NotoSansDevanagari-Regular.ttf`"
+use = "Bundled, unmodified, in the deterministic test font collection. The licence is the font's own statement (name IDs 0, 7 and 13); until 28 December 2026 Div recorded it as Apache-2.0 in M0014."
+crates = ["crates/div-text"]
 
 [[fact]]
 id = "F0001"
