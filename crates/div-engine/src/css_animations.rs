@@ -507,8 +507,7 @@ impl Engine {
     pub fn flush_style(&mut self) -> Result<(), EngineError> {
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
-        self.settle_layout_reads()?;
-        self.update_css_animations()
+        self.settle_styles()
     }
 
     /// The style change event of CSS Transitions 1, section 3.

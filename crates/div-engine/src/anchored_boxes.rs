@@ -9,7 +9,7 @@
 //! answer changed, until none does.
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use div_dom::NodeId;
@@ -18,8 +18,8 @@ use div_layout::Fragment;
 use div_style::{
     anchor_names, apply_to_computed, starts_low, value_from_computed, AnchorDimension, AnchorQuery,
     AnchorSide, AnchoredBox, AreaSpan, ComputedStyle, ComputedStyleFields, ContextualValue,
-    ItemAlignment, ItemPosition, Length, Position, PositionArea, PositionTry, PositionTryOrder,
-    StyleProperty, TryTactic, Visibility,
+    Display, ItemAlignment, ItemPosition, Length, Position, PositionArea, PositionTry,
+    PositionTryOrder, StyleProperty, TryTactic, Visibility,
 };
 
 use crate::rule_cascade::RestyleScope;
@@ -118,10 +118,27 @@ struct Anchor {
 /// A node's box and the fragments it is in, from the outermost.
 type Paths<'a> = HashMap<NodeId, Vec<Vec<&'a Fragment>>>;
 
-/// The elements with a name for anchors: by the name, and by the element whose
-/// `anchor-scope` keeps it to its subtree (`NONE` when none does), with their
-/// places in tree order.
-type NamedAnchors = HashMap<String, HashMap<NodeId, Vec<(usize, NodeId)>>>;
+/// The place of a box in the order in which its containing block lays out what
+/// it positions: the tree's, and after it that of the top layer.
+type LayoutOrder = (bool, usize);
+
+/// The elements with a name for anchors. A place counts in tree order.
+#[derive(Default)]
+struct Anchors {
+    /// By the name, and by the element whose `anchor-scope` keeps it to its
+    /// subtree (`NONE` when none does), with their places.
+    named: HashMap<String, HashMap<NodeId, Vec<(usize, NodeId)>>>,
+    /// The first and the last place in each containing block.
+    blocks: HashMap<NodeId, (usize, usize)>,
+    /// The place of each node by its index.
+    places: Vec<usize>,
+    /// The anchors in a containing block, by that, a scope and a name.
+    sorted: RefCell<HashMap<(NodeId, NodeId, String), InLayoutOrder>>,
+}
+
+/// When each anchor is laid out, and the place and node of the last one in the
+/// tree of those up to it.
+type InLayoutOrder = Vec<(LayoutOrder, usize, NodeId)>;
 
 const INSETS: [StyleProperty; 4] = [
     StyleProperty::Left,
@@ -589,7 +606,9 @@ impl Engine {
         let mut seen = Vec::new();
         for _ in 0..MAX_PASSES {
             let boxes = self.boxes_with_anchors();
-            self.anchors.boxes.retain(|node, _| boxes.contains(node));
+            let closed = self.forget_other_boxes(&boxes);
+            any |= !closed.is_empty();
+            self.restyle_scoped(closed)?;
             if boxes.is_empty() {
                 at_rest = true;
                 break;
@@ -615,14 +634,41 @@ impl Engine {
         Ok(any && at_rest)
     }
 
-    /// The boxes with anchors in tree order.
+    /// Drop the answers of all but `boxes`, and return the elements among them
+    /// that are still there, to restyle. A box that comes back starts anew
+    /// (sections 3.4.1 and 5.4).
+    fn forget_other_boxes(&mut self, boxes: &[NodeId]) -> Vec<(NodeId, RestyleScope)> {
+        if self.anchors.boxes.len() == boxes.len()
+            && boxes
+                .iter()
+                .all(|node| self.anchors.boxes.contains_key(node))
+        {
+            return Vec::new();
+        }
+        let shown: HashSet<_> = boxes.iter().copied().collect();
+        let mut closed = Vec::new();
+        self.anchors.boxes.retain(|node, placement| {
+            let stays = shown.contains(node);
+            if !stays && self.node_slots.contains_key(node) && *placement != Placement::default() {
+                closed.push((*node, RestyleScope::Element));
+            }
+            stays
+        });
+        closed
+    }
+
+    /// The boxes with anchors in tree order, without those that
+    /// `display: none` closes: there is nothing to place, and a closed menu
+    /// costs no layout.
     fn boxes_with_anchors(&self) -> Vec<NodeId> {
         let mut found = Vec::new();
         let mut pending = vec![self.document.root()];
         while let Some(node) = pending.pop() {
-            if self.node_slots.contains_key(&node)
-                && uses_anchor(self.document.node(node).computed_style())
-            {
+            let style = self.document.node(node).computed_style();
+            if style.display == Display::None {
+                continue;
+            }
+            if self.node_slots.contains_key(&node) && uses_anchor(style) {
                 found.push(node);
             }
             let children: Vec<_> = self.document.children(node).collect();
@@ -639,14 +685,15 @@ impl Engine {
         boxes: &[NodeId],
         root: &Fragment,
     ) -> Result<Vec<(NodeId, RestyleScope)>, EngineError> {
-        let anchors = self.named_anchors();
-        let named = anchors.values().flat_map(HashMap::values).flatten();
+        let containers: Vec<_> = boxes.iter().map(|node| self.container_of(*node)).collect();
+        let anchors = self.named_anchors(&containers);
+        let named = anchors.named.values().flat_map(HashMap::values);
+        let named = named.flatten();
         let mut paths: Paths = boxes
             .iter()
             .chain(named.map(|(_, node)| node))
             .map(|node| (*node, Vec::new()))
             .collect();
-        let containers: Vec<_> = boxes.iter().map(|node| self.container_of(*node)).collect();
         for container in &containers {
             paths.entry(*container).or_default();
         }
@@ -710,13 +757,7 @@ impl Engine {
                     continue;
                 }
                 self.anchors.boxes.insert(node, new);
-                if restyles {
-                    // `visibility` goes on to the contents.
-                    changed.push((node, RestyleScope::Subtree));
-                } else {
-                    // The next option has to be looked at.
-                    changed.push((node, RestyleScope::Element));
-                }
+                changed.push((node, RestyleScope::Element));
             }
         }
         Ok(changed)
@@ -896,27 +937,128 @@ impl Engine {
         Ok((has_room, in_place))
     }
 
-    fn named_anchors(&self) -> NamedAnchors {
-        let mut found = NamedAnchors::new();
-        let mut pending = vec![self.document.root()];
+    /// The elements with a name for anchors, and where they and `containers`
+    /// are in the tree.
+    fn named_anchors(&self, containers: &[NodeId]) -> Anchors {
+        let mut found = Anchors::default();
+        let blocks = containers.iter().map(|node| (*node, (0, 0)));
+        found.blocks = blocks.collect();
+        found.blocks.insert(NodeId::NONE, (0, usize::MAX));
+        // Each node, and a block once more to note where its subtree ends.
+        let mut pending = vec![(self.document.root(), false)];
         let mut place = 0;
-        while let Some(node) = pending.pop() {
+        while let Some((node, ends)) = pending.pop() {
+            if ends {
+                if let Some(block) = found.blocks.get_mut(&node) {
+                    block.1 = place;
+                }
+                continue;
+            }
+            let style = self.document.node(node).computed_style();
+            if style.display == Display::None {
+                continue;
+            }
             place += 1;
-            let names = self
-                .document
-                .node(node)
-                .computed_style()
+            if found.places.len() <= node.index() {
+                found.places.resize(node.index() + 1, 0);
+            }
+            found.places[node.index()] = place;
+            for name in style
                 .anchor_name
-                .as_deref();
-            for name in names.into_iter().flat_map(anchor_names) {
-                let scopes = found.entry(name.to_owned()).or_default();
+                .iter()
+                .flat_map(|names| anchor_names(names))
+            {
+                let scopes = found.named.entry(name.to_owned()).or_default();
                 let scope = self.scope_of(node, name);
                 scopes.entry(scope).or_default().push((place, node));
             }
-            let children: Vec<_> = self.document.children(node).collect();
-            pending.extend(children.into_iter().rev());
+            if let Some(block) = found.blocks.get_mut(&node) {
+                block.0 = place;
+                pending.push((node, true));
+            }
+            let first = pending.len();
+            pending.extend(self.document.children(node).map(|child| (child, false)));
+            pending[first..].reverse();
         }
         found
+    }
+
+    /// The last anchor in the tree with `name` and `scope` that `container`
+    /// lays out before `node` (section 2.1, "acceptable anchor element").
+    fn last_acceptable(
+        &self,
+        (name, scope): (&str, NodeId),
+        (node, container): (NodeId, NodeId),
+        anchors: &Anchors,
+        paths: &Paths,
+    ) -> Option<(usize, NodeId)> {
+        let all = anchors.named.get(name)?.get(&scope)?;
+        let mut sorted = anchors.sorted.borrow_mut();
+        let sorted = sorted
+            .entry((container, scope, name.to_owned()))
+            .or_insert_with(|| {
+                let (start, end) = anchors.blocks[&container];
+                let first = all.partition_point(|(place, _)| *place < start);
+                let last = all.partition_point(|(place, _)| *place <= end);
+                let mut sorted: Vec<_> = all[first..last]
+                    .iter()
+                    .filter(|(_, anchor)| !paths[anchor].is_empty())
+                    .filter_map(|(place, anchor)| {
+                        let order = self.order_in(container, *anchor, &anchors.places)?;
+                        Some((order, *place, *anchor))
+                    })
+                    .collect();
+                sorted.sort_by_key(|(order, place, _)| (*order, *place));
+                // Each entry names the last anchor of all up to it.
+                for index in 1..sorted.len() {
+                    let (_, place, anchor) = sorted[index - 1];
+                    if place > sorted[index].1 {
+                        (sorted[index].1, sorted[index].2) = (place, anchor);
+                    }
+                }
+                sorted
+            });
+        let own = self.order_of(node, &anchors.places);
+        let before = sorted.partition_point(|(order, ..)| *order < own);
+        let (_, place, anchor) = sorted[before.checked_sub(1)?];
+        Some((place, anchor))
+    }
+
+    /// When `container` lays out a box that it positions.
+    fn order_of(&self, node: NodeId, places: &[usize]) -> LayoutOrder {
+        match self.top_layer_place(node) {
+            Some(place) => (true, place),
+            None => (false, places[node.index()]),
+        }
+    }
+
+    /// When `container` lays out `anchor`: with the outermost box around it
+    /// that it positions, or before all of those. `None` when the anchor is
+    /// not in it.
+    fn order_in(&self, container: NodeId, anchor: NodeId, places: &[usize]) -> Option<LayoutOrder> {
+        if anchor == container {
+            return None;
+        }
+        let mut current = anchor;
+        let mut last = NodeId::NONE;
+        while current != container && !current.is_none() {
+            let position = self.document.node(current).style.position;
+            let positioned = matches!(position, Position::Absolute | Position::Fixed);
+            current = if positioned || self.top_layer_place(current).is_some() {
+                last = current;
+                self.container_of(current)
+            } else {
+                last = NodeId::NONE;
+                self.document.node(current).parent
+            };
+        }
+        (current == container).then(|| {
+            if last.is_none() {
+                (false, 0)
+            } else {
+                self.order_of(last, places)
+            }
+        })
     }
 
     /// The element whose padding box is the box's containing block; `NONE`
@@ -955,7 +1097,7 @@ impl Engine {
         &self,
         node: NodeId,
         container: NodeId,
-        anchors: &NamedAnchors,
+        anchors: &Anchors,
         paths: &Paths,
         root: &Fragment,
     ) -> Facts {
@@ -994,17 +1136,13 @@ impl Engine {
         let writer = self.document.node(writer).computed_style();
         let find = |name: &str| {
             // The last one in the tree of those whose scope the box is in.
-            let scopes = anchors.get(name)?;
             let mut last: Option<(usize, NodeId)> = None;
             let mut scope = node;
             loop {
-                let found = scopes.get(&scope).into_iter().flatten().rev();
-                let found = found
-                    .take_while(|(place, _)| last.is_none_or(|(last, _)| *place > last))
-                    .find(|(_, anchor)| {
-                        !paths[anchor].is_empty() && self.is_acceptable(node, container, *anchor)
-                    });
-                last = found.copied().or(last);
+                let found = self.last_acceptable((name, scope), (node, container), anchors, paths);
+                if found.map(|(place, _)| place) > last.map(|(place, _)| place) {
+                    last = found;
+                }
                 if scope.is_none() {
                     break;
                 }
@@ -1066,55 +1204,6 @@ impl Engine {
             current = data.parent;
         }
         current
-    }
-
-    /// Whether `node` is `ancestor` or in it.
-    fn contains(&self, ancestor: NodeId, mut node: NodeId) -> bool {
-        while !node.is_none() {
-            if node == ancestor {
-                return true;
-            }
-            node = self.document.node(node).parent;
-        }
-        false
-    }
-
-    /// Whether `anchor` is laid out in the box's containing block and before
-    /// the box (section 2.1, "acceptable anchor element").
-    fn is_acceptable(&self, node: NodeId, container: NodeId, anchor: NodeId) -> bool {
-        if anchor == container || self.contains(node, anchor) {
-            return false;
-        }
-        let positioned = |node: NodeId| {
-            matches!(
-                self.document.node(node).style.position,
-                Position::Absolute | Position::Fixed
-            )
-        };
-        // The outermost box around the anchor that the container positions.
-        let mut current = anchor;
-        let mut last = NodeId::NONE;
-        while current != container && !current.is_none() {
-            current = if positioned(current) || self.top_layer_place(current).is_some() {
-                last = current;
-                self.container_of(current)
-            } else {
-                last = NodeId::NONE;
-                self.document.node(current).parent
-            };
-        }
-        if current != container {
-            return false;
-        }
-        if last.is_none() {
-            return true;
-        }
-        match (self.top_layer_place(last), self.top_layer_place(node)) {
-            (None, Some(_)) => true,
-            (Some(_), None) => false,
-            (Some(last), Some(own)) => last < own,
-            (None, None) => self.document.compare_tree_order(last, node).is_lt(),
-        }
     }
 
     /// The border box at the end of `path` in the padding box of

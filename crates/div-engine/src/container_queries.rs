@@ -13,12 +13,12 @@ use std::cell::Cell;
 use std::collections::HashMap;
 
 use div_dom::NodeId;
+use div_geometry::PhysicalOffset;
 use div_layout::Fragment;
 use div_style::container_query::{ContainerFacts, ContainerQuery};
 use div_style::math::MathResolver;
 use div_style::{ComputedStyle, ContainerType};
 
-use crate::element_dimensions::collect_boxes;
 use crate::rule_cascade::RestyleScope;
 use crate::{DirtyGenerations, Engine, EngineError};
 
@@ -100,9 +100,24 @@ impl Engine {
         })
     }
 
+    /// Bring the styles that read layout up to date, and start and sample CSS
+    /// animations. A transition that starts puts its box back where it was,
+    /// so then the styles that read layout look again.
+    pub(crate) fn settle_styles(&mut self) -> Result<(), EngineError> {
+        self.settle_layout_reads()?;
+        let before = self.dirty_generations;
+        self.update_css_animations()?;
+        let now = self.dirty_generations;
+        if (before.tree, before.intrinsic, before.layout) != (now.tree, now.intrinsic, now.layout) {
+            self.settle_layout_reads()?;
+            self.update_css_animations()?;
+        }
+        Ok(())
+    }
+
     /// Bring the styles that read layout up to date with the layout they lead
     /// to: those of query containers' contents, and of boxes with anchors.
-    pub(crate) fn settle_layout_reads(&mut self) -> Result<(), EngineError> {
+    fn settle_layout_reads(&mut self) -> Result<(), EngineError> {
         for _ in 0..MAX_PASSES {
             self.settle_container_queries()?;
             if !self.settle_anchored_boxes()? {
@@ -157,9 +172,10 @@ impl Engine {
                     Some(std::sync::Arc::new(laid_out))
                 }
             };
-            let answers = self.container_answers(fragment.as_deref());
+            let boxes = self.container_boxes(fragment.as_deref());
+            let answers = self.container_answers(&boxes);
             let old = std::mem::replace(&mut self.rule_set.containers.answers, answers);
-            let axes = self.container_sizes(fragment.as_deref());
+            let axes = self.container_sizes(&boxes);
             let old_axes = std::mem::replace(&mut self.rule_set.containers.axes, axes);
             let new_axes = &self.rule_set.containers.axes;
             let resized = new_axes
@@ -206,14 +222,49 @@ impl Engine {
             div_geometry::LayoutUnit::from_f64(height),
             root.direction.writing_direction(root.writing_mode),
         );
-        let fragment = div_layout::block_layout(&self.document, self.document.root(), &space);
+        // What did not change since the last layout is kept, and the layout
+        // that follows starts from this one.
+        let fragment = self.layout_cache.layout(&mut self.document, &space);
+        self.looked_at_layout |= !self.layout_cache.is_unchanged();
         self.stats.layouts += 1;
         self.restore_unboxed_svg_content(svg);
         self.restore_closed_details_content(details);
         Ok(fragment)
     }
 
-    fn container_answers(&self, fragment: Option<&Fragment>) -> HashMap<NodeId, Vec<Option<bool>>> {
+    /// The boxes of each element that size queries and container query lengths
+    /// can be about, from one walk through the layout.
+    fn container_boxes<'a>(&self, fragment: Option<&'a Fragment>) -> ContainerBoxes<'a> {
+        let mut out = ContainerBoxes::new();
+        let Some(root) = fragment else {
+            return out;
+        };
+        for &node in self.node_slots.keys() {
+            let style = self.document.node(node).computed_style();
+            if matches!(
+                style.container_type,
+                ContainerType::Size | ContainerType::InlineSize
+            ) {
+                out.insert(node, Vec::new());
+            }
+        }
+        if !out.is_empty() {
+            collect_all_boxes(root, &mut out);
+        }
+        out
+    }
+
+    /// The content box of the container `node` in CSS pixels; `None` without
+    /// a principal box, and for an inline one, on which size containment has
+    /// no effect.
+    fn container_content(&self, node: NodeId, boxes: &ContainerBoxes) -> Option<(f32, f32)> {
+        let boxes = boxes.get(&node).filter(|boxes| !boxes.is_empty())?;
+        let observed = self.resize_observation_of(node, boxes, PhysicalOffset::zero());
+        let content = observed.content_rect;
+        Some((content.width, content.height))
+    }
+
+    fn container_answers(&self, boxes: &ContainerBoxes) -> HashMap<NodeId, Vec<Option<bool>>> {
         let mut out = HashMap::new();
         for &node in self.node_slots.keys() {
             let data = self.document.node(node);
@@ -227,7 +278,7 @@ impl Engine {
                 .queries
                 .iter()
                 .map(|query| {
-                    is_container(query, style).then(|| self.answer(query, node, style, fragment))
+                    is_container(query, style).then(|| self.answer(query, node, style, boxes))
                 })
                 .collect();
             if answers.iter().any(Option::is_some) {
@@ -239,35 +290,20 @@ impl Engine {
 
     /// The content box of each query container for container query lengths;
     /// only the inline size for `inline-size`.
-    fn container_sizes(&self, fragment: Option<&Fragment>) -> HashMap<NodeId, [Option<f32>; 2]> {
+    fn container_sizes(&self, boxes: &ContainerBoxes) -> HashMap<NodeId, [Option<f32>; 2]> {
         let mut out = HashMap::new();
-        let Some(root) = fragment.filter(|_| self.rule_set.containers.lengths.get()) else {
+        if !self.rule_set.containers.lengths.get() {
             return out;
-        };
-        for &node in self.node_slots.keys() {
-            let style = self.document.node(node).computed_style();
-            let both = match style.container_type {
-                ContainerType::Size => true,
-                ContainerType::InlineSize => false,
-                _ => continue,
-            };
-            let mut boxes = Vec::new();
-            collect_boxes(root, node, &mut boxes);
-            // Size containment has no effect on an inline box, a box without
-            // a principal one is none.
-            if boxes.is_empty() {
+        }
+        for &node in boxes.keys() {
+            let Some((width, height)) = self.container_content(node, boxes) else {
                 continue;
-            }
-            let content = self.resize_observation_in(root, node).content_rect;
+            };
+            let style = self.document.node(node).computed_style();
+            let both = style.container_type == ContainerType::Size;
             let wide = both || style.writing_mode.is_horizontal();
             let high = both || !style.writing_mode.is_horizontal();
-            out.insert(
-                node,
-                [
-                    wide.then_some(content.width as f32),
-                    high.then_some(content.height as f32),
-                ],
-            );
+            out.insert(node, [wide.then_some(width), high.then_some(height)]);
         }
         out
     }
@@ -277,17 +313,13 @@ impl Engine {
         query: &ContainerQuery,
         node: NodeId,
         style: &ComputedStyle,
-        fragment: Option<&Fragment>,
+        boxes: &ContainerBoxes,
     ) -> bool {
-        let size = fragment.filter(|_| query.axes().any()).and_then(|root| {
-            let mut boxes = Vec::new();
-            collect_boxes(root, node, &mut boxes);
-            // Without a principal box, or for an inline one, size features
-            // are unknown.
-            boxes.first()?;
-            let content = self.resize_observation_in(root, node).content_rect;
-            Some((f64::from(content.width), f64::from(content.height)))
-        });
+        // Without a size, size features are unknown.
+        let size = (query.axes().any())
+            .then(|| self.container_content(node, boxes))
+            .flatten()
+            .map(|(width, height)| (f64::from(width), f64::from(height)));
         let registered = &self.rule_set.registered;
         query.matches(&ContainerFacts {
             size,
@@ -310,6 +342,21 @@ impl Engine {
             ex: metrics.ex,
             lh: metrics.lh,
         }
+    }
+}
+
+/// The boxes of the elements that are its keys, in the order of the layout.
+type ContainerBoxes<'a> = HashMap<NodeId, Vec<&'a Fragment>>;
+
+/// What `collect_boxes` finds, for every key of `out` at once.
+fn collect_all_boxes<'a>(fragment: &'a Fragment, out: &mut ContainerBoxes<'a>) {
+    if fragment.owns_element_box() && !fragment.is_inline_box_fragment {
+        if let Some(boxes) = out.get_mut(&fragment.node_id) {
+            boxes.push(fragment);
+        }
+    }
+    for child in &fragment.children {
+        collect_all_boxes(child, out);
     }
 }
 

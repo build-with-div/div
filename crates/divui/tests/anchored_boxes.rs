@@ -308,3 +308,162 @@ fn a_popover_follows_its_button_in_a_scrolled_page() {
     popover.show_popover(None).unwrap();
     assert_eq!(place(), [100.0, 230.0]);
 }
+
+/// A menu that `display: none` closes has nothing to place, so an update of the
+/// page lays it out once, as without the menu.
+#[test]
+fn a_closed_menu_costs_no_layout() {
+    let (app, rect) = menu_page("top: anchor(bottom); position-try-fallbacks: --above");
+    let element = |id: &str| app.document().element_by_id(id).unwrap().unwrap();
+    let layouts = || app.document().update_counts().unwrap().0;
+    assert_eq!(rect("menu"), [0.0, 156.0, 10.0, 80.0]);
+    element("menu").set_style("display", "none").unwrap();
+    assert_eq!(rect("menu"), [0.0; 4]);
+    let before = layouts();
+    for left in [120.0, 130.0, 140.0] {
+        element("button")
+            .set_style("left", &format!("{left}px"))
+            .unwrap();
+        assert_eq!(rect("button")[0], left);
+    }
+    assert_eq!(layouts() - before, 3);
+}
+
+/// What lies under the pointer follows a layout that only the search for the
+/// menu's place made, and a box inside a hidden menu shows again with it.
+#[test]
+fn a_menu_that_was_hidden_and_closed_shows_its_contents_again() {
+    let metrics = ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap();
+    let mut app = HeadlessApp::new(metrics).unwrap();
+    app.mount(|| {
+        view! {
+            <div style="position: absolute; inset: 0">
+                <div id="list" style="overflow: auto; width: 200px; height: 100px">
+                    <div style="anchor-name: --row; width: 50px; height: 20px"></div>
+                    <div style="height: 500px"></div>
+                </div>
+                <div id="layer">
+                    <div id="menu" style="position: absolute; position-anchor: --row; position-area: right; width: 40px; height: 20px">
+                        <div id="item" style="width: 40px; height: 20px"></div>
+                    </div>
+                </div>
+            </div>
+        }
+    })
+    .unwrap();
+    let document = app.document().clone();
+    let element = |id: &str| document.element_by_id(id).unwrap().unwrap();
+    let on_item = |x: f32, y: f32| {
+        let hit = document.hit_test(x, y).unwrap();
+        hit.is_some_and(|hit| hit.is_same_node(&element("item")).unwrap())
+    };
+    assert!(on_item(70.0, 10.0));
+    element("list").scroll_to(0.0, 60.0).unwrap();
+    assert!(!on_item(70.0, 10.0));
+    element("layer").set_style("display", "none").unwrap();
+    assert!(!on_item(70.0, 10.0));
+    element("list").scroll_to(0.0, 0.0).unwrap();
+    element("layer").set_style("display", "block").unwrap();
+    assert!(on_item(70.0, 10.0));
+    // The row moves, and the menu with it.
+    element("list").set_style("margin-top", "50px").unwrap();
+    assert!(!on_item(70.0, 10.0));
+    assert!(on_item(70.0, 60.0));
+}
+
+/// A name that every row of a list gives again: each menu takes the button of
+/// its own row, which is its containing block.
+#[test]
+fn rows_that_share_a_name_keep_to_themselves() {
+    let metrics = ViewportMetrics::from_logical_size(400.0, 300.0, 1.0).unwrap();
+    let mut app = HeadlessApp::new(metrics).unwrap();
+    app.mount(|| {
+        view! {
+            <div style="position: absolute; inset: 0">
+                <div class="row" style="position: relative; height: 30px">
+                    <div style="anchor-name: --button; width: 50px; height: 20px"></div>
+                    <div class="menu" style="position: absolute; position-anchor: --button; position-area: right center; width: 9px; height: 9px"></div>
+                </div>
+                <div class="row" style="position: relative; height: 30px">
+                    <div style="anchor-name: --button; width: 70px; height: 20px"></div>
+                    <div class="menu" style="position: absolute; position-anchor: --button; position-area: right center; width: 9px; height: 9px"></div>
+                </div>
+                <div class="row" style="position: relative; height: 30px">
+                    <div class="menu" style="position: absolute; position-anchor: --button; left: anchor(right, 3px); top: 0; width: 9px; height: 9px"></div>
+                </div>
+            </div>
+        }
+    })
+    .unwrap();
+    let menus = app.document().elements_with_class("menu").unwrap();
+    let places: Vec<_> = menus
+        .iter()
+        .map(|menu| menu.bounding_rect().unwrap().unwrap())
+        .map(|rect| [rect.x, rect.y].map(f64::from))
+        .collect();
+    assert_eq!(places, [[50.0, 5.5], [70.0, 35.5], [3.0, 60.0]]);
+}
+
+/// While a transition moves the button, the menu is beside it in every frame,
+/// the first and the last included.
+#[test]
+fn a_menu_stays_at_a_button_that_a_transition_moves() {
+    for menu in [
+        "top: anchor(bottom); left: anchor(left)",
+        "position-area: bottom span-right",
+    ] {
+        let (app, rect) = menu_page(menu);
+        let document = app.document();
+        let element = |id: &str| document.element_by_id(id).unwrap().unwrap();
+        element("button")
+            .set_style("transition", "left 200ms linear")
+            .unwrap();
+        element("menu").set_style("inset", "auto").unwrap();
+        for declaration in menu.split(';') {
+            let (name, value) = declaration.split_once(':').unwrap();
+            element("menu")
+                .set_style(name.trim(), value.trim())
+                .unwrap();
+        }
+        document.advance_time(0.0).unwrap();
+        assert_eq!((rect("button")[0], rect("menu")[0]), (100.0, 100.0));
+        element("button").set_style("left", "140px").unwrap();
+        assert_eq!(
+            (rect("button")[0], rect("menu")[0]),
+            (100.0, 100.0),
+            "{menu}"
+        );
+        let mut seen = Vec::new();
+        for time in [16.0, 66.0, 116.0, 216.0, 300.0] {
+            document.advance_time(time).unwrap();
+            assert_eq!(rect("button")[0], rect("menu")[0], "{menu} at {time}");
+            seen.push(rect("menu")[0]);
+        }
+        assert!(
+            seen.iter().any(|left| (101.0..139.0).contains(left)),
+            "{seen:?}"
+        );
+        assert_eq!(seen.last(), Some(&140.0));
+    }
+}
+
+/// Without a container the window counts, also after its size has changed.
+#[test]
+fn lengths_and_places_follow_the_window() {
+    let page = page(1.0);
+    page.element("card")
+        .set_style("container-type", "normal")
+        .unwrap();
+    page.element("page").set_style("width", "50cqw").unwrap();
+    page.element("page").set_style("height", "100cqh").unwrap();
+    assert_eq!(page.rect("page")[2..], [200.0, 300.0]);
+    assert_eq!(page.rect("menu"), [100.0, 64.0, 60.0, 80.0]);
+    page.document
+        .set_viewport(ViewportMetrics::from_logical_size(300.0, 140.0, 1.0).unwrap())
+        .unwrap();
+    assert_eq!(page.rect("page")[2..], [150.0, 140.0]);
+    assert_eq!(page.rect("half")[2], 150.0);
+    // Below the button there is no room for the menu now, and above it
+    // neither, so it stays.
+    assert_eq!(page.rect("menu"), [100.0, 64.0, 60.0, 80.0]);
+}

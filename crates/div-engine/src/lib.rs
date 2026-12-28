@@ -577,6 +577,9 @@ pub struct Engine {
     latest_fragment: Option<Arc<Fragment>>,
     /// The boxes' layout results, reused where nothing changed them.
     layout_cache: div_layout::LayoutCache,
+    /// Whether a layout that only styles read has changed the tree since the
+    /// last one that is shown.
+    looked_at_layout: bool,
     latest_scene: Option<SceneSnapshot>,
     scene_registry: compositor_scene::SceneIdentityRegistry,
     layered_paint_capture_enabled: bool,
@@ -732,6 +735,7 @@ impl Engine {
             anchors: anchored_boxes::AnchorTable::default(),
             latest_fragment: None,
             layout_cache: div_layout::LayoutCache::default(),
+            looked_at_layout: false,
             latest_scene: None,
             scene_registry: compositor_scene::SceneIdentityRegistry::default(),
             layered_paint_capture_enabled: false,
@@ -3767,8 +3771,7 @@ impl Engine {
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
         self.sync_generated_boxes()?;
-        self.settle_layout_reads()?;
-        self.update_css_animations()?;
+        self.settle_styles()?;
         self.update_image_fallbacks()?;
         self.load_css_images();
         if let Some(phase) = phase {
@@ -3847,7 +3850,8 @@ impl Engine {
             );
             let mut fragment = self.layout_cache.layout(&mut self.document, &space);
             // The same tree again: its hit map is the current one.
-            let mut unchanged = self.layout_cache.is_unchanged();
+            let looked = std::mem::take(&mut self.looked_at_layout);
+            let mut unchanged = self.layout_cache.is_unchanged() && !looked;
             fn collect_clamped_offsets(
                 fragment: &Fragment,
                 document: &NativeDocument,

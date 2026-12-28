@@ -14,9 +14,9 @@ area from it (`crates/div-engine/src/anchored_boxes.rs`, `container_queries.rs`)
 without anchors and container query lengths pays nothing. Layout knows only the area, the anchor's centre and the shift from scrolling
 (`crates/div-layout/src/abspos_alignment.rs`). This replaces the nine places that `position-area` had from Rust code.
 
-**Cost.** Each look at the anchors is a whole layout. On a page with a menu and a query container, an update takes three layouts when nothing
-that they read changes, five when the button moves and seven when the menu changes sides. Boxes that never come to rest stop at the
-first arrangement that comes back.
+**Cost.** Each look at the anchors is a layout, which keeps what did not change since the one before. A menu that `display: none` closes costs
+none. On a page with an open menu and a query container, an update takes three layouts when nothing that they read changes, five when the
+button moves and seven when the menu changes sides. Boxes that never come to rest stop at the first arrangement that comes back.
 
 **Evidence.** Two recordings of Chromium 147.0.7727.50 on Linux, each made twice with the same bytes:
 `tests/fidelity/fixtures/anchor-positioning-v1` (1294 pages, 133 values) and `container-units-v1` (291 pages), by
@@ -40,4 +40,5 @@ cargo test -p divui --test anchor_positioning_oracle --test anchored_boxes --tes
 - A `style:` attribute of `view!` takes a value of a type, so it refuses `anchor()` and `50cqw`, like `calc(1em + 2px)`. Sheets and `style="..."` take both.
 - Transitions do not start from or run to an inset or size that comes from an anchor.
 - A containing block that is an inline box of several lines counts with its first fragment.
+- A box takes one more layout for each anchor that hangs on another anchor. A chain of more than about 60 is left unfinished.
 - `@container scroll-state()` is missing.
