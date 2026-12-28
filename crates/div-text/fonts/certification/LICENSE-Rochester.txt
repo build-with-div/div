@@ -1,7 +1,17 @@
 Rochester, version 1.005 (fixture.otf, and fixture.otc made from it).
+
+fixture.otf is an unmodified copy of the web-platform-tests file
+css/css-font-loading/resources/Rochester.otf.
+
+fixture.otc is a modified file. The Div authors changed it: the script
+tools/qualification/generate_font_fixtures.py puts a 16-byte OpenType
+collection header in front of the font and adds 16 to the offset of each
+table. The font's tables themselves are not changed.
+
 The font's name table says:
 
-Copyright (c) 2010 by Font Diner, Inc DBA Sideshow. All rights reserved. Available under the Apache 2.0 licence.http://www.apache.org/licenses/LICENSE-2.0.html
+Copyright (c) 2010 by Font Diner, Inc DBA Sideshow. All rights reserved. Available under the Apache 2.0 licence.
+http://www.apache.org/licenses/LICENSE-2.0.html
 Licensed under the Apache License, Version 2.0
 http://www.apache.org/licenses/LICENSE-2.0
 
