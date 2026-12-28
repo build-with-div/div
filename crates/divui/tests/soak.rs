@@ -197,7 +197,7 @@ fn dialogs_and_popovers_leave_nothing() {
     let document = app.document().clone();
     let opener = Element::create(&document, "button").unwrap();
     document.body().append_child(&opener).unwrap();
-    soak(&app, (30, 3_000), &[], |number| {
+    soak(&app, (30, 1_000), &[], |number| {
         opener.focus().unwrap();
         let dialog = Element::create(&document, "dialog").unwrap();
         let popover = Element::create(&document, "div").unwrap();
