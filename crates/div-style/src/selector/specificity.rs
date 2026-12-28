@@ -10,8 +10,7 @@
 //! (§4.4) counts nothing.
 //!
 //! CSS Cascade Level 5, §6.1 ("Cascade Sorting Order") compares
-//! specificities component by component, A first. [`Specificity`] packs the
-//! three counts so that comparing packed values does exactly that.
+//! specificities component by component, A first.
 //!
 //! Selectors 4 §15 lets an implementation limit each count, provided a value
 //! past the limit is clamped to it and never overflows. Chromium 147 keeps
@@ -46,7 +45,7 @@ pub(super) fn of_selector(selector: &Selector) -> Specificity {
     // `.a::before` beats `article div::before`, and `*::before` ties with
     // `::before`.
     match selector.pseudo_element {
-        Some(_) => add(simple, Specificity(Specificity::TAG)),
+        Some(_) => add(simple, Specificity::from_counts(0, 0, 1)),
         None => simple,
     }
 }
@@ -54,8 +53,7 @@ pub(super) fn of_selector(selector: &Selector) -> Specificity {
 /// The largest specificity among `selectors`, or zero when there are none.
 ///
 /// Selectors 4 §15: the specificity in effect for a selector list is that of
-/// its most specific selector. Selectors compare as CSS Cascade 5 §6.1 says,
-/// which is the order of the packed value.
+/// its most specific selector. Selectors compare as CSS Cascade 5 §6.1 says.
 pub(super) fn of_list(selectors: &[Selector]) -> Specificity {
     selectors.iter().map(of_selector).max().unwrap_or_default()
 }
@@ -77,14 +75,14 @@ fn of_simple(simple: &SimpleSelector) -> Specificity {
         // "Ignore the universal selector."
         SimpleSelector::Universal => Specificity::default(),
         // Type selectors count in C.
-        SimpleSelector::Tag(_) => Specificity(Specificity::TAG),
+        SimpleSelector::Tag(_) => Specificity::from_counts(0, 0, 1),
         // ID selectors count in A.
-        SimpleSelector::Id(_) => Specificity(Specificity::ID),
+        SimpleSelector::Id(_) => Specificity::from_counts(1, 0, 0),
         // Class and attribute selectors count in B, whatever the matcher
         // or flag (the `selector-specificity-v1` oracle has each matcher and
         // the `i` flag at (0, 1, 0)).
         SimpleSelector::Class(_) | SimpleSelector::Attribute(_) => {
-            Specificity(Specificity::CLASS_LIKE)
+            Specificity::from_counts(0, 1, 0)
         }
         SimpleSelector::PseudoClass(pseudo) => of_pseudo_class(pseudo),
     }
@@ -113,7 +111,7 @@ fn of_pseudo_class(pseudo: &PseudoClass) -> Specificity {
         // `:nth-child()` and `:nth-last-child()` count as one pseudo-class,
         // plus the most specific selector of their `of S` argument if any.
         PseudoClass::NthChild { of, .. } | PseudoClass::NthLastChild { of, .. } => {
-            let own = Specificity(Specificity::CLASS_LIKE);
+            let own = Specificity::from_counts(0, 1, 0);
             match of {
                 Some(list) => add(own, list.specificity),
                 None => own,
@@ -151,25 +149,14 @@ fn of_pseudo_class(pseudo: &PseudoClass) -> Specificity {
         | PseudoClass::Visited
         | PseudoClass::Optional
         | PseudoClass::Valid
-        | PseudoClass::Lang(_) => Specificity(Specificity::CLASS_LIKE),
+        | PseudoClass::Lang(_) => Specificity::from_counts(0, 1, 0),
     }
 }
 
 /// The sum of two specificities, count by count, each count clamped at 255
 /// (Selectors 4 §15: clamped to the limit, "and not overflow").
-///
-/// Each count fills its own mask, so the sum of two counts in place is at
-/// most twice the mask, and clamping it to the mask is the same as clamping
-/// the count to 255. Counts are never negative, so clamping each partial sum
-/// gives the same result as clamping the exact total: the order in which
-/// simple selectors are added does not matter.
 fn add(left: Specificity, right: Specificity) -> Specificity {
-    let count = |mask: u32| ((left.0 & mask) + (right.0 & mask)).min(mask);
-    Specificity(
-        count(Specificity::ID_MASK)
-            | count(Specificity::CLASS_MASK)
-            | count(Specificity::ELEMENT_MASK),
-    )
+    left.saturating_add(right)
 }
 
 #[cfg(test)]
@@ -431,8 +418,6 @@ mod tests {
         assert_eq!(one(&nth), (0, 255, 0));
     }
 
-    // CSS Cascade 5 §6.1: comparing packed values compares A, then B,
-    // then C.
     #[test]
     fn packed_values_compare_count_by_count() {
         let types = "a ".repeat(300);

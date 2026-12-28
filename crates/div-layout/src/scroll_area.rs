@@ -129,17 +129,13 @@ impl ScrollArea {
                     client_size: LayoutUnit,
                     snap_origin: LayoutUnit,
                     overflow: Overflow| {
-            if matches!(overflow, Overflow::Visible | Overflow::Clip) {
-                return (0.0, 0.0);
-            }
-            // UpdateScrollOrigin floors the distance before integer scrollbar
-            // origin adjustment. client_start already includes that adjustment.
-            let origin = (client_start - content_start).floor_i32();
-            let minimum = origin.saturating_neg();
-            let visible = client_size.round_i32().max(0);
-            let content = snap_size(content_size, snap_origin).max(visible);
-            let maximum = minimum.saturating_add(content.saturating_sub(visible));
-            (minimum as f64, maximum as f64)
+            crate::scroll_origin::scroll_limits_on_axis(
+                overflow,
+                content_start,
+                client_start,
+                client_size,
+                snap_size(content_size, snap_origin),
+            )
         };
         (
             axis(
