@@ -14,6 +14,8 @@ use winit::window::{Window, WindowId};
 /// Has the shape of the other systems' popup windows; there is never one.
 pub(crate) struct PopupWindow {
     pub window: Window,
+    pub x: f32,
+    pub y: f32,
     pub cursor: LogicalPosition<f64>,
     never: Infallible,
 }
