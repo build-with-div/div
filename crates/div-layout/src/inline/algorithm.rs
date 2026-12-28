@@ -4685,6 +4685,9 @@ fn create_line_box(
     // A synthesized inline-block baseline can otherwise add a fractional
     // descent to every line (for example 25.5px for a 25px atomic), causing
     // the clamp edge to drift even though no item is taller than the line.
+    // Whole pixels are no such drift: a box that stands on the baseline has
+    // the descent of the strut below it (fixture inline-gaps-v1, widths:
+    // `wrapped-box-after-spans`, `boxes-alone`).
     let atomic_only_explicit_line = block_style.line_height != LineHeight::Normal
         && line_info
             .items
@@ -4726,7 +4729,8 @@ fn create_line_box(
                     + resolve_margin_or_padding(margins.1, percentage_base);
                 margin_box_height.to_f32() <= used_height
             });
-        if atomics_fit && line_ascent <= used_height {
+        let drifts = line_ascent + line_descent < used_height + 1.0;
+        if atomics_fit && drifts && line_ascent <= used_height {
             line_descent = (used_height - line_ascent).max(0.0);
         }
     }
