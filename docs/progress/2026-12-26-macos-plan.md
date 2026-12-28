@@ -55,10 +55,11 @@ Step 3 can run beside steps 4 to 6.
 
 ## Place by place
 
-About 190 lines in `crates/*/src` and 130 in `crates/*/tests` ask for the
-system; 108 of the first are in `div-platform`. In a further 87 lines `divui`
-asks for a feature together with its system. "Falls to Linux" means that the
-code asks for Windows and treats every other system as Linux.
+When this was written, about 190 lines in `crates/*/src` and 130 in
+`crates/*/tests` asked for the system; 108 of the first were in `div-platform`.
+In a further 87 lines `divui` asked for a feature together with its system.
+"Falls to Linux" means that the code asks for Windows and treats every other
+system as Linux.
 
 ### Crates without windows
 
@@ -70,6 +71,7 @@ code asks for Windows and treats every other system as Linux.
 | `div-text/src/lib.rs`, Skia's start in test programs | had a macOS section already | nothing | - |
 | `div-canvas/src/context.rs`, `context/text_methods.rs` | **done:** follows the two rows at the top | recordings of canvas text | 3, S |
 | `div-canvas/src/text.rs`, `geometricPrecision` | **done:** keeps the platform's raster, as on Windows; the measurement is Linux's | recordings | 3, S |
+| `div-engine/src/control_geometry/text_control_natural_size.rs`, the width of a text field | Linux's rule, the font's average character width | recordings of text fields | 3, S |
 | `div-dom/src/date_field.rs`, text between date and time | falls to Linux | recordings of date fields | 3, S |
 | `div-paint/src/painter.rs`, grays of a `groove` border | falls to Linux | recordings | 3, S |
 | `div-cli/src/skia.rs`, Skia's options | **done:** `MACOS_GN_ARGS`, without `-msse3` | text gamma and contrast from recordings | 3, S |

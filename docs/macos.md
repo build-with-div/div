@@ -42,8 +42,9 @@ These calls to the system need no window and are written for macOS:
 ## Try it
 
 You need Xcode's command line tools, Rust 1.94.1, Python 3 and Ninja. Skia is
-compiled from source once, with the options Div sets; the environment is the one
-in `.github/workflows/macos.yml`, and `div new` writes the same into the
+compiled from source once. A clone of the repository sets the two options
+without which nothing links; the full list is `SKIA_GN_ARGS` in
+`.github/workflows/macos.yml`, and `div new` writes the same into the
 `.cargo/config.toml` of a new app.
 
 ```bash
