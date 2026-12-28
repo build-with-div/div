@@ -90,13 +90,13 @@ fn text_stands_beside_or_under_an_inside_marker_as_in_chromium() {
     finish(wrong, &[]);
 }
 
-/// The rows of the underline in its middle column, and its ends.
-fn compare_underlines(group: &str, scale: f64, gaps: &[(&str, &str)]) {
+/// Compare the rows of the red line, or its columns in vertical text.
+fn compare_underlines(group: &str, cases: &str, scale: f64, gaps: &[(&str, &str)]) {
     let oracle = oracle();
     let base = oracle["underline_base"].as_str().unwrap();
     let mut wrong = Vec::new();
     for (name, chromium) in oracle[group].as_object().unwrap() {
-        let case = &oracle["underline_cases"][name];
+        let case = &oracle[cases][name];
         let [style, markup] = [0, 1].map(|index| case[index].as_str().unwrap());
         let (document, report) = page_and_report(&format!("{base} {style}"), scale);
         // Div takes one keyword.
@@ -108,11 +108,11 @@ fn compare_underlines(group: &str, scale: f64, gaps: &[(&str, &str)]) {
         fill(&document, markup);
         document.update_all().unwrap();
         let found = json!(red_bounds(&document, scale as usize));
-        // Windows measures DejaVu Sans with another rasterizer: rows only.
+        // Windows measures DejaVu Sans with another rasterizer, so the ends of
+        // the line are not compared.
+        let is_vertical = style.contains("writing-mode");
         let part = |value: &Value| match value.as_array() {
-            Some(bounds) if !name.contains("vertical") => {
-                json!([bounds[1], bounds[3]])
-            }
+            Some(bounds) if !is_vertical => json!([bounds[1], bounds[3]]),
             Some(bounds) => json!([bounds[0], bounds[2]]),
             None => Value::Null,
         };
@@ -128,10 +128,21 @@ fn compare_underlines(group: &str, scale: f64, gaps: &[(&str, &str)]) {
 
 #[test]
 fn underlines_stand_where_chromium_puts_them() {
-    compare_underlines("underlines", 1.0, &[]);
+    compare_underlines("underlines", "underline_cases", 1.0, &[]);
 }
 
 #[test]
 fn underlines_stand_where_chromium_puts_them_at_two_pixels_to_one() {
-    compare_underlines("scaled", 2.0, &[]);
+    compare_underlines("scaled", "underline_cases", 2.0, &[]);
+}
+
+#[test]
+fn a_line_runs_straight_under_raised_text_as_in_chromium() {
+    compare_underlines("raised", "raised_cases", 1.0, &[]);
+    compare_underlines("raised_scaled", "raised_cases", 2.0, &[]);
+}
+
+#[test]
+fn vertical_text_has_its_line_where_chromium_puts_it() {
+    compare_underlines("vertical", "vertical_cases", 1.0, &[]);
 }

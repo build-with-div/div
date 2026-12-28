@@ -8,7 +8,7 @@ needs: `unshare --user --map-root-user --net`, bring `lo` up, then run
     python3 tools/qualification/capture_text_details_oracle.py --chrome PATH
 
 It drives Chrome-for-Testing 147.0.7727.50 headless through CDP and writes
-three groups. Rectangles are left, top, right and bottom.
+five groups, and some cases again at two device pixels to a CSS pixel. Rectangles are left, top, right and bottom.
 
 `inside`: a list item whose marker is `inside`, in narrow boxes and in boxes as
 wide as their content. For each, the rectangle of the item, those of each line
@@ -16,6 +16,11 @@ of its text, and the bounds of the red marker.
 
 `underlines`: the bounds of the red underline of transparent text, the rows of
 red in its middle column, and the rectangle of the text.
+
+`raised`: the same for each kind of line, where a child of the decorated box is
+raised or lowered by `vertical-align` or has another font size.
+
+`vertical`: the same for underlines of vertical text.
 
 `elements`: elements with `content: url()` of their own. For each, the
 rectangles of the element and of its child, the bounds of the red picture, and
@@ -149,6 +154,64 @@ def underline_cases() -> dict[str, tuple[str, str]]:
     return cases
 
 
+# `p` has the line, and `a` has it in the cases `link-*`.
+RAISED_RULES = {
+    "sub": "vertical-align:sub", "super": "vertical-align:super", "up": "vertical-align:5px",
+    "down": "vertical-align:-5px", "percent": "vertical-align:25%", "middle": "vertical-align:middle",
+    "text-top": "vertical-align:text-top", "text-bottom": "vertical-align:text-bottom",
+    "top": "vertical-align:top", "bottom": "vertical-align:bottom",
+    "sub-small": "vertical-align:sub;font-size:13px", "super-small": "vertical-align:super;font-size:13px",
+    "middle-small": "vertical-align:middle;font-size:13px",
+    "text-top-small": "vertical-align:text-top;font-size:13px",
+    "small": "font-size:10px", "big": "font-size:32px",
+}
+
+
+def raised_cases() -> dict[str, tuple[str, str]]:
+    cases = {}
+    for line in ["underline", "overline", "line-through"]:
+        paragraph = f"p{{text-decoration-line:{line}}}"
+        for name, rule in RAISED_RULES.items():
+            style = f"{paragraph}b{{font-weight:400;{rule}}}"
+            cases[f"{line}|{name}"] = (style, "<p>xx<b>xx</b>")
+            cases[f"{line}|{name}-only"] = (style, "<p><b>xxxx</b>")
+        cases[f"{line}|link-super"] = (
+            f"p{{text-decoration:none}}a{{text-decoration:{line} red}}b{{font-weight:400;vertical-align:super}}",
+            "<p>xx<a>xx<b>xx</b></a>")
+        cases[f"{line}|super-link"] = (
+            f"p{{text-decoration:none}}a{{text-decoration:{line} red}}b{{font-weight:400;vertical-align:super}}",
+            "<p>xx<b>xx<a>xx</a></b>")
+        cases[f"{line}|super-in-super"] = (
+            f"{paragraph}b,i{{font-weight:400;font-style:normal;vertical-align:super}}", "<p>xx<b>xx<i>xx</i></b>")
+    for position in ["under", "from-font"]:
+        for name in ["sub", "super-small"]:
+            cases[f"underline-{position}|{name}"] = (
+                f"p{{text-underline-position:{position}}}b{{font-weight:400;{RAISED_RULES[name]}}}",
+                "<p>xx<b>xx</b>")
+    for style in ["double", "wavy"]:
+        cases[f"underline-{style}|super"] = (
+            f"p{{text-decoration-style:{style}}}b{{font-weight:400;vertical-align:super}}", "<p>xx<b>xx</b>")
+    return cases
+
+
+def vertical_cases() -> dict[str, tuple[str, str]]:
+    cases = {}
+    for position in ["auto", "under", "left", "right"]:
+        for orientation in ["mixed", "upright"]:
+            for font in ["16px/40px DejaVu", "37px/40px DejaVu", "20px/40px Ahem"]:
+                for rule in ["", "text-decoration-thickness:1px", "text-decoration-thickness:5px",
+                             "text-underline-offset:3px", "text-underline-offset:-2px"]:
+                    cases[f"{position}|{orientation}|{font}|{rule}"] = (
+                        f"p{{writing-mode:vertical-rl;text-orientation:{orientation};font:{font};"
+                        f"text-underline-position:{position};{rule}}}", "<p>xxxx")
+        for line in ["overline", "line-through"]:
+            cases[f"{position}|{line}"] = (
+                f"p{{writing-mode:vertical-rl;text-decoration-line:{line};text-underline-position:{position}}}",
+                "<p>xxxx")
+    return cases
+
+
+SCALED_RAISED = ["|sub", "|super", "|middle", "|super-small", "|link-super"]
 SCALED = ["|20px/40px DejaVu|", "|16px/40px DejaVu|", "|13px/40px DejaVu|text-underline-offset:3px", "|double"]
 
 ELEMENT_BASE = ("*{margin:0;padding:0}body{color:transparent;font:10px/10px Ahem}"
@@ -235,7 +298,8 @@ def nodes(browser) -> list[list[str]]:
 
 def capture(chrome: Path, directory: Path) -> dict:
     fonts = [(ROOT / "crates/div-text/fonts" / name).as_uri() for name in ("Ahem.ttf", "DejaVuSans.ttf")]
-    result = {"inside": {}, "underlines": {}, "scaled": {}, "elements": {}}
+    result = {"inside": {}, "underlines": {}, "scaled": {}, "raised": {}, "raised_scaled": {}, "vertical": {},
+              "elements": {}}
     page = directory / "page.html"
 
     def load(browser, style: str, body: str) -> None:
@@ -258,6 +322,10 @@ def capture(chrome: Path, directory: Path) -> dict:
                                       "child": rects["child"], "marker": red(browser)[0]}
         for name, case in underline_cases().items():
             result["underlines"][name] = underline(browser, case)
+        for name, case in raised_cases().items():
+            result["raised"][name] = underline(browser, case)
+        for name, case in vertical_cases().items():
+            result["vertical"][name] = underline(browser, case)
         for name, (style, body) in ELEMENTS.items():
             load(browser, ELEMENT_BASE + style, f"<main>{body}</main>")
             rects = browser.evaluate(RECTS % json.dumps(style.split("{")[0].split("}")[-1]
@@ -268,6 +336,9 @@ def capture(chrome: Path, directory: Path) -> dict:
         for name, case in underline_cases().items():
             if any(name.endswith(end) for end in SCALED):
                 result["scaled"][name] = underline(browser, case)
+        for name, case in raised_cases().items():
+            if any(name.endswith(end) for end in SCALED_RAISED):
+                result["raised_scaled"][name] = underline(browser, case)
     return result
 
 
@@ -288,6 +359,7 @@ def main() -> int:
         "method": "headless CDP at 1x and 2x, no network; bundled Ahem and DejaVu Sans",
         "inside_base": INSIDE_BASE, "inside_cases": INSIDE,
         "underline_base": UNDERLINE_BASE, "underline_cases": underline_cases(),
+        "raised_cases": raised_cases(), "vertical_cases": vertical_cases(),
         "element_base": ELEMENT_BASE, "element_cases": ELEMENTS,
         **runs[0],
     }

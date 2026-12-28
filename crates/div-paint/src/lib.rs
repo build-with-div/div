@@ -20,6 +20,7 @@ mod collapsed_table_painter;
 mod content_layer;
 mod damage;
 pub mod data_url;
+mod decoration_baseline;
 pub mod decoration_painter;
 mod effects;
 pub mod emphasis_painter;

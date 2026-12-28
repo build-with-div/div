@@ -1410,7 +1410,7 @@ fn clear_type(clear: Clear) -> ClearType {
 ///
 /// Blink puts floor on ascent side, ceil on descent side, so the total
 /// exactly equals the computed line-height.
-fn compute_line_height_metrics(
+pub(super) fn compute_line_height_metrics(
     metrics: &FontMetrics,
     line_height: &LineHeight,
     font_size: f32,
@@ -1507,7 +1507,7 @@ fn keyword_baseline_shift(parent_font_size: f32, divisor: i32) -> f32 {
 /// Returns a float offset where positive = downward shift from parent baseline.
 /// Blink: `InlineBoxState::ComputeTextMetrics` and related code in
 /// `inline_box_state.cc`.
-fn compute_baseline_shift(
+pub(super) fn compute_baseline_shift(
     vertical_align: &VerticalAlign,
     parent_font_size: f32,
     parent_ascent: f32,

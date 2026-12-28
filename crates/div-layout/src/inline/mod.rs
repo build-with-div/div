@@ -26,6 +26,7 @@ pub mod line_width;
 pub(crate) mod marker_line;
 #[cfg(test)]
 pub(crate) mod mixed_text_corpus;
+pub mod raised_text;
 pub mod score_line_breaker;
 pub mod text_combine;
 

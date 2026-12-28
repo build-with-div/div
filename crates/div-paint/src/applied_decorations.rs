@@ -27,11 +27,14 @@ struct Text<'a> {
     content: Option<&'a str>,
 }
 
-/// Draw the decorations that reach this text, in one phase.
+/// Draw the decorations that reach this text, in one phase. `drops` has how far
+/// under the text's baseline each of them has its own.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn paint(
     canvas: &dyn PaintCanvas,
     shape: &ShapeResult,
     origin: (f32, f32),
+    drops: &[f32],
     style: &ComputedStyle,
     metrics: &FontMetrics,
     phase: DecorationPhase,
@@ -48,13 +51,19 @@ pub(crate) fn paint(
         metrics,
         content,
     };
-    for decoration in decorations.iter() {
-        text.paint(canvas, decoration, phase);
+    for (decoration, drop) in decorations.iter().zip(drops) {
+        text.paint(canvas, decoration, *drop, phase);
     }
 }
 
 impl Text<'_> {
-    fn paint(&self, canvas: &dyn PaintCanvas, decoration: &TextDecoration, phase: DecorationPhase) {
+    fn paint(
+        &self,
+        canvas: &dyn PaintCanvas,
+        decoration: &TextDecoration,
+        drop: f32,
+        phase: DecorationPhase,
+    ) {
         let lines: &[TextDecorationLine] = match phase {
             DecorationPhase::BeforeText => {
                 &[TextDecorationLine::UNDERLINE, TextDecorationLine::OVERLINE]
@@ -74,7 +83,7 @@ impl Text<'_> {
             paint_text_decorations_tracked(
                 canvas,
                 self.shape,
-                self.origin,
+                (self.origin.0, self.origin.1 + drop),
                 &style,
                 self.metrics,
                 phase,
@@ -96,7 +105,7 @@ impl Text<'_> {
         .max(1.0);
         let whole = thickness.floor();
         let double = decoration.style == TextDecorationStyle::Double;
-        let baseline = self.origin.1;
+        let baseline = self.origin.1 + drop;
         for &line in lines {
             if decoration.line.0 & line.0 == 0 {
                 continue;
