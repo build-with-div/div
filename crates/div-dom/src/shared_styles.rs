@@ -181,11 +181,12 @@ mod tests {
         second.update_derived(|style| style.color = Color::RED);
         assert_ne!(first, second);
         assert_eq!(first, row(3));
-        assert!(shared
-            .find(&row(3))
-            .is_some_and(|found| one_allocation(&found, &first)));
-        assert_eq!(shared.find(&row(4)), None);
         assert_eq!(shared.share(row(3)), row(3));
+
+        assert_eq!(shared.find(&row(4)), None);
+        let fourth = shared.share(row(4));
+        let found = shared.find(&row(4)).unwrap();
+        assert!(one_allocation(&found, &fourth));
     }
 
     #[test]
