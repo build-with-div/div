@@ -19,7 +19,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0134 | `third_party/blink/renderer/platform/fonts/skia/skia_text_metrics.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/shaping/harfbuzz.rs` |
 | L0151 | `third_party/blink/renderer/platform/text/bidi_paragraph.h` | 147.0.7727.50 | The Chromium Authors | `src/bidi/mod.rs` and `src/bidi/paragraph.rs` |
 | L0402 | `third_party/blink/renderer/platform/fonts/shaping/glyph_data.h` | 147.0.7727.50 | Copyright 2024 The Chromium Authors | `src/shaping/shape_result.rs` and `src/shaping/shaper.rs` |
-| L0404 | `third_party/blink/renderer/platform/fonts/web_font_render_style.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/font/platform.rs` |
+| L0404 | `third_party/blink/renderer/platform/fonts/web_font_render_style.cc` (Since 1d65a0f0 (28 December 2026) no Div file names this file: the comment in crates/div-text/src/font/platform.rs that named `WebFontRenderStyle::ApplyToSkFont` left with the lines that crates/div-text/src/font/platform/raster_policy.rs replaced, a module whose own comment names the Chrome 147 recordings it rests on, among them tests/fidelity/fixtures/text-raster-v1. crates/div-text/src/font/render_settings.rs names the class `WebFontRenderStyle`, under L0349 (web_font_render_style.h).) | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/font/platform.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

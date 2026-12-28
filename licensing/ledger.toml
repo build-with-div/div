@@ -6289,6 +6289,7 @@ spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
 copyright = "2016 The Chromium Authors"
+note = "Since 1d65a0f0 (28 December 2026) no Div file names this file: the comment in crates/div-text/src/font/platform.rs that named `WebFontRenderStyle::ApplyToSkFont` left with the lines that crates/div-text/src/font/platform/raster_policy.rs replaced, a module whose own comment names the Chrome 147 recordings it rests on, among them tests/fidelity/fixtures/text-raster-v1. crates/div-text/src/font/render_settings.rs names the class `WebFontRenderStyle`, under L0349 (web_font_render_style.h)."
 ported_to = [
     "crates/div-text/src/font/platform.rs",
 ]
@@ -7028,6 +7029,7 @@ spdx = "BSD-2-Clause"
 notice = "chromium-string-builder-cc"
 licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-2-Clause (header)"
 copyright = "2010 Apple Inc.; 2012 Google Inc."
+note = "Since e282853e (28 December 2026) no Div file names this file: the comment in crates/div-canvas/src/text.rs that named `StringBuilder::AppendNumber` left with the lines that crates/div-canvas/src/text/css_text.rs replaced, a module whose own comment names the Chrome 147 recording it rests on, tests/fidelity/fixtures/canvas-css-text-v1."
 ported_to = [
 ]
 referenced_by = [
