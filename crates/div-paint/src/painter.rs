@@ -20452,6 +20452,7 @@ fn paint_table_part_background(
     }
     let positioning_rect = table_part_positioning_rect(part, offset);
     for_each_table_background_cell(canvas, part, doc, offset, &mut |cell, cell_offset| {
+        let _parts = crate::table_part_clip::clip_to_parts(canvas, cell, cell_offset);
         paint_table_part_background_in_cell(
             canvas,
             part,

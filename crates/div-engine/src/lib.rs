@@ -73,6 +73,7 @@ mod page_text;
 mod popover;
 mod print;
 mod print_links;
+mod printed_text;
 mod progress_motion;
 mod range_drag;
 mod removed_nodes;

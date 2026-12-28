@@ -13,7 +13,6 @@ use std::sync::Arc;
 
 use div_dom::ElementTag;
 use div_geometry::{LayoutUnit, Length, RasterConfiguration, ViewportMetrics};
-use div_layout::Fragment;
 use div_paint::RecordedPicture;
 use div_style::stylesheet::page_rule::{MarginBox, PageKind, PageRule, PageSize};
 use div_style::selector::Selector;
@@ -25,6 +24,7 @@ use div_style::{
 };
 use div_text::FontCollection;
 
+use crate::printed_text::{texts, Place};
 use crate::{Engine, EngineError, EngineOptions, NodeHandle, PageMargins, StyleSheetId};
 
 /// Where a page's boxes are, in CSS pixels from its top left corner.
@@ -286,12 +286,13 @@ impl PageBoxes {
     }
 
     /// Paint the boxes of page `number` of `total`, on white paper. Also
-    /// returns their layout, in device pixels. The pages come in their order.
+    /// returns their text, with its place in device pixels. The pages come in
+    /// their order.
     pub(crate) fn paint(
         &mut self,
         page: &PageKind,
         total: usize,
-    ) -> Result<(RecordedPicture, Arc<Fragment>), EngineError> {
+    ) -> Result<(RecordedPicture, Vec<(String, Place)>), EngineError> {
         let geometry = self.geometry(page)?;
         let matching = if geometry.without_rules {
             Vec::new()
@@ -317,7 +318,7 @@ impl PageBoxes {
         let viewport = engine.device_viewport();
         let picture = div_paint::record_fragment(&engine.document, &fragment, viewport)
             .map_err(EngineError::Render)?;
-        Ok((picture, fragment))
+        Ok((picture, texts(&engine.document, &fragment)))
     }
 }
 
@@ -738,6 +739,7 @@ impl Sheet {
                 _ => "flex-start",
             };
             let auto = (style.width.is_auto(), style.height.is_auto());
+            let is_auto_margin = style.margin_left.is_auto() || style.margin_right.is_auto();
             // Across the margin, and in a corner both ways, a box with a size
             // of its own lies at the page area.
             let vertical = match sides {
@@ -761,6 +763,14 @@ impl Sheet {
             // that the slot is made for.
             let mut class = String::from("box");
             let mut style = format!("justify-content: {text}");
+            // Margins that are `auto` are 0 for a box wider than the margin it
+            // is in, which then sticks out on the other side.
+            if !auto.0 && sides.0 == Some(true) && sides.1.is_none() {
+                let length = self.length_along(content, true, *width)?;
+                if is_auto_margin && length.is_some_and(|length| length > *width) {
+                    style.push_str("; margin-left: 0 !important; margin-right: 0 !important");
+                }
+            }
             if auto.0 {
                 // The limits of its width count across the margin alone.
                 let across = sides.0.is_some();
@@ -872,50 +882,6 @@ fn flex_fit(a: ContentSizes, b: ContentSizes, empty: f64, available: f64) -> (f6
     } else {
         share((a.min, b.min), (a.min, b.min))
     }
-}
-
-/// The text a fragment tree shows, with each piece's place from the tree's
-/// top left corner in device pixels: left, top, width, height. A line that a
-/// box around it cuts off as a whole is not there.
-pub(crate) fn texts(fragment: &Fragment) -> Vec<(String, [f64; 4])> {
-    /// The rows of pixels that the boxes around a fragment show.
-    type Shown = (f64, f64);
-    fn walk(
-        fragment: &Fragment,
-        (x, y): (f64, f64),
-        shown: Shown,
-        out: &mut Vec<(String, [f64; 4])>,
-    ) {
-        let x = x + fragment.offset.left.to_f64();
-        let y = y + fragment.offset.top.to_f64();
-        let text = fragment.text_content.as_ref();
-        if let Some(text) = text.filter(|text| !text.trim().is_empty()) {
-            if fragment.kind == div_layout::FragmentKind::Text {
-                let width = fragment.size.width.to_f64();
-                let height = fragment.size.height.to_f64();
-                if y < shown.1 && y + height > shown.0 {
-                    out.push((text.clone(), [x, y, width, height]));
-                }
-            }
-        }
-        let cuts = fragment.has_overflow_clip
-            && !fragment.inline_axis_clip_only
-            && fragment.kind != div_layout::FragmentKind::Viewport;
-        let shown = match cuts {
-            true => {
-                let bottom = y + (fragment.size.height - fragment.border.bottom).to_f64();
-                (shown.0.max(y + fragment.border.top.to_f64()), shown.1.min(bottom))
-            }
-            false => shown,
-        };
-        for child in &fragment.children {
-            walk(child, (x, y), shown, out);
-        }
-    }
-    let mut out = Vec::new();
-    let all = (f64::NEG_INFINITY, f64::INFINITY);
-    walk(fragment, (0.0, 0.0), all, &mut out);
-    out
 }
 
 #[cfg(test)]

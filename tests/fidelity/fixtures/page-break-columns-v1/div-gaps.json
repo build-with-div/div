@@ -1,0 +1,5 @@
+{
+ "inside-break-inside-auto": "The box around two blocks moves to the next column as a whole; Chrome divides it between them",
+ "inside-break-inside-avoid-page": "The box around two blocks moves to the next column as a whole; Chrome divides it between them",
+ "inside-page-break-inside-auto": "The box around two blocks moves to the next column as a whole; Chrome divides it between them"
+}

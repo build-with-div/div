@@ -94,14 +94,22 @@ impl PageBitmap {
     }
 }
 
-/// Raster a page: `sheet`, then `content` with its top left corner at
-/// `offset`, in device pixels, cut off at its viewport's edges.
-pub fn raster_page(
-    sheet: &RecordedPicture,
-    (content, offset): (&RecordedPicture, (f32, f32)),
-) -> Result<PageBitmap, String> {
+/// The document's part of a page.
+#[derive(Clone)]
+pub struct PageContent {
+    pub picture: RecordedPicture,
+    /// Where it is on the page, in device pixels: left, top, width, height.
+    /// What is outside is cut off.
+    pub area: [f32; 4],
+    /// How large it is there. A document that is wider than its page is made
+    /// smaller as a whole, like a picture, so that nothing in it moves.
+    pub scale: f32,
+}
+
+/// Raster a page: `sheet`, and then `content`.
+pub fn raster_page(sheet: &RecordedPicture, content: &PageContent) -> Result<PageBitmap, String> {
     let mut surface = rasterize_picture(sheet)?;
-    draw_content(surface.canvas(), content, offset);
+    draw_content(surface.canvas(), content);
     let mut page = PageBitmap {
         width: surface.width() as u32,
         height: surface.height() as u32,
@@ -117,20 +125,14 @@ pub fn raster_page(
 }
 
 /// Draw a page's content on the page, which is in device pixels.
-fn draw_content(canvas: &skia_safe::Canvas, content: &RecordedPicture, offset: (f32, f32)) {
-    let scale = content.viewport.device_scale_factor() as f32;
+fn draw_content(canvas: &skia_safe::Canvas, content: &PageContent) {
+    let scale = content.scale * content.picture.viewport.device_scale_factor() as f32;
+    let [left, top, width, height] = content.area;
     canvas.save();
-    canvas.translate(offset);
-    canvas.clip_rect(
-        Rect::from_wh(
-            content.viewport.physical_width() as f32,
-            content.viewport.physical_height() as f32,
-        ),
-        ClipOp::Intersect,
-        false,
-    );
+    canvas.translate((left, top));
+    canvas.clip_rect(Rect::from_wh(width, height), ClipOp::Intersect, false);
     canvas.scale((scale, scale));
-    canvas.draw_picture(content.canonical_picture(), None, None);
+    canvas.draw_picture(content.picture.canonical_picture(), None, None);
     canvas.restore();
 }
 
@@ -139,8 +141,7 @@ pub struct PdfPage<'a> {
     /// Its width and height in points, of which an inch has 72.
     pub size: (f32, f32),
     pub sheet: &'a RecordedPicture,
-    /// The content, and where it is in device pixels.
-    pub content: (&'a RecordedPicture, (f32, f32)),
+    pub content: &'a PageContent,
     /// The areas that are links: left, top, width and height in points.
     pub links: Vec<([f32; 4], PdfLinkTarget<'a>)>,
 }
@@ -212,8 +213,7 @@ pub fn write_pdf(pages: &[PdfPage<'_>], title: &str, resolution: f32) -> Result<
         canvas.scale((scale, scale));
         canvas.draw_picture(page.sheet.canonical_picture(), None, None);
         canvas.restore();
-        let (content, offset) = page.content;
-        draw_content(canvas, content, offset);
+        draw_content(canvas, page.content);
         document = open.end_page();
     }
     document.close();

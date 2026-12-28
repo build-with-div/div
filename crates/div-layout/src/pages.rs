@@ -1128,8 +1128,9 @@ impl Paginator<'_> {
             let moved = match (style.top.is_auto(), style.bottom.is_auto()) {
                 (true, true) => {
                     let above = units.iter().zip(placed).rev().find(|(unit, _)| unit.top <= from);
-                    above.map_or(LayoutUnit::zero(), |(unit, placed)| {
-                        placed.top - origin - unit.top
+                    above.map_or(LayoutUnit::zero(), |(unit, placed)| match from >= unit.bottom {
+                        true => placed.end - origin - unit.bottom,
+                        false => placed.top - origin - unit.top,
                     })
                 }
                 // The first page is what the document's own are placed in.

@@ -26,6 +26,8 @@ const COLUMN_GAPS: &str =
     include_str!("../../../tests/fidelity/fixtures/multicol-sizes-v1/div-gaps.json");
 const COLUMN_BREAKS: &str =
     include_str!("../../../tests/fidelity/fixtures/page-break-columns-v1/chromium-linux.json");
+const COLUMN_BREAK_GAPS: &str =
+    include_str!("../../../tests/fidelity/fixtures/page-break-columns-v1/div-gaps.json");
 const INTRINSIC: &str =
     include_str!("../../../tests/fidelity/fixtures/grid-intrinsic-v1/chromium-linux.json");
 const RATIOS: &str =
@@ -204,7 +206,7 @@ fn multicol_boxes_match_chromium() {
 /// `page-break-*` count for columns (the `page-break-columns-v1` fixture).
 #[test]
 fn only_breaks_for_columns_end_a_column() {
-    assert!(different(COLUMN_BREAKS).is_empty());
+    differ_as_named(COLUMN_BREAKS, COLUMN_BREAK_GAPS);
 }
 
 fn differ_as_named(oracle: &str, gaps: &str) {

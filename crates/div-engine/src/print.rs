@@ -15,12 +15,13 @@ use div_dom::NodeId;
 use div_geometry::{LayoutUnit, PhysicalSize, ViewportMetrics};
 use div_layout::pages::{lay_out, paginate, right_edge, PageBreaks, PagedFlow, PaperStyles};
 use div_layout::Fragment;
-use div_paint::{PageBitmap, PdfLinkTarget, PdfPage, RecordedPicture};
+use div_paint::{PageBitmap, PageContent, PdfLinkTarget, PdfPage, RecordedPicture};
 use div_style::stylesheet::page_rule::PageKind;
 use div_style::{Direction, InvalidationClass};
 
-use crate::page_boxes::{texts, PageBoxes, PageGeometry};
+use crate::page_boxes::{PageBoxes, PageGeometry};
 use crate::print_links::{page_links, LinkGoal, LinkTarget, PrintedLink};
+use crate::printed_text::{texts, Place};
 use crate::{Engine, EngineError};
 
 /// CSS pixels in an inch.
@@ -167,15 +168,13 @@ pub struct PrintedPage {
     /// scheme, or to a place in the document.
     pub links: Vec<PrintedLink>,
     sheet: RecordedPicture,
-    /// The document's part, and its place in pixels.
-    document: (RecordedPicture, (f32, f32)),
+    document: PageContent,
 }
 
 impl PrintedPage {
     /// The page's pixels, at the resolution the document was printed for.
     pub fn rasterize(&self) -> Result<PageBitmap, EngineError> {
-        let (content, place) = &self.document;
-        div_paint::raster_page(&self.sheet, (content, *place)).map_err(EngineError::Render)
+        div_paint::raster_page(&self.sheet, &self.document).map_err(EngineError::Render)
     }
 
     /// The page as a PNG file, at the resolution the document was printed for.
@@ -233,7 +232,7 @@ impl PrintedDocument {
             .map(|page| PdfPage {
                 size: (points(page.size.0), points(page.size.1)),
                 sheet: &page.sheet,
-                content: (&page.document.0, page.document.1),
+                content: &page.document,
                 links: page
                     .links
                     .iter()
@@ -266,9 +265,17 @@ struct PlannedPage {
 /// is one of `width * shrink` for the document.
 #[derive(Clone, Copy)]
 struct PageScale {
-    /// Device pixels for a CSS pixel of the paper.
+    /// Device pixels for a CSS pixel of the paper, and of the document before
+    /// it is made smaller.
     paper: f64,
     shrink: f64,
+}
+
+impl PageScale {
+    /// The document's device pixels for a CSS pixel of the paper.
+    fn content(self) -> f64 {
+        self.paper * self.shrink
+    }
 }
 
 /// The document laid out for one width of the page area, with its pages.
@@ -386,7 +393,7 @@ impl Engine {
         self.set_viewport(ViewportMetrics::from_logical_size(
             width * scale.shrink,
             height * scale.shrink,
-            scale.paper / scale.shrink,
+            scale.paper,
         )?)?;
         self.note_media_change();
         self.synchronize_font_collection()?;
@@ -510,6 +517,7 @@ impl Engine {
         // The page of each element that a link goes to, and how far down it is
         // there.
         let mut places: HashMap<NodeId, (usize, f64)> = HashMap::new();
+        let content_scale = scale.content();
         let shrink = scale.shrink;
         let scale = scale.paper;
         for (index, page) in planned.into_iter().enumerate() {
@@ -518,7 +526,7 @@ impl Engine {
                 geometry,
                 content: (flow, flow_page),
             } = page;
-            let (sheet, sheet_layout) = boxes.paint(&kind, total)?;
+            let (sheet, sheet_texts) = boxes.paint(&kind, total)?;
             let [left, top, width, height] = geometry.area;
             // Whole pixels, so that the content looks the same on each page.
             let place = ((left * scale).round(), (top * scale).round());
@@ -526,7 +534,7 @@ impl Engine {
                 ((left + width) * scale).round(),
                 ((top + height) * scale).round(),
             );
-            let size = device_area(&geometry, scale);
+            let size = device_area(&geometry, content_scale);
             let room = size.height.to_f64();
             // The text around the page is in the tree as well.
             let is_here = |[_, top, _, height]: [f64; 4]| {
@@ -540,27 +548,29 @@ impl Engine {
                     && left + width > 0.0
                     && top + height > 0.0
             };
-            type Shown<'a> = &'a dyn Fn([f64; 4]) -> bool;
-            let text = |fragment: &Fragment, (x, y): (f64, f64), shown: Shown<'_>| {
-                texts(fragment)
+            type Shown<'a> = &'a dyn Fn(Place) -> bool;
+            type Texts = Vec<(String, Place)>;
+            let text = |texts: Texts, (x, y): (f64, f64), smaller: f64, shown: Shown<'_>| {
+                texts
                     .into_iter()
                     .filter(|(_, rect)| shown(*rect))
                     .map(|(text, [left, top, width, height])| PrintedText {
                         text,
                         rect: SceneRect {
-                            x: ((left + x) / scale) as f32,
-                            y: ((top + y) / scale) as f32,
-                            width: (width / scale) as f32,
-                            height: (height / scale) as f32,
+                            x: ((left / smaller + x) / scale) as f32,
+                            y: ((top / smaller + y) / scale) as f32,
+                            width: (width / smaller / scale) as f32,
+                            height: (height / smaller / scale) as f32,
                         },
                     })
                     .collect::<Vec<_>>()
             };
             let tree = flows[flow].paged.tree(&self.document, flow_page, size);
             let tree = Arc::new(tree);
+            let area = (far.0 - place.0, far.1 - place.1);
             let viewport = ViewportMetrics::from_physical_size(
-                (far.0 - place.0).max(1.0) as u32,
-                (far.1 - place.1).max(1.0) as u32,
+                (area.0 * shrink).ceil().max(1.0) as u32,
+                (area.1 * shrink).ceil().max(1.0) as u32,
                 1.0,
             )?;
             self.lay_out_svg_html(&tree);
@@ -571,16 +581,16 @@ impl Engine {
             let page_area = (size.width.to_f64(), size.height.to_f64());
             let found = page_links(&self.document, &links, &tree, page_area);
             for (element, top) in found.places {
-                let top = top / scale * shrink;
+                let top = top / scale;
                 places.entry(element).or_insert((index + 1, top));
             }
             links_on_pages.push(found.areas.into_iter().map(move |(link, area)| {
                 let [left, top, right, bottom] = area;
                 let rect = SceneRect {
-                    x: ((left + place.0) / scale) as f32,
-                    y: ((top + place.1) / scale) as f32,
-                    width: ((right - left) / scale) as f32,
-                    height: ((bottom - top) / scale) as f32,
+                    x: ((left / shrink + place.0) / scale) as f32,
+                    y: ((top / shrink + place.1) / scale) as f32,
+                    width: ((right - left) / content_scale) as f32,
+                    height: ((bottom - top) / content_scale) as f32,
                 };
                 (link, rect)
             }));
@@ -595,11 +605,15 @@ impl Engine {
                     width: width as f32,
                     height: height as f32,
                 },
-                content: text(&tree, place, &is_here),
-                margin_content: text(&sheet_layout, (0.0, 0.0), &is_on_sheet),
+                content: text(texts(&self.document, &tree), place, shrink, &is_here),
+                margin_content: text(sheet_texts, (0.0, 0.0), 1.0, &is_on_sheet),
                 links: Vec::new(),
                 sheet,
-                document: (recording, (place.0 as f32, place.1 as f32)),
+                document: PageContent {
+                    picture: recording,
+                    area: [place.0, place.1, area.0, area.1].map(|side| side as f32),
+                    scale: (1.0 / shrink) as f32,
+                },
             });
         }
         for (page, found) in pages.iter_mut().zip(links_on_pages) {
@@ -635,14 +649,14 @@ impl Engine {
         scale: PageScale,
         whole: bool,
     ) -> Result<Option<(Vec<Flow>, Vec<PlannedPage>, f64)>, EngineError> {
-        let paper = scale.paper;
+        let scale = scale.content();
         let kind = |name: &Option<String>, number: usize| PageKind {
             name: name.clone(),
             first: number == 1,
             left: (number % 2 == 1) == first.left,
         };
         let breaks = PageBreaks::of(&self.document);
-        let area = device_area(&boxes.geometry(first)?, paper);
+        let area = device_area(&boxes.geometry(first)?, scale);
         let mut layouts: Vec<(LayoutUnit, Fragment)> = Vec::new();
         let mut flows: Vec<Flow> = Vec::new();
         let mut planned: Vec<PlannedPage> = Vec::new();
@@ -681,7 +695,7 @@ impl Engine {
                             let number = (index + numbered.0).saturating_sub(numbered.1).max(1);
                             let geometry = boxes.geometry(&kind(&name.cloned(), number));
                             let geometry = geometry.map_err(|error| error.to_string())?;
-                            Ok(device_area(&geometry, paper).height)
+                            Ok(device_area(&geometry, scale).height)
                         };
                         let root = layouts[layout].1.clone();
                         let paged = paginate(&self.document, &breaks, root, &mut height)
@@ -701,7 +715,7 @@ impl Engine {
                 for (index, page) in run.clone().enumerate() {
                     let name = &flows[flow].paged.pages[page].name;
                     let geometry = boxes.geometry(&kind(name, number + index))?;
-                    let page_width = device_area(&geometry, paper).width;
+                    let page_width = device_area(&geometry, scale).width;
                     narrowest = Some(narrowest.map_or(page_width, |one| one.min_of(page_width)));
                 }
                 let narrowest = narrowest.unwrap_or(width);

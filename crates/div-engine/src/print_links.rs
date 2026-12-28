@@ -306,7 +306,7 @@ impl Walk<'_> {
             if self.links.goals.contains_key(&one) {
                 return Some((one, holder));
             }
-            if data.tag != ElementTag::Text && data.style.is_out_of_flow() {
+            if data.tag != ElementTag::Text && data.style.position.is_absolutely_positioned() {
                 return None;
             }
             one = data.parent;

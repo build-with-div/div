@@ -48,6 +48,7 @@ mod source_layer_program;
 mod surface_program;
 mod svg;
 pub mod text_painter;
+mod table_part_clip;
 mod theme_zoom;
 mod top_layer;
 mod visible_part;
@@ -68,7 +69,9 @@ pub use painter::{
 };
 pub use page_raster::PageBitmap;
 #[doc(hidden)]
-pub use page_raster::{raster_page, record_page_area, write_pdf, PdfLinkTarget, PdfPage};
+pub use page_raster::{
+    raster_page, record_page_area, write_pdf, PageContent, PdfLinkTarget, PdfPage,
+};
 #[doc(hidden)]
 pub use partial_raster::{RasterUpdate, RetainedRaster};
 #[doc(hidden)]
