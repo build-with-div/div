@@ -7,9 +7,9 @@ the release workspace so `libfuzzer-sys` never enters a Div runtime artifact.
 | Target | What it drives |
 |---|---|
 | `ffi_style_values`, `ffi_calls` | the C interface: raw style values; calls in a random order that keep its contract |
-| `tree_mutations`, `dom_layout` | the tree: changes on the engine; changes, styles, layout, input and paint on a document, where a kept frame must equal a fresh one |
+| `tree_mutations`, `dom_layout`, `svg_tree` | the tree: changes on the engine; changes, styles, layout, input and paint on a document, where a kept frame must equal a fresh one; the same for inline SVG, with references that form circles |
 | `event_sequences`, `text_editing` | pointer events; fields and editing hosts under keys, input method events and calls |
-| `resources`, `svg_files`, `font_files` | registered bytes; SVG and other image files; font files |
+| `resources`, `image_files`, `svg_files`, `font_files` | registered bytes; PNG, JPEG and GIF files, still and animated; SVG files; font files |
 | `animation_sampling` | animation timing |
 | `stylesheets`, `selectors`, `css_values`, `colors_and_gradients` | the CSS parsers, then styling a page with what they read |
 | `html_elements` | elements, attributes and text from markup, and serialization (Div has no HTML parser; the target reads the markup itself) |

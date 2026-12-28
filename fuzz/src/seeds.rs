@@ -80,7 +80,8 @@ macro_rules! replays {
 
 replays! {
     colors_and_gradients css_values dom_layout ffi_calls font_files html_elements
-    selectors stylesheets svg_files svg_path_data text_editing
+    image_files selectors stylesheets svg_files svg_path_data svg_tree
+    text_editing
 }
 
 #[test]

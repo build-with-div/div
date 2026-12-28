@@ -17,14 +17,16 @@ mod random;
 #[cfg(test)]
 mod seeds;
 mod svg;
+mod svg_tree;
 mod text;
 
 pub use css::{colors_and_gradients, css_values, selectors, stylesheets};
 pub use dom::dom_layout;
 pub use ffi::ffi_calls;
-pub use files::{font_files, svg_files};
+pub use files::{font_files, image_files, svg_files};
 pub use html::html_elements;
 pub use svg::svg_path_data;
+pub use svg_tree::svg_tree;
 pub use text::text_editing;
 
 /// The targets of `targets.txt`, by name.
@@ -36,10 +38,12 @@ pub fn target(name: &str) -> Option<fn(&[u8])> {
         "ffi_calls" => ffi_calls,
         "font_files" => font_files,
         "html_elements" => html_elements,
+        "image_files" => image_files,
         "selectors" => selectors,
         "stylesheets" => stylesheets,
         "svg_files" => svg_files,
         "svg_path_data" => svg_path_data,
+        "svg_tree" => svg_tree,
         "text_editing" => text_editing,
         _ => return None,
     })

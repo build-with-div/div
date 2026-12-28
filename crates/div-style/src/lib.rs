@@ -25,6 +25,7 @@ mod contextual;
 pub mod counter_names;
 mod css_animations;
 mod css_math;
+mod css_newlines;
 mod css_tokens;
 mod custom_property;
 #[doc(hidden)]

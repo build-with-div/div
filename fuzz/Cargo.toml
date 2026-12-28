@@ -94,6 +94,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "image_files"
+path = "fuzz_targets/image_files.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "selectors"
 path = "fuzz_targets/selectors.rs"
 test = false
@@ -117,6 +124,13 @@ bench = false
 [[bin]]
 name = "svg_path_data"
 path = "fuzz_targets/svg_path_data.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "svg_tree"
+path = "fuzz_targets/svg_tree.rs"
 test = false
 doc = false
 bench = false

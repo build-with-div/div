@@ -19,6 +19,7 @@
 use std::ops::Range;
 
 use crate::container_query::{parse_container_condition, ContainerQuery};
+use crate::css_newlines::{ends_string, escape_end};
 use crate::declaration_block::{
     parse_declaration, strip_comments, trimmed_range, BlockDeclaration, BlockTarget,
 };
@@ -752,6 +753,11 @@ impl SheetParser<'_> {
             let byte = bytes[index];
             if byte.is_ascii_whitespace() || (byte == b';' && !(top && self.browser)) {
                 index += 1;
+                if byte == b';' && top {
+                    // `sheet-semicolons-v1`.
+                    let message = "a `;` between rules: a browser leaves out the rule after it";
+                    self.error(message, index - 1..index);
+                }
                 continue;
             }
             // HTML comment marks between rules are ignored (CSS Syntax 5.4.1).
@@ -845,13 +851,13 @@ impl SheetParser<'_> {
             let byte = bytes[index];
             if let Some(open) = quote {
                 if byte == b'\\' {
-                    index += 1;
-                } else if byte == open || (self.browser && matches!(byte, b'\n' | b'\r')) {
+                    index = escape_end(bytes, index);
+                } else if byte == open || (self.browser && ends_string(byte)) {
                     quote = None;
                 }
             } else {
                 match byte {
-                    b'\\' => index += 1,
+                    b'\\' => index = escape_end(bytes, index),
                     b'"' | b'\'' => quote = Some(byte),
                     b'(' => depth.push(b')'),
                     b'[' => depth.push(b']'),
@@ -885,13 +891,13 @@ impl SheetParser<'_> {
             let byte = bytes[index];
             if let Some(quote_byte) = quote {
                 if byte == b'\\' {
-                    index += 1;
-                } else if byte == quote_byte || (self.browser && matches!(byte, b'\n' | b'\r')) {
+                    index = escape_end(bytes, index);
+                } else if byte == quote_byte || (self.browser && ends_string(byte)) {
                     quote = None;
                 }
             } else {
                 match byte {
-                    b'\\' => index += 1,
+                    b'\\' => index = escape_end(bytes, index),
                     b'"' | b'\'' => quote = Some(byte),
                     b'{' => depth += 1,
                     b'}' => {
@@ -942,9 +948,9 @@ fn blank_comments(text: &str) -> String {
     while index < bytes.len() {
         let byte = bytes[index];
         match quote {
-            _ if byte == b'\\' => index += 1,
+            _ if byte == b'\\' => index = escape_end(&bytes, index),
             Some(open) => {
-                if byte == open || matches!(byte, b'\n' | b'\r') {
+                if byte == open || ends_string(byte) {
                     quote = None;
                 }
             }
@@ -1199,6 +1205,9 @@ mod tests {
         assert!(message("@layer a..b;").contains("not a layer name"));
         assert!(message(".a { @font-face { } }").contains("inside a style rule"));
         assert!(message("color: red;").contains("outside a style rule"));
+        assert!(message(".a { };.b { }").contains("leaves out the rule after it"));
+        assert!(message("@media print { ; }").contains("leaves out the rule after it"));
+        assert!(message(".a { content: 'x\ny' }").contains("end of its line"));
         assert!(message(".a { color: red").contains("never closed"));
         assert!(message(".a { color: red } }").contains("no opening bracket"));
         assert!(message(".a { colr: red }").contains("colr"));

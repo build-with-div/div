@@ -2,6 +2,7 @@
 //! written out. Each one lays out and paints now.
 
 use div::{Document, Element};
+use div_style::stylesheet::StyleSheet;
 
 fn append(document: &Document, parent: &Element, name: &str, style: &str) -> Element {
     let element = Element::create(document, name).unwrap();
@@ -89,5 +90,5 @@ fn an_animation_starts_while_an_element_is_out_of_the_document() {
     paint(&document);
     body.append_child(&away).unwrap();
     paint(&document);
-    assert_eq!(away.bounding_rect().unwrap().width, 12.0);
+    assert_eq!(away.bounding_rect().unwrap().unwrap().width, 12.0);
 }

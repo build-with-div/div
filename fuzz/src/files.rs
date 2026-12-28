@@ -40,6 +40,51 @@ pub fn svg_files(data: &[u8]) {
     }
 }
 
+/// The most pixels of an image that the target shows. Div shows larger ones,
+/// but one input could then take seconds and gigabytes.
+const PIXELS: f32 = 262_144.0;
+
+/// Show a raster image file, still or animated, as an element's picture and
+/// as a background, at several times.
+pub fn image_files(data: &[u8]) {
+    let Ok(image) = Image::from_bytes(data.to_vec()) else {
+        return;
+    };
+    let Some((width, height)) = image.size() else {
+        return;
+    };
+    assert!(
+        width >= 1.0 && height >= 1.0,
+        "a size of {width} by {height}"
+    );
+    if width * height > PIXELS {
+        return;
+    }
+    let document = Document::new(64, 48).unwrap();
+    let picture = Element::create(&document, "img").unwrap();
+    picture
+        .set_attribute("style", "width: 30px; height: 20px; object-fit: cover")
+        .unwrap();
+    let tiled = Element::create(&document, "div").unwrap();
+    let url = image.url();
+    let style =
+        format!("height: 20px; background: url('{url}') 3px 1px / 7px auto; border-radius: 4px");
+    tiled.set_attribute("style", &style).unwrap();
+    for element in [&picture, &tiled] {
+        document.body().append_child(element).unwrap();
+    }
+    picture.set_image(&image).unwrap();
+    for time in [0.0, 16.0, 130.0, 1_000.0, 500_000.0] {
+        document.begin_frame(time).unwrap();
+        // A damaged file may fail to paint.
+        let Ok(kept) = document.render_to_bitmap() else {
+            continue;
+        };
+        let fresh = document.render_fresh_to_bitmap().unwrap();
+        assert!(kept == fresh, "a kept frame differs from a fresh one");
+    }
+}
+
 /// Register a font file, set text in it, and take it away.
 pub fn font_files(data: &[u8]) {
     let document = Document::new(120, 48).unwrap();
@@ -86,7 +131,8 @@ mod tests {
         let mut kinds = Vec::new();
         for seed in target.seeds() {
             let kind = seed.extension().unwrap().to_str().unwrap().to_owned();
-            if matches!(kind.as_str(), "json" | "md") {
+            // The folders also hold what describes the fonts.
+            if matches!(kind.as_str(), "json" | "md" | "txt") {
                 continue;
             }
             let bytes = std::fs::read(&seed).unwrap();

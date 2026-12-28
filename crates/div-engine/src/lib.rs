@@ -9,6 +9,7 @@ mod animation_event_queue;
 mod animation_store;
 mod animation_timeline;
 mod aria;
+mod authored_attributes;
 mod authored_source;
 mod base_sheets;
 mod blockify;
@@ -2063,11 +2064,18 @@ impl Engine {
         value: String,
     ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
+        let mut engine_value = None;
         if namespace == AttributeNamespace::None {
+            let first_value = name == "value" && self.has_no_authored_value(handle);
             self.note_control_default(handle, name, Some(&value));
             // The engine keeps the live value in this attribute's place.
             if name == "value" && self.value_attribute_is_default(handle) {
                 return Ok(());
+            }
+            if first_value {
+                // The author's attribute comes after those set before it.
+                let attributes = &mut self.document.node_mut(node).attributes;
+                engine_value = attributes.remove(name);
             }
         }
         self.note_generated_attribute(node, name);
@@ -2082,7 +2090,9 @@ impl Engine {
             }
             return Ok(());
         }
-        let previous = attributes.insert_ns(namespace, prefix, name, value.clone());
+        let previous = attributes
+            .insert_ns(namespace, prefix, name, value.clone())
+            .or(engine_value);
         if namespace != AttributeNamespace::None {
             return self.namespaced_attribute_changed(handle, namespace, name);
         }

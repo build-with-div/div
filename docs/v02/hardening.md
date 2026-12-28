@@ -40,7 +40,7 @@ requests.
 Its scheduled/manual jobs additionally compile the public headless and Linux
 surfaces at the Rust 1.85 MSRV, check C opaque-handle ownership under Miri,
 exercise the C ABI under AddressSanitizer and LeakSanitizer, run C consumers
-under UndefinedBehaviorSanitizer, and execute bounded sessions of all five
+under UndefinedBehaviorSanitizer, and execute bounded sessions of all
 fuzz targets.
 
 These checks do not convert currently open product boundaries into passing
