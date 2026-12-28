@@ -1,0 +1,4725 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, no input, no network; each case set as the innerHTML of #mc (320x120 at 10,10; columns 3; column-gap 10px; column-fill auto)",
+ "page": "<!doctype html><meta charset=utf-8><style>\nhtml, body { margin: 0 }\n#mc { position: absolute; left: 10px; top: 10px; width: 320px; height: 120px;\n      columns: 3; column-gap: 10px; column-fill: auto }\n#mc div, #mc table { background: rgba(0, 0, 0, 0.1) }\n</style><body><div id=mc></div><script>\nconst rect = (r, o) => [r.left - o.left, r.top - o.top, r.width, r.height];\nwindow.measure = (html) => {\n  const mc = document.getElementById('mc');\n  mc.innerHTML = html;\n  const o = mc.getBoundingClientRect();\n  const out = {};\n  for (const e of mc.querySelectorAll('[id]')) {\n    const cs = getComputedStyle(e);\n    out[e.id] = {\n      bounding: rect(e.getBoundingClientRect(), o),\n      client_rects: Array.from(e.getClientRects(), r => rect(r, o)),\n      offset: [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight],\n      client: [e.clientLeft, e.clientTop, e.clientWidth, e.clientHeight],\n      scroll: [e.scrollWidth, e.scrollHeight],\n      height: cs.height,\n      width: cs.width,\n    };\n  }\n  return out;\n};\n</script>",
+ "record": "per element id, px relative to #mc's border box: bounding = getBoundingClientRect [x, y, w, h]; client_rects = getClientRects; offset = [offsetLeft, offsetTop, offsetWidth, offsetHeight]; client = [clientLeft, clientTop, clientWidth, clientHeight]; scroll = [scrollWidth, scrollHeight]; height/width = getComputedStyle",
+ "results": [
+  {
+   "case": "tall-auto",
+   "html": "<div id=t><div id=c style=\"height:300px\"></div></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       60
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      300
+     ],
+     "scroll": [
+      100,
+      300
+     ],
+     "height": "300px",
+     "width": "100px"
+    },
+    "c": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       60
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      300
+     ],
+     "scroll": [
+      100,
+      300
+     ],
+     "height": "300px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "tall-fixed",
+   "html": "<div id=t style=\"height:300px\"></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       60
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      300
+     ],
+     "scroll": [
+      100,
+      300
+     ],
+     "height": "300px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "two-columns-exact",
+   "html": "<div id=t><div id=c style=\"height:240px\"></div></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      240
+     ],
+     "scroll": [
+      100,
+      240
+     ],
+     "height": "240px",
+     "width": "100px"
+    },
+    "c": {
+     "bounding": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      240
+     ],
+     "scroll": [
+      100,
+      240
+     ],
+     "height": "240px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "beyond-three-columns-auto",
+   "html": "<div id=t><div id=c style=\"height:500px\"></div></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      540,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       120
+      ],
+      [
+       330,
+       0,
+       100,
+       120
+      ],
+      [
+       440,
+       0,
+       100,
+       20
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      540,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      500
+     ],
+     "scroll": [
+      100,
+      500
+     ],
+     "height": "500px",
+     "width": "100px"
+    },
+    "c": {
+     "bounding": [
+      0,
+      0,
+      540,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       120
+      ],
+      [
+       330,
+       0,
+       100,
+       120
+      ],
+      [
+       440,
+       0,
+       100,
+       20
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      540,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      500
+     ],
+     "scroll": [
+      100,
+      500
+     ],
+     "height": "500px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "beyond-three-columns-fixed",
+   "html": "<div id=t style=\"height:500px\"></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      540,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       120
+      ],
+      [
+       330,
+       0,
+       100,
+       120
+      ],
+      [
+       440,
+       0,
+       100,
+       20
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      540,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      500
+     ],
+     "scroll": [
+      100,
+      500
+     ],
+     "height": "500px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "fixed-overflowing-content",
+   "html": "<div id=t style=\"height:150px\"><div id=c style=\"height:300px\"></div></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       30
+      ],
+      [
+       220,
+       0,
+       100,
+       0
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      150
+     ],
+     "scroll": [
+      100,
+      300
+     ],
+     "height": "150px",
+     "width": "100px"
+    },
+    "c": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       60
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      300
+     ],
+     "scroll": [
+      100,
+      300
+     ],
+     "height": "300px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "fixed-overflow-hidden",
+   "html": "<div id=t style=\"height:150px;overflow:hidden\"><div id=c style=\"height:300px\"></div></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      100,
+      150
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       150
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      150
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      150
+     ],
+     "scroll": [
+      100,
+      300
+     ],
+     "height": "150px",
+     "width": "100px"
+    },
+    "c": {
+     "bounding": [
+      0,
+      0,
+      100,
+      300
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       300
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      300
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      300
+     ],
+     "scroll": [
+      100,
+      300
+     ],
+     "height": "300px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "slice-auto",
+   "html": "<div id=t style=\"border:5px solid black;padding:7px;box-decoration-break:slice\"><div id=c style=\"height:250px\"></div></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       34
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      5,
+      5,
+      90,
+      264
+     ],
+     "scroll": [
+      90,
+      264
+     ],
+     "height": "250px",
+     "width": "76px"
+    },
+    "c": {
+     "bounding": [
+      12,
+      0,
+      296,
+      120
+     ],
+     "client_rects": [
+      [
+       12,
+       12,
+       76,
+       108
+      ],
+      [
+       122,
+       0,
+       76,
+       120
+      ],
+      [
+       232,
+       0,
+       76,
+       22
+      ]
+     ],
+     "offset": [
+      12,
+      12,
+      296,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      76,
+      250
+     ],
+     "scroll": [
+      76,
+      250
+     ],
+     "height": "250px",
+     "width": "76px"
+    }
+   }
+  },
+  {
+   "case": "clone-auto",
+   "html": "<div id=t style=\"border:5px solid black;padding:7px;box-decoration-break:clone\"><div id=c style=\"height:250px\"></div></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       82
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      5,
+      5,
+      90,
+      312
+     ],
+     "scroll": [
+      90,
+      312
+     ],
+     "height": "298px",
+     "width": "76px"
+    },
+    "c": {
+     "bounding": [
+      12,
+      12,
+      296,
+      96
+     ],
+     "client_rects": [
+      [
+       12,
+       12,
+       76,
+       96
+      ],
+      [
+       122,
+       12,
+       76,
+       96
+      ],
+      [
+       232,
+       12,
+       76,
+       58
+      ]
+     ],
+     "offset": [
+      12,
+      12,
+      296,
+      96
+     ],
+     "client": [
+      0,
+      0,
+      76,
+      250
+     ],
+     "scroll": [
+      76,
+      250
+     ],
+     "height": "250px",
+     "width": "76px"
+    }
+   }
+  },
+  {
+   "case": "slice-fixed",
+   "html": "<div id=t style=\"border:5px solid black;padding:7px;box-decoration-break:slice;height:250px\"></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       34
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      5,
+      5,
+      90,
+      264
+     ],
+     "scroll": [
+      90,
+      264
+     ],
+     "height": "250px",
+     "width": "76px"
+    }
+   }
+  },
+  {
+   "case": "clone-fixed",
+   "html": "<div id=t style=\"border:5px solid black;padding:7px;box-decoration-break:clone;height:250px\"></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       82
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      5,
+      5,
+      90,
+      312
+     ],
+     "scroll": [
+      90,
+      312
+     ],
+     "height": "298px",
+     "width": "76px"
+    }
+   }
+  },
+  {
+   "case": "slice-border-box",
+   "html": "<div id=t style=\"border:5px solid black;padding:7px;box-decoration-break:slice;box-sizing:border-box;height:250px\"></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       118
+      ],
+      [
+       220,
+       0,
+       100,
+       12
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      5,
+      5,
+      90,
+      240
+     ],
+     "scroll": [
+      90,
+      240
+     ],
+     "height": "250px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "clone-border-box",
+   "html": "<div id=t style=\"border:5px solid black;padding:7px;box-decoration-break:clone;box-sizing:border-box;height:250px\"></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       10
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      5,
+      5,
+      90,
+      240
+     ],
+     "scroll": [
+      90,
+      240
+     ],
+     "height": "250px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "clone-short",
+   "html": "<div id=t style=\"border:5px solid black;padding:7px;box-decoration-break:clone\"><div id=c style=\"height:60px\"></div></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      100,
+      84
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       84
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      84
+     ],
+     "client": [
+      5,
+      5,
+      90,
+      74
+     ],
+     "scroll": [
+      90,
+      74
+     ],
+     "height": "60px",
+     "width": "76px"
+    },
+    "c": {
+     "bounding": [
+      12,
+      12,
+      76,
+      60
+     ],
+     "client_rects": [
+      [
+       12,
+       12,
+       76,
+       60
+      ]
+     ],
+     "offset": [
+      12,
+      12,
+      76,
+      60
+     ],
+     "client": [
+      0,
+      0,
+      76,
+      60
+     ],
+     "scroll": [
+      76,
+      60
+     ],
+     "height": "60px",
+     "width": "76px"
+    }
+   }
+  },
+  {
+   "case": "nested-slice",
+   "html": "<div id=a style=\"padding:4px;border:2px solid black\"><div id=b style=\"margin:6px 0;border:3px solid black\"><div id=c style=\"height:200px\"></div></div></div>",
+   "elements": {
+    "a": {
+     "bounding": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       110
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client": [
+      2,
+      2,
+      96,
+      226
+     ],
+     "scroll": [
+      96,
+      226
+     ],
+     "height": "218px",
+     "width": "88px"
+    },
+    "b": {
+     "bounding": [
+      6,
+      0,
+      198,
+      120
+     ],
+     "client_rects": [
+      [
+       6,
+       12,
+       88,
+       108
+      ],
+      [
+       116,
+       0,
+       88,
+       98
+      ]
+     ],
+     "offset": [
+      6,
+      12,
+      198,
+      120
+     ],
+     "client": [
+      3,
+      3,
+      82,
+      200
+     ],
+     "scroll": [
+      82,
+      200
+     ],
+     "height": "200px",
+     "width": "82px"
+    },
+    "c": {
+     "bounding": [
+      9,
+      0,
+      192,
+      120
+     ],
+     "client_rects": [
+      [
+       9,
+       15,
+       82,
+       105
+      ],
+      [
+       119,
+       0,
+       82,
+       95
+      ]
+     ],
+     "offset": [
+      9,
+      15,
+      192,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      82,
+      200
+     ],
+     "scroll": [
+      82,
+      200
+     ],
+     "height": "200px",
+     "width": "82px"
+    }
+   }
+  },
+  {
+   "case": "nested-clone",
+   "html": "<div id=a style=\"padding:4px;border:2px solid black;box-decoration-break:clone\"><div id=b style=\"margin:6px 0;border:3px solid black;box-decoration-break:clone\"><div id=c style=\"height:200px\"></div></div></div>",
+   "elements": {
+    "a": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       26
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      2,
+      2,
+      96,
+      262
+     ],
+     "scroll": [
+      96,
+      262
+     ],
+     "height": "254px",
+     "width": "88px"
+    },
+    "b": {
+     "bounding": [
+      6,
+      6,
+      308,
+      108
+     ],
+     "client_rects": [
+      [
+       6,
+       12,
+       88,
+       102
+      ],
+      [
+       116,
+       6,
+       88,
+       108
+      ],
+      [
+       226,
+       6,
+       88,
+       8
+      ]
+     ],
+     "offset": [
+      6,
+      12,
+      308,
+      108
+     ],
+     "client": [
+      3,
+      3,
+      82,
+      212
+     ],
+     "scroll": [
+      82,
+      212
+     ],
+     "height": "212px",
+     "width": "82px"
+    },
+    "c": {
+     "bounding": [
+      9,
+      9,
+      302,
+      102
+     ],
+     "client_rects": [
+      [
+       9,
+       15,
+       82,
+       96
+      ],
+      [
+       119,
+       9,
+       82,
+       102
+      ],
+      [
+       229,
+       9,
+       82,
+       2
+      ]
+     ],
+     "offset": [
+      9,
+      15,
+      302,
+      102
+     ],
+     "client": [
+      0,
+      0,
+      82,
+      200
+     ],
+     "scroll": [
+      82,
+      200
+     ],
+     "height": "200px",
+     "width": "82px"
+    }
+   }
+  },
+  {
+   "case": "nested-fixed",
+   "html": "<div id=a style=\"height:260px\"><div id=b style=\"height:50%\"><div id=c style=\"height:100px\"></div></div></div>",
+   "elements": {
+    "a": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       20
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      260
+     ],
+     "scroll": [
+      100,
+      260
+     ],
+     "height": "260px",
+     "width": "100px"
+    },
+    "b": {
+     "bounding": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       10
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      130
+     ],
+     "scroll": [
+      100,
+      130
+     ],
+     "height": "130px",
+     "width": "100px"
+    },
+    "c": {
+     "bounding": [
+      0,
+      0,
+      100,
+      100
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       100
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      100
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      100
+     ],
+     "scroll": [
+      100,
+      100
+     ],
+     "height": "100px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "avoid-fits",
+   "html": "<div id=p style=\"height:80px\"></div><div id=t style=\"height:60px;break-inside:avoid\"></div><div id=q style=\"height:20px\"></div>",
+   "elements": {
+    "p": {
+     "bounding": [
+      0,
+      0,
+      100,
+      80
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       80
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      80
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      80
+     ],
+     "scroll": [
+      100,
+      80
+     ],
+     "height": "80px",
+     "width": "100px"
+    },
+    "t": {
+     "bounding": [
+      110,
+      0,
+      100,
+      60
+     ],
+     "client_rects": [
+      [
+       110,
+       0,
+       100,
+       60
+      ]
+     ],
+     "offset": [
+      110,
+      0,
+      100,
+      60
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      60
+     ],
+     "scroll": [
+      100,
+      60
+     ],
+     "height": "60px",
+     "width": "100px"
+    },
+    "q": {
+     "bounding": [
+      110,
+      60,
+      100,
+      20
+     ],
+     "client_rects": [
+      [
+       110,
+       60,
+       100,
+       20
+      ]
+     ],
+     "offset": [
+      110,
+      60,
+      100,
+      20
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      20
+     ],
+     "scroll": [
+      100,
+      20
+     ],
+     "height": "20px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "avoid-auto-content",
+   "html": "<div id=p style=\"height:80px\"></div><div id=t style=\"break-inside:avoid\"><div id=c style=\"height:60px\"></div></div><div id=q style=\"height:20px\"></div>",
+   "elements": {
+    "p": {
+     "bounding": [
+      0,
+      0,
+      100,
+      80
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       80
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      80
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      80
+     ],
+     "scroll": [
+      100,
+      80
+     ],
+     "height": "80px",
+     "width": "100px"
+    },
+    "t": {
+     "bounding": [
+      110,
+      0,
+      100,
+      60
+     ],
+     "client_rects": [
+      [
+       110,
+       0,
+       100,
+       60
+      ]
+     ],
+     "offset": [
+      110,
+      0,
+      100,
+      60
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      60
+     ],
+     "scroll": [
+      100,
+      60
+     ],
+     "height": "60px",
+     "width": "100px"
+    },
+    "c": {
+     "bounding": [
+      110,
+      0,
+      100,
+      60
+     ],
+     "client_rects": [
+      [
+       110,
+       0,
+       100,
+       60
+      ]
+     ],
+     "offset": [
+      110,
+      0,
+      100,
+      60
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      60
+     ],
+     "scroll": [
+      100,
+      60
+     ],
+     "height": "60px",
+     "width": "100px"
+    },
+    "q": {
+     "bounding": [
+      110,
+      60,
+      100,
+      20
+     ],
+     "client_rects": [
+      [
+       110,
+       60,
+       100,
+       20
+      ]
+     ],
+     "offset": [
+      110,
+      60,
+      100,
+      20
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      20
+     ],
+     "scroll": [
+      100,
+      20
+     ],
+     "height": "20px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "avoid-too-tall",
+   "html": "<div id=p style=\"height:80px\"></div><div id=t style=\"height:200px;break-inside:avoid\"></div>",
+   "elements": {
+    "p": {
+     "bounding": [
+      0,
+      0,
+      100,
+      80
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       80
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      80
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      80
+     ],
+     "scroll": [
+      100,
+      80
+     ],
+     "height": "80px",
+     "width": "100px"
+    },
+    "t": {
+     "bounding": [
+      110,
+      0,
+      210,
+      120
+     ],
+     "client_rects": [
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       80
+      ]
+     ],
+     "offset": [
+      110,
+      0,
+      210,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      200
+     ],
+     "scroll": [
+      100,
+      200
+     ],
+     "height": "200px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "avoid-bordered",
+   "html": "<div id=p style=\"height:80px\"></div><div id=t style=\"border:5px solid black;padding:7px;height:40px;break-inside:avoid\"></div>",
+   "elements": {
+    "p": {
+     "bounding": [
+      0,
+      0,
+      100,
+      80
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       80
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      80
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      80
+     ],
+     "scroll": [
+      100,
+      80
+     ],
+     "height": "80px",
+     "width": "100px"
+    },
+    "t": {
+     "bounding": [
+      110,
+      0,
+      100,
+      64
+     ],
+     "client_rects": [
+      [
+       110,
+       0,
+       100,
+       64
+      ]
+     ],
+     "offset": [
+      110,
+      0,
+      100,
+      64
+     ],
+     "client": [
+      5,
+      5,
+      90,
+      54
+     ],
+     "scroll": [
+      90,
+      54
+     ],
+     "height": "40px",
+     "width": "76px"
+    }
+   }
+  },
+  {
+   "case": "table",
+   "html": "<table id=t style=\"border-spacing:0;border:2px solid black\"><tr id=r0><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r1><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r2><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r3><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r4><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r5><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r6><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r7><td style=\"width:60px;height:30px;padding:0\"></td></tr></table>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      284,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       64,
+       120
+      ],
+      [
+       110,
+       0,
+       64,
+       120
+      ],
+      [
+       220,
+       0,
+       64,
+       4
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      284,
+      120
+     ],
+     "client": [
+      2,
+      2,
+      64,
+      244
+     ],
+     "scroll": [
+      60,
+      240
+     ],
+     "height": "244px",
+     "width": "64px"
+    },
+    "r0": {
+     "bounding": [
+      2,
+      2,
+      60,
+      30
+     ],
+     "client_rects": [
+      [
+       2,
+       2,
+       60,
+       30
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    },
+    "r1": {
+     "bounding": [
+      2,
+      32,
+      60,
+      30
+     ],
+     "client_rects": [
+      [
+       2,
+       32,
+       60,
+       30
+      ]
+     ],
+     "offset": [
+      0,
+      30,
+      60,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    },
+    "r2": {
+     "bounding": [
+      2,
+      62,
+      60,
+      30
+     ],
+     "client_rects": [
+      [
+       2,
+       62,
+       60,
+       30
+      ]
+     ],
+     "offset": [
+      0,
+      60,
+      60,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    },
+    "r3": {
+     "bounding": [
+      2,
+      0,
+      170,
+      120
+     ],
+     "client_rects": [
+      [
+       2,
+       92,
+       60,
+       28
+      ],
+      [
+       112,
+       0,
+       60,
+       2
+      ]
+     ],
+     "offset": [
+      0,
+      90,
+      170,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    },
+    "r4": {
+     "bounding": [
+      112,
+      2,
+      60,
+      30
+     ],
+     "client_rects": [
+      [
+       112,
+       2,
+       60,
+       30
+      ]
+     ],
+     "offset": [
+      110,
+      0,
+      60,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    },
+    "r5": {
+     "bounding": [
+      112,
+      32,
+      60,
+      30
+     ],
+     "client_rects": [
+      [
+       112,
+       32,
+       60,
+       30
+      ]
+     ],
+     "offset": [
+      110,
+      30,
+      60,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    },
+    "r6": {
+     "bounding": [
+      112,
+      62,
+      60,
+      30
+     ],
+     "client_rects": [
+      [
+       112,
+       62,
+       60,
+       30
+      ]
+     ],
+     "offset": [
+      110,
+      60,
+      60,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    },
+    "r7": {
+     "bounding": [
+      112,
+      0,
+      170,
+      120
+     ],
+     "client_rects": [
+      [
+       112,
+       92,
+       60,
+       28
+      ],
+      [
+       222,
+       0,
+       60,
+       2
+      ]
+     ],
+     "offset": [
+      110,
+      90,
+      170,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    }
+   }
+  },
+  {
+   "case": "table-spacing",
+   "html": "<table id=t style=\"border-spacing:4px;border:2px solid black\"><tr id=r0><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r1><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r2><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r3><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r4><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r5><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r6><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r7><td style=\"width:60px;height:30px;padding:0\"></td></tr></table>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      292,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       72,
+       120
+      ],
+      [
+       110,
+       0,
+       72,
+       120
+      ],
+      [
+       220,
+       0,
+       72,
+       36
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      292,
+      120
+     ],
+     "client": [
+      2,
+      2,
+      72,
+      276
+     ],
+     "scroll": [
+      68,
+      272
+     ],
+     "height": "276px",
+     "width": "72px"
+    },
+    "r0": {
+     "bounding": [
+      6,
+      6,
+      60,
+      30
+     ],
+     "client_rects": [
+      [
+       6,
+       6,
+       60,
+       30
+      ]
+     ],
+     "offset": [
+      4,
+      4,
+      60,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    },
+    "r1": {
+     "bounding": [
+      6,
+      40,
+      60,
+      30
+     ],
+     "client_rects": [
+      [
+       6,
+       40,
+       60,
+       30
+      ]
+     ],
+     "offset": [
+      4,
+      38,
+      60,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    },
+    "r2": {
+     "bounding": [
+      6,
+      74,
+      60,
+      30
+     ],
+     "client_rects": [
+      [
+       6,
+       74,
+       60,
+       30
+      ]
+     ],
+     "offset": [
+      4,
+      72,
+      60,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    },
+    "r3": {
+     "bounding": [
+      6,
+      0,
+      170,
+      120
+     ],
+     "client_rects": [
+      [
+       6,
+       108,
+       60,
+       12
+      ],
+      [
+       116,
+       0,
+       60,
+       18
+      ]
+     ],
+     "offset": [
+      4,
+      106,
+      170,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    },
+    "r4": {
+     "bounding": [
+      116,
+      22,
+      60,
+      30
+     ],
+     "client_rects": [
+      [
+       116,
+       22,
+       60,
+       30
+      ]
+     ],
+     "offset": [
+      114,
+      20,
+      60,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    },
+    "r5": {
+     "bounding": [
+      116,
+      56,
+      60,
+      30
+     ],
+     "client_rects": [
+      [
+       116,
+       56,
+       60,
+       30
+      ]
+     ],
+     "offset": [
+      114,
+      54,
+      60,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    },
+    "r6": {
+     "bounding": [
+      116,
+      90,
+      60,
+      30
+     ],
+     "client_rects": [
+      [
+       116,
+       90,
+       60,
+       30
+      ]
+     ],
+     "offset": [
+      114,
+      88,
+      60,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    },
+    "r7": {
+     "bounding": [
+      226,
+      0,
+      60,
+      30
+     ],
+     "client_rects": [
+      [
+       226,
+       0,
+       60,
+       30
+      ]
+     ],
+     "offset": [
+      224,
+      -2,
+      60,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      60,
+      30
+     ],
+     "scroll": [
+      60,
+      30
+     ],
+     "height": "30px",
+     "width": "60px"
+    }
+   }
+  },
+  {
+   "case": "table-collapse",
+   "html": "<table id=t style=\"border-collapse:collapse;border:2px solid black\"><tr id=r0><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r1><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r2><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r3><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r4><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r5><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r6><td style=\"width:60px;height:30px;padding:0\"></td></tr><tr id=r7><td style=\"width:60px;height:30px;padding:0\"></td></tr></table>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      284,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       64,
+       120
+      ],
+      [
+       110,
+       0,
+       64,
+       120
+      ],
+      [
+       220,
+       0,
+       64,
+       4
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      284,
+      120
+     ],
+     "client": [
+      1,
+      1,
+      64,
+      244
+     ],
+     "scroll": [
+      63,
+      243
+     ],
+     "height": "244px",
+     "width": "64px"
+    },
+    "r0": {
+     "bounding": [
+      1,
+      1,
+      62,
+      31
+     ],
+     "client_rects": [
+      [
+       1,
+       1,
+       62,
+       31
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      62,
+      31
+     ],
+     "client": [
+      0,
+      0,
+      62,
+      31
+     ],
+     "scroll": [
+      62,
+      31
+     ],
+     "height": "31px",
+     "width": "62px"
+    },
+    "r1": {
+     "bounding": [
+      1,
+      32,
+      62,
+      30
+     ],
+     "client_rects": [
+      [
+       1,
+       32,
+       62,
+       30
+      ]
+     ],
+     "offset": [
+      0,
+      31,
+      62,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      62,
+      30
+     ],
+     "scroll": [
+      62,
+      30
+     ],
+     "height": "30px",
+     "width": "62px"
+    },
+    "r2": {
+     "bounding": [
+      1,
+      62,
+      62,
+      30
+     ],
+     "client_rects": [
+      [
+       1,
+       62,
+       62,
+       30
+      ]
+     ],
+     "offset": [
+      0,
+      61,
+      62,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      62,
+      30
+     ],
+     "scroll": [
+      62,
+      30
+     ],
+     "height": "30px",
+     "width": "62px"
+    },
+    "r3": {
+     "bounding": [
+      1,
+      0,
+      172,
+      120
+     ],
+     "client_rects": [
+      [
+       1,
+       92,
+       62,
+       28
+      ],
+      [
+       111,
+       0,
+       62,
+       2
+      ]
+     ],
+     "offset": [
+      0,
+      91,
+      172,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      62,
+      30
+     ],
+     "scroll": [
+      62,
+      30
+     ],
+     "height": "30px",
+     "width": "62px"
+    },
+    "r4": {
+     "bounding": [
+      111,
+      2,
+      62,
+      30
+     ],
+     "client_rects": [
+      [
+       111,
+       2,
+       62,
+       30
+      ]
+     ],
+     "offset": [
+      110,
+      1,
+      62,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      62,
+      30
+     ],
+     "scroll": [
+      62,
+      30
+     ],
+     "height": "30px",
+     "width": "62px"
+    },
+    "r5": {
+     "bounding": [
+      111,
+      32,
+      62,
+      30
+     ],
+     "client_rects": [
+      [
+       111,
+       32,
+       62,
+       30
+      ]
+     ],
+     "offset": [
+      110,
+      31,
+      62,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      62,
+      30
+     ],
+     "scroll": [
+      62,
+      30
+     ],
+     "height": "30px",
+     "width": "62px"
+    },
+    "r6": {
+     "bounding": [
+      111,
+      62,
+      62,
+      30
+     ],
+     "client_rects": [
+      [
+       111,
+       62,
+       62,
+       30
+      ]
+     ],
+     "offset": [
+      110,
+      61,
+      62,
+      30
+     ],
+     "client": [
+      0,
+      0,
+      62,
+      30
+     ],
+     "scroll": [
+      62,
+      30
+     ],
+     "height": "30px",
+     "width": "62px"
+    },
+    "r7": {
+     "bounding": [
+      111,
+      0,
+      172,
+      120
+     ],
+     "client_rects": [
+      [
+       111,
+       92,
+       62,
+       28
+      ],
+      [
+       221,
+       0,
+       62,
+       3
+      ]
+     ],
+     "offset": [
+      110,
+      91,
+      172,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      62,
+      31
+     ],
+     "scroll": [
+      62,
+      31
+     ],
+     "height": "31px",
+     "width": "62px"
+    }
+   }
+  },
+  {
+   "case": "flex-column",
+   "html": "<div id=t style=\"display:flex;flex-direction:column\"><div id=i0 style=\"height:40px;flex:none\"></div><div id=i1 style=\"height:40px;flex:none\"></div><div id=i2 style=\"height:40px;flex:none\"></div><div id=i3 style=\"height:40px;flex:none\"></div><div id=i4 style=\"height:40px;flex:none\"></div><div id=i5 style=\"height:40px;flex:none\"></div><div id=i6 style=\"height:40px;flex:none\"></div></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       40
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      280
+     ],
+     "scroll": [
+      100,
+      280
+     ],
+     "height": "280px",
+     "width": "100px"
+    },
+    "i0": {
+     "bounding": [
+      0,
+      0,
+      100,
+      40
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       40
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      40
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      40
+     ],
+     "scroll": [
+      100,
+      40
+     ],
+     "height": "40px",
+     "width": "100px"
+    },
+    "i1": {
+     "bounding": [
+      0,
+      40,
+      100,
+      40
+     ],
+     "client_rects": [
+      [
+       0,
+       40,
+       100,
+       40
+      ]
+     ],
+     "offset": [
+      0,
+      40,
+      100,
+      40
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      40
+     ],
+     "scroll": [
+      100,
+      40
+     ],
+     "height": "40px",
+     "width": "100px"
+    },
+    "i2": {
+     "bounding": [
+      0,
+      80,
+      100,
+      40
+     ],
+     "client_rects": [
+      [
+       0,
+       80,
+       100,
+       40
+      ]
+     ],
+     "offset": [
+      0,
+      80,
+      100,
+      40
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      40
+     ],
+     "scroll": [
+      100,
+      40
+     ],
+     "height": "40px",
+     "width": "100px"
+    },
+    "i3": {
+     "bounding": [
+      110,
+      0,
+      100,
+      40
+     ],
+     "client_rects": [
+      [
+       110,
+       0,
+       100,
+       40
+      ]
+     ],
+     "offset": [
+      110,
+      0,
+      100,
+      40
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      40
+     ],
+     "scroll": [
+      100,
+      40
+     ],
+     "height": "40px",
+     "width": "100px"
+    },
+    "i4": {
+     "bounding": [
+      110,
+      40,
+      100,
+      40
+     ],
+     "client_rects": [
+      [
+       110,
+       40,
+       100,
+       40
+      ]
+     ],
+     "offset": [
+      110,
+      40,
+      100,
+      40
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      40
+     ],
+     "scroll": [
+      100,
+      40
+     ],
+     "height": "40px",
+     "width": "100px"
+    },
+    "i5": {
+     "bounding": [
+      110,
+      80,
+      100,
+      40
+     ],
+     "client_rects": [
+      [
+       110,
+       80,
+       100,
+       40
+      ]
+     ],
+     "offset": [
+      110,
+      80,
+      100,
+      40
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      40
+     ],
+     "scroll": [
+      100,
+      40
+     ],
+     "height": "40px",
+     "width": "100px"
+    },
+    "i6": {
+     "bounding": [
+      220,
+      0,
+      100,
+      40
+     ],
+     "client_rects": [
+      [
+       220,
+       0,
+       100,
+       40
+      ]
+     ],
+     "offset": [
+      220,
+      0,
+      100,
+      40
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      40
+     ],
+     "scroll": [
+      100,
+      40
+     ],
+     "height": "40px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "flex-column-bordered",
+   "html": "<div id=t style=\"display:flex;flex-direction:column;border:5px solid black;padding:7px\"><div id=i0 style=\"height:40px;flex:none\"></div><div id=i1 style=\"height:40px;flex:none\"></div><div id=i2 style=\"height:40px;flex:none\"></div><div id=i3 style=\"height:40px;flex:none\"></div><div id=i4 style=\"height:40px;flex:none\"></div><div id=i5 style=\"height:40px;flex:none\"></div><div id=i6 style=\"height:40px;flex:none\"></div></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       64
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      5,
+      5,
+      90,
+      294
+     ],
+     "scroll": [
+      90,
+      294
+     ],
+     "height": "280px",
+     "width": "76px"
+    },
+    "i0": {
+     "bounding": [
+      12,
+      12,
+      76,
+      40
+     ],
+     "client_rects": [
+      [
+       12,
+       12,
+       76,
+       40
+      ]
+     ],
+     "offset": [
+      12,
+      12,
+      76,
+      40
+     ],
+     "client": [
+      0,
+      0,
+      76,
+      40
+     ],
+     "scroll": [
+      76,
+      40
+     ],
+     "height": "40px",
+     "width": "76px"
+    },
+    "i1": {
+     "bounding": [
+      12,
+      52,
+      76,
+      40
+     ],
+     "client_rects": [
+      [
+       12,
+       52,
+       76,
+       40
+      ]
+     ],
+     "offset": [
+      12,
+      52,
+      76,
+      40
+     ],
+     "client": [
+      0,
+      0,
+      76,
+      40
+     ],
+     "scroll": [
+      76,
+      40
+     ],
+     "height": "40px",
+     "width": "76px"
+    },
+    "i2": {
+     "bounding": [
+      12,
+      0,
+      186,
+      120
+     ],
+     "client_rects": [
+      [
+       12,
+       92,
+       76,
+       28
+      ],
+      [
+       122,
+       0,
+       76,
+       12
+      ]
+     ],
+     "offset": [
+      12,
+      92,
+      186,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      76,
+      40
+     ],
+     "scroll": [
+      76,
+      40
+     ],
+     "height": "40px",
+     "width": "76px"
+    },
+    "i3": {
+     "bounding": [
+      122,
+      12,
+      76,
+      40
+     ],
+     "client_rects": [
+      [
+       122,
+       12,
+       76,
+       40
+      ]
+     ],
+     "offset": [
+      122,
+      12,
+      76,
+      40
+     ],
+     "client": [
+      0,
+      0,
+      76,
+      40
+     ],
+     "scroll": [
+      76,
+      40
+     ],
+     "height": "40px",
+     "width": "76px"
+    },
+    "i4": {
+     "bounding": [
+      122,
+      52,
+      76,
+      40
+     ],
+     "client_rects": [
+      [
+       122,
+       52,
+       76,
+       40
+      ]
+     ],
+     "offset": [
+      122,
+      52,
+      76,
+      40
+     ],
+     "client": [
+      0,
+      0,
+      76,
+      40
+     ],
+     "scroll": [
+      76,
+      40
+     ],
+     "height": "40px",
+     "width": "76px"
+    },
+    "i5": {
+     "bounding": [
+      122,
+      0,
+      186,
+      120
+     ],
+     "client_rects": [
+      [
+       122,
+       92,
+       76,
+       28
+      ],
+      [
+       232,
+       0,
+       76,
+       12
+      ]
+     ],
+     "offset": [
+      122,
+      92,
+      186,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      76,
+      40
+     ],
+     "scroll": [
+      76,
+      40
+     ],
+     "height": "40px",
+     "width": "76px"
+    },
+    "i6": {
+     "bounding": [
+      232,
+      12,
+      76,
+      40
+     ],
+     "client_rects": [
+      [
+       232,
+       12,
+       76,
+       40
+      ]
+     ],
+     "offset": [
+      232,
+      12,
+      76,
+      40
+     ],
+     "client": [
+      0,
+      0,
+      76,
+      40
+     ],
+     "scroll": [
+      76,
+      40
+     ],
+     "height": "40px",
+     "width": "76px"
+    }
+   }
+  },
+  {
+   "case": "flex-row",
+   "html": "<div id=t style=\"display:flex\"><div id=i0 style=\"flex:1;height:250px\"></div><div id=i1 style=\"flex:1;height:100px\"></div></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       10
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      250
+     ],
+     "scroll": [
+      100,
+      250
+     ],
+     "height": "250px",
+     "width": "100px"
+    },
+    "i0": {
+     "bounding": [
+      0,
+      0,
+      270,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       50,
+       120
+      ],
+      [
+       110,
+       0,
+       50,
+       120
+      ],
+      [
+       220,
+       0,
+       50,
+       10
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      270,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      50,
+      250
+     ],
+     "scroll": [
+      50,
+      250
+     ],
+     "height": "250px",
+     "width": "50px"
+    },
+    "i1": {
+     "bounding": [
+      50,
+      0,
+      50,
+      100
+     ],
+     "client_rects": [
+      [
+       50,
+       0,
+       50,
+       100
+      ]
+     ],
+     "offset": [
+      50,
+      0,
+      50,
+      100
+     ],
+     "client": [
+      0,
+      0,
+      50,
+      100
+     ],
+     "scroll": [
+      50,
+      100
+     ],
+     "height": "100px",
+     "width": "50px"
+    }
+   }
+  },
+  {
+   "case": "flex-row-stretch",
+   "html": "<div id=t style=\"display:flex\"><div id=i0 style=\"flex:1;height:250px\"></div><div id=i1 style=\"flex:1\"></div></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       10
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      250
+     ],
+     "scroll": [
+      100,
+      250
+     ],
+     "height": "250px",
+     "width": "100px"
+    },
+    "i0": {
+     "bounding": [
+      0,
+      0,
+      270,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       50,
+       120
+      ],
+      [
+       110,
+       0,
+       50,
+       120
+      ],
+      [
+       220,
+       0,
+       50,
+       10
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      270,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      50,
+      250
+     ],
+     "scroll": [
+      50,
+      250
+     ],
+     "height": "250px",
+     "width": "50px"
+    },
+    "i1": {
+     "bounding": [
+      50,
+      0,
+      270,
+      120
+     ],
+     "client_rects": [
+      [
+       50,
+       0,
+       50,
+       120
+      ],
+      [
+       160,
+       0,
+       50,
+       120
+      ],
+      [
+       270,
+       0,
+       50,
+       10
+      ]
+     ],
+     "offset": [
+      50,
+      0,
+      270,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      50,
+      250
+     ],
+     "scroll": [
+      50,
+      250
+     ],
+     "height": "250px",
+     "width": "50px"
+    }
+   }
+  },
+  {
+   "case": "grid",
+   "html": "<div id=t style=\"display:grid;grid-template-rows:repeat(5,50px);row-gap:5px\"><div id=i0 style=\"\"></div><div id=i1 style=\"\"></div><div id=i2 style=\"\"></div><div id=i3 style=\"\"></div><div id=i4 style=\"\"></div></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       30
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      270
+     ],
+     "scroll": [
+      100,
+      270
+     ],
+     "height": "270px",
+     "width": "100px"
+    },
+    "i0": {
+     "bounding": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       50
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "scroll": [
+      100,
+      50
+     ],
+     "height": "50px",
+     "width": "100px"
+    },
+    "i1": {
+     "bounding": [
+      0,
+      55,
+      100,
+      50
+     ],
+     "client_rects": [
+      [
+       0,
+       55,
+       100,
+       50
+      ]
+     ],
+     "offset": [
+      0,
+      55,
+      100,
+      50
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "scroll": [
+      100,
+      50
+     ],
+     "height": "50px",
+     "width": "100px"
+    },
+    "i2": {
+     "bounding": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       110,
+       100,
+       10
+      ],
+      [
+       110,
+       0,
+       100,
+       40
+      ]
+     ],
+     "offset": [
+      0,
+      110,
+      210,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "scroll": [
+      100,
+      50
+     ],
+     "height": "50px",
+     "width": "100px"
+    },
+    "i3": {
+     "bounding": [
+      110,
+      45,
+      100,
+      50
+     ],
+     "client_rects": [
+      [
+       110,
+       45,
+       100,
+       50
+      ]
+     ],
+     "offset": [
+      110,
+      45,
+      100,
+      50
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "scroll": [
+      100,
+      50
+     ],
+     "height": "50px",
+     "width": "100px"
+    },
+    "i4": {
+     "bounding": [
+      110,
+      0,
+      210,
+      120
+     ],
+     "client_rects": [
+      [
+       110,
+       100,
+       100,
+       20
+      ],
+      [
+       220,
+       0,
+       100,
+       30
+      ]
+     ],
+     "offset": [
+      110,
+      100,
+      210,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "scroll": [
+      100,
+      50
+     ],
+     "height": "50px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "mid-column",
+   "html": "<div id=p style=\"height:50px\"></div><div id=t style=\"height:200px\"></div>",
+   "elements": {
+    "p": {
+     "bounding": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       50
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "scroll": [
+      100,
+      50
+     ],
+     "height": "50px",
+     "width": "100px"
+    },
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       50,
+       100,
+       70
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       10
+      ]
+     ],
+     "offset": [
+      0,
+      50,
+      320,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      200
+     ],
+     "scroll": [
+      100,
+      200
+     ],
+     "height": "200px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "mid-column-bordered",
+   "html": "<div id=p style=\"height:50px\"></div><div id=t style=\"border:5px solid black;padding:7px\"><div id=c style=\"height:200px\"></div></div>",
+   "elements": {
+    "p": {
+     "bounding": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       50
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "scroll": [
+      100,
+      50
+     ],
+     "height": "50px",
+     "width": "100px"
+    },
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       50,
+       100,
+       70
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       34
+      ]
+     ],
+     "offset": [
+      0,
+      50,
+      320,
+      120
+     ],
+     "client": [
+      5,
+      5,
+      90,
+      214
+     ],
+     "scroll": [
+      90,
+      214
+     ],
+     "height": "200px",
+     "width": "76px"
+    },
+    "c": {
+     "bounding": [
+      12,
+      0,
+      296,
+      120
+     ],
+     "client_rects": [
+      [
+       12,
+       62,
+       76,
+       58
+      ],
+      [
+       122,
+       0,
+       76,
+       120
+      ],
+      [
+       232,
+       0,
+       76,
+       22
+      ]
+     ],
+     "offset": [
+      12,
+      62,
+      296,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      76,
+      200
+     ],
+     "scroll": [
+      76,
+      200
+     ],
+     "height": "200px",
+     "width": "76px"
+    }
+   }
+  },
+  {
+   "case": "mid-column-clone",
+   "html": "<div id=p style=\"height:50px\"></div><div id=t style=\"border:5px solid black;padding:7px;box-decoration-break:clone\"><div id=c style=\"height:200px\"></div></div>",
+   "elements": {
+    "p": {
+     "bounding": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       50
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      50
+     ],
+     "scroll": [
+      100,
+      50
+     ],
+     "height": "50px",
+     "width": "100px"
+    },
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       50,
+       100,
+       70
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       82
+      ]
+     ],
+     "offset": [
+      0,
+      50,
+      320,
+      120
+     ],
+     "client": [
+      5,
+      5,
+      90,
+      262
+     ],
+     "scroll": [
+      90,
+      262
+     ],
+     "height": "248px",
+     "width": "76px"
+    },
+    "c": {
+     "bounding": [
+      12,
+      12,
+      296,
+      96
+     ],
+     "client_rects": [
+      [
+       12,
+       62,
+       76,
+       46
+      ],
+      [
+       122,
+       12,
+       76,
+       96
+      ],
+      [
+       232,
+       12,
+       76,
+       58
+      ]
+     ],
+     "offset": [
+      12,
+      62,
+      296,
+      96
+     ],
+     "client": [
+      0,
+      0,
+      76,
+      200
+     ],
+     "scroll": [
+      76,
+      200
+     ],
+     "height": "200px",
+     "width": "76px"
+    }
+   }
+  },
+  {
+   "case": "margin-at-break",
+   "html": "<div id=p style=\"height:100px\"></div><div id=t style=\"margin-top:30px;height:100px\"></div>",
+   "elements": {
+    "p": {
+     "bounding": [
+      0,
+      0,
+      100,
+      100
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       100
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      100
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      100
+     ],
+     "scroll": [
+      100,
+      100
+     ],
+     "height": "100px",
+     "width": "100px"
+    },
+    "t": {
+     "bounding": [
+      110,
+      0,
+      100,
+      100
+     ],
+     "client_rects": [
+      [
+       110,
+       0,
+       100,
+       100
+      ]
+     ],
+     "offset": [
+      110,
+      0,
+      100,
+      100
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      100
+     ],
+     "scroll": [
+      100,
+      100
+     ],
+     "height": "100px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "margin-inside-break",
+   "html": "<div id=p style=\"height:100px\"></div><div id=t style=\"margin-top:10px;height:100px\"></div>",
+   "elements": {
+    "p": {
+     "bounding": [
+      0,
+      0,
+      100,
+      100
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       100
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      100,
+      100
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      100
+     ],
+     "scroll": [
+      100,
+      100
+     ],
+     "height": "100px",
+     "width": "100px"
+    },
+    "t": {
+     "bounding": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       110,
+       100,
+       10
+      ],
+      [
+       110,
+       0,
+       100,
+       90
+      ]
+     ],
+     "offset": [
+      0,
+      110,
+      210,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      100
+     ],
+     "scroll": [
+      100,
+      100
+     ],
+     "height": "100px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "min-height",
+   "html": "<div id=t style=\"min-height:300px\"></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       60
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      300
+     ],
+     "scroll": [
+      100,
+      300
+     ],
+     "height": "300px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "percent-height",
+   "html": "<div id=t style=\"height:150%\"></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       60
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      180
+     ],
+     "scroll": [
+      100,
+      180
+     ],
+     "height": "180px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "percent-height-child",
+   "html": "<div id=t style=\"height:300px\"><div id=c style=\"height:50%\"></div></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       120
+      ],
+      [
+       220,
+       0,
+       100,
+       60
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      320,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      300
+     ],
+     "scroll": [
+      100,
+      300
+     ],
+     "height": "300px",
+     "width": "100px"
+    },
+    "c": {
+     "bounding": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       120
+      ],
+      [
+       110,
+       0,
+       100,
+       30
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      210,
+      120
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      150
+     ],
+     "scroll": [
+      100,
+      150
+     ],
+     "height": "150px",
+     "width": "100px"
+    }
+   }
+  },
+  {
+   "case": "padding-only",
+   "html": "<div id=t style=\"padding:100px 0\"></div>",
+   "elements": {
+    "t": {
+     "bounding": [
+      0,
+      0,
+      210,
+      100
+     ],
+     "client_rects": [
+      [
+       0,
+       0,
+       100,
+       100
+      ],
+      [
+       110,
+       0,
+       100,
+       100
+      ]
+     ],
+     "offset": [
+      0,
+      0,
+      210,
+      100
+     ],
+     "client": [
+      0,
+      0,
+      100,
+      200
+     ],
+     "scroll": [
+      100,
+      200
+     ],
+     "height": "0px",
+     "width": "100px"
+    }
+   }
+  }
+ ]
+}
