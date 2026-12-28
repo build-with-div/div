@@ -22,7 +22,7 @@ const FLOAT_GAPS: [&str; 1] = ["20@1 float-after-wide-line"];
 
 /// An advance of 36.000004px that ends a long text: Div takes it as the
 /// difference of two 32-bit positions, 36px, a layout unit less than Chrome.
-const WIDTH_GAPS: [&str; 2] = ["24@1.5 wrapped-anywhere", "24@1.5 hyphen-narrow"];
+const WIDTH_GAPS: [&str; 2] = ["24@1.5 hyphen-narrow", "24@1.5 wrapped-anywhere"];
 
 fn append(document: &Document, parent: &Element, content: &Value, all: &mut Vec<Element>) {
     for part in content.as_array().unwrap() {
