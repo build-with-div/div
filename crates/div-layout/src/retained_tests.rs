@@ -51,15 +51,30 @@ const STRAY_PARTS: [Display; 16] = [
     Display::ListItem,
 ];
 
-struct Page {
+pub(crate) struct Page {
     /// Take displays from [`STRAY_PARTS`] and give many boxes columns.
     nested: bool,
-    doc: Document,
+    pub(crate) doc: Document,
     choices: Choices,
     width: i32,
 }
 
 impl Page {
+    /// Columns in columns, two levels inside the first.
+    pub(crate) fn of_columns(seed: u64) -> Self {
+        let mut page = Page {
+            nested: true,
+            doc: Document::new_with_font_collection(div_text::FontCollection::deterministic_test()),
+            choices: Choices(seed),
+            width: 420,
+        };
+        let root = page.doc.root();
+        // A box that no change removes: it is no plain `div`.
+        page.add(root, ElementTag::Span, Display::Block);
+        page.add_columns(root, 2);
+        page
+    }
+
     fn display(&mut self) -> Display {
         if self.nested {
             self.choices.of(&STRAY_PARTS)
@@ -469,7 +484,7 @@ impl Page {
     }
 
     /// One change an application could make.
-    fn change(&mut self) -> String {
+    pub(crate) fn change(&mut self) -> String {
         let nodes = self.nodes();
         let node = self.choices.of(&nodes);
         let data = self.doc.node(node);
@@ -544,7 +559,7 @@ impl Page {
         }
     }
 
-    fn space(&self) -> ConstraintSpace {
+    pub(crate) fn space(&self) -> ConstraintSpace {
         ConstraintSpace::for_root(LayoutUnit::from_i32(self.width), LayoutUnit::from_i32(300))
     }
 }
@@ -687,17 +702,7 @@ fn changed_nested_boxes_lay_out_like_new_ones() {
 fn changed_columns_lay_out_like_new_ones() {
     let seeds = given_seeds().map_or(vec![45, 65, 220, 259, 339, 434], Iterator::collect);
     for seed in seeds {
-        let mut page = Page {
-            nested: true,
-            doc: Document::new_with_font_collection(div_text::FontCollection::deterministic_test()),
-            choices: Choices(seed),
-            width: 420,
-        };
-        let root = page.doc.root();
-        // A box that no change removes: it is no plain `div`.
-        page.add(root, ElementTag::Span, Display::Block);
-        page.add_columns(root, 2);
-        change_and_lay_out(page, 6, &format!("columns {seed}"));
+        change_and_lay_out(Page::of_columns(seed), 6, &format!("columns {seed}"));
     }
 }
 
