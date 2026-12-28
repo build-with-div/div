@@ -45,8 +45,7 @@ impl InstalledFaces {
         let face = fonts.match_family_style_character(family, style, locales, character as i32)?;
         #[cfg(target_os = "linux")]
         if !linux_faces::has_tables(&face) {
-            let family = linux_faces::family_for_character(family, style, locales, character)?;
-            return self.find(fonts, &family)?.select(style);
+            return linux_faces::face_for_character(fonts, family, style, locales, character);
         }
         Some(face)
     }
@@ -58,7 +57,7 @@ pub(super) struct InstalledFamily {
     count: usize,
     /// Set if only some of the styles may be used.
     #[cfg(target_os = "linux")]
-    choice: Option<std::sync::Arc<linux_faces::Choice>>,
+    usable: Option<std::sync::Arc<linux_faces::UsableFaces>>,
 }
 
 impl InstalledFamily {
@@ -70,15 +69,15 @@ impl InstalledFamily {
             styles,
             count,
             #[cfg(target_os = "linux")]
-            choice: None,
+            usable: None,
         })
     }
 
     /// The face with exactly this style, else the closest one.
     pub(super) fn select(&mut self, style: FontStyle) -> Option<Typeface> {
         #[cfg(target_os = "linux")]
-        if let Some(choice) = &self.choice {
-            return choice.select(&mut self.styles, style);
+        if let Some(usable) = &self.usable {
+            return usable.select(&mut self.styles, style);
         }
         let exact = (0..self.count).find(|&index| self.styles.style(index).0 == style);
         exact
@@ -89,14 +88,24 @@ impl InstalledFamily {
                     .flatten()
             })
             .or_else(|| self.styles.match_style(style))
+            .and_then(usable)
     }
 
     /// The face that the font manager finds closest to this style.
     pub(super) fn closest(&mut self, style: FontStyle) -> Option<Typeface> {
         #[cfg(target_os = "linux")]
-        if let Some(choice) = &self.choice {
-            return choice.closest(&mut self.styles, style);
+        if let Some(usable) = &self.usable {
+            return usable.closest(&mut self.styles, style);
         }
-        self.styles.match_style(style)
+        self.styles.match_style(style).and_then(usable)
     }
+}
+
+/// On Linux a font can be installed that is no sfnt file.
+fn usable(face: Typeface) -> Option<Typeface> {
+    #[cfg(target_os = "linux")]
+    if !linux_faces::has_tables(&face) {
+        return None;
+    }
+    Some(face)
 }

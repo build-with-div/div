@@ -4,13 +4,17 @@
 //! Fontconfig reads its configuration once per process, so the test body runs
 //! in a child copy of this binary.
 
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
+use std::time::Duration;
 
 use div_style::{FontFamily, FontFamilyList, FontVariantEmoji, FontWeight};
-use skia_safe::{font_style, FontMgr, FontStyle};
+use skia_safe::font_style::{Slant, Width};
+use skia_safe::{FontMgr, FontStyle};
 
+use super::fontconfig_rank::families_for_name;
 use super::{distance, has_tables};
 use crate::font::{
     Font, FontCollection, FontDescription, FontFaceDescriptor, FontUnicodeRange, SheetFaceLimits,
@@ -19,15 +23,33 @@ use crate::font::{
 const TYPE_1: &str = "Div Test Type One";
 const SERIF: &str = "DejaVu Serif";
 const MONO: &str = "DejaVu Sans Mono";
+const DEVANAGARI: &str = "Noto Sans Devanagari";
+/// Has U+0639 in its regular face, but not in the bold one.
+const TEXT: &str = "Div Test Text";
+/// Has four faces. Two are of the narrower family too, and have its name in
+/// second place.
+const WIDE: &str = "Div Test Wide";
+const NARROW: &str = "Div Test Wide Narrow";
+/// Installed only while the test runs.
+const LATE: &str = "DejaVu Sans";
+
+thread_local! {
+    /// How often this thread had the families of a name ranked.
+    pub(super) static RANKINGS: Cell<u32> = const { Cell::new(0) };
+}
 
 /// Names with a rule of their own. The families are listed in the order of
-/// preference, which isn't the order of the files. Only strong families count
-/// more than the language, which the Type 1 font has too few letters for.
-const RULES: &[(&str, &str, &[&str])] = &[
-    ("Div Test Ranked", "weak", &[MONO, SERIF, TYPE_1]),
-    ("Div Test Type One First", "weak", &[TYPE_1, MONO, SERIF]),
-    ("Div Test Only Type One", "weak", &[TYPE_1]),
-    ("sans-serif", "strong", &[TYPE_1, MONO, SERIF]),
+/// preference, which isn't the order of the files. With these fonts and rules
+/// Chrome 147 takes the faces that `families` expects. For the names of its
+/// own, `serif` and `monospace`, it skips the Type 1 font in the same way.
+const RULES: &[(&str, &[&str])] = &[
+    ("Div Test Ranked", &[MONO, SERIF, TYPE_1]),
+    ("serif", &[TYPE_1, MONO, SERIF]),
+    ("Div Test Only Type One", &[TYPE_1]),
+    ("monospace", &[TYPE_1, DEVANAGARI, MONO]),
+    ("Div Test Late", &[LATE, SERIF]),
+    ("Div Test Bilingual", &[TEXT, SERIF]),
+    ("sans-serif", &[TYPE_1, TEXT, MONO, SERIF]),
 ];
 
 /// The two ciphers of a Type 1 font differ in the key (Adobe Type 1 Font
@@ -86,7 +108,7 @@ fn box_glyph() -> Vec<u8> {
 }
 
 /// A Type 1 font of the regular style with a box for each glyph name.
-fn type_1_font(family: &str, glyphs: &[&str]) -> Vec<u8> {
+fn type_1_font(family: &str, glyphs: &[String]) -> Vec<u8> {
     let name = family.replace(' ', "");
     let mut font = format!(
         "%!PS-AdobeFont-1.0: {name} 001.000\n\
@@ -122,7 +144,10 @@ fn type_1_font(family: &str, glyphs: &[&str]) -> Vec<u8> {
     )
     .into_bytes();
     let program = encrypt(&box_glyph(), 4330);
-    for glyph in [".notdef"].iter().chain(glyphs) {
+    for glyph in [".notdef"]
+        .into_iter()
+        .chain(glyphs.iter().map(String::as_str))
+    {
         private.extend(format!("/{glyph} {} RD ", program.len()).bytes());
         private.extend(&program);
         private.extend(b" ND\n");
@@ -146,48 +171,153 @@ fn type_1_font(family: &str, glyphs: &[&str]) -> Vec<u8> {
     font
 }
 
+/// `font` with other family names, each with its Windows language and its name
+/// ID (OpenType, "name"), and with another weight and width.
+fn renamed(font: &[u8], names: &[(u16, u16, &str)], weight: u16, width: u16) -> Vec<u8> {
+    let short = |at: usize| usize::from(u16::from_be_bytes([font[at], font[at + 1]]));
+    let long = |at: usize| (short(at) << 16) | short(at + 2);
+    let mut tables: Vec<([u8; 4], Vec<u8>)> = (0..short(4))
+        .map(|index| {
+            let entry = 12 + 16 * index;
+            let tag = font[entry..entry + 4].try_into().unwrap();
+            let start = long(entry + 8);
+            (tag, font[start..start + long(entry + 12)].to_vec())
+        })
+        .collect();
+    for (tag, table) in &mut tables {
+        match &*tag {
+            b"name" => {
+                let mut names = names.to_vec();
+                names.sort_by_key(|&(language, id, _)| (language, id));
+                let mut strings = Vec::new();
+                *table = [0, names.len() as u16, 6 + 12 * names.len() as u16]
+                    .iter()
+                    .flat_map(|field| field.to_be_bytes())
+                    .collect();
+                for (language, id, name) in names {
+                    let name: Vec<u8> = name.encode_utf16().flat_map(u16::to_be_bytes).collect();
+                    let place = strings.len() as u16;
+                    for field in [3, 1, language, id, name.len() as u16, place] {
+                        table.extend(field.to_be_bytes());
+                    }
+                    strings.extend(name);
+                }
+                table.extend(strings);
+            }
+            b"OS/2" => {
+                table[4..6].copy_from_slice(&weight.to_be_bytes());
+                table[6..8].copy_from_slice(&width.to_be_bytes());
+            }
+            _ => {}
+        }
+    }
+    let mut start = 12 + 16 * tables.len();
+    let mut directory = font[..12].to_vec();
+    let mut body = Vec::new();
+    for (tag, table) in tables {
+        directory.extend(tag);
+        for field in [0, start, table.len()] {
+            directory.extend((field as u32).to_be_bytes());
+        }
+        body.extend(&table);
+        body.resize(body.len().next_multiple_of(4), 0);
+        start = 12 + 16 * short(4) + body.len();
+    }
+    directory.extend(body);
+    directory
+}
+
 /// Installs the test's fonts in `folder`, and returns its configuration file.
 /// Fontconfig lists the files of a folder by name.
 fn install(folder: &Path) -> PathBuf {
     let fonts = folder.join("fonts");
     std::fs::create_dir_all(&fonts).unwrap();
-    let glyphs = ["A", "B", "a", "b", "zero", "x", "space"];
-    std::fs::write(fonts.join("1.pfa"), type_1_font(TYPE_1, &glyphs)).unwrap();
+    // Enough letters for English, so that the language doesn't tell the Type 1
+    // font from the others. U+0639 is an Arabic letter.
+    let glyphs: Vec<String> = (0x20..0x180)
+        .chain([0x639])
+        .map(|character| format!("uni{character:04X}"))
+        .collect();
+    let serif = include_bytes!("../../fonts/DejaVuSerif.ttf").as_slice();
+    let serif_bold = include_bytes!("../../fonts/DejaVuSerif-Bold.ttf").as_slice();
+    let mono = include_bytes!("../../fonts/DejaVuSansMono.ttf").as_slice();
+    let sans = include_bytes!("../../fonts/DejaVuSans.ttf").as_slice();
+    let devanagari = include_bytes!("../../fonts/NotoSansDevanagari-Regular.ttf").as_slice();
+    // Name IDs: 1 and 2 are the family and style in the old scheme of four
+    // styles, 16 and 17 in the newer one, and 6 is the PostScript name.
+    const ENGLISH: u16 = 0x409;
+    const JAPANESE: u16 = 0x411;
+    let wide = |narrow: bool, style: &str| {
+        let family = if narrow { NARROW } else { WIDE };
+        let postscript = format!("{}-{style}", family.replace(' ', ""));
+        let mut names = vec![
+            (ENGLISH, 1, family),
+            (ENGLISH, 2, style),
+            (ENGLISH, 6, postscript.as_str()),
+        ];
+        let both = format!("Narrow {style}");
+        if narrow {
+            names.extend([(ENGLISH, 16, WIDE), (ENGLISH, 17, both.as_str())]);
+        }
+        let weight = if style == "Bold" { 700 } else { 400 };
+        renamed(serif, &names, weight, if narrow { 3 } else { 5 })
+    };
     for (file, bytes) in [
+        ("1.pfa", type_1_font(TYPE_1, &glyphs)),
+        ("2.ttf", serif.to_vec()),
+        ("3.ttf", serif_bold.to_vec()),
+        ("4.ttf", mono.to_vec()),
+        ("5.ttf", devanagari.to_vec()),
         (
-            "2.ttf",
-            include_bytes!("../../fonts/DejaVuSerif.ttf").as_slice(),
+            "6.ttf",
+            renamed(
+                sans,
+                &[
+                    (ENGLISH, 1, TEXT),
+                    (ENGLISH, 2, "Regular"),
+                    (JAPANESE, 1, "\u{66f8}\u{4f53}"),
+                ],
+                400,
+                5,
+            ),
         ),
         (
-            "3.ttf",
-            include_bytes!("../../fonts/DejaVuSerif-Bold.ttf").as_slice(),
+            "7.ttf",
+            renamed(
+                serif_bold,
+                &[(ENGLISH, 1, TEXT), (ENGLISH, 2, "Bold")],
+                700,
+                5,
+            ),
         ),
-        (
-            "4.ttf",
-            include_bytes!("../../fonts/DejaVuSansMono.ttf").as_slice(),
-        ),
+        ("8.ttf", wide(false, "Regular")),
+        ("9.ttf", wide(false, "Bold")),
+        ("a.ttf", wide(true, "Regular")),
+        ("b.ttf", wide(true, "Bold")),
     ] {
         std::fs::write(fonts.join(file), bytes).unwrap();
     }
     let rules: String = RULES
         .iter()
-        .map(|(name, binding, families)| {
+        .map(|(name, families)| {
             let families: String = families
                 .iter()
                 .map(|family| format!("<family>{family}</family>"))
                 .collect();
-            format!(
-                "<alias binding=\"{binding}\"><family>{name}</family>\
-                 <prefer>{families}</prefer></alias>\n"
-            )
+            format!("<alias><family>{name}</family><prefer>{families}</prefer></alias>\n")
         })
         .collect();
+    // The usual form of a rule for a replacement with the same widths.
+    let same = format!(
+        "<alias binding=\"same\"><family>{NARROW}</family>\
+         <accept><family>{MONO}</family></accept></alias>\n"
+    );
     let configuration = folder.join("fonts.conf");
     std::fs::write(
         &configuration,
         format!(
             "<?xml version=\"1.0\"?>\n<fontconfig>\n<dir>{}</dir>\n<cachedir>{}</cachedir>\n\
-             {rules}</fontconfig>\n",
+             {rules}{same}</fontconfig>\n",
             fonts.display(),
             folder.join("cache").display()
         ),
@@ -196,19 +326,23 @@ fn install(folder: &Path) -> PathBuf {
     configuration
 }
 
-/// Runs `body` in a child process that has only the test's fonts.
-fn with_own_fonts(test: &str, body: impl FnOnce()) {
+/// Runs `body` in a child process that has only the test's fonts, with this
+/// locale. The body gets the folder with the fonts.
+fn with_own_fonts(test: &str, locale: &str, body: impl FnOnce(&Path)) {
     const CHILD: &str = "DIV_TEXT_LINUX_FACES_CHILD";
-    if std::env::var_os(CHILD).is_some() {
-        body();
+    if let Some(fonts) = std::env::var_os(CHILD) {
+        body(Path::new(&fonts));
         return;
     }
-    let folder = std::env::temp_dir().join(format!("div-linux-faces-{}", std::process::id()));
+    let folder =
+        std::env::temp_dir().join(format!("div-linux-faces-{}-{locale}", std::process::id()));
     let configuration = install(&folder);
     let output = Command::new(std::env::current_exe().unwrap())
         .args(["--exact", test, "--nocapture"])
-        .env(CHILD, "1")
+        .env(CHILD, folder.join("fonts"))
         .env("FONTCONFIG_FILE", configuration)
+        .env("LC_ALL", locale)
+        .env_remove("FC_LANG")
         .env_remove("FONTCONFIG_PATH")
         .env_remove("FONTCONFIG_SYSROOT")
         .output()
@@ -228,19 +362,24 @@ fn a_name_stands_for_the_first_ranked_family_with_an_sfnt_face() {
     with_own_fonts(
         "font::collection::installed_faces::linux_faces::tests::\
          a_name_stands_for_the_first_ranked_family_with_an_sfnt_face",
-        || {
+        "C",
+        |fonts| {
             the_font_manager_lists_type_1_first();
+            families_of_a_name();
             families();
+            names_of_a_part_of_a_family();
+            choices_are_kept();
             local_faces();
             unicode_ranges();
             fallback_faces();
+            a_family_installed_later(fonts);
         },
     );
 }
 
 /// What the rest of the test rests on.
 fn the_font_manager_lists_type_1_first() {
-    for name in ["Div Test Ranked", "Div Test Type One First"] {
+    for name in ["Div Test Ranked", "serif"] {
         let mut styles = FontMgr::default().match_family(name);
         let families: Vec<(String, bool)> = (0..styles.count())
             .map(|index| {
@@ -254,6 +393,40 @@ fn the_font_manager_lists_type_1_first() {
             expected.map(|(family, tables)| (family.to_owned(), tables)),
             "{name}"
         );
+    }
+}
+
+/// Fontconfig is asked for the same families as the font manager.
+fn families_of_a_name() {
+    let names = RULES.iter().map(|(name, ..)| *name);
+    let own = [
+        TYPE_1,
+        SERIF,
+        "dejavu serif",
+        WIDE,
+        NARROW,
+        "Div Test Absent",
+        "",
+    ];
+    for name in names.chain(own) {
+        let mut styles = FontMgr::default().match_family(name);
+        let of_manager: Vec<String> = (0..styles.count())
+            .map(|index| styles.new_typeface(index).unwrap().family_name())
+            .collect();
+        assert_eq!(families_for_name(name), of_manager, "{name}");
+    }
+}
+
+fn choices_are_kept() {
+    let collection = FontCollection::system();
+    let sized = |size| FontDescription::with_family_and_size(FontFamilyList::single(SERIF), size);
+    for name in ["serif", "Div Test Only Type One", SERIF] {
+        collection.resolve_family(name, &sized(10.0));
+        let before = RANKINGS.get();
+        for size in 11..20 {
+            collection.resolve_family(name, &sized(size as f32));
+        }
+        assert_eq!(RANKINGS.get(), before, "{name}");
     }
 }
 
@@ -279,8 +452,12 @@ fn families() {
             // The serif family has a bold face, but the name stands for the
             // other one.
             ("Div Test Ranked", &bold, Some((MONO, 400))),
-            ("Div Test Type One First", &regular, Some((MONO, 400))),
+            ("serif", &regular, Some((MONO, 400))),
             ("Div Test Only Type One", &regular, None),
+            // Chrome takes the family with the letters of the page's language.
+            ("monospace", &regular, Some((MONO, 400))),
+            ("Div Test Bilingual", &regular, Some((TEXT, 400))),
+            ("Div Test Bilingual", &bold, Some((TEXT, 700))),
             (TYPE_1, &regular, None),
             (SERIF, &regular, Some((SERIF, 400))),
             (SERIF, &bold, Some((SERIF, 700))),
@@ -305,6 +482,55 @@ fn families() {
     assert_eq!(font.primary_font().unwrap().typeface().family_name(), SERIF);
 }
 
+/// The PostScript name of the face that `name` has with this weight.
+fn postscript_name(collection: &FontCollection, name: &str, weight: f32) -> Option<String> {
+    let description = FontDescription {
+        weight: FontWeight(weight),
+        ..FontDescription::default()
+    };
+    let data = collection.resolve_family(name, &description)?;
+    data.typeface().post_script_name()
+}
+
+fn names_of_a_part_of_a_family() {
+    let collection = FontCollection::system();
+    for (name, weight, expected) in [
+        (WIDE, 400.0, "DivTestWide-Regular"),
+        (WIDE, 700.0, "DivTestWide-Bold"),
+        (NARROW, 400.0, "DivTestWideNarrow-Regular"),
+        (NARROW, 700.0, "DivTestWideNarrow-Bold"),
+    ] {
+        let found = postscript_name(&collection, name, weight);
+        assert_eq!(found.as_deref(), Some(expected), "{name} {weight}");
+    }
+}
+
+/// In Japanese, the name that only the regular face has comes first.
+#[test]
+fn a_family_keeps_its_faces_that_lack_a_translated_name() {
+    with_own_fonts(
+        "font::collection::installed_faces::linux_faces::tests::\
+         a_family_keeps_its_faces_that_lack_a_translated_name",
+        "ja_JP.UTF-8",
+        |_| {
+            let collection = FontCollection::system();
+            let face = |weight| {
+                let description = FontDescription {
+                    weight: FontWeight(weight),
+                    ..FontDescription::default()
+                };
+                let data = collection
+                    .resolve_family("Div Test Bilingual", &description)
+                    .unwrap();
+                let style = data.typeface().font_style();
+                (data.typeface().family_name(), *style.weight())
+            };
+            assert_eq!(face(400.0), ("\u{66f8}\u{4f53}".to_owned(), 400));
+            assert_eq!(face(700.0), (TEXT.to_owned(), 700));
+        },
+    );
+}
+
 fn local_faces() {
     let collection = FontCollection::system();
     let register = |name: &str| {
@@ -320,7 +546,7 @@ fn local_faces() {
         Some(bytes)
     };
     let mono = include_bytes!("../../fonts/DejaVuSansMono.ttf").as_slice();
-    assert!(register("Div Test Type One First").as_deref() == Some(mono));
+    assert!(register("serif").as_deref() == Some(mono));
     assert!(register(TYPE_1).is_none());
 }
 
@@ -350,25 +576,61 @@ fn unicode_ranges() {
 }
 
 fn fallback_faces() {
-    let style = FontStyle::normal();
-    let of_manager = FontMgr::default()
-        .match_family_style_character("sans-serif", style, &["und"], 'A' as i32)
-        .unwrap();
-    assert_eq!(of_manager.family_name(), TYPE_1);
+    let collection = FontCollection::system();
+    // The Arabic letter is only in the regular face of the preferred family.
+    for (character, weight, expected) in [
+        ('A', 400.0, 400),
+        ('A', 700.0, 700),
+        ('\u{639}', 700.0, 400),
+    ] {
+        let style = FontStyle::new((weight as i32).into(), Width::NORMAL, Slant::Upright);
+        let of_manager = FontMgr::default()
+            .match_family_style_character("sans-serif", style, &["und"], character as i32)
+            .unwrap();
+        assert_eq!(of_manager.family_name(), TYPE_1);
 
-    let description = FontDescription {
-        variant_emoji: FontVariantEmoji::Text,
-        ..FontDescription::default()
+        let description = FontDescription {
+            variant_emoji: FontVariantEmoji::Text,
+            weight: FontWeight(weight),
+            ..FontDescription::default()
+        };
+        let data = collection
+            .fallback_for_character(character, &description)
+            .unwrap();
+        let face = data.typeface();
+        assert_ne!(face.unichar_to_glyph(character as i32), 0);
+        assert_eq!(face.family_name(), TEXT);
+        assert_eq!(*face.font_style().weight(), expected);
+    }
+}
+
+/// Each font manager keeps the fonts it found when it was made, and the
+/// ranking keeps those of its first use. A family that only one of them knows
+/// does no harm.
+fn a_family_installed_later(fonts: &Path) {
+    let before = FontCollection::system();
+    // Fontconfig's cache can compare whole seconds.
+    std::thread::sleep(Duration::from_millis(1100));
+    std::fs::write(
+        fonts.join("c.ttf"),
+        include_bytes!("../../fonts/DejaVuSans.ttf").as_slice(),
+    )
+    .unwrap();
+    let after = FontCollection::system();
+    let description = FontDescription::default();
+    let family = |collection: &FontCollection, name: &str| {
+        let data = collection.resolve_family(name, &description)?;
+        Some(data.typeface().family_name())
     };
-    let face = FontCollection::system()
-        .fallback_for_character('A', &description)
-        .unwrap();
-    assert_eq!(face.typeface().family_name(), MONO);
+    assert_eq!(family(&before, LATE), None);
+    assert_eq!(family(&after, LATE).as_deref(), Some(LATE));
+    for collection in [&before, &after] {
+        assert_eq!(family(collection, "Div Test Late").as_deref(), Some(SERIF));
+    }
 }
 
 #[test]
 fn styles_are_compared_by_slant_then_weight_then_width() {
-    use font_style::{Slant, Width};
     let style = |weight: i32, width: Width, slant| FontStyle::new(weight.into(), width, slant);
     let closest = |wanted: FontStyle, faces: &[FontStyle]| {
         *faces

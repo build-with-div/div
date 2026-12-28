@@ -18,6 +18,7 @@ use super::InstalledFamily;
 
 #[path = "fontconfig_rank.rs"]
 mod fontconfig_rank;
+use fontconfig_rank::{families_with_character, fonts_if_alone, rank};
 
 #[cfg(test)]
 #[path = "linux_faces_tests.rs"]
@@ -31,149 +32,147 @@ pub(super) fn has_tables(face: &Typeface) -> bool {
     face.count_tables() != 0
 }
 
-/// The family of the best sfnt face with a glyph for `character`.
-pub(super) fn family_for_character(
-    family: &str,
-    style: FontStyle,
-    locales: &[&str],
-    character: char,
-) -> Option<String> {
-    fontconfig_rank::first_family(family, Some(style), locales, |font| {
-        font.has_character(character)
-    })
-    .into_iter()
-    .next()
-}
-
-/// The faces to use for a name that also stands for others.
-#[derive(Debug, PartialEq)]
-pub(super) struct Choice {
-    /// The name to ask the font manager for: the chosen family's own, which
-    /// spares it the files of the other families.
-    query: String,
-    /// How many faces it has for that name, usable or not.
-    count: usize,
-    /// The usable ones. Empty if the name has none.
-    faces: Vec<usize>,
-    /// The family names of the usable faces.
-    families: Vec<String>,
-}
-
-/// The choice for each name asked for, `None` where every face can be used.
-/// It depends on the installed fonts alone, and a font manager's don't change.
+/// The choice for each name asked for. It depends on the installed fonts
+/// alone, and those of a font manager don't change.
 #[derive(Default)]
-pub(super) struct Choices(Mutex<HashMap<Box<str>, Option<Arc<Choice>>>>);
+pub(super) struct Choices(Mutex<HashMap<Box<str>, Choice>>);
+
+#[derive(Debug, Clone)]
+enum Choice {
+    /// No face can be used.
+    None,
+    /// Every face that the font manager has for this name, which is the
+    /// chosen family's own. That spares it the files of the other families.
+    All(Arc<str>),
+    /// Some of them.
+    Some(Arc<str>, Arc<UsableFaces>),
+}
 
 impl Choices {
     pub(super) fn find(&self, fonts: &FontMgr, name: &str) -> Option<InstalledFamily> {
         let mut choices = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        match choices.get(name) {
-            Some(None) => return InstalledFamily::all(fonts, name),
-            Some(Some(choice)) if choice.faces.is_empty() => return None,
-            Some(Some(choice)) => {
-                // Another number means that a file has gone since.
-                let family = InstalledFamily::all(fonts, &choice.query)
-                    .filter(|family| family.count == choice.count);
-                if let Some(family) = family {
-                    return Some(InstalledFamily {
-                        choice: Some(Arc::clone(choice)),
-                        ..family
-                    });
+        let (query, usable) = match choices.get(name) {
+            None => {
+                let (choice, family) = choose(fonts, name);
+                if name.len() <= MAX_NAME_BYTES {
+                    if choices.len() >= MAX_NAMES {
+                        choices.clear();
+                    }
+                    choices.insert(name.into(), choice);
                 }
+                return family;
             }
-            None => {}
-        }
-        let mut family = InstalledFamily::all(fonts, name)?;
-        let choice = choose(fonts, name, &mut family).map(Arc::new);
-        if name.len() <= MAX_NAME_BYTES {
-            if choices.len() >= MAX_NAMES {
-                choices.clear();
-            }
-            choices.insert(name.into(), choice.clone());
-        }
-        let Some(choice) = choice else {
-            return Some(family);
+            Some(Choice::None) => return None,
+            Some(Choice::All(query)) => (Arc::clone(query), None),
+            Some(Choice::Some(query, usable)) => (Arc::clone(query), Some(Arc::clone(usable))),
         };
-        if choice.faces.is_empty() {
-            return None;
-        }
-        Some(InstalledFamily {
-            choice: Some(Arc::clone(&choice)),
-            ..InstalledFamily::all(fonts, &choice.query)?
-        })
-    }
-}
-
-/// `None` if every face of `family` can be used.
-fn choose(fonts: &FontMgr, name: &str, family: &mut InstalledFamily) -> Option<Choice> {
-    let found = families(family);
-    let mut distinct: Vec<&str> = Vec::new();
-    for family in found.iter().flatten() {
-        if !distinct.contains(&family.as_str()) {
-            distinct.push(family);
-        }
-    }
-    let chosen = match distinct[..] {
-        [] => Vec::new(),
-        [only] => vec![only.to_owned()],
-        [first, ..] => {
-            let ranked = fontconfig_rank::first_family(name, None, &[], |font| {
-                font.names().any(|name| distinct.contains(&name))
-            });
-            if ranked.is_empty() {
-                vec![first.to_owned()]
+        drop(choices);
+        let mut family = InstalledFamily::all(fonts, &query)?;
+        if let Some(usable) = usable {
+            // Another number means that a file has gone since.
+            family.usable = Some(if family.count == usable.count {
+                usable
             } else {
-                ranked
-            }
+                Arc::new(UsableFaces::of(&mut family, &query)?)
+            });
         }
-    };
-    let of_chosen = |found: &[Option<String>]| -> Vec<usize> {
-        (0..found.len())
-            .filter(|&index| {
-                found[index]
-                    .as_ref()
-                    .is_some_and(|family| chosen.contains(family))
-            })
-            .collect()
-    };
-    let faces = of_chosen(&found);
-    if faces.len() == found.len() {
-        return None;
+        Some(family)
     }
-    if distinct.len() > 1 {
-        if let Some(mut own) = InstalledFamily::all(fonts, &chosen[0]) {
-            let faces = of_chosen(&families(&mut own));
-            if !faces.is_empty() {
-                return Some(Choice {
-                    query: chosen[0].clone(),
-                    count: own.count,
-                    faces,
-                    families: chosen,
-                });
-            }
-        }
-    }
-    Some(Choice {
-        query: name.to_owned(),
-        count: found.len(),
-        faces,
-        families: chosen,
-    })
 }
 
-/// The family of each face, `None` for a face that text cannot use.
-fn families(family: &mut InstalledFamily) -> Vec<Option<String>> {
-    (0..family.count)
-        .map(|index| {
-            let face = family.styles.new_typeface(index)?;
-            has_tables(&face).then(|| face.family_name())
+fn choose(fonts: &FontMgr, name: &str) -> (Choice, Option<InstalledFamily>) {
+    // What Fontconfig has no font for is the font manager's to answer.
+    let Some(ranking) = rank(name) else {
+        return (Choice::All(name.into()), InstalledFamily::all(fonts, name));
+    };
+    if ranking.alone.is_some() {
+        let family = InstalledFamily::all(fonts, name);
+        if family.as_ref().map(|family| family.count) == ranking.alone {
+            return (Choice::All(name.into()), family);
+        }
+    }
+    // The font manager may have no face of a family, for example because its
+    // files cannot be read. Then the next one has its turn.
+    for own_name in &ranking.families {
+        let Some(mut family) = InstalledFamily::all(fonts, own_name) else {
+            continue;
+        };
+        let query = Arc::from(own_name.as_str());
+        if fonts_if_alone(own_name) == Some(family.count) {
+            return (Choice::All(query), Some(family));
+        }
+        if let Some(usable) = UsableFaces::of(&mut family, own_name).map(Arc::new) {
+            family.usable = Some(Arc::clone(&usable));
+            return (Choice::Some(query, usable), Some(family));
+        }
+    }
+    (Choice::None, None)
+}
+
+/// The best sfnt face with a glyph for `character`.
+pub(super) fn face_for_character(
+    fonts: &FontMgr,
+    family: &str,
+    style: FontStyle,
+    locales: &[&str],
+    character: char,
+) -> Option<Typeface> {
+    families_with_character(character, family, style, locales)
+        .iter()
+        .find_map(|name| {
+            let InstalledFamily {
+                mut styles, count, ..
+            } = InstalledFamily::all(fonts, name)?;
+            // Not every face of the family needs to have the glyph.
+            (0..count)
+                .filter_map(|index| {
+                    let face = styles.new_typeface(index)?;
+                    let suits = has_tables(&face)
+                        && has_name(&face, name)
+                        && face.unichar_to_glyph(character as i32) != 0;
+                    suits.then(|| (distance(style, styles.style(index).0), face))
+                })
+                .min_by_key(|(distance, _)| *distance)
+                .map(|(_, face)| face)
         })
-        .collect()
 }
 
-impl Choice {
+/// The faces to use where the font manager also returns others.
+#[derive(Debug)]
+pub(super) struct UsableFaces {
+    /// How many faces the font manager returned, usable or not.
+    count: usize,
+    /// The usable ones.
+    indices: Vec<usize>,
+    /// The name that tells them from other sfnt faces.
+    name: Option<String>,
+}
+
+impl UsableFaces {
+    /// The faces of `family` that have this name themselves, and not only by
+    /// a rule. `None` if there is none. This opens the file of each face.
+    fn of(family: &mut InstalledFamily, name: &str) -> Option<Self> {
+        let faces: Vec<(usize, bool)> = (0..family.count)
+            .filter_map(|index| {
+                let face = family.styles.new_typeface(index)?;
+                has_tables(&face).then(|| (index, has_name(&face, name)))
+            })
+            .collect();
+        // A rule can also rename a font, and then no file has the name.
+        let named = faces.iter().any(|(_, named)| *named);
+        let indices: Vec<usize> = faces
+            .into_iter()
+            .filter_map(|(index, has_name)| (has_name || !named).then_some(index))
+            .collect();
+        (!indices.is_empty()).then(|| Self {
+            count: family.count,
+            indices,
+            name: named.then(|| name.to_owned()),
+        })
+    }
+
     pub(super) fn select(&self, styles: &mut FontStyleSet, style: FontStyle) -> Option<Typeface> {
-        self.faces
+        self.indices
             .iter()
             .find(|&&index| styles.style(index).0 == style)
             .and_then(|&index| styles.new_typeface(index))
@@ -181,21 +180,33 @@ impl Choice {
     }
 
     pub(super) fn closest(&self, styles: &mut FontStyleSet, style: FontStyle) -> Option<Typeface> {
-        if let [only] = self.faces[..] {
+        if let [only] = self.indices[..] {
             return styles.new_typeface(only);
         }
-        // This compares the styles of the faces left out too.
+        // This compares the styles of the other faces too.
         styles
             .match_style(style)
-            .filter(|face| has_tables(face) && self.families.contains(&face.family_name()))
+            .filter(|face| {
+                let name = self.name.as_deref();
+                has_tables(face) && name.is_none_or(|name| has_name(face, name))
+            })
             .or_else(|| {
                 let nearest = self
-                    .faces
+                    .indices
                     .iter()
                     .min_by_key(|&&index| distance(style, styles.style(index).0))?;
                 styles.new_typeface(*nearest)
             })
     }
+}
+
+/// Whether one of the face's family names is this one, whatever the case.
+fn has_name(face: &Typeface, name: &str) -> bool {
+    let name = name.to_lowercase();
+    face.family_name().to_lowercase() == name
+        || face
+            .new_family_name_iterator()
+            .any(|own| own.string.to_lowercase() == name)
 }
 
 /// How far two styles are apart: slant counts first, then weight, then width.
