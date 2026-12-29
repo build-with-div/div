@@ -2,14 +2,14 @@
 
 ## One browser sheet
 
-The largest removable allocation I measured outside drawing was a second set of the browser preset's rules. Each CSS file initialized a static author sheet. The preset then cloned every rule into another static sheet. The generated constructor now appends directly to the user-agent sheet in source order. The ordinary author sheet still calls that constructor on first use. No new cache. The component preset and other users of `StylePreset::BROWSER` save one copy per process, even with several windows. The default `NONE` never built those rules and saves nothing.
+The largest removable persistent allocation I measured outside drawing was a second set of the browser preset's rules. Each CSS file initialized a static author sheet. The preset then cloned every rule into another static sheet. The generated constructor now appends directly to the user-agent sheet in source order. The ordinary author sheet still calls that constructor on first use. No new cache. The component preset and other users of `StylePreset::BROWSER` save one copy per process, even with several windows. The default `NONE` never built those rules and saves nothing.
 
 The table compares 11 fresh processes per variant in one Windows x64 release build. The diagnostic build temporarily chose either the former clone loop (the reference in `style_preset/browser.rs`) or direct construction at first use, in ABBA order. Median [min, max]. Counts and requested bytes were constant. The app has a heading, a paragraph and a button at 1000 × 800, scale 1.
 
 | Measurement | Clone | Direct |
 | --- | ---: | ---: |
 | Rust bytes added by preset | 1,273,150 | 942,223 |
-| Calls to allocate or grow during setup of preset | 16,226 | 14,910 |
+| Allocations and reallocations during setup of preset | 16,226 | 14,910 |
 | Preset setup, million UI thread cycles | 11.22 [8.48, 14.74] | 10.28 [7.53, 11.99] |
 | Preset setup, ms | 3.57 [2.66, 4.64] | 3.43 [2.38, 3.79] |
 | Rust bytes live at rest | 4,731,631 | 4,400,704 |
@@ -24,6 +24,7 @@ Separate normal builds, seven launches each, gave the same saving of 330,927 byt
 ```sh
 cargo test --locked --release -p divui --features startup-timing --test rest_memory -- --measure --pages --seven --idle
 cargo test --locked --release -p divui --features startup-timing --test rest_memory -- --measure --browser --seven
+cargo test --locked --release -p divui --features startup-timing --test rest_memory -- --measure --mixed --pages --seven
 cargo test --locked --release -p divui --features startup-timing --test rest_memory -- --window
 ```
 
@@ -31,7 +32,7 @@ The last command requires a private Windows desktop. Run again with `--software`
 
 The timestamps are cumulative microseconds since process creation. `entry` includes loader and runtime startup. `cpu_us` is coarse process CPU time. `cycles` counts cycles on the UI thread. Timings include taking counters and printing earlier lines. The native stages are loop entry, opening, window creation, presenter ready, settings watch and accessibility adapter ready, shown, drawing, RGBA ready, and present returned. Presentation does not measure display scanout. An explicit software run avoids time in a possible failed automatic context attempt.
 
-## Default page, headless
+## Default page, headless, before the font change
 
 Seven fresh launches of the first command above. Median cumulative milliseconds [min, max] and median private bytes. The allocation counter wraps the system allocator and counts requested sizes, including reallocations. The probe's stdout buffer accounts for 1,024 Rust bytes after entry.
 
@@ -86,9 +87,52 @@ Dropping the app while keeping its document reduced median private residency to 
 
 The next large savings need a presentation design. A single immutable frame could own the raster storage while the presenter reads it. Redrawing into it requires sole ownership or copy-on-write and byte-exact channel conversion, scroll damage and popup handling. Retaining the native surface alone and reading back on every exposure would trade space for CPU. Measure software presentation first, and compare automatic context cost with it before trying to overlap document and window creation. Neither drawing nor scheduling changed here.
 
+## First layout without copying static font files
+
+The Rust peak at mount led to a counter around `to_font_data` in the shaping parent constructor. The old call copied the entire stream just to read the index and immediately freed it. HarfBuzz receives tables from an already selected Skia typeface, including for a nonzero member of a collection. It has no collection to select from in that callback. A variable font can encode a named instance in the high bits of the index, so a face with an `fvar` table still uses the original lookup. Font registration and source metadata are unchanged. This helps the first use of static faces, especially large fallback fonts. Reusing a cached parent gains nothing.
+
+Both builds used the direct browser sheet. Seven fresh processes per build and page used `--measure --pages --seven` with the counters enabled. The reference took the same counters without the early return for static fonts. Browser adds `--browser`. Mixed adds `--mixed`, replacing only the paragraph with Latin, Chinese, Arabic and emoji. These are separate batches on a busy system. The copy counts and byte counts isolate the change more reliably than process elapsed time. Times and cycles are medians [min, max].
+
+| Page | Measure | Before | After |
+| --- | --- | ---: | ---: |
+| Default | Index reads, bytes | 1 × 1,045,956 | 0 |
+| | Index lookup, µs | 545 [509, 653] | 0 stream reads |
+| | Layout, ms | 1.921 [1.775, 2.546] | 1.387 [1.339, 1.525] |
+| | Entry to picture, million UI thread cycles | 24.73 [21.93, 27.32] | 22.03 [21.36, 23.62] |
+| | Process creation to picture, ms | 21.389 [18.923, 26.734] | 20.893 [18.653, 22.472] |
+| Browser | Index reads, bytes | 2 totaling 2,035,964 | 0 |
+| | Index lookup, µs | 1,037 [1,014, 1,155] | 0 stream reads |
+| | Layout, ms | 2.734 [2.631, 2.945] | 1.632 [1.538, 2.099] |
+| | Entry to picture, million UI thread cycles | 34.78 [32.33, 37.19] | 28.74 [28.17, 34.63] |
+| | Process creation to picture, ms | 25.108 [24.045, 27.143] | 21.126 [19.619, 23.766] |
+| Mixed | Index reads, bytes | 3 totaling 35,385,048 | 0 |
+| | Index lookup, µs | 16,158 [15,252, 16,844] | 0 stream reads |
+| | Layout, ms | 22.769 [19.995, 23.330] | 4.434 [4.339, 4.963] |
+| | Entry to picture, million UI thread cycles | 93.85 [85.05, 94.82] | 35.02 [33.67, 39.72] |
+| | Process creation to picture, ms | 41.456 [39.650, 45.171] | 22.811 [22.308, 25.890] |
+
+| Bytes, median before → after | Default | Browser | Mixed |
+| --- | ---: | ---: | ---: |
+| Peak live Rust through mount | 1,185,867 → 183,265 | 2,218,801 → 1,214,329 | 21,675,640 → 309,112 |
+| Peak live Rust through picture | 3,374,345 unchanged | 4,401,824 unchanged | 21,675,640 → 3,500,192 |
+| Resident font file pages | 1,048,576 → 118,784 | 2,039,808 → 229,376 | 35,389,440 → 307,200 |
+| Private working set at picture | 8,425,472 unchanged | 9,715,712 → 9,711,616 | 9,986,048 → 9,953,280 |
+| Private commit at picture | 9,121,792 → 9,129,984 | 10,731,520 → 10,506,240 | 10,887,168 → 10,973,184 |
+| Table bytes returned, both builds | 150,380 | 294,016 | 191,474 |
+| Skia strike cache, both builds | 4 strikes, 15,568 | 6 strikes, 17,380 | 8 strikes, 21,874 |
+
+The font file pages are shareable with zero private bytes. Avoiding the copies reduces startup work and peak memory with little effect on private memory at rest. Table bytes count traffic through the callback. The strike cache is reusable and fell to zero after dropping the fonts. A separate seven-run default check with `--idle` found four threads including the main thread each time, no pending app wakeup and zero process CPU ticks over two seconds. The two frames remain the dominant cost. Further savings there need the presentation changes discussed above.
+
+The last idle check had cumulative medians of 12.69 ms at entry, 13.49 at settings, 13.57 at Skia initialization, 15.31 at fonts, 15.62 at starting style, 18.05 at mount and 20.51 [17.29, 24.88] at the picture. After two seconds private residency was 8,421,376 [8,417,280, 8,433,664] bytes and commit 9,125,888 [9,121,792, 9,138,176]. The changing time before entry explains why the two idle batches alone cannot establish a speedup.
+
 ## Release executable sizes
 
-`cargo build --locked --release -p hello -p components-gallery --features windows`. The PE files went from 23,455,232 to 23,440,384 bytes and from 28,666,368 to 28,648,448 bytes respectively. No dependency or release profile change.
+`cargo build --locked --release -p hello -p components-gallery --features windows`. No dependency or release profile change. Both release demos again matched the complete first-frame PNG byte for byte after the font change.
+
+| PE file, bytes | Original | Direct sheet | Direct sheet and font change |
+| --- | ---: | ---: | ---: |
+| hello | 23,455,232 | 23,440,384 | 23,451,136 |
+| components-gallery | 28,666,368 | 28,648,448 | 28,660,224 |
 
 To reproduce the attribution, pass `/MAP` with a separate file name to the final MSVC link of each bin (for example with `cargo rustc --locked --release -p hello --features windows -- -C link-arg=/MAP:hello.map`) and run `python tools/performance/link_map.py hello.map components-gallery.map`. These are the ten largest **code** contributions before the change, by adjacent symbol addresses. They include padding, unnamed functions and folded symbols charged to the first alias.
 
@@ -116,6 +160,24 @@ Total code was 18,842,811 and 22,025,147 bytes. Read-only data was 2,121,104 and
 - Full census and coverage not run. No rendering semantics changed.
 - `cargo test --locked --release -p div-platform --features windows,startup-timing --lib desktop::tests::` passed seven headless platform tests. The real window run was not run.
 
+The Linux checks for the sheet change passed 51 tests, including the two forced-color checks. These used an 8 MiB test stack for divui.
+
+```sh
+cargo test --locked -p divui --features live-css --test style_preset --test stylesheet_macro --test style_sheets --test live_css --test ua_defaults_oracle --test ua_form_controls_oracle --test ua_text_sections_oracle --test forced_colors_oracle --test rest_pages --test accessibility_tree_oracle
+cargo test --locked -p divui --features live-css --lib style_preset::browser
+cargo test --locked -p div-macros --lib stylesheet_macro
+```
+
+### Font change
+
+All three Windows scenes matched all 3,200,000 RGBA bytes each across the font change. With `DIV_REST_COMPARE` pointing to the saved reference, the same 93 pages matched in pixels, styles and rectangles. The tests below passed 1,196 text tests (one Linux-only fallback test not run on Windows), 17 integration tests, then two more runs with the testing feature for the web-font oracle and page comparison. The new collection test compares the actual HarfBuzz name tables with each selected member of the bundled two-face collection. The variable font test checks that the stream index is preserved.
+
+```sh
+cargo test --locked --release -p div-text --lib --tests --no-fail-fast
+cargo test --locked --release -p divui --features startup-timing --test rest_pages --test font_face_rule --test native_webfont_fontations --test native_font_source_metadata --test font_relative_units --test native_font_units --test ua_text_sections_oracle --test ua_form_controls_oracle --test ua_defaults_oracle --no-fail-fast
+cargo test --locked --release -p divui --features startup-timing,testing --test native_webfont_fontations --test rest_pages -- --nocapture
+```
+
 ## Sources
 
-Original work. Existing Div user-agent sheets and page fixtures, the Windows process and memory counters, and measurements of these release builds.
+Original work. Existing Div user-agent sheets, page fixtures and test fonts, the Windows process and memory counters, and measurements of these release builds.

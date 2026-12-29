@@ -40,6 +40,42 @@ unsafe extern "system" {
     fn GetCurrentThreadStackLimits(low: &mut usize, high: &mut usize);
     fn GetProcessHeap() -> isize;
     fn HeapSummary(handle: isize, flags: u32, summary: &mut Heap) -> i32;
+    fn PssCaptureSnapshot(process: isize, flags: u32, context: u32, snapshot: &mut isize) -> u32;
+    fn PssQuerySnapshot(snapshot: isize, class: u32, info: &mut ThreadInfo, bytes: u32) -> u32;
+    fn PssFreeSnapshot(process: isize, snapshot: isize) -> u32;
+}
+
+#[derive(Default)]
+#[repr(C)]
+struct ThreadInfo {
+    count: u32,
+    context_length: u32,
+}
+
+// Ask for thread metadata only, after taking all memory measurements.
+fn thread_count() -> u32 {
+    const CAPTURE_THREADS: u32 = 0x80;
+    const QUERY_THREAD_INFORMATION: u32 = 5;
+    let mut snapshot = 0;
+    let mut info = ThreadInfo::default();
+    // SAFETY: The snapshot is of this process. Both outputs live across
+    // their calls, and we release the snapshot even on query failure.
+    unsafe {
+        let process = GetCurrentProcess();
+        assert_eq!(
+            PssCaptureSnapshot(process, CAPTURE_THREADS, 0, &mut snapshot),
+            0
+        );
+        let status = PssQuerySnapshot(
+            snapshot,
+            QUERY_THREAD_INFORMATION,
+            &mut info,
+            size_of::<ThreadInfo>() as u32,
+        );
+        assert_eq!(PssFreeSnapshot(process, snapshot), 0);
+        assert_eq!(status, 0);
+    }
+    info.count
 }
 
 const PRIVATE: u32 = 0x20000;
@@ -186,7 +222,7 @@ pub fn report() {
             }
         }
     }
-    println!("guard_regions={guards}");
+    println!("guard_regions={guards} threads={}", thread_count());
     for (name, total) in totals {
         println!(
             "pages {name} committed_range={} resident={} private={}",

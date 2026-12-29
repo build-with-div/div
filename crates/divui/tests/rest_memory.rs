@@ -37,6 +37,11 @@ fn main() {
         }
         return;
     }
+    let prompt = if flag("--mixed") {
+        "Choose a document · 选择文档 · اختر ملفًا · 📄"
+    } else {
+        "Choose a document to open."
+    };
     mark("entry");
     let (width, height) = (1000.0, 800.0);
     let scale = if native {
@@ -74,7 +79,7 @@ fn main() {
         let page = view! {
             <div style:font-family="sans-serif">
                 <h1 style:font-size="32px">"My documents"</h1>
-                <p>"Choose a document to open."</p>
+                <p>{prompt}</p>
                 <button>"Open"</button>
             </div>
         };
@@ -115,8 +120,12 @@ fn main() {
         fonts.stats(),
         fonts.shape_cache_stats()
     );
+    #[cfg(feature = "startup-timing")]
+    div_text::startup::report();
     drop(doc);
     mark("no_document");
     drop(fonts);
     mark("no_fonts");
+    #[cfg(feature = "startup-timing")]
+    div_text::startup::report();
 }
