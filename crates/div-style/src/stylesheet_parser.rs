@@ -861,9 +861,7 @@ impl SheetParser<'_> {
                     b'"' | b'\'' => quote = Some(byte),
                     b'(' => depth.push(b')'),
                     b'[' => depth.push(b']'),
-                    b'{' if stops == Stops::Semicolon || !depth.is_empty() => {
-                        depth.push(b'}')
-                    }
+                    b'{' if stops == Stops::Semicolon || !depth.is_empty() => depth.push(b'}'),
                     b')' | b']' | b'}' => {
                         if depth.last() == Some(&byte) {
                             depth.pop();

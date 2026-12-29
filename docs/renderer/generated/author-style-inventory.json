@@ -1734,6 +1734,7 @@
       "consumers": [
         "crates/div-layout/src/grid/template.rs",
         "crates/div-layout/src/resolved_table_borders.rs",
+        "crates/div-layout/src/unused_columns.rs",
         "crates/div-paint/src/image_memory.rs",
         "crates/div-paint/src/image_resource/patch.rs",
         "crates/div-paint/src/painter.rs",
