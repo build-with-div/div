@@ -79,8 +79,11 @@ These changes still need a build, which `div dev` starts by itself:
 
 - CSS inside a Rust file, in `stylesheet!(name { … })` or `css!`;
 - a CSS file that no open or earlier window has used yet, or one that the app
-  reads in another way, such as `include_str!`;
+  reads only in another way, such as `include_str!`;
 - a CSS file saved together with a Rust file.
+
+A class that you rename in the CSS file has no style in the running app until
+the Rust code has the new name too.
 
 `div dev` tells the app which files changed. The code for that is only in the
 debug programs `div dev` builds: `cargo build`, `div build` and

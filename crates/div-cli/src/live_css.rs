@@ -166,6 +166,7 @@ fn answer(text: &str, request: &str) -> Option<Answer> {
     Some(match word {
         "shown" => Answer::Shown,
         "kept" => Answer::Kept,
+        "unread" => Answer::Build("the running app cannot read the file"),
         _ => Answer::Build("the running app has not used the file with `stylesheet!`"),
     })
 }
@@ -270,10 +271,13 @@ mod tests {
 
     #[test]
     fn answers_belong_to_a_request_and_are_whole_lines() {
-        let text = "7-1 shown\n7-2 kept\n7-3 build\n7-4 sho";
+        let text = "7-1 shown\n7-2 kept\n7-3 build\n7-5 unread\n7-4 sho";
         assert_eq!(answer(text, "7-1"), Some(Answer::Shown));
         assert_eq!(answer(text, "7-2"), Some(Answer::Kept));
         assert!(matches!(answer(text, "7-3"), Some(Answer::Build(_))));
+        assert!(
+            matches!(answer(text, "7-5"), Some(Answer::Build(why)) if why.contains("cannot read"))
+        );
         assert_eq!(answer(text, "7-4"), None);
         assert_eq!(answer(text, "7"), None);
         let files = [PathBuf::from("a b.css"), PathBuf::from("c.css")];

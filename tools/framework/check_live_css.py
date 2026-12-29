@@ -174,6 +174,12 @@ def in_place(path: Path, text: str) -> None:
 def by_rename(path: Path, text: str) -> None:
     other = path.with_name(f".{path.name}.save")
     in_place(other, text)
+    for _ in range(200):
+        try:
+            return os.replace(other, path)
+        except PermissionError:
+            # Windows refuses while a program reads the old file.
+            time.sleep(0.005)
     os.replace(other, path)
 
 

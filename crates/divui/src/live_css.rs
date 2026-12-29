@@ -13,8 +13,9 @@
 //! The app reads the files, gives every document the new rules and adds a
 //! line to the file that [`ANSWERS_ENV`] names: `<request> shown`, or
 //! `<request> kept` when a file has a mistake, which it prints as a build
-//! would, or `<request> build` when it doesn't use one of the files as a
-//! sheet. `div dev` then builds the app as for any other change.
+//! would, `<request> build` when it doesn't use one of the files as a sheet,
+//! or `<request> unread` when it cannot read one. After the last two `div dev`
+//! builds the app as for any other change.
 //!
 //! So the app watches no file and opens no port, and without `div dev`
 //! nothing here runs, even in a program that has this feature.
@@ -119,13 +120,19 @@ pub fn register(
     written: &'static str,
     browser: bool,
 ) {
-    sources().push(Source {
+    let mut sources = sources();
+    // Another call names the same file, and its text has changed since.
+    let same = sources
+        .iter()
+        .find(|one| one.path == path && one.browser == browser);
+    let newest = same.and_then(|one| one.newest.clone());
+    sources.push(Source {
         sheet,
         path,
         written,
         browser,
         used: false,
-        newest: None,
+        newest,
     });
 }
 
@@ -196,13 +203,14 @@ pub fn change(files: &[(PathBuf, String)]) -> Outcome {
             let Ok(path) = fs::canonicalize(path) else {
                 return Outcome::Build;
             };
-            let before = changed.len();
+            let mut used = false;
             for (index, source) in sources.iter().enumerate() {
-                if source.used && fs::canonicalize(source.path).is_ok_and(|own| own == path) {
+                if fs::canonicalize(source.path).is_ok_and(|own| own == path) {
+                    used |= source.used;
                     changed.push((index, source.written, source.parse(text)));
                 }
             }
-            if changed.len() == before {
+            if !used {
                 return Outcome::Build;
             }
         }
@@ -215,7 +223,14 @@ pub fn change(files: &[(PathBuf, String)]) -> Outcome {
                     mistakes.push(format!("{written}: {error}"));
                 }
             }
-            Err(found) => mistakes.extend(found),
+            Err(found) => {
+                for mistake in found {
+                    // Two calls that name one file have the same mistakes.
+                    if !mistakes.contains(&mistake) {
+                        mistakes.push(mistake);
+                    }
+                }
+            }
         }
     }
     if mistakes.is_empty() {
@@ -290,8 +305,8 @@ pub(crate) fn start() {
                     let files: io::Result<Vec<_>> = parts.map(read).collect();
                     let answers = answers.clone();
                     queue.push_job(Box::new(move || {
-                        let outcome = files.map_or(Outcome::Build, |files| change(&files));
-                        answer(&answers, &request, &outcome);
+                        let word = files.map_or("unread", |files| say(&change(&files)));
+                        answer(&answers, &request, word);
                     }));
                 }
             });
@@ -314,10 +329,9 @@ fn read(path: &str) -> io::Result<(PathBuf, String)> {
     }
 }
 
-/// Print the mistakes, then tell `div dev` what came of its request. Without
-/// an answer it builds the app, so nothing is left to do on an error here.
-fn answer(answers: &Path, request: &str, outcome: &Outcome) {
-    let word = match outcome {
+/// Print the mistakes, and give the word for `div dev`.
+fn say(outcome: &Outcome) -> &'static str {
+    match outcome {
         Outcome::Shown => "shown",
         Outcome::Kept(mistakes) => {
             for mistake in mistakes {
@@ -326,7 +340,12 @@ fn answer(answers: &Path, request: &str, outcome: &Outcome) {
             "kept"
         }
         Outcome::Build => "build",
-    };
+    }
+}
+
+/// Tell `div dev` what came of its request. Without an answer it builds the
+/// app, so nothing is left to do on an error here.
+fn answer(answers: &Path, request: &str, word: &str) {
     let file = fs::OpenOptions::new().append(true).open(answers);
     let _ = file.and_then(|mut file| file.write_all(format!("{request} {word}\n").as_bytes()));
 }

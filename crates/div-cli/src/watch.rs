@@ -116,6 +116,8 @@ fn ignored(name: &str) -> bool {
         || name.ends_with('~')
         || name.ends_with(".swp")
         || name.ends_with(".tmp")
+        // Emacs keeps unsaved text in `#name#`, beside the file.
+        || (name.len() > 1 && name.starts_with('#') && name.ends_with('#'))
 }
 
 #[cfg(test)]
@@ -141,6 +143,7 @@ mod tests {
 
         fs::write(directory.join("src/.main.rs.swp"), "x").unwrap();
         fs::write(directory.join("src/main.rs~"), "x").unwrap();
+        fs::write(directory.join("src/#main.rs#"), "x").unwrap();
         fs::create_dir_all(directory.join("src/target")).unwrap();
         fs::write(directory.join("src/target/out"), "x").unwrap();
         assert_eq!(watcher.snapshot(), first);

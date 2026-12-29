@@ -16,6 +16,8 @@ stylesheet!(mistake, "tests/live_css/mistake.css");
 stylesheet!(base, "tests/live_css/base.css");
 stylesheet!(font, "tests/live_css/font.css");
 stylesheet!(never_used, "tests/live_css/never_used.css");
+stylesheet!(shared, "tests/live_css/shared.css");
+stylesheet!(shared_too, "tests/live_css/shared.css");
 
 fn file(name: &str) -> PathBuf {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -178,4 +180,21 @@ fn a_file_the_app_does_not_use_as_a_sheet_needs_a_build() {
         .unwrap();
     assert_eq!(save("never_used.css", ".a {}"), Outcome::Build);
     assert_eq!(save("no_such_file.css", ".a {}"), Outcome::Build);
+}
+
+#[test]
+fn a_second_sheet_of_the_same_file_has_the_new_rules_when_it_is_first_used() {
+    let first = document();
+    first.adopt_stylesheet(&shared::SHEET).unwrap();
+    assert_eq!(save("shared.css", ".a { width: 30px }"), Outcome::Shown);
+
+    let later = document();
+    later.adopt_stylesheet(&shared_too::SHEET).unwrap();
+    let a = child(&later, &later.body(), "a");
+    assert_eq!(width(&a), 30.0);
+
+    let Outcome::Kept(mistakes) = save("shared.css", ".a { colr: red }") else {
+        panic!("a mistake was accepted");
+    };
+    assert_eq!(mistakes.len(), 1, "{mistakes:?}");
 }
