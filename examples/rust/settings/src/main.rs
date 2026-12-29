@@ -138,13 +138,13 @@ fn profile(settings: Settings) -> ViewNode {
             </Field>
             <Field name="email">
                 <FieldLabel>"Email"</FieldLabel>
-                <Input input_type={"email"} required={true} default_value={move || settings.get("email")} />
+                <Input input_type="email" required={true} default_value={move || settings.get("email")} />
                 <FieldDescription>"For messages about your account."</FieldDescription>
                 <FieldError />
             </Field>
             <div class="buttons">
                 <Button>"Save"</Button>
-                <Button variant={ButtonVariant::Outline} button_type={"reset"}>"Undo changes"</Button>
+                <Button variant={ButtonVariant::Outline} button_type="reset">"Undo changes"</Button>
             </div>
         </Form>
     }
@@ -181,7 +181,7 @@ fn appearance(settings: Settings) -> ViewNode {
             <Field>
                 <FieldLabel>"Accent color"</FieldLabel>
                 <Select state={accent}>
-                    <SelectTrigger width={"200px"}><SelectValue placeholder={"Choose"} /></SelectTrigger>
+                    <SelectTrigger width="200px"><SelectValue placeholder="Choose" /></SelectTrigger>
                     <SelectContent>
                         {ACCENTS.iter().map(|(name, label, _)| view! {
                             <SelectItem value={*name}>{*label}</SelectItem>
@@ -253,13 +253,13 @@ fn app(settings: Settings) -> ViewNode {
             <h1>"Settings"</h1>
             <Tabs state={tabs}>
                 <TabsList>
-                    <TabsTrigger value={"profile"}>"Profile"</TabsTrigger>
-                    <TabsTrigger value={"appearance"}>"Appearance"</TabsTrigger>
-                    <TabsTrigger value={"network"}>"Network"</TabsTrigger>
+                    <TabsTrigger value="profile">"Profile"</TabsTrigger>
+                    <TabsTrigger value="appearance">"Appearance"</TabsTrigger>
+                    <TabsTrigger value="network">"Network"</TabsTrigger>
                 </TabsList>
-                <TabsContent value={"profile"}><div class="panel">{profile(settings)}</div></TabsContent>
-                <TabsContent value={"appearance"}><div class="panel">{appearance(settings)}</div></TabsContent>
-                <TabsContent value={"network"}><div class="panel">{network(settings)}</div></TabsContent>
+                <TabsContent value="profile"><div class="panel">{profile(settings)}</div></TabsContent>
+                <TabsContent value="appearance"><div class="panel">{appearance(settings)}</div></TabsContent>
+                <TabsContent value="network"><div class="panel">{network(settings)}</div></TabsContent>
             </Tabs>
             <p class="status" role="status">{settings.status.get()}</p>
         </main>

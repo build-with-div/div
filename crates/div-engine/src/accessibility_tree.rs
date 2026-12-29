@@ -1248,12 +1248,7 @@ impl Semantics<'_> {
     }
 
     /// "2 of 5" for the items of lists, menus, tab lists and trees.
-    fn number_sets(
-        &self,
-        order: &[NodeId],
-        shown: &HashSet<NodeId>,
-        nodes: &mut Nodes,
-    ) {
+    fn number_sets(&self, order: &[NodeId], shown: &HashSet<NodeId>, nodes: &mut Nodes) {
         for id in order {
             let Some(container) = nodes.get(id) else {
                 continue;

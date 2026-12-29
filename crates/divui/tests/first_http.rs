@@ -1,3 +1,5 @@
+#![cfg(feature = "http")]
+
 use std::future::Future;
 use std::time::Duration;
 

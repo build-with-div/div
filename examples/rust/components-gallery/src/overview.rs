@@ -96,7 +96,7 @@ fn notes(layout: Layout) -> ViewNode {
                 </span>
             </div>
             <div style:display="flex" style:flex-grow="1">
-                <Textarea id={id} rows={2} placeholder={"Add a note…"} value=text />
+                <Textarea id={id} rows={2} placeholder="Add a note…" value=text />
             </div>
           </div>
         </Card>

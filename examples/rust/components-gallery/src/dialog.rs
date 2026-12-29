@@ -29,13 +29,13 @@ fn profile() -> ViewNode {
                     {wide_field(
                         "Name",
                         view! {
-                            <Input default_value={"Ada Lovelace"} />
+                            <Input default_value="Ada Lovelace" />
                         },
                     )}
                     {wide_field(
                         "Username",
                         view! {
-                            <Input default_value={"@ada"} />
+                            <Input default_value="@ada" />
                         },
                     )}
                 </div>

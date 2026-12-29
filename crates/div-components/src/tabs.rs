@@ -122,13 +122,13 @@ pub fn TabsList(
 #[component]
 pub fn TabsTrigger(
     #[prop(optional, into)] state: Option<TabsState>,
-    value: &'static str,
+    #[prop(into)] value: String,
     #[prop(optional, into)] disabled: BoolProp,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state(state, "TabsTrigger");
     let theme = look();
-    let trigger = state.trigger(value, disabled);
+    let trigger = state.trigger(&value, disabled);
     // `rounded-md`: calc(var(--radius) * 0.8).
     let radius = theme.radius(0.8);
     styled(
@@ -244,10 +244,10 @@ pub fn TabsTrigger(
 #[component]
 pub fn TabsContent(
     #[prop(optional, into)] state: Option<TabsState>,
-    value: &'static str,
+    #[prop(into)] value: String,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let content = part_state(state, "TabsContent").content(value, children);
+    let content = part_state(state, "TabsContent").content(&value, children);
     styled(
         &content,
         "tabs-content",

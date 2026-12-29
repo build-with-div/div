@@ -41,7 +41,7 @@ use crate::theme::look;
 #[allow(non_snake_case)]
 #[component]
 pub fn Input(
-    #[prop(builder_default = "text")] input_type: &'static str,
+    #[prop(builder_default = String::from("text"), into)] input_type: String,
     #[prop(optional, into)] placeholder: crate::TextProp,
     #[prop(optional, into)] default_value: crate::TextProp,
     #[prop(optional, into)] value: crate::TextProp,
@@ -77,7 +77,7 @@ pub fn Input(
         .or_else(crate::form::field_name);
     let min_length = min_length.map(|length| length.to_string());
     for (name, value) in [
-        ("type", Some(input_type)),
+        ("type", Some(input_type.as_str())),
         ("id", Some(id.as_str()).filter(|id| !id.is_empty())),
         ("name", name.as_deref()),
         ("required", required.then_some("")),

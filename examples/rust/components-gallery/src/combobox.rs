@@ -19,10 +19,10 @@ const FRAMEWORKS: [(&str, &str); 5] = [
 pub fn section() -> ViewNode {
     crate::row(vec![view! {
         <Combobox>
-            <ComboboxTrigger placeholder={"Select framework..."} />
+            <ComboboxTrigger placeholder="Select framework..." />
             <ComboboxContent>
                 <Command>
-                    <CommandInput placeholder={"Search framework..."} />
+                    <CommandInput placeholder="Search framework..." />
                     <CommandList>
                         <CommandEmpty>"No framework found."</CommandEmpty>
                         <CommandGroup>

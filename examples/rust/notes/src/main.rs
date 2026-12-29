@@ -241,7 +241,7 @@ fn app(notes: Notes) -> ViewNode {
     view! {
         <main class="app">
             <div class="side">
-                <Input input_type={"search"} placeholder="Search notes" value={notes.query} ref={move |field: &Element| {
+                <Input input_type="search" placeholder="Search notes" value={notes.query} ref={move |field: &Element| {
                     search.set(field);
                     field.set_attribute("aria-label", "Search notes").unwrap();
                 }} />
@@ -251,7 +251,7 @@ fn app(notes: Notes) -> ViewNode {
                 <p class="empty" hidden={!found.with(Vec::is_empty)}>
                     {if notes.all.with(Vec::is_empty) { "No notes yet." } else { "No note has these words." }}
                 </p>
-                <Button button_type={"button"} on:click={move |_| add()}>"New note"</Button>
+                <Button button_type="button" on:click={move |_| add()}>"New note"</Button>
             </div>
             <div class="page">
                 <textarea class="editor" aria-label="Note" placeholder="Write something"

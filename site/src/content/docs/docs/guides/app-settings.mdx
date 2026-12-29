@@ -23,7 +23,7 @@ The file is in the app's config folder. To use another one, add its path:
 
 - **Names.** A field's `name` is also the setting's name in the file, so saving
   a form is `settings.set(data.iter())`.
-- **Checks.** `required` and `input_type={"email"}` are the control's own
+- **Checks.** `required` and `input_type="email"` are the control's own
   checks. `validate` adds the app's, also for a name of spaces only, which
   `required` takes, as in HTML. When a form is refused, each field shows
   its error, and the focus goes to the first one. From then on every change is

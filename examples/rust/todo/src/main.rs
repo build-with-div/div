@@ -138,9 +138,10 @@ fn main() -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    include!("focus_tests.rs");
-    include!("list_tests.rs");
     use div::testing::TestApp;
+
+    mod focus_tests;
+    mod list_tests;
 
     fn ui() -> TestApp {
         TestApp::new(LogicalSize::new(SIZE.0, SIZE.1))

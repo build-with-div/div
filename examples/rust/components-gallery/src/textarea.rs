@@ -12,34 +12,34 @@ pub fn section() -> ViewNode {
         field(
             "Message",
             view! {
-                <Textarea placeholder={"Type your message here."} />
+                <Textarea placeholder="Type your message here." />
             },
         ),
         field(
             "With text",
             view! {
-                <Textarea default_value={"Div renders this textarea without a webview."} />
+                <Textarea default_value="Div renders this textarea without a webview." />
             },
         ),
         field(
             "Grows with its text",
             view! {
-                <Textarea default_value={"First line
+                <Textarea default_value="First line
 Second line
 Third line
-Fourth line"} />
+Fourth line" />
             },
         ),
         field(
             "Disabled",
             view! {
-                <Textarea placeholder={"Disabled"} disabled={true} />
+                <Textarea placeholder="Disabled" disabled={true} />
             },
         ),
         field(
             "Invalid",
             view! {
-                <Textarea default_value={"Too short"} invalid={true} />
+                <Textarea default_value="Too short" invalid={true} />
             },
         ),
     ];

@@ -298,7 +298,9 @@ impl Engine {
     /// not in the tree.
     pub fn accessibility_node(&mut self, handle: NodeHandle) -> Result<Option<Node>, EngineError> {
         self.update()?;
-        Ok(self.build_accessibility_nodes()?.into_node(&node_id(handle)))
+        Ok(self
+            .build_accessibility_nodes()?
+            .into_node(&node_id(handle)))
     }
 
     /// Whether the engine itself does `action` on this element. The states

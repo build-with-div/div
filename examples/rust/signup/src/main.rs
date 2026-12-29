@@ -81,30 +81,30 @@ fn sign_up_form(
         <Form state={form}>
             <Field name="name">
                 <FieldLabel>"Name"</FieldLabel>
-                <Input placeholder={"Ada Lovelace"} required={true} />
+                <Input placeholder="Ada Lovelace" required={true} />
                 <FieldError />
             </Field>
-            <Field name="email" invalid_message={"Please enter an email address."}>
+            <Field name="email" invalid_message="Please enter an email address.">
                 <FieldLabel>"Email"</FieldLabel>
-                <Input input_type={"email"} placeholder={"ada@example.com"} required={true} />
+                <Input input_type="email" placeholder="ada@example.com" required={true} />
                 <FieldDescription>"We send a link to confirm it."</FieldDescription>
                 <FieldError />
             </Field>
-            <Field name="password" invalid_message={"Please use at least 8 characters."}>
+            <Field name="password" invalid_message="Please use at least 8 characters.">
                 <FieldLabel>"Password"</FieldLabel>
-                <Input input_type={"password"} required={true} min_length={8} />
+                <Input input_type="password" required={true} min_length={8} />
                 <FieldDescription>"At least 8 characters."</FieldDescription>
                 <FieldError />
             </Field>
             <Field name="repeat" validate={same_password}>
                 <FieldLabel>"Repeat the password"</FieldLabel>
-                <Input input_type={"password"} required={true} />
+                <Input input_type="password" required={true} />
                 <FieldError />
             </Field>
             <Field name="country">
                 <FieldLabel>"Country"</FieldLabel>
                 <Select state={country}>
-                    <SelectTrigger><SelectValue placeholder={"Choose a country"} /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Choose a country" /></SelectTrigger>
                     <SelectContent>
                         {ViewNode::Fragment(COUNTRIES.iter().map(|(code, name)| view! {
                             <SelectItem value={*code}>{*name}</SelectItem>
@@ -117,12 +117,12 @@ fn sign_up_form(
                 <FieldLabel>"Plan"</FieldLabel>
                 <RadioGroup state={plan}>
                     <div style:display="flex" style:align-items="center" style:gap="8px">
-                        <RadioGroupItem value={"free"} id={"plan-free"} />
-                        <Label html_for={"plan-free"}>"Free"</Label>
+                        <RadioGroupItem value="free" id="plan-free" />
+                        <Label html_for="plan-free">"Free"</Label>
                     </div>
                     <div style:display="flex" style:align-items="center" style:gap="8px">
-                        <RadioGroupItem value={"team"} id={"plan-team"} />
-                        <Label html_for={"plan-team"}>"Team"</Label>
+                        <RadioGroupItem value="team" id="plan-team" />
+                        <Label html_for="plan-team">"Team"</Label>
                     </div>
                 </RadioGroup>
                 <FieldError />
@@ -146,7 +146,7 @@ fn sign_up_form(
                     "Create account"
                 </Button>
                 <Button variant={ButtonVariant::Outline}
-                    button_type={"reset"}>
+                    button_type="reset">
                     "Reset"
                 </Button>
             </div>
@@ -276,7 +276,8 @@ fn find(root: &Element, name: &str, value: &str) -> Option<Element> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    include!("message_tests.rs");
+
+    mod message_tests;
 
     fn type_in(document: &Document, name: &str, text: &str) {
         let field = find(&document.body(), "name", name).expect("a field");

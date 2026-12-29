@@ -124,7 +124,7 @@ fn invite_form(invite: impl Fn(&str) + 'static) -> ViewNode {
         <Form state={form}>
             <Field name="email" validate={at_work}>
                 <FieldLabel>"Email"</FieldLabel>
-                <Input input_type={"email"} placeholder={"ada@example.com"} required=true />
+                <Input input_type="email" placeholder="ada@example.com" required=true />
                 <FieldDescription>"They get a link to join."</FieldDescription>
                 <FieldError />
             </Field>

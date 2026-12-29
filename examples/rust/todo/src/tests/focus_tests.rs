@@ -1,3 +1,5 @@
+use super::*;
+
 #[test]
 fn focus_after_removal_goes_forward_then_back_then_to_the_field() {
     let mut ui = ui();

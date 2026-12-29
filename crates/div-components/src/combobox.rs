@@ -70,7 +70,7 @@ pub fn Combobox(
 #[component]
 pub fn ComboboxTrigger(
     #[prop(optional, into)] placeholder: crate::TextProp,
-    #[prop(default = "200px")] width: &'static str,
+    #[prop(default = String::from("200px"), into)] width: String,
 ) -> ViewNode {
     let (state, labels) = part_state("ComboboxTrigger");
     let trigger = state.trigger();
@@ -82,7 +82,7 @@ pub fn ComboboxTrigger(
     );
     set(
         &trigger,
-        &[("width", width), ("justify-content", "space-between")],
+        &[("width", &width), ("justify-content", "space-between")],
     );
     let label = Element::create(&current_document(), "span").expect("create the label");
     trigger.append_child(&label).expect("hold the label");
@@ -111,7 +111,7 @@ pub fn ComboboxTrigger(
 #[allow(non_snake_case)]
 #[component]
 pub fn ComboboxContent(
-    #[prop(default = "200px")] width: &'static str,
+    #[prop(default = String::from("200px"), into)] width: String,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let (state, _) = part_state("ComboboxContent");
@@ -119,7 +119,7 @@ pub fn ComboboxContent(
         .popover()
         .set_placement(Side::Bottom, Align::Center, 4.0, 0.0);
     let content = state.content();
-    style_card(&content, "popover-content", width);
+    style_card(&content, "popover-content", &width);
     set(&content, &[("padding", "0px")]);
     for child in children {
         mount_view(&content, child);

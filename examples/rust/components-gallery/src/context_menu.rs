@@ -53,10 +53,10 @@ pub fn section() -> ViewNode {
                 <ContextMenuCheckboxItem default_checked={true}>"Show Bookmarks"</ContextMenuCheckboxItem>
                 <ContextMenuCheckboxItem>"Show Full URLs"</ContextMenuCheckboxItem>
                 <ContextMenuSeparator />
-                <ContextMenuRadioGroup default_value={"pedro"}>
+                <ContextMenuRadioGroup default_value="pedro">
                     <ContextMenuLabel inset={true}>"People"</ContextMenuLabel>
-                    <ContextMenuRadioItem value={"pedro"}>"Pedro Duarte"</ContextMenuRadioItem>
-                    <ContextMenuRadioItem value={"colm"}>"Colm Tuite"</ContextMenuRadioItem>
+                    <ContextMenuRadioItem value="pedro">"Pedro Duarte"</ContextMenuRadioItem>
+                    <ContextMenuRadioItem value="colm">"Colm Tuite"</ContextMenuRadioItem>
                 </ContextMenuRadioGroup>
             </ContextMenuContent>
         </ContextMenu>

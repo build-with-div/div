@@ -81,7 +81,7 @@ and `DialogState`. For a dialog without styles, replace the second import with
 - `label="Search"` passes a `String`. A few properties take a text that is
   fixed in the program, a `&'static str`, and need braces: `input_type` of
   `Input`, `button_type`, and `value` of `TabsTrigger`,
-  `TabsContent` and `RadioGroupItem`. Write `input_type={"email"}`.
+  `TabsContent` and `RadioGroupItem`. Write `input_type="email"`.
 - `disabled` and `invalid` take a `bool`, a signal or a closure:
   `disabled=saving` follows the signal `saving`, and `disabled={saving.get()}`
   is read once.
@@ -226,7 +226,7 @@ Sizes: `Xs`, `Sm`, `Default`, `Lg`, and `Icon`, `IconXs`, `IconSm`, `IconLg` for
 a button that holds only an icon. `Button` is a
 [`<button>` element](/elements/button/) with shadcn/ui's styles, hover and focus
 included. With `href` it is a link.
-In a form it is a submit button; `button_type={"button"}` makes it a plain one.
+In a form it is a submit button; `button_type="button"` makes it a plain one.
 
 ## Badge
 
@@ -270,7 +270,7 @@ fn invite_form(invite: impl Fn(&str) + 'static) -> ViewNode {
         <Form state={form}>
             <Field name="email" validate={at_work}>
                 <FieldLabel>"Email"</FieldLabel>
-                <Input input_type={"email"} placeholder={"ada@example.com"} required=true />
+                <Input input_type="email" placeholder="ada@example.com" required=true />
                 <FieldDescription>"They get a link to join."</FieldDescription>
                 <FieldError />
             </Field>

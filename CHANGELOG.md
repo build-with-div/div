@@ -118,6 +118,11 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   structs directly, use `Option<TextProp>` for these fields, for example
   `placeholder: Some("Name".into())`, and set unused fields to `None`.
   This includes choice placeholders and menu radio group defaults.
+- `button_type`, `input_type`, the `value` of `RadioGroupItem`, `TabsTrigger`
+  and `TabsContent`, the `title`, `description` and `heading` of command parts,
+  `invalid_message`, the `width` of `Combobox` and the `gap` of `Form` are
+  `String`s. In `view!` they take a plain literal, such as
+  `input_type="email"`. Code that builds props structs passes a `String`.
 - C ABI: `divui_document_root` gives the `body` element. The page's overflow,
   scroll position and scroll sizes belong to `html`, which the new
   `divui_document_element` gives.
@@ -142,6 +147,7 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 - `div_components::prelude::*` brings in styled components, their props
   and state types alongside `div::prelude::*`.
+- `div::prelude::*` includes `StylePreset`.
 - **Styles:** `stylesheet!`, `style!` and `css!`, which refuse at build time
   what a browser would drop without a word, such as a stray `;` between rules;
   sheets read at run time with `StyleSheet::from_css`, which reports what it
@@ -263,6 +269,10 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 - Recording plain text can skip font lookups for decorations and baseline adjustments.
 - Large accessibility trees compare nodes in traversal order and sort only references to changes.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
+- Elements that an app builds before it attaches them get their styles in one
+  step, when something first reads them. Table and list elements share styles
+  as other elements do. A styled table of 1,000 rows with a button in each is
+  ready in under half a second in a release build, where it took almost six.
 - Linux X11 apps can use the IBus portal on the session bus. Div connects
   in the background and falls back to XIM if the portal is unavailable.
   A new focus can reconnect after an input service restart. Late commits

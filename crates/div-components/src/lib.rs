@@ -14,7 +14,7 @@
 //! let doc = Document::new(320, 160)?;
 //! doc.set_style_preset(PRESET)?;
 //! let view = div::with_document(&doc, || view! {
-//!     <Button button_type={"button"}>"Save"</Button>
+//!     <Button button_type="button">"Save"</Button>
 //! });
 //! div::mount_view(&doc.body(), view);
 //! assert_eq!(doc.body().text_content()?, "Save");

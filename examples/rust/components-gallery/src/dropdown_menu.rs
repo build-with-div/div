@@ -72,9 +72,9 @@ pub fn section() -> ViewNode {
                         value={position}
                         on_value_change={on_position}
                     >
-                        <DropdownMenuRadioItem value={"top"}>"Top"</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value={"bottom"}>"Bottom"</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value={"right"} disabled={true}>
+                        <DropdownMenuRadioItem value="top">"Top"</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="bottom">"Bottom"</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="right" disabled={true}>
                             "Right"
                         </DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>

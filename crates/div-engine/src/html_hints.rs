@@ -147,7 +147,7 @@ impl Engine {
         })
     }
 
-    /// The declarations `node`'s presentational attributes stand for.
+    /// The declarations `node`'s presentational attributes stand for, if any.
     pub(crate) fn html_hints(
         &self,
         node: NodeId,
@@ -207,7 +207,8 @@ impl Engine {
                 hints.color(P::BackgroundColor, attribute("bgcolor"))?;
             }
         }
-        Ok(Some(hints.0))
+        // An element without such attributes can share its style with others.
+        Ok((!hints.0.is_empty()).then_some(hints.0))
     }
 
     /// The table a cell belongs to: `table > (thead | tbody | tfoot)? > tr`.

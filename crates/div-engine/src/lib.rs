@@ -135,6 +135,7 @@ mod text_runs;
 mod textarea_value;
 mod top_layer;
 mod tree_answers;
+mod unplaced_styles;
 mod video_element;
 mod window_focus;
 mod zoom;
@@ -681,6 +682,7 @@ pub struct Engine {
     controls: HashMap<u32, ControlState>,
     canvases: canvas_element::CanvasTable,
     scroll_buttons: scroll_button::ScrollButtons,
+    unplaced: unplaced_styles::Unplaced,
     radio_associations: HashMap<u32, forms::RadioAssociation>,
     semantics: HashMap<u32, accessibility::SemanticProperties>,
     accessibility_nodes: accessibility_nodes::Nodes,
@@ -850,6 +852,7 @@ impl Engine {
             controls: HashMap::new(),
             canvases: Default::default(),
             scroll_buttons: scroll_button::ScrollButtons::default(),
+            unplaced: Default::default(),
             radio_associations: HashMap::new(),
             semantics: HashMap::new(),
             accessibility_nodes: Default::default(),

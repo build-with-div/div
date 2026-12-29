@@ -698,25 +698,25 @@ fn inputs() -> ViewNode {
             field(
                 "Email",
                 view! {
-                    <Input input_type={"email"} placeholder={"Email"} />
+                    <Input input_type="email" placeholder="Email" />
                 },
             ),
             field(
                 "Name",
                 view! {
-                    <Input default_value={"Ada Lovelace"} />
+                    <Input default_value="Ada Lovelace" />
                 },
             ),
             field(
                 "Disabled",
                 view! {
-                    <Input placeholder={"Disabled"} disabled={true} />
+                    <Input placeholder="Disabled" disabled={true} />
                 },
             ),
             field(
                 "Invalid",
                 view! {
-                    <Input input_type={"email"} default_value={"not an email"} invalid={true} />
+                    <Input input_type="email" default_value="not an email" invalid={true} />
                 },
             ),
         ],
@@ -797,17 +797,17 @@ fn tabs() -> ViewNode {
     view! {
         <Tabs state={state}>
             <TabsList>
-                <TabsTrigger value={"account"}>"Account"</TabsTrigger>
-                <TabsTrigger value={"password"}>"Password"</TabsTrigger>
-                <TabsTrigger value={"billing"} disabled={true}>"Billing"</TabsTrigger>
+                <TabsTrigger value="account">"Account"</TabsTrigger>
+                <TabsTrigger value="password">"Password"</TabsTrigger>
+                <TabsTrigger value="billing" disabled={true}>"Billing"</TabsTrigger>
             </TabsList>
-            <TabsContent value={"account"}>
+            <TabsContent value="account">
                 <p style:font-size="14px">"Make changes to your account here."</p>
             </TabsContent>
-            <TabsContent value={"password"}>
+            <TabsContent value="password">
                 <p style:font-size="14px">"Change your password here."</p>
             </TabsContent>
-            <TabsContent value={"billing"}>
+            <TabsContent value="billing">
                 <p style:font-size="14px">"Billing is disabled."</p>
             </TabsContent>
         </Tabs>
@@ -836,7 +836,7 @@ fn card_example() -> ViewNode {
                     {wide_field(
                         "Email",
                         view! {
-                            <Input input_type={"email"} placeholder={"ada@example.com"} />
+                            <Input input_type="email" placeholder="ada@example.com" />
                         },
                     )}
                     <Separator />
@@ -1679,8 +1679,8 @@ mod tests {
     mod overview;
 
     use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
-    include!("palette_tests.rs");
-    include!("orca_tests.rs");
+    mod orca_tests;
+    mod palette_tests;
 
     use super::*;
 

@@ -34,7 +34,7 @@ fn sheet(side: SheetSide, label: &'static str) -> ViewNode {
                     {wide_field(
                         "Name",
                         view! {
-                            <Input default_value={"Ada Lovelace"} />
+                            <Input default_value="Ada Lovelace" />
                         },
                     )}
                 </div>
