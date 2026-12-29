@@ -1198,6 +1198,7 @@
         "crates/div-paint/src/broken_image_sign.rs",
         "crates/div-paint/src/browser_controls.rs",
         "crates/div-paint/src/canvas_frame.rs",
+        "crates/div-paint/src/capture_pixels.rs",
         "crates/div-paint/src/damage.rs",
         "crates/div-paint/src/date_fields.rs",
         "crates/div-paint/src/focus_ring.rs",
