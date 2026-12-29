@@ -146,18 +146,20 @@ both renderers against the same Chrome pictures and checks each of the
 any picture has more mismatched pixels.
 
 The baseline renderer at `ac63b571` (SHA-256 prefix `9a616348b5e7`) and
-the renderer at `771ad3b66` (`70fb4c5a6ad9`) gave the following results.
+the renderer at `9ed32c18f` (`b07b44dcc7bc`) gave the following results.
 This includes the static page focus change below. All Chrome hashes agreed.
 
 | Pictures | Exact before | Exact after | Fewer differences | Unchanged | Worse | Different pixels before | After |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Open | 0/80 | 13/80 | 72 | 8 | 0 | 1,113,005 | 255,933 |
+| Open | 0/80 | 13/80 | 76 | 4 | 0 | 1,113,005 | 245,998 |
 | Closed | 72/80 | 72/80 | 0 | 80 | 0 | 4,125 | 4,125 |
-| Component states | 654/920 | 654/920 | 56 | 864 | 0 | 1,103,292 | 631,897 |
+| Component states | 654/920 | 654/920 | 56 | 864 | 0 | 1,103,292 | 592,327 |
 
-All eight Tooltip pictures are unchanged. Every other open picture
+Only Tooltip at 1× and 2× is unchanged. Every other open picture
 improved. Five Hover Cards, five Popovers, two Menubars and one Dropdown
-Menu are exact. All 56 changed state pictures show Dialog. At `182d94fd`
+Menu are exact. All 56 changed state pictures show Dialog. At `771ad3b66`
+(`70fb4c5a6ad9`) 72 open pictures improved, with 255,933 differing pixels
+in the open pictures and 631,897 in the state pictures. At `182d94fd`
 (`fa093f3a39e2`), with just the glyph masks and the earlier focus state,
 open pictures differed at 630,258 pixels and state pictures at 852,999.
 The earlier renderer
@@ -295,17 +297,97 @@ bounds, ink hashes, font identities and shadow samples in
 geometry for all 40 light open pictures in `boxes.json` after verifying
 their original hashes.
 
-## Open
+## Results of the fractional placement checks
 
-The latest comparison script can count differences inside each line and
-outside the measured rectangles when supplied with `components.json`.
-The run at `771ad3b66` used the earlier script without those counts.
+At `9ed32c18f` the Linux renderer built and the same commands passed
+184 tests, including `--test native_opacity_lcd_text` in the first
+command. The panel capture ran on Linux for all 52 cases at four scales
+and verified the 40 original light pictures. The component comparison
+used the measured text rectangles. No pixel inside one differed for
+Dialog, Alert Dialog or Sheet. Open pictures with a difference above
+20 levels fell from 28 to 20. Of 245,998 differing pixels, 232,070
+differed by one level, 2,167 by 2 to 4, 3,014 by 5 to 20 and 8,747
+by more than 20.
+
+- **Select.** At 1.25× the heading in `leading-13` has a used height
+  of 34.984375 device pixels including padding, compared with 35 in
+  `leading-4`. At the other scales both yield 28, 42 and 56. The
+  heading in the original Select page starts at y=76 and the next
+  item at 110.984375. Rounding the calculated factor through a
+  single-precision percentage and resolving the used height in the
+  same order as the `lh` unit reproduces all eight measurements.
+  Moving the previous image's text up one row matched Apple and Banana
+  exactly. The disabled Grapes still had one-level differences.
+- **Menubar.** In `boxes.json` Chrome places the first trigger at
+  x=26 and 31 device pixels at 1.25× and 1.5×, matching Div. With
+  start alignment and a −4 CSS pixel offset, the positions are 21
+  and 25. The [saved anchors](../../tests/fidelity/components/reference/popup-pages/pages/manifest.json)
+  place it at 17 CSS pixels at every scale, giving 21.25 and 25.5.
+  The static builder overwrites placement. We measured the trigger and
+  the saved wrapper, not a live library run. Div still follows its trigger.
+- **Menu shortcuts.** The Chrome font report for `A⌘B` and the shortcut
+  spans identifies DejaVu Sans for one glyph and Geist for the rest.
+  The middle glyph is grey on both sides. The new
+  [mask fixture](../../tests/fidelity/fixtures/popup-text-v1/fallback-linux.txt)
+  contains the four scales, offsets from the line start, widths, heights
+  and inverted grey bytes from `mixed-1`. The capture writes it next to
+  `panels.json`. The Linux test checks light hinting on the fallback
+  strike independently of advance measurement.
+- **Overlay.** At 1× the first three shadow samples over opaque #7f7f7f
+  were 111, 113, 116. Chrome gave the same values over blurred half-black
+  on white. Without blur they were 112, 114, 117. In Div, putting two
+  separate groups inside one group gave 112, 114, 116. Painting the
+  unfiltered backdrop and the stationary panel into one transparent
+  group gave all 352 samples at the four scales, with a separate
+  backdrop when filtered. Descendants that read the backdrop or blend
+  with it prevent sharing. The test switches blur on and off and checks
+  the resulting frames against a fresh render.
+- **Close icon.** In light Sheet at 1× all 16 differences above one
+  level lie in [771,19,781,29). On the rising stroke 12 samples are
+  174 in Chrome and 168 in Div. The falling stroke and the dark centre
+  agree. Stroke edge coverage remains to be checked. In light Popover
+  and Hover Card at 2× the differences above one level lie at the lower
+  rounded corners. These are outside the letters.
+
+## Focused page comparison
+
+The Linux check at `eebb7ddee` covered `css_position`, `css_overflow`,
+`css_backgrounds`, `html_dialog`, `css_display` and `css2_floats` at
+four scales. Before and after, 7,076 of 7,524 pictures were exact.
+Two pictures of `css_position/resources_position-sticky-fixed-ancestor-iframe-child`
+got worse, from 5 to 15 differing pixels at 1.25× and 11 to 19 at 1.5×.
+The changed pixels lie on the rounded frame of the fixed native button.
+The theme paints the opaque face under the label. Isolating its clipped
+frame rounded corner coverage twice. The native frame now supplies its
+own backing. The paint test checks the Chrome samples at (26,25) and
+(31,30), respectively 162 and 221. The same clip with native appearance
+disabled still separates an authored background.
+
+## Windows checks after the panel capture
+
+The following commands passed 348 Rust tests. The fallback test checks
+grey coverage on Windows. Its exact DejaVu Sans mask comparison needs
+Linux. Regenerating the fixture from the four original `mixed-1` PNGs
+reproduced the checked-in bytes. The 42 Python harness tests listed
+above passed again.
+
+- `cargo test --locked -p divui -p div-engine --features divui/testing --test panel_raster --test native_line_height --test number_line_height --test font_relative_units --test popup_text_oracle --test text_raster_oracle --test top_layer_paint --test popover_top_layer --test backdrop_stylesheet --test backdrop_motion --test visual_effects_oracle --test partial_raster --test partial_raster_curves --test paint_damage --test animation_transform_ownership --test opacity_operation_folding --test source_layer_raster --test text_paint_change --test text_paint_layout` passed 82.
+- `cargo test --locked -p div-paint -p div-text --test panel_glyph --test text_paint_tests --test paint_program_replay --test recording_reuse --test backdrop_tiles --test positioned_text_blob_tests --test display_scale_tests --test shaping_tests --test shaping_advanced_tests --test source_layer_program` passed 230.
+- `cargo test --locked -p div-style --lib line_height` passed 13 and
+  `cargo test --locked -p div-layout --lib line_height` passed nine.
+- `cargo test --locked -p div-paint --lib layer_text` passed five,
+  `cargo test --locked -p div-text --lib layer_font` passed one and
+  `cargo test --locked -p div-text --lib relative` passed six.
+- `cargo test --locked -p div-components-render --test popup_pictures` passed two.
+
+## Open
 
 The existing `native_opacity_lcd_text` test also
 records differences in grey glyph pixels. The text owner needs to check
 that separately from the choice of smoothing. Recheck positioning,
-stacking, backgrounds and shadows, transforms, opacity, filters, overflow
-and text in the census. No new qualification result yet.
+stacking, backgrounds and shadows, transforms, opacity, filters, overflow,
+inline layout, font-relative lengths and text in the census. No new
+qualification result yet.
 
 ## Sources
 

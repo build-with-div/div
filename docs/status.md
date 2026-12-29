@@ -32,7 +32,7 @@ by pixel, with no tolerance. Above scale 1 Chrome runs at real zoom
 | CSS Grid coverage: 1,051 pages | Same commit: 585, 185, 222 and 500 exact; 1,492 of 4,204 together | Same commit: 936, 906, 924 and 933 exact; **3,699 of 4,204** together |
 | Components at rest against shadcn/ui: 84 pages with nine simple components and the fonts | Commit `5c227193`, 26 November 2026: 61 of 336 exact ([per component](progress/tracks/components.md#results)) | Commit `245909e0`, 26 December 2026: **251 of 336** exact |
 | Components in use: the same nine and Dialog | 286 of 920 exact, before the repairs of 25 December | 29 December 2026, **654 of 920** exact, 56 pictures closer ([record](progress/2026-12-29-popup-text.md#component-comparisons)) |
-| Ten components with a popup, each closed and open | 19 of 160 exact, before the same repairs | 29 December 2026, **85 of 160** exact, 72 pictures closer |
+| Ten components with a popup, each closed and open | 19 of 160 exact, before the same repairs | 29 December 2026, **85 of 160** exact, 76 pictures closer |
 
 What the three rows about components cover:
 
@@ -46,10 +46,10 @@ What the three rows about components cover:
   13 of 80 open pictures are exact. With [layer text smoothing and the
   same static focus state as Chrome](progress/2026-12-29-popup-text.md#component-comparisons)
   the number of differing pixels in open pictures fell from 1,113,005
-  to 255,933. All eight Tooltip pictures stayed the same. The other 72
-  improved. No picture got worse in either comparison.
+  to 245,998 at `9ed32c18f`. All but the four Tooltip pictures at 1×
+  and 2× improved. No picture got worse in either comparison.
   The separate smoothing test matches Chrome on **1,344 of 1,344 lines**
-  at four scales on Windows and Linux at `771ad3b66`.
+  at four scales on Windows and Linux at `9ed32c18f`.
 
 The per-area numbers on the site's support page, from
 [`support.json`](../site/src/data/support.json), are older than most of the

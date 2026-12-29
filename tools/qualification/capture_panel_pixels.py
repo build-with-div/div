@@ -144,6 +144,31 @@ def component_boxes(args, scratch):
     harness.write_json(args.results_dir / "boxes.json", rows)
 
 
+def fallback_masks(directory, rows):
+    """Record the middle glyph in mixed-1, relative to the start of the line."""
+    samples = next(row for row in rows if row["name"] == "mixed-1")["samples"]
+    lines = []
+    for scale in sorted(samples, key=float):
+        ink = samples[scale]["ink"][1]
+        x, y, right, bottom = ink["bounds"]
+        frame = pictures.pixels((directory / scale / "mixed-1.png").read_bytes())
+        mask = frame.crop((x, y, right, bottom)).convert("L").point(lambda v: 255 - v)
+        spans = []
+        for i, visible in enumerate(mask.getprojection()[0]):
+            if visible:
+                if not spans or spans[-1][1] < i:
+                    spans.append([i, i])
+                spans[-1][1] = i + 1
+        if len(spans) != 3:
+            raise ValueError(f"cannot separate fallback at {scale}x")
+        left, end = spans[1]
+        crop = mask.crop((left, 0, end, mask.height))
+        glyph = crop.crop(crop.getbbox())
+        offset = x + left - round(ink["rect"][0] * float(scale))
+        lines.append(f"{scale} {offset} {glyph.width} {glyph.height} {glyph.tobytes().hex()}")
+    (directory / "fallback-linux.txt").write_text("\n".join(lines) + "\n", encoding="ascii")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chrome", type=Path, default=harness.DEFAULT_CHROME)
@@ -175,6 +200,7 @@ def main():
         if args.components:
             component_boxes(args, Path(scratch))
     result = dict(chromium=version, viewport=SIZE, css=CSS, cases=rows)
+    fallback_masks(args.results_dir, rows)
     (args.results_dir / "panels.json").write_text(json.dumps(result, separators=(",", ":")) + "\n")
 
 

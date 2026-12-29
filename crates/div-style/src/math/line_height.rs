@@ -20,6 +20,8 @@ use super::{clamp_to_i32, MathCategory, MAX_SIZING_LENGTH};
 use crate::LineHeight;
 use div_geometry::LayoutUnit;
 
+mod numeric_factor;
+
 /// The computed `line-height` for a math function of `category`, or `None`
 /// when such a function is not a valid `line-height`.
 ///
@@ -74,7 +76,7 @@ const MAX_LENGTH: f32 = MAX_SIZING_LENGTH as f32;
 ///   computed `3.40282e+38px` for the element and its child).
 fn number(value: f64) -> f32 {
     if value > 0.0 {
-        value.min(f64::from(f32::MAX)) as f32
+        numeric_factor::from_calculation(value)
     } else {
         0.0
     }
