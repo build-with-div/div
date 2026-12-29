@@ -8,6 +8,41 @@ use div::prelude::*;
 use div::testing::TestApp;
 use div::{StylePreset, StyleSheet};
 
+#[path = "support/picture_difference.rs"]
+mod picture_difference;
+use picture_difference::difference;
+
+/// Why the picture `after` a change is not that of the page that had it from
+/// the start, `fresh`. Both pages are drawn again, and a third is made, only
+/// to tell a repaint that is missing from a drawing that is not always the
+/// same: what they show does not change that the test fails.
+fn explain(
+    before: &[u8],
+    (changed, after): (&TestApp, &[u8]),
+    (new, fresh): (&TestApp, &[u8]),
+    another: &TestApp,
+) -> String {
+    let compare = |what: &str, expected: &[u8], actual: &[u8]| {
+        let text = difference(expected, actual, before);
+        format!("\n    {what}: {}", text.as_deref().unwrap_or("equal"))
+    };
+    [
+        compare("the changed page and the new one", fresh, after),
+        compare(
+            "the changed page, drawn again",
+            after,
+            &changed.render_png(),
+        ),
+        compare("the new page, drawn again", fresh, &new.render_png()),
+        compare(
+            "the new page and another new one",
+            fresh,
+            &another.render_png(),
+        ),
+    ]
+    .concat()
+}
+
 /// What `.on` sets.
 const CHANGES: &[&str] = &[
     "color: rgb(255, 0, 0)",
@@ -65,14 +100,20 @@ fn a_new_text_paint_shows_in_the_next_frame() {
                     let element = ui.by_id(id);
                     element.add_class("on").unwrap();
                     let after = ui.render_png();
-                    let fresh = page(preset, display, change, Some(id)).render_png();
+                    let new = page(preset, display, change, Some(id));
+                    let fresh = new.render_png();
                     assert_ne!(before, fresh, "{change} on {id} changes nothing");
                     if after != fresh {
-                        stale.push(format!("{name}, {display}: {change} on {id}"));
+                        let another = page(preset, display, change, Some(id));
+                        let why = explain(&before, (&ui, &after), (&new, &fresh), &another);
+                        stale.push(format!("{name}, {display}: {change} on {id}{why}"));
                     }
                     element.remove_class("on").unwrap();
-                    if ui.render_png() != before {
-                        stale.push(format!("{name}, {display}: no {change} on {id} again"));
+                    let restored = ui.render_png();
+                    if let Some(why) = difference(&before, &restored, &after) {
+                        stale.push(format!(
+                            "{name}, {display}: no {change} on {id} again\n    {why}"
+                        ));
                     }
                 }
             }
@@ -232,9 +273,13 @@ fn a_text_with_a_style_from_layout_takes_its_new_paint() {
                 if change == CHANGES[0] {
                     assert_ne!(before, after, "{name}: a color on {on} shows nothing");
                 }
-                if after != mounted(Some(on)).render_png() {
+                let new = mounted(Some(on));
+                let fresh = new.render_png();
+                if after != fresh {
+                    let another = mounted(Some(on));
+                    let why = explain(&before, (&ui, &after), (&new, &fresh), &another);
                     stale.push(format!(
-                        "{name}: {change} on {on} (changed: {})",
+                        "{name}: {change} on {on} (changed: {}){why}",
                         after != before
                     ));
                 }
@@ -242,4 +287,44 @@ fn a_text_with_a_style_from_layout_takes_its_new_paint() {
         }
     }
     assert!(stale.is_empty(), "{}", stale.join("\n"));
+}
+
+/// The message of a failure says where the pictures differ, and tells a page
+/// that kept its old picture from one that is drawn in another way.
+#[test]
+fn a_difference_names_its_box_and_its_pixels() {
+    let square = |color: &str| {
+        let (sheet, report) = StyleSheet::from_css(&format!(
+            "body {{ margin: 3px 5px }} main {{ width: 4px; height: 2px; background: {color} }}"
+        ));
+        assert!(report.is_empty(), "{report}");
+        let ui = TestApp::new(LogicalSize::new(20.0, 10.0));
+        ui.document().adopt_stylesheet(&sheet).unwrap();
+        ui.mount(|| view! { <main></main> })
+    };
+    let [old, new, other] = ["#000", "#f00", "#00f"].map(square);
+    let [black, red, blue] = [&old, &new, &other].map(|ui| ui.render_png());
+    assert_eq!(difference(&red, &red, &black), None);
+    let kept = difference(&red, &black, &black).unwrap();
+    assert!(
+        kept.starts_with(
+            "8 pixels differ, x 5 to 8, y 3 to 4; 8 of them are as before the change; \
+             (5, 3) is [0, 0, 0, 255] instead of [255, 0, 0, 255], before [0, 0, 0, 255]; (6, 3)"
+        ),
+        "{kept}"
+    );
+    let drawn = difference(&red, &blue, &black).unwrap();
+    assert!(drawn.contains("; 0 of them are as before"), "{drawn}");
+
+    let why = explain(&black, (&old, &black), (&new, &red), &square("#f00"));
+    let lines: Vec<_> = why.trim_start().lines().map(str::trim).collect();
+    assert!(lines[0].starts_with("the changed page and the new one: 8 pixels differ"));
+    assert_eq!(
+        lines[1..],
+        [
+            "the changed page, drawn again: equal",
+            "the new page, drawn again: equal",
+            "the new page and another new one: equal",
+        ]
+    );
 }
