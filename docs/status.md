@@ -93,13 +93,19 @@ of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
   stops with an error that says so. At fractional display scales a desktop may
   scale such windows itself, so they can look less sharp than on X11
   ([record](progress/2026-12-26-linux-without-plasma.md)).
-- **Screen readers** were first tried with NVDA 2026.3.3 on Windows Server
-  2025. The [comparison with Chrome for Testing 147.0.7727.50](progress/2026-12-29-screen-readers.md#first-nvda-comparison)
-  covered six demos before the latest repairs. NVDA omitted the invalid
-  state on form fields and read switches as toggle buttons.
-  [Orca 46.1 on Ubuntu 24.04](progress/2026-12-29-screen-readers.md#first-orca-comparison)
-  read all six demos but omitted window names and went silent after
-  closing a dialog. Reader verification of the latest repairs is pending.
+- **Screen readers.** [Six demos were compared with Chrome for Testing
+  147.0.7727.50](progress/2026-12-29-screen-readers.md#third-hosted-trial).
+  NVDA 2026.3.3 on Windows Server 2025 read the repaired dialog fields
+  and Todo focus, but omitted invalid state and called switches toggle
+  buttons. Orca 46.1 on Ubuntu 24.04 read window names but stopped
+  announcing controls after a gallery dialog closed. Narrator did not start.
+- **Input methods.** On Ubuntu 24.04, IBus previewed Japanese and Chinese
+  through XIM in Div, but cancellation and repeated composition failed.
+  The direct IBus client passed [Linux peer tests](progress/2026-12-29-screen-readers.md#verification-before-the-fifth-trial)
+  for key ordering, timeouts and isolation between editors. Desktop
+  discovery and cancellation with real engines still need hosted
+  verification. Windows input setup failed before typing in
+  the [third trial](progress/2026-12-29-screen-readers.md#input-trials).
 - **Large pages** can still spend a frame or more on layout and hit testing.
   Rows can share computed styles. The log viewer also limits how many elements
   it keeps ([measurements](progress/2026-12-29-style-cost.md)).

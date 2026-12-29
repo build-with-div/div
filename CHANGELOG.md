@@ -228,6 +228,11 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 - Shaping text in a static font no longer copies the whole font file to read a face index. This speeds up first layout, especially for large fallback fonts.
 - The browser style preset now builds its rules directly into one sheet, saving about 331 KB per process on Windows.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
+- Linux X11 apps can use an IBus input context directly for composition.
+  Div discovers the display's address and connects in the background.
+  A new focus can reconnect after an input service restart. Late commits
+  from a previous field are discarded.
+  A replayed Ctrl+A from an input method no longer inserts a control byte.
 - Screen readers get the native window title when the window has no
   explicit accessible name. `SelectTrigger` accepts `aria_label` for
   controls without a visible label.

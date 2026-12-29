@@ -410,6 +410,231 @@ GTK and IBus probes and the reader rerun still need hosted verification.
 Reusing the programs from 52490325312 tests the diagnostics against
 `1c6a87e6`. Verifying the new names with Orca requires a fresh build.
 
+## Third hosted trial
+
+Run 52502558986 built and drove `e5e814e5`. The programs and drivers
+matched on all three hosts. No reader baseline has been approved.
+
+### NVDA on Windows Server 2025
+
+NVDA 2026.3.3 compared six demos with Chrome for Testing 147.0.7727.50.
+The Windows job passed. The prior Windows artifacts are from 52485209963
+(`0852b173`). Run 52490325312 contains only Linux results. The new job
+reported the same audio initialization error and one missed Chrome search.
+
+Each row compares paired actions in order, excluding headings and
+one-sided commands. Log Viewer 3 changed from Tab to a Tab search for
+Filter lines. The numbers in the last three columns are **new** transcript
+entry numbers, including headings. The other 140 paired steps matched
+on both runs. Equal speech includes equal silence. A change of comparison
+can reflect a different Chrome response or restored alignment.
+
+| Scenario | Equal before | Equal now | Now equal | Newly different | Different in both |
+| --- | ---: | ---: | --- | --- | --- |
+| gallery-choices | 16 | 22 | 23 29–31 46 58 | — | 1 6–8 13–14 18 21–22 27–28 34–38 41–43 45 48–50 55–56 |
+| gallery-dialogs | 19 | 28 | 12 17 32 36 41–44 48 | — | 1 7 9–10 16 18 20 23 27–29 33 37–39 46 50 |
+| gallery-menus | 15 | 21 | 11 22 27 36–37 42 | — | 1 7–9 13–14 17 19–21 23 25 28 32–34 38 40 43 47–51 |
+| log-viewer | 7 | 3 | — | 8–10 18 | 1 3–6 11–16 19 21–22 24 26–27 |
+| markdown | 31 | 40 | 28 30 32–33 38 58–64 | 57 67 72 | 1 4–25 29 34 |
+| settings | 15 | 22 | 23 26 28–29 37 42 44 | — | 1 3–7 9 24–25 27 31–34 38–41 43 45 |
+| signup | 25 | 25 | — | — | 1 3–4 7 9 16–18 24–25 28–29 31 34 36–39 42–46 48 50–52 56–57 |
+| todo | 20 | 22 | 27 29 33 | 32 | 1 3–4 17–18 34–40 |
+| Total | 148 | 183 | 43 | 8 | 169 |
+
+- **Forms and focus.** Name and Username were read with their values.
+  The dialog opener regained focus. Both sides announced “2 items left”
+  and “Remove Ship to production, button” after deletion. The placeholder
+  returned after adding an item. Signup no longer read out every email
+  prefix or password length. At 43 the email hint was still heard twice,
+  including the changed description. Invalid entry was still missing.
+- **Gallery.** Comfortable moved to Default, 1 of 3. The sliders began at
+  20 and 70. The command palette had a title and description and matching
+  navigation and Billing results. The Theme select had a name, three
+  options and correct positions. The check and radio menu roles, expanded
+  announcements, landmarks and current item still differed. Both Div
+  toasts spoke, while Chrome was silent at 43 and 45.
+- **Markdown.** NVDA read the Escape hint, toggle states, Bread and Cheese
+  names and save question. Ctrl+Right spoke “star” on both sides. The
+  Chrome walk started with Open and missed New at 4, so the toolbar steps
+  through 25 cannot establish paired parity. The driver now steps back
+  before that search. Chrome also said “multi line” and list sizes.
+- **Settings and Log Viewer.** Both tab searches reached the right tabs.
+  Panels still lacked “property page.” Chrome's reference had two accent
+  choices instead of four, an empty port instead of 8080 and different
+  required text. Those reference values have been aligned for the next
+  trial. The log filter, DEBUG and INFO were reached. Chrome read rows
+  on Down and Up while Div was silent. Switches still sounded like
+  pressed or unpressed toggle buttons and combo boxes lacked “opens list.”
+
+### Orca and AT-SPI
+
+Orca 46.1 on Ubuntu 24.04 matched Chrome at 216 of 359 paired steps.
+It spoke the window titles, Theme, Bread and the Markdown question.
+The first Tab in Log Viewer produced only “tab.” The independent
+AT-SPI observer received focus on Filter lines about 7 ms after the key.
+The search reached the announced name on a later pass. After the first
+Escape in gallery-dialogs the bus recorded 251 positive focus events
+from the demo, starting with Edit profile, Name, Username and Cancel.
+Orca echoed keys without announcing those controls. Focus delivery to
+the bus is confirmed. The cause of the subsequent silence is unresolved.
+The Accessible TypeError was logged on the Chrome side of Settings and
+gallery-dialogs. It was not reported on the Div side.
+
+### Input trials
+
+GTK 3 received preedit and committed 日本 and 你好 under IBus 1.5.29-2,
+Mozc 2.28.4715.102+dfsg-2.2build7 and libpinyin 1.15.7-1build2.
+Engine selection returned 1 but independent readback showed the requested
+engine. The Div event logs showed the following final **values** per
+stage. Only the Chinese editable element's candidate selection included
+a matching nonempty compositionend. None of the six passed all checks.
+
+| Language and control | First preview | After Escape | After choice | After Enter |
+| --- | --- | --- | --- | --- |
+| Japanese input | にほん | にほん | にほん | にほん |
+| Japanese textarea | にほん | にほん | 日本 | にほん |
+| Japanese editable | nいほん | nいほん | nにほん | にほん |
+| Chinese input | 你好 | 你好 | 你好 | nihao |
+| Chinese textarea | 你好 | 你好 | 你好 | nihao |
+| Chinese editable | n | n | 你好 | nihao |
+
+In five trials Ctrl+A after Escape committed U+0001. Later edits often
+arrived as plain insertText. Both editable trials leaked an initial n.
+This rules out a complete lack of preedit support or a failure of the
+driver to reach either engine. It does not locate the missing native
+callback inside XIM. Popup coordinates changed with the field. The
+24-bit window captures failed, so underline and exact placement remain
+unverified.
+
+For IBus sessions the new Linux path requests a D-Bus input context,
+forwards key press and release, reports focus and physical caret
+coordinates, and processes preedit visibility and commits in signal
+order. Password fields are excluded. Winit XIM remains the fallback.
+The platform now rejects single shortcut control bytes as text. The
+hosted probe supplies the daemon address, traces the selected backend
+and uses the same one-Space Japanese conversion as GTK. The picture
+decoder handles padded 24-bit and 32-bit pixels and planar TrueColor.
+
+On Windows 11 ARM build 26200 the direct Narrator launch failed with
+WinError 740. Both Basic language capabilities changed to Installed
+without a restart. The user lists lacked the requested languages.
+Neither Narrator speech nor Windows composition was tested. The next
+trial uses Windows' Ctrl+Windows+Enter shortcut, verifies the process
+and tries the Microsoft profiles on x64 Server 2025, adding each profile
+before applying the language list. The client host remains selectable.
+
+### Verification of the third-trial changes
+
+The Ctrl+A replay failed before filtering the control byte. On Windows
+the first command passed 26 checks including all four preedit cursor
+tests and the recorded text entry oracle. The input demo test also
+passed.
+
+On Linux, `d3231cc24` passed 26 checks and the input demo test with
+the same commands, replacing `windows` with `linux` in the feature names.
+The Linux checks included a local D-Bus peer that sent a preedit signal
+before replying to a key event. A separate test confirmed that hiding
+the preview immediately before committing it produces one edit.
+The four preedit cursor tests and the recorded Chrome text entry
+comparison passed. The demo test injected composition into all three
+controls. These checks used no running input method. Real cancellation,
+repeat composition and candidate placement still require a fresh hosted
+build with Mozc and libpinyin.
+
+```text
+cargo test --locked -p div-platform -p divui -p div-engine --features div-platform/windows,divui/windows,divui/testing --lib --test preedit_cursor --test input_events_app --test native_focus --test text_entry_oracle --no-fail-fast -- ibus_ preedit ime_ composition text_entry_matches_chromium
+cargo test --locked -p input-methods --features windows
+```
+
+`python -m unittest discover -s tools/assistive -t .` passed 36 tests on
+Windows. The Unix socket test was not run. Synthetic XWD tests covered
+both byte orders, row padding, short data and plane order. The Narrator
+test used a simulated process list and keyboard.
+
+## Desktop IBus discovery and editor lifetime
+
+The fourth trial started with the earlier client. Its results were
+unavailable for this change. Run 52502558986 exercised XIM. None of its
+observations establish how the direct client behaves on a desktop.
+
+For X11 with `XMODIFIERS=@im=ibus`, Div tries `IBUS_ADDRESS` first.
+It asks the session bus for the machine ID with
+`org.freedesktop.DBus.Peer.GetMachineId`. It looks up just the display's
+address file in `$XDG_CONFIG_HOME/ibus/bus` or `~/.config/ibus/bus`.
+For example, `:99.0` selects `<machine-id>-unix-99`. The file must be a
+small regular file owned by the user with a local socket address and a
+positive daemon PID that passes signal zero. Missing or damaged files
+fall through to the IBus portal on the session bus. Without a session
+bus, automatic discovery is unavailable. Winit remains the fallback.
+
+Each editor has a private connection on a worker. Direct attempts get
+two seconds each and portal activation gets five, within nine seconds
+overall. Winit keeps keys until the worker is ready and any XIM preview
+finishes. A key then has one 500 ms deadline for the complete exchange.
+The worker batches signals through the matching reply. A timeout drops
+the receiver before forwarding the original event. A new focus may
+retry after a two-second delay following failure.
+
+The popup's owner receives keyboard input. Div tracks the document,
+node and generation across those events. Switching editors or closing
+a window retires the old worker, including an incomplete handshake.
+Applications implementing `PlatformApplication` directly with multiple
+editors should supply a stable `text_input_id` per editor. The default
+assumes one editor. Password fields have no direct input context.
+
+Winit 0.30.13 exposes Shift, Control, Alt and Super in `ModifiersState`.
+Div reads X11 Lock and Mod2 on the first relevant key and refreshes them
+on Caps Lock and Num Lock. These bits let an engine distinguish letter
+case and keypad modes. Whether the two tested engines depend on either
+bit is unmeasured. Winit's XKB state produces the key event before Div
+asks IBus. The synthetic dead-key and Compose test checks that an
+unconsumed event retains that text. A real `xkb:de::ger` layout was
+not run. It requires an X server and a running input method.
+
+### Verification before the fifth trial
+
+Two windows initially returned the same editor ID in the new headless
+test. After the repair the first Windows command passed 33 checks,
+including the popup field, password exclusion, address parser, lock
+mask, retry interval and existing preedit and Chrome entry tests.
+The second passed three checks including the three-editor demo.
+
+```text
+cargo test --locked -p div-platform -p divui -p div-engine --features div-platform/windows,divui/windows,divui/testing --lib --test ibus_target --test preedit_cursor --test input_events_app --test native_focus --test text_entry_oracle --no-fail-fast -- ibus_ preedit ime_ composition text_entry_matches_chromium the_window_loops_application_passes_on_every_method
+cargo test --locked -p divui -p input-methods --features divui/windows,divui/testing,input-methods/windows --lib --bin input-methods --no-fail-fast -- the_window_loops_application_passes_on_every_method composition
+cargo test --locked -p div-platform -p divui --features div-platform/windows,divui/windows,divui/testing --lib --no-fail-fast
+python -m unittest discover -s tools/assistive -t .
+```
+
+The third command exited 101. The divui library passed 247 tests with
+one ignored. The platform library passed 91 with one ignored and two
+failures. In `windows_clipboard.rs:270` the clipboard refused the data.
+In `shell.rs:382` the loopback ping returned exit code 1. Neither test
+uses the input client. The Python suite passed 38 checks and skipped
+one Unix-only check.
+
+On Linux at `4ce2481cb`, the first command above with `linux` in place of
+`windows` in both feature names passed 37 checks. The separate command
+`cargo test --locked -p input-methods --features linux` passed its one
+test, which injected composition into all three editors. Neither run
+used a live input method.
+
+On private Unix socket pairs a D-Bus peer delayed a commit by 35 ms.
+Div delivered the preview first, then the commit. The next key carried
+Lock and Mod2 (`0x12`) and retained its original `é` when unconsumed.
+In the timeout test the peer sent a commit but withheld the reply past
+500 ms. The resulting text was exactly `ab`, with each key delivered
+once and the pending commit discarded. Closing one simulated editor
+retired its connection while the other window and popup each received
+only their own edits. A separate test cancelled a worker during opening.
+The retry test simulated focus changes and elapsed time. A live
+`ibus restart` remains untested.
+
+The fifth hosted trial retains all six explicit-address runs
+and adds `ime/ja-JP/name-desktop` without the variable in the demo.
+Its `route.txt` must show `display-file` or `portal`. The driver records
+the route separately from the composition and picture checks.
+
 ## Sources
 
 Original work. The reference controls follow the
@@ -418,7 +643,17 @@ The event checks use [UI Events, Composition Events](https://www.w3.org/TR/uieve
 and [Input Events Level 2, Input Method Editors](https://www.w3.org/TR/input-events-2/#input-method-editors).
 The recording service uses the Speech Synthesis Interface Protocol.
 The reviews use the paired transcripts, key logs and capability
-reports from 52485209963 and 52490325312 and the pinned AccessKit dependency sources
+reports from 52485209963, 52490325312 and 52502558986, the last run's
+AT-SPI and composition logs and the pinned AccessKit dependency sources
 identified in the adapter table. No reader source or adapter code was
 copied. The input profiles are the Windows Japanese and Simplified Chinese
 Microsoft text service identifiers.
+The Linux client uses the IBus InputContext D-Bus protocol and the
+existing zbus dependency. The XIM investigation used winit 0.30.13's
+X11 event handling and context interfaces. The window decoder uses the
+X Window Dump version 7 format. No reader or input method source was used.
+Desktop discovery uses the D-Bus Peer interface and the IBus display
+address convention. The state mask uses X11 core modifier bits.
+The Linux platform crate now directly names four packages already in
+the desktop dependency graph, async-channel 2.5.0, async-io 2.6.0,
+futures-lite 2.6.1 and libc 0.2.184. No package version changed.

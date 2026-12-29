@@ -43,7 +43,7 @@ fn pointer_position(same_screen: bool, x: i16, y: i16, scale_factor: f64) -> Opt
 }
 
 #[cfg(all(feature = "linux", target_os = "linux"))]
-pub(crate) use server::{hand_over, load_content, pointer};
+pub(crate) use server::{hand_over, load_content, pointer, CONNECTION};
 
 #[cfg(all(feature = "linux", target_os = "linux"))]
 mod server {
@@ -63,7 +63,7 @@ mod server {
     thread_local! {
         /// Opened when the first file is dragged over a window. winit's own
         /// connection is not for others to read answers from.
-        static CONNECTION: Option<RustConnection> =
+        pub(crate) static CONNECTION: Option<RustConnection> =
             RustConnection::connect(None).ok().map(|(connection, _)| connection);
     }
 
