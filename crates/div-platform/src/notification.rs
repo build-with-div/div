@@ -9,7 +9,9 @@
 //! The caller names each notification with a number of its own. What becomes
 //! of it arrives at the [`Listener`], on another thread.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(any(test, target_os = "linux", target_os = "windows"))]
+use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
