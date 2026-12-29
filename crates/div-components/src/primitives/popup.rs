@@ -136,7 +136,10 @@ pub(crate) fn focus_option(option: &Element) {
         inline: ScrollAlignment::Nearest,
         container: ScrollIntoViewContainer::Nearest,
     });
-    let _ = option.focus();
+    let _ = option.focus_with(FocusOptions {
+        prevent_scroll: true,
+        ..Default::default()
+    });
 }
 
 /// Place a `width` by `height` box against `anchor` in a viewport of

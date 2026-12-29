@@ -482,7 +482,7 @@ impl Document {
     #[cfg(feature = "ffi-integration")]
     #[doc(hidden)]
     pub fn focus_element_for_native_facade(&self, target: NodeHandle) -> Result<(), Error> {
-        self.focus_element(target)
+        Element::from_handle(self.clone(), target).focus()
     }
 
     #[cfg(feature = "ffi-integration")]
