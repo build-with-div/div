@@ -777,8 +777,21 @@ composition flag, extra empty preview and late removal notification.
 On Windows the focused command passed 61 tests, the integration command
 43, the UIA test one and the demo command 33. The groups overlap.
 The Python suite passed 42 tests with one Unix-only skip. Both PowerShell
-scripts and the workflow YAML parsed. Linux peer tests and the hosted
-portal and timed Windows trials are pending.
+scripts and the workflow YAML parsed.
+
+On Linux at `8291ee466`, the first, second and fourth commands below
+with `linux` replacing `windows` in the feature names passed 67, 43 and
+32 tests respectively. All three exited zero. The integration group
+left one pre-existing timing measurement ignored. These groups overlap.
+
+The local D-Bus peer sent a signal with a non-unique sender followed
+by a successful key reply. Div retired the context and returned the
+original key to the caller. The separate timeout, signal ordering,
+editor isolation and shutdown tests also passed. The Linux checks
+covered the synthetic XIM clear, composition flags, cancellation order,
+failed validation, switch state and the pinned Chrome comparisons.
+The demo test injected composition in all three editors. The live
+IBus portal and the revised Windows time limits still need a hosted run.
 
 ```text
 cargo test --locked -p div-platform -p divui -p div-engine --features div-platform/windows,divui/windows,divui/testing --lib --test input_feedback --test ibus_target --test preedit_cursor --test input_events_app --test native_focus --test text_entry_oracle --test editing_host_keys_oracle --test forms_activation_oracle --test form_data_oracle --test accessibility_tree_oracle --test accessibility_screen_reader --no-fail-fast -- ibus_ preedit ime_ composition failed_validation_reaches text_entry_matches_chromium editing_host_keys_match_chromium the_window_loops_application_passes_on_every_method matches_chromium invalid match_chromium a_control_is_read_out_once changes_are_announced switch_state_reaches

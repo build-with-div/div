@@ -113,7 +113,8 @@ of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
   committed Chinese in a single-line input. The job timed out during the
   text area test. Windows Japanese setup also timed out. On Ubuntu 24.04
   Japanese and Chinese input still failed after Div fell back to XIM.
-  The replacement IBus portal connection awaits a hosted trial.
+  The replacement IBus client passed [local tests](progress/2026-12-29-screen-readers.md#fourth-trial-verification)
+  for key order and fallback. Typing through the live portal remains unverified.
 - **Large pages** can still spend a frame or more on layout and hit testing.
   Rows can share computed styles. The log viewer also limits how many elements
   it keeps ([measurements](progress/2026-12-29-style-cost.md)).
