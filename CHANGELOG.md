@@ -179,8 +179,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   AT-SPI on Linux and UI Automation on Windows; page text that a screen reader
   can read by line, word and character; `Document::aria_notify`; contrast
   themes.
-- **macOS:** the window code, menus and dialogs are written and compile for
-  Apple silicon. Nobody has run Div on a Mac yet, so macOS is not supported.
+- On **macOS** the default app passed its tests and drew a frame on Apple
+  silicon. The window runtime remains experimental. The `window_costs` example
+  now reads current resident memory on macOS.
 - **Components:** more than forty shadcn/ui components, from accordion to
   tooltip. A `dark` class or a changed custom property restyles them in place.
 - **CLI:** `div dev` shows a changed CSS file in the running app, without a
