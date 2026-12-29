@@ -1,6 +1,7 @@
 //! Retained, thread-affine Div document engine.
 
 mod accessibility;
+mod accessibility_nodes;
 mod accessibility_tree;
 mod accessible_name;
 mod active_chain;
@@ -681,7 +682,7 @@ pub struct Engine {
     scroll_buttons: scroll_button::ScrollButtons,
     radio_associations: HashMap<u32, forms::RadioAssociation>,
     semantics: HashMap<u32, accessibility::SemanticProperties>,
-    accessibility_nodes: HashMap<AccessibilityNodeId, AccessibilityNode>,
+    accessibility_nodes: accessibility_nodes::Nodes,
     accessibility_initialized: bool,
     focus_modality: focus_visible::FocusModality,
     /// `focus()`'s `focusVisible` for the focus change under way, and for the
@@ -850,7 +851,7 @@ impl Engine {
             scroll_buttons: scroll_button::ScrollButtons::default(),
             radio_associations: HashMap::new(),
             semantics: HashMap::new(),
-            accessibility_nodes: HashMap::new(),
+            accessibility_nodes: Default::default(),
             accessibility_initialized: false,
             focus_modality: focus_visible::FocusModality::default(),
             requested_focus_visible: None,

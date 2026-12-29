@@ -5,6 +5,7 @@
 //! readers never see. Hidden content keeps its nodes with the hidden flag.
 
 use crate::accessibility::{dialog_reports_modal, node_id};
+use crate::accessibility_nodes::Nodes;
 use crate::accessible_name::NameSource;
 use crate::aria::Semantics;
 use crate::text_runs::text_runs;
@@ -87,11 +88,11 @@ fn count(value: Option<&str>) -> Option<usize> {
 }
 
 impl Engine {
-    pub(crate) fn build_accessibility_nodes(&self) -> Result<HashMap<NodeId, Node>, EngineError> {
+    pub(crate) fn build_accessibility_nodes(&self) -> Result<Nodes, EngineError> {
         let semantics = Semantics::new(self);
         let owners = semantics.owners();
         let mut static_runs = crate::static_text_runs::static_text_runs(&semantics);
-        let mut nodes = HashMap::with_capacity(semantics.order.len());
+        let mut nodes = Nodes::with_capacity(semantics.order.len() + static_runs.len());
         // The nodes a screen reader can reach.
         let mut shown = HashSet::new();
         let root = self.resolve(self.root())?;
@@ -1246,7 +1247,7 @@ impl Semantics<'_> {
         &self,
         order: &[NodeId],
         shown: &HashSet<NodeId>,
-        nodes: &mut HashMap<NodeId, Node>,
+        nodes: &mut Nodes,
     ) {
         for id in order {
             let Some(container) = nodes.get(id) else {

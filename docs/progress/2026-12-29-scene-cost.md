@@ -512,8 +512,9 @@ test covers every subset of five items deferred to the second pass,
 in a grid order different from source order. It checks the baseline
 inputs, which items were laid out late, the final order and preservation
 of the vector allocation when no items were deferred.
-Windows release passed 13 unit and 83 integration tests. No demos
-changed. Full suites, census and coverage were not run.
+Windows release and Linux debug at `280085e15` each passed 13 unit
+and 83 integration tests. The Linux commands omit `--release`.
+No demos changed. Full suites, census and coverage were not run.
 
 ```sh
 cargo test --locked --release -p div-layout --lib grid:: -- \
@@ -530,6 +531,125 @@ cargo test --locked --release --no-fail-fast -p div-layout -p div-engine -p divu
   --test item_paint_order_oracle
 ```
 
+## Delivering accessibility updates
+
+Set `DIV_FRAME_ACCESSIBILITY=1` for the same release test, on both
+revisions. Use the test files from this step with the previous engine
+at `280085e15`. This requests the initial AccessKit tree after the first
+bitmap and a delta after each frame. The frame CPU times now include
+the update and dropping the preceding delta within each batch. The
+benchmark reports delivery time separately and counts the nodes sent.
+It excludes processing by a native screen reader. The bitmap and
+working set measurements precede the first accessibility request.
+
+This is a different workload from scrolling with no active adapter.
+A 12 px scroll changes 28,001 of 28,004 nodes because their bounds are
+in viewport coordinates. The unchanged board cells stay out of the
+delta, but the engine builds their nodes and checks them every time.
+A temporary timer in the old engine gave these median elapsed times
+for the page, in separate runs for construction and delivery.
+
+| Operation | ms |
+| --- | ---: |
+| Build hit geometry | 6.819 |
+| Collect semantics and owners | 3.610 and 0.323 |
+| Prepare static text runs | 22.684 |
+| Build and insert nodes, including 12.905 ms on element properties | 32.329 |
+| Join text runs | 4.593 |
+| Filter relations and number sets | 4.325 and 0.541 |
+| Compare trees and copy changed nodes | 18.683 |
+| Sort copies | 4.261 |
+| Replace the previous tree | 6.174 |
+
+The two most expensive passes over nodes used hash tables with
+128-byte values, in a different order in each tree. Now
+`crates/div-engine/src/accessibility_nodes.rs` keeps a vector in
+insertion order and indexes it by ID. The comparison visits each
+vector in order when the IDs match, falling back to the index wherever
+the tree changed order. It sorts references to the changes before
+copying them. The index also serves relation lookups, focus and
+individual node queries. A complete snapshot still sorts by ID.
+
+### Measurements with accessibility active
+
+| Case | Before | In traversal order |
+| --- | ---: | ---: |
+| First page tree, elapsed ms | 99.368 [95.382, 104.404] | 90.375 [86.665, 116.474] |
+| Page tree per scroll, elapsed ms | 106.755 [104.622, 126.754] | 98.341 [94.510, 106.348] |
+| Page step, CPU ms | 106.445 [102.539, 125.488] | 99.609 [95.215, 104.980] |
+| Board, CPU ms | 16.276 [14.974, 17.578] | 17.578 [16.927, 24.740] |
+| List, CPU ms | 2.232 [2.121, 2.232] | 2.679 [2.455, 3.906] |
+| Typing, CPU ms | 0.312 [0.312, 0.391] | 0.391 [0.312, 0.469] |
+| Empty callback, elapsed ms | 0.001 [0.001, 0.001] | 0.001 [0.001, 0.001] |
+
+The smaller workloads were slower in the second series. To check the
+effect of concurrent builds I also ran five pairs of processes with
+both implementations in one temporary release binary, alternating the
+starting version. The control used the old map, capacity estimate,
+comparison and sort. Neither version wrote dumps during the pairs.
+
+| Paired runs | Before | In traversal order |
+| --- | ---: | ---: |
+| First page tree, elapsed ms | 112.358 [94.311, 125.271] | 103.740 [89.875, 107.399] |
+| Page tree per scroll, elapsed ms | 126.287 [113.043, 149.965] | 98.797 [97.044, 108.307] |
+| Page step, CPU ms | 125.488 [113.281, 151.855] | 99.121 [96.191, 108.887] |
+| Board, CPU ms | 19.531 [16.276, 21.484] | 18.880 [16.927, 19.531] |
+| List, CPU ms | 3.013 [2.455, 3.237] | 2.567 [2.455, 3.013] |
+| Typing, CPU ms | 0.391 [0.391, 0.391] | 0.391 [0.312, 0.391] |
+| Empty callback, elapsed ms | 0.001 [0.001, 0.001] | 0.001 [0.001, 0.001] |
+
+Large trees with stable order and widespread changes benefit most.
+Page step CPU fell 6% in the separate builds and 21% in the paired
+runs. The ranges overlap for the smaller cases in the pairs. The
+comparison still visits every node, so sending only 100 changed nodes
+per board step is expensive. Without a tree request the new code
+does no work.
+
+To make scrolling cheap with a screen reader, the tree would need
+coordinates relative to scroll containers and a way to update their
+transforms alone. That needs adapter tests for nested scrollers,
+fixed and sticky boxes, transformed text runs, hit testing and
+clipping. Keeping the existing absolute bounds requires sending almost
+the entire page. A separate invalidation path for changed names,
+relations, text runs and geometry could avoid rebuilding unchanged
+parts on the board.
+
+### Verification of accessibility updates
+
+With `DIV_FRAME_DUMP` the benchmark also saves the initial update and
+the last update of each batch in debug format. All 30 files matched
+byte for byte, as did all 930 pictures, 930 client rectangle files
+and 238,935,875 bytes of computed styles. The unit test moves nodes,
+removes a node, changes values, overwrites a duplicate and reuses a
+slot with a new generation. No demos changed.
+
+Windows release passed 20 unit tests, 158 engine and UI integration
+tests, 16 component tests and the Windows UI Automation test. The
+separate screen reader scaling measurement also passed, taking
+3.1635 ms for 100 rows and 13.5365 ms for 400. Full suites, census
+and coverage were not run.
+
+```sh
+cargo test --locked --release -p div-engine --lib accessibility -- aria:: \
+  accessible_name:: text_runs:: static_text_runs:: announcements::
+cargo test --locked --release --no-fail-fast -p div-engine -p divui --features \
+  divui/testing --test accessibility_pages --test accessibility_scroll_ownership \
+  --test dialog_accessibility_oracle --test foreign_elements \
+  --test accessibility_screen_reader --test accessibility_tree_oracle \
+  --test app_resilience --test canvas_fallback --test field_menu \
+  --test list_rows --test native_disabled_groups --test nesting_depth \
+  --test reading_text --test v02_conformance
+cargo test --locked --release --no-fail-fast -p div-components \
+  --test accessibility_tree --test semantic_components \
+  --test disclosure_controls
+cargo test --locked --release -p divui --features windows,testing \
+  --test windows_accessibility
+cargo test --locked --release -p div-engine -p divui --features divui/testing \
+  --test accessibility_screen_reader \
+  a_page_four_times_as_long_takes_about_four_times_as_long -- --ignored \
+  --nocapture
+```
+
 ## Sources
 
 Original work. The test shares Div's row benchmark and styled-page
@@ -538,3 +658,4 @@ and memory. The painting change follows the phase ordering in CSS 2.2
 Appendix E and the existing Div stacking and decoration rules. The grid
 change uses CSS Grid Layout Level 2 section 12 and Div's sizing rules.
 The font checks follow Div's existing decoration and placement code.
+The accessibility change uses Div's existing AccessKit update format.

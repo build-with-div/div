@@ -6,6 +6,8 @@ use div_components::PRESET;
 use std::rc::Rc;
 use std::time::Instant;
 
+#[path = "scene_cost/accessibility.rs"]
+mod accessibility;
 #[path = "../benches/list_costs/rows.rs"]
 mod rows;
 #[path = "../benches/list_costs/styles.rs"]
@@ -62,6 +64,7 @@ fn frames(
     // A control for runs on a busy machine. Requesting one rectangle
     // makes every changed frame build the full hit map.
     let read = std::env::var_os("DIV_FRAME_READ_BOX").map(|_| doc.body());
+    let mut updates = accessibility::Updates::enabled();
     doc.take_phase_times().unwrap();
     #[cfg(windows)]
     let cpu = thread_ms();
@@ -87,6 +90,10 @@ fn frames(
         phases.layout, phases.paint_recording
     );
     capture(&doc, name, 0);
+    if let Some(updates) = &mut updates {
+        updates.deliver(&doc);
+        updates.report(name, 0, 1);
+    }
     for batch in 0..5 {
         let (layouts, paints) = doc.update_counts().unwrap();
         doc.take_phase_times().unwrap();
@@ -96,6 +103,9 @@ fn frames(
         for at in batch * count + 1..=(batch + 1) * count {
             step(&doc, at);
             app.advance_frame(16.0).unwrap();
+            if let Some(updates) = &mut updates {
+                updates.deliver(&doc);
+            }
             if let Some(body) = &read {
                 std::hint::black_box(body.bounding_rect().unwrap());
             }
@@ -110,6 +120,9 @@ fn frames(
         println!("{name} {count} frames: wall {wall:.3}, style {:.3}, layout {:.3}, record {:.3}, other {:.3}, counts {}/{}",
             ms(times.style), ms(times.layout), ms(times.paint_recording), ms(times.other+times.scene), l-layouts, p-paints);
         capture(&doc, name, batch + 1);
+        if let Some(updates) = &mut updates {
+            updates.report(name, batch + 1, count);
+        }
     }
 }
 

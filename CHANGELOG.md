@@ -212,6 +212,7 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 - Grids can skip measuring items to size rows or columns made entirely of fixed lengths.
 - Laying out large grids uses less temporary storage for item fragments.
 - Recording plain text can skip font lookups for decorations and baseline adjustments.
+- Large accessibility trees compare nodes in traversal order and sort only references to changes.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
 - Screen readers get the native window title when the window has no
   explicit accessible name. `SelectTrigger` accepts `aria_label` for
