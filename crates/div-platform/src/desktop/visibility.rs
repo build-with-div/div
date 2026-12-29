@@ -4,11 +4,14 @@ use super::*;
 #[cfg(any(test, not(target_os = "macos")))]
 fn drawable(
     occluded: bool,
+    presented_frames: u64,
     visible: Option<bool>,
     minimized: Option<bool>,
     size: PhysicalSize<u32>,
 ) -> bool {
-    !occluded
+    // A window that opens under another one draws its first frame, so it has
+    // something to show when it is uncovered.
+    (!occluded || presented_frames == 0)
         && visible != Some(false)
         && minimized != Some(true)
         && size.width != 0
@@ -32,6 +35,7 @@ impl WindowState {
             };
             drawable(
                 self.occluded,
+                self.presented_frames,
                 visible,
                 self.window.is_minimized(),
                 self.window.inner_size(),
@@ -59,14 +63,24 @@ impl WindowState {
 #[test]
 fn hidden_even_with_a_valid_extent() {
     let size = PhysicalSize::new(1000, 800);
-    assert!(drawable(false, None, None, size));
-    assert!(!drawable(false, Some(false), Some(false), size));
-    assert!(!drawable(true, Some(true), None, size));
-    assert!(!drawable(false, Some(true), Some(true), size));
+    assert!(drawable(false, 0, None, None, size));
+    assert!(!drawable(false, 0, Some(false), Some(false), size));
+    assert!(!drawable(true, 1, Some(true), None, size));
+    assert!(!drawable(false, 1, Some(true), Some(true), size));
     assert!(!drawable(
         false,
+        1,
         Some(true),
         None,
         PhysicalSize::new(0, 800)
     ));
+}
+
+#[test]
+fn a_window_that_opens_covered_draws_one_frame() {
+    let size = PhysicalSize::new(320, 200);
+    assert!(drawable(true, 0, Some(true), None, size));
+    assert!(!drawable(true, 1, Some(true), None, size));
+    assert!(!drawable(true, 0, Some(false), None, size));
+    assert!(!drawable(true, 0, Some(true), Some(true), size));
 }

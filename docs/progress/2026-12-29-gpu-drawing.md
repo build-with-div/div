@@ -854,6 +854,14 @@ driver mappings and cannot establish private working set or commit.
 Auto rejects llvmpipe. This diagnostic gives no evidence that releasing
 an idle hardware device on Linux would return most memory to the system.
 
+## Covered windows draw once
+
+A window that the system reports as completely covered stops drawing. On a
+plain X server a second window can cover the first before its first frame, so
+the first one stayed without a picture and `tests/multi_window.rs` ran into its
+time limit on the CI machine. A covered window now draws its first frame and
+pauses after it.
+
 ## Sources
 
 - Original work from Vulkan 1.1, KHR surface and swapchain semantics and

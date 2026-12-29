@@ -19,6 +19,11 @@ merged last are in it.
 - **Against 28 December:** 5 pictures on 5 pages of the main set and 24 on 6
   pages of the grid set became exact. None was lost.
 
+- **Repeated at `ca2dacb8`,** the same day, with everything of pull request 242:
+  Vulkan windows, typing, screen readers and the faster lists. All numbers of
+  the first table are the same, and no picture became exact or was lost. The
+  measured build differs from the commit in the same two places as above.
+
 | Became exact | Scales |
 | --- | --- |
 | `css2_floats/float-nowrap-8` and `-9` | 1.25x |
