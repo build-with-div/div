@@ -291,6 +291,21 @@ impl DialogState {
         button
     }
 
+    /// Run `then` each time the content has closed, which a styled content
+    /// does after its exit animation. For a content that is built already.
+    pub(crate) fn on_closed(&self, then: impl Fn() + 'static) {
+        let Some(content) = self.content_element() else {
+            return;
+        };
+        let weak = content.downgrade();
+        listen(&content, "close", move |_| {
+            // As above, the event may come after the dialog opened again.
+            if weak.upgrade().is_some_and(|content| !is_showing(&content)) {
+                then();
+            }
+        });
+    }
+
     fn content_element(&self) -> Option<Element> {
         self.dialog
             .content

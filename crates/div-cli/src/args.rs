@@ -131,8 +131,32 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String
             }
             Some(extra) => Err(format!("unexpected argument {extra:?} for doctor")),
         },
-        other => Err(format!("unknown command `{other}`")),
+        other => Err(match instead_of(other) {
+            Some(instead) => format!("there is no command `{other}`: {instead}"),
+            None => format!("unknown command `{other}`"),
+        }),
     }
+}
+
+/// What does the job of a command that other tools have and `div` has not.
+fn instead_of(command: &str) -> Option<&'static str> {
+    Some(match command {
+        "run" | "start" | "serve" | "watch" => {
+            "`div dev` runs the app and builds it again when you save, `cargo run` runs it once"
+        }
+        "test" => "`cargo test` runs the app's tests",
+        "init" | "create" => "`div new <name>` creates an app in a new folder",
+        "add" | "install" => {
+            "`cargo add <crate>` adds a crate; the shadcn/ui components are the crate \
+             `div-components`, which `div new <name> --template shadcn` starts with"
+        }
+        "package" | "bundle" | "release" | "publish" => {
+            "`div build` makes the folder you ship, in `dist/`"
+        }
+        "clean" => "`cargo clean` deletes the app's build output",
+        "check" => "`cargo check` checks the app's code, `div doctor` the tools",
+        _ => return None,
+    })
 }
 
 fn parse_new(mut args: impl Iterator<Item = OsString>) -> Result<Command, String> {
@@ -311,8 +335,28 @@ mod tests {
         );
         assert!(parse_str(&["build", "--target", "x"]).is_err());
         assert!(parse_str(&["doctor", "now"]).is_err());
-        assert!(parse_str(&["serve"])
-            .unwrap_err()
-            .contains("unknown command"));
+        assert_eq!(
+            parse_str(&["frobnicate"]).unwrap_err(),
+            "unknown command `frobnicate`"
+        );
+    }
+
+    /// The commands a newcomer tries first, from Cargo and other app tools.
+    #[test]
+    fn a_command_of_another_tool_is_answered_with_what_does_its_job() {
+        for (typed, answer) in [
+            ("run", "`div dev`"),
+            ("serve", "`div dev`"),
+            ("test", "`cargo test`"),
+            ("init", "`div new <name>`"),
+            ("add", "`cargo add <crate>`"),
+            ("package", "`div build`"),
+            ("clean", "`cargo clean`"),
+            ("check", "`cargo check`"),
+        ] {
+            let error = parse_str(&[typed]).unwrap_err();
+            assert!(error.starts_with(&format!("there is no command `{typed}`: ")));
+            assert!(error.contains(answer), "{error}");
+        }
     }
 }

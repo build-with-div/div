@@ -358,14 +358,10 @@ Licence texts are looked at before the long build, so that a missing one or an
 open decision is reported early:
 
 ```bash
-python3 tools/release/package_demos.py texts --system linux --skia-source cargo
+python3 tools/release/package_demos.py texts --system linux
 ```
 
-This covers all libraries that Skia's build can have included. Of ICU it reports
-only what `licensing/package-texts.toml` says, as long as its licence file is
-not there: Cargo does not fetch that file, Skia's build script does. The packing
-reads the file after the build, and stops if it is missing or is not what the
-entry says.
+This covers all libraries that Skia's build can have included.
 
 The input `test-package` packs all the same. The archive's name and its README
 then say that it is not for sharing, and the README lists what is wrong.

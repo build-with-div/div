@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Pack the built demo programs into one archive for people to try.
 
-    python tools/release/package_demos.py texts --system windows --skia-source cargo
+    python tools/release/package_demos.py texts --system windows
     python tools/release/package_demos.py pack --system windows \\
-        --programs target/release --skia-source cargo --output dist
+        --programs target/release --output dist
     python tools/release/package_demos.py check dist/ARCHIVE --unpack NEW_FOLDER --render
 
 `texts` needs no build: it says which licence texts are missing and which
@@ -335,11 +335,8 @@ def built_skia(programs: Path) -> Path:
 
 
 def collect(options: argparse.Namespace, libraries: Path | None, root: Path = ROOT) -> demo_notices.Notices:
-    source = options.skia_source
-    if source == "cargo":
-        source = demo_notices.fetched_skia(root, options.offline)
     return demo_notices.collect(root, [demo.name for demo in DEMOS] + options.built_with, options.system, libraries,
-                                Path(source) if source else None, options.offline)
+                                options.offline)
 
 
 def list_open_elsewhere(notices: demo_notices.Notices) -> None:
@@ -479,9 +476,6 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument("--offline", action="store_true", help="let Cargo use no network")
         command.add_argument("--built-with", nargs="*", default=[], metavar="PACKAGE",
                              help="other packages that the same cargo command built: their features are joined")
-        command.add_argument("--skia-source", metavar="FOLDER",
-                             help="Skia's sources, for the texts that Div has no copy of; `cargo` means those Cargo "
-                                  "fetches")
     make.add_argument("--programs", type=Path, required=True,
                       help="the folder with the built programs, for example target/release")
     make.add_argument("--skia-libraries", type=Path,
@@ -500,8 +494,6 @@ def main(argv: list[str] | None = None) -> int:
             notices = collect(options, None)
             problems = notices.problems
             list_open_elsewhere(notices)
-            for unread in filter(None, (entry.unread for entry in notices.components)):
-                print(f"package_demos: {unread}")
         elif options.command == "pack":
             options.epoch = commit_time(ROOT) if options.epoch is None else options.epoch
             pack(options)

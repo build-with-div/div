@@ -59,6 +59,7 @@ lockfiles. A new standalone release graph requires explicit admission.
 | gl | 0.14.0 | Apache-2.0 | Khronos-registry-derived OpenGL function loader used by the texture presenter. |
 | softbuffer | 0.4.8 | MIT OR Apache-2.0 | Maintained CPU framebuffer presentation on X11 and Windows; stable with an MSRV below Div's. |
 | x11-clipboard | 0.9.3 | MIT | X11 CLIPBOARD/PRIMARY selection implementation over x11rb. |
+| x11rb | 0.13.2 | MIT OR Apache-2.0 | X11 protocol bindings in Rust. winit and x11-clipboard already bring it in; Div asks through it where the pointer is during a file drag and who owns the clipboard. |
 
 Transitive package `uuid` 1.26.1 is used by AccessKit tree identifiers and is
 covered by the same lockfile, license, MSRV, and advisory checks. Scheduled CI

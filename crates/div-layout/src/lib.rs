@@ -5,12 +5,15 @@
 //! SP9: block layout. SP10: flexbox layout. SP12: full block layout + floats.
 
 mod abspos_alignment;
+mod anonymous_cells;
 mod aspect_ratio_limits;
 mod authored_projection;
 pub mod bfc_resolution;
 pub mod block;
 mod block_axis;
 pub mod browser_control;
+#[cfg(test)]
+mod column_work_tests;
 mod compressible;
 mod constraint_space;
 mod containing_blocks;
@@ -28,6 +31,8 @@ pub use authored_projection::AuthoredProjection;
 pub mod field_content_size;
 pub mod fragmentation;
 pub mod grid;
+#[cfg(test)]
+mod heap_limit;
 pub mod inflow_position;
 pub mod inline;
 pub mod intrinsic_sizing;
@@ -37,7 +42,11 @@ pub mod list_marker;
 pub mod logical_geometry;
 pub mod margin_collapsing;
 pub mod multicol;
+mod natural_sizes;
+#[cfg(test)]
+mod nested_boxes_tests;
 pub mod new_formatting_context;
+mod opacity_groups;
 pub mod out_of_flow;
 mod pass_cache;
 mod perspective;
@@ -49,8 +58,10 @@ mod retained_check;
 #[cfg(test)]
 mod retained_tests;
 mod scroll_area;
+mod scroll_origin;
 mod scrollbars;
 pub mod size_constraints;
+mod slice_contents;
 pub mod spin_button;
 pub mod sticky;
 mod sticky_layout;
@@ -59,6 +70,7 @@ mod table_columns;
 mod table_rows;
 pub mod text_control;
 mod transform;
+mod unused_columns;
 mod vertical_out_of_flow;
 mod viewport;
 

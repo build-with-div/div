@@ -11,10 +11,10 @@
 # [[text]]: the package carries no licence text, or something about its texts
 # is open, also an origin that only a comment in its source files names: the
 # tool does not find those. `files` are the texts to add, paths in this
-# repository (for ICU, a path in Skia's sources). `copyleft` names the files of the package under a
-# copyleft licence that the decision takes into account; one that it does not
-# name stays a problem. `part_of` names the package that contains something
-# which is not a package of its own.
+# repository. `copyleft` names the files of the package under a copyleft licence
+# that the decision takes into account; one that it does not name stays a
+# problem. `part_of` names the package that contains something which is not a
+# package of its own.
 #
 # [[comments]]: source files of the packages carry copyright lines that their
 # licence files do not have. The comments with those lines are added to the
@@ -200,16 +200,6 @@ files = ["crates/div-components/licences/LICENSE-tailwindcss.txt"]
 status = "approved"
 note = "The components' base style sheet follows its preflight."
 part_of = "div-components"
-
-# See the record "ICU 74.2 (in Skia)" in licensing/dependencies.toml.
-[[text]]
-name = "ICU"
-version = "74.2"
-licence = "Unicode-3.0"
-files = ["third_party/externals/icu/LICENSE"]
-copyleft = ["third_party/externals/icu/LICENSE"]
-status = "pending_user_decision"
-note = "The licence is the one ICU publishes. The text is the file LICENSE of ICU 74.2's release, https://github.com/unicode-org/icu/releases/tag/release-74-2."
 
 # The same licence as the package, but more names.
 [[comments]]

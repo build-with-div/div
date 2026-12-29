@@ -1,10 +1,4 @@
 //! Source-coordinate client quads for authored boxes in block fragmentation.
-//!
-//! Chromium147 LayoutBox::QuadsInAncestorInternal maps each physical part's
-//! root-fragmentation offset through the first source box's container transform.
-//! PaintPropertyTreeBuilder instead resolves a transform for each actual part.
-//! Keep those operations separate: a reported client rectangle can be away from
-//! painted ink and its center need not hit the element.
 
 use crate::hit_geometry::WorldTransform;
 use div_compositor::SceneRect;
@@ -12,7 +6,10 @@ use div_dom::{Document, ElementTag, NodeId};
 use div_geometry::{PhysicalOffset, PhysicalRect};
 use div_layout::{resolved_transform_for_reference_box, Fragment, PromotedTransformAncestor};
 use div_style::AppliedTransform;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+
+mod source_quads;
+use source_quads::project_fragments;
 
 #[derive(Clone, Copy)]
 struct SourceBox {
@@ -167,99 +164,6 @@ fn has_source_coordinates(fragment: &Fragment) -> bool {
             .box_geometry
             .is_some_and(|data| data.continuation_record)
         || fragment.children.iter().any(has_source_coordinates)
-}
-
-fn source_world(
-    node: NodeId,
-    sources: &HashMap<NodeId, SourceBox>,
-    worlds: &mut HashMap<NodeId, SourceWorld>,
-    visiting: &mut HashSet<NodeId>,
-) -> Option<SourceWorld> {
-    if let Some(world) = worlds.get(&node) {
-        return Some(*world);
-    }
-    if !visiting.insert(node) {
-        return None;
-    }
-    let resolved = (|| {
-        let source = *sources.get(&node)?;
-        let (parent, offset) = if let Some(parent_node) = source.parent {
-            let parent_source = sources.get(&parent_node)?;
-            let parent_world = source_world(parent_node, sources, worlds, visiting)?;
-            (
-                parent_world,
-                (
-                    source.anchor.0 - parent_source.anchor.0,
-                    source.anchor.1 - parent_source.anchor.1,
-                ),
-            )
-        } else {
-            (
-                SourceWorld {
-                    transform: WorldTransform::IDENTITY,
-                    source_domain: false,
-                },
-                source.anchor,
-            )
-        };
-        // MapLocalToAncestor applies the box's source transform, then its offset
-        // into the source container. This preserves the source operation order;
-        // column placement enters each local quad before either transformation.
-        let world = SourceWorld {
-            transform: if source.in_3d {
-                parent.transform
-            } else {
-                parent.transform.flattened()
-            }
-            .then(WorldTransform::translate(offset.0, offset.1))
-            .then(WorldTransform(source.local_transform)),
-            source_domain: parent.source_domain
-                || source.transformed_continuation
-                || source.promoted_ancestry,
-        };
-        Some(world)
-    })();
-    visiting.remove(&node);
-    if let Some(world) = resolved {
-        worlds.insert(node, world);
-    }
-    resolved
-}
-
-fn project_fragments(
-    document: &Document,
-    fragment: &Fragment,
-    parent_raw: (f64, f64),
-    sources: &HashMap<NodeId, SourceBox>,
-    worlds: &mut HashMap<NodeId, SourceWorld>,
-    rects: &mut HashMap<NodeId, Vec<SceneRect>>,
-) {
-    let raw = translated(parent_raw, fragment.offset);
-    if owns_box(document, fragment) {
-        if let Some(world) = source_world(fragment.node_id, sources, worlds, &mut HashSet::new()) {
-            if world.source_domain {
-                let source = sources[&fragment.node_id];
-                let rect = fragment.border_box_rect();
-                let anchor = translated(raw, rect.offset);
-                let delta = (anchor.0 - source.anchor.0, anchor.1 - source.anchor.1);
-                rects.entry(fragment.node_id).or_default().push(
-                    world
-                        .transform
-                        .then(WorldTransform::translate(delta.0, delta.1))
-                        .map_rect(rect.width().to_f32(), rect.height().to_f32()),
-                );
-            }
-        }
-    }
-    let child_raw = children_offset(document, fragment, raw);
-    for child in &fragment.children {
-        let child_raw = if child.ignores_root_scroll(document) {
-            raw
-        } else {
-            child_raw
-        };
-        project_fragments(document, child, child_raw, sources, worlds, rects);
-    }
 }
 
 /// Override only authored boxes affected by source-coordinate transforms in

@@ -16,6 +16,8 @@ mod canvas;
 mod embedded;
 mod hit;
 mod image;
+mod limits;
+mod outer_clip;
 mod references;
 mod sheet;
 mod style;
@@ -23,6 +25,7 @@ mod text;
 mod xml;
 
 use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 use div_dom::{Document, NodeId};
 use div_geometry::{LayoutUnit, PhysicalOffset};
@@ -45,6 +48,8 @@ pub(crate) use boxes::{is_html_in_svg, BoxClip, BoxMask};
 pub use embedded::{set_svg_html, svg_html_transform, svg_html_viewport, SvgHtml};
 pub use hit::{svg_element_at, svg_element_rect, svg_html_is_open_at};
 pub(crate) use image::SvgImage;
+use limits::{Ids, Limits, TRANSFORMS_PER_WORK};
+use outer_clip::OuterClip;
 pub use style::presentation_transform;
 use style::{
     color4f, fill_rule, paint_order, shape_rendering, stroke_style, Props, Source, Viewport,
@@ -83,6 +88,8 @@ impl Space {
 
 struct Painter<'a> {
     source: Source<'a>,
+    ids: RefCell<Ids<'a>>,
+    limits: Rc<Limits>,
     /// The `use` elements whose instances are being visited, outermost first.
     uses: RefCell<Vec<NodeId>>,
     /// The markers, masks and patterns being painted: one that refers to
@@ -110,7 +117,7 @@ struct Painter<'a> {
 /// space to its snapped border box.
 struct Root {
     origin: (i32, i32),
-    clip: Rect,
+    clip: OuterClip,
     transform: Matrix,
     to_host: Matrix,
     viewport: Viewport,
@@ -127,14 +134,14 @@ fn root(source: Source, fragment: &Fragment, offset: PhysicalOffset) -> Option<R
     let content = fragment.content_size();
     let (left, width) = snap(offset.left, fragment.size.width);
     let (top, height) = snap(offset.top, fragment.size.height);
-    let (clip_left, clip_width) = snap(offset.left + content_offset.left, content.width);
-    let (clip_top, clip_height) = snap(offset.top + content_offset.top, content.height);
+    let (_, content_width) = snap(offset.left + content_offset.left, content.width);
+    let (_, content_height) = snap(offset.top + content_offset.top, content.height);
     let border_box = RootBox {
         snapped: (0, 0, width, height),
         size: (fragment.size.width.to_f32(), fragment.size.height.to_f32()),
         is_document_element: false,
     };
-    if !border_box.renders() || clip_width <= 0 || clip_height <= 0 {
+    if !border_box.renders() || content_width <= 0 || content_height <= 0 {
         return None;
     }
     let zoom = source.doc.zoom();
@@ -158,12 +165,7 @@ fn root(source: Source, fragment: &Fragment, offset: PhysicalOffset) -> Option<R
         .then_apply(&fit);
     Some(Root {
         origin: (left, top),
-        clip: Rect::new(
-            clip_left as f32,
-            clip_top as f32,
-            clip_width as f32,
-            clip_height as f32,
-        ),
+        clip: OuterClip::of(source.doc, &source.doc.node(node).style, fragment, offset),
         transform: root_transform(&border_box, &local),
         to_host: Matrix::scale(zoom, zoom).inverse()?,
         viewport,
@@ -200,9 +202,7 @@ pub(crate) fn paint_inline_svg(
     };
     let style = source.style(node);
     canvas.save();
-    if style.overflow_x != Overflow::Visible || style.overflow_y != Overflow::Visible {
-        clip_viewport(canvas, root.clip, false);
-    }
+    root.clip.apply(canvas);
     if opacity < 1.0 {
         canvas.save_layer_alpha_f(None, opacity);
     }
@@ -238,6 +238,8 @@ impl<'a> Painter<'a> {
     fn new(source: Source<'a>) -> Self {
         Self {
             source,
+            ids: RefCell::new(Ids::new(source.doc)),
+            limits: Limits::current(),
             uses: RefCell::default(),
             active: RefCell::default(),
             context_paint: RefCell::default(),
@@ -252,7 +254,9 @@ impl<'a> Painter<'a> {
     /// Put the canvas in the user space `ctm` maps to `space`.
     fn enter(&self, canvas: &Canvas, ctm: &Matrix, space: Space) {
         canvas.set_matrix(&M44::from(space.base));
-        for transform in self.marker_transforms.borrow().iter() {
+        let markers = self.marker_transforms.borrow();
+        self.limits.spend(markers.len() / TRANSFORMS_PER_WORK);
+        for transform in markers.iter() {
             canvas.concat(transform);
         }
         canvas.concat(&to_sk_matrix(ctm));
@@ -260,6 +264,7 @@ impl<'a> Painter<'a> {
 
     fn kind(&self, node: NodeId) -> Kind {
         match self.source.name(node) {
+            "svg" if self.source.shows_only_children(node) => Kind::Group,
             "g" | "a" | "switch" => Kind::Group,
             "use" => Kind::Use,
             "text" => Kind::Text,
@@ -298,6 +303,7 @@ impl<'a> Painter<'a> {
         } else {
             children.collect()
         };
+        self.limits.spend(1 + shown.len());
         shown
             .into_iter()
             .filter(|child| self.source.rendered(*child))
@@ -312,10 +318,12 @@ impl<'a> Painter<'a> {
         element: &Element<'a>,
         visit: impl FnOnce(&Element<'a>) -> R,
     ) -> Option<R> {
-        let target = self.source.by_id(self.source.href(element.node)?)?;
+        let target = self.by_id(self.source.href(element.node)?)?;
         if self.source.name(target).is_empty() || !self.source.rendered(target) {
             return None;
         }
+        // The cycle test looks at every `use` around this one.
+        let _reference = self.limits.follow(1 + self.uses.borrow().len())?;
         self.uses.borrow_mut().push(element.node);
         let cycle = self
             .uses
@@ -348,6 +356,9 @@ impl<'a> Painter<'a> {
 
     /// The transform from an element's user space to its parent's.
     fn local_transform(&self, node: NodeId, viewport: Viewport) -> Matrix {
+        if self.source.shows_only_children(node) {
+            return Matrix::IDENTITY;
+        }
         let transform = self.source.transform(node, viewport);
         if self.source.name(node) != "use" {
             return transform;
@@ -364,11 +375,14 @@ impl<'a> Painter<'a> {
 
     /// Paint one element. `ctm` is its parent's user space.
     fn element(&self, canvas: &Canvas, element: &Element<'a>, ctm: &Matrix, space: Space) {
+        let Some(_visit) = self.limits.visit() else {
+            return;
+        };
         let node = element.node;
         match self.kind(node) {
             Kind::Nothing => {}
             Kind::Group => {
-                let ctm = ctm.then_apply(&self.source.transform(node, space.viewport));
+                let ctm = ctm.then_apply(&self.local_transform(node, space.viewport));
                 self.with_effects(canvas, element, &ctm, space, |canvas| {
                     self.children(canvas, element, &ctm, space)
                 });
@@ -475,7 +489,7 @@ impl<'a> Painter<'a> {
         self.enter(canvas, ctm, space);
         paint_shape(
             canvas,
-            &self.source.shape(node, space.viewport),
+            &self.geometry(node, space.viewport),
             &style,
             Some(&space.to_host.then_apply(ctm)),
             &mut |canvas| self.markers(canvas, element, &style, ctm, space),
@@ -544,6 +558,9 @@ impl<'a> Painter<'a> {
         paint: impl FnOnce(&Canvas),
     ) {
         let node = element.node;
+        if self.source.shows_only_children(node) {
+            return paint(canvas);
+        }
         let style = self.source.style(node);
         let to_canvas = skia_safe::Matrix::concat(&space.base, &to_sk_matrix(ctm));
         self.place_scale.set(embedded::axis_scales(&to_canvas));
@@ -560,10 +577,14 @@ impl<'a> Painter<'a> {
             Rect::default()
         };
         let foldable = filter.is_none() && mask.is_none();
+        if filter.is_some() {
+            self.limits.spend_layer();
+        }
         // Filter lengths are in the element's user space.
         let paint = |canvas: &Canvas| match filter {
             None => paint(canvas),
             Some(filter) => {
+                let _filter_scope = crate::visible_part::FilterScope::new(true);
                 let mut layer = Paint::default();
                 layer.set_image_filter(filter);
                 canvas.save();
@@ -597,6 +618,7 @@ impl<'a> Painter<'a> {
                 paint(canvas);
                 self.folded_alpha.set(None);
             } else {
+                self.limits.spend_layer();
                 canvas.save();
                 self.enter(canvas, ctm, space);
                 let bounds = self

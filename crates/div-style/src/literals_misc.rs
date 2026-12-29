@@ -173,12 +173,19 @@ pub(crate) fn grid_line(words: &[Part]) -> Option<GridLine> {
     }
 }
 
-/// An `<integer>` token.
+/// An `<integer>` token, or the nearest integer Div holds (CSS Values 4,
+/// section 5: a value out of the supported range is the closest one in it).
 pub(crate) fn integer(text: &str) -> Option<i32> {
     let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
-    (!digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()))
-        .then(|| text.parse().ok())
-        .flatten()
+    if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    let limit = if text.starts_with('-') {
+        i32::MIN
+    } else {
+        i32::MAX
+    };
+    Some(text.parse().unwrap_or(limit))
 }
 
 fn custom_ident(part: &Part) -> bool {

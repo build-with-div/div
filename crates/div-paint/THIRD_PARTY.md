@@ -158,7 +158,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### `third_party/blink/renderer/platform/geometry/layout_unit.h` (L0137)
 
-Revision 147.0.7727.50. Ported to `src/collapsed_table_painter.rs`, `src/image_resource.rs` and `src/painter.rs`.
+Revision 147.0.7727.50. Ported to `src/collapsed_table_painter.rs`, `src/image_resource.rs`, `src/painter.rs` and `src/scrollbar_frame.rs`.
 
 The header of `third_party/blink/renderer/platform/geometry/layout_unit.h` at 147.0.7727.50.
 

@@ -63,7 +63,7 @@ export const areas = [
         name: 'Input types',
         works: words`type=text type=password type=email type=search type=tel type=url type=number type=checkbox type=radio type=file type=submit type=reset type=button`,
         partly: [
-          ['type=range', 'Drag and keys work; a press on the thumb can move it, and right-to-left, vertical sliders and tick marks are missing'],
+          ['type=range', 'Drag and keys work; vertical sliders and tick marks are missing'],
           ['type=hidden', 'Sent with the form; hidden with the browser look only, without it it is drawn as a text field'],
           ['type=color', 'Works; the open picker has a look of its own'],
           ['type=date', 'Works; the open picker has a look of its own'],
@@ -98,9 +98,9 @@ export const areas = [
       ruby: 'One base with one annotation; several pairs in one element run together, and it does not break across lines',
       rt: 'One for each <ruby>; several in one run together',
       datalist: 'With the browser look, for text, url, tel and email fields; other fields ignore it',
-      details: 'A press on its summary opens it; Enter, Space, a press on an element inside the summary and groups by name are missing',
+      details: 'Its summary opens and closes it; groups by name are missing',
       picture: 'Shows its <img>, but does not choose between sources',
-      summary: 'A press opens it; Enter, Space and a press on an element inside it do not. The triangle comes with the browser look',
+      summary: 'Opens and closes its <details>; the triangle comes with the browser look only',
       select: 'Complete with the browser look; without it the options are drawn inside the box',
     },
     notYet: {
@@ -193,11 +193,9 @@ export const areas = [
       'contain-intrinsic-height': 'Lengths work; auto does not remember the last size',
       'contain-intrinsic-size': 'Lengths work; auto does not remember the last size',
       zoom: 'Scales boxes and text; pictures and canvases without a set size, and SVG without a viewBox, keep their size',
-      'background-attachment': 'scroll and local work; a fixed background still moves when the page scrolls',
       mask: 'Pictures, gradients and boxes; luminance masks are missing',
       'mask-clip': 'All boxes; no-clip is missing',
-      'color-scheme': 'With the browser look; without it, text stays black on the dark page until you set a color',
-      opacity: 'Fades; but an absolutely positioned box inside a see-through block is placed from that block',
+      opacity: 'Fades; but a fixed box in a see-through box is drawn at full strength, and so is an absolutely positioned one in see-through inline text; a see-through box that clips also cuts off a box placed outside it',
       'clip-path': 'Shapes are always measured from the border box; rect(), xywh() and shape() are missing',
       'transform-box': 'On HTML boxes; SVG shapes always use the view box',
       'will-change': 'For transforms and filters; opacity and other names do not make a stacking context',
@@ -207,7 +205,6 @@ export const areas = [
       'white-space': 'The six classic keywords; the newer ones, such as collapse and preserve nowrap, are missing',
       'word-break': 'auto-phrase breaks lines like normal',
       'text-wrap': 'balance does nothing in a paragraph with a forced line break',
-      'text-overflow': 'An ellipsis with overflow hidden or clip; not with auto or scroll',
       'line-clamp': 'Div shortens the text; Chrome 147 only knows -webkit-line-clamp',
       'text-spacing-trim': 'Only trim-start; full-width punctuation side by side is not closed up',
       'text-emphasis': 'Named shapes and a single character; longer strings are missing, and filled or open alone is always a dot',
@@ -297,7 +294,7 @@ export const areas = [
         works: words`@layer @property @keyframes`,
         partly: [
           ['@media', 'Size, resolution, color scheme, reduced motion, pointer and forced colors; not prefers-contrast, display-mode, color-gamut and others'],
-          ['@supports', 'Properties and selectors; font-format() does not know WOFF and WOFF2, and font-tech() is missing'],
+          ['@supports', 'Properties, selectors and font formats; font-tech() is missing'],
           ['@container', 'Size and style queries work; scroll-state queries do not'],
           ['@font-face', 'A sheet that is read while the app runs cannot load font files by url()'],
         ],
@@ -428,11 +425,10 @@ export const areas = [
       },
       {
         name: 'Lines',
-        works: ['word wrap', ['hyphenation', 'English is built in; other languages need a dictionary from your app'], 'line clamp', 'text decoration', 'text shadow'],
+        works: ['word wrap', ['hyphenation', 'English is built in; other languages need a dictionary from your app'], 'ellipsis', 'line clamp', 'text decoration', 'text shadow'],
         partly: [
           ['balanced and pretty wrapping', 'balance does nothing in a paragraph with a forced line break'],
           ['justified text', 'A line that mixes East Asian and Latin text also spreads the letters of the Latin words'],
-          ['ellipsis', 'With overflow hidden or clip; not with auto or scroll'],
           ['emphasis marks', 'Named shapes and a single character; longer strings are missing'],
           ['text box trim', 'For text directly in the element; not for text in blocks inside it'],
           ['tab size', 'Right for plain text in a fixed-width font; in other fonts or after an inline element, tab stops are not exact'],
@@ -628,10 +624,9 @@ export const areas = [
       },
       {
         name: 'Keyboard',
-        works: ['Tab order', 'physical key codes', 'left and right modifier keys', 'menu shortcuts'],
+        works: ['Tab order', 'default keys of the built-in controls', 'physical key codes', 'left and right modifier keys', 'menu shortcuts'],
         partly: [
           ['keyboard scrolling', 'The right box by the right distance; it jumps at once where Chrome glides'],
-          ['default keys of the built-in controls', 'Enter and Space do not open a <summary>'],
         ],
       },
       {

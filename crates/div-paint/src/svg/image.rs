@@ -63,6 +63,11 @@ impl SvgImage {
         })
     }
 
+    #[cfg(test)]
+    pub(super) fn document(&self) -> &Document {
+        &self.document
+    }
+
     /// About how many bytes the document takes, for the cache.
     pub fn byte_size(&self) -> usize {
         self.document.node_count() * std::mem::size_of::<div_dom::NodeData>()
@@ -368,7 +373,7 @@ mod tests {
         let source = Source {
             doc: &image.document,
         };
-        let style = source.style(source.by_id("t").unwrap());
+        let style = source.style(Painter::new(source).by_id("t").unwrap());
         match &style.fill {
             SvgPaintValue::Color(color) => Some(color4f(color.resolve(&style.color)).to_color()),
             _ => None,

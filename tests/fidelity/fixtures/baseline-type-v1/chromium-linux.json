@@ -1,0 +1,850 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/147.0.0.0 Safari/537.36",
+ "method": "headless CDP at 600x400 and 1x, no input, no network, default font",
+ "page": "<!doctype html><meta charset=utf-8><style>\nhtml, body { margin: 0 }\n</style><body><div id=slot></div><script>\nconst frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));\nwindow.show = async (html, ids) => {\n  document.getElementById('slot').innerHTML = html;\n  await document.getElementById('img').decode();\n  await document.fonts.ready;\n  await frames();\n  const line = document.getElementById('line'), cs = getComputedStyle(line);\n  const out = {computed: {writing_mode: cs.writingMode, text_orientation: cs.textOrientation,\n                          font_family: cs.fontFamily}};\n  for (const id of ids) {\n    const r = document.getElementById(id).getBoundingClientRect();\n    out[id] = [r.left, r.top, r.width, r.height];\n  }\n  return out;\n};\n</script>",
+ "record": "computed = #line's computed writing-mode, text-orientation and font-family; line/t/ib/ibt/img = getBoundingClientRect [x, y, w, h] in the viewport; fonts_t/fonts_ibt = CSS.getPlatformFontsForNode",
+ "results": [
+  {
+   "writing_mode": "horizontal-tb",
+   "text_orientation": "mixed",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:horizontal-tb;text-orientation:mixed;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "horizontal-tb",
+    "text_orientation": "mixed",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    87.296875,
+    34
+   ],
+   "t": [
+    10,
+    25,
+    22.1875,
+    19
+   ],
+   "ib": [
+    32.1875,
+    10,
+    20,
+    30
+   ],
+   "ibt": [
+    52.1875,
+    25,
+    21.109375,
+    19
+   ],
+   "img": [
+    73.296875,
+    28,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  },
+  {
+   "writing_mode": "horizontal-tb",
+   "text_orientation": "upright",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:horizontal-tb;text-orientation:upright;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "horizontal-tb",
+    "text_orientation": "upright",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    87.296875,
+    34
+   ],
+   "t": [
+    10,
+    25,
+    22.1875,
+    19
+   ],
+   "ib": [
+    32.1875,
+    10,
+    20,
+    30
+   ],
+   "ibt": [
+    52.1875,
+    25,
+    21.109375,
+    19
+   ],
+   "img": [
+    73.296875,
+    28,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  },
+  {
+   "writing_mode": "horizontal-tb",
+   "text_orientation": "sideways",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:horizontal-tb;text-orientation:sideways;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "horizontal-tb",
+    "text_orientation": "sideways",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    87.296875,
+    34
+   ],
+   "t": [
+    10,
+    25,
+    22.1875,
+    19
+   ],
+   "ib": [
+    32.1875,
+    10,
+    20,
+    30
+   ],
+   "ibt": [
+    52.1875,
+    25,
+    21.109375,
+    19
+   ],
+   "img": [
+    73.296875,
+    28,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  },
+  {
+   "writing_mode": "vertical-rl",
+   "text_orientation": "mixed",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:vertical-rl;text-orientation:mixed;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "vertical-rl",
+    "text_orientation": "mixed",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    24,
+    85.296875
+   ],
+   "t": [
+    13,
+    10,
+    19,
+    22.1875
+   ],
+   "ib": [
+    12,
+    32.1875,
+    20,
+    30
+   ],
+   "ibt": [
+    13,
+    62.1875,
+    19,
+    21.109375
+   ],
+   "img": [
+    10,
+    83.296875,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  },
+  {
+   "writing_mode": "vertical-rl",
+   "text_orientation": "upright",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:vertical-rl;text-orientation:upright;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "vertical-rl",
+    "text_orientation": "upright",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    24,
+    118
+   ],
+   "t": [
+    13,
+    10,
+    19,
+    38
+   ],
+   "ib": [
+    12,
+    48,
+    20,
+    30
+   ],
+   "ibt": [
+    13,
+    78,
+    19,
+    38
+   ],
+   "img": [
+    10,
+    116,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  },
+  {
+   "writing_mode": "vertical-rl",
+   "text_orientation": "sideways",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:vertical-rl;text-orientation:sideways;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "vertical-rl",
+    "text_orientation": "sideways",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    28,
+    85.296875
+   ],
+   "t": [
+    10,
+    10,
+    19,
+    22.1875
+   ],
+   "ib": [
+    14,
+    32.1875,
+    20,
+    30
+   ],
+   "ibt": [
+    10,
+    62.1875,
+    19,
+    21.109375
+   ],
+   "img": [
+    14,
+    83.296875,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  },
+  {
+   "writing_mode": "vertical-lr",
+   "text_orientation": "mixed",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:vertical-lr;text-orientation:mixed;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "vertical-lr",
+    "text_orientation": "mixed",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    24,
+    85.296875
+   ],
+   "t": [
+    13,
+    10,
+    19,
+    22.1875
+   ],
+   "ib": [
+    12,
+    32.1875,
+    20,
+    30
+   ],
+   "ibt": [
+    13,
+    62.1875,
+    19,
+    21.109375
+   ],
+   "img": [
+    10,
+    83.296875,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  },
+  {
+   "writing_mode": "vertical-lr",
+   "text_orientation": "upright",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:vertical-lr;text-orientation:upright;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "vertical-lr",
+    "text_orientation": "upright",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    24,
+    118
+   ],
+   "t": [
+    13,
+    10,
+    19,
+    38
+   ],
+   "ib": [
+    12,
+    48,
+    20,
+    30
+   ],
+   "ibt": [
+    13,
+    78,
+    19,
+    38
+   ],
+   "img": [
+    10,
+    116,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  },
+  {
+   "writing_mode": "vertical-lr",
+   "text_orientation": "sideways",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:vertical-lr;text-orientation:sideways;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "vertical-lr",
+    "text_orientation": "sideways",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    28,
+    85.296875
+   ],
+   "t": [
+    10,
+    10,
+    19,
+    22.1875
+   ],
+   "ib": [
+    14,
+    32.1875,
+    20,
+    30
+   ],
+   "ibt": [
+    10,
+    62.1875,
+    19,
+    21.109375
+   ],
+   "img": [
+    14,
+    83.296875,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  },
+  {
+   "writing_mode": "sideways-rl",
+   "text_orientation": "mixed",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:sideways-rl;text-orientation:mixed;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "sideways-rl",
+    "text_orientation": "mixed",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    28,
+    85.296875
+   ],
+   "t": [
+    10,
+    10,
+    19,
+    22.1875
+   ],
+   "ib": [
+    14,
+    32.1875,
+    20,
+    30
+   ],
+   "ibt": [
+    10,
+    62.1875,
+    19,
+    21.109375
+   ],
+   "img": [
+    14,
+    83.296875,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  },
+  {
+   "writing_mode": "sideways-rl",
+   "text_orientation": "upright",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:sideways-rl;text-orientation:upright;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "sideways-rl",
+    "text_orientation": "upright",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    28,
+    85.296875
+   ],
+   "t": [
+    10,
+    10,
+    19,
+    22.1875
+   ],
+   "ib": [
+    14,
+    32.1875,
+    20,
+    30
+   ],
+   "ibt": [
+    10,
+    62.1875,
+    19,
+    21.109375
+   ],
+   "img": [
+    14,
+    83.296875,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  },
+  {
+   "writing_mode": "sideways-rl",
+   "text_orientation": "sideways",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:sideways-rl;text-orientation:sideways;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "sideways-rl",
+    "text_orientation": "sideways",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    28,
+    85.296875
+   ],
+   "t": [
+    10,
+    10,
+    19,
+    22.1875
+   ],
+   "ib": [
+    14,
+    32.1875,
+    20,
+    30
+   ],
+   "ibt": [
+    10,
+    62.1875,
+    19,
+    21.109375
+   ],
+   "img": [
+    14,
+    83.296875,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  },
+  {
+   "writing_mode": "sideways-lr",
+   "text_orientation": "mixed",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:sideways-lr;text-orientation:mixed;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "sideways-lr",
+    "text_orientation": "mixed",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    28,
+    85.296875
+   ],
+   "t": [
+    19,
+    73.109375,
+    19,
+    22.1875
+   ],
+   "ib": [
+    14,
+    43.109375,
+    20,
+    30
+   ],
+   "ibt": [
+    19,
+    22,
+    19,
+    21.109375
+   ],
+   "img": [
+    10,
+    10,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  },
+  {
+   "writing_mode": "sideways-lr",
+   "text_orientation": "upright",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:sideways-lr;text-orientation:upright;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "sideways-lr",
+    "text_orientation": "upright",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    28,
+    85.296875
+   ],
+   "t": [
+    19,
+    73.109375,
+    19,
+    22.1875
+   ],
+   "ib": [
+    14,
+    43.109375,
+    20,
+    30
+   ],
+   "ibt": [
+    19,
+    22,
+    19,
+    21.109375
+   ],
+   "img": [
+    10,
+    10,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  },
+  {
+   "writing_mode": "sideways-lr",
+   "text_orientation": "sideways",
+   "html": "<div id=line style=\"position:absolute;left:10px;top:10px;writing-mode:sideways-lr;text-orientation:sideways;font-size:16px;line-height:normal;white-space:nowrap\"><span id=t>Hg</span><span id=ib style=\"display:inline-block;width:20px;height:30px;background:green\"></span><span id=ibt style=\"display:inline-block\">Ab</span><img id=img width=24 height=12 src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC\"></div>",
+   "computed": {
+    "writing_mode": "sideways-lr",
+    "text_orientation": "sideways",
+    "font_family": "\"Times New Roman\""
+   },
+   "line": [
+    10,
+    10,
+    28,
+    85.296875
+   ],
+   "t": [
+    19,
+    73.109375,
+    19,
+    22.1875
+   ],
+   "ib": [
+    14,
+    43.109375,
+    20,
+    30
+   ],
+   "ibt": [
+    19,
+    22,
+    19,
+    21.109375
+   ],
+   "img": [
+    10,
+    10,
+    24,
+    12
+   ],
+   "fonts_t": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ],
+   "fonts_ibt": [
+    {
+     "familyName": "DejaVu Sans",
+     "postScriptName": "DejaVuSans",
+     "isCustomFont": false,
+     "glyphCount": 2
+    }
+   ]
+  }
+ ]
+}

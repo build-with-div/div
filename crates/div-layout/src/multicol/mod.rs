@@ -1163,6 +1163,11 @@ pub(crate) fn balanced_outer_row_heights(
 
 // ── Convenience: construct from ComputedStyle ───────────────────────────
 
+/// The most columns a container is laid out with, since each takes memory
+/// whether or not it has content. This many in 1024px are the narrowest
+/// that layout can tell from nothing.
+const MAX_COLUMNS: u32 = 1 << 16;
+
 impl ColumnLayoutAlgorithm {
     /// Build a `ColumnLayoutAlgorithm` from a `ComputedStyle`.
     pub fn from_style(style: &ComputedStyle) -> Option<Self> {
@@ -1172,6 +1177,7 @@ impl ColumnLayoutAlgorithm {
         // CSS Multicol §3: column-count values less than 1 are invalid;
         // treat Some(0) the same as None (auto).
         let effective_count = style.column_count.filter(|&c| c >= 1);
+        let effective_count = effective_count.map(|count| count.min(MAX_COLUMNS));
         if effective_count.is_none()
             && style.column_width.is_none()
             && style.column_height.is_none()
@@ -1210,8 +1216,12 @@ impl ColumnLayoutAlgorithm {
             None
         };
 
+        // Without `column-height` or `column-wrap` the columns stand in rows
+        // only where a column around them ends. Each of its columns starts
+        // with a row then, and there is no gap to leave between two.
+        let has_own_rows = style.column_height.is_some() || style.column_wrap == ColumnWrap::Wrap;
         let row_gap = match style.row_gap {
-            Some(ref len) if len.is_fixed() => LayoutUnit::from_f32(len.value()),
+            Some(ref len) if has_own_rows && len.is_fixed() => LayoutUnit::from_f32(len.value()),
             _ => LayoutUnit::zero(),
         };
 

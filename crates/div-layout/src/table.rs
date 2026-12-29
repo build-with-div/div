@@ -8,6 +8,7 @@
 //! fragment tree.  It intentionally consumes typed DOM/style data only; HTML
 //! parsing and CSS grammar remain porter responsibilities.
 
+use crate::anonymous_cells::{forget_anonymous_cell, AnonymousCellsContext};
 use crate::layout_context::LayoutDocument;
 use div_dom::{Document, ElementTag, NodeId};
 use div_geometry::{
@@ -38,8 +39,8 @@ use crate::resolved_table_borders::{
     GridDimensions, RowTrack, TableBox, TableBoxKind,
 };
 use crate::table_columns::{
-    distribute, distribute_fixed, fixed_min_width, include_cell, limit_percentages, max_width,
-    max_width_with_percentages, min_width, Column, FixedColumn,
+    distribute, distribute_fixed, fixed_min_width, include_cell, include_spanning_cell,
+    limit_percentages, max_width, max_width_with_percentages, min_width, Column, FixedColumn,
 };
 use crate::table_rows::{grow_rows, Row};
 
@@ -56,27 +57,30 @@ struct TableRow {
 }
 
 #[derive(Clone, Copy)]
-struct CellSlot {
+pub(crate) struct CellSlot {
     node_id: NodeId,
     row: usize,
-    column: usize,
+    pub(crate) column: usize,
     row_span: usize,
-    column_span: usize,
+    /// How many columns of the grid the cell is in.
+    pub(crate) column_span: usize,
+    /// How many it says it is in; the grid has no unused ones.
+    colspan: usize,
 }
 
 #[derive(Clone, Copy)]
-struct ColumnSource {
+pub(crate) struct ColumnSource {
     node_id: NodeId,
-    start: usize,
-    span: usize,
+    pub(crate) start: usize,
+    pub(crate) span: usize,
 }
 
 #[derive(Default)]
-struct TableModel {
+pub(crate) struct TableModel {
     captions: Vec<NodeId>,
-    columns: Vec<NodeId>,
-    column_sources: Vec<ColumnSource>,
-    column_group_sources: Vec<ColumnSource>,
+    pub(crate) columns: Vec<NodeId>,
+    pub(crate) column_sources: Vec<ColumnSource>,
+    pub(crate) column_group_sources: Vec<ColumnSource>,
     rows: Vec<TableRow>,
 }
 
@@ -230,24 +234,43 @@ pub(crate) fn is_space_between_parts(doc: &dyn LayoutDocument, node: NodeId) -> 
 }
 
 fn collect_row_cells(doc: &dyn LayoutDocument, row_id: NodeId, cells: &mut Vec<NodeId>) {
-    let children: Vec<NodeId> = doc
-        .children(row_id)
-        .filter(|&child| {
-            doc.node(child).style.display != Display::None && !is_space_between_parts(doc, child)
-        })
-        .collect();
-    let improper = |child: NodeId| {
-        let display = doc.node(child).style.display;
-        !display.is_table_part() && display != Display::Contents
-    };
-    if children.len() > 1 && children.into_iter().all(improper) {
-        // Consecutive children of a row that are no cells share one
-        // anonymous cell (CSS 2.2, section 17.2.1, rule 2.1). When that is
-        // all the row holds, the row carries the cell, as a row group does.
+    if row_is_one_cell(doc, row_id) {
         cells.push(row_id);
         return;
     }
     collect_cells_of(doc, row_id, cells);
+}
+
+/// Whether a row carries the one cell in it.
+///
+/// Consecutive children of a row that are no cells share one anonymous cell
+/// (CSS 2.2, section 17.2.1, rule 2.1). When that is all the row holds, the
+/// row stands for the cell, as a row group does.
+pub(crate) fn row_is_one_cell(doc: &dyn LayoutDocument, row_id: NodeId) -> bool {
+    let mut boxes = 0;
+    for child in doc.children(row_id) {
+        let display = doc.node(child).style.display;
+        if display == Display::None || is_space_between_parts(doc, child) {
+            continue;
+        }
+        if display.is_table_part() || display == Display::Contents {
+            return false;
+        }
+        boxes += 1;
+    }
+    boxes > 1
+}
+
+/// Whether a row group carries the one cell in it: a run of improper children
+/// is wrapped together in one anonymous cell, not converted into one cell per
+/// DOM node. In particular, `<br>` remains an inline forced break inside that
+/// cell and therefore contributes another row of line boxes.
+pub(crate) fn group_is_one_cell(doc: &dyn LayoutDocument, group_id: NodeId) -> bool {
+    doc.children(group_id).nth(1).is_some()
+        && doc.children(group_id).all(|child| {
+            let display = doc.node(child).style.display;
+            display == Display::None || !display.is_table_part()
+        })
 }
 
 fn collect_cells_of(doc: &dyn LayoutDocument, row_id: NodeId, cells: &mut Vec<NodeId>) {
@@ -270,17 +293,7 @@ fn collect_group_rows(
     rows: &mut Vec<TableRow>,
     captions: &mut Vec<NodeId>,
 ) {
-    let direct_children: Vec<NodeId> = doc.children(group_id).collect();
-    if direct_children.len() > 1
-        && direct_children.iter().all(|child| {
-            let display = doc.node(*child).style.display;
-            display == Display::None || !display.is_table_part()
-        })
-    {
-        // A run of improper children in a row group is wrapped together in
-        // one anonymous cell, not converted into one cell per DOM node. In
-        // particular, `<br>` remains an inline forced break inside that cell
-        // and therefore contributes another row of line boxes.
+    if group_is_one_cell(doc, group_id) {
         rows.push(TableRow {
             node_id: group_id,
             group_id: Some(group_id),
@@ -619,6 +632,7 @@ fn place_cells(doc: &dyn LayoutDocument, rows: &[TableRow]) -> (Vec<CellSlot>, u
                 column,
                 row_span,
                 column_span,
+                colspan: column_span,
             });
             column += column_span;
             column_count = column_count.max(column);
@@ -831,11 +845,11 @@ fn measure_tracks(
     // redistributes colspan cells over those columns. DOM-order interleaving
     // changes both the proportional shares and which final column receives
     // the fixed-point rounding remainder.
-    let mut spanning: Vec<_> = slots.iter().filter(|slot| slot.column_span > 1).collect();
-    spanning.sort_by_key(|slot| slot.column_span);
+    let mut spanning: Vec<_> = slots.iter().filter(|slot| slot.colspan > 1).collect();
+    spanning.sort_by_key(|slot| slot.colspan);
     for slot in slots
         .iter()
-        .filter(|slot| slot.column_span == 1)
+        .filter(|slot| slot.colspan == 1)
         .chain(spanning)
     {
         let used_border = cell_used_border(resolved, *slot, writing_direction);
@@ -899,7 +913,11 @@ fn measure_tracks(
         }
         let end = (slot.column + slot.column_span).min(column_count);
         if let Some(columns) = tracks.get_mut(slot.column..end) {
-            include_cell(columns, contribution, inline_spacing);
+            if slot.colspan > 1 {
+                include_spanning_cell(columns, contribution, inline_spacing);
+            } else {
+                include_cell(columns, contribution);
+            }
         }
     }
     limit_percentages(&mut tracks);
@@ -936,17 +954,28 @@ fn used_column_count(
     if uses_fixed_layout(&doc.node(table_id).style, writing_direction) {
         return cell_columns.max(all);
     }
-    let last = model.columns.iter().rposition(|&column| {
-        let style = &doc.node(column).style;
-        plain_length_or_percent(logical_inline_length(style, writing_direction)) != (None, None)
-            || plain_length_or_percent(logical_min_inline_length(style, writing_direction))
-                != (None, None)
-    });
+    let last = model
+        .columns
+        .iter()
+        .rposition(|&column| asks_for_a_width(doc, column, writing_direction));
     cell_columns.max(last.map_or(0, |last| last + 1))
 }
 
+/// Whether a `<col>` gives its columns a width. Neither zero nor a minimum
+/// width is one.
+pub(crate) fn asks_for_a_width(
+    doc: &dyn LayoutDocument,
+    column: NodeId,
+    writing_direction: WritingDirectionMode,
+) -> bool {
+    let length = logical_inline_length(&doc.node(column).style, writing_direction);
+    let (length, percent) = plain_length_or_percent(length);
+    length.is_some_and(|length| length > LayoutUnit::zero())
+        || percent.is_some_and(|percent| percent > 0.0)
+}
+
 /// Whether the first row and the `<col>`s decide the column widths.
-fn uses_fixed_layout(
+pub(crate) fn uses_fixed_layout(
     style: &div_style::ComputedStyle,
     writing_direction: WritingDirectionMode,
 ) -> bool {
@@ -1067,11 +1096,22 @@ fn table_intrinsic_sizes(
     table_id: NodeId,
     fits_itself: bool,
 ) -> IntrinsicSizes {
+    if let Some(cells) = AnonymousCellsContext::new(doc, table_id) {
+        return table_intrinsic_sizes(&cells, table_id, fits_itself);
+    }
     let style = &doc.node(table_id).style;
     let writing_direction = style.writing_mode.to_writing_direction(style.direction);
-    let model = collect_table_model(doc, table_id);
-    let (slots, column_count) = place_cells(doc, &model.rows);
+    let mut model = collect_table_model(doc, table_id);
+    let (mut slots, column_count) = place_cells(doc, &model.rows);
     let column_count = used_column_count(doc, table_id, &model, column_count, writing_direction);
+    let column_count = crate::unused_columns::drop_unused_columns(
+        doc,
+        table_id,
+        &mut model,
+        &mut slots,
+        column_count,
+        writing_direction,
+    );
     let resolved = resolve_collapsed_grid(
         doc,
         table_id,
@@ -1595,6 +1635,7 @@ fn layout_cell(
     } else {
         block_layout_with_layout(doc, slot.node_id, &cell_space)
     };
+    forget_anonymous_cell(doc, slot.node_id, &mut fragment);
     // Improper row-group contents are laid out once inside an anonymous
     // cell. This content carrier reuses the group's style identity; the
     // enclosing authored group owns its element box and effects.
@@ -1760,7 +1801,7 @@ fn resolve_table_box_oof(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
     let style = &doc.node(node_id).style;
     let captures_abs = style.position.is_positioned()
         || style.establishes_transform_containing_block
-        || style.opacity < 1.0;
+        || crate::opacity_groups::hold_in_columns(doc, node_id);
     let captures_fixed = style.establishes_transform_containing_block;
     let direction = style.direction.writing_direction(style.writing_mode);
     let gutters = logical_box_strut(
@@ -1809,6 +1850,7 @@ fn resolve_table_box_oof(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
     let positioned = crate::out_of_flow::layout_held_children(doc, pending, &mut deferred, hold);
     fragment.children.extend(positioned);
     fragment.oof_candidates = deferred;
+    crate::opacity_groups::regroup(doc, fragment);
 }
 
 /// The least width a table's captions need: their widest unbreakable content
@@ -1853,11 +1895,22 @@ pub(crate) fn table_layout_contents(
     table_id: NodeId,
     space: &ConstraintSpace,
 ) -> Fragment {
+    if let Some(cells) = AnonymousCellsContext::new(doc, table_id) {
+        return table_layout_contents(&cells, table_id, space);
+    }
     let style = &doc.node(table_id).style;
     let writing_direction = space.writing_direction;
-    let model = collect_table_model(doc, table_id);
-    let (slots, column_count) = place_cells(doc, &model.rows);
+    let mut model = collect_table_model(doc, table_id);
+    let (mut slots, column_count) = place_cells(doc, &model.rows);
     let column_count = used_column_count(doc, table_id, &model, column_count, writing_direction);
+    let column_count = crate::unused_columns::drop_unused_columns(
+        doc,
+        table_id,
+        &mut model,
+        &mut slots,
+        column_count,
+        writing_direction,
+    );
     let resolved = resolve_collapsed_grid(
         doc,
         table_id,
@@ -2242,7 +2295,7 @@ pub(crate) fn table_layout_contents(
         } else {
             maximum
         };
-        requested_grid_height = Some(requested_grid_height.unwrap_or(maximum).min_of(maximum));
+        requested_grid_height = requested_grid_height.map(|height| height.min_of(maximum));
     }
     let table_grid_block_is_definite = requested_grid_height.is_some();
     let requested_grid_height = requested_grid_height.unwrap_or(natural_grid_height);
@@ -2390,7 +2443,7 @@ pub(crate) fn table_layout_contents(
         .iter()
         .map(|source| (source, true))
         .chain(model.column_sources.iter().map(|source| (source, false)))
-        .filter(|(source, _)| source.start < column_count && source.span > 0)
+        .filter(|(source, _)| source.start < column_count)
         .collect();
     // Groups are disjoint in the repaired table model. For the same starting
     // track a group precedes its first child; other sources follow grid order.
@@ -2398,6 +2451,19 @@ pub(crate) fn table_layout_contents(
     for (source, is_group) in column_sources {
         let end = source.start.saturating_add(source.span).min(column_count);
         let span = end - source.start;
+        if span == 0 {
+            // Nothing is in these columns: an empty box, without border
+            // spacing, at the end of the column before.
+            if let Some(before) = source.start.checked_sub(1) {
+                let end = column_offsets[before] + track_widths[before];
+                let zero = LayoutUnit::zero();
+                let mut column = Fragment::new_box(source.node_id, PhysicalSize::zero());
+                column.offset.left =
+                    table_part_inline_offset(end, zero, border_box_width, writing_direction);
+                children.push(column);
+            }
+            continue;
+        }
         let last = end - 1;
         let width = column_offsets[last] + track_widths[last] - column_offsets[source.start];
         let mut column = Fragment::new_box(source.node_id, PhysicalSize::new(width, cells_height));
@@ -3732,7 +3798,12 @@ mod tests {
                 style.border_collapse = collapse;
             });
             doc.update_resolved_style(group, |style| style.display = Display::TableColumnGroup);
-            doc.update_resolved_style(column, |style| style.display = Display::TableColumn);
+            // With a width, each of the columns is in use, whatever the cells
+            // say.
+            doc.update_resolved_style(column, |style| {
+                style.display = Display::TableColumn;
+                style.width = Length::px(20.0);
+            });
             doc.update_resolved_style(row, |style| style.display = Display::TableRow);
             doc.update_resolved_style(cell, |style| {
                 style.display = Display::TableCell;

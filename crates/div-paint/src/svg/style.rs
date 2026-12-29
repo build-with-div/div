@@ -221,6 +221,12 @@ impl<'a> Source<'a> {
         self.style(node).display != Display::None && self.conditions_hold(node)
     }
 
+    /// Whether only the children of a rendered element show (`display:
+    /// contents`): its transform, its place and its effects count for nothing.
+    pub fn shows_only_children(self, node: NodeId) -> bool {
+        self.style(node).display == Display::Contents
+    }
+
     /// The conditional processing attributes (SVG 2, section 5.9).
     pub fn conditions_hold(self, node: NodeId) -> bool {
         self.attribute(node, "requiredExtensions")
@@ -264,30 +270,6 @@ impl<'a> Source<'a> {
     /// What it names in this document.
     pub fn href(self, node: NodeId) -> Option<&'a str> {
         self.link(node)?.trim().strip_prefix('#')
-    }
-
-    /// The first element of the document with this `id`.
-    pub fn by_id(self, id: &str) -> Option<NodeId> {
-        if id.is_empty() {
-            return None;
-        }
-        let mut pending = vec![self.doc.root()];
-        while let Some(node) = pending.pop() {
-            let data = self.doc.node(node);
-            if data.plain_attribute("id") == Some(id) {
-                return Some(node);
-            }
-            let start = pending.len();
-            pending.extend(self.doc.children(node));
-            pending[start..].reverse();
-        }
-        None
-    }
-
-    /// The SVG element of this name a reference is to.
-    pub fn reference(self, reference: &SvgReference, name: &str) -> Option<NodeId> {
-        self.by_id(reference.fragment()?)
-            .filter(|node| self.name(*node) == name)
     }
 
     /// Whether `node` is `ancestor` or inside it.

@@ -4,6 +4,9 @@
 //! adds child overflow, then includes padding around in-flow bounds. The
 //! border box used for painting is not the native scroll content size.
 
+mod box_overflow;
+mod replaced_box;
+
 use crate::fragment_children::Stage;
 use crate::layout_context::LayoutDocument;
 use crate::perspective::Perspective;
@@ -126,17 +129,13 @@ impl ScrollArea {
                     client_size: LayoutUnit,
                     snap_origin: LayoutUnit,
                     overflow: Overflow| {
-            if matches!(overflow, Overflow::Visible | Overflow::Clip) {
-                return (0.0, 0.0);
-            }
-            // UpdateScrollOrigin floors the distance before integer scrollbar
-            // origin adjustment. client_start already includes that adjustment.
-            let origin = (client_start - content_start).floor_i32();
-            let minimum = origin.saturating_neg();
-            let visible = client_size.round_i32().max(0);
-            let content = snap_size(content_size, snap_origin).max(visible);
-            let maximum = minimum.saturating_add(content.saturating_sub(visible));
-            (minimum as f64, maximum as f64)
+            crate::scroll_origin::scroll_limits_on_axis(
+                overflow,
+                content_start,
+                client_start,
+                client_size,
+                snap_size(content_size, snap_origin),
+            )
         };
         (
             axis(
@@ -246,30 +245,11 @@ fn directions(style: &ComputedStyle) -> (bool, bool) {
 }
 
 pub fn overflow_pair(style: &ComputedStyle) -> (Overflow, Overflow) {
-    let mut x = style.overflow_x;
-    let mut y = style.overflow_y;
-    if !matches!(x, Overflow::Visible | Overflow::Clip)
-        || !matches!(y, Overflow::Visible | Overflow::Clip)
-    {
-        // Blink StyleAdjuster::AdjustOverflow: table boxes retain only a
-        // matching hidden pair; other non-visible/non-clip pairs become visible.
-        // Internal cells/captions remain block containers and use normal rules.
-        if style.display.is_table_wrapper() {
-            return if x == Overflow::Hidden && y == Overflow::Hidden {
-                (Overflow::Hidden, Overflow::Hidden)
-            } else {
-                (Overflow::Visible, Overflow::Visible)
-            };
-        }
-        let computed = |value| match value {
-            Overflow::Visible => Overflow::Auto,
-            Overflow::Clip => Overflow::Hidden,
-            other => other,
-        };
-        x = computed(x);
-        y = computed(y);
-    }
-    (x, y)
+    box_overflow::overflow_pair_for_box(
+        style.overflow_x,
+        style.overflow_y,
+        style.display.is_table_wrapper(),
+    )
 }
 
 fn is_scrollable_pair((x, y): (Overflow, Overflow)) -> bool {
@@ -278,17 +258,13 @@ fn is_scrollable_pair((x, y): (Overflow, Overflow)) -> bool {
         .any(|value| matches!(value, Overflow::Hidden | Overflow::Auto | Overflow::Scroll))
 }
 
-/// Resource metadata marks decoded images and embedded resource boxes. Native
-/// passive media and canvas retain their replaced layout class even before a
-/// resource is installed. A failed image instead uses its block-flow fallback
-/// class, as HTMLImageElement::CreateLayoutObject does in the pinned source.
 pub(crate) fn is_replaced_layout_box(doc: &dyn LayoutDocument, node: NodeId) -> bool {
     let item = doc.node(node);
-    item.replaced.is_some()
-        || matches!(
-            item.tag,
-            ElementTag::Video | ElementTag::Audio | ElementTag::Canvas
-        )
+    // Children of an `img` are only ever its fallback content. Block layout
+    // lays them out, so the box is not replaced then, with or without the
+    // engine's mark (`image-alt-columns` of `nested-columns-v1`).
+    let image_box = item.is_image_box() && doc.children(node).next().is_none();
+    replaced_box::has_replaced_box(item.tag, item.replaced.as_ref(), image_box)
 }
 
 /// A textarea is sized like a replaced box but scrolls the text it edits.
@@ -386,6 +362,20 @@ fn scrollable_child_offset(child: &Fragment) -> PhysicalOffset {
         })
 }
 
+/// Whether a block in the flow is among the children of `parent`.
+fn holds_blocks(doc: &dyn LayoutDocument, parent: &Fragment) -> bool {
+    parent.children.iter().any(|child| {
+        #[cfg(test)]
+        tests::LOOKED_AT.set(tests::LOOKED_AT.get() + 1);
+        !child.node_id.is_none() && {
+            let style = &doc.node(child.node_id).style;
+            child.owns_element_box()
+                && style.float == div_style::Float::None
+                && !style.position.is_absolutely_positioned()
+        }
+    })
+}
+
 /// The box a child takes in the flow, whose end the padding follows
 /// (`tests/fidelity/fixtures/padded-line-scroll-v1`): without a relative
 /// offset, and for a line as wide as what is in it.
@@ -394,6 +384,7 @@ fn in_flow_bounds(
     parent: &Fragment,
     child: &Fragment,
     offset: PhysicalOffset,
+    is_among_blocks: impl FnOnce() -> bool,
 ) -> PhysicalRect {
     let unmoved = |child: &Fragment, offset: PhysicalOffset| {
         if child.node_id.is_none() || child.kind != FragmentKind::Box {
@@ -414,16 +405,6 @@ fn in_flow_bounds(
     };
     let offset = unmoved(child, offset);
     // Lines among blocks are in an anonymous block, as wide as its parent.
-    let is_among_blocks = || {
-        parent.children.iter().any(|child| {
-            !child.node_id.is_none() && {
-                let style = &doc.node(child.node_id).style;
-                child.owns_element_box()
-                    && style.float == div_style::Float::None
-                    && !style.position.is_absolutely_positioned()
-            }
-        })
-    };
     if !child.node_id.is_none() || child.kind != FragmentKind::Box || is_among_blocks() {
         return PhysicalRect::new(offset, child.size);
     }
@@ -432,7 +413,6 @@ fn in_flow_bounds(
     let mut line: Option<PhysicalRect> = None;
     for item in &child.children {
         let at = unmoved(item, scrollable_child_offset(item));
-        let at = PhysicalOffset::new(offset.left + at.left, offset.top + at.top);
         let is_atomic = item.kind == FragmentKind::Box
             && !item.node_id.is_none()
             && !item.is_inline_box_fragment;
@@ -444,13 +424,13 @@ fn in_flow_bounds(
         let bounds = if writing_mode.is_horizontal() {
             PhysicalRect::from_xywh(
                 at.left - margin.left,
-                offset.top,
+                LayoutUnit::zero(),
                 item.size.width + margin.inline_sum(),
                 child.size.height,
             )
         } else {
             PhysicalRect::from_xywh(
-                offset.left,
+                LayoutUnit::zero(),
                 at.top - margin.top,
                 child.size.width,
                 item.size.height + margin.block_sum(),
@@ -458,7 +438,106 @@ fn in_flow_bounds(
         };
         line = Some(line.map_or(bounds, |line| union(line, bounds)));
     }
-    line.unwrap_or(PhysicalRect::new(offset, child.size))
+    let line = line.map_or(
+        PhysicalRect::new(PhysicalOffset::zero(), child.size),
+        |line| without_hanging_spaces(child, line),
+    );
+    // The padding follows the whole of a line that `text-overflow` cut
+    // (padded-line-scroll-v1, `ellipsis`).
+    let line = match child.overflow_rect.filter(|_| writing_mode.is_horizontal()) {
+        Some(uncut) => union(line, uncut),
+        None => line,
+    };
+    PhysicalRect::from_xywh(
+        offset.left + line.x(),
+        offset.top + line.y(),
+        line.width(),
+        line.height(),
+    )
+}
+
+/// The last text of a line in the order of the document, and where it starts
+/// in the line.
+fn last_text(line: &Fragment) -> Option<(&Fragment, PhysicalOffset)> {
+    let mut last: Option<(&Fragment, PhysicalOffset)> = None;
+    for child in &line.children {
+        let found = if child.kind == FragmentKind::Text {
+            Some((child, child.offset))
+        } else if child.is_inline_box_fragment {
+            last_text(child).map(|(text, at)| {
+                let at =
+                    PhysicalOffset::new(child.offset.left + at.left, child.offset.top + at.top);
+                (text, at)
+            })
+        } else {
+            None
+        };
+        if let Some(found) = found {
+            if last.is_none_or(|last| found.0.text_start >= last.0.text_start) {
+                last = Some(found);
+            }
+        }
+    }
+    last
+}
+
+/// `bounds`, which hold what is on `line`, without the preserved spaces that
+/// hang past the line's end (CSS Text 3, section 4.1.3). Nothing scrolls to
+/// them (`tests/fidelity/fixtures/padded-line-scroll-v1`, box
+/// `pre-wrap-spaces`).
+fn without_hanging_spaces(line: &Fragment, bounds: PhysicalRect) -> PhysicalRect {
+    let Some((text, at)) = last_text(line) else {
+        return bounds;
+    };
+    let (Some(style), Some(content), Some(shape)) = (
+        &text.inherited_style,
+        &text.text_content,
+        &text.shape_result,
+    ) else {
+        return bounds;
+    };
+    if style.white_space != div_style::WhiteSpace::PreWrap {
+        return bounds;
+    }
+    let spaces = content.len() - content.trim_end_matches([' ', '\t']).len();
+    let characters = shape.num_characters;
+    if spaces == 0 || spaces > characters {
+        return bounds;
+    }
+    let hanging = LayoutUnit::from_f32(shape.width_for_range(characters - spaces, characters));
+    let is_rtl = style.direction == div_style::Direction::Rtl;
+    let (left, top, right, bottom) = (bounds.x(), bounds.y(), bounds.right(), bounds.bottom());
+    // Other things on the line can reach further than its text.
+    let at_far_end = |end: LayoutUnit, text_end: LayoutUnit, line_end: LayoutUnit| {
+        if end > text_end {
+            end
+        } else {
+            end.min_of((text_end - hanging).max_of(line_end))
+        }
+    };
+    let at_near_end = |end: LayoutUnit, text_end: LayoutUnit| {
+        if end < text_end {
+            end
+        } else {
+            end.max_of((text_end + hanging).min_of(LayoutUnit::zero()))
+        }
+    };
+    let (left, top, right, bottom) = match (style.writing_mode, is_rtl) {
+        (div_style::WritingMode::HorizontalTb, false) => {
+            let right = at_far_end(right, at.left + text.size.width, line.size.width);
+            (left, top, right, bottom)
+        }
+        (div_style::WritingMode::HorizontalTb, true) => {
+            (at_near_end(left, at.left), top, right, bottom)
+        }
+        // The text of `sideways-lr` runs upwards.
+        (mode, _) if (mode == div_style::WritingMode::SidewaysLr) == is_rtl => {
+            let bottom = at_far_end(bottom, at.top + text.size.height, line.size.height);
+            (left, top, right, bottom)
+        }
+        _ => (left, at_near_end(top, at.top), right, bottom),
+    };
+    PhysicalRect::from_xywh(left, top, right - left, bottom - top)
 }
 
 /// `eye` is the perspective the child is in, in its own coordinates.
@@ -483,6 +562,9 @@ fn propagated(
                 overflow.offset.top = overflow.offset.top + offset.top;
                 rect = union(rect, overflow);
             }
+        }
+        if child.node_id.is_none() && child.kind == FragmentKind::Box {
+            rect = without_hanging_spaces(child, rect);
         }
         return rect;
     };
@@ -658,6 +740,9 @@ fn populate_with(
     let client = client_rect(fragment, gutters);
     let mut content = client;
     let mut inflow: Option<PhysicalRect> = None;
+    // Only a box that scrolls has its padding after what is in the flow.
+    let scrolls = is_scrollable_pair((overflow_x, overflow_y));
+    let among_blocks = std::cell::OnceCell::new();
     for child in fragment
         .children
         .iter()
@@ -678,14 +763,17 @@ fn populate_with(
             content,
             reachable(child_rect, client, negative_x, negative_y),
         );
-        if child.node_id.is_none()
-            || !doc
-                .node(child.node_id)
-                .style
-                .position
-                .is_absolutely_positioned()
+        if scrolls
+            && (child.node_id.is_none()
+                || !doc
+                    .node(child.node_id)
+                    .style
+                    .position
+                    .is_absolutely_positioned())
         {
-            let bounds = in_flow_bounds(doc, fragment, child, offset);
+            let bounds = in_flow_bounds(doc, fragment, child, offset, || {
+                *among_blocks.get_or_init(|| holds_blocks(doc, fragment))
+            });
             inflow = Some(inflow.map_or(bounds, |current| union(current, bounds)));
         }
     }
@@ -711,7 +799,7 @@ fn populate_with(
         content = union(content, reachable(editor, client, negative_x, negative_y));
         content = union(content, reachable(lines, client, negative_x, negative_y));
     }
-    if is_scrollable_pair((overflow_x, overflow_y)) {
+    if scrolls {
         if let Some(inflow) = inflow {
             let padding = PhysicalRect::from_xywh(
                 inflow.x() - fragment.padding.left,
@@ -891,6 +979,38 @@ mod tests {
     use crate::FragmentBoxOwnership;
     use div_geometry::Length;
     use div_style::{TransformList, TransformOperation};
+
+    thread_local! {
+        /// The children that `holds_blocks` looked at.
+        pub(super) static LOOKED_AT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    #[test]
+    fn the_lines_of_a_box_are_looked_over_once() {
+        const LINES: i32 = 2000;
+        let mut doc = Document::new();
+        let block = doc.create_node(ElementTag::Div);
+        doc.append_child(doc.root(), block);
+        for (overflow, most) in [(Overflow::Visible, 0), (Overflow::Auto, LINES as usize)] {
+            doc.update_resolved_style(block, |style| {
+                style.display = Display::Block;
+                (style.overflow_x, style.overflow_y) = (overflow, overflow);
+            });
+            let size =
+                |height| PhysicalSize::new(LayoutUnit::from_i32(100), LayoutUnit::from_i32(height));
+            let mut fragment = Fragment::new_box(block, size(50));
+            for line in 0..LINES {
+                let mut child = Fragment::new_box(div_dom::NodeId::NONE, size(10));
+                child.offset.top = LayoutUnit::from_i32(line * 10);
+                fragment.children.push(child);
+            }
+            LOOKED_AT.set(0);
+            populate(&doc, &mut fragment);
+            assert!(LOOKED_AT.get() <= most, "{overflow:?}: {}", LOOKED_AT.get());
+            let content = fragment.scroll_area.unwrap().content_rect;
+            assert_eq!(content.bottom(), LayoutUnit::from_i32(LINES * 10));
+        }
+    }
 
     /// A child 50px nearer than the eye's 100px plane looks twice as large
     /// around the middle, so 50px of it stick out on each side. Chromium 147

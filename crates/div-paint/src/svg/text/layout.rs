@@ -198,11 +198,11 @@ impl<'a> Painter<'a> {
         let (path, path_length) = if let Some(d) = source.attribute(node, "path") {
             (path_from_data(&PathData::parse(d)), None)
         } else {
-            let target = source.by_id(source.href(node)?)?;
+            let target = self.by_id(source.href(node)?)?;
             if !source.is_shape(target) {
                 return None;
             }
-            let path = source.shape(target, viewport).path;
+            let path = self.geometry(target, viewport).path;
             let transform = super::super::to_sk_matrix(&source.transform(target, viewport));
             let path_length = source
                 .attribute(target, "pathLength")
@@ -244,12 +244,13 @@ impl<'a> Painter<'a> {
         let previous_opacity = result.opacity.clone();
         let opacity = source.style(node).opacity;
         // The tree painter already applies the outer text element's opacity.
-        if !result.lists.is_empty() && opacity < 1.0 {
+        let only_children = source.shows_only_children(node);
+        if !result.lists.is_empty() && opacity < 1.0 && !only_children {
             let mut layers = previous_opacity.to_vec();
             layers.push((node, opacity));
             result.opacity = layers.into();
         }
-        let attr = |name| source.attribute(node, name);
+        let attr = |name| source.attribute(node, name).filter(|_| !only_children);
         let xml_preserve = match source
             .doc
             .node(node)
@@ -298,7 +299,7 @@ impl<'a> Painter<'a> {
         result.opacity = previous_opacity;
         let end = result.chars.len();
         if end > start {
-            if let Some(length) = source.length(node, "textLength") {
+            if let Some(length) = source.length(node, "textLength").filter(|_| !only_children) {
                 let length = length.resolve(Axis::Horizontal, &context);
                 if length.is_finite() && length > 0.0 {
                     result.adjustments.push(LengthAdjustment {
@@ -325,6 +326,7 @@ impl<'a> Painter<'a> {
             opacity: Rc::default(),
         };
         self.text_characters(&mut collect, root, viewport, None, false);
+        self.limits.spend(collect.chars.len());
         if collect.chars.last().is_some_and(|c| c.collapsible) {
             collect.chars.pop();
         }

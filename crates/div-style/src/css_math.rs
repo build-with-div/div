@@ -103,8 +103,11 @@ impl Tree {
             (Self::Sum(mut terms), other @ Self::Linear { .. })
                 if matches!(terms.first(), Some(Self::Linear { .. })) =>
             {
-                let plain = terms.remove(0).plus(other);
-                terms.insert(0, plain);
+                let nothing = Self::Linear {
+                    value: 0.0,
+                    percent: 0.0,
+                };
+                terms[0] = std::mem::replace(&mut terms[0], nothing).plus(other);
                 Self::Sum(terms)
             }
             (Self::Sum(mut terms), other) => {
@@ -181,7 +184,9 @@ impl Value {
     /// The nearest integer of a number; a tie goes up.
     pub fn integer(&self) -> Option<i64> {
         let value = (self.unit == Unit::Number).then(|| self.plain())??;
-        Some((finite(value) + 0.5).floor() as i64)
+        // NaN becomes zero; the range is that of the integers Div holds.
+        let limits = (f64::from(i32::MIN), f64::from(i32::MAX));
+        Some((value + 0.5).floor().clamp(limits.0, limits.1) as i64)
     }
 
     /// The value as CSS text, which the property's grammar then reads.
@@ -197,7 +202,7 @@ impl Value {
             return tree_css(&self.tree.calc_tree());
         };
         match self.unit {
-            Unit::Number => format!("{}", clamp(value)),
+            Unit::Number => number_css(if floor { value.max(0.0) } else { value }),
             Unit::Percent => format!("{}%", clamp(percent)),
             Unit::Length => format!("{}px", clamp(value)),
             Unit::LengthPercent => tree_css(&self.tree.calc_tree()),
@@ -206,6 +211,18 @@ impl Value {
             Unit::Resolution => format!("{}dppx", clamp(value)),
         }
     }
+}
+
+/// A number as CSS text, without an exponent or `-0`. Only a length has a
+/// largest value of its own ([`MAX_LENGTH`]).
+fn number_css(value: f64) -> String {
+    let value = if value.is_nan() { 0.0 } else { value };
+    // Every digit of an integer, which `f32` does not hold past 2^24.
+    if value.fract() == 0.0 && value.abs() <= f64::from(u32::MAX) {
+        return format!("{}", value as i64);
+    }
+    let limit = f64::from(f32::MAX);
+    format!("{}", value.clamp(-limit, limit) as f32 + 0.0)
 }
 
 /// A calculation in the form [`length_percentage`] reads back.
@@ -729,6 +746,24 @@ mod tests {
         ] {
             assert_eq!(css(input), None, "{input}");
         }
+    }
+
+    // CSS Values 4, section 10.12: only the range of the property limits a
+    // number. Chromium 147's largest length is no limit of it.
+    #[test]
+    fn a_number_is_not_limited_as_a_length_is() {
+        for (input, wanted) in [
+            ("calc(99999999 + 1)", "100000000"),
+            ("calc(16777216 + 1)", "16777217"),
+            ("calc(-99999999 - 1)", "-100000000"),
+            ("calc(0.5 + 0.25)", "0.75"),
+            ("calc(-1 * 0)", "0"),
+            ("calc(99999999px + 1px)", "33554428px"),
+        ] {
+            assert_eq!(css(input).as_deref(), Some(wanted), "{input}");
+        }
+        let infinity: f32 = css("calc(infinity)").unwrap().parse().unwrap();
+        assert_eq!(infinity, f32::MAX);
     }
 
     #[test]

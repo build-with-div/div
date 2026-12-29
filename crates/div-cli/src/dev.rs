@@ -22,7 +22,9 @@ const MAX_COPIES: u32 = 32;
 
 pub fn run(options: &DevOptions) -> Result<()> {
     let app = cargo::app(options.manifest_path.as_deref())?;
-    crate::skia::adapt_config(app.directory(), std::env::consts::OS)?;
+    crate::skia::adapt_config(app.directory(), std::env::consts::OS, || {
+        crate::skia::used_by(&app.manifest_path, false)
+    })?;
     let bin = app.bin(options.bin.as_deref())?;
     let watcher = Watcher::new(watched_paths(app.directory(), &app.assets, &app.watch));
     let build = Build {
@@ -55,8 +57,20 @@ pub fn run(options: &DevOptions) -> Result<()> {
                 eprintln!("div: {error}; waiting for changes");
             }
         }
-        watcher.wait_for_change(&sources);
+        watcher.wait_for_change(&sources, || report_end(&mut running));
         eprintln!("div: change detected, rebuilding");
+    }
+}
+
+/// Say once that the app has ended by itself: its window was closed, or it
+/// failed. Without this `div dev` looks as if it hangs.
+fn report_end(running: &mut Option<Child>) {
+    let Some(child) = running else {
+        return;
+    };
+    if let Ok(Some(status)) = child.try_wait() {
+        eprintln!("div: the app ended ({status}); it starts again at your next change, Ctrl+C ends `div dev`");
+        *running = None;
     }
 }
 

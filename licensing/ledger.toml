@@ -870,6 +870,7 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:15; licence header check of 2026-11-23"
+note = "Since b6974bd1 (28 December 2026) the comment in color_function.rs names the percentage reference ranges of CSS Color 4 section 9.4 and the recording tests/fidelity/fixtures/color-values-v1 (F0050) instead of this file; the values in the code did not change."
 ported_to = []
 referenced_by = [
     "crates/div-style/src/color_function.rs",
@@ -2664,6 +2665,7 @@ ported_to = [
     "crates/div-paint/src/collapsed_table_painter.rs",
     "crates/div-paint/src/image_resource.rs",
     "crates/div-paint/src/painter.rs",
+    "crates/div-paint/src/scrollbar_frame.rs",
     "crates/div-text/src/shaping/shape_result.rs",
     "tools/wpt/port_wpt.py",
 ]
@@ -2864,7 +2866,7 @@ spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 copyright = "The Chromium Authors"
-note = "one entry"
+note = "one entry. Since b6974bd1 (28 December 2026) the comment in path.rs names the recording tests/fidelity/fixtures/default-features-v1 (F0049), in which Chromium 147 draws a path of one arc on its own by default, instead of this file's entry CanvasUsesArcPaintOp; the code did not change."
 ported_to = [
     "crates/div-canvas/src/path.rs",
 ]
@@ -3143,7 +3145,6 @@ notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-fidelity-2026-11-17.txt:9"
 ported_to = []
 referenced_by = [
-    "crates/div-canvas/src/context.rs",
     "crates/div-platform/src/text_raster.rs",
     "tools/qualification/windows_chrome.py",
 ]
@@ -3815,6 +3816,7 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (10699 bytes, sha256 832a76be963c77ed46843e1bb1d860cea313d06d722e99ad2bb89fd826cf27bc); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
+note = "Since 1d65a0f0 (28 December 2026) no Div file names this file: the comment in crates/div-text/src/font/platform.rs that named it left with the lines that crates/div-text/src/font/platform/raster_policy.rs replaced, a module whose own comment names the Chrome 147 recordings it rests on, among them tests/fidelity/fixtures/text-raster-v1. crates/div-canvas/src/text.rs does not name it either."
 ported_to = []
 referenced_by = [
     "crates/div-canvas/src/text.rs",
@@ -5727,7 +5729,6 @@ ported_to = [
     "crates/div-engine/src/keyboard_scroll.rs",
 ]
 referenced_by = [
-    "crates/div-engine/src/scroll_button.rs",
     "crates/div-engine/src/scroll_into_view.rs",
 ]
 
@@ -6286,6 +6287,7 @@ spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
 copyright = "2016 The Chromium Authors"
+note = "Since 1d65a0f0 (28 December 2026) no Div file names this file: the comment in crates/div-text/src/font/platform.rs that named `WebFontRenderStyle::ApplyToSkFont` left with the lines that crates/div-text/src/font/platform/raster_policy.rs replaced, a module whose own comment names the Chrome 147 recordings it rests on, among them tests/fidelity/fixtures/text-raster-v1. crates/div-text/src/font/render_settings.rs names the class `WebFontRenderStyle`, under L0349 (web_font_render_style.h)."
 ported_to = [
     "crates/div-text/src/font/platform.rs",
 ]
@@ -6723,6 +6725,7 @@ spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
 copyright = "2015 The Chromium Authors"
+note = "Since ed033fd8 (28 December 2026) no Div file names this file: the header comment of crates/div-engine/src/client_geometry.rs that named `PaintPropertyTreeBuilder` left with the lines that crates/div-engine/src/client_geometry/source_quads.rs replaced."
 ported_to = [
 ]
 referenced_by = [
@@ -7025,6 +7028,7 @@ spdx = "BSD-2-Clause"
 notice = "chromium-string-builder-cc"
 licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-2-Clause (header)"
 copyright = "2010 Apple Inc.; 2012 Google Inc."
+note = "Since e282853e (28 December 2026) no Div file names this file: the comment in crates/div-canvas/src/text.rs that named `StringBuilder::AppendNumber` left with the lines that crates/div-canvas/src/text/css_text.rs replaced, a module whose own comment names the Chrome 147 recording it rests on, tests/fidelity/fixtures/canvas-css-text-v1."
 ported_to = [
 ]
 referenced_by = [
@@ -7252,6 +7256,7 @@ spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
 copyright = "2014 The Chromium Authors"
+note = "Since 4cf53740 (28 December 2026) no Div file names this file: the comment in crates/div-paint/src/painter.rs that named `ScrollableAreaPainter::PaintScrollbar` left with the lines that crates/div-paint/src/scrollbar_frame.rs replaced, a module whose own comment names CSS Overflow 3 and the Chrome 147 recording it rests on, tests/fidelity/fixtures/fractional-edges-v1."
 ported_to = [
 ]
 referenced_by = [
@@ -8445,11 +8450,15 @@ facts = [
     "pressing the lower arrow of a number field steps the value down with input at the press; the release fires change, then click",
     "in a range field the arrow keys step by 1, Page Up and Page Down by 10, End and Home go to the maximum and minimum, each with input then change",
     "a date field whose picker is opened with Alt+ArrowDown changes its value with input as the picker moves; the first Escape restores the old value with input and the second does nothing",
+    "when the options of an open list change, the choice stays at its place in the list, counting group labels, lines and hidden options; where no option is at the place any more Enter fires only click, the next arrow key goes on from the place the list opened at, and Escape leaves nothing chosen",
+    "the first enabled option of a drop-down stays selected when options are placed before it, when its group is disabled and when the select gets size or multiple; when it is removed the first enabled option of those left is selected",
 ]
-basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_native_popups_oracle.py, cases `controls` and `pickers`)."
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_native_popups_oracle.py, cases `controls`, `pickers` and `lists`)."
 used_by = [
     "crates/div-engine/src/native_pickers.rs",
+    "crates/div-engine/src/select_choice.rs",
     "crates/divui/src/native_popup.rs",
+    "crates/divui/src/native_popup/options.rs",
     "tests/fidelity/fixtures/native-popups-v1",
     "tools/qualification/capture_native_popups_oracle.py",
 ]
@@ -8674,4 +8683,185 @@ used_by = [
     "crates/div-text/tests/sp11_round21_fix_tests.rs",
     "tests/fidelity/fixtures/text-transform-v1",
     "tools/qualification/capture_text_transform_oracle.py",
+]
+
+[[fact]]
+id = "F0043"
+kind = "observed"
+subject = "What the pinned Chrome 147 does when a mouse, a pen or a finger goes outside the page"
+facts = [
+    "when a mouse move sent through the DevTools protocol goes outside the page, or from a frame to the page around it, with no button held, the former target gets pointerout, then it and each ancestor up to the document get pointerleave, innermost first; mouseout and mouseleave follow in the same order; relatedTarget is null and there is no pointermove or mousemove",
+    "after that no element matches :hover, and a second move outside sends nothing; the document of a frame that the mouse leaves gets the same events",
+    "while a button is held a move out of the page is no leave: without capture the html element becomes the target and the only one that matches :hover, and it gets the moves, pointerup, mouseup and click; with capture the captor gets the moves and the release, also after a way back in and out again, and the hover path stays; a listener that cancels mousedown changes none of this, and one that cancels pointerdown, recorded with a capture, only takes away mousedown, mousemove and mouseup",
+    "the pressed element and its ancestors keep matching :active outside the page; after a captured release outside the captor gets pointerup, mouseup, lostpointercapture and click, then its boundary events, and html is the target",
+    "with two buttons pressed and no capture, a move outside after the first one came up is a leave; with capture the captor keeps the pointer until the last one comes up; when the first one is pressed again before the move, html gets the mouse",
+    "a secondary button that is pressed alone and released outside sends auxclick and contextmenu to html; when its release ends a capture the contextmenu comes after the boundary events; while the main button still holds the capture auxclick and contextmenu go to the captor, and html alone matches :hover until the next move",
+    "a capture that a script sets outside, or for another element, takes effect at the next move, with gotpointercapture after the pointer boundary events and before the mouse boundary events; when a script releases one outside, the next move sends lostpointercapture first and html is the target",
+    "when a move comes without the button that was pressed, the press ends without pointerup, mouseup or click: a captor gets lostpointercapture, and a range then change, before the move, and a list box gets input and change after the boundary events; when that move goes outside the page it is a leave, with a captor after its lostpointercapture",
+    "an input of type range that is pressed gets gotpointercapture after its input event, hasPointerCapture is false for it, and it gets every move and input outside the page and change before lostpointercapture at the release; with a secondary button held too the release of the main one does the same, and outside the page the hover path is then left",
+    "a range that is disabled while it is held outside sends change and lostpointercapture, and html is the target; one that is removed sends change, and the document gets lostpointercapture; one that a finger holds sends change after the boundary events",
+    "a captor that is removed outside the page sends lostpointercapture to the document, and html is the target from then on; one that is disabled keeps the capture and the moves, stops matching :active itself, and gets pointerup and lostpointercapture but no mouseup or click; one that gets display: none keeps the capture, the moves, the release and the click, and stops matching :hover itself",
+    "a pen does the same as a mouse in the recorded cases, but while it is captured outside the page html alone matches :hover; a finger keeps its first target outside the page, and one whose capture was released has html as the target there, also for pointercancel",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows, headless (tools/qualification/capture_pointer_leave_oracle.py): the oracle tests/fidelity/fixtures/pointer-leave-v1/chromium-windows.json (sha256 5efea8d91601ee032de24c9aabe252d883b3baf50f525021ee24e2f2eccb530a)."
+used_by = [
+    "crates/div-engine/src/interaction.rs",
+    "crates/div-engine/src/range_drag.rs",
+    "crates/divui/src/pointer_dispatch.rs",
+    "crates/divui/src/range_drag.rs",
+    "crates/divui/tests/pointer_leave_oracle.rs",
+    "tests/fidelity/fixtures/pointer-leave-v1",
+    "tools/qualification/capture_pointer_leave_oracle.py",
+]
+
+[[fact]]
+id = "F0044"
+kind = "observed"
+subject = "Which rule wins, and what a changed attribute restyles, in the pinned Chrome 147"
+facts = [
+    "between rules whose last compound names an id, a class, an element or none of these, the more specific one wins and at equal specificity the later one: div.a and div[data-k] beat each other by order alone, #x beats a later .a.a.a.a, and :is(#x) beats a later .a",
+    "* loses to an earlier div, and a rule with the list .d, #y, div counts for an element with the most specific selector that matches it",
+    "after one element's class or data attribute is set, changed or removed, or its id changed, every element of the test page has the same values of eight properties (background-color, color, display, font-size, font-weight, margin-top, opacity, padding-left) as in a freshly parsed copy of it: the change reaches the element, its descendants, its later siblings and theirs, and ancestors and their descendants through :has()",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows, headless (tools/qualification/capture_cascade_oracle.py and tools/qualification/capture_cascade_changes_oracle.py): the oracles tests/fidelity/fixtures/cascade-v1/chromium-windows.json (sha256 e397fbde4be7334197ed3d15643818181982a47fa490fa6a23598e38b004aedd) and tests/fidelity/fixtures/cascade-changes-v1/chromium-windows.json (sha256 03c70df1d0334487b61b65aadf86fe7d9a62abf6b0a25400833df566a8e5cd9c)."
+used_by = [
+    "crates/div-engine/src/rule_cascade.rs",
+    "crates/divui/tests/cascade_oracle.rs",
+    "tests/fidelity/fixtures/cascade-changes-v1",
+    "tests/fidelity/fixtures/cascade-v1",
+    "tools/qualification/capture_cascade_changes_oracle.py",
+    "tools/qualification/capture_cascade_oracle.py",
+]
+
+[[fact]]
+id = "F0045"
+kind = "observed"
+subject = "Specificity of the nesting selector for a parent list in the pinned Chrome 147"
+facts = [
+    "& has the largest specificity of its parent's selector list, whichever selector matches the element: inside .a, #b it is (1,0,0), .c & and &:hover are (1,1,0), & & is (2,0,0) and :where(&) .c is (0,1,0)",
+    "so for an element that only .a matches, & { } inside .a, #b beats a later .a.a.a.a and an earlier #q for the same element, and loses to a later #q",
+    "declarations of the parent rule itself, also those after a nested rule, count with the selector that matches: .a, #b loses there to an earlier .a.a",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows, headless (tools/qualification/capture_selector_specificity_oracle.py and tools/qualification/capture_cascade_oracle.py): the oracles tests/fidelity/fixtures/selector-specificity-v1/chromium-windows.json (sha256 d1c0c046c31baa7b0e6a5bcbd886a11c2c8770352f66bd86573c7a81c2fd5596) and tests/fidelity/fixtures/cascade-v1/chromium-windows.json (sha256 e397fbde4be7334197ed3d15643818181982a47fa490fa6a23598e38b004aedd)."
+used_by = [
+    "crates/div-macros/tests/selector_specificity.rs",
+    "crates/div-style/src/selector_parser.rs",
+    "crates/divui/tests/cascade_oracle.rs",
+    "tests/fidelity/fixtures/cascade-v1",
+    "tests/fidelity/fixtures/selector-specificity-v1",
+    "tools/qualification/capture_cascade_oracle.py",
+    "tools/qualification/capture_selector_specificity_oracle.py",
+]
+
+[[fact]]
+id = "F0046"
+kind = "observed"
+subject = "How sizes and limits change content-based widths and the heights of flex containers, and how lines stretch, in the pinned Chrome 147"
+facts = [
+    "a wrapping flex column is as wide as its lines at max-content and as its widest item at min-content; it breaks at its height within max-height and min-height, where the minimum wins: with items 20, 35, 10, 25 and 15px wide and 30px high it is 60px wide with height 100px, 75px with max-height 60px, with height 100px and max-height 60px, and with height 30px and min-height 60px, and 35px with min-height alone",
+    "with border-box sizing, padding and border come off that height: with height 100px, 10px padding and a 1px border two 30px items fit in a line and three don't; a definite percentage height counts like a fixed one",
+    "an item whose contents are 40 to 65px wide adds 40 to 65px, 80px with width 80px, 50px with width 80px and max-width 50px, 40 to 50px with max-width 50px alone, 30px with max-width 30px, and 70px with min-width 70px and max-width 50px; with content-box sizing padding is added, with border-box sizing it is part of the width, and margin is added, a negative one too; a percentage max-width doesn't limit it",
+    "these amounts are the same in a block, a flex row and a flex column; a row adds up its items, and a wrapping row's min-content width is that of its widest item",
+    "a fixed height within max-height and min-height is the height that a flex column's items shrink and grow in: height 100px with max-height 60px and height 30px with min-height 60px both give three 30px items 20px each and two growing 10px items 30px each",
+    "it is also what an item's percentage height counts from, in columns and rows: height 50% is 30px in both; with max-height 0px a column's three 30px items are 0px high",
+    "flex: 1 with min-height 0px and 90px of content beside a 12px item is 90px high in a nowrap column without a height, 48px with max-height 60px and with height 100px and max-height 60px, 88px with height 100px and 0px with max-height 0px",
+    "three or seven lines in 100px of room all become the same whole number of 1/64px high or wide, 2133 and 914; the 1/64px or 2/64px that is left is at the bottom or right edge, also with wrap-reverse",
+    "a height from aspect-ratio follows the same limits and the minimum wins: 100px wide at 2/1 is 40px high with max-height 40px, 80px with min-height 80px and 80px with both; without a limit a column is 90px high for three 30px items and 50px for two growing 10px items",
+    "a flex container is at least as high as its padding and border, in columns and rows: 13px with 5px and 8px padding, for height 5px or max-height 5px with border-box sizing and for max-height 0px, and 19px with a 3px border too",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows, headless (tools/qualification/capture_intrinsic_limits_oracle.py): the oracle tests/fidelity/fixtures/intrinsic-limits-v1/chromium-windows.json (sha256 24fc1f80249d690b6dbb0d86c3bb40c5bc29b7b476df0459aa884cafb07a5c79)."
+used_by = [
+    "crates/div-layout/src/flex/algorithm.rs",
+    "crates/div-layout/src/intrinsic_sizing.rs",
+    "crates/divui/tests/box_layout_oracle.rs",
+    "tests/fidelity/fixtures/intrinsic-limits-v1",
+    "tools/qualification/capture_intrinsic_limits_oracle.py",
+]
+
+[[fact]]
+id = "F0047"
+kind = "observed"
+subject = "Which colour names the pinned Chrome 147 accepts, and where"
+facts = [
+    "in CSS it accepts the 148 names of CSS Color 4 section 6.1, transparent, currentcolor, and the system colours of section 6.2 and appendix A except AccentColor and AccentColorText; it refuses lightslateblue, violetred and all 786 names made for the recording: each of the 148 followed by 1, 2, 3 and 4, and gray and grey followed by 0 to 100",
+    "a canvas's fillStyle, strokeStyle, shadowColor and gradient stops, and the HTML attributes color of font, bgcolor of table and text of body, also accept lightslateblue as rgb(132, 112, 255) and violetred as rgb(208, 32, 144), a canvas, bgcolor and text in mixed case too; inside color-mix() a canvas refuses them, and so do border-color, box-shadow, linear-gradient() and an SVG fill attribute",
+    "a canvas's fillStyle accepts the system colours that CSS accepts and gives the ones of a light colour scheme, all of them also where its element's color-scheme is dark; a canvas refuses -webkit-link alone and accepts it inside color-mix(), and its fillStyle refuses the 786 made names too",
+    "on Windows activetext, linktext and visitedtext are rgb(0, 102, 204), buttonface, buttonhighlight, buttonshadow and threedface rgb(240, 240, 240), graytext rgb(109, 109, 109) and highlight rgb(0, 120, 212) in a light colour scheme; GetSysColor gives these four values on the same machine for COLOR_HOTLIGHT, COLOR_BTNFACE, COLOR_GRAYTEXT and COLOR_HIGHLIGHT, but white and rgb(160, 160, 160) for COLOR_BTNHIGHLIGHT and COLOR_BTNSHADOW, which are not the values of buttonhighlight and buttonshadow; every other name has the same value on Linux, except highlight in a dark scheme: rgb(25, 103, 210) on Windows and rgba(0, 65, 198, 0.8) on Linux",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows and Linux, headless (tools/qualification/capture_named_colors_oracle.py): the oracles tests/fidelity/fixtures/named-colors-v1/chromium-linux.json (sha256 76d4c5b0a5e2beb244e5d7530d8bbc6e3a1f9486b124cc40ddda2fcdaf017292) and tests/fidelity/fixtures/named-colors-v1/chromium-windows.json (sha256 309c4086a86e9836b1aceb37341b5adf74baafa16fd9bb1860202479a5ce1572)."
+used_by = [
+    "crates/div-canvas/src/context.rs",
+    "crates/div-engine/src/html_hints.rs",
+    "crates/div-style/src/color.rs",
+    "crates/div-style/src/color_spaces.rs",
+    "crates/divui/tests/named_colors_oracle.rs",
+    "tests/fidelity/fixtures/named-colors-v1/chromium-linux.json",
+    "tests/fidelity/fixtures/named-colors-v1/chromium-windows.json",
+    "tools/qualification/capture_named_colors_oracle.py",
+]
+
+[[fact]]
+id = "F0048"
+kind = "observed"
+subject = "Precision of transform-origin and of transform functions in the pinned Chrome 147"
+facts = [
+    "the origin is kept in single precision, and its sum with the offset of the reference box is rounded to single precision before the operations: this arithmetic gives all 72 coordinates of the boxes recorded under a matrix with a scale of 1024, 16384 or 100000; with that addition in double it gives 52, and with everything in double one",
+    "a percentage is size * percent / 100, and in calc() with a length it is percent / 100 * size, each step in single precision; either one in the other's order misses four of the 72",
+    "a translate() before the matrix is added to the origin in single precision: with the origin 33.3px, translate(34066px, 12992px) matrix(1024, 1, 0, 1024, 0, 0) puts the left edge of a 100px wide box at 0.1015625",
+    "the components of matrix(), matrix3d() and skew() are in double precision: matrix(1.1, 0.2, -0.3, 0.9, 5.5, -7.25) around the centre of a 100px by 60px box gives the rectangle -8.5, -14.25, 128, 74",
+    "the angles of skew(), skewY(), rotate() and rotateZ() are in double precision too, and the factor of scale() before a matrix() is in single: a point a million pixels from the origin lands where that arithmetic puts it, for example at 0.42056971788, -0.26284053922 under translate(134849px, -501511px) rotate(30.1deg), and at 0.02384185791 under translate(-100000px, 0px) scale(1.1) matrix(1, 0, 0, 1, 0, 0)",
+    "with transform-box: content-box the box is transformed around the content box, but the computed transform and transform-origin resolve percentages against the border box",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows and Linux, headless (tools/qualification/capture_transform_origin_oracle.py): the oracles tests/fidelity/fixtures/transform-origin-v1/chromium-linux.json (sha256 f9546b07f920197c0f8607ad7eb4963366cc0d6010c7982c89368c24c74f0109) and tests/fidelity/fixtures/transform-origin-v1/chromium-windows.json (sha256 4bd834b4c3513c66dfe9133fd2f218f0bbdedf12fac09360b9609695d7fec65c)."
+used_by = [
+    "crates/div-layout/src/transform.rs",
+    "crates/div-style/src/transform_composition.rs",
+    "crates/div-style/src/transform_literal.rs",
+    "crates/divui/tests/transform_origin_oracle.rs",
+    "tests/fidelity/fixtures/transform-origin-v1/chromium-linux.json",
+    "tests/fidelity/fixtures/transform-origin-v1/chromium-windows.json",
+    "tools/qualification/capture_transform_origin_oracle.py",
+]
+
+[[fact]]
+id = "F0049"
+kind = "observed"
+subject = "Two behaviours the pinned Chrome 147 has by default"
+facts = [
+    "started without flags it accepts scroll as a range name, like cover, contain, entry, entry-crossing, exit and exit-crossing, in animation-range-start, animation-range and the rangeStart of element.animate(); started with --disable-blink-features=ScrollTimelineNamedRangeScroll it refuses that name alone",
+    "started without flags a canvas draws paths whose only segment is one arc with other pixels than when it is started with --disable-blink-features=CanvasUsesArcPaintOp, in 15 of 135 recorded cases: 7 fills, and the 8 strokes of a closed arc of a full turn or more that starts at 1 radian (the closed full turn from 0 doesn't change); none of the 45 cases that begin with moveTo() changes",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows, headless (tools/qualification/capture_default_features_oracle.py): the oracle tests/fidelity/fixtures/default-features-v1/chromium-windows.json (sha256 77c6294a067878184f8dbddbcddf7a649b3608a905527d58521e6aa0e7e48f8f)."
+used_by = [
+    "crates/div-canvas/src/path.rs",
+    "crates/div-style/src/animation.rs",
+    "crates/divui/tests/default_features_oracle.rs",
+    "tests/fidelity/fixtures/default-features-v1/chromium-windows.json",
+    "tools/qualification/capture_default_features_oracle.py",
+]
+
+[[fact]]
+id = "F0050"
+kind = "observed"
+subject = "Computed values of colour functions in the pinned Chrome 147"
+facts = [
+    "100% is 1 for L and 0.4 for a, b and C in oklab() and oklch(), 100 for L, 125 for a and b and 150 for C in lab() and lch(), 1 for every channel of color(), and 255 in rgb()",
+    "L is clamped to its range and C to at least 0; a, b and the channels of color() are not clamped; a hue is brought into one turn and takes a number or an angle and no percentage; just below a full turn it is rounded to 360 in lch() and oklch() (359.99999 and -0.000001) and to 0 in color-mix() and in a relative colour; alpha is clamped to [0, 1]",
+    "none stays none in the computed value of lab(), lch(), oklab(), oklch() and color(), alpha included; in rgb(), hsl() and hwb() it counts as 0",
+    "rgb(), hsl() and hwb() compute to rgb(), or to rgba() where alpha is below 1, with whole channels from 0 to 255; hwb() takes a negative whiteness or blackness as 0 and hsl() a negative saturation, but not in a relative colour: hsl(from red h -50% 50%) is color(srgb 0.25 0.75 0.75)",
+    "a number of a computed lab(), lch(), oklab(), oklch() or color() has six significant digits without trailing zeros; one that is a million or more, or less than a millionth, after that rounding has an exponent and all six digits: 1.00000e+6 for 999999.5, 1.00000e-7, but 0.000001 for 9.999996e-7; 1e39 becomes 3.40282e+38",
+    "in color-mix() a colour converted to lch or oklch has no hue at a chroma of 0 and 0.0199 and has one at 0.0201; one converted to hsl or hwb has none for color(srgb 0.5 0.5 0.5) and has one for color(srgb 0.5 0.5 0.500001); a relative lch() or oklch() keeps the hue of such an origin",
+    "in color-mix() a missing a or b is carried between lab and oklab; a missing hue is carried from hsl() to hwb, lch and oklch and from hwb() to hsl, lch and oklch, and not from lch() or oklch() to hwb",
+    "inside color-mix() and after from, hsl() and hwb() keep their hue, also that of a grey, and their alpha, and rgb(), hsl() and hwb() keep channels that are no whole bytes, while the alpha of rgb() is a whole part of 255: rgb(from hsl(30 50% 50% / 0.3) r g b) is color(srgb 0.75 0.5 0.25 / 0.3) and rgb(from rgb(10% 20% 30% / 0.3) r g b) is color(srgb 0.1 0.2 0.3 / 0.301961)",
+    "none in the colour after from counts as 0 in the relative colour, alpha too: oklch(from oklch(0.5 0.1 30 / none) l c h) is oklch(0.5 0.1 30 / 0)",
+    "a98-rgb is converted with the exponent 2.2 and with the primaries (39960, 20389, 1276), (13453, 41004, 3989) and (9777, 4143, 48796) in parts of 65536 as XYZ with a D50 white; prophoto-rgb with the exponent 1.8 also at 0.01 and 0.02, without a straight part near zero",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows and Linux, headless (tools/qualification/capture_color_values_oracle.py): the oracles tests/fidelity/fixtures/color-values-v1/chromium-linux.json (sha256 da1fbfad967d38f10445dd7cc217a7b71d2b315762952070ae30a0da7eca51da) and tests/fidelity/fixtures/color-values-v1/chromium-windows.json (sha256 d5c03e280d237787bb6a03f7f3972f825b5be7799c72f07d9d1942219f8f445a)."
+used_by = [
+    "crates/div-style/src/color_function.rs",
+    "crates/div-style/src/color_spaces.rs",
+    "crates/divui/tests/color_values_oracle.rs",
+    "tests/fidelity/fixtures/color-values-v1/chromium-linux.json",
+    "tests/fidelity/fixtures/color-values-v1/chromium-windows.json",
+    "tools/qualification/capture_color_values_oracle.py",
 ]

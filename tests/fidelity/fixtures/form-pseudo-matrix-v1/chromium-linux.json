@@ -1,0 +1,7342 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, no input, no network; each case's markup is set as the innerHTML of one div, then its scripts run in order ($ is document.getElementById); element.matches(p) for every pseudo-class before the first script and after each",
+ "pseudo_classes": [
+  ":checked",
+  ":indeterminate",
+  ":default",
+  ":enabled",
+  ":disabled",
+  ":required",
+  ":optional",
+  ":read-only",
+  ":read-write",
+  ":placeholder-shown",
+  ":valid",
+  ":invalid",
+  ":in-range",
+  ":out-of-range",
+  ":autofill"
+ ],
+ "record": "per step, for every element with an id in document order, the pseudo-classes it matches; 'throws:<p>' when matches() threw",
+ "results": [
+  {
+   "name": "text",
+   "markup": "<input id=a><input id=b value=x><input id=c placeholder=p><input id=d placeholder=p value=x><input id=e placeholder=\"\"><input id=f required><input id=g required value=x><input id=h readonly><input id=i disabled><input id=j readonly disabled><input id=k required readonly><input id=l required disabled><input id=m pattern=\"[0-9]+\" value=a><input id=n placeholder=\"&#10;\">",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "i": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "j": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "k": [
+       ":enabled",
+       ":required",
+       ":read-only"
+      ],
+      "l": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ],
+      "m": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ],
+      "n": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('c').value = 'y'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "i": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "j": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "k": [
+       ":enabled",
+       ":required",
+       ":read-only"
+      ],
+      "l": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ],
+      "m": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ],
+      "n": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('c').value = ''",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "i": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "j": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "k": [
+       ":enabled",
+       ":required",
+       ":read-only"
+      ],
+      "l": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ],
+      "m": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ],
+      "n": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('f').value = 'z'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "i": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "j": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "k": [
+       ":enabled",
+       ":required",
+       ":read-only"
+      ],
+      "l": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ],
+      "m": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ],
+      "n": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('h').readOnly = false",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "i": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "j": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "k": [
+       ":enabled",
+       ":required",
+       ":read-only"
+      ],
+      "l": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ],
+      "m": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ],
+      "n": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('i').disabled = false",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "j": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "k": [
+       ":enabled",
+       ":required",
+       ":read-only"
+      ],
+      "l": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ],
+      "m": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ],
+      "n": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('d').value = ''",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "j": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "k": [
+       ":enabled",
+       ":required",
+       ":read-only"
+      ],
+      "l": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ],
+      "m": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ],
+      "n": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('k').readOnly = false",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "j": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "k": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "l": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ],
+      "m": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ],
+      "n": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('m').value = '12'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "j": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "k": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "l": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ],
+      "m": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "n": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('a').setAttribute('placeholder', 'q')",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "j": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "k": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "l": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ],
+      "m": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "n": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "email",
+   "markup": "<input type=email id=a value=\"x@y\"><input type=email id=b value=nope><input type=email id=c><input type=email id=d required><input type=email id=e multiple value=\"a@b, c@d\"><input type=email id=f value=\"a@b, c@d\">",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('b').value = 'ok@x'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('a').value = 'bad'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('d').value = 'a@b'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "number",
+   "markup": "<input type=number id=a min=0 max=10 value=5><input type=number id=b min=0 max=10 value=20><input type=number id=c min=0 max=10 value=-1><input type=number id=d min=0 max=10><input type=number id=e value=5><input type=number id=f step=2 value=3><input type=number id=g min=10 max=0 value=5><input type=number id=h readonly min=0 max=10 value=20><input type=number id=i disabled min=0 max=10 value=20><input type=number id=j min=0 value=-5 required><input type=number id=k placeholder=p min=0 max=10>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "i": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "j": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "k": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid",
+       ":in-range"
+      ]
+     }
+    },
+    {
+     "script": "$('a').value = '11'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "i": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "j": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "k": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid",
+       ":in-range"
+      ]
+     }
+    },
+    {
+     "script": "$('b').value = '3'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "i": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "j": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "k": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid",
+       ":in-range"
+      ]
+     }
+    },
+    {
+     "script": "$('d').value = 'abc'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "i": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "j": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "k": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid",
+       ":in-range"
+      ]
+     }
+    },
+    {
+     "script": "$('d').value = '0'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "i": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "j": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "k": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid",
+       ":in-range"
+      ]
+     }
+    },
+    {
+     "script": "$('i').disabled = false",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "j": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "k": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid",
+       ":in-range"
+      ]
+     }
+    },
+    {
+     "script": "$('h').readOnly = false",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "j": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "k": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid",
+       ":in-range"
+      ]
+     }
+    },
+    {
+     "script": "$('b').setAttribute('max', '2')",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "j": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "k": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid",
+       ":in-range"
+      ]
+     }
+    },
+    {
+     "script": "$('j').removeAttribute('min')",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "j": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "k": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid",
+       ":in-range"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "range",
+   "markup": "<input type=range id=a><input type=range id=b min=0 max=10 value=20><input type=range id=c min=10 max=0><input type=range id=d required disabled>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid",
+       ":in-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid",
+       ":in-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid",
+       ":in-range"
+      ],
+      "d": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a').value = '200'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid",
+       ":in-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid",
+       ":in-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid",
+       ":in-range"
+      ],
+      "d": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('b').setAttribute('max', '5')",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid",
+       ":in-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid",
+       ":in-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid",
+       ":in-range"
+      ],
+      "d": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "date",
+   "markup": "<input type=date id=a min=2020-01-01 max=2020-12-31 value=2020-06-01><input type=date id=b min=2020-01-01 max=2020-12-31 value=2021-01-01><input type=date id=c value=bogus><input type=date id=d required><input type=date id=e readonly><input type=date id=f placeholder=p><input type=date id=g min=2020-01-01>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "d": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid",
+       ":in-range"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ]
+     }
+    },
+    {
+     "script": "$('b').value = '2020-02-02'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "d": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid",
+       ":in-range"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ]
+     }
+    },
+    {
+     "script": "$('d').value = '2020-01-01'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "d": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ]
+     }
+    },
+    {
+     "script": "$('g').value = '2019-01-01'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "d": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "other-types",
+   "markup": "<input type=password id=pw placeholder=p><input type=search id=se placeholder=p><input type=tel id=te placeholder=p required><input type=url id=ur value=nope><input type=time id=ti min=10:00 max=12:00 value=13:00><input type=datetime-local id=dl value=2020-01-01T10:00><input type=month id=mo min=2020-01 value=2019-12><input type=week id=wk value=2020-W10><input type=color id=co placeholder=p required><input type=file id=fi required><input type=hidden id=hi required><input type=submit id=su required><input type=reset id=re><input type=button id=bu readonly><input type=image id=im alt=x><input type=checkbox id=cb placeholder=p readonly><input type=radio id=ra readonly><input type=bogus id=bo placeholder=p><input type=TEXT id=up readonly>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "pw": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "se": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "te": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":placeholder-shown",
+       ":invalid"
+      ],
+      "ur": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid"
+      ],
+      "ti": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "dl": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "mo": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "wk": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "co": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "fi": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "hi": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "su": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "re": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "bu": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "im": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "cb": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "ra": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "bo": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "up": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('ur').value = 'https://x'",
+     "matches": {
+      "pw": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "se": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "te": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":placeholder-shown",
+       ":invalid"
+      ],
+      "ur": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "ti": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "dl": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "mo": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "wk": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "co": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "fi": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "hi": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "su": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "re": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "bu": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "im": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "cb": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "ra": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "bo": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "up": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('ti').value = '11:00'",
+     "matches": {
+      "pw": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "se": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "te": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":placeholder-shown",
+       ":invalid"
+      ],
+      "ur": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "ti": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "dl": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "mo": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "wk": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "co": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "fi": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "hi": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "su": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "re": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "bu": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "im": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "cb": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "ra": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "bo": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "up": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('pw').value = 's'",
+     "matches": {
+      "pw": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "se": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "te": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":placeholder-shown",
+       ":invalid"
+      ],
+      "ur": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "ti": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "dl": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "mo": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "wk": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "co": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "fi": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "hi": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "su": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "re": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "bu": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "im": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "cb": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "ra": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "bo": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "up": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('bo').type = 'number'",
+     "matches": {
+      "pw": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "se": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "te": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":placeholder-shown",
+       ":invalid"
+      ],
+      "ur": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "ti": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "dl": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "mo": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "wk": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "co": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "fi": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "hi": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "su": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "re": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "bu": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "im": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "cb": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "ra": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "bo": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid",
+       ":in-range"
+      ],
+      "up": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('hi').type = 'text'",
+     "matches": {
+      "pw": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "se": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "te": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":placeholder-shown",
+       ":invalid"
+      ],
+      "ur": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "ti": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid",
+       ":in-range"
+      ],
+      "dl": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "mo": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":invalid",
+       ":out-of-range"
+      ],
+      "wk": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "co": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "fi": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "hi": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "su": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "re": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "bu": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "im": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "cb": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "ra": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "bo": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid",
+       ":in-range"
+      ],
+      "up": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "checkbox",
+   "markup": "<input type=checkbox id=a><input type=checkbox id=b checked><input type=checkbox id=c required><input type=checkbox id=d required checked><input type=checkbox id=e disabled checked><input type=checkbox id=f readonly><input type=checkbox id=g checked disabled required>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "d": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a').checked = true",
+     "matches": {
+      "a": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "d": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a').indeterminate = true",
+     "matches": {
+      "a": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "d": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('b').checked = false",
+     "matches": {
+      "a": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "d": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('b').removeAttribute('checked')",
+     "matches": {
+      "a": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "d": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a').checked = false",
+     "matches": {
+      "a": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "d": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('c').checked = true",
+     "matches": {
+      "a": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":checked",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "d": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('f').setAttribute('checked', '')",
+     "matches": {
+      "a": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":checked",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "d": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a').indeterminate = false",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":checked",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "d": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('e').indeterminate = true",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":checked",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "d": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":indeterminate",
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('c').setAttribute('checked', '')",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "d": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":indeterminate",
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "radio",
+   "markup": "<input type=radio name=g id=a><input type=radio name=g id=b checked><input type=radio name=r id=c required><input type=radio name=r id=d><input type=radio name=s id=e><input type=radio id=f><input type=radio name=t id=h disabled required>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":indeterminate",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "d": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":invalid"
+      ],
+      "e": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "f": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "h": [
+       ":indeterminate",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a').checked = true",
+     "matches": {
+      "a": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":indeterminate",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "d": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":invalid"
+      ],
+      "e": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "f": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "h": [
+       ":indeterminate",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('d').checked = true",
+     "matches": {
+      "a": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "d": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "f": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "h": [
+       ":indeterminate",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('e').indeterminate = true",
+     "matches": {
+      "a": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "d": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "f": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "h": [
+       ":indeterminate",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('e').checked = true",
+     "matches": {
+      "a": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "d": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "f": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "h": [
+       ":indeterminate",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('b').checked = true",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "d": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "e": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "f": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "h": [
+       ":indeterminate",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('d').checked = false",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":indeterminate",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "d": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":invalid"
+      ],
+      "e": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "f": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "h": [
+       ":indeterminate",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('f').checked = true",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":indeterminate",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "d": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":invalid"
+      ],
+      "e": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "f": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "h": [
+       ":indeterminate",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a').removeAttribute('name')",
+     "matches": {
+      "a": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":indeterminate",
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "d": [
+       ":indeterminate",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":invalid"
+      ],
+      "e": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "f": [
+       ":checked",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "h": [
+       ":indeterminate",
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "textarea",
+   "markup": "<textarea id=a></textarea><textarea id=b>x</textarea><textarea id=c placeholder=p></textarea><textarea id=d required></textarea><textarea id=e readonly></textarea><textarea id=f disabled></textarea><textarea id=g maxlength=1>abc</textarea><textarea id=h required readonly></textarea><textarea id=i placeholder=p>&#10;</textarea>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":required",
+       ":read-only"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('c').value = 'x'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":required",
+       ":read-only"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('d').value = 'y'",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":required",
+       ":read-only"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('e').readOnly = false",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":required",
+       ":read-only"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('c').value = ''",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":required",
+       ":read-only"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('f').disabled = false",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "c": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ],
+      "d": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "f": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":enabled",
+       ":required",
+       ":read-only"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":placeholder-shown",
+       ":valid"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "select-single",
+   "markup": "<select id=a><option id=a1>1<option id=a2>2</select><select id=b><option id=b1>1<option id=b2 selected>2</select><select id=c required><option id=c1 value=\"\">pick<option id=c2>x</select><select id=d disabled><option id=d1>1</select><select id=e><optgroup id=eg disabled label=g><option id=e1>1</optgroup><option id=e2 disabled>2<option id=e3>3</select><select id=f required size=2><option id=f1 value=\"\">-<option id=f2>x</select><select id=g required><option id=g1 value=\"\" disabled selected>-<option id=g2>x</select><select id=h></select><select id=i required></select>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "c1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "c2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "eg": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e1": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e2": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e3": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "f1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "f2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "g1": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":read-only"
+      ],
+      "g2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('a').selectedIndex = 1",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "c1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "c2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "eg": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e1": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e2": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e3": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "f1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "f2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "g1": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":read-only"
+      ],
+      "g2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('a').selectedIndex = -1",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "c1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "c2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "eg": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e1": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e2": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e3": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "f1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "f2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "g1": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":read-only"
+      ],
+      "g2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('c').selectedIndex = 1",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "c1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "c2": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "eg": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e1": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e2": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e3": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "f1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "f2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "g1": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":read-only"
+      ],
+      "g2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('c').value = ''",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "c1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "c2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "eg": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e1": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e2": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e3": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "f1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "f2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "g1": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":read-only"
+      ],
+      "g2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('b').selectedIndex = 0",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "c1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "c2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "eg": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e1": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e2": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e3": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "f1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "f2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "g1": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":read-only"
+      ],
+      "g2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('eg').disabled = false",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "c1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "c2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "eg": [
+       ":enabled",
+       ":read-only"
+      ],
+      "e1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "e2": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e3": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "f1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "f2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "g1": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":read-only"
+      ],
+      "g2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('f').selectedIndex = 1",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "c1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "c2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "eg": [
+       ":enabled",
+       ":read-only"
+      ],
+      "e1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "e2": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e3": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "f1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "f2": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "g1": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":read-only"
+      ],
+      "g2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('g').selectedIndex = 1",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "c1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "c2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "eg": [
+       ":enabled",
+       ":read-only"
+      ],
+      "e1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "e2": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e3": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "f1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "f2": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "g1": [
+       ":default",
+       ":disabled",
+       ":read-only"
+      ],
+      "g2": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('b2').removeAttribute('selected')",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "c1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "c2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "eg": [
+       ":enabled",
+       ":read-only"
+      ],
+      "e1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "e2": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e3": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "f1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "f2": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "g1": [
+       ":default",
+       ":disabled",
+       ":read-only"
+      ],
+      "g2": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('a1').setAttribute('selected', '')",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "c1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "c2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "e": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "eg": [
+       ":enabled",
+       ":read-only"
+      ],
+      "e1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "e2": [
+       ":disabled",
+       ":read-only"
+      ],
+      "e3": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "f": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "f1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "f2": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "g": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "g1": [
+       ":default",
+       ":disabled",
+       ":read-only"
+      ],
+      "g2": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "select-multiple",
+   "markup": "<select id=a multiple><option id=a1>1<option id=a2>2</select><select id=b multiple required><option id=b1>1<option id=b2 selected>2</select><select id=c multiple required><option id=c1>1</select><select id=d multiple><optgroup id=dg label=g disabled><option id=d1 selected>1</optgroup></select>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "c1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "dg": [
+       ":disabled",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a1').selected = true",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "c1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "dg": [
+       ":disabled",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('b2').selected = false",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "b1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "c1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "dg": [
+       ":disabled",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('c').selectedIndex = 0",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "b1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "c1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "dg": [
+       ":disabled",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a').selectedIndex = -1",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "b1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "c1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "dg": [
+       ":disabled",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a2').selected = true",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "b1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "c1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "dg": [
+       ":disabled",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":default",
+       ":disabled",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('dg').disabled = false",
+     "matches": {
+      "a": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "a1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "a2": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":invalid"
+      ],
+      "b1": [
+       ":enabled",
+       ":read-only"
+      ],
+      "b2": [
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "c": [
+       ":enabled",
+       ":required",
+       ":read-only",
+       ":valid"
+      ],
+      "c1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "d": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "dg": [
+       ":enabled",
+       ":read-only"
+      ],
+      "d1": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":read-only"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "option-alone",
+   "markup": "<option id=o1 selected>x</option><option id=o2 disabled>y</option><optgroup id=og disabled><option id=o3>z</option></optgroup><datalist id=dl><option id=o4 value=v selected></datalist>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "o1": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "o2": [
+       ":disabled",
+       ":read-only"
+      ],
+      "og": [
+       ":disabled",
+       ":read-only"
+      ],
+      "o3": [
+       ":disabled",
+       ":read-only"
+      ],
+      "dl": [
+       ":read-only"
+      ],
+      "o4": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('o2').selected = true",
+     "matches": {
+      "o1": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":read-only"
+      ],
+      "o2": [
+       ":checked",
+       ":disabled",
+       ":read-only"
+      ],
+      "og": [
+       ":disabled",
+       ":read-only"
+      ],
+      "o3": [
+       ":disabled",
+       ":read-only"
+      ],
+      "dl": [
+       ":read-only"
+      ],
+      "o4": [
+       ":checked",
+       ":default",
+       ":enabled",
+       ":read-only"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "progress-meter-output",
+   "markup": "<progress id=a></progress><progress id=b value=0.5></progress><progress id=c max=10 value=20></progress><meter id=m value=0.5></meter><output id=o>x</output><label id=l>x</label>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "a": [
+       ":indeterminate",
+       ":read-only"
+      ],
+      "b": [
+       ":read-only"
+      ],
+      "c": [
+       ":read-only"
+      ],
+      "m": [
+       ":read-only"
+      ],
+      "o": [
+       ":read-only"
+      ],
+      "l": [
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('b').removeAttribute('value')",
+     "matches": {
+      "a": [
+       ":indeterminate",
+       ":read-only"
+      ],
+      "b": [
+       ":indeterminate",
+       ":read-only"
+      ],
+      "c": [
+       ":read-only"
+      ],
+      "m": [
+       ":read-only"
+      ],
+      "o": [
+       ":read-only"
+      ],
+      "l": [
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a').value = 0.3",
+     "matches": {
+      "a": [
+       ":read-only"
+      ],
+      "b": [
+       ":indeterminate",
+       ":read-only"
+      ],
+      "c": [
+       ":read-only"
+      ],
+      "m": [
+       ":read-only"
+      ],
+      "o": [
+       ":read-only"
+      ],
+      "l": [
+       ":read-only"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "fieldset",
+   "markup": "<form id=f><fieldset id=fs disabled><legend id=lg><input id=li></legend><input id=a required><button id=bt>b</button><select id=s><option id=s1>1</select><textarea id=t></textarea><fieldset id=inner><input id=ii></fieldset></fieldset><fieldset id=fs2><input id=b required></fieldset></form>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "f": [
+       ":read-only",
+       ":invalid"
+      ],
+      "fs": [
+       ":disabled",
+       ":read-only",
+       ":valid"
+      ],
+      "lg": [
+       ":read-only"
+      ],
+      "li": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "a": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ],
+      "bt": [
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "s": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "s1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "t": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "inner": [
+       ":disabled",
+       ":read-only",
+       ":valid"
+      ],
+      "ii": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "fs2": [
+       ":enabled",
+       ":read-only",
+       ":invalid"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('fs').disabled = false",
+     "matches": {
+      "f": [
+       ":read-only",
+       ":invalid"
+      ],
+      "fs": [
+       ":enabled",
+       ":read-only",
+       ":invalid"
+      ],
+      "lg": [
+       ":read-only"
+      ],
+      "li": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "a": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "bt": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "s": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "s1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "t": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "inner": [
+       ":enabled",
+       ":read-only",
+       ":valid"
+      ],
+      "ii": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "fs2": [
+       ":enabled",
+       ":read-only",
+       ":invalid"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ]
+     }
+    },
+    {
+     "script": "$('b').value = 'x'",
+     "matches": {
+      "f": [
+       ":read-only",
+       ":invalid"
+      ],
+      "fs": [
+       ":enabled",
+       ":read-only",
+       ":invalid"
+      ],
+      "lg": [
+       ":read-only"
+      ],
+      "li": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "a": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "bt": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "s": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "s1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "t": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "inner": [
+       ":enabled",
+       ":read-only",
+       ":valid"
+      ],
+      "ii": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "fs2": [
+       ":enabled",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('a').value = 'x'",
+     "matches": {
+      "f": [
+       ":read-only",
+       ":valid"
+      ],
+      "fs": [
+       ":enabled",
+       ":read-only",
+       ":valid"
+      ],
+      "lg": [
+       ":read-only"
+      ],
+      "li": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "a": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "bt": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "s": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "s1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "t": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "inner": [
+       ":enabled",
+       ":read-only",
+       ":valid"
+      ],
+      "ii": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "fs2": [
+       ":enabled",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('fs').disabled = true",
+     "matches": {
+      "f": [
+       ":read-only",
+       ":valid"
+      ],
+      "fs": [
+       ":disabled",
+       ":read-only",
+       ":valid"
+      ],
+      "lg": [
+       ":read-only"
+      ],
+      "li": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "a": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ],
+      "bt": [
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "s": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "s1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "t": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "inner": [
+       ":disabled",
+       ":read-only",
+       ":valid"
+      ],
+      "ii": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "fs2": [
+       ":enabled",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('inner').disabled = true",
+     "matches": {
+      "f": [
+       ":read-only",
+       ":valid"
+      ],
+      "fs": [
+       ":disabled",
+       ":read-only",
+       ":valid"
+      ],
+      "lg": [
+       ":read-only"
+      ],
+      "li": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "a": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ],
+      "bt": [
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "s": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "s1": [
+       ":checked",
+       ":enabled",
+       ":read-only"
+      ],
+      "t": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "inner": [
+       ":disabled",
+       ":read-only",
+       ":valid"
+      ],
+      "ii": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "fs2": [
+       ":enabled",
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "buttons-default",
+   "markup": "<form id=f><button id=b1 type=button>x</button><button id=b2>s</button><input type=submit id=s3><button id=b4 disabled>d</button><button id=b5 type=reset>r</button></form><button id=out>o</button><form id=f2><input type=submit id=t1 disabled><input type=image id=t2 alt=i></form><form id=f3><button id=u1 type=menu>m</button><button id=u2 type=bogus>b</button></form>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "f": [
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "b2": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "s3": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b4": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "b5": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "out": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "f2": [
+       ":read-only",
+       ":valid"
+      ],
+      "t1": [
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "t2": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f3": [
+       ":read-only",
+       ":valid"
+      ],
+      "u1": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "u2": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('b2').type = 'button'",
+     "matches": {
+      "f": [
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "b2": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "s3": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "b4": [
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "b5": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "out": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "f2": [
+       ":read-only",
+       ":valid"
+      ],
+      "t1": [
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "t2": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f3": [
+       ":read-only",
+       ":valid"
+      ],
+      "u1": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "u2": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('s3').type = 'text'",
+     "matches": {
+      "f": [
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "b2": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "s3": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b4": [
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "b5": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "out": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "f2": [
+       ":read-only",
+       ":valid"
+      ],
+      "t1": [
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "t2": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f3": [
+       ":read-only",
+       ":valid"
+      ],
+      "u1": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "u2": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ]
+     }
+    },
+    {
+     "script": "$('t1').disabled = false",
+     "matches": {
+      "f": [
+       ":read-only",
+       ":valid"
+      ],
+      "b1": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "b2": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "s3": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "b4": [
+       ":default",
+       ":disabled",
+       ":optional",
+       ":read-only"
+      ],
+      "b5": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "out": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "f2": [
+       ":read-only",
+       ":valid"
+      ],
+      "t1": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "t2": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "f3": [
+       ":read-only",
+       ":valid"
+      ],
+      "u1": [
+       ":default",
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "u2": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "editable",
+   "markup": "<div id=a>x</div><div id=b contenteditable>x</div><div id=c contenteditable=false>x</div><div contenteditable id=p><span id=d>x</span></div><p id=e contenteditable=plaintext-only>x</p><div id=f tabindex=0>x</div><a id=g href=#>x</a><button id=h>x</button><input id=i><div contenteditable id=q><input id=j readonly><span id=k contenteditable=false>x</span></div>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "a": [
+       ":read-only"
+      ],
+      "b": [
+       ":read-write"
+      ],
+      "c": [
+       ":read-only"
+      ],
+      "p": [
+       ":read-write"
+      ],
+      "d": [
+       ":read-write"
+      ],
+      "e": [
+       ":read-write"
+      ],
+      "f": [
+       ":read-only"
+      ],
+      "g": [
+       ":read-only"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "q": [
+       ":read-write"
+      ],
+      "j": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "k": [
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('b').contentEditable = 'false'",
+     "matches": {
+      "a": [
+       ":read-only"
+      ],
+      "b": [
+       ":read-only"
+      ],
+      "c": [
+       ":read-only"
+      ],
+      "p": [
+       ":read-write"
+      ],
+      "d": [
+       ":read-write"
+      ],
+      "e": [
+       ":read-write"
+      ],
+      "f": [
+       ":read-only"
+      ],
+      "g": [
+       ":read-only"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "q": [
+       ":read-write"
+      ],
+      "j": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "k": [
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a').contentEditable = 'true'",
+     "matches": {
+      "a": [
+       ":read-write"
+      ],
+      "b": [
+       ":read-only"
+      ],
+      "c": [
+       ":read-only"
+      ],
+      "p": [
+       ":read-write"
+      ],
+      "d": [
+       ":read-write"
+      ],
+      "e": [
+       ":read-write"
+      ],
+      "f": [
+       ":read-only"
+      ],
+      "g": [
+       ":read-only"
+      ],
+      "h": [
+       ":enabled",
+       ":optional",
+       ":read-only",
+       ":valid"
+      ],
+      "i": [
+       ":enabled",
+       ":optional",
+       ":read-write",
+       ":valid"
+      ],
+      "q": [
+       ":read-write"
+      ],
+      "j": [
+       ":enabled",
+       ":optional",
+       ":read-only"
+      ],
+      "k": [
+       ":read-only"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "form-validity",
+   "markup": "<form id=f><input id=a required></form><form id=g novalidate><input id=b required></form><form id=h><input id=c disabled required></form>",
+   "steps": [
+    {
+     "script": null,
+     "matches": {
+      "f": [
+       ":read-only",
+       ":invalid"
+      ],
+      "a": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "g": [
+       ":read-only",
+       ":invalid"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "h": [
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a').value = 'x'",
+     "matches": {
+      "f": [
+       ":read-only",
+       ":valid"
+      ],
+      "a": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":read-only",
+       ":invalid"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "h": [
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a').setCustomValidity('bad')",
+     "matches": {
+      "f": [
+       ":read-only",
+       ":invalid"
+      ],
+      "a": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "g": [
+       ":read-only",
+       ":invalid"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "h": [
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('a').setCustomValidity('')",
+     "matches": {
+      "f": [
+       ":read-only",
+       ":valid"
+      ],
+      "a": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":read-only",
+       ":invalid"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":invalid"
+      ],
+      "h": [
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('b').value = 'x'",
+     "matches": {
+      "f": [
+       ":read-only",
+       ":valid"
+      ],
+      "a": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    },
+    {
+     "script": "$('c').setCustomValidity('bad')",
+     "matches": {
+      "f": [
+       ":read-only",
+       ":valid"
+      ],
+      "a": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "g": [
+       ":read-only",
+       ":valid"
+      ],
+      "b": [
+       ":enabled",
+       ":required",
+       ":read-write",
+       ":valid"
+      ],
+      "h": [
+       ":read-only",
+       ":valid"
+      ],
+      "c": [
+       ":disabled",
+       ":required",
+       ":read-only"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

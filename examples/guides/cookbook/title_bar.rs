@@ -27,6 +27,7 @@ fn title_bar(window: window::WindowHandle) -> ViewNode {
 pub fn run() -> Result<(), Error> {
     let spec = WindowSpec::new("main").title("Notes").decorations(false);
     App::new("dev.example.notes")
+        .style_preset(div::StylePreset::BROWSER)
         .window(spec, || {
             title_bar(window::current().expect("a window builds this view"))
         })

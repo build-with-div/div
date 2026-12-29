@@ -1,4 +1,6 @@
 use crate::damage::{clip, copy_frame_rects, DamageHistory, DamageRect};
+use crate::frame_pacing::{frame_interval, FramePacer};
+use crate::mouse_buttons::{over_window, MouseButtons, SystemMouse};
 use crate::window_recovery::{self, FrameFit, PresentationFailures};
 use crate::{
     BackendPreference, BackendStatus, Clipboard, ClipboardBackend, CursorIcon, KeyPhase, LoopWaker,
@@ -7,23 +9,22 @@ use crate::{
     WindowOptions, WindowStatus,
 };
 use accesskit_winit::{Adapter as AccessibilityAdapter, WindowEvent as AccessibilityEvent};
-use glutin::config::{ConfigTemplateBuilder, GlConfig};
+use glutin::config::{Config, ConfigTemplateBuilder, GlConfig};
 use glutin::context::{ContextApi, ContextAttributesBuilder, GlContext, PossiblyCurrentContext};
-use glutin::display::{GetGlDisplay, GlDisplay};
+use glutin::display::{Display, DisplayApiPreference, GetGlDisplay, GlDisplay};
 use glutin::prelude::{GlSurface, NotCurrentGlContext, PossiblyCurrentGlContext};
 use glutin::surface::{Surface as GlutinSurface, SwapInterval, WindowSurface};
-use glutin_winit::{DisplayBuilder, GlWindow};
+use glutin_winit::GlWindow;
 #[cfg(target_os = "linux")]
-use raw_window_handle::{HasDisplayHandle, RawDisplayHandle};
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use raw_window_handle::RawDisplayHandle;
+use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawWindowHandle};
 use softbuffer::{Context as SoftContext, Surface as SoftSurface};
+use std::cell::Cell;
 use std::ffi::CString;
 use std::num::NonZeroU32;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-#[cfg(target_os = "linux")]
-use std::time::Duration;
 use std::time::Instant;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalPosition, LogicalSize, PhysicalSize};
@@ -166,29 +167,75 @@ fn missing_gl_functions() -> Vec<&'static str> {
     )
 }
 
+/// The configuration with the fewest samples, the first of equals. A driver
+/// can answer the search without an error and still offer none, which `Auto`
+/// must be told to fall back to software presentation.
+fn pick_config<C>(
+    configs: impl Iterator<Item = C>,
+    samples: impl Fn(&C) -> u8,
+) -> Result<C, PlatformError> {
+    configs
+        .reduce(|selected, candidate| {
+            if samples(&candidate) < samples(&selected) {
+                candidate
+            } else {
+                selected
+            }
+        })
+        .ok_or_else(|| {
+            PlatformError::Initialization("OpenGL offers no configuration for the window".into())
+        })
+}
+
+/// Open a window that OpenGL can draw in, with its configuration.
+///
+/// `glutin_winit::DisplayBuilder` takes the same steps, but the function that
+/// picks its configuration cannot answer that there is none.
+fn open_gl_window(
+    event_loop: &ActiveEventLoop,
+    attributes: WindowAttributes,
+) -> Result<(Window, Config), PlatformError> {
+    fn failed(error: impl std::fmt::Display) -> PlatformError {
+        PlatformError::Initialization(error.to_string())
+    }
+    let template = ConfigTemplateBuilder::new().with_alpha_size(8);
+    let raw_display = event_loop.display_handle().map_err(failed)?.as_raw();
+
+    // WGL finds the full set of configurations only for an existing window.
+    #[cfg(target_os = "windows")]
+    let (window, template, api) = {
+        let window = event_loop.create_window(attributes).map_err(failed)?;
+        let raw_window = window.window_handle().map_err(failed)?.as_raw();
+        (
+            window,
+            template.compatible_with_native_window(raw_window),
+            DisplayApiPreference::Wgl(Some(raw_window)),
+        )
+    };
+    #[cfg(target_os = "linux")]
+    let api =
+        DisplayApiPreference::GlxThenEgl(Box::new(winit::platform::x11::register_xlib_error_hook));
+
+    // SAFETY: the display handle is the running event loop's, and the window
+    // handle that `api` holds on Windows is the live `window`'s.
+    let display = unsafe { Display::new(raw_display, api) }.map_err(failed)?;
+    // SAFETY: the window handle in `template`, if any, is the live `window`'s.
+    let configs = unsafe { display.find_configs(template.build()) }.map_err(failed)?;
+    let config = pick_config(configs, GlConfig::num_samples)?;
+
+    // On X11 the window is made for the configuration's visual.
+    #[cfg(target_os = "linux")]
+    let window = glutin_winit::finalize_window(event_loop, attributes, &config).map_err(failed)?;
+    Ok((window, config))
+}
+
 impl OpenGlPresenter {
     fn new(
         event_loop: &ActiveEventLoop,
         attributes: WindowAttributes,
     ) -> Result<(Arc<Window>, Self), PlatformError> {
-        let template = ConfigTemplateBuilder::new().with_alpha_size(8);
-        let display_builder = DisplayBuilder::new().with_window_attributes(Some(attributes));
-        let (window, config) = display_builder
-            .build(event_loop, template, |configs| {
-                configs
-                    .reduce(|selected, candidate| {
-                        if candidate.num_samples() < selected.num_samples() {
-                            candidate
-                        } else {
-                            selected
-                        }
-                    })
-                    .expect("glutin supplied no configuration to its mandatory picker")
-            })
-            .map_err(|error| PlatformError::Initialization(error.to_string()))?;
-        let window = Arc::new(window.ok_or_else(|| {
-            PlatformError::Window("glutin did not create the requested window".into())
-        })?);
+        let (window, config) = open_gl_window(event_loop, attributes)?;
+        let window = Arc::new(window);
         let raw_window = window
             .window_handle()
             .map_err(|error| PlatformError::Initialization(error.to_string()))?
@@ -634,8 +681,8 @@ impl ClipboardBackend for NativeClipboard {
         NativeClipboard::load(self)
     }
 
-    fn store(&self, text: String) {
-        NativeClipboard::store(self, text);
+    fn store(&self, text: String) -> Result<(), PlatformError> {
+        NativeClipboard::store(self, text)
     }
 }
 
@@ -673,25 +720,41 @@ impl NativeClipboard {
                         atoms.clipboard,
                         atoms.utf8_string,
                         atoms.property,
-                        Duration::from_millis(100),
+                        crate::x11::PASTE_LIMIT,
                     )
                     .map_err(|error| PlatformError::Application(error.to_string()))
-                    .and_then(|bytes| {
-                        String::from_utf8(bytes)
-                            .map_err(|error| PlatformError::Application(error.to_string()))
-                    })
+                    .and_then(crate::x11::clipboard_text)
             }
         }
     }
 
-    fn store(&self, text: String) {
+    fn store(&self, text: String) -> Result<(), PlatformError> {
         match self {
             #[cfg(target_os = "windows")]
-            Self::Windows(clipboard) => clipboard.store(text),
+            Self::Windows(clipboard) => clipboard.store(&text).map_err(PlatformError::Application),
             #[cfg(target_os = "linux")]
             Self::X11(clipboard) => {
                 let atoms = &clipboard.setter.atoms;
-                let _ = clipboard.store(atoms.clipboard, atoms.utf8_string, text.into_bytes());
+                clipboard
+                    .store(atoms.clipboard, atoms.utf8_string, text.into_bytes())
+                    .map_err(|error| PlatformError::Application(error.to_string()))
+            }
+        }
+    }
+}
+
+impl NativeClipboard {
+    /// Leave the text this app copied with the desktop before the app ends.
+    /// Windows holds it itself.
+    fn hand_over(&self) {
+        match self {
+            #[cfg(target_os = "windows")]
+            Self::Windows(_) => {}
+            #[cfg(target_os = "linux")]
+            Self::X11(clipboard) => {
+                if let Err(error) = crate::x11::hand_over(clipboard) {
+                    window_recovery::stderr("handing over the clipboard", &error.to_string());
+                }
             }
         }
     }
@@ -765,6 +828,8 @@ struct WindowState {
     accessibility: AccessibilityAdapter,
     accessibility_active: bool,
     cursor: LogicalPosition<f64>,
+    /// The mouse buttons held since a press in this window.
+    mouse: MouseButtons,
     /// Files dragged in from outside hover over the window.
     file_hover: bool,
     /// The popups shown in windows of their own.
@@ -787,6 +852,9 @@ struct WindowState {
     retry_viewport: Option<div_geometry::ViewportMetrics>,
     /// The last frame round this window drew in.
     drawn_round: u64,
+    pacer: FramePacer,
+    /// A frame was asked for before the next one was due.
+    redraw_wanted: Cell<bool>,
     /// The native menu bar, kept alive while it is attached.
     #[cfg(all(feature = "menu", target_os = "windows"))]
     menu: Option<muda::Menu>,
@@ -837,6 +905,7 @@ impl WindowState {
                 accessibility,
                 accessibility_active: false,
                 cursor: LogicalPosition::new(0.0, 0.0),
+                mouse: MouseButtons::default(),
                 file_hover: false,
                 popups: Vec::new(),
                 screen_area: None,
@@ -850,6 +919,8 @@ impl WindowState {
                 discarded_frame: false,
                 retry_viewport: None,
                 drawn_round: 0,
+                pacer: FramePacer::default(),
+                redraw_wanted: Cell::new(false),
                 #[cfg(all(feature = "menu", target_os = "windows"))]
                 menu: None,
             },
@@ -1023,6 +1094,7 @@ impl WindowState {
                     .to_logical(self.scale_factor);
                 let cursor = popup.cursor;
                 self.with_cursor(cursor, |owner| {
+                    owner.end_missed_press(false)?;
                     owner.pointer(PointerPhase::Move, PointerButton::Other(0))
                 })?;
                 if let Some(icon) =
@@ -1031,7 +1103,7 @@ impl WindowState {
                     })
                 {
                     if let Some(popup) = self.popups.get(index) {
-                        popup.window.set_cursor(winit_cursor(icon));
+                        show_cursor(&popup.window, icon);
                     }
                 }
                 self.request_redraw();
@@ -1057,8 +1129,9 @@ impl WindowState {
     }
 
     /// Where the system's cursor is over this window, in logical pixels.
-    /// The system's drag loop sends the window no mouse moves while files
-    /// are dragged over it, so the cursor is asked for.
+    /// While files are dragged over the window it gets no mouse moves: on
+    /// Windows from the system's drag loop, on X11 because the program they
+    /// come from has grabbed the pointer. So the cursor is asked for.
     fn system_cursor(&self) -> Option<LogicalPosition<f64>> {
         #[cfg(all(feature = "windows", target_os = "windows"))]
         {
@@ -1082,9 +1155,12 @@ impl WindowState {
                     .to_logical(self.scale_factor)
             })
         }
-        #[cfg(not(all(feature = "windows", target_os = "windows")))]
+        #[cfg(target_os = "linux")]
         {
-            None
+            let handle = self.window.window_handle().ok()?;
+            let window = crate::NativeWindow::from_raw(handle.as_raw()).x11()?;
+            let (x, y) = crate::x11::pointer(u32::try_from(window).ok()?, self.scale_factor)?;
+            Some(LogicalPosition::new(x, y))
         }
     }
 
@@ -1151,14 +1227,47 @@ impl WindowState {
 
     fn resize(&mut self, physical: PhysicalSize<u32>) {
         self.retry_viewport = None;
+        if let Some(Presenter::Software { history, .. }) = &mut self.presenter {
+            history.window_sized(physical.width, physical.height);
+        }
         if let Some(viewport) = window_recovery::viewport(physical, self.scale_factor) {
             window_recovery::send(self.application.as_mut(), PlatformEvent::Resized(viewport));
             self.request_redraw();
         }
     }
 
+    /// Ask for a frame. One that is not due yet waits for
+    /// [`Runtime::request_frames`], which runs before the loop sleeps.
     fn request_redraw(&self) {
-        self.window.request_redraw();
+        if self.frame_wait(Instant::now()).is_some() {
+            self.redraw_wanted.set(true);
+        } else {
+            self.window.request_redraw();
+        }
+    }
+
+    /// Whether the runtime holds this window at its display's rate. On
+    /// Windows the software presenter still draws as fast as it can: a frame
+    /// that waits needs the loop to turn, which a modal resize stops.
+    fn is_paced(&self) -> bool {
+        cfg!(target_os = "linux") && matches!(self.presenter, Some(Presenter::Software { .. }))
+    }
+
+    /// When this window's next frame is due, or none if it may draw now.
+    fn frame_wait(&self, now: Instant) -> Option<Instant> {
+        self.is_paced().then(|| self.pacer.wait(now)).flatten()
+    }
+
+    /// A frame starts: count the time to the next one from here.
+    fn start_frame(&mut self) {
+        self.redraw_wanted.set(false);
+        if self.is_paced() {
+            let refresh = self
+                .window
+                .current_monitor()
+                .and_then(|monitor| monitor.refresh_rate_millihertz());
+            self.pacer.start(Instant::now(), frame_interval(refresh));
+        }
     }
 
     fn wants_frame(&self) -> bool {
@@ -1189,6 +1298,7 @@ impl WindowState {
         display: &OwnedDisplayHandle,
         started: Instant,
     ) -> Result<(), PlatformError> {
+        self.start_frame();
         if window_recovery::viewport(self.window.inner_size(), self.scale_factor).is_none() {
             return Ok(());
         }
@@ -1368,6 +1478,75 @@ impl WindowState {
         })
     }
 
+    /// What the system knows about the mouse at this event.
+    fn system_mouse(&self) -> SystemMouse {
+        #[cfg(all(feature = "windows", target_os = "windows"))]
+        {
+            use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+                GetCapture, GetKeyState, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON, VK_XBUTTON1,
+                VK_XBUTTON2,
+            };
+            let buttons = [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2];
+            // SAFETY: both functions only read this thread's input state.
+            // `GetKeyState` gives it as of the message being handled, so a
+            // release that still waits in the queue doesn't count yet.
+            unsafe {
+                SystemMouse {
+                    down: Some(buttons.iter().any(|key| GetKeyState(i32::from(*key)) < 0)),
+                    // winit captures the mouse from the first press to the
+                    // last release.
+                    keeps_drags: !GetCapture().is_null(),
+                }
+            }
+        }
+        #[cfg(target_os = "linux")]
+        {
+            // X11 grabs the pointer for the pressed window until the release.
+            // On Wayland a surface keeps it as well, so a leave with a button
+            // held says that the compositor took it, as to move the window.
+            let wayland = matches!(
+                self.window.window_handle().map(|handle| handle.as_raw()),
+                Ok(raw_window_handle::RawWindowHandle::Wayland(_))
+            );
+            SystemMouse {
+                down: None,
+                keeps_drags: !wayland,
+            }
+        }
+    }
+
+    /// Before a move, or a leave (`leaving`): end the press when its release
+    /// went elsewhere.
+    fn end_missed_press(&mut self, leaving: bool) -> Result<(), PlatformError> {
+        let system = self.system_mouse();
+        if !self.mouse.release_missed(system, leaving) {
+            return Ok(());
+        }
+        self.send(PlatformEvent::MouseReleaseMissed {
+            x: self.cursor.x as f32,
+            y: self.cursor.y as f32,
+            modifiers: self.modifiers,
+        })
+    }
+
+    /// Whether the mouse is over this window or one of its popups.
+    fn mouse_is_over(&self) -> bool {
+        let size = self
+            .window
+            .inner_size()
+            .to_logical::<f64>(self.scale_factor);
+        let popups = self.popups.iter().map(|popup| {
+            let size = popup.window.inner_size();
+            let size = size.to_logical::<f64>(self.scale_factor);
+            (popup.x.into(), popup.y.into(), size.width, size.height)
+        });
+        over_window(
+            (self.cursor.x, self.cursor.y),
+            (size.width, size.height),
+            popups,
+        )
+    }
+
     /// Every window event except closing, which the runtime handles.
     fn handle_event(
         &mut self,
@@ -1394,6 +1573,7 @@ impl WindowState {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = position.to_logical(self.scale_factor);
+                self.end_missed_press(false)?;
                 self.pointer(PointerPhase::Move, PointerButton::Other(0))?;
                 let cursor = self.cursor;
                 if let Some(icon) =
@@ -1401,21 +1581,31 @@ impl WindowState {
                         app.cursor_icon(cursor.x as f32, cursor.y as f32)
                     })
                 {
-                    self.window.set_cursor(winit_cursor(icon));
+                    show_cursor(&self.window, icon);
                 }
                 self.request_redraw();
             }
             WindowEvent::CursorLeft { .. } => {
+                // During a drag the document ignores the leave, unless it
+                // drags an element (drag and drop).
+                self.end_missed_press(true)?;
                 self.pointer(PointerPhase::Leave, PointerButton::Other(0))?;
                 self.request_redraw();
             }
             WindowEvent::MouseInput { state, button, .. } => {
-                let phase = if state == ElementState::Pressed {
-                    PointerPhase::Down
+                let button = pointer_button(button);
+                if state == ElementState::Pressed {
+                    let system = self.system_mouse();
+                    self.mouse.press(button, system);
+                    self.pointer(PointerPhase::Down, button)?;
                 } else {
-                    PointerPhase::Up
-                };
-                self.pointer(phase, pointer_button(button))?;
+                    let last = self.mouse.release(button);
+                    self.pointer(PointerPhase::Up, button)?;
+                    // The leave that came during the drag did nothing.
+                    if last && !self.mouse_is_over() {
+                        self.pointer(PointerPhase::Leave, PointerButton::Other(0))?;
+                    }
+                }
                 self.request_redraw();
             }
             WindowEvent::MouseWheel { delta, .. } => {
@@ -1511,7 +1701,7 @@ struct Runtime<C: WindowController> {
     windows: Vec<WindowState>,
     controller: C,
     /// Only owned here: controllers hold weak handles to it.
-    _clipboard: Rc<NativeClipboard>,
+    clipboard: Rc<NativeClipboard>,
     display: OwnedDisplayHandle,
     proxy: EventLoopProxy<UserEvent>,
     started: Instant,
@@ -1671,23 +1861,31 @@ impl<C: WindowController> Runtime<C> {
     }
 
     /// Request a frame from each window that wants one and has not drawn in
-    /// this round, starting a new round once all have.
-    fn request_frames(&mut self) {
+    /// this round, starting a new round once all have. Returns when to ask
+    /// again for the windows whose next frame is not due yet.
+    fn request_frames(&mut self) -> Option<Instant> {
         let now = Instant::now();
         let round = self.frame_round;
-        let waiting = self
-            .windows
-            .iter()
-            .any(|state| state.in_frame_round() && state.drawn_round < round);
+        let waiting = self.windows.iter().any(|state| {
+            state.in_frame_round() && state.drawn_round < round && state.frame_wait(now).is_none()
+        });
         if !waiting || now.duration_since(self.frame_round_started) > FRAME_ROUND_LIMIT {
             self.frame_round += 1;
             self.frame_round_started = now;
         }
+        let mut next: Option<Instant> = None;
         for state in &self.windows {
-            if state.in_frame_round() && state.drawn_round < self.frame_round {
-                state.request_redraw();
+            let wanted = state.redraw_wanted.get()
+                || state.in_frame_round() && state.drawn_round < self.frame_round;
+            if !wanted {
+                continue;
+            }
+            match state.frame_wait(now) {
+                Some(due) => next = Some(next.map_or(due, |next| next.min(due))),
+                None => state.window.request_redraw(),
             }
         }
+        next
     }
 
     /// Run one turn of queued UI tasks; true if more are queued.
@@ -1860,6 +2058,14 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
         self.exit_if_requested(event_loop);
     }
 
+    /// The windows close before the loop ends: winit sends the X server what is
+    /// still queued only then, and no window may stay on the screen while a
+    /// clipboard manager takes the text.
+    #[cfg(target_os = "linux")]
+    fn exiting(&mut self, _: &ActiveEventLoop) {
+        self.windows.clear();
+    }
+
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         self.apply_commands(event_loop);
         if self.exit_if_requested(event_loop) {
@@ -1887,7 +2093,7 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
         for window in &mut self.windows {
             file_drag |= window.poll_file_drag();
         }
-        self.request_frames();
+        let next_frame = self.request_frames();
         let wakeup = self
             .windows
             .iter_mut()
@@ -1895,6 +2101,7 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
             .chain(
                 file_drag.then(|| std::time::Instant::now() + std::time::Duration::from_millis(16)),
             )
+            .chain(next_frame)
             .min();
         event_loop.set_control_flow(match wakeup {
             _ if pending => ControlFlow::Poll,
@@ -1930,7 +2137,8 @@ fn require_x11_display() -> Result<(), PlatformError> {
          (DISPLAY is not set): install or turn on XWayland"
     } else {
         "no display: DISPLAY is not set. Start the app in a graphical session, or under a \
-         virtual one with `xvfb-run`; a headless document needs no display"
+         virtual one with `xvfb-run`. To see the app's first frame without a display, set \
+         DIV_RENDER_PNG to the name of a PNG file"
     };
     Err(PlatformError::Initialization(missing.into()))
 }
@@ -1994,7 +2202,7 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     let mut runtime = Runtime {
         windows: Vec::new(),
         controller,
-        _clipboard: clipboard,
+        clipboard,
         display,
         proxy,
         started: Instant::now(),
@@ -2008,6 +2216,7 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     event_loop
         .run_app(&mut runtime)
         .map_err(|error| PlatformError::Initialization(error.to_string()))?;
+    runtime.clipboard.hand_over();
     runtime.error.map_or(Ok(()), Err)
 }
 
@@ -2146,15 +2355,38 @@ fn pointer_button(button: MouseButton) -> PointerButton {
     }
 }
 
-fn winit_cursor(cursor: CursorIcon) -> WinitCursorIcon {
-    match cursor {
+/// Show `icon` while the pointer is over `window`, or no cursor at all.
+fn show_cursor(window: &Window, icon: CursorIcon) {
+    apply_cursor(
+        icon,
+        |visible| window.set_cursor_visible(visible),
+        |shape| window.set_cursor(shape),
+    );
+}
+
+/// The steps of [`show_cursor`]: a window keeps both its cursor's shape and
+/// whether it shows, so every icon sets the second.
+fn apply_cursor(
+    icon: CursorIcon,
+    set_visible: impl FnOnce(bool),
+    set_shape: impl FnOnce(WinitCursorIcon),
+) {
+    let shape = winit_cursor(icon);
+    set_visible(shape.is_some());
+    if let Some(shape) = shape {
+        set_shape(shape);
+    }
+}
+
+/// The system's cursor for `cursor`; none for [`CursorIcon::None`].
+fn winit_cursor(cursor: CursorIcon) -> Option<WinitCursorIcon> {
+    Some(match cursor {
+        CursorIcon::None => return None,
         CursorIcon::Default => WinitCursorIcon::Default,
         CursorIcon::Pointer => WinitCursorIcon::Pointer,
         CursorIcon::Text => WinitCursorIcon::Text,
         CursorIcon::Move => WinitCursorIcon::Move,
         CursorIcon::NotAllowed => WinitCursorIcon::NotAllowed,
-        // The window hides it (`set_cursor_visible`).
-        CursorIcon::None => WinitCursorIcon::Default,
         CursorIcon::ContextMenu => WinitCursorIcon::ContextMenu,
         CursorIcon::Help => WinitCursorIcon::Help,
         CursorIcon::Progress => WinitCursorIcon::Progress,
@@ -2184,7 +2416,7 @@ fn winit_cursor(cursor: CursorIcon) -> WinitCursorIcon {
         CursorIcon::AllScroll => WinitCursorIcon::AllScroll,
         CursorIcon::ZoomIn => WinitCursorIcon::ZoomIn,
         CursorIcon::ZoomOut => WinitCursorIcon::ZoomOut,
-    }
+    })
 }
 
 /// Copies `frame` into `buffer`, the software presenter's buffer for a
@@ -2243,6 +2475,37 @@ mod present_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Glutin hands over an empty list when the driver's search succeeds
+    /// without a match; `Auto` falls back on this error.
+    #[test]
+    fn no_opengl_configuration_is_an_initialization_error() {
+        let none = pick_config(std::iter::empty::<u8>(), |samples| *samples);
+        assert!(matches!(none, Err(PlatformError::Initialization(_))));
+    }
+
+    #[test]
+    fn the_first_configuration_with_the_fewest_samples_is_picked() {
+        let offered = [("a", 4), ("b", 0), ("c", 0), ("d", 8)];
+        let picked = pick_config(offered.into_iter(), |config| config.1);
+        assert_eq!(picked.unwrap().0, "b");
+    }
+
+    #[test]
+    fn cursor_none_hides_the_cursor_and_the_next_icon_shows_it_again() {
+        let steps = |icon| {
+            let steps = std::cell::RefCell::new(Vec::new());
+            apply_cursor(
+                icon,
+                |visible| steps.borrow_mut().push(format!("visible {visible}")),
+                |shape| steps.borrow_mut().push(format!("{shape:?}")),
+            );
+            steps.into_inner()
+        };
+        assert_eq!(steps(CursorIcon::None), ["visible false"]);
+        assert_eq!(steps(CursorIcon::Default), ["visible true", "Default"]);
+        assert_eq!(steps(CursorIcon::Text), ["visible true", "Text"]);
+    }
 
     #[test]
     fn ime_normalization_preserves_commit_after_the_synthetic_empty_preview() {

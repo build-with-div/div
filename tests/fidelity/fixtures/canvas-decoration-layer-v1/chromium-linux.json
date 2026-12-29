@@ -1,0 +1,864 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP, no input, local file only; real zoom at scale 1.5 (--force-device-scale-factor, RFC 0010); tools/qualification/element_frames.py",
+ "viewport": [
+  768,
+  288
+ ],
+ "scales": [
+  "1",
+  "1.5"
+ ],
+ "cell": {
+  "size": [
+   128,
+   96
+  ],
+  "columns": 6,
+  "canvas_at": [
+   24,
+   24
+  ]
+ },
+ "canvas": {
+  "width": 60,
+  "height": 40,
+  "fill": "getContext('2d') fillStyle #3366cc, fillRect over the whole bitmap"
+ },
+ "translate": "translate(0.3px, 0.7px)",
+ "crop": "the canvas's whole cell, in device px; crop = [left, top, right, bottom] in the viewport frame",
+ "page": "<!DOCTYPE html><html><head><meta charset=utf-8><style>html,body{margin:0;overflow:hidden;background:white}canvas{position:absolute;margin:0}.t{transform:translate(0.3px, 0.7px)}.d-radius{border-radius:8px}.d-border{border:2px solid #cc3300}.d-border-none{border-width:4px;border-style:none;border-color:#cc3300}.d-border-hidden{border-width:4px;border-style:hidden;border-color:#cc3300}.d-border-image{border:6px solid;border-image:linear-gradient(#ff8800, #008844) 1}.d-box-shadow{box-shadow:3px 4px 6px rgba(0, 0, 0, 0.5)}.d-bg-gradient{background:linear-gradient(90deg, #ff0000, #00ff00)}.d-bg-image{background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='4' height='4' fill='%23f80'/%3E%3C/svg%3E\")}</style></head><body><canvas id=c0 width=60 height=40 style=\"left:24px;top:24px\"></canvas><canvas id=c1 class=\"t\" width=60 height=40 style=\"left:152px;top:24px\"></canvas><canvas id=c2 class=\"d-radius\" width=60 height=40 style=\"left:280px;top:24px\"></canvas><canvas id=c3 class=\"d-radius t\" width=60 height=40 style=\"left:408px;top:24px\"></canvas><canvas id=c4 class=\"d-border\" width=60 height=40 style=\"left:536px;top:24px\"></canvas><canvas id=c5 class=\"d-border t\" width=60 height=40 style=\"left:664px;top:24px\"></canvas><canvas id=c6 class=\"d-border-none\" width=60 height=40 style=\"left:24px;top:120px\"></canvas><canvas id=c7 class=\"d-border-none t\" width=60 height=40 style=\"left:152px;top:120px\"></canvas><canvas id=c8 class=\"d-border-hidden\" width=60 height=40 style=\"left:280px;top:120px\"></canvas><canvas id=c9 class=\"d-border-hidden t\" width=60 height=40 style=\"left:408px;top:120px\"></canvas><canvas id=c10 class=\"d-border-image\" width=60 height=40 style=\"left:536px;top:120px\"></canvas><canvas id=c11 class=\"d-border-image t\" width=60 height=40 style=\"left:664px;top:120px\"></canvas><canvas id=c12 class=\"d-box-shadow\" width=60 height=40 style=\"left:24px;top:216px\"></canvas><canvas id=c13 class=\"d-box-shadow t\" width=60 height=40 style=\"left:152px;top:216px\"></canvas><canvas id=c14 class=\"d-bg-gradient\" width=60 height=40 style=\"left:280px;top:216px\"></canvas><canvas id=c15 class=\"d-bg-gradient t\" width=60 height=40 style=\"left:408px;top:216px\"></canvas><canvas id=c16 class=\"d-bg-image\" width=60 height=40 style=\"left:536px;top:216px\"></canvas><canvas id=c17 class=\"d-bg-image t\" width=60 height=40 style=\"left:664px;top:216px\"></canvas><script>for (const c of document.querySelectorAll('canvas')) { const g = c.getContext('2d'); g.fillStyle = '#3366cc'; g.fillRect(0, 0, c.width, c.height); }</script></body></html>",
+ "cases": [
+  {
+   "name": "none",
+   "decoration": "none",
+   "declarations": "",
+   "transform": null,
+   "cell": [
+    0,
+    0
+   ],
+   "frames": {
+    "1": {
+     "file": "none-1.png",
+     "rect": [
+      24,
+      24,
+      60,
+      40
+     ],
+     "crop": [
+      0,
+      0,
+      128,
+      96
+     ],
+     "pixels_sha256": "03e0713a57fe106e150d5c368378cb73837cd6c802d991b4da08c8f672c0a205"
+    },
+    "1.5": {
+     "file": "none-1.5.png",
+     "rect": [
+      24,
+      24,
+      60,
+      40
+     ],
+     "crop": [
+      0,
+      0,
+      192,
+      144
+     ],
+     "pixels_sha256": "84e486b8cc481157808e2aea60613f1c4316b77924084cd1ced7178b9c3e5404"
+    }
+   }
+  },
+  {
+   "name": "none-t",
+   "decoration": "none",
+   "declarations": "",
+   "transform": "translate(0.3px, 0.7px)",
+   "cell": [
+    128,
+    0
+   ],
+   "frames": {
+    "1": {
+     "file": "none-t-1.png",
+     "rect": [
+      152.3000030517578,
+      24.700000762939453,
+      60,
+      39.999996185302734
+     ],
+     "crop": [
+      128,
+      0,
+      256,
+      96
+     ],
+     "pixels_sha256": "5c7f9d1258a4b8516d7b3f6e2d66ee7ded4e98d6a2eac8e561fadd89b309e6b2"
+    },
+    "1.5": {
+     "file": "none-t-1.5.png",
+     "rect": [
+      152.3000030517578,
+      24.700000762939453,
+      60.0000114440918,
+      40.000003814697266
+     ],
+     "crop": [
+      192,
+      0,
+      384,
+      144
+     ],
+     "pixels_sha256": "cc7f2142529d3e5ff5fecd87aba054b98b57e2d0ad05a1a11343174b0b11d889"
+    }
+   }
+  },
+  {
+   "name": "radius",
+   "decoration": "radius",
+   "declarations": "border-radius:8px",
+   "transform": null,
+   "cell": [
+    256,
+    0
+   ],
+   "frames": {
+    "1": {
+     "file": "radius-1.png",
+     "rect": [
+      280,
+      24,
+      60,
+      40
+     ],
+     "crop": [
+      256,
+      0,
+      384,
+      96
+     ],
+     "pixels_sha256": "a6bd8b619a73999c90c4e7568942b5140087922a50b40991b16dac441cfbbc65"
+    },
+    "1.5": {
+     "file": "radius-1.5.png",
+     "rect": [
+      280,
+      24,
+      60,
+      40
+     ],
+     "crop": [
+      384,
+      0,
+      576,
+      144
+     ],
+     "pixels_sha256": "6a232b4ebbd6184787374034877115cbcd55cc98a772903be9f879e92a17170b"
+    }
+   }
+  },
+  {
+   "name": "radius-t",
+   "decoration": "radius",
+   "declarations": "border-radius:8px",
+   "transform": "translate(0.3px, 0.7px)",
+   "cell": [
+    384,
+    0
+   ],
+   "frames": {
+    "1": {
+     "file": "radius-t-1.png",
+     "rect": [
+      408.29998779296875,
+      24.700000762939453,
+      60,
+      39.999996185302734
+     ],
+     "crop": [
+      384,
+      0,
+      512,
+      96
+     ],
+     "pixels_sha256": "5ef36e0b4afd3c1d2e7f2f3e80cc8e10024598d2b8945c059f09e652310c7b33"
+    },
+    "1.5": {
+     "file": "radius-t-1.5.png",
+     "rect": [
+      408.3000183105469,
+      24.700000762939453,
+      60,
+      40.000003814697266
+     ],
+     "crop": [
+      576,
+      0,
+      768,
+      144
+     ],
+     "pixels_sha256": "1bcc29f8cf92e40cad791261453ac3d5551d11169eea7fa72d784a1cdcfbfa3e"
+    }
+   }
+  },
+  {
+   "name": "border",
+   "decoration": "border",
+   "declarations": "border:2px solid #cc3300",
+   "transform": null,
+   "cell": [
+    512,
+    0
+   ],
+   "frames": {
+    "1": {
+     "file": "border-1.png",
+     "rect": [
+      536,
+      24,
+      64,
+      44
+     ],
+     "crop": [
+      512,
+      0,
+      640,
+      96
+     ],
+     "pixels_sha256": "6311bb750df9190ef74e1e7832a079148a9c33660d97ba4893fca4bfffa4c9cd"
+    },
+    "1.5": {
+     "file": "border-1.5.png",
+     "rect": [
+      536,
+      24,
+      64,
+      44
+     ],
+     "crop": [
+      768,
+      0,
+      960,
+      144
+     ],
+     "pixels_sha256": "1455a5f3e7e5e1bf2eec67a5b4a0d587d14ab26680bc885283de0c5687e2c862"
+    }
+   }
+  },
+  {
+   "name": "border-t",
+   "decoration": "border",
+   "declarations": "border:2px solid #cc3300",
+   "transform": "translate(0.3px, 0.7px)",
+   "cell": [
+    640,
+    0
+   ],
+   "frames": {
+    "1": {
+     "file": "border-t-1.png",
+     "rect": [
+      664.2999877929688,
+      24.700000762939453,
+      64,
+      43.999996185302734
+     ],
+     "crop": [
+      640,
+      0,
+      768,
+      96
+     ],
+     "pixels_sha256": "9414a743895941beeb45483ba539e81b88be3ae9ab4c5c497439558ce449423d"
+    },
+    "1.5": {
+     "file": "border-t-1.5.png",
+     "rect": [
+      664.300048828125,
+      24.700000762939453,
+      63.999961853027344,
+      44
+     ],
+     "crop": [
+      960,
+      0,
+      1152,
+      144
+     ],
+     "pixels_sha256": "565705a6c40b3013f60356823c84c4bba83b599666521dc07d943ceca98e08df"
+    }
+   }
+  },
+  {
+   "name": "border-none",
+   "decoration": "border-none",
+   "declarations": "border-width:4px;border-style:none;border-color:#cc3300",
+   "transform": null,
+   "cell": [
+    0,
+    96
+   ],
+   "frames": {
+    "1": {
+     "file": "border-none-1.png",
+     "rect": [
+      24,
+      120,
+      60,
+      40
+     ],
+     "crop": [
+      0,
+      96,
+      128,
+      192
+     ],
+     "pixels_sha256": "03e0713a57fe106e150d5c368378cb73837cd6c802d991b4da08c8f672c0a205"
+    },
+    "1.5": {
+     "file": "border-none-1.5.png",
+     "rect": [
+      24,
+      120,
+      60,
+      40
+     ],
+     "crop": [
+      0,
+      144,
+      192,
+      288
+     ],
+     "pixels_sha256": "84e486b8cc481157808e2aea60613f1c4316b77924084cd1ced7178b9c3e5404"
+    }
+   }
+  },
+  {
+   "name": "border-none-t",
+   "decoration": "border-none",
+   "declarations": "border-width:4px;border-style:none;border-color:#cc3300",
+   "transform": "translate(0.3px, 0.7px)",
+   "cell": [
+    128,
+    96
+   ],
+   "frames": {
+    "1": {
+     "file": "border-none-t-1.png",
+     "rect": [
+      152.3000030517578,
+      120.69999694824219,
+      60,
+      40
+     ],
+     "crop": [
+      128,
+      96,
+      256,
+      192
+     ],
+     "pixels_sha256": "5c7f9d1258a4b8516d7b3f6e2d66ee7ded4e98d6a2eac8e561fadd89b309e6b2"
+    },
+    "1.5": {
+     "file": "border-none-t-1.5.png",
+     "rect": [
+      152.3000030517578,
+      120.70000457763672,
+      60.0000114440918,
+      40
+     ],
+     "crop": [
+      192,
+      144,
+      384,
+      288
+     ],
+     "pixels_sha256": "cc7f2142529d3e5ff5fecd87aba054b98b57e2d0ad05a1a11343174b0b11d889"
+    }
+   }
+  },
+  {
+   "name": "border-hidden",
+   "decoration": "border-hidden",
+   "declarations": "border-width:4px;border-style:hidden;border-color:#cc3300",
+   "transform": null,
+   "cell": [
+    256,
+    96
+   ],
+   "frames": {
+    "1": {
+     "file": "border-hidden-1.png",
+     "rect": [
+      280,
+      120,
+      60,
+      40
+     ],
+     "crop": [
+      256,
+      96,
+      384,
+      192
+     ],
+     "pixels_sha256": "03e0713a57fe106e150d5c368378cb73837cd6c802d991b4da08c8f672c0a205"
+    },
+    "1.5": {
+     "file": "border-hidden-1.5.png",
+     "rect": [
+      280,
+      120,
+      60,
+      40
+     ],
+     "crop": [
+      384,
+      144,
+      576,
+      288
+     ],
+     "pixels_sha256": "84e486b8cc481157808e2aea60613f1c4316b77924084cd1ced7178b9c3e5404"
+    }
+   }
+  },
+  {
+   "name": "border-hidden-t",
+   "decoration": "border-hidden",
+   "declarations": "border-width:4px;border-style:hidden;border-color:#cc3300",
+   "transform": "translate(0.3px, 0.7px)",
+   "cell": [
+    384,
+    96
+   ],
+   "frames": {
+    "1": {
+     "file": "border-hidden-t-1.png",
+     "rect": [
+      408.29998779296875,
+      120.69999694824219,
+      60,
+      40
+     ],
+     "crop": [
+      384,
+      96,
+      512,
+      192
+     ],
+     "pixels_sha256": "5c7f9d1258a4b8516d7b3f6e2d66ee7ded4e98d6a2eac8e561fadd89b309e6b2"
+    },
+    "1.5": {
+     "file": "border-hidden-t-1.5.png",
+     "rect": [
+      408.3000183105469,
+      120.70000457763672,
+      60,
+      40
+     ],
+     "crop": [
+      576,
+      144,
+      768,
+      288
+     ],
+     "pixels_sha256": "cc7f2142529d3e5ff5fecd87aba054b98b57e2d0ad05a1a11343174b0b11d889"
+    }
+   }
+  },
+  {
+   "name": "border-image",
+   "decoration": "border-image",
+   "declarations": "border:6px solid;border-image:linear-gradient(#ff8800, #008844) 1",
+   "transform": null,
+   "cell": [
+    512,
+    96
+   ],
+   "frames": {
+    "1": {
+     "file": "border-image-1.png",
+     "rect": [
+      536,
+      120,
+      72,
+      52
+     ],
+     "crop": [
+      512,
+      96,
+      640,
+      192
+     ],
+     "pixels_sha256": "f82dae467f503a9887b163bf3bd180bc95445446e16988e2154b13bd16b0ef7e"
+    },
+    "1.5": {
+     "file": "border-image-1.5.png",
+     "rect": [
+      536,
+      120,
+      72,
+      52
+     ],
+     "crop": [
+      768,
+      144,
+      960,
+      288
+     ],
+     "pixels_sha256": "6cb0f8561b9ca70b00991c2ae82dd43a7b7d0f13aff540df67b6d353cdd1ab4b"
+    }
+   }
+  },
+  {
+   "name": "border-image-t",
+   "decoration": "border-image",
+   "declarations": "border:6px solid;border-image:linear-gradient(#ff8800, #008844) 1",
+   "transform": "translate(0.3px, 0.7px)",
+   "cell": [
+    640,
+    96
+   ],
+   "frames": {
+    "1": {
+     "file": "border-image-t-1.png",
+     "rect": [
+      664.2999877929688,
+      120.69999694824219,
+      72,
+      52
+     ],
+     "crop": [
+      640,
+      96,
+      768,
+      192
+     ],
+     "pixels_sha256": "9461ebfc3475b6af004604023c7190445d0e71c3e3f4b5ecaeeba5c6a7f39e6a"
+    },
+    "1.5": {
+     "file": "border-image-t-1.5.png",
+     "rect": [
+      664.300048828125,
+      120.70000457763672,
+      71.99996185302734,
+      51.99999237060547
+     ],
+     "crop": [
+      960,
+      144,
+      1152,
+      288
+     ],
+     "pixels_sha256": "f46518012817d592a26bf50a6dddd93cb55bf6ddbb45aa68290c3017a21b00a5"
+    }
+   }
+  },
+  {
+   "name": "box-shadow",
+   "decoration": "box-shadow",
+   "declarations": "box-shadow:3px 4px 6px rgba(0, 0, 0, 0.5)",
+   "transform": null,
+   "cell": [
+    0,
+    192
+   ],
+   "frames": {
+    "1": {
+     "file": "box-shadow-1.png",
+     "rect": [
+      24,
+      216,
+      60,
+      40
+     ],
+     "crop": [
+      0,
+      192,
+      128,
+      288
+     ],
+     "pixels_sha256": "ee4f6c0508cd29d984a28c005da96a8f6f3a533d26f98250cf517562cddfde7a"
+    },
+    "1.5": {
+     "file": "box-shadow-1.5.png",
+     "rect": [
+      24,
+      216,
+      60,
+      40
+     ],
+     "crop": [
+      0,
+      288,
+      192,
+      432
+     ],
+     "pixels_sha256": "57f646aa55ce607134802336d304b64601f8fff7fcf08fdcb9a6346f1d0e5c7a"
+    }
+   }
+  },
+  {
+   "name": "box-shadow-t",
+   "decoration": "box-shadow",
+   "declarations": "box-shadow:3px 4px 6px rgba(0, 0, 0, 0.5)",
+   "transform": "translate(0.3px, 0.7px)",
+   "cell": [
+    128,
+    192
+   ],
+   "frames": {
+    "1": {
+     "file": "box-shadow-t-1.png",
+     "rect": [
+      152.3000030517578,
+      216.6999969482422,
+      60,
+      40.00001525878906
+     ],
+     "crop": [
+      128,
+      192,
+      256,
+      288
+     ],
+     "pixels_sha256": "b56d66d26bf66d372dd9aab8a6c14374e35cb26543b7184df1a70d9714e28b41"
+    },
+    "1.5": {
+     "file": "box-shadow-t-1.5.png",
+     "rect": [
+      152.3000030517578,
+      216.6999969482422,
+      60.0000114440918,
+      40
+     ],
+     "crop": [
+      192,
+      288,
+      384,
+      432
+     ],
+     "pixels_sha256": "222d0f4ac116474857ed906fe868496502c4576a32e9fde3ef9ceb98204cc1c7"
+    }
+   }
+  },
+  {
+   "name": "bg-gradient",
+   "decoration": "bg-gradient",
+   "declarations": "background:linear-gradient(90deg, #ff0000, #00ff00)",
+   "transform": null,
+   "cell": [
+    256,
+    192
+   ],
+   "frames": {
+    "1": {
+     "file": "bg-gradient-1.png",
+     "rect": [
+      280,
+      216,
+      60,
+      40
+     ],
+     "crop": [
+      256,
+      192,
+      384,
+      288
+     ],
+     "pixels_sha256": "03e0713a57fe106e150d5c368378cb73837cd6c802d991b4da08c8f672c0a205"
+    },
+    "1.5": {
+     "file": "bg-gradient-1.5.png",
+     "rect": [
+      280,
+      216,
+      60,
+      40
+     ],
+     "crop": [
+      384,
+      288,
+      576,
+      432
+     ],
+     "pixels_sha256": "84e486b8cc481157808e2aea60613f1c4316b77924084cd1ced7178b9c3e5404"
+    }
+   }
+  },
+  {
+   "name": "bg-gradient-t",
+   "decoration": "bg-gradient",
+   "declarations": "background:linear-gradient(90deg, #ff0000, #00ff00)",
+   "transform": "translate(0.3px, 0.7px)",
+   "cell": [
+    384,
+    192
+   ],
+   "frames": {
+    "1": {
+     "file": "bg-gradient-t-1.png",
+     "rect": [
+      408.29998779296875,
+      216.6999969482422,
+      60,
+      40.00001525878906
+     ],
+     "crop": [
+      384,
+      192,
+      512,
+      288
+     ],
+     "pixels_sha256": "0e1dfc78fbdf5a957e5b5634704e06b753ca49ed843f8f68d09ab2426b09538f"
+    },
+    "1.5": {
+     "file": "bg-gradient-t-1.5.png",
+     "rect": [
+      408.3000183105469,
+      216.6999969482422,
+      60,
+      40
+     ],
+     "crop": [
+      576,
+      288,
+      768,
+      432
+     ],
+     "pixels_sha256": "38fab80be35461e0bafa71a5fe64349bbdfbce849d3d0e30420e13d8308990f2"
+    }
+   }
+  },
+  {
+   "name": "bg-image",
+   "decoration": "bg-image",
+   "declarations": "background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='4' height='4' fill='%23f80'/%3E%3C/svg%3E\")",
+   "transform": null,
+   "cell": [
+    512,
+    192
+   ],
+   "frames": {
+    "1": {
+     "file": "bg-image-1.png",
+     "rect": [
+      536,
+      216,
+      60,
+      40
+     ],
+     "crop": [
+      512,
+      192,
+      640,
+      288
+     ],
+     "pixels_sha256": "03e0713a57fe106e150d5c368378cb73837cd6c802d991b4da08c8f672c0a205"
+    },
+    "1.5": {
+     "file": "bg-image-1.5.png",
+     "rect": [
+      536,
+      216,
+      60,
+      40
+     ],
+     "crop": [
+      768,
+      288,
+      960,
+      432
+     ],
+     "pixels_sha256": "84e486b8cc481157808e2aea60613f1c4316b77924084cd1ced7178b9c3e5404"
+    }
+   }
+  },
+  {
+   "name": "bg-image-t",
+   "decoration": "bg-image",
+   "declarations": "background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='4' height='4' fill='%23f80'/%3E%3C/svg%3E\")",
+   "transform": "translate(0.3px, 0.7px)",
+   "cell": [
+    640,
+    192
+   ],
+   "frames": {
+    "1": {
+     "file": "bg-image-t-1.png",
+     "rect": [
+      664.2999877929688,
+      216.6999969482422,
+      60,
+      40.00001525878906
+     ],
+     "crop": [
+      640,
+      192,
+      768,
+      288
+     ],
+     "pixels_sha256": "e67735ac09af8f59676cb4ff0ce728215a026aec39e997322652e7beb51f1913"
+    },
+    "1.5": {
+     "file": "bg-image-t-1.5.png",
+     "rect": [
+      664.300048828125,
+      216.6999969482422,
+      59.999961853027344,
+      40
+     ],
+     "crop": [
+      960,
+      288,
+      1152,
+      432
+     ],
+     "pixels_sha256": "e980a8da30c1ca0933f789f1ea77737f9023fa9f38687a593cf62c79cc48cea1"
+    }
+   }
+  }
+ ],
+ "files": {
+  "bg-gradient-1.5.png": "eed23c47b50152b2f47296fa1b58a45fe1bc7d4deebe4e4261fd06d56daa9dba",
+  "bg-gradient-1.png": "e0408444897b9f00cef4d7a5218bd97e1ead41e53325ebcf568d2dfa8166a5c8",
+  "bg-gradient-t-1.5.png": "2989c8c4db73b65d6e57b84ec07f1585c5a2a90cd52ca10edb95be07e4825708",
+  "bg-gradient-t-1.png": "2903c90d57bd6a42043cefce9940cfffb85e9495a656876045bc058e3e994350",
+  "bg-image-1.5.png": "eed23c47b50152b2f47296fa1b58a45fe1bc7d4deebe4e4261fd06d56daa9dba",
+  "bg-image-1.png": "e0408444897b9f00cef4d7a5218bd97e1ead41e53325ebcf568d2dfa8166a5c8",
+  "bg-image-t-1.5.png": "c309348318ea45433443a19d91f120ca0d18752caa7edda2b159faf05d18d1c9",
+  "bg-image-t-1.png": "b61af130ffb06af0be1480a3bdc25215374b6e7932d1eba86518637f7499956b",
+  "border-1.5.png": "c7afb7df15bb698947703e5ac53b87cdc848ed5fb527b390a7e5eab59eb4833e",
+  "border-1.png": "afe4809e279c3663da0e5d303eed80cbbc7ef934a5a0d96d4b5fb061037a0961",
+  "border-hidden-1.5.png": "eed23c47b50152b2f47296fa1b58a45fe1bc7d4deebe4e4261fd06d56daa9dba",
+  "border-hidden-1.png": "e0408444897b9f00cef4d7a5218bd97e1ead41e53325ebcf568d2dfa8166a5c8",
+  "border-hidden-t-1.5.png": "efcc17737056659f3c2120c676ef6c756ee4e428bab4409d7c99f49481947e1e",
+  "border-hidden-t-1.png": "aa4db94b438bf0aef892e7358caef9970ee00b3a3f4d9ce03dec61f674824b22",
+  "border-image-1.5.png": "0a1e0ec0a87ef04bb85681583ff9f7d51c7dcde9ae448131f745912862100edd",
+  "border-image-1.png": "909fc447eb1397e32304bce0c3b8397c1c0fee4e2ca44ef03969c0219abe7c22",
+  "border-image-t-1.5.png": "f1435c1e9d8f73305ea265b53210137d0324e0e8523d6c1695bdc4e51d85561f",
+  "border-image-t-1.png": "79aead37c2af4ff0e4b8f3f42ea31e3e047b0801b99fd47a990c1c33eff4ae29",
+  "border-none-1.5.png": "eed23c47b50152b2f47296fa1b58a45fe1bc7d4deebe4e4261fd06d56daa9dba",
+  "border-none-1.png": "e0408444897b9f00cef4d7a5218bd97e1ead41e53325ebcf568d2dfa8166a5c8",
+  "border-none-t-1.5.png": "efcc17737056659f3c2120c676ef6c756ee4e428bab4409d7c99f49481947e1e",
+  "border-none-t-1.png": "aa4db94b438bf0aef892e7358caef9970ee00b3a3f4d9ce03dec61f674824b22",
+  "border-t-1.5.png": "cf319e311d4cac000a608c2850d17ac0bb41a146e33158f8d9fdedfd61bf4bf0",
+  "border-t-1.png": "cddd9203e964b856fab9da354e14ecf230c560e77f8bf25f26e6fbdbd87be433",
+  "box-shadow-1.5.png": "261b32529238fe74279cb0750b101f2c51fccb6112beb01c7730445c7813c1f6",
+  "box-shadow-1.png": "130f9859728b9e348b229a8a46fcc6036b7d684872a6372b5e754a807250807d",
+  "box-shadow-t-1.5.png": "1c2adc4b06b3d2016b528b588172b4260fce00aa2ed6534dcedebc6280bb5505",
+  "box-shadow-t-1.png": "a4a5c8f09d7d9549e434a2f718c5f66e309510927274d694dcc1d5de23d6d62e",
+  "none-1.5.png": "eed23c47b50152b2f47296fa1b58a45fe1bc7d4deebe4e4261fd06d56daa9dba",
+  "none-1.png": "e0408444897b9f00cef4d7a5218bd97e1ead41e53325ebcf568d2dfa8166a5c8",
+  "none-t-1.5.png": "efcc17737056659f3c2120c676ef6c756ee4e428bab4409d7c99f49481947e1e",
+  "none-t-1.png": "aa4db94b438bf0aef892e7358caef9970ee00b3a3f4d9ce03dec61f674824b22",
+  "radius-1.5.png": "5deff3027012c98d7259fecc5931c748300aa74de2850d1faa1ca0f8028d688f",
+  "radius-1.png": "b8e0a5e28cd1c3c33f6f444a7dfe62bf6771adf3e6be15a42f6d616b4b3f7df8",
+  "radius-t-1.5.png": "4087a0621505c9a8fed8fae64ebe278dcf45d7b2a6e9edf806b67c9e310def99",
+  "radius-t-1.png": "6d25fc4ef99a926d40fa1a634b14d0a40a299c29628d16b9ea0f40057e23fd28"
+ }
+}

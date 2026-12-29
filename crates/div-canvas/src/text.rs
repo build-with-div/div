@@ -34,6 +34,11 @@ use div_text::{
 };
 use skia_safe::Rect;
 
+mod css_text;
+use css_text::{
+    number_text as append_number, quoted_string as serialize_string, spacing_unit_text,
+};
+
 /// `kDefaultFont`.
 pub(crate) const DEFAULT_FONT: &str = "10px sans-serif";
 
@@ -336,30 +341,6 @@ impl SpacingUnit {
         })
     }
 
-    /// `CSSPrimitiveValue::UnitTypeToString`.
-    fn name(self) -> &'static str {
-        match self {
-            Self::Px => "px",
-            Self::Em => "em",
-            Self::Rem => "rem",
-            Self::Ex => "ex",
-            Self::Rex => "rex",
-            Self::Ch => "ch",
-            Self::Rch => "rch",
-            Self::Ic => "ic",
-            Self::Ric => "ric",
-            Self::Cap => "cap",
-            Self::Rcap => "rcap",
-            Self::Cm => "cm",
-            Self::Mm => "mm",
-            Self::Q => "q",
-            Self::In => "in",
-            Self::Pt => "pt",
-            Self::Pc => "pc",
-            Self::Unresolved(name) => name,
-        }
-    }
-
     /// Whether the unit needs the font's glyph sizes.
     fn needs_glyphs(self) -> bool {
         matches!(
@@ -436,7 +417,7 @@ impl Spacing {
         }
         self.unit = unit;
         self.value = value;
-        self.parsed = format!("{}{}", append_number(value), unit.name());
+        self.parsed = format!("{}{}", append_number(value), spacing_unit_text(unit));
         true
     }
 
@@ -508,42 +489,6 @@ fn string_to_num_with_unit(input: &str) -> Option<(f32, SpacingUnit)> {
         return None;
     }
     Some((number as f32, SpacingUnit::parse(unit)?))
-}
-
-/// `StringBuilder::AppendNumber(float)`: six significant digits, trailing
-/// zeros removed (`NumberToFixedPrecisionString`).
-pub(crate) fn append_number(v: f32) -> String {
-    let v = v as f64;
-    if v == 0.0 {
-        return "0".into();
-    }
-    if !v.is_finite() {
-        return if v.is_nan() {
-            "NaN".into()
-        } else if v > 0.0 {
-            "Infinity".into()
-        } else {
-            "-Infinity".into()
-        };
-    }
-    let sci = format!("{v:.5e}");
-    let (mantissa, exponent) = sci.split_once('e').unwrap();
-    let exponent: i32 = exponent.parse().unwrap();
-    let trim = |s: &str| -> String {
-        if s.contains('.') {
-            s.trim_end_matches('0').trim_end_matches('.').to_string()
-        } else {
-            s.to_string()
-        }
-    };
-    // Exponential form outside six leading zeros and six integer digits, as
-    // double-conversion's `ToPrecision` writes it (`1.23457e+6`).
-    if !(-6..6).contains(&exponent) {
-        let sign = if exponent < 0 { "-" } else { "+" };
-        return format!("{}e{sign}{}", trim(mantissa), exponent.abs());
-    }
-    let decimals = (5 - exponent).max(0) as usize;
-    trim(&format!("{v:.decimals$}"))
 }
 
 /// The canvas text state of one entry of the state stack.
@@ -711,23 +656,6 @@ fn is_css_identifier(s: &str) -> bool {
         _ => return false,
     }
     chars.all(name)
-}
-
-/// `SerializeString`.
-fn serialize_string(s: &str) -> String {
-    let mut out = String::from("\"");
-    for c in s.chars() {
-        match c {
-            '"' | '\\' => {
-                out.push('\\');
-                out.push(c);
-            }
-            '\u{1}'..='\u{1f}' | '\u{7f}' => out.push_str(&format!("\\{:x} ", c as u32)),
-            _ => out.push(c),
-        }
-    }
-    out.push('"');
-    out
 }
 
 // ---------------------------------------------------------------------------

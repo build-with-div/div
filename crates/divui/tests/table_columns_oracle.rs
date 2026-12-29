@@ -2,7 +2,13 @@
 //! where pinned Chromium 147 puts them, for column widths from lengths,
 //! percentages, contents, `<col>`s, spans and both table layouts. The
 //! percent-images-v1 oracle: so are replaced boxes with percentage sizes and
-//! the boxes that take their size from them.
+//! the boxes that take their size from them. The float-lines-v1 oracle: so are
+//! the lines beside floats that have no height, or one pixel. The
+//! marquee-box-v1 oracle: so are `marquee` elements. The stretch-boxes-v1
+//! oracle: so are boxes with `width: stretch` in lines, floats and cells, and
+//! flex and grid containers with it. The ratio-images-v1 oracle: so are
+//! images of an SVG file with only a ratio that have a `flex-basis` or are out
+//! of flow in a table cell.
 //!
 //! `tools/qualification/capture_everyday_css_boxes_oracle.py --fixtures NAME`
 //! recorded the rectangles. The gaps name the cases that differ; a test fails
@@ -14,20 +20,37 @@ mod recorded_fonts;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use div::{Document, Element};
+use div::{Document, Element, EngineOptions, HeadlessApp, StylePreset, ViewportMetrics};
 
 const FIXTURES: &str = "../../tests/fidelity/fixtures";
 
-const TABLE_GAPS: &[(&str, &str)] = &[
+const TABLE_GAPS: &[(&str, &str)] = &[(
+    "flex-column-start-percent",
+    "the cross size of a table in a column flexbox leaves out its percentages",
+)];
+
+const MARQUEE_GAPS: &[(&str, &str)] = &[(
+    "in-columns",
+    "columns break three lines of boxes one by one, not two and one",
+)];
+
+const FLOAT_GAPS: &[(&str, &str)] = &[];
+
+const STRETCH_GAPS: &[(&str, &str)] = &[
     (
-        "column-empty-spacing-between",
-        "a `<col>` without a cell or a width keeps its border spacing between two others",
+        "columns",
+        "columns break two lines of boxes into one each, not both into the first",
     ),
     (
-        "flex-column-start-percent",
-        "the cross size of a table in a column flexbox leaves out its percentages",
+        "grid-edges",
+        "a block-level grid that stretches adds its edges to the whole width",
     ),
 ];
+
+const RATIO_GAPS: &[(&str, &str)] = &[(
+    "cells-abs",
+    "a cell with a height and nothing in flow has its baseline at its bottom",
+)];
 
 const IMAGE_GAPS: &[(&str, &str)] = &[(
     "grid-item-minimum-percent",
@@ -55,13 +78,20 @@ fn build(document: &Document, parent: &Element, node: &serde_json::Value, all: &
 
 /// The boxes that Div puts elsewhere than Chromium.
 fn differences(case: &serde_json::Value, expected: &serde_json::Value) -> Vec<String> {
-    let document = Document::new(640, 360).unwrap();
+    let viewport = ViewportMetrics::from_logical_size(640.0, 360.0, 1.0).unwrap();
+    let mut app = HeadlessApp::with_options(viewport, EngineOptions::default()).unwrap();
+    let document = app.document().clone();
+    if case["browser_style"] == true {
+        document.set_style_preset(StylePreset::BROWSER).unwrap();
+    }
     let body = document.body();
     body.set_attribute("style", "margin: 0").unwrap();
     let mut all = Vec::new();
     for node in case["tree"].as_array().unwrap() {
         build(&document, &body, node, &mut all);
     }
+    // Images load.
+    app.run_until_idle().unwrap();
     let boxes = expected["boxes"].as_array().unwrap();
     assert_eq!(all.len(), boxes.len());
     let mut wrong = Vec::new();
@@ -118,4 +148,29 @@ fn columns_are_as_wide_as_in_chromium() {
 #[test]
 fn percentage_images_are_as_wide_as_in_chromium() {
     compare("percent-images-v1", IMAGE_GAPS);
+}
+
+#[test]
+fn columns_that_no_cell_starts_in_are_as_wide_as_in_chromium() {
+    compare("table-empty-columns-v1", &[]);
+}
+
+#[test]
+fn lines_beside_flat_floats_are_where_chromium_puts_them() {
+    compare("float-lines-v1", FLOAT_GAPS);
+}
+
+#[test]
+fn a_marquee_is_as_wide_as_in_chromium() {
+    compare("marquee-box-v1", MARQUEE_GAPS);
+}
+
+#[test]
+fn stretched_boxes_are_as_wide_as_in_chromium() {
+    compare("stretch-boxes-v1", STRETCH_GAPS);
+}
+
+#[test]
+fn images_with_only_a_ratio_are_as_large_as_in_chromium() {
+    compare("ratio-images-v1", RATIO_GAPS);
 }

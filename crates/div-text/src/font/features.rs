@@ -43,26 +43,6 @@ pub fn tag_to_u32(tag: &[u8; 4]) -> u32 {
     ((tag[0] as u32) << 24) | ((tag[1] as u32) << 16) | ((tag[2] as u32) << 8) | (tag[3] as u32)
 }
 
-/// Convert a `FontFeature` to a Skia `SkShaper::Feature`, applying to the
-/// entire text range `[0, text_len)`.
-///
-/// Skia's `SkShaper_Feature` has `{ tag: u32, value: u32, start: usize, end: usize }`.
-/// We apply each feature to the whole shaping run (start=0, end=text_len).
-pub fn to_skia_features(
-    features: &[FontFeature],
-    text_len: usize,
-) -> Vec<skia_safe::shaper::Feature> {
-    features
-        .iter()
-        .map(|f| skia_safe::shaper::Feature {
-            tag: tag_to_u32(&f.tag),
-            value: f.value,
-            start: 0,
-            end: text_len,
-        })
-        .collect()
-}
-
 /// Collect all OpenType features implied by a `FontDescription`.
 ///
 /// This is the main entry point, mirroring Blink's

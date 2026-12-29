@@ -42,7 +42,7 @@ impl<'a> Painter<'a> {
 
     fn bounds(&self, element: &Element<'a>, viewport: Viewport, kind: Bounds) -> Option<Rect> {
         let bounds = self.unfiltered_bounds(element, viewport, kind)?;
-        if kind != Bounds::Drawable {
+        if kind != Bounds::Drawable || self.source.shows_only_children(element.node) {
             return Some(bounds);
         }
         let Some(filter) = element_filter(self.source.style(element.node)) else {
@@ -68,6 +68,7 @@ impl<'a> Painter<'a> {
         viewport: Viewport,
         kind: Bounds,
     ) -> Option<Rect> {
+        let _visit = self.limits.visit()?;
         match self.kind(element.node) {
             Kind::Nothing => None,
             Kind::Group => self.children_bounds(element, viewport, kind),
@@ -144,7 +145,7 @@ impl<'a> Painter<'a> {
         viewport: Viewport,
         kind: Bounds,
     ) -> Option<Rect> {
-        let bbox = self.source.shape(element.node, viewport).bbox;
+        let bbox = self.geometry(element.node, viewport).bbox;
         if kind == Bounds::Fill {
             return Some(bbox);
         }
@@ -195,6 +196,7 @@ impl<'a> Painter<'a> {
                 let marker = self.marker(element, position.kind)?;
                 let attributes = self.marker_attributes(marker.node);
                 let placement = attributes.place(position, stroke_width, &context)?;
+                let _reference = self.limits.follow_from_vertex()?;
                 let rect = if self.clips(marker.node) {
                     placement.viewport
                 } else {
@@ -213,9 +215,7 @@ impl<'a> Painter<'a> {
     /// each when it paints.
     pub(super) fn draws(&self, element: &Element<'a>, viewport: Viewport) -> usize {
         let props = &element.props;
-        if *props.visibility != Visibility::Visible
-            || self.source.shape(element.node, viewport).empty
-        {
+        if *props.visibility != Visibility::Visible || self.geometry(element.node, viewport).empty {
             return 0;
         }
         let stroke =
@@ -232,6 +232,7 @@ impl<'a> Painter<'a> {
         element: &Element<'a>,
         viewport: Viewport,
     ) -> Option<usize> {
+        let _visit = self.limits.visit()?;
         match self.kind(element.node) {
             Kind::Nothing => Some(0),
             Kind::Viewport | Kind::Text | Kind::Html => None,
@@ -265,6 +266,9 @@ impl<'a> Painter<'a> {
     /// transform or effect of its own.
     fn plain_draws(&self, element: &Element<'a>, viewport: Viewport) -> Option<usize> {
         let style = self.source.style(element.node);
+        if self.source.shows_only_children(element.node) {
+            return self.single_space_draws(element, viewport);
+        }
         let plain = self.local_transform(element.node, viewport) == Matrix::IDENTITY
             && style.opacity >= 1.0
             && element_filter(style).is_none()

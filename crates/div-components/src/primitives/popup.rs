@@ -438,7 +438,9 @@ impl PageHold {
 
 impl Drop for PageHold {
     fn drop(&mut self) {
-        let last = HELD.with_borrow_mut(|held| {
+        // The thread may be ending, and the list gone.
+        let last = HELD.try_with(|held| {
+            let mut held = held.borrow_mut();
             let Some(index) = held.iter().position(|(other, _)| is(other, &self.0)) else {
                 return true;
             };
@@ -449,7 +451,7 @@ impl Drop for PageHold {
             }
             last
         });
-        if last {
+        if last.unwrap_or(true) {
             let _ = self.0.remove_property(StyleProperty::PointerEvents);
         }
     }
@@ -858,8 +860,11 @@ impl Popup {
         }
         self.dismiss.borrow_mut().take();
         self.hold.borrow_mut().take();
-        SHOWN.with_borrow_mut(|shown| {
-            shown.retain(|popup| popup.strong_count() > 0 && !std::ptr::eq(popup.as_ptr(), self));
+        // The thread may be ending, and the list gone.
+        let _ = SHOWN.try_with(|shown| {
+            shown
+                .borrow_mut()
+                .retain(|popup| popup.strong_count() > 0 && !std::ptr::eq(popup.as_ptr(), self));
         });
     }
 

@@ -110,6 +110,36 @@ fn app(heading: &str) -> String {
     APP.replace("HEADING", heading)
 }
 
+/// Someone closes the window, or the app fails at once, as without a display.
+#[test]
+fn an_app_that_ends_is_reported_once_and_starts_again() {
+    let folder = std::env::temp_dir().join(format!("div-dev-end-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(folder.join("src")).unwrap();
+    fs::write(folder.join("Cargo.toml"), MANIFEST).unwrap();
+    save(&folder, "fn main() { std::process::exit(3) }");
+
+    let ends = |session: &Session| session.log().matches("div: the app ended (").count();
+    let mut session = Session::start(folder.clone());
+    session.wait("the end of the app", 0, |session| ends(session) == 1);
+    let log = session.log();
+    assert!(log.contains(": 3); it starts again"), "{log}");
+
+    save(&folder, "fn main() {");
+    session.wait("failed build", 1, |session| session.failed_builds() == 1);
+    save(&folder, &app("again"));
+    session.wait("start after the end", 1, |session| {
+        session.exists("again.started")
+    });
+    assert_eq!(ends(&session), 1, "{}", session.log());
+
+    let started = Instant::now();
+    drop(session);
+    while fs::remove_dir_all(&folder).is_err() && started.elapsed() < TIMEOUT {
+        thread::sleep(Duration::from_millis(50));
+    }
+}
+
 #[test]
 fn a_save_restarts_the_app_and_a_failed_build_leaves_it_running() {
     let folder = std::env::temp_dir().join(format!("div-dev-loop-{}", std::process::id()));

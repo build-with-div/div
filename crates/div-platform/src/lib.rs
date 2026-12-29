@@ -9,7 +9,17 @@ mod desktop;
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
+mod frame_pacing;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
 mod key_names;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod mouse_buttons;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
@@ -26,6 +36,8 @@ mod window_icon;
     all(feature = "windows", target_os = "windows")
 ))]
 mod window_recovery;
+#[cfg(any(all(feature = "linux", target_os = "linux"), test))]
+mod x11;
 pub use window_icon::WindowIcon;
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
@@ -354,7 +366,7 @@ pub struct Clipboard(std::rc::Weak<dyn ClipboardBackend>);
 
 pub(crate) trait ClipboardBackend {
     fn load(&self) -> Result<String, PlatformError>;
-    fn store(&self, text: String);
+    fn store(&self, text: String) -> Result<(), PlatformError>;
 }
 
 impl Clipboard {
@@ -375,12 +387,13 @@ impl Clipboard {
         self.0.upgrade().ok_or(PlatformError::Unavailable)?.load()
     }
 
-    /// Replace the clipboard's contents with `text`. Does nothing once the
-    /// runtime has ended.
-    pub fn write_text(&self, text: impl Into<String>) {
-        if let Some(backend) = self.0.upgrade() {
-            backend.store(text.into());
-        }
+    /// Replace the clipboard's contents with `text`. Fails if another program
+    /// keeps using the clipboard, or the runtime has ended.
+    pub fn write_text(&self, text: impl Into<String>) -> Result<(), PlatformError> {
+        self.0
+            .upgrade()
+            .ok_or(PlatformError::Unavailable)?
+            .store(text.into())
     }
 }
 
@@ -513,6 +526,13 @@ pub enum PlatformEvent {
         x: f32,
         y: f32,
         button: PointerButton,
+        modifiers: Modifiers,
+    },
+    /// The mouse buttons pressed in this window came up elsewhere, as over
+    /// another program that took the mouse. The mouse is at the point now.
+    MouseReleaseMissed {
+        x: f32,
+        y: f32,
         modifiers: Modifiers,
     },
     /// A wheel or touchpad scroll at a point, with the DOM's deltas:

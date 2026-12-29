@@ -332,14 +332,12 @@ pub(crate) fn populate(doc: &dyn LayoutDocument, scroller: &mut Fragment) {
             None,
         );
     }
-    // PaintLayerScrollableArea::UpdateScrollOrigin floors the negated overflow
-    // origin relative to the border, then adds integer left/top scrollbar gutters.
-    let gutters = scroller
-        .element_scrollbars
-        .map_or(BoxStrut::zero(), |bars| bars.insets);
-    let origin = PhysicalOffset::new(
-        (border.left - area.content_rect.x()).floor() + LayoutUnit::from_i32(gutters.left.to_i32()),
-        (border.top - area.content_rect.y()).floor() + LayoutUnit::from_i32(gutters.top.to_i32()),
+    let origin = crate::scroll_origin::scroller_scroll_origin(
+        border,
+        area.content_rect,
+        scroller
+            .element_scrollbars
+            .map_or(BoxStrut::zero(), |bars| bars.insets),
     );
     let node = doc.node(source);
     let scroll_position = PhysicalOffset::new(
