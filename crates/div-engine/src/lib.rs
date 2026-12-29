@@ -21,6 +21,7 @@ mod contextual_values;
 mod control_geometry;
 mod css_animations;
 mod css_images;
+mod css_timelines;
 mod custom_properties;
 mod date_fields;
 mod dialog;
@@ -90,6 +91,7 @@ mod selected_paint;
 mod selector_match;
 mod sibling_index;
 mod sibling_rules;
+mod starting_style;
 mod svg_html;
 mod svg_presentation;
 mod table_spans;
@@ -573,6 +575,7 @@ pub struct Engine {
     dirty: DirtyState,
     dirty_generations: DirtyGenerations,
     latest_fragment: Option<Arc<Fragment>>,
+    timeline_boxes: animation_timeline::MeasuredBoxes,
     /// The boxes' layout results, reused where nothing changed them.
     layout_cache: div_layout::LayoutCache,
     latest_scene: Option<SceneSnapshot>,
@@ -626,6 +629,8 @@ pub struct Engine {
     /// The top layer and its dialogs (`dialog.rs`).
     top_layer: dialog::TopLayer,
     popovers: popover::Popovers,
+    /// The elements that left the top layer and may still be drawn in it.
+    top_layer_exits: Vec<starting_style::LeavingElement>,
     backdrops: top_layer::Backdrops,
     generated: generated_boxes::GeneratedBoxes,
     css_images: css_images::CssImages,
@@ -728,6 +733,7 @@ impl Engine {
             },
             dirty_generations: DirtyGenerations::default(),
             latest_fragment: None,
+            timeline_boxes: Default::default(),
             layout_cache: div_layout::LayoutCache::default(),
             latest_scene: None,
             scene_registry: compositor_scene::SceneIdentityRegistry::default(),
@@ -766,6 +772,7 @@ impl Engine {
             focus_before_modal: None,
             top_layer: dialog::TopLayer::default(),
             popovers: popover::Popovers::default(),
+            top_layer_exits: Vec::new(),
             backdrops: top_layer::Backdrops::default(),
             generated: Default::default(),
             css_images: Default::default(),
@@ -4393,6 +4400,27 @@ impl Engine {
                             world_to_local: inverse,
                             width: (box_width - left - right).max(0.0),
                             height: (box_height - top - bottom).max(0.0),
+                            clip_x: true,
+                            clip_y: true,
+                            radii: [(0.0, 0.0); 4],
+                            structural_projection: None,
+                            region: None,
+                        });
+                    }
+                }
+                if let Some(rect) = style.clip_rect().filter(|_| owns_box) {
+                    // Every pixel the rectangle touches takes the pointer
+                    // (`visual-effects-v1`, `clips.fraction`).
+                    let [left, top, right, bottom] = rect.used(box_width, box_height);
+                    let (left, top) = (left.floor(), top.floor());
+                    let (right, bottom) = (right.ceil(), bottom.ceil());
+                    let clipped_world =
+                        box_world.then(WorldTransform::translate(left as f64, top as f64));
+                    if let Some(inverse) = clipped_world.inverse() {
+                        Arc::make_mut(&mut own_clips).push(HitClip {
+                            world_to_local: inverse,
+                            width: right - left,
+                            height: bottom - top,
                             clip_x: true,
                             clip_y: true,
                             radii: [(0.0, 0.0); 4],

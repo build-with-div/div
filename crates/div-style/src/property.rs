@@ -4,8 +4,10 @@
 mod grid_literal;
 
 use crate::{
-    AnimationList, AnimationName, AnimationTime, CompositeOperation, Easing, FillMode,
-    IterationCount, PlayState, PlaybackDirection, TransitionBehavior, TransitionTarget,
+    AnimationDuration, AnimationList, AnimationName, AnimationRangeEdge, AnimationTime,
+    AnimationTimelineValue, ClipRect, CompositeOperation, Easing, FillMode, IterationCount,
+    PlayState, PlaybackDirection, TimelineAxis, TimelineScope, TransitionBehavior,
+    TransitionTarget, ViewTimelineInset,
 };
 use crate::{
     AnimationSnapshot, AspectRatio, BackgroundAttachment, BackgroundClip, BackgroundLayer,
@@ -2166,6 +2168,8 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
         .or_else(|| crate::border_literal::literal(property, input))
         .or_else(|| crate::literals_misc::literal(property, input))
         .or_else(|| crate::css_animations::literal(property, input))
+        .or_else(|| crate::scroll_timelines::literal(property, input))
+        .or_else(|| crate::clip_rect::literal(property, input))
         .or_else(|| crate::svg_style::parse(property, input))
     {
         return value.ok_or_else(|| invalid(property, input));
@@ -3118,6 +3122,7 @@ pub fn apply_to_computed(
                 Some(matrix)
             };
             style.fields.native_transform = Some(source);
+            style.fields.own_transform = None;
         }
         (P::Cursor, StyleValue::Cursor(_)) => {}
         (P::PointerEvents, StyleValue::PointerEvents(v)) => style.fields.pointer_events = *v,
@@ -3151,6 +3156,9 @@ pub fn value_from_computed(style: &ComputedStyle, property: StyleProperty) -> St
         return style.fields.text_fill_color.into();
     }
     if property == P::Transform {
+        if let Some(own) = &style.fields.own_transform {
+            return StyleValue::Transform(own.clone());
+        }
         return StyleValue::Transform(style.fields.native_transform.clone().unwrap_or_else(|| {
             if style.fields.transform == Transform2D::IDENTITY {
                 TransformList::default()

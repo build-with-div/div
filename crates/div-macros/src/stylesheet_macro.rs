@@ -473,6 +473,9 @@ pub(crate) fn rule_tokens(
             .map_err(|error| error.to_string())?;
         tokens = quote!(#tokens.with_container(#query));
     }
+    if rule.starting_style {
+        tokens = quote!(#tokens.as_starting_style());
+    }
     Ok(tokens)
 }
 

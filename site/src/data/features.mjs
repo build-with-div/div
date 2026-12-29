@@ -133,12 +133,12 @@ export const areas = [
       { name: 'Typography', from: ['Typography'], also: words`-webkit-line-clamp -webkit-box-orient` },
       { name: 'Color and background', from: ['Color and background'], also: words`color-scheme` },
       { name: 'Borders and outline', from: ['Borders, outline and radius'], also: words`border-start-start-radius border-start-end-radius border-end-start-radius border-end-end-radius` },
-      { name: 'Effects and transforms', from: ['Effects (opacity, shadow, filter, transform, clip)'], also: words`backdrop-filter translate rotate scale mix-blend-mode isolation perspective perspective-origin backface-visibility will-change` },
+      { name: 'Effects and transforms', from: ['Effects (opacity, shadow, filter, transform, clip)'], also: words`backdrop-filter translate rotate scale mix-blend-mode isolation perspective perspective-origin backface-visibility will-change clip` },
       { name: 'Overflow and scrolling', from: ['Overflow and scrolling'], also: words`scroll-snap-type scrollbar-color overscroll-behavior-x overscroll-behavior-y overscroll-behavior-inline overscroll-behavior-block` },
       { name: 'Lists and generated content', from: ['Lists and generated content'], also: words`list-style-type` },
       { name: 'Shapes', from: ['Shapes'] },
       { name: 'SVG', also: words`fill fill-opacity fill-rule stroke stroke-opacity stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset clip-rule paint-order vector-effect x y cx cy r rx ry stop-color stop-opacity dominant-baseline marker-start marker-mid marker-end` },
-      { name: 'Motion', also: words`transition-property transition-duration transition-timing-function transition-delay transition-behavior animation-name animation-duration animation-timing-function animation-delay animation-iteration-count animation-direction animation-fill-mode animation-play-state animation-composition` },
+      { name: 'Motion', also: words`transition-property transition-duration transition-timing-function transition-delay transition-behavior animation-name animation-duration animation-timing-function animation-delay animation-iteration-count animation-direction animation-fill-mode animation-play-state animation-composition animation-timeline animation-range animation-range-start animation-range-end scroll-timeline scroll-timeline-name scroll-timeline-axis view-timeline view-timeline-name view-timeline-axis view-timeline-inset timeline-scope` },
       { name: 'Interaction and system look', from: ['Interaction'], also: words`user-select touch-action appearance image-rendering caret-color accent-color print-color-adjust -webkit-tap-highlight-color all` },
       {
         // Every name without a -webkit- prefix that Chrome 147 lists and
@@ -146,10 +146,10 @@ export const areas = [
         // their own.
         name: 'In Chrome, not in Div',
         absent: words`
-          alignment-baseline anchor-scope animation-range animation-range-end animation-range-start animation-timeline
+          alignment-baseline anchor-scope
           animation-trigger app-region baseline-shift baseline-source border-image-outset border-image-repeat
           border-image-slice border-image-source border-image-width border-shape buffered-rendering caret-animation
-          caret-shape clip color-interpolation color-interpolation-filters color-rendering contain-intrinsic-block-size
+          caret-shape color-interpolation color-interpolation-filters color-rendering contain-intrinsic-block-size
           contain-intrinsic-inline-size corner-shape corner-top-shape corner-right-shape corner-bottom-shape
           corner-left-shape corner-block-start-shape corner-block-end-shape corner-inline-start-shape
           corner-inline-end-shape corner-top-left-shape corner-top-right-shape corner-bottom-right-shape
@@ -160,11 +160,11 @@ export const areas = [
           offset-distance offset-path offset-position offset-rotate overflow-anchor overflow-block overflow-inline
           overlay page page-break-after page-break-before page-break-inside page-orientation position-try
           position-try-fallbacks position-try-order position-visibility reading-flow reading-order
-          scroll-initial-target scroll-timeline scroll-timeline-axis scroll-timeline-name size speak timeline-scope
+          scroll-initial-target size speak
           timeline-trigger timeline-trigger-activation-range timeline-trigger-activation-range-start
           timeline-trigger-activation-range-end timeline-trigger-active-range timeline-trigger-active-range-start
-          timeline-trigger-active-range-end timeline-trigger-name timeline-trigger-source trigger-scope view-timeline
-          view-timeline-axis view-timeline-inset view-timeline-name view-transition-class view-transition-group
+          timeline-trigger-active-range-end timeline-trigger-name timeline-trigger-source trigger-scope
+          view-transition-class view-transition-group
           view-transition-name view-transition-scope
           -webkit-box-reflect -webkit-mask-box-image -webkit-text-security -webkit-user-drag -webkit-user-modify`,
       },
@@ -196,7 +196,8 @@ export const areas = [
       mask: 'Pictures, gradients and boxes; luminance masks are missing',
       'mask-clip': 'All boxes; no-clip is missing',
       opacity: 'Fades; but a fixed box in a see-through box is drawn at full strength, and so is an absolutely positioned one in see-through inline text; a see-through box that clips also cuts off a box placed outside it',
-      'clip-path': 'Shapes are always measured from the border box; rect(), xywh() and shape() are missing',
+      clip: 'Cuts the element; but it also makes a stacking context, so z-index inside it no longer reaches outside',
+      'clip-path': 'Shapes are always measured from the border box, and a fixed box inside is not cut; shape() is missing',
       'transform-box': 'On HTML boxes; SVG shapes always use the view box',
       'will-change': 'For transforms and filters; opacity and other names do not make a stacking context',
       'scroll-snap-type': 'Works for touch, buttons and scrolling from code; the wheel and the arrow keys snap at every step and can stay on one item',
@@ -221,8 +222,8 @@ export const areas = [
       quotes: 'none and marks that you write; auto always gives English marks',
       'list-style': 'Position and type; no pictures as bullets, and the number styles of other scripts are missing',
       'paint-order': 'In SVG; on HTML text the outline is always drawn over the fill',
-      transition: 'Sizes, spacing, colors, opacity, transform and shadows move; filter, translate, rotate, scale, clip-path, background position and grid tracks jump',
-      animation: 'Sizes, spacing, colors, opacity, transform and shadows move; filter, translate, rotate, scale, clip-path, background position and grid tracks jump',
+      transition: 'Sizes, spacing, colors, transforms, filters, shadows, clip-path shapes, positions and grid tracks move; path() shapes and pictures jump',
+      animation: 'Sizes, spacing, colors, transforms, filters, shadows, clip-path shapes, positions and grid tracks move; path() shapes and pictures jump',
       cursor: 'Named shapes; a picture from url() is not shown, and on Windows some shapes show the arrow',
       'pointer-events': 'auto and none; the values for SVG shapes, such as all, fill and stroke, are missing',
       'content-visibility': 'hidden keeps the box from growing, but its contents are still drawn',
@@ -291,14 +292,14 @@ export const areas = [
       },
       {
         name: 'Rules',
-        works: words`@layer @property @keyframes`,
+        works: words`@layer @property @keyframes @starting-style`,
         partly: [
           ['@media', 'Size, resolution, color scheme, reduced motion, pointer and forced colors; not prefers-contrast, display-mode, color-gamut and others'],
           ['@supports', 'Properties, selectors and font formats; font-tech() is missing'],
           ['@container', 'Size and style queries work; scroll-state queries do not'],
           ['@font-face', 'A sheet that is read while the app runs cannot load font files by url()'],
         ],
-        notYet: words`@import @scope @starting-style @counter-style @namespace @page @position-try @view-transition @font-feature-values @font-palette-values @function`,
+        notYet: words`@import @scope @counter-style @namespace @page @position-try @view-transition @font-feature-values @font-palette-values @function`,
       },
     ],
   },
@@ -328,9 +329,9 @@ export const areas = [
       },
       {
         name: 'Pictures and shapes',
-        works: ['linear-gradient()', 'radial-gradient()', 'conic-gradient()', 'repeating gradients', ...words`inset() circle() ellipse() polygon() path()`],
+        works: ['linear-gradient()', 'radial-gradient()', 'conic-gradient()', 'repeating gradients', ...words`inset() rect() xywh() circle() ellipse() polygon() path()`],
         partly: [['url()', 'In backgrounds, masks, clip-path, SVG paint and fonts; not in filter, cursor or content']],
-        notYet: words`image-set() shape() ray() xywh() rect()`,
+        notYet: words`image-set() shape() ray()`,
       },
       {
         name: 'Filters and transforms',
@@ -547,12 +548,12 @@ export const areas = [
     groups: [
       {
         name: 'From CSS',
-        works: ['reversing half-way', 'transitions on display', 'animation events', 'reduced motion setting'],
+        works: ['reversing half-way', 'transitions on display', 'fading in from a first style', 'fading out in the top layer', 'scroll-driven animations', 'animation events', 'reduced motion setting'],
         partly: [
-          ['transitions', 'Sizes, spacing, colors, opacity, transform and shadows move; filter, translate, rotate, scale, clip-path, background position and grid tracks jump'],
-          ['keyframe animations', 'Sizes, spacing, colors, opacity, transform and shadows move; filter, translate, rotate, scale, clip-path, background position and grid tracks jump'],
+          ['transitions', 'Sizes, spacing, colors, transforms, filters, shadows, clip-path shapes, positions and grid tracks move; path() shapes and pictures jump'],
+          ['keyframe animations', 'Sizes, spacing, colors, transforms, filters, shadows, clip-path shapes, positions and grid tracks move; path() shapes and pictures jump'],
         ],
-        notYet: ['view transitions', 'scroll-driven animations in CSS'],
+        notYet: ['view transitions'],
       },
       {
         name: 'From code',

@@ -387,6 +387,7 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         transform,
         native_transform,
         transform_matrix,
+        own_transform,
         transform_origin,
         filter_blur,
         clip_path_inset,
@@ -453,6 +454,17 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         animation_fill_mode: _,
         animation_play_state: _,
         animation_composition: _,
+        // Their lengths are zoomed where the timelines are measured.
+        animation_timeline: _,
+        animation_range_start: _,
+        animation_range_end: _,
+        scroll_timeline_name: _,
+        scroll_timeline_axis: _,
+        view_timeline_name: _,
+        view_timeline_axis: _,
+        view_timeline_inset: _,
+        timeline_scope: _,
+        clip,
         float: _,
         clear: _,
         overflow_x: _,
@@ -829,8 +841,14 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
     if let Some(list) = native_transform {
         *list = transform_list(list, zoom);
     }
+    if let Some(list) = own_transform {
+        *list = transform_list(list, zoom);
+    }
     if let Some(matrix) = transform_matrix {
         zoom_matrix(matrix, zoom);
+    }
+    if let Some(rect) = clip {
+        *rect = rect.zoomed(zoom);
     }
     if let Some(inset) = clip_path_inset {
         for side in inset {

@@ -482,12 +482,18 @@ impl Engine {
     }
 
     /// The top layer as it renders, bottom to top: modal dialogs and
-    /// showing popovers, in the order they entered it.
+    /// showing popovers, in the order they entered it. One that is closing
+    /// stays in its place while a transition of `overlay` keeps it there.
     pub fn rendering_top_layer(&self) -> Vec<NodeHandle> {
         let mut elements: Vec<NodeHandle> = self.top_layer().to_vec();
         for (popover, _) in &self.popovers.showing {
             if !elements.contains(popover) {
                 elements.push(*popover);
+            }
+        }
+        for leaving in self.leaving_top_layer() {
+            if !elements.contains(&leaving) {
+                elements.push(leaving);
             }
         }
         elements.sort_by_key(|element| self.popovers.entered.get(element).copied().unwrap_or(0));
@@ -539,6 +545,7 @@ impl Engine {
     /// top layer and mark it hidden. Returns its previously focused
     /// element, which it forgets.
     pub fn leave_popover(&mut self, handle: NodeHandle) -> Option<NodeHandle> {
+        self.note_top_layer_exit(handle);
         self.popovers
             .showing
             .retain(|(popover, _)| *popover != handle);

@@ -58,6 +58,7 @@ export default defineConfig({
           label: 'Guides',
           items: [
             { label: 'Styling', link: '/docs/guides/styling/' },
+            { label: 'Motion', link: '/docs/guides/motion/' },
             { label: 'State', link: '/docs/guides/state/' },
             { label: 'Forms', link: '/docs/guides/forms/' },
             { label: 'Lists', link: '/docs/guides/lists/' },

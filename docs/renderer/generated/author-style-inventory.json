@@ -5,9 +5,9 @@
     "crates/div-engine/src"
   ],
   "counts": {
-    "consumed": 316,
-    "internal": 24,
-    "public_typed": 292,
+    "consumed": 327,
+    "internal": 25,
+    "public_typed": 302,
     "unclassified": 0
   },
   "fields": [
@@ -118,7 +118,7 @@
       "field": "animation_duration",
       "internal_rationale": null,
       "property_id": 297,
-      "rust_type": "crate::AnimationList<crate::AnimationTime>"
+      "rust_type": "crate::AnimationList<crate::AnimationDuration>"
     },
     {
       "canonical_schema_entry": true,
@@ -168,6 +168,43 @@
       "internal_rationale": null,
       "property_id": 303,
       "rust_type": "crate::AnimationList<crate::PlayState>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_timelines.rs"
+      ],
+      "css_name": "animation-range-end",
+      "field": "animation_range_end",
+      "internal_rationale": null,
+      "property_id": 406,
+      "rust_type": "crate::AnimationList<crate::AnimationRangeEdge>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_timelines.rs"
+      ],
+      "css_name": "animation-range-start",
+      "field": "animation_range_start",
+      "internal_rationale": null,
+      "property_id": 405,
+      "rust_type": "crate::AnimationList<crate::AnimationRangeEdge>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_animations.rs",
+        "crates/div-engine/src/css_timelines.rs"
+      ],
+      "css_name": "animation-timeline",
+      "field": "animation_timeline",
+      "internal_rationale": null,
+      "property_id": 404,
+      "rust_type": "crate::AnimationList<crate::AnimationTimelineValue>"
     },
     {
       "canonical_schema_entry": true,
@@ -843,6 +880,7 @@
         "crates/div-paint/src/source_layer_program.rs",
         "crates/div-paint/src/spin_button.rs",
         "crates/div-paint/src/surface_program.rs",
+        "crates/div-paint/src/svg/boxes.rs",
         "crates/div-paint/src/svg/outer_clip.rs",
         "crates/div-paint/src/text_control_painter.rs",
         "crates/div-paint/src/text_painter.rs",
@@ -1071,6 +1109,26 @@
       "internal_rationale": null,
       "property_id": 161,
       "rust_type": "Clear"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-paint/src/damage.rs",
+        "crates/div-paint/src/layer_blending.rs",
+        "crates/div-paint/src/painter.rs",
+        "crates/div-paint/src/render.rs",
+        "crates/div-paint/src/source_layer_program.rs",
+        "crates/div-paint/src/svg/hit.rs",
+        "crates/div-paint/src/svg/mod.rs",
+        "crates/div-engine/src/compositor_scene.rs",
+        "crates/div-engine/src/ink_changes.rs"
+      ],
+      "css_name": "clip",
+      "field": "clip",
+      "internal_rationale": null,
+      "property_id": 403,
+      "rust_type": "Option<crate::ClipRect>"
     },
     {
       "canonical_schema_entry": true,
@@ -1552,6 +1610,7 @@
         "crates/div-paint/src/svg/text/layout.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/container_queries.rs",
+        "crates/div-engine/src/css_animations.rs",
         "crates/div-engine/src/editing_caret.rs",
         "crates/div-engine/src/editing_moves.rs",
         "crates/div-engine/src/element_dimensions/overflow_extent.rs",
@@ -1662,6 +1721,7 @@
         "crates/div-engine/src/scroll_into_view/reveal_container.rs",
         "crates/div-engine/src/scroll_motion.rs",
         "crates/div-engine/src/semantic_insertion_tests.rs",
+        "crates/div-engine/src/starting_style.rs",
         "crates/div-engine/src/svg_html.rs",
         "crates/div-engine/src/svg_presentation.rs",
         "crates/div-engine/src/text_range.rs",
@@ -1910,6 +1970,7 @@
         "crates/div-engine/src/selector_match/attribute_match.rs",
         "crates/div-engine/src/selector_match/form_state.rs",
         "crates/div-engine/src/sibling_rules.rs",
+        "crates/div-engine/src/starting_style.rs",
         "crates/div-engine/src/svg_html.rs",
         "crates/div-engine/src/svg_presentation.rs",
         "crates/div-engine/src/text_caret.rs",
@@ -3860,6 +3921,18 @@
       "rust_type": "crate::OverscrollBehavior"
     },
     {
+      "canonical_schema_entry": false,
+      "classification": "internal",
+      "consumers": [
+        "crates/div-engine/src/svg_html.rs"
+      ],
+      "css_name": null,
+      "field": "own_transform",
+      "internal_rationale": "The value of transform alone, while native_transform also holds translate, rotate and scale.",
+      "property_id": null,
+      "rust_type": "Option<TransformList>"
+    },
+    {
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
@@ -4111,6 +4184,7 @@
         "crates/div-engine/src/selector_match/form_state.rs",
         "crates/div-engine/src/selector_match.rs",
         "crates/div-engine/src/sibling_index.rs",
+        "crates/div-engine/src/starting_style.rs",
         "crates/div-engine/src/svg_html.rs",
         "crates/div-engine/src/text_runs.rs",
         "crates/div-engine/src/top_layer.rs"
@@ -4238,6 +4312,7 @@
         "crates/div-paint/src/scrollbar_frame.rs",
         "crates/div-paint/src/source_layer_program.rs",
         "crates/div-paint/src/surface_program.rs",
+        "crates/div-paint/src/svg/boxes.rs",
         "crates/div-paint/src/svg/outer_clip.rs",
         "crates/div-paint/src/text_control_painter.rs",
         "crates/div-paint/src/text_painter.rs",
@@ -4561,6 +4636,30 @@
       "internal_rationale": null,
       "property_id": 246,
       "rust_type": "ScrollSnapStrictness"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_timelines.rs"
+      ],
+      "css_name": "scroll-timeline-axis",
+      "field": "scroll_timeline_axis",
+      "internal_rationale": null,
+      "property_id": 408,
+      "rust_type": "crate::AnimationList<crate::TimelineAxis>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_timelines.rs"
+      ],
+      "css_name": "scroll-timeline-name",
+      "field": "scroll_timeline_name",
+      "internal_rationale": null,
+      "property_id": 407,
+      "rust_type": "crate::AnimationList<crate::AnimationName>"
     },
     {
       "canonical_schema_entry": true,
@@ -5336,6 +5435,18 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
+        "crates/div-engine/src/css_timelines.rs"
+      ],
+      "css_name": "timeline-scope",
+      "field": "timeline_scope",
+      "internal_rationale": null,
+      "property_id": 412,
+      "rust_type": "crate::TimelineScope"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
         "crates/div-layout/src/abspos_alignment.rs",
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/bfc_resolution.rs",
@@ -5540,7 +5651,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-engine/src/css_animations.rs"
+        "crates/div-engine/src/css_animations.rs",
+        "crates/div-engine/src/starting_style.rs"
       ],
       "css_name": "transition-behavior",
       "field": "transition_behavior",
@@ -5553,6 +5665,7 @@
       "classification": "public-typed",
       "consumers": [
         "crates/div-engine/src/css_animations.rs",
+        "crates/div-engine/src/starting_style.rs",
         "crates/div-engine/src/top_layer.rs"
       ],
       "css_name": "transition-delay",
@@ -5566,6 +5679,7 @@
       "classification": "public-typed",
       "consumers": [
         "crates/div-engine/src/css_animations.rs",
+        "crates/div-engine/src/starting_style.rs",
         "crates/div-engine/src/top_layer.rs"
       ],
       "css_name": "transition-duration",
@@ -5578,7 +5692,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-engine/src/css_animations.rs"
+        "crates/div-engine/src/css_animations.rs",
+        "crates/div-engine/src/starting_style.rs"
       ],
       "css_name": "transition-property",
       "field": "transition_property",
@@ -5685,6 +5800,42 @@
       "internal_rationale": null,
       "property_id": 106,
       "rust_type": "VerticalAlign"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_timelines.rs"
+      ],
+      "css_name": "view-timeline-axis",
+      "field": "view_timeline_axis",
+      "internal_rationale": null,
+      "property_id": 410,
+      "rust_type": "crate::AnimationList<crate::TimelineAxis>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_timelines.rs"
+      ],
+      "css_name": "view-timeline-inset",
+      "field": "view_timeline_inset",
+      "internal_rationale": null,
+      "property_id": 411,
+      "rust_type": "crate::AnimationList<crate::ViewTimelineInset>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_timelines.rs"
+      ],
+      "css_name": "view-timeline-name",
+      "field": "view_timeline_name",
+      "internal_rationale": null,
+      "property_id": 409,
+      "rust_type": "crate::AnimationList<crate::AnimationName>"
     },
     {
       "canonical_schema_entry": true,
@@ -6039,6 +6190,7 @@
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/container_queries.rs",
         "crates/div-engine/src/control_geometry/text_control_natural_size.rs",
+        "crates/div-engine/src/css_animations.rs",
         "crates/div-engine/src/element_dimensions/overflow_extent.rs",
         "crates/div-engine/src/element_dimensions.rs",
         "crates/div-engine/src/focus_navigation.rs",

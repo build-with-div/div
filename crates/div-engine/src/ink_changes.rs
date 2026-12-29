@@ -45,7 +45,10 @@ pub(crate) fn is_ink(property: StyleProperty) -> bool {
 pub(crate) fn hover_follows(property: StyleProperty) -> bool {
     matches!(
         property,
-        StyleProperty::ClipPath | StyleProperty::ClipPathInset | StyleProperty::ZIndex
+        StyleProperty::ClipPath
+            | StyleProperty::ClipPathInset
+            | StyleProperty::Clip
+            | StyleProperty::ZIndex
     )
 }
 
@@ -53,6 +56,7 @@ pub(crate) fn hover_follows(property: StyleProperty) -> bool {
 pub(crate) fn hover_follows_change(before: &ComputedStyle, now: &ComputedStyle) -> bool {
     before.clip_path != now.clip_path
         || before.clip_path_inset != now.clip_path_inset
+        || before.clip != now.clip
         || before.z_index != now.z_index
 }
 

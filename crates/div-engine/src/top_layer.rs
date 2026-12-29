@@ -194,6 +194,7 @@ impl Engine {
             .filter(|handle| {
                 !self.top_layer().contains(handle)
                     && !self.is_popover_showing(*handle).unwrap_or(false)
+                    && !self.is_held_by_overlay(*handle)
             })
             .collect();
         for origin in departed {
@@ -312,6 +313,15 @@ impl Engine {
         &self,
         handle: NodeHandle,
     ) -> Result<Cascaded<'static>, EngineError> {
+        self.backdrop_declarations_with(handle, false)
+    }
+
+    /// The same, with `starting` also those inside `@starting-style`.
+    pub(crate) fn backdrop_declarations_with(
+        &self,
+        handle: NodeHandle,
+        starting: bool,
+    ) -> Result<Cascaded<'static>, EngineError> {
         // One cascade: a custom property's winner is known before any
         // `var()` is replaced (CSS Variables 1).
         let none = AuthoredStyleDeclarations::default();
@@ -331,6 +341,7 @@ impl Engine {
             PseudoElement::Backdrop,
             base.clone(),
             declared.as_ref(),
+            starting,
         )?;
         let (mut declarations, mut important) = match ruled {
             Some(ruled) => ruled,

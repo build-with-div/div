@@ -138,6 +138,8 @@ struct CompiledRule {
     /// container table.
     containers: Vec<ContainerQuery>,
     container_slots: Vec<u32>,
+    /// Whether the rule is inside `@starting-style`.
+    starting_style: bool,
 }
 
 pub(crate) struct AdoptedSheet {
@@ -324,9 +326,15 @@ pub(crate) fn longhand_properties() -> &'static [StyleProperty] {
             .map(|property| (property, CanonicalStyleFields::for_property(property)))
             .collect();
         all.iter()
+            // The part of `display` that says `-webkit-box` is no property
+            // of its own.
+            .filter(|(property, _)| *property != StyleProperty::WebkitBoxDisplay)
             .filter(|(_, fields)| {
-                !all.iter().any(|(_, other)| {
-                    !other.is_empty() && *other != *fields && fields.union(*other) == *fields
+                !all.iter().any(|(property, other)| {
+                    *property != StyleProperty::WebkitBoxDisplay
+                        && !other.is_empty()
+                        && *other != *fields
+                        && fields.union(*other) == *fields
                 })
             })
             .map(|(property, _)| *property)
@@ -507,6 +515,8 @@ pub(crate) struct RuleSet {
     pub(crate) registered: BTreeMap<String, PropertyRegistration>,
     /// The pseudo-elements some rule styles.
     pseudo_elements: Vec<PseudoElement>,
+    /// Whether some rule is inside `@starting-style`.
+    starting_styles: bool,
 }
 
 /// The layers of an origin, each with its sublayers in order.
@@ -783,6 +793,7 @@ impl RuleSet {
                 media_slot: None,
                 containers: rule.containers().to_vec(),
                 container_slots: Vec::new(),
+                starting_style: rule.is_starting_style(),
             });
         }
         let mut keyframes = Vec::new();
@@ -913,6 +924,11 @@ impl RuleSet {
         self.containers.set_queries(queries);
         self.rank_layers(media);
         self.register_properties(media);
+        self.starting_styles = self
+            .sheets
+            .iter()
+            .flat_map(|sheet| &sheet.rules)
+            .any(|rule| rule.starting_style);
         self.pseudo_elements.clear();
         let selectors = self
             .sheets
@@ -2004,11 +2020,13 @@ impl Engine {
     }
 
     /// The rules whose selectors match `handle`'s element, or with
-    /// `pseudo_element` its pseudo-element of that kind.
+    /// `pseudo_element` its pseudo-element of that kind. Those inside
+    /// `@starting-style` are left out unless `starting` is set.
     fn matched_rules(
         &self,
         handle: NodeHandle,
         pseudo_element: Option<PseudoElement>,
+        starting: bool,
     ) -> Result<Vec<Matched>, EngineError> {
         let rules = &self.rule_set;
         let node = self.resolve(handle)?;
@@ -2039,7 +2057,7 @@ impl Engine {
         let mut matched: Vec<Matched> = Vec::new();
         for reference in candidates {
             let rule = &rules.sheets[reference.sheet as usize].rules[reference.rule as usize];
-            if !rules.media_applies(rule) {
+            if !rules.media_applies(rule) || (rule.starting_style && !starting) {
                 continue;
             }
             // The user-agent sheet is HTML's: `p` or `[hidden]` in it says
@@ -2084,7 +2102,7 @@ impl Engine {
         handle: NodeHandle,
         pseudo: PseudoElement,
     ) -> Result<bool, EngineError> {
-        Ok(!self.matched_rules(handle, Some(pseudo))?.is_empty())
+        Ok(!self.matched_rules(handle, Some(pseudo), false)?.is_empty())
     }
 
     /// `base`, then what the rules for this pseudo-element of `handle`'s
@@ -2099,7 +2117,7 @@ impl Engine {
         declared: Option<&AuthoredStyleDeclarations>,
     ) -> Result<Option<AuthoredStyleDeclarations>, EngineError> {
         Ok(self
-            .cascade_pseudo_element(handle, pseudo, base, declared)?
+            .cascade_pseudo_element(handle, pseudo, base, declared, false)?
             .map(|(declarations, _)| declarations))
     }
 
@@ -2110,9 +2128,10 @@ impl Engine {
         pseudo: PseudoElement,
         base: AuthoredStyleDeclarations,
         declared: Option<&AuthoredStyleDeclarations>,
+        starting: bool,
     ) -> Result<Option<(AuthoredStyleDeclarations, CanonicalStyleFields)>, EngineError> {
         let rules = &self.rule_set;
-        let mut matched = self.matched_rules(handle, Some(pseudo))?;
+        let mut matched = self.matched_rules(handle, Some(pseudo), starting)?;
         if matched.is_empty() {
             return Ok(None);
         }
@@ -2151,9 +2170,34 @@ impl Engine {
         Ok(Some((out, important_fields)))
     }
 
+    /// Whether a rule inside `@starting-style` matches `handle`'s element or,
+    /// with `pseudo_element`, its pseudo-element of that kind.
+    pub(crate) fn has_starting_style(
+        &self,
+        handle: NodeHandle,
+        pseudo_element: Option<PseudoElement>,
+    ) -> Result<bool, EngineError> {
+        Ok(self.rule_set.starting_styles
+            && self
+                .matched_rules(handle, pseudo_element, true)?
+                .iter()
+                .any(|m| {
+                    self.rule_set.sheets[m.sheet as usize].rules[m.rule as usize].starting_style
+                }))
+    }
+
     /// The declarations the cascade gives the element in `index`'s slot,
     /// before animations.
     pub(crate) fn cascaded_declarations(&self, index: u32) -> Result<Cascaded<'_>, EngineError> {
+        self.cascaded_declarations_with(index, false)
+    }
+
+    /// The same, with `starting` also those inside `@starting-style`.
+    pub(crate) fn cascaded_declarations_with(
+        &self,
+        index: u32,
+        starting: bool,
+    ) -> Result<Cascaded<'_>, EngineError> {
         let slot = &self.slots[index as usize];
         if self.rule_set.is_empty()
             && slot.presentational_hints.contributions().is_empty()
@@ -2171,9 +2215,9 @@ impl Engine {
             match slot.node.and_then(|node| self.generated_box(node)) {
                 Some((origin, pseudo)) => {
                     let origin = self.handle_for_slot(self.node_slots[&origin]);
-                    self.matched_rules(origin, Some(pseudo))?
+                    self.matched_rules(origin, Some(pseudo), starting)?
                 }
-                None => self.matched_rules(self.handle_for_slot(index), None)?,
+                None => self.matched_rules(self.handle_for_slot(index), None, starting)?,
             }
         };
         let rules = &self.rule_set;

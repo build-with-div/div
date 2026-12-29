@@ -7,9 +7,9 @@
 //! activation belong to the frontend, which calls these methods between its
 //! own steps.
 //!
-//! The engine has no `overlay` property, so an element that asks to leave the
-//! top layer leaves it at once: the pending removals of CSS Positioned Layout
-//! 4 never hold an element back.
+//! An element that asks to leave the top layer is no longer one of
+//! [`Engine::top_layer`]. It is still drawn there while a transition of
+//! `overlay` holds it back (`starting_style.rs`).
 
 use std::collections::HashMap;
 
@@ -254,11 +254,16 @@ impl Engine {
     /// goes with the element that generates it.
     ///
     /// A node with the `inert` attribute, or inside an element that has it, is
-    /// inert wherever it is.
+    /// inert wherever it is. So is what is in a popover or modal dialog that
+    /// has closed, or in an element that `display: none` hides, and is still
+    /// drawn while a transition ends.
     pub fn is_inert(&self, handle: NodeHandle) -> bool {
         // What is in a scroll button goes with that element too.
         let handle = self.public_event_target(handle);
-        if self.has_inert_attribute(handle) {
+        if self.has_inert_attribute(handle)
+            || self.leaves_top_layer(handle)
+            || self.leaves_by_transition(handle)
+        {
             return true;
         }
         let Some(scope) = self.inert_scope() else {
@@ -391,6 +396,7 @@ impl Engine {
         }
         if was_modal {
             self.top_layer.elements.retain(|element| *element != handle);
+            self.note_top_layer_exit(handle);
             self.note_modality_change();
         }
         if let Some(element) = previously_focused {

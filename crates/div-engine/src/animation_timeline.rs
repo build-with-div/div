@@ -9,7 +9,9 @@ use div_style::{
     LengthValue, NamedTimelineRanges, Overflow, TimelineAxis, TimelineRangeBounds,
     TimelineRangeOffset, ViewTimelineInset,
 };
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::{Arc, Weak};
 
 const TIMELINE_MICROSECONDS_PER_PIXEL: f64 = 16.0;
 
@@ -254,10 +256,51 @@ struct LayoutBox {
     rect: [f64; 4],
     area: Option<ScrollArea>,
     sticky: Option<div_layout::StickyTimelineGeometry>,
+    /// The nearest scroll container around the box.
+    scroller: Option<NodeId>,
+}
+
+/// The boxes of a layout by their elements.
+pub(crate) struct LayoutBoxes(HashMap<NodeId, LayoutBox>);
+
+impl LayoutBoxes {
+    /// The nearest scroll container around `node`'s box.
+    pub(crate) fn scroller(&self, node: NodeId) -> Option<NodeId> {
+        self.0.get(&node)?.scroller
+    }
+}
+
+/// The boxes of the layout that was measured last: every timeline of a frame
+/// reads the same ones.
+#[derive(Default)]
+pub(crate) struct MeasuredBoxes(RefCell<Option<(Weak<Fragment>, Arc<LayoutBoxes>)>>);
+
+impl MeasuredBoxes {
+    /// The boxes of `root`. A layout that changes in place moves while a weak
+    /// reference to it is alive, so the old boxes are not taken for its own.
+    fn of(&self, root: &Arc<Fragment>) -> Arc<LayoutBoxes> {
+        let mut measured = self.0.borrow_mut();
+        if let Some((layout, boxes)) = measured.as_ref() {
+            if layout
+                .upgrade()
+                .is_some_and(|layout| Arc::ptr_eq(&layout, root))
+            {
+                return boxes.clone();
+            }
+        }
+        let boxes = Arc::new(LayoutBoxes(boxes(root)));
+        *measured = Some((Arc::downgrade(root), boxes.clone()));
+        boxes
+    }
 }
 
 fn boxes(root: &Fragment) -> HashMap<NodeId, LayoutBox> {
-    fn walk(fragment: &Fragment, parent: [f64; 2], output: &mut HashMap<NodeId, LayoutBox>) {
+    fn walk(
+        fragment: &Fragment,
+        parent: [f64; 2],
+        scroller: Option<NodeId>,
+        output: &mut HashMap<NodeId, LayoutBox>,
+    ) {
         let offset = fragment
             .sticky_timeline_geometry
             .map_or(fragment.offset, |geometry| {
@@ -293,6 +336,7 @@ fn boxes(root: &Fragment) -> HashMap<NodeId, LayoutBox> {
                 rect,
                 area: fragment.scroll_area,
                 sticky: fragment.sticky_timeline_geometry,
+                scroller,
             };
             output
                 .entry(fragment.node_id)
@@ -316,12 +360,22 @@ fn boxes(root: &Fragment) -> HashMap<NodeId, LayoutBox> {
                 wrapper.scroll_origin = origin;
             }
         }
+        // As `Fragment::nearest_scroll_ancestor` finds it.
+        let scrolls = fragment.owns_scroll_box()
+            && fragment
+                .scroll_area
+                .is_some_and(|area| area.is_scroll_container());
+        let scroller = if scrolls {
+            Some(fragment.node_id)
+        } else {
+            scroller
+        };
         for child in &fragment.children {
-            walk(child, origin, output);
+            walk(child, origin, scroller, output);
         }
     }
     let mut output = HashMap::new();
-    walk(root, [0.0; 2], &mut output);
+    walk(root, [0.0; 2], None, &mut output);
     output
 }
 
@@ -400,7 +454,9 @@ impl Engine {
         timeline: RetainedAnimationTimeline,
     ) -> Option<ProgressTimelineSnapshot> {
         let root = self.latest_fragment.as_ref()?;
-        let geometry = boxes(root);
+        let measured = self.timeline_boxes.of(root);
+        let timeline = self.followed_timeline(timeline, &measured)?;
+        let geometry = &measured.0;
         let legacy_range = timeline.legacy_range();
         let browser_range = timeline.attachment();
         let (source_node, subject, axis) = match timeline.source() {
@@ -418,7 +474,7 @@ impl Engine {
                 if !self.node_is_connected(subject) || !geometry.contains_key(&subject) {
                     return None;
                 }
-                let source = root.nearest_scroll_ancestor(subject);
+                let source = measured.scroller(subject);
                 (source?, Some(subject), axis)
             }
         };
@@ -768,5 +824,25 @@ mod clock_tests {
         let local = cover_clock_seconds(0.0, 0.0) - attachment_seconds;
         assert_eq!(local * 1000.0, -0.0005000000000000001);
         assert_ne!(local, cover_clock_seconds(0.0, 1.0 / 32.0));
+    }
+}
+
+#[cfg(test)]
+mod box_tests {
+    use super::*;
+
+    #[test]
+    fn the_timelines_of_a_layout_share_its_boxes_until_it_changes() {
+        let viewport = div_geometry::ViewportMetrics::from_logical_size(100.0, 100.0, 1.0).unwrap();
+        let mut engine = Engine::new(viewport).unwrap();
+        engine.update().unwrap();
+        let measure = |engine: &Engine| {
+            let root = engine.latest_fragment.as_ref().unwrap();
+            engine.timeline_boxes.of(root)
+        };
+        let first = measure(&engine);
+        assert!(Arc::ptr_eq(&first, &measure(&engine)));
+        Arc::make_mut(engine.latest_fragment.as_mut().unwrap());
+        assert!(!Arc::ptr_eq(&first, &measure(&engine)));
     }
 }

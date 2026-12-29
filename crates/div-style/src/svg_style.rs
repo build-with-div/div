@@ -416,9 +416,12 @@ impl StyleProperty {
 }
 
 impl crate::ComputedStyle {
-    /// Whether the element has a `clip-path`: a reference or the typed inset.
+    /// Whether the element has a `clip-path`, a reference or the typed inset,
+    /// or a `clip` that applies.
     pub fn has_clip_path(&self) -> bool {
-        self.clip_path_inset.is_some() || self.clip_path != SvgReference::None
+        self.clip_path_inset.is_some()
+            || self.clip_path != SvgReference::None
+            || self.clip_rect().is_some()
     }
 
     /// Whether the element has a `mask`: a reference or typed layers.
