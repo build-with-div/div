@@ -5,6 +5,8 @@ use div::{stylesheet, Document, Element};
 
 stylesheet!(cards, "tests/stylesheet/cards.css");
 
+stylesheet!(scopes, "tests/stylesheet/scopes.css");
+
 stylesheet!(pub(crate) inline {
     // Rust comments are not CSS; the macro drops them.
     .box { opacity: 0.6; color: red }
@@ -47,6 +49,22 @@ fn a_file_sheet_keeps_its_layers_rules_and_importance() {
     let last = cards::SHEET.rules().last().unwrap();
     assert!(last.declarations().declarations().is_empty());
     assert_eq!(last.important().declarations().len(), 1);
+}
+
+#[test]
+fn scopes_and_starting_styles_are_as_read_at_run_time() {
+    let text = include_str!("stylesheet/scopes.css");
+    let read = div::typed_style::stylesheet::StyleSheet::parse(text).unwrap();
+    assert_eq!(scopes::SHEET.rules(), read.rules());
+    let depths: Vec<_> = read
+        .rules()
+        .iter()
+        .map(|rule| rule.scopes().len())
+        .collect();
+    assert_eq!(depths, [1, 1, 1, 0, 0, 1]);
+    let starting: Vec<_> = read.rules().iter().map(|rule| rule.is_starting_style()).collect();
+    assert_eq!(starting, [false, false, false, false, true, false]);
+    assert_eq!(scopes::classes::content.as_str(), "content");
 }
 
 #[test]

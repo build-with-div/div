@@ -203,6 +203,10 @@ impl Popup {
         };
         for name in events {
             if self.page.target_is_live(owner)? {
+                if *name == "change" {
+                    self.page.dispatch_user_change(owner, Modifiers::NONE)?;
+                    continue;
+                }
                 self.page
                     .dispatch_to(owner, &Event::keyboard(*name, 0, None, Modifiers::NONE))?;
             }

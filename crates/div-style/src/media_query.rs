@@ -184,6 +184,16 @@ pub enum MediaFeatureName {
     Pointer,
     AnyPointer,
     ForcedColors,
+    Color,
+    ColorIndex,
+    Monochrome,
+    Grid,
+    ColorGamut,
+    DynamicRange,
+    OverflowBlock,
+    OverflowInline,
+    Update,
+    Scripting,
 }
 
 impl MediaFeatureName {
@@ -202,6 +212,16 @@ impl MediaFeatureName {
             "pointer" => Self::Pointer,
             "any-pointer" => Self::AnyPointer,
             "forced-colors" => Self::ForcedColors,
+            "color" => Self::Color,
+            "color-index" => Self::ColorIndex,
+            "monochrome" => Self::Monochrome,
+            "grid" => Self::Grid,
+            "color-gamut" => Self::ColorGamut,
+            "dynamic-range" => Self::DynamicRange,
+            "overflow-block" => Self::OverflowBlock,
+            "overflow-inline" => Self::OverflowInline,
+            "update" => Self::Update,
+            "scripting" => Self::Scripting,
             _ => return None,
         })
     }
@@ -216,6 +236,9 @@ impl MediaFeatureName {
                 | Self::AspectRatio
                 | Self::Resolution
                 | Self::WebkitDevicePixelRatio
+                | Self::Color
+                | Self::ColorIndex
+                | Self::Monochrome
         )
     }
 }
@@ -223,27 +246,14 @@ impl MediaFeatureName {
 /// Media features Chromium 147 evaluates and Div does not yet. A query
 /// naming one is rejected by `stylesheet!`; at run time it is unknown.
 const UNSUPPORTED_FEATURES: &[&str] = &[
-    "color",
-    "color-index",
-    "monochrome",
-    "grid",
     "device-width",
     "device-height",
     "device-aspect-ratio",
-    "transform-3d",
+    "-webkit-transform-3d",
     "display-mode",
     "scan",
-    "color-gamut",
-    "dynamic-range",
-    "video-dynamic-range",
     "prefers-contrast",
-    "prefers-reduced-data",
     "prefers-reduced-transparency",
-    "inverted-colors",
-    "overflow-inline",
-    "overflow-block",
-    "update",
-    "scripting",
 ];
 
 #[cfg_attr(
@@ -351,6 +361,17 @@ pub enum MediaKeyword {
     NoPreference,
     Reduce,
     Active,
+    Srgb,
+    P3,
+    Rec2020,
+    Standard,
+    High,
+    Scroll,
+    Paged,
+    Slow,
+    Fast,
+    InitialOnly,
+    Enabled,
 }
 
 impl MediaKeyword {
@@ -370,6 +391,17 @@ impl MediaKeyword {
             "no-preference" => Self::NoPreference,
             "reduce" => Self::Reduce,
             "active" => Self::Active,
+            "srgb" => Self::Srgb,
+            "p3" => Self::P3,
+            "rec2020" => Self::Rec2020,
+            "standard" => Self::Standard,
+            "high" => Self::High,
+            "scroll" => Self::Scroll,
+            "paged" => Self::Paged,
+            "slow" => Self::Slow,
+            "fast" => Self::Fast,
+            "initial-only" => Self::InitialOnly,
+            "enabled" => Self::Enabled,
             _ => return None,
         };
         let valid = match feature {
@@ -378,6 +410,12 @@ impl MediaKeyword {
             F::Hover | F::AnyHover => matches!(keyword, Self::None | Self::Hover),
             F::PrefersColorScheme => matches!(keyword, Self::Light | Self::Dark),
             F::PrefersReducedMotion => matches!(keyword, Self::NoPreference | Self::Reduce),
+            F::ColorGamut => matches!(keyword, Self::Srgb | Self::P3 | Self::Rec2020),
+            F::DynamicRange => matches!(keyword, Self::Standard | Self::High),
+            F::OverflowBlock => matches!(keyword, Self::None | Self::Scroll | Self::Paged),
+            F::OverflowInline => matches!(keyword, Self::None | Self::Scroll),
+            F::Update => matches!(keyword, Self::None | Self::Slow | Self::Fast),
+            F::Scripting => matches!(keyword, Self::None | Self::InitialOnly | Self::Enabled),
             F::ForcedColors => matches!(keyword, Self::None | Self::Active),
             _ => false,
         };
@@ -744,7 +782,9 @@ fn consume_feature(cursor: &mut Cursor) -> Result<MediaFeature, Option<String>> 
             MediaFeatureName::from_name(base).filter(|name| prefix.is_none() || name.is_range());
         match named {
             Some(name) => {
-                if cursor.at_end() && prefix.is_none() {
+                // Chrome 147 knows no `(dynamic-range)` without a value
+                // (`selectors-cascade-v1`).
+                if cursor.at_end() && prefix.is_none() && name != MediaFeatureName::DynamicRange {
                     return Ok(MediaFeature {
                         name,
                         prefix,
@@ -1012,6 +1052,12 @@ fn consume_value(
         (FeatureValue::Number { value, .. }, F::Width | F::Height) => *value == 0.0,
         (FeatureValue::Resolution { value, .. }, F::Resolution) => *value >= 0.0,
         (FeatureValue::Number { .. }, F::WebkitDevicePixelRatio) => true,
+        (FeatureValue::Number { integer, .. }, F::Color | F::ColorIndex | F::Monochrome) => {
+            *integer
+        }
+        (FeatureValue::Number { value, integer }, F::Grid) => {
+            *integer && matches!(*value, 0.0 | 1.0)
+        }
         _ => false,
     };
     if valid {
@@ -1167,6 +1213,16 @@ impl MediaFeatureName {
             Self::Pointer => "pointer",
             Self::AnyPointer => "any-pointer",
             Self::ForcedColors => "forced-colors",
+            Self::Color => "color",
+            Self::ColorIndex => "color-index",
+            Self::Monochrome => "monochrome",
+            Self::Grid => "grid",
+            Self::ColorGamut => "color-gamut",
+            Self::DynamicRange => "dynamic-range",
+            Self::OverflowBlock => "overflow-block",
+            Self::OverflowInline => "overflow-inline",
+            Self::Update => "update",
+            Self::Scripting => "scripting",
         }
     }
 }
@@ -1269,6 +1325,17 @@ impl std::fmt::Display for FeatureValue {
                 MediaKeyword::NoPreference => "no-preference",
                 MediaKeyword::Reduce => "reduce",
                 MediaKeyword::Active => "active",
+                MediaKeyword::Srgb => "srgb",
+                MediaKeyword::P3 => "p3",
+                MediaKeyword::Rec2020 => "rec2020",
+                MediaKeyword::Standard => "standard",
+                MediaKeyword::High => "high",
+                MediaKeyword::Scroll => "scroll",
+                MediaKeyword::Paged => "paged",
+                MediaKeyword::Slow => "slow",
+                MediaKeyword::Fast => "fast",
+                MediaKeyword::InitialOnly => "initial-only",
+                MediaKeyword::Enabled => "enabled",
             }),
         }
     }
@@ -1622,6 +1689,39 @@ fn evaluate_feature(
         },
         // Div has no forced colors mode.
         F::ForcedColors => matches!(value, Some(FeatureValue::Keyword(MediaKeyword::None))),
+        // Div draws eight bits of red, green and blue each, on a screen
+        // that is not made of characters.
+        F::Color | F::ColorIndex | F::Monochrome | F::Grid => {
+            let actual = if name == F::Color { 8.0 } else { 0.0 };
+            match value {
+                None => actual != 0.0,
+                Some(FeatureValue::Number { value, .. }) => {
+                    compare_float(actual, *value as f32, op)
+                }
+                Some(_) => false,
+            }
+        }
+        F::ColorGamut => matches!(
+            value,
+            None | Some(FeatureValue::Keyword(MediaKeyword::Srgb))
+        ),
+        F::DynamicRange => {
+            matches!(value, Some(FeatureValue::Keyword(MediaKeyword::Standard)))
+        }
+        F::OverflowBlock | F::OverflowInline => matches!(
+            value,
+            None | Some(FeatureValue::Keyword(MediaKeyword::Scroll))
+        ),
+        F::Update => matches!(
+            value,
+            None | Some(FeatureValue::Keyword(MediaKeyword::Fast))
+        ),
+        // The code of an app is there from the start and stays: what
+        // `scripting: none` styles, a page without its script, never is.
+        F::Scripting => matches!(
+            value,
+            None | Some(FeatureValue::Keyword(MediaKeyword::Enabled))
+        ),
     }
 }
 

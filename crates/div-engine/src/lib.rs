@@ -31,6 +31,7 @@ mod focus_visible;
 mod font_face_sheet;
 mod font_size_defaults;
 mod foreign_elements;
+mod form_pseudo_classes;
 mod form_validation;
 mod forms;
 mod generated_boxes;
@@ -101,6 +102,7 @@ mod text_range;
 mod text_runs;
 mod textarea_value;
 mod top_layer;
+mod tree_answers;
 mod window_focus;
 mod zoom;
 use rule_cascade::SelectorChange;
@@ -598,6 +600,8 @@ pub struct Engine {
     /// The restyles that edits of children wait with while several run as one.
     child_edits: Option<rule_cascade::ChildEdits>,
     sibling_index: sibling_index::SiblingIndex,
+    /// Default buttons and directions, kept by a pass that asks for many.
+    tree_answers: tree_answers::TreeAnswers,
     hover_paths: HashMap<u64, Vec<NodeHandle>>,
     /// Each pressed pointer's press target, which a release activates.
     /// Removing it drops the entry, so that release clicks nothing.
@@ -752,6 +756,7 @@ impl Engine {
             page_selection: Default::default(),
             child_edits: None,
             sibling_index: Default::default(),
+            tree_answers: Default::default(),
             hover_paths: HashMap::new(),
             active_pointers: HashMap::new(),
             active_chains: HashMap::new(),
@@ -1293,6 +1298,9 @@ impl Engine {
                 left: None,
             })?;
         }
+        if self.rules_read_tree_state() {
+            self.note_selector_state_change();
+        }
         self.text_children_changed(parent_node)?;
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
@@ -1524,9 +1532,10 @@ impl Engine {
                 left: left_there,
             })?;
         }
-        if !former_parent.is_none() {
+        if !former_parent.is_none() || self.rules_read_tree_state() {
             // A moved node takes its state along, so the ancestors above
-            // both parents can start or stop matching `:focus-within`.
+            // both parents can start or stop matching `:focus-within`. A new
+            // one can make a form `:invalid`.
             self.note_selector_state_change();
         }
         self.text_children_changed(parent_node)?;
@@ -1941,6 +1950,9 @@ impl Engine {
             })?;
         }
         self.text_children_changed(parent)?;
+        if self.rules_read_direction() {
+            self.note_selector_state_change();
+        }
         self.mark_dirty(InvalidationClass::Intrinsic);
         Ok(())
     }

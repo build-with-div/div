@@ -8,7 +8,7 @@
 
 use crate::container_query::ContainerQuery;
 use crate::media_query::MediaQueryListData;
-use crate::selector::Selector;
+use crate::selector::{Selector, StyleScope};
 use crate::Style;
 
 /// The origin of a style sheet. Div has no user origin.
@@ -71,6 +71,7 @@ pub struct StyleRule {
     layer: Option<String>,
     media: Vec<MediaQueryListData>,
     containers: Vec<ContainerQuery>,
+    scopes: Vec<StyleScope>,
     starting_style: bool,
 }
 
@@ -84,6 +85,7 @@ impl StyleRule {
             layer: None,
             media: Vec::new(),
             containers: Vec::new(),
+            scopes: Vec::new(),
             starting_style: false,
         }
     }
@@ -116,6 +118,14 @@ impl StyleRule {
     /// call adds a condition, and each finds its own container.
     pub fn with_container(mut self, query: ContainerQuery) -> Self {
         self.containers.push(query);
+        self
+    }
+
+    /// Apply the rule only inside `scope`, as `@scope` does. Each call adds a
+    /// scope in the one before it, and `:scope` in the rule's selectors is a
+    /// root of the last one.
+    pub fn with_scope(mut self, scope: StyleScope) -> Self {
+        self.scopes.push(scope);
         self
     }
 
@@ -155,6 +165,11 @@ impl StyleRule {
     /// The container conditions the rule applies under, outermost first.
     pub fn containers(&self) -> &[ContainerQuery] {
         &self.containers
+    }
+
+    /// The scopes the rule is in, outermost first.
+    pub fn scopes(&self) -> &[StyleScope] {
+        &self.scopes
     }
 }
 

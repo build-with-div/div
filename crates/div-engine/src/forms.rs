@@ -321,6 +321,10 @@ impl Engine {
         // After every radio, because checking one marks its group as changed.
         for control in controls {
             self.clean_checkedness(control);
+            // Chrome 147 keeps that of a box (`selectors-cascade-v1`).
+            if !matches!(self.input_type(control)?, Some("checkbox" | "radio")) {
+                self.set_user_validity(control, false);
+            }
         }
         Ok(())
     }

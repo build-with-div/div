@@ -273,13 +273,12 @@ export const areas = [
       },
       {
         name: 'States and positions',
-        works: words`:active :hover :focus :focus-visible :focus-within :checked :indeterminate :disabled :enabled :required :optional :valid :invalid :placeholder-shown :open :modal :popover-open :link :any-link :root :scope :empty :first-child :last-child :only-child :nth-child() :nth-last-child() :first-of-type :last-of-type :only-of-type :nth-of-type() :nth-last-of-type() :lang() :is() :where() :not() :has()`,
+        works: words`:active :hover :focus :focus-visible :focus-within :checked :indeterminate :disabled :enabled :required :optional :valid :invalid :user-valid :user-invalid :in-range :out-of-range :default :read-only :read-write :placeholder-shown :open :modal :popover-open :link :any-link :root :scope :empty :first-child :last-child :only-child :nth-child() :nth-last-child() :first-of-type :last-of-type :only-of-type :nth-of-type() :nth-last-of-type() :lang() :dir() :is() :where() :not() :has()`,
         partly: [
-          [':read-only', 'Fields; also matches editable areas (contenteditable), which it should not'],
-          [':read-write', 'Fields; editable areas (contenteditable) do not match'],
           [':visited', 'Accepted, but never matches: Div keeps no history of visited links'],
+          [':autofill', 'Accepted, but never matches: Div does not fill in forms'],
         ],
-        notYet: words`:active-view-transition :active-view-transition-type() :autofill :default :dir() :fullscreen :in-range :out-of-range :target :target-before :target-current :target-after :user-invalid :user-valid`,
+        notYet: words`:active-view-transition :active-view-transition-type() :fullscreen :target :target-before :target-current :target-after`,
       },
       {
         name: 'Parts of an element',
@@ -294,12 +293,13 @@ export const areas = [
         name: 'Rules',
         works: words`@layer @property @keyframes @starting-style`,
         partly: [
-          ['@media', 'Size, resolution, color scheme, reduced motion, pointer and forced colors; not prefers-contrast, display-mode, color-gamut and others'],
+          ['@media', 'Size, resolution, colors, color scheme, reduced motion, pointer, forced colors and others; not prefers-contrast, prefers-reduced-transparency, display-mode and the device sizes'],
+          ['@scope', 'With a root, a limit and nesting; one that names no root is an error'],
           ['@supports', 'Properties, selectors and font formats; font-tech() is missing'],
           ['@container', 'Size and style queries work; scroll-state queries do not'],
           ['@font-face', 'A sheet that is read while the app runs cannot load font files by url()'],
         ],
-        notYet: words`@import @scope @counter-style @namespace @page @position-try @view-transition @font-feature-values @font-palette-values @function`,
+        notYet: words`@import @counter-style @namespace @page @position-try @view-transition @font-feature-values @font-palette-values @function`,
       },
     ],
   },

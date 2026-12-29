@@ -58,6 +58,7 @@
 
 use crate::sibling_rules::{self, PlaceMarks, SiblingGap, SiblingRules};
 use std::borrow::Cow;
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use div_dom::{ElementTag, Namespace, NodeId};
@@ -68,8 +69,10 @@ use div_style::media_query::{
 use div_style::registered_property::PropertyRegistration;
 use div_style::selector::{
     Combinator, Compound, PseudoClass, PseudoElement, Selector, SimpleSelector, Specificity,
+    StyleScope,
 };
 use div_style::stylesheet::{CascadeOrigin, StyleSheet};
+use div_style::Direction;
 use div_style::{
     AuthoredStyleDeclarations, CanonicalStyleFields, ComputedStyle, CssWideKeyword,
     DroppedDeclaration, InvalidationClass, Style, StyleProperty, StyleValue,
@@ -138,6 +141,8 @@ struct CompiledRule {
     /// container table.
     containers: Vec<ContainerQuery>,
     container_slots: Vec<u32>,
+    /// The `@scope` rules around the rule, outermost first.
+    scopes: Vec<StyleScope>,
     /// Whether the rule is inside `@starting-style`.
     starting_style: bool,
 }
@@ -184,7 +189,7 @@ pub(crate) struct RuleFlags {
 }
 
 /// The state pseudo-classes, each one bit of an element's selector state.
-const STATE_PSEUDO_CLASSES: [PseudoClass; 19] = [
+const STATE_PSEUDO_CLASSES: [PseudoClass; 26] = [
     PseudoClass::Hover,
     PseudoClass::Active,
     PseudoClass::Focus,
@@ -204,7 +209,22 @@ const STATE_PSEUDO_CLASSES: [PseudoClass; 19] = [
     PseudoClass::Optional,
     PseudoClass::Valid,
     PseudoClass::Invalid,
+    PseudoClass::UserValid,
+    PseudoClass::UserInvalid,
+    PseudoClass::InRange,
+    PseudoClass::OutOfRange,
+    PseudoClass::Default,
+    PseudoClass::Dir(Some(Direction::Ltr)),
+    PseudoClass::Dir(Some(Direction::Rtl)),
 ];
+
+/// The states that depend on what is in the element or around it.
+fn is_tree_state(pseudo: &PseudoClass) -> bool {
+    matches!(
+        pseudo,
+        PseudoClass::Valid | PseudoClass::Invalid | PseudoClass::Default | PseudoClass::Dir(_)
+    )
+}
 
 fn state_bit(pseudo: &PseudoClass) -> Option<usize> {
     STATE_PSEUDO_CLASSES
@@ -313,6 +333,27 @@ pub(crate) struct InvalidationIndex {
     /// Attribute names, lowercased as `set_attribute` stores them.
     attributes: HashMap<String, Positions>,
     states: [Positions; STATE_PSEUDO_CLASSES.len()],
+}
+
+/// The selectors that say what the scoping roots and limits of `scopes` are,
+/// as they bear on an element in scope: each root and limit is the element
+/// or an ancestor of it.
+fn scope_selectors(scopes: &[StyleScope]) -> impl Iterator<Item = Selector> + '_ {
+    let lists = scopes
+        .iter()
+        .flat_map(|scope| scope.start.iter().chain(&scope.end));
+    lists.flat_map(|selector| {
+        let mut ancestors = vec![(Combinator::Descendant, selector.subject.clone())];
+        ancestors.extend(selector.ancestors.iter().cloned());
+        let of_ancestor = Selector {
+            subject: Compound {
+                simple: vec![SimpleSelector::Universal],
+            },
+            ancestors,
+            pseudo_element: None,
+        };
+        [selector.clone(), of_ancestor]
+    })
 }
 
 /// The properties no other property's fields are a strict subset of. A
@@ -793,6 +834,7 @@ impl RuleSet {
                 media_slot: None,
                 containers: rule.containers().to_vec(),
                 container_slots: Vec::new(),
+                scopes: rule.scopes().to_vec(),
                 starting_style: rule.is_starting_style(),
             });
         }
@@ -951,6 +993,11 @@ impl RuleSet {
         self.pending.clear();
         for (sheet_index, sheet) in self.sheets.iter().enumerate() {
             for (rule_index, rule) in sheet.rules.iter().enumerate() {
+                for selector in scope_selectors(&rule.scopes) {
+                    add_flags(&selector, &mut self.flags);
+                    self.siblings.add(&selector);
+                    self.index.add_selector(&selector, Position::Subject);
+                }
                 for (selector_index, (selector, _)) in rule.selectors.iter().enumerate() {
                     add_flags(selector, &mut self.flags);
                     self.siblings.add(selector);
@@ -1082,6 +1129,10 @@ struct Matched {
     sheet: u32,
     rule: u32,
     specificity: Specificity,
+    /// How far the scoping root is, which that selector matched under;
+    /// `u32::MAX` outside `@scope`. Nearer wins after specificity (CSS
+    /// Cascade 6, section 2.6).
+    proximity: u32,
 }
 
 /// An element's parsed `style` attribute.
@@ -1747,9 +1798,30 @@ impl Engine {
         }
     }
 
+    /// Whether some rule asks for the direction of an element, which can
+    /// come from its text.
+    pub(crate) fn rules_read_direction(&self) -> bool {
+        self.rules_read_state(|pseudo| matches!(pseudo, PseudoClass::Dir(_)))
+    }
+
+    /// Whether some rule asks for a state that a new element can change in
+    /// the elements around it, as a form's `:invalid`.
+    pub(crate) fn rules_read_tree_state(&self) -> bool {
+        self.rules_read_state(is_tree_state)
+    }
+
+    fn rules_read_state(&self, which: impl Fn(&PseudoClass) -> bool) -> bool {
+        let states = STATE_PSEUDO_CLASSES.iter().enumerate();
+        self.rule_set.state_mask != 0
+            && states
+                .filter(|(bit, _)| self.rule_set.state_mask & 1 << bit != 0)
+                .any(|(_, pseudo)| which(pseudo))
+    }
+
     /// Interaction or form state changed. Elements whose state bits changed
     /// restyle at the next `update()`.
     pub(crate) fn note_selector_state_change(&mut self) {
+        self.tree_answers.forget();
         if self.rule_set.state_mask != 0 {
             self.selector_restyle_pending = true;
             self.dirty.ink = true;
@@ -1811,6 +1883,7 @@ impl Engine {
         if !self.selector_restyle_pending {
             return Ok(());
         }
+        let _answers = self.tree_answers.keep();
         let mut candidates = std::mem::take(&mut self.rule_set.pending);
         let mut current = Vec::new();
         let mask = self.rule_set.state_mask;
@@ -2072,24 +2145,27 @@ impl Engine {
             {
                 continue;
             }
-            let matches = match self.matches_selector(handle, selector) {
-                Ok(matches) => matches,
+            let proximity = match self.match_scoped(handle, selector, &rule.scopes) {
+                Ok(Some(proximity)) => proximity,
+                Ok(None) => continue,
                 Err(SelectorMatchError::Engine(error)) => return Err(error),
                 // Adoption rejects selectors the matcher cannot read.
-                Err(SelectorMatchError::UnsupportedPseudoClass(_)) => false,
+                Err(SelectorMatchError::UnsupportedPseudoClass(_)) => continue,
             };
-            if !matches {
-                continue;
-            }
             match matched
                 .iter_mut()
                 .find(|m| m.sheet == reference.sheet && m.rule == reference.rule)
             {
-                Some(existing) => existing.specificity = existing.specificity.max(*specificity),
+                Some(existing) => {
+                    let best = (existing.specificity, Reverse(existing.proximity))
+                        .max((*specificity, Reverse(proximity)));
+                    (existing.specificity, existing.proximity) = (best.0, best.1 .0);
+                }
                 None => matched.push(Matched {
                     sheet: reference.sheet,
                     rule: reference.rule,
                     specificity: *specificity,
+                    proximity,
                 }),
             }
         }
@@ -2147,6 +2223,7 @@ impl Engine {
                     (sheet.origin == CascadeOrigin::Author) != important,
                     rules.layer_rank(m.sheet, rule, important),
                     m.specificity,
+                    Reverse(m.proximity),
                     m.sheet,
                     m.rule,
                 )
@@ -2231,6 +2308,7 @@ impl Engine {
                 (
                     rules.layer_rank(m.sheet, rule, important),
                     m.specificity,
+                    Reverse(m.proximity),
                     m.sheet,
                     m.rule,
                 )

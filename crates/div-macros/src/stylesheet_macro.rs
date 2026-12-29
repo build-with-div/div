@@ -473,6 +473,12 @@ pub(crate) fn rule_tokens(
             .map_err(|error| error.to_string())?;
         tokens = quote!(#tokens.with_container(#query));
     }
+    for scope in &rule.scopes {
+        let scope = scope
+            .constructor_tokens(selector_root)
+            .map_err(|error| error.to_string())?;
+        tokens = quote!(#tokens.with_scope(#scope));
+    }
     if rule.starting_style {
         tokens = quote!(#tokens.as_starting_style());
     }

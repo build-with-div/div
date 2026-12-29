@@ -166,6 +166,8 @@ pub(crate) struct DocumentInner {
     pub(crate) media_query_listeners: RefCell<crate::media_query_list::MediaQueryListeners>,
     pub(crate) view: crate::viewport::ViewState,
     active_clicks: RefCell<HashSet<NodeHandle>>,
+    /// The app's code clicks, not the user.
+    scripted_click: Cell<bool>,
     form_events: form_submission::FormEvents,
     pointers: RefCell<pointer_dispatch::PointerDispatchState>,
     pub(crate) drag: RefCell<crate::drag_drop::DragState>,
@@ -333,6 +335,7 @@ impl Document {
                 media_query_listeners: RefCell::default(),
                 view: Default::default(),
                 active_clicks: RefCell::new(HashSet::new()),
+                scripted_click: Cell::new(false),
                 form_events: Default::default(),
                 pointers: RefCell::default(),
                 drag: RefCell::default(),
@@ -398,6 +401,7 @@ impl Document {
                 media_query_listeners: RefCell::default(),
                 view: Default::default(),
                 active_clicks: RefCell::new(HashSet::new()),
+                scripted_click: Cell::new(false),
                 form_events: Default::default(),
                 pointers: RefCell::default(),
                 drag: RefCell::default(),
@@ -1476,10 +1480,7 @@ impl Document {
         ) {
             for changed in changes.changed {
                 self.dispatch_to(changed, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
-                self.dispatch_to(
-                    changed,
-                    &Event::keyboard("change", 0, None, Modifiers::NONE),
-                )?;
+                self.dispatch_user_change(changed, Modifiers::NONE)?;
             }
         }
         Ok(())
@@ -2986,6 +2987,15 @@ impl Document {
         Ok(!event.default_prevented())
     }
 
+    /// Run a click that comes from the app's code. The user has not changed
+    /// the box it checks, which `:user-invalid` asks.
+    pub(crate) fn as_scripted_click<T>(&self, click: impl FnOnce() -> T) -> T {
+        let before = self.inner.scripted_click.replace(true);
+        let result = click();
+        self.inner.scripted_click.set(before);
+        result
+    }
+
     fn control_target_is_live(&self, target: NodeHandle) -> Result<bool, Error> {
         match self.with_engine(|engine| engine.element_tag(target))? {
             Ok(_) => Ok(true),
@@ -3018,7 +3028,7 @@ impl Document {
         }
         self.dispatch_to(target, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
         if self.control_target_is_live(target)? {
-            self.dispatch_to(target, &Event::keyboard("change", 0, None, Modifiers::NONE))?;
+            self.dispatch_user_change(target, Modifiers::NONE)?;
         }
         Ok(())
     }
@@ -3390,9 +3400,21 @@ impl Document {
         Ok(())
     }
 
+    /// The `change` event of a control that the user changed.
+    pub(crate) fn dispatch_user_change(
+        &self,
+        target: NodeHandle,
+        modifiers: Modifiers,
+    ) -> Result<(), Error> {
+        if !self.inner.scripted_click.get() {
+            self.with_engine_mut(|engine| engine.note_user_change(target))?;
+        }
+        self.dispatch_to(target, &Event::keyboard("change", 0, None, modifiers))
+    }
+
     pub(crate) fn commit_text_edit(&self, target: NodeHandle) -> Result<(), Error> {
         if self.with_engine_mut(|engine| engine.commit_text_edit(target))? {
-            self.dispatch_to(target, &Event::keyboard("change", 0, None, Modifiers::NONE))?;
+            self.dispatch_user_change(target, Modifiers::NONE)?;
         }
         Ok(())
     }
@@ -3455,10 +3477,7 @@ impl Document {
         let result = self.with_engine_mut(|engine| engine.adjust_control(target, adjustment))?;
         for changed in result.changed {
             self.dispatch_to(changed, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
-            self.dispatch_to(
-                changed,
-                &Event::keyboard("change", 0, None, Modifiers::NONE),
-            )?;
+            self.dispatch_user_change(changed, Modifiers::NONE)?;
         }
         Ok(())
     }

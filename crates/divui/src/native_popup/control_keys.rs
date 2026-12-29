@@ -334,7 +334,7 @@ impl Document {
                 self.with_engine_mut(|engine| engine.press_spin_button(field, None))?;
             }
             if changed && self.target_is_live(field)? {
-                self.dispatch_to(field, &Event::keyboard("change", 0, None, Modifiers::NONE))?;
+                self.dispatch_user_change(field, Modifiers::NONE)?;
             }
         }
         self.release_list_box()
