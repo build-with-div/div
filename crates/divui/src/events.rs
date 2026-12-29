@@ -26,6 +26,11 @@ pub enum InputType {
     DeleteWordBackward,
     /// Delete the following word, as DOM `deleteWordForward`.
     DeleteWordForward,
+    /// Delete to the start of the visual line, as DOM
+    /// `deleteSoftLineBackward`.
+    DeleteSoftLineBackward,
+    /// Delete to the end of the visual line, as DOM `deleteSoftLineForward`.
+    DeleteSoftLineForward,
     /// Remove the cut selection, as DOM `deleteByCut`.
     DeleteByCut,
     /// Insert clipboard text, as DOM `insertFromPaste`.
@@ -53,6 +58,8 @@ impl InputType {
             Self::HistoryRedo => "historyRedo",
             Self::DeleteWordBackward => "deleteWordBackward",
             Self::DeleteWordForward => "deleteWordForward",
+            Self::DeleteSoftLineBackward => "deleteSoftLineBackward",
+            Self::DeleteSoftLineForward => "deleteSoftLineForward",
             Self::DeleteByCut => "deleteByCut",
             Self::InsertFromPaste => "insertFromPaste",
             Self::InsertCompositionText => "insertCompositionText",

@@ -9,6 +9,7 @@ use div_engine::{EngineOptions, ViewportMetrics};
 use std::cell::Cell;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 use std::cell::RefCell;
@@ -154,31 +155,37 @@ impl AppBuilder {
             exit_requested: AppExitHandle::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             software_compositor: RefCell::new(div_compositor::SoftwareCompositor::default()),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             platform_event_handler: None,
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             shown: Cell::new(None),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             caret_blink: Default::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             pointer_ids: PlatformPointerIds::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             file_drag: FileDrag::default(),
@@ -190,6 +197,7 @@ impl AppBuilder {
         // defaults, so it does not depend on the system theme.
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         ))]
         if std::env::var_os(RENDER_PNG_ENV).is_none() {
@@ -209,6 +217,7 @@ impl AppBuilder {
 /// order for one notification that changes both is not recorded.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub(crate) fn apply_system_preferences(
@@ -232,6 +241,7 @@ pub struct App {
     #[cfg_attr(
         not(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         )),
         allow(dead_code)
@@ -243,31 +253,37 @@ pub struct App {
     exit_requested: AppExitHandle,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     software_compositor: RefCell<div_compositor::SoftwareCompositor>,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     platform_event_handler: Option<Box<dyn FnMut(&div_platform::PlatformEvent)>>,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     shown: Cell<Option<Shown>>,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     caret_blink: crate::caret_blink::CaretBlink,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pointer_ids: PlatformPointerIds,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     file_drag: FileDrag,
@@ -277,6 +293,7 @@ pub struct App {
 /// hovering, and which the system dropped, sent to the document together.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 #[derive(Debug, Default)]
@@ -292,6 +309,7 @@ struct FileDrag {
 /// section 4), so a touch never shares the mouse's id.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 #[derive(Debug, Default)]
@@ -301,6 +319,7 @@ struct PlatformPointerIds {
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 impl PlatformPointerIds {
@@ -376,31 +395,37 @@ impl App {
             exit_requested: AppExitHandle::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             software_compositor: RefCell::new(div_compositor::SoftwareCompositor::default()),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             platform_event_handler: None,
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             shown: Cell::new(None),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             caret_blink: Default::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             pointer_ids: PlatformPointerIds::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             file_drag: FileDrag::default(),
@@ -417,6 +442,7 @@ impl App {
     /// when the blocking run returns. It must not start another native run.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub fn on_platform_event(
@@ -465,6 +491,7 @@ impl App {
         self.document.enter_window()?;
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         ))]
         if std::env::var_os(RENDER_PNG_ENV).is_none() {
@@ -477,6 +504,7 @@ impl App {
     /// window's first size changes nothing when it opens there.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     fn expect_window_scale(&self, scale: f64) -> Result<(), Error> {
@@ -519,6 +547,7 @@ impl App {
         }
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         ))]
         {
@@ -541,6 +570,7 @@ impl App {
         }
         #[cfg(not(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         )))]
         Err(Error::PlatformUnavailable)
@@ -569,6 +599,7 @@ impl App {
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 impl div_platform::PlatformApplication for App {
@@ -1089,6 +1120,7 @@ pub fn exit() {
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub(crate) fn platform_backend(backend: BackendPreference) -> div_platform::BackendPreference {
@@ -1101,6 +1133,7 @@ pub(crate) fn platform_backend(backend: BackendPreference) -> div_platform::Back
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 fn platform_modifiers(value: div_platform::Modifiers) -> crate::Modifiers {
@@ -1123,6 +1156,7 @@ fn platform_modifiers(value: div_platform::Modifiers) -> crate::Modifiers {
 /// What the last frame of a window showed, and told the system.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1135,6 +1169,7 @@ struct Shown {
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 impl Shown {
@@ -1150,6 +1185,7 @@ impl Shown {
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 fn visual_generations(engine: &div_engine::Engine) -> [u64; 5] {
@@ -1240,11 +1276,11 @@ fn resolve_engine_options(
 }
 
 fn system_raster_configuration() -> Option<div_engine::RasterConfiguration> {
-    #[cfg(any(feature = "linux", feature = "windows"))]
+    #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
     {
         div_platform::system_raster_configuration()
     }
-    #[cfg(not(any(feature = "linux", feature = "windows")))]
+    #[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
     {
         None
     }
@@ -1280,31 +1316,37 @@ impl HeadlessApp {
                 engine_options: Some(options),
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
+                    all(feature = "macos", target_os = "macos"),
                     all(feature = "windows", target_os = "windows")
                 ))]
                 software_compositor: RefCell::new(div_compositor::SoftwareCompositor::default()),
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
+                    all(feature = "macos", target_os = "macos"),
                     all(feature = "windows", target_os = "windows")
                 ))]
                 platform_event_handler: None,
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
+                    all(feature = "macos", target_os = "macos"),
                     all(feature = "windows", target_os = "windows")
                 ))]
                 shown: Cell::new(None),
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
+                    all(feature = "macos", target_os = "macos"),
                     all(feature = "windows", target_os = "windows")
                 ))]
                 caret_blink: Default::default(),
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
+                    all(feature = "macos", target_os = "macos"),
                     all(feature = "windows", target_os = "windows")
                 ))]
                 pointer_ids: PlatformPointerIds::default(),
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
+                    all(feature = "macos", target_os = "macos"),
                     all(feature = "windows", target_os = "windows")
                 ))]
                 file_drag: FileDrag::default(),
@@ -1502,6 +1544,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1520,6 +1563,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1559,6 +1603,7 @@ mod tests {
     /// tests/fidelity/fixtures/app-services-v1/window-open-linux.json.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1632,6 +1677,7 @@ mod tests {
     /// when it opens and when it closes.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1687,6 +1733,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1786,6 +1833,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1869,6 +1917,7 @@ mod tests {
     /// the frame though the page stays as it is.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1945,6 +1994,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1975,6 +2025,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -2015,6 +2066,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -2074,6 +2126,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -2112,6 +2165,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -2150,6 +2204,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -2194,6 +2249,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -2225,6 +2281,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -2293,6 +2350,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]

@@ -1,5 +1,6 @@
 //! Icons in the desktop's tray: the notification area of the Windows taskbar,
-//! or a Linux panel that hosts status notifier items.
+//! or a Linux panel that hosts status notifier items. On macOS there are none
+//! yet.
 //!
 //! A [`WindowController`](crate::WindowController) shows an icon with
 //! [`WindowCommand::Tray`](crate::WindowCommand::Tray) and hears of it through

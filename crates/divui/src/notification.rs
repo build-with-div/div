@@ -44,7 +44,8 @@
 //! [`request_permission`](Notification::request_permission) writes it for the
 //! user where none has. On **Linux** they go to the desktop's notification
 //! service, `org.freedesktop.Notifications`, and `<id>.desktop` is the
-//! installed file that names the app.
+//! installed file that names the app. On **macOS** there are none yet: the
+//! permission is `Denied`, and a notification made all the same is an `error`.
 //!
 //! A notification stays when the app ends. A click on it then reaches nobody.
 //!

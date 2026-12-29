@@ -241,13 +241,24 @@ impl Document {
             return Ok(false);
         }
         let extend = modifiers.contains(Modifiers::SHIFT);
+        let moved = self.move_in_host(host, to, forward, extend)?;
+        Ok(moved || !page)
+    }
+
+    /// Move the caret of an editing host. Whether it moved.
+    pub(crate) fn move_in_host(
+        &self,
+        host: NodeHandle,
+        to: HostMove,
+        forward: bool,
+        extend: bool,
+    ) -> Result<bool, Error> {
         let plan =
             self.with_engine_mut(|engine| engine.plan_host_move(host, to, forward, extend))?;
-        let moved = match plan {
-            Some(plan) => self.select_in_host(plan)?,
-            None => false,
-        };
-        Ok(moved || !page)
+        match plan {
+            Some(plan) => self.select_in_host(plan),
+            None => Ok(false),
+        }
     }
 
     /// Put the page's selected text on the clipboard, with its formatting.

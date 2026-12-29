@@ -241,7 +241,9 @@ The commit must be on GitHub. An empty `commit` means the head of `--ref`.
 `.github/workflows/macos.yml` is started by hand only and is no required check.
 On an Apple silicon runner it builds the framework and its tests, runs the tests,
 creates an app from the default template, tests it and draws its first frame, and
-draws the `hello` example. No step opens a window. The run's summary lists the
+draws the `hello` example. Three tests of `div-platform` are the check of the
+window runtime: `multi_window` and `wake` open small windows, and `clipboard`
+writes a line and puts the old text back. The run's summary lists the
 failed tests by crate (`tools/ci/cargo_test_report.py`); logs and pictures are
 artifacts, kept for 14 days. Skia is compiled from source each time. A red run
 fails nothing else: which tests can fail, and why, is in

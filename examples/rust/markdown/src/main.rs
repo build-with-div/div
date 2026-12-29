@@ -36,7 +36,7 @@ use div::prelude::*;
 /// The window's size in CSS pixels.
 const SIZE: (f64, f64) = (1240.0, 820.0);
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     use app::Pending;
     use div::window::{Close, WindowSpec};
@@ -74,7 +74,7 @@ fn main() -> Result<(), Error> {
 /// A document that draws its text as Chromium does on this platform, so that
 /// the picture of the page can be laid over a browser's picture of
 /// `markdown-page.html`.
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn headless(width: f64, height: f64) -> Result<HeadlessApp, Error> {
     HeadlessApp::with_options(
         ViewportMetrics::from_logical_size(width, height, 1.0)?,
@@ -84,7 +84,7 @@ fn headless(width: f64, height: f64) -> Result<HeadlessApp, Error> {
     )
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     for (theme, path) in [
         (Theme::Light, "markdown-light.png"),

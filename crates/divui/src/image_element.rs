@@ -63,6 +63,7 @@ pub(crate) struct ImageElements {
     /// When a window last drew a frame, and the document time of it.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) drawn: Cell<Option<(std::time::Instant, f64)>>,

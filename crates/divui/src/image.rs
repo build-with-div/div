@@ -36,12 +36,14 @@ use std::rc::{Rc, Weak};
 /// What the platform takes as a window's icon.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub(crate) type NativeIcon = div_platform::WindowIcon;
 /// Without a platform there is no window: an icon is only checked.
 #[cfg(not(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 )))]
 pub(crate) type NativeIcon = ();
@@ -174,6 +176,7 @@ impl Image {
         let square = |size: u32| div_engine::image_as_icon(self.bytes(), size as i32);
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         ))]
         let icon = NativeIcon::SIZES
@@ -183,6 +186,7 @@ impl Image {
             .and_then(NativeIcon::new);
         #[cfg(not(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         )))]
         let icon = square(16).map(drop);

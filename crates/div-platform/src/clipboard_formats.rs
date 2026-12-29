@@ -1,5 +1,6 @@
 //! Formatted text on the system clipboards, as bytes: the Windows
-//! "HTML Format" and the targets of an X11 or Wayland selection.
+//! "HTML Format", the targets of an X11 or Wayland selection, and the types
+//! of a macOS pasteboard.
 //!
 //! These functions touch no clipboard. The runtimes use them to fill and to
 //! read the real one.
@@ -36,6 +37,9 @@ pub const WINDOWS_CUSTOM_FORMAT: &str = "Div Custom Data";
 
 /// The target of a Linux selection that holds [`ClipboardContent::custom`].
 pub const LINUX_CUSTOM_TARGET: &str = "application/x-div-custom-data";
+
+/// The type of a macOS pasteboard that holds [`ClipboardContent::custom`].
+pub const MACOS_CUSTOM_TYPE: &str = "build.div.custom-data";
 
 /// An app's own formats as bytes: the number of them, then each name and
 /// value, a string being its length in bytes and its UTF-8. Numbers are 32 bits,
@@ -229,6 +233,17 @@ pub fn linux_targets(content: &ClipboardContent) -> Vec<&'static str> {
     targets
 }
 
+/// Says that HTML is in UTF-8, for programs that take the bytes of a format
+/// and not what the system says about their encoding.
+const HTML_ENCODING: &str =
+    "<meta http-equiv=\"content-type\" content=\"text/html; charset=utf-8\">";
+
+/// HTML in UTF-8 that names its encoding: `text/html` on Linux and
+/// `public.html` on macOS.
+pub fn html_with_encoding(html: &str) -> String {
+    format!("{HTML_ENCODING}{html}")
+}
+
 /// The bytes a selection answers a request for `target` with.
 pub fn encode_linux_target(content: &ClipboardContent, target: &str) -> Option<Vec<u8>> {
     if target == LINUX_CUSTOM_TARGET {
@@ -236,11 +251,7 @@ pub fn encode_linux_target(content: &ClipboardContent, target: &str) -> Option<V
     }
     if LINUX_HTML_TARGETS.contains(&target) {
         let html = content.html.as_ref()?;
-        // Programs that ignore the encoding of the target need it in the HTML.
-        let mut data =
-            b"<meta http-equiv=\"content-type\" content=\"text/html; charset=utf-8\">".to_vec();
-        data.extend_from_slice(html.as_bytes());
-        return Some(data);
+        return Some(html_with_encoding(html).into_bytes());
     }
     let text = content.text.as_ref()?;
     match target {

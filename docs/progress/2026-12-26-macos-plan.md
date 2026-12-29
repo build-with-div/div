@@ -55,6 +55,10 @@ Step 3 can run beside steps 4 to 6.
 
 ## Place by place
 
+Steps 4 to 6 were written on 27 December 2026, all but the accent color and
+popups in windows of their own: [macOS: windows, menus and
+dialogs](2026-12-26-macos-windows.md). The rows below are from before.
+
 When this was written, about 190 lines in `crates/*/src` and 130 in
 `crates/*/tests` asked for the system; 108 of the first were in `div-platform`.
 In a further 87 lines `divui` asked for a feature together with its system.

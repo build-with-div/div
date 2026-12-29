@@ -1,11 +1,7 @@
 //! A tray icon through `TestApp`: what the app shows, and what the user's
 //! clicks and choices do. No icon reaches the desktop.
 
-#![cfg(all(
-    feature = "testing",
-    feature = "tray",
-    any(target_os = "linux", target_os = "windows")
-))]
+#![cfg(all(feature = "testing", feature = "tray",))]
 
 use div::menu::{Accelerator, Key, Menu, MenuItem, Modifiers, Role};
 use div::prelude::*;

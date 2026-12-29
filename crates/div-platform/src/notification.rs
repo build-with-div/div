@@ -4,6 +4,7 @@
 //! notification service never holds up the caller. On Windows it shows toast
 //! notifications for an unpackaged app; on Linux it speaks the Desktop
 //! Notifications Specification over D-Bus (`org.freedesktop.Notifications`).
+//! On macOS it shows none yet: every request for one fails.
 //!
 //! The caller names each notification with a number of its own. What becomes
 //! of it arrives at the [`Listener`], on another thread.
@@ -15,6 +16,9 @@ use std::time::{Duration, SystemTime};
 
 #[cfg(target_os = "linux")]
 #[path = "notification/linux.rs"]
+mod system;
+#[cfg(target_os = "macos")]
+#[path = "notification/macos.rs"]
 mod system;
 #[cfg(target_os = "windows")]
 #[path = "notification/windows.rs"]
@@ -131,7 +135,8 @@ enum Command<D: Desktop> {
     RequestPermission(Sender<NotificationPermission>),
     Show(u64, NotificationRequest),
     Close(u64),
-    /// From the desktop.
+    /// From the desktop. macOS shows none that something could happen to.
+    #[cfg_attr(all(target_os = "macos", not(test)), allow(dead_code))]
     Happened(D::Id, NotificationEvent),
     Stop,
 }
@@ -309,6 +314,7 @@ fn work<D: Desktop>(
 
 /// The file with `icon`'s bytes in `folder`, written if it is not there. Its
 /// time of modification is that of its last use.
+#[cfg(any(test, target_os = "linux", target_os = "windows"))]
 fn icon_file(folder: &Path, icon: &NotificationIcon) -> std::io::Result<PathBuf> {
     let path = folder.join(&icon.file_name);
     let there = path

@@ -64,6 +64,7 @@ impl ClipboardContent {
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 impl From<ClipboardContent> for div_platform::ClipboardContent {
@@ -78,6 +79,7 @@ impl From<ClipboardContent> for div_platform::ClipboardContent {
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 impl From<div_platform::ClipboardContent> for ClipboardContent {
@@ -95,6 +97,7 @@ enum Backend {
     Memory(ClipboardContent),
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     Native(div_platform::Clipboard),
@@ -114,6 +117,7 @@ pub fn read_text() -> Result<String, Error> {
         Backend::Memory(content) => Ok(content.text.clone().unwrap_or_default()),
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         ))]
         Backend::Native(native) => native
@@ -135,6 +139,7 @@ pub fn read() -> Result<ClipboardContent, Error> {
         Backend::Memory(content) => Ok(content.clone()),
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         ))]
         Backend::Native(native) => native
@@ -162,6 +167,7 @@ pub fn write(content: ClipboardContent) -> Result<(), Error> {
         }
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         ))]
         Backend::Native(native) => native
@@ -181,6 +187,7 @@ pub(crate) fn is_native() -> bool {
 /// to the private one.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub(crate) fn set_native(native: Option<div_platform::Clipboard>) {

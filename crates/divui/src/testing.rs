@@ -90,9 +90,9 @@
 //! next to the snapshot as `<name>.<os>.actual.png`.
 
 mod queries;
-#[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+#[cfg(feature = "tray")]
 mod tray;
-#[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+#[cfg(feature = "tray")]
 pub use tray::{TestTray, TrayClick};
 
 pub use crate::lifecycle_counts::{live_documents, retained_sizes, LifecycleCounts};
@@ -101,7 +101,7 @@ pub use div_platform::dialog::{DialogKind, FileDialog as FileDialogRequest, File
 
 #[cfg(all(
     feature = "notification",
-    any(target_os = "linux", target_os = "windows")
+    any(target_os = "linux", target_os = "macos", target_os = "windows")
 ))]
 use crate::notification::{Notification, NotificationPermission};
 
@@ -696,7 +696,7 @@ impl TestApp {
     /// [`Default`](NotificationPermission::Default).
     #[cfg(all(
         feature = "notification",
-        any(target_os = "linux", target_os = "windows")
+        any(target_os = "linux", target_os = "macos", target_os = "windows")
     ))]
     pub fn set_notification_permission(&mut self, permission: NotificationPermission) {
         crate::notification::headless::set_permission(permission);
@@ -706,7 +706,7 @@ impl TestApp {
     /// it is `Default`. Without this it is `Granted`.
     #[cfg(all(
         feature = "notification",
-        any(target_os = "linux", target_os = "windows")
+        any(target_os = "linux", target_os = "macos", target_os = "windows")
     ))]
     pub fn answer_notification_permission(&mut self, answer: NotificationPermission) {
         crate::notification::headless::set_answer(answer);
@@ -725,7 +725,7 @@ impl TestApp {
     /// ```
     #[cfg(all(
         feature = "notification",
-        any(target_os = "linux", target_os = "windows")
+        any(target_os = "linux", target_os = "macos", target_os = "windows")
     ))]
     pub fn notifications(&self) -> Vec<Notification> {
         crate::notification::headless::shown()
@@ -735,7 +735,7 @@ impl TestApp {
     /// goes away and `close` follows. Panics if it is not on the desktop.
     #[cfg(all(
         feature = "notification",
-        any(target_os = "linux", target_os = "windows")
+        any(target_os = "linux", target_os = "macos", target_os = "windows")
     ))]
     #[track_caller]
     pub fn click_notification(&mut self, notification: &Notification) {
@@ -747,7 +747,7 @@ impl TestApp {
     /// desktop.
     #[cfg(all(
         feature = "notification",
-        any(target_os = "linux", target_os = "windows")
+        any(target_os = "linux", target_os = "macos", target_os = "windows")
     ))]
     #[track_caller]
     pub fn dismiss_notification(&mut self, notification: &Notification) {

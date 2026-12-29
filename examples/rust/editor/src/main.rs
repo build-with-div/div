@@ -23,7 +23,7 @@ use surface::Parts;
 
 /// The window's size in CSS pixels.
 const SIZE: (f64, f64) = (960.0, 640.0);
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 const WELCOME: &str = "Type here, or open a file.\n";
 
 stylesheet!(sheet, "src/editor.css");
@@ -89,7 +89,10 @@ impl Session {
     }
 
     /// An edit command from the menu goes to the field that has the focus.
-    #[cfg_attr(not(any(feature = "linux", feature = "windows")), allow(dead_code))]
+    #[cfg_attr(
+        not(any(feature = "linux", feature = "macos", feature = "windows")),
+        allow(dead_code)
+    )]
     fn edit(&self, command: Command) -> Result<(), Error> {
         let field = self.field.get();
         let Some(field) = field.filter(|field| matches!(field.has_focus(), Ok(true))) else {
@@ -310,7 +313,7 @@ fn application_view(session: Session) -> ViewNode {
     view
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn app_menu(session: &Session) -> div::menu::Menu {
     use div::menu::{Accelerator, Key, Menu, MenuItem, Modifiers, Role};
     let item = |label: &str, action: fn(&Session)| {
@@ -358,7 +361,7 @@ fn app_menu(session: &Session) -> div::menu::Menu {
         })
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     let session = Session::new("");
     let menu = session.clone();
@@ -402,7 +405,7 @@ fn main() -> Result<(), Error> {
         .run()
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
     let session = Session::new(WELCOME);

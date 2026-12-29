@@ -6,10 +6,10 @@
 //! window that was current when it was built, or the one passed to
 //! [`FileDialog::parent`].
 //!
-//! On Windows this is the system's common item dialog. On Linux it is the
-//! XDG desktop portal's file chooser, or `zenity` where no portal runs. On
-//! other systems there is no dialog yet, and the result is
-//! [`Error::PlatformUnavailable`].
+//! On Windows this is the system's common item dialog, on macOS an open or
+//! save panel, as a sheet of its window. On Linux it is the XDG desktop
+//! portal's file chooser, or `zenity` where no portal runs. On other systems
+//! there is no dialog yet, and the result is [`Error::PlatformUnavailable`].
 //!
 //! ```no_run
 //! use div::{dialog, task};
@@ -222,12 +222,10 @@ thread_local! {
     static NATIVE: RefCell<HashMap<u64, NativeWindow>> = RefCell::new(HashMap::new());
 }
 
-#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) fn window_opened(id: u64, native: NativeWindow) {
     NATIVE.with(|windows| windows.borrow_mut().insert(id, native));
 }
 
-#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) fn window_closed(id: u64) {
     NATIVE.with(|windows| windows.borrow_mut().remove(&id));
 }

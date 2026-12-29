@@ -5,6 +5,7 @@ use crate::events::{
     Event, EventCallback, EventPhase, InputType, KeyEventType, Listener, ListenerHandle,
     ListenerOptions, Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
 };
+use crate::mac_keys::MacKey;
 use crate::pointer::{PointerInput, PointerInputKind};
 use crate::style::{Bitmap, Error};
 use crate::{ColorScheme, MediaQueryList};
@@ -150,6 +151,8 @@ pub(crate) struct DocumentInner {
     pub(crate) composition_target: Cell<Option<NodeHandle>>,
     pub(crate) keyboard_activation: Cell<Option<(NodeHandle, u64)>>,
     keyboard_activation_generation: Cell<u64>,
+    /// The keys of text are those of macOS (mac_keys.rs).
+    pub(crate) mac_keys: Cell<bool>,
     /// The element that heard `focus` before the document entered its
     /// window, until the first activation (window_focus.rs).
     pub(crate) focus_heard: Cell<Option<NodeHandle>>,
@@ -325,6 +328,7 @@ impl Document {
                 composition_target: Cell::new(None),
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
+                mac_keys: Cell::new(false),
                 focus_heard: Cell::new(None),
                 window_is_new: Cell::new(false),
                 composition_generation: Cell::new(0),
@@ -393,6 +397,7 @@ impl Document {
                 composition_target: Cell::new(None),
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
+                mac_keys: Cell::new(false),
                 focus_heard: Cell::new(None),
                 window_is_new: Cell::new(false),
                 composition_generation: Cell::new(0),
@@ -1292,6 +1297,7 @@ impl Document {
     /// events.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn has_pending_media_query_report(&self) -> bool {
@@ -2308,7 +2314,23 @@ impl Document {
         if self.native_control_key(target, key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);
         }
-        if modifiers.contains(Modifiers::CTRL) || modifiers.contains(Modifiers::META) {
+        let (mut key_code, mut key, mut modifiers) = (key_code, key, modifiers);
+        let mut in_text = true;
+        match self.mac_key(target, key_code, key, modifiers)? {
+            MacKey::Same => {}
+            MacKey::Like(code, name, held) => (key_code, key, modifiers) = (code, name, held),
+            MacKey::DeleteLine(direction) => {
+                return self.delete_line(direction).map(|_| KeyDefault::Handled);
+            }
+            MacKey::Paragraph(direction) => {
+                let extend = modifiers.contains(Modifiers::SHIFT);
+                if self.move_by_paragraph(target, direction, extend)? {
+                    return Ok(KeyDefault::Handled);
+                }
+            }
+            MacKey::Scroll => in_text = false,
+        }
+        if self.is_shortcut(modifiers) {
             let handled = |result: Result<(), Error>| result.map(|_| KeyDefault::Handled);
             match key.to_ascii_lowercase().as_str() {
                 "a" => return handled(self.select_all()),
@@ -2316,7 +2338,9 @@ impl Document {
                     return handled(self.edit_focused(EditCommand::Redo))
                 }
                 "z" => return handled(self.edit_focused(EditCommand::Undo)),
-                "y" => return handled(self.edit_focused(EditCommand::Redo)),
+                "y" if !self.inner.mac_keys.get() => {
+                    return handled(self.edit_focused(EditCommand::Redo))
+                }
                 "c" => return handled(self.copy_selection(false)),
                 "x" => return handled(self.copy_selection(true)),
                 "v" => return handled(self.paste_clipboard()),
@@ -2337,7 +2361,7 @@ impl Document {
         if modifiers == Modifiers::SHIFT && older(false) {
             return self.copy_selection(true).map(|_| KeyDefault::Handled);
         }
-        if self.editing_host_key(key_code, key, modifiers)? {
+        if in_text && self.editing_host_key(key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);
         }
         if self.date_field_key(target, key_code, key, modifiers)? {
@@ -2404,7 +2428,7 @@ impl Document {
             role,
             Some(FormControlRole::TextInput | FormControlRole::TextArea)
         );
-        if text_control && self.text_key(target, key_code, key, modifiers)? {
+        if text_control && in_text && self.text_key(target, key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);
         }
         if is_space {
@@ -2564,7 +2588,7 @@ impl Document {
         self.with_engine(|engine| target.downgrade().upgrade(engine).is_ok())
     }
 
-    fn is_editable_target(&self, target: NodeHandle) -> Result<bool, Error> {
+    pub(crate) fn is_editable_target(&self, target: NodeHandle) -> Result<bool, Error> {
         self.with_engine(|engine| engine.can_edit_text(target).unwrap_or(false))
     }
 

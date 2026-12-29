@@ -143,6 +143,7 @@ mod error_text;
 #[cfg(feature = "testing")]
 mod lifecycle_counts;
 mod listener_store;
+mod mac_keys;
 mod panics;
 mod reported_error;
 mod resource_provider;
@@ -169,6 +170,7 @@ pub mod canvas;
 #[cfg(any(
     test,
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod caret_blink;
@@ -245,7 +247,7 @@ pub mod menu;
 mod menu_bar;
 #[cfg(all(
     feature = "notification",
-    any(target_os = "linux", target_os = "windows")
+    any(target_os = "linux", target_os = "macos", target_os = "windows")
 ))]
 pub mod notification;
 pub mod paths;
@@ -256,7 +258,7 @@ pub mod shell;
 pub mod task;
 #[cfg(feature = "testing")]
 pub mod testing;
-#[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+#[cfg(feature = "tray")]
 pub mod tray;
 mod viewport;
 #[cfg(feature = "websocket")]
@@ -366,6 +368,7 @@ pub use div_engine::{
 pub use div_engine::{StyleSheetError, StyleSheetId};
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub use div_platform::{KeyboardInput, PlatformEvent};
@@ -374,7 +377,7 @@ pub use image::Image;
 pub use image_element::ImageDecode;
 #[cfg(all(
     feature = "notification",
-    any(target_os = "linux", target_os = "windows")
+    any(target_os = "linux", target_os = "macos", target_os = "windows")
 ))]
 pub use notification::{Notification, NotificationOptions, NotificationPermission};
 pub use shell::system_time_zone;

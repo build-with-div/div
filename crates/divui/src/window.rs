@@ -63,6 +63,7 @@
 #![cfg_attr(
     not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )),
     allow(dead_code)
@@ -663,6 +664,7 @@ pub(crate) fn key_of(id: u64) -> Option<WindowKey> {
 #[cfg_attr(
     not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )),
     allow(dead_code)
@@ -679,6 +681,7 @@ pub(crate) fn set_document(id: u64, document: &Document) {
 #[cfg_attr(
     not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )),
     allow(dead_code)

@@ -2,7 +2,7 @@
 name = "div-platform"
 version.workspace = true
 edition.workspace = true
-description = "Feature-gated Linux and Windows window and input runtime for Div"
+description = "Feature-gated Linux, macOS and Windows window and input runtime for Div"
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
@@ -35,6 +35,22 @@ linux = [
     "dep:zvariant",
     "dep:zvariant_derive",
 ]
+macos = [
+    "dep:accesskit",
+    "dep:accesskit_winit",
+    "dep:block2",
+    "dep:dispatch2",
+    # The app's own menu, with Quit, is there without the `menu` feature too.
+    "dep:muda",
+    "dep:objc2",
+    "dep:objc2-app-kit",
+    "dep:objc2-core-foundation",
+    "dep:objc2-core-graphics",
+    "dep:objc2-foundation",
+    "dep:objc2-quartz-core",
+    "dep:raw-window-handle",
+    "dep:winit",
+]
 windows = [
     "dep:accesskit",
     "dep:accesskit_winit",
@@ -58,7 +74,8 @@ windows = [
     "windows-sys/Win32_UI_WindowsAndMessaging",
 ]
 # Native open, save and folder dialogs (`dialog`): the common item dialog on
-# Windows; the XDG desktop portal, or zenity, on Linux.
+# Windows; the XDG desktop portal, or zenity, on Linux; a panel on macOS, which
+# needs the `macos` feature too.
 dialog = ["dep:windows", "dep:zbus", "dep:zbus_macros", "dep:zvariant", "dep:zvariant_derive"]
 menu = ["dep:muda"]
 # Desktop notifications (`notification`), with `windows` or `linux`: toast
@@ -117,6 +134,57 @@ muda = { version = "=0.19.3", default-features = false, optional = true }
 windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_DirectWrite", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"], optional = true }
 # Time-zone discovery is available even without a desktop runtime feature.
 windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_LibraryLoader", "Win32_System_Time", "Win32_UI_Input_KeyboardAndMouse"] }
+
+# The macOS runtime shares the winit runtime. The `objc2` crates bind the
+# system's own frameworks; these are the versions muda and winit's AccessKit
+# adapter already use.
+[target.'cfg(target_os = "macos")'.dependencies]
+accesskit_winit = { version = "=0.34.0", default-features = false, features = ["rwh_06"], optional = true }
+block2 = { version = "=0.6.2", optional = true }
+dispatch2 = { version = "=0.3.1", default-features = false, features = ["std", "objc2"], optional = true }
+muda = { version = "=0.19.3", default-features = false, optional = true }
+objc2 = { version = "=0.6.4", optional = true }
+objc2-app-kit = { version = "=0.3.2", default-features = false, features = [
+    "std",
+    "block2",
+    "objc2-core-foundation",
+    "objc2-quartz-core",
+    "NSAccessibility",
+    "NSApplication",
+    "NSEvent",
+    "NSImage",
+    "NSOpenPanel",
+    "NSPanel",
+    "NSPasteboard",
+    "NSResponder",
+    "NSRunningApplication",
+    "NSSavePanel",
+    "NSView",
+    "NSWindow",
+    "NSWorkspace",
+], optional = true }
+objc2-core-foundation = { version = "=0.3.2", default-features = false, features = ["std", "CFCGTypes", "CFString"], optional = true }
+objc2-core-graphics = { version = "=0.3.2", default-features = false, features = ["std", "objc2", "CGColorSpace", "CGDataProvider", "CGImage"], optional = true }
+objc2-foundation = { version = "=0.3.2", default-features = false, features = [
+    "std",
+    "block2",
+    "objc2-core-foundation",
+    "NSAppleEventManager",
+    "NSArray",
+    "NSBundle",
+    "NSData",
+    "NSDate",
+    "NSEnumerator",
+    "NSGeometry",
+    "NSNotification",
+    "NSOperation",
+    "NSString",
+    "NSURL",
+    "NSUserDefaults",
+], optional = true }
+objc2-quartz-core = { version = "=0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "CALayer", "CATransaction"], optional = true }
+raw-window-handle = { version = "=0.6.2", optional = true }
+winit = { version = "=0.30.13", default-features = false, features = ["rwh_06"], optional = true }
 
 [dev-dependencies]
 accesskit = "=0.25.0"

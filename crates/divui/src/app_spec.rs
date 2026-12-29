@@ -203,6 +203,7 @@ pub(crate) struct Defaults {
     #[cfg_attr(
         not(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         )),
         allow(dead_code)
@@ -244,6 +245,7 @@ pub(crate) fn run_windows(
 ) -> Result<(), Error> {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     let result = {
@@ -255,7 +257,7 @@ pub(crate) fn run_windows(
         desktop::set_app_name(defaults.title.clone());
         #[cfg(all(
             feature = "notification",
-            any(target_os = "linux", target_os = "windows")
+            any(target_os = "linux", target_os = "macos", target_os = "windows")
         ))]
         crate::notification::app_started(
             defaults.id.as_deref(),
@@ -272,6 +274,7 @@ pub(crate) fn run_windows(
     };
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )))]
     let result = {
@@ -282,6 +285,7 @@ pub(crate) fn run_windows(
     crate::task::set_loop_waker(None);
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     crate::clipboard::set_native(None);
@@ -289,10 +293,10 @@ pub(crate) fn run_windows(
     crate::dialog::reset();
     #[cfg(all(
         feature = "notification",
-        any(target_os = "linux", target_os = "windows")
+        any(target_os = "linux", target_os = "macos", target_os = "windows")
     ))]
     crate::notification::app_ended();
-    #[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+    #[cfg(feature = "tray")]
     crate::tray::reset();
     window::reset();
     result
@@ -300,6 +304,7 @@ pub(crate) fn run_windows(
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod desktop {
@@ -445,6 +450,8 @@ mod desktop {
                 native.maximized = spec.maximized;
                 native.fullscreen = spec.fullscreen;
             }
+            #[cfg(target_os = "macos")]
+            app.app.document().use_mac_keys();
             Ok(WindowCommand::Open {
                 id: WindowId(id),
                 options: native,

@@ -68,10 +68,10 @@ impl Drop for Keep {
             // effects, and what they own may ask here again.
             #[cfg(all(
                 feature = "notification",
-                any(target_os = "linux", target_os = "windows")
+                any(target_os = "linux", target_os = "macos", target_os = "windows")
             ))]
             crate::notification::forget_headless();
-            #[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+            #[cfg(feature = "tray")]
             crate::tray::forget_headless();
         }
     }
@@ -84,8 +84,8 @@ pub(crate) fn take_kept() -> Vec<Opened> {
 /// Whether this thread keeps `opened`, and does not open it.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
-    all(feature = "windows", target_os = "windows"),
-    all(any(feature = "linux", feature = "windows"), target_os = "macos")
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
 ))]
 fn kept(opened: Opened) -> bool {
     KEPT.with_borrow_mut(|kept| {
@@ -112,8 +112,8 @@ pub(crate) fn keeps_opened() -> bool {
 pub fn open_url(url: &str) -> Result<(), Error> {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows"),
-        all(any(feature = "linux", feature = "windows"), target_os = "macos")
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
     ))]
     {
         let checked = div_platform::shell::checked_url(url).map_err(Error::Platform)?;
@@ -124,8 +124,8 @@ pub fn open_url(url: &str) -> Result<(), Error> {
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows"),
-        all(any(feature = "linux", feature = "windows"), target_os = "macos")
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
     )))]
     {
         let _ = url;
@@ -139,8 +139,8 @@ pub fn reveal(path: impl AsRef<Path>) -> Result<(), Error> {
     let path = path.as_ref();
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows"),
-        all(any(feature = "linux", feature = "windows"), target_os = "macos")
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
     ))]
     {
         path.symlink_metadata().map_err(|error| {
@@ -153,8 +153,8 @@ pub fn reveal(path: impl AsRef<Path>) -> Result<(), Error> {
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows"),
-        all(any(feature = "linux", feature = "windows"), target_os = "macos")
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
     )))]
     {
         let _ = path;
@@ -167,16 +167,16 @@ pub fn reveal(path: impl AsRef<Path>) -> Result<(), Error> {
 pub fn system_time_zone() -> Option<String> {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows"),
-        all(any(feature = "linux", feature = "windows"), target_os = "macos")
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
     ))]
     {
         div_platform::system_time_zone()
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows"),
-        all(any(feature = "linux", feature = "windows"), target_os = "macos")
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
     )))]
     None
 }
@@ -186,16 +186,16 @@ pub fn system_time_zone() -> Option<String> {
 pub(crate) fn utc_offset_seconds() -> i32 {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows"),
-        all(any(feature = "linux", feature = "windows"), target_os = "macos")
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
     ))]
     {
         div_platform::utc_offset_seconds()
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows"),
-        all(any(feature = "linux", feature = "windows"), target_os = "macos")
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
     )))]
     0
 }
@@ -204,8 +204,8 @@ pub(crate) fn utc_offset_seconds() -> i32 {
     test,
     any(
         all(feature = "linux", target_os = "linux"),
-        all(feature = "windows", target_os = "windows"),
-        all(any(feature = "linux", feature = "windows"), target_os = "macos")
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
     )
 ))]
 mod tests {

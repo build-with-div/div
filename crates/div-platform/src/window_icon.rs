@@ -33,6 +33,7 @@ impl WindowIcon {
     #[cfg(any(
         test,
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn at(&self, size: f64) -> &(u32, Vec<u8>) {

@@ -3,7 +3,7 @@
 //!
 //! On Windows the icon is in the taskbar's notification area. On Linux it is
 //! a status notifier item, which KDE Plasma and most panels show; GNOME needs
-//! an extension for it. On a desktop without a tray the user could not get
+//! an extension for it. On macOS Div shows none yet. On a desktop without a tray the user could not get
 //! back to an app without a window. So ask [`TrayHandle::is_available`] when
 //! the last window closes, as here.
 //!

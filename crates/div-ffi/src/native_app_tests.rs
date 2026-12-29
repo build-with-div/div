@@ -78,6 +78,7 @@ fn native_run_config_and_lifecycle_reject_invalid_ownership() {
 
 #[cfg(not(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 )))]
 #[test]
@@ -90,6 +91,7 @@ fn headless_c_build_preserves_app_api_and_reports_native_run_unavailable() {
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod linux {

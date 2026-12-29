@@ -12,15 +12,17 @@
 
 #[cfg(not(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 )))]
 fn main() {
-    eprintln!("window_costs needs the `linux` or `windows` feature of its platform");
+    eprintln!("window_costs needs the `linux`, `macos` or `windows` feature of its platform");
     std::process::exit(2);
 }
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 fn main() {
@@ -29,6 +31,7 @@ fn main() {
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod costs {

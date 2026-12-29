@@ -119,7 +119,11 @@ fn hand_over(mut command: std::process::Command, limit: std::time::Duration) -> 
 
 /// The `file:` URI of an absolute Unix path (RFC 8089): its bytes, with all
 /// but the unreserved characters of RFC 3986 and `/` percent-encoded.
-#[cfg(any(test, target_os = "linux", feature = "notification"))]
+#[cfg(any(
+    test,
+    target_os = "linux",
+    all(feature = "notification", target_os = "windows")
+))]
 pub(crate) fn file_uri(path: &[u8]) -> String {
     let mut uri = String::from("file://");
     for &byte in path {

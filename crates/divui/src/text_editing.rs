@@ -733,6 +733,14 @@ impl Document {
             } => Some(InputType::DeleteWordForward),
             EditCommand::Delete {
                 direction: TextDirection::Backward,
+                unit: TextUnit::Line,
+            } => Some(InputType::DeleteSoftLineBackward),
+            EditCommand::Delete {
+                direction: TextDirection::Forward,
+                unit: TextUnit::Line,
+            } => Some(InputType::DeleteSoftLineForward),
+            EditCommand::Delete {
+                direction: TextDirection::Backward,
                 ..
             } => Some(InputType::DeleteContentBackward),
             EditCommand::Delete {
@@ -843,6 +851,17 @@ impl Document {
         } else {
             return Ok(false);
         };
+        self.move_in_control(target, step, extend)
+    }
+
+    /// Move the caret of a text control. Whether that uses the key: a page key
+    /// with nowhere to go scrolls.
+    pub(crate) fn move_in_control(
+        &self,
+        target: NodeHandle,
+        step: CaretMove,
+        extend: bool,
+    ) -> Result<bool, Error> {
         let page = matches!(step, CaretMove::PageUp | CaretMove::PageDown);
         let moved = self.mutate_control(target, true, |engine| {
             engine.move_caret(target, step, extend)
@@ -863,6 +882,7 @@ impl Document {
     /// system's input methods.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn text_input_area(&self) -> Result<Option<div_platform::TextInputArea>, Error> {

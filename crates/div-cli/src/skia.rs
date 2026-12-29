@@ -349,8 +349,8 @@ mod tests {
 
     #[test]
     fn profile_matches_the_macos_workflow() {
-        assert_job_sets(MACOS, "headless", ENV);
-        assert_job_sets(MACOS, "headless", MACOS_ENV);
+        assert_job_sets(MACOS, "tests", ENV);
+        assert_job_sets(MACOS, "tests", MACOS_ENV);
     }
 
     #[test]

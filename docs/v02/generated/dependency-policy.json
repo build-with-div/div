@@ -1,6 +1,6 @@
 {
   "license_policy": "Apache-2.0, MIT, BSD, ISC, Unicode, FTL, or separately reviewed",
-  "lockfile_sha256": "1e97cfde07cd5c71317299a3f897b19c455305b5313d4edff412bcbd518e242a",
+  "lockfile_sha256": "c58e3c5cd9c9531f1f79f6453e03f26f6e0cc2a181a200f63b36e7c38fd450fc",
   "msrv": "1.85",
   "prerelease_dependencies": [],
   "schema_version": 1,
