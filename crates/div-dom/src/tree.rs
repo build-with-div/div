@@ -23,6 +23,7 @@ use crate::identity::Identity;
 use crate::image_registry::ImageRegistry;
 use crate::layout_changes::NodeArena;
 use crate::namespace::{AttributeNamespace, Namespace};
+use crate::shared_styles::{same_style, set_surface, SharedStyles};
 
 /// Encoded raster or static-SVG bytes owned by a document.
 ///
@@ -581,6 +582,8 @@ pub struct Document {
     pub(crate) page_caret: Option<crate::PageCaret>,
     pub(crate) selected_text: crate::selected_text::SelectedPieces,
     pub(crate) field_selection: Option<(NodeId, crate::SelectionColors)>,
+    /// The styles of nodes, one of each.
+    styles: SharedStyles,
 }
 
 /// Chromium's default form-control accent when the platform supplies none.
@@ -628,6 +631,7 @@ impl Document {
             page_caret: None,
             selected_text: Default::default(),
             field_selection: None,
+            styles: Default::default(),
         };
         let root_id = doc.create_node(ElementTag::Viewport);
         doc.root = root_id;
@@ -854,9 +858,11 @@ impl Document {
     ) {
         self.raster_configuration = raster_configuration;
         self.device_scale_factor = device_scale_factor;
-        for node in self.nodes.iter_mut() {
-            node.style
-                .set_raster_context(raster_configuration, device_scale_factor);
+        self.nodes.everything_changed();
+        for index in 0..self.nodes.len() {
+            let mut style = self.nodes[index].style.clone();
+            set_surface(&mut style, raster_configuration, device_scale_factor);
+            self.nodes[index].style = self.share_style(style);
         }
     }
 
@@ -891,11 +897,16 @@ impl Document {
     /// declarations must use `apply_style` or `apply_style_property`.
     #[doc(hidden)]
     pub fn install_resolved_style(&mut self, node: NodeId, mut style: ComputedStyle) {
-        style.set_raster_context(self.raster_configuration, self.device_scale_factor);
+        set_surface(
+            &mut style,
+            self.raster_configuration,
+            self.device_scale_factor,
+        );
         let current = &self.nodes[node.index()];
-        if current.computed.is_none() && current.style == style {
+        if current.computed.is_none() && same_style(&current.style, &style) {
             return;
         }
+        let style = self.share_style(style);
         let node = &mut self.nodes[node.index()];
         node.style = style;
         node.computed = None;
@@ -912,15 +923,48 @@ impl Document {
         }
         // The used style is in device pixels, at scale 1; this one still says
         // which scale it is read at.
-        style.set_raster_context(self.raster_configuration.at_display_scale(1.0), self.zoom);
+        let surface = self.raster_configuration.at_display_scale(1.0);
+        set_surface(&mut style, surface, self.zoom);
         let used = style.zoomed(zoom);
         let current = &self.nodes[node.index()];
-        if current.computed.as_deref() == Some(&style) && current.style == used {
+        let computed = current.computed.as_deref();
+        if computed.is_some_and(|computed| same_style(computed, &style))
+            && same_style(&current.style, &used)
+        {
             return;
         }
+        let used = self.share_style(used);
+        let style = self.share_style(style);
         let node = &mut self.nodes[node.index()];
         node.style = used;
         node.computed = Some(Box::new(style));
+    }
+
+    /// `style`, or an equal one that a node has, so that both are one
+    /// allocation.
+    pub fn share_style(&mut self, style: ComputedStyle) -> ComputedStyle {
+        if self.styles.is_full() {
+            let nodes = self.nodes.iter();
+            let used = nodes.flat_map(|node| [Some(&node.style), node.computed.as_deref()]);
+            self.styles.keep_only(used.flatten());
+        }
+        self.styles.share(style)
+    }
+
+    /// A style of this document that equals `style`, if there is one.
+    pub fn known_style(&self, style: &ComputedStyle) -> Option<ComputedStyle> {
+        self.styles.find(style)
+    }
+
+    /// Whether a node has such a style, in the tree or not, with a box or
+    /// without one.
+    pub fn has_style(&self, is: impl Fn(&ComputedStyle) -> bool) -> bool {
+        self.nodes.iter().any(|node| is(&node.style))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn shared_styles(&self) -> &SharedStyles {
+        &self.styles
     }
 
     /// The CSS `zoom` of `node` and of the elements around it, multiplied.

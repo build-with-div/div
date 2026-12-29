@@ -3024,6 +3024,9 @@ pub(crate) fn populate_column_background_positioning(
             collect(doc, child, sequences, open, occurrences);
         }
     }
+    if !crate::fragment_facts::has_tables(root) {
+        return;
+    }
     let mut sequences = Vec::new();
     let mut occurrences = Vec::new();
     collect(

@@ -500,7 +500,7 @@ fn assert_complete_chromium_frames(
             expected[to..to + crop_width * 4].copy_from_slice(&rgba[from..from + crop_width * 4]);
         }
         for authored in [false, true] {
-            let mut previous_repeat: Option<Vec<u8>> = None;
+            let mut previous_repeat: Option<div_compositor::PixelBuffer> = None;
             for repeat in 0..2 {
                 let mut engine = builder(viewport, authored).unwrap();
                 assert!(!engine.layered_paint_capture_enabled());
@@ -687,7 +687,7 @@ fn positioned_source_order_tracks_insert_and_reparent_without_reallocating_handl
             doc.set_style(parking, RendererStyleValue::Display(Display::None));
             doc.append_child(body, parking);
             let mut engine = doc.into_engine();
-            let mut initial: Option<Vec<u8>> = None;
+            let mut initial: Option<div_compositor::PixelBuffer> = None;
             for state in 0..5 {
                 match state {
                     0 => {}

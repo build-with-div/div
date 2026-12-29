@@ -1583,7 +1583,12 @@ impl WindowState {
                 {
                     show_cursor(&self.window, icon);
                 }
-                self.request_redraw();
+                // A pointer crossing the window moves many times a second,
+                // mostly over what looks the same as before. A frame the
+                // window did not get to show is still missing there.
+                if self.discarded_frame || !self.application.is_settled() {
+                    self.request_redraw();
+                }
             }
             WindowEvent::CursorLeft { .. } => {
                 // During a drag the document ignores the leave, unless it
@@ -2561,7 +2566,7 @@ mod tests {
             height: 1,
             viewport,
             stride: 8,
-            pixels: vec![255, 0, 0, 255, 0, 0, 255, 255],
+            pixels: vec![255, 0, 0, 255, 0, 0, 255, 255].into(),
             damage: None,
         };
         let mut output = [0; 2];
@@ -2578,7 +2583,7 @@ mod tests {
             height: 2,
             viewport,
             stride: 8,
-            pixels: vec![0; 15],
+            pixels: vec![0; 15].into(),
             damage: None,
         };
         assert!(matches!(
@@ -2591,7 +2596,7 @@ mod tests {
             height: 2,
             viewport,
             stride: 12,
-            pixels: vec![0; 24],
+            pixels: vec![0; 24].into(),
             damage: None,
         };
         validate_frame(&padded).unwrap();

@@ -7,7 +7,7 @@ use crate::error_text;
 /// Owned premultiplied RGBA8888 bitmap produced by the software compositor.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Bitmap {
-    pub(crate) pixels: Vec<u8>,
+    pub(crate) pixels: div_compositor::PixelBuffer,
     pub(crate) width: u32,
     pub(crate) height: u32,
     pub(crate) stride: usize,

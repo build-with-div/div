@@ -220,7 +220,7 @@ impl GaneshGlCompositor {
             raster_configuration: scene.raster_configuration,
             raster_backend_identity: self.identity.clone(),
             stride,
-            pixels,
+            pixels: pixels.into(),
             scene_generation: scene.generation,
         };
         self.stats.rasterized += 1;

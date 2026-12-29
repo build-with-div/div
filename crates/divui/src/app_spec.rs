@@ -722,6 +722,10 @@ mod desktop {
             self.app.needs_redraw()
         }
 
+        fn is_settled(&self) -> bool {
+            self.app.is_settled()
+        }
+
         fn cursor_icon(&mut self, x: f32, y: f32) -> Result<CursorIcon, String> {
             self.with(|app| app.cursor_icon(x, y))
         }

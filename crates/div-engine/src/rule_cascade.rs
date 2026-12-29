@@ -79,6 +79,7 @@ use crate::container_queries::ContainerTable;
 use crate::css_animations::CompiledKeyframes;
 use crate::ink_changes::{differ_in_ink, hover_follows};
 use crate::selector_match::{is_html_space, SelectorMatchError};
+use crate::state_restyle::StateRestyle;
 use crate::{Engine, EngineError, NodeHandle};
 
 /// An adopted style sheet.
@@ -861,6 +862,11 @@ impl RuleSet {
         found.map(|(_, rule)| rule)
     }
 
+    /// Whether some adopted selector reads a state.
+    pub(crate) fn reads_states(&self) -> bool {
+        self.state_mask != 0
+    }
+
     /// Record a slot's state bits and return those recorded before.
     fn cache_state(&mut self, index: u32, bits: u32) -> Option<u32> {
         let index = index as usize;
@@ -1381,7 +1387,7 @@ impl Engine {
     }
 
     pub(crate) fn restyle_document_for_rules(&mut self) -> Result<(), EngineError> {
-        self.selector_restyle_pending = false;
+        self.state_restyle = StateRestyle::Settled;
         self.publish_native_cascade(self.document.root())?;
         self.note_css_keyframes_change();
         self.dirty.hit_test = true;
@@ -1634,7 +1640,7 @@ impl Engine {
             .scope();
         if let Some(scope) = scope {
             self.rule_set.pending.push((node, scope));
-            self.selector_restyle_pending = true;
+            self.state_restyle = StateRestyle::Any;
             self.dirty.ink = true;
         }
     }
@@ -1681,7 +1687,7 @@ impl Engine {
         if self.rule_set.evaluate_media(&media) {
             let root = self.document.root();
             self.rule_set.pending.push((root, RestyleScope::Document));
-            self.selector_restyle_pending = true;
+            self.state_restyle = StateRestyle::Any;
             // Bump the generation too: a frame loop that compares generations
             // must see the flip before anything else asks for a frame.
             self.dirty.ink = true;
@@ -1723,7 +1729,7 @@ impl Engine {
             }
         }
         if follows {
-            self.selector_restyle_pending = true;
+            self.state_restyle = StateRestyle::Any;
             // A frame loop that compares generations must see the change
             // before anything else asks for a frame.
             self.dirty.ink = true;
@@ -1735,7 +1741,7 @@ impl Engine {
     /// restyle at the next `update()`.
     pub(crate) fn note_selector_state_change(&mut self) {
         if self.rule_set.state_mask != 0 {
-            self.selector_restyle_pending = true;
+            self.state_restyle = StateRestyle::Any;
             self.dirty.ink = true;
         }
     }
@@ -1750,6 +1756,24 @@ impl Engine {
             }
         }
         bits
+    }
+
+    /// Fails a test in which the style of `node` was made for other states
+    /// than it has.
+    pub(crate) fn assert_state_is_known(&self, node: NodeId) {
+        let Some(&index) = self.node_slots.get(&node) else {
+            return;
+        };
+        if self.document.node(node).tag == ElementTag::Text {
+            return;
+        }
+        let known = self.rule_set.state_cache.get(index as usize);
+        let bits = self.selector_state_bits(self.handle_for_slot(index));
+        assert_eq!(
+            known.copied().flatten(),
+            Some(bits),
+            "the state of {node:?} changed unseen"
+        );
     }
 
     /// Record the state bits a slot's style is being resolved with. If they
@@ -1786,21 +1810,20 @@ impl Engine {
         candidates.retain(|candidate| *candidate != (node, RestyleScope::Element));
         if !candidates.is_empty() {
             self.rule_set.pending.append(&mut candidates);
-            self.selector_restyle_pending = true;
+            self.state_restyle = StateRestyle::Any;
             self.dirty.ink = true;
         }
     }
 
     pub(crate) fn apply_pending_selector_restyle(&mut self) -> Result<(), EngineError> {
-        if !self.selector_restyle_pending {
+        if !self.state_restyle.is_pending() {
             return Ok(());
         }
         let mut candidates = std::mem::take(&mut self.rule_set.pending);
         let mut current = Vec::new();
         let mask = self.rule_set.state_mask;
         if mask != 0 {
-            let mut stack = vec![self.document.root()];
-            while let Some(node) = stack.pop() {
+            for node in self.nodes_to_compare(&self.state_restyle)? {
                 if let Some(index) = self.node_slots.get(&node).copied() {
                     let bits = self.selector_state_bits(self.handle_for_slot(index));
                     let cached = self.rule_set.state_cache.get(index as usize);
@@ -1815,7 +1838,6 @@ impl Engine {
                         current.push((index, bits));
                     }
                 }
-                stack.extend(self.document.children(node));
             }
         }
         // The candidates cover what depends on the changes, so resolving them
@@ -1825,7 +1847,7 @@ impl Engine {
         }
         self.restyle_scoped(candidates)?;
         self.note_backdrop_changes()?;
-        self.selector_restyle_pending = false;
+        self.state_restyle = StateRestyle::Settled;
         Ok(())
     }
 

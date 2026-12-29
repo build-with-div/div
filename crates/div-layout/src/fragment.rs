@@ -402,7 +402,8 @@ pub struct Fragment {
 
     /// Full matrix resolved against this physical fragment's actual reference
     /// box after layout; the owned authored operation list remains in style.
-    pub resolved_transform: Option<crate::ResolvedFragmentTransform>,
+    /// `None` for a box without a transform, as nearly all are.
+    pub resolved_transform: Option<Arc<crate::ResolvedFragmentTransform>>,
 
     /// Resolved padding (in LayoutUnit).
     pub padding: BoxStrut,
@@ -530,7 +531,7 @@ pub struct Fragment {
 
     /// Sticky source geometry before scroll-dependent visual displacement.
     /// Timeline geometry ignores this displacement, including that of ancestors.
-    pub sticky_timeline_geometry: Option<StickyTimelineGeometry>,
+    pub sticky_timeline_geometry: Option<Box<StickyTimelineGeometry>>,
 
     /// The positioning inputs used to create an out-of-flow fragment.
     pub positioned_fragmentation: Option<PositionedFragmentationData>,
