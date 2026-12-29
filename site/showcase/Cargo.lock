@@ -755,10 +755,13 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "accesskit",
  "accesskit_winit",
+ "async-channel",
+ "async-io",
  "block2 0.6.2",
  "dispatch2",
  "div-compositor",
  "div-geometry",
+ "futures-lite",
  "gl",
  "glutin",
  "glutin-winit",
