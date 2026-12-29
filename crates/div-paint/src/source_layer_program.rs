@@ -1679,7 +1679,12 @@ mod source_tests {
         }
         let mut pixels = vec![0; size.0 as usize * size.1 as usize * 4];
         assert!(surface.read_pixels(
-            &ImageInfo::new_n32(size, AlphaType::Premul, None),
+            &ImageInfo::new(
+                size,
+                skia_safe::ColorType::RGBA8888,
+                AlphaType::Premul,
+                None
+            ),
             &mut pixels,
             size.0 as usize * 4,
             (0, 0)
@@ -1688,7 +1693,7 @@ mod source_tests {
     }
     // Full-frame oracle from two independent pinned Chromium 147.0.7727.50 captures.
     // This promoted rounded primitive differs from direct canonical raster at 1.75/2.0.
-    // N32 bytes are explicitly BGRA on the qualification platform; swap channels only.
+    // Read RGBA directly, including on a BGRA surface.
     fn assert_promoted_rounded_chromium_frame(pixels: &[u8], scale: f32) {
         let (side, expected): (i32, &[u8]) = match scale {
             1.0 => (
@@ -1724,20 +1729,15 @@ mod source_tests {
             _ => panic!("unmeasured rounded-source oracle scale {scale}"),
         };
         assert_eq!((32.0 * scale) as i32, side);
-        assert_eq!(
-            ImageInfo::new_n32((side, side), AlphaType::Premul, None).color_type(),
-            skia_safe::ColorType::BGRA8888
-        );
         assert_eq!(pixels.len(), side as usize * side as usize * 4);
         assert_eq!(expected.len(), pixels.len());
-        for (index, (bgra, oracle)) in pixels
+        for (index, (rgba, oracle)) in pixels
             .chunks_exact(4)
             .zip(expected.chunks_exact(4))
             .enumerate()
         {
-            let rgba = [bgra[2], bgra[1], bgra[0], bgra[3]];
             assert_eq!(
-                rgba.as_slice(),
+                rgba,
                 oracle,
                 "promoted rounded at {scale} physical({}, {})",
                 index % side as usize,
@@ -2244,7 +2244,12 @@ mod source_tests {
         program.program.replay(surface.canvas()).unwrap();
         let mut bytes = vec![0; size.0 as usize * size.1 as usize * 4];
         assert!(surface.read_pixels(
-            &ImageInfo::new_n32(size, AlphaType::Premul, None),
+            &ImageInfo::new(
+                size,
+                skia_safe::ColorType::RGBA8888,
+                AlphaType::Premul,
+                None
+            ),
             &mut bytes,
             size.0 as usize * 4,
             (0, 0),

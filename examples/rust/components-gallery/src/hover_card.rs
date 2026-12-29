@@ -3,9 +3,9 @@
 
 use div::prelude::*;
 use div_components::{
-    Avatar, AvatarFallback, AvatarFallbackProps, AvatarProps, Button, ButtonProps, ButtonSize,
-    ButtonVariant, HoverCard, HoverCardContent, HoverCardContentProps, HoverCardProps,
-    HoverCardTrigger, HoverCardTriggerProps,
+    Avatar, AvatarFallback, AvatarFallbackProps, AvatarProps, Button, ButtonProps, ButtonVariant,
+    HoverCard, HoverCardContent, HoverCardContentProps, HoverCardProps, HoverCardTrigger,
+    HoverCardTriggerProps,
 };
 
 pub fn section() -> ViewNode {
@@ -13,7 +13,7 @@ pub fn section() -> ViewNode {
     crate::row(vec![view! {
         <HoverCard>
             <HoverCardTrigger>
-                <Button variant={ButtonVariant::Link} size={ButtonSize::Default} disabled={false}>"@div"</Button>
+                <Button variant={ButtonVariant::Link}>"@div"</Button>
             </HoverCardTrigger>
             <HoverCardContent>
                 <div style:display="flex" style:justify-content="space-between" style:gap="16px">

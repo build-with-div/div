@@ -103,7 +103,12 @@ pub fn ContextMenuCheckboxItem(
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let value = match checked {
-        Some(signal) => Controllable::controlled(signal, on_checked_change),
+        Some(signal) => Controllable::controlled_for(
+            "ContextMenuCheckboxItem",
+            "checked",
+            signal,
+            on_checked_change,
+        ),
         None => Controllable::uncontrolled(default_checked, on_checked_change),
     };
     menu_checkbox_item(FAMILY, value, disabled, on_select, children)
@@ -113,14 +118,16 @@ pub fn ContextMenuCheckboxItem(
 #[allow(non_snake_case)]
 #[component]
 pub fn ContextMenuRadioGroup(
-    #[prop(optional, into)] default_value: String,
+    #[prop(optional, into)] default_value: crate::TextProp,
     #[prop(optional, into)] value: Option<Signal<String>>,
     #[prop(optional, into)] on_value_change: Option<OnChange<String>>,
     children: Children,
 ) -> ViewNode {
     let value = match value {
-        Some(signal) => Controllable::controlled(signal, on_value_change),
-        None => Controllable::uncontrolled(default_value, on_value_change),
+        Some(signal) => {
+            Controllable::controlled_for("ContextMenuRadioGroup", "value", signal, on_value_change)
+        }
+        None => Controllable::uncontrolled(default_value.initial(), on_value_change),
     };
     menu_radio_group(FAMILY, value, children)
 }
@@ -175,11 +182,14 @@ pub fn ContextMenuSub(
     children: Children,
 ) -> ViewNode {
     let parent = part_state("ContextMenuSub");
-    provide_context(parent.sub(MenuOptions {
-        open,
-        default_open,
-        on_open_change,
-    }));
+    provide_context(parent.named_sub(
+        "ContextMenuSub",
+        MenuOptions {
+            open,
+            default_open,
+            on_open_change,
+        },
+    ));
     ViewNode::Fragment(children.build())
 }
 

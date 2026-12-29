@@ -5,6 +5,8 @@ use std::rc::Rc;
 
 use div::prelude::{create_signal, untrack, Signal};
 
+mod diagnostics;
+
 /// Called with the new value when a primitive changes it.
 pub type OnChange<T> = Rc<dyn Fn(T)>;
 
@@ -42,13 +44,10 @@ impl<T: Clone + PartialEq + 'static> Controllable<T> {
         }
     }
 
-    /// A value the caller holds in `value`.
+    /// A value the caller holds in `value`. Debug builds warn when
+    /// `on_change` is missing, since requests then leave the value alone.
     pub fn controlled(value: Signal<T>, on_change: Option<OnChange<T>>) -> Self {
-        Self {
-            value,
-            controlled: true,
-            on_change,
-        }
+        Self::from_signal(value, on_change, None)
     }
 
     /// The current value; inside an effect, the effect reruns when it

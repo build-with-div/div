@@ -22,10 +22,23 @@ fn listed_font(listed: usize) -> Font {
         ("Latin", LATIN),
         ("Han", HAN),
         ("Nagari", NAGARI),
-        ("Pictures", PICTURES),
+        (
+            if cfg!(target_os = "macos") {
+                "Apple Color Emoji"
+            } else {
+                "Pictures"
+            },
+            PICTURES,
+        ),
     ];
     let collection = FontCollection::system();
-    for (family, bytes) in &faces[..listed] {
+    // CoreText supports the installed emoji face, not Noto's CBDT-only data.
+    let embedded = if cfg!(target_os = "macos") {
+        listed.min(3)
+    } else {
+        listed
+    };
+    for (family, bytes) in &faces[..embedded] {
         collection
             .register(Arc::from(*bytes), FontFaceDescriptor::new(*family))
             .expect("register a test face");
@@ -196,7 +209,11 @@ fn neighbours_without_a_space_take_their_own_faces_from_the_list() {
     const D: &str = "DejaVu Sans";
     const H: &str = "Droid Sans Fallback";
     const N: &str = "Noto Sans Devanagari";
-    const P: &str = "Noto Color Emoji";
+    const P: &str = if cfg!(target_os = "macos") {
+        "Apple Color Emoji"
+    } else {
+        "Noto Color Emoji"
+    };
     let font = listed_font(4);
     let cases: [(&str, &[&str]); 6] = [
         ("你世👍", &[H, H, P]),

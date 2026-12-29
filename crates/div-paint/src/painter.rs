@@ -53,8 +53,12 @@ use skia_safe::{
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+#[path = "in_flow.rs"]
+mod in_flow;
 #[path = "text_control_painter.rs"]
 mod text_control_painter;
+#[path = "text_fonts.rs"]
+mod text_fonts;
 
 #[cfg(test)]
 #[path = "picture_tests.rs"]
@@ -2257,7 +2261,7 @@ fn paint_fragment_contents(
     // antialiases its edges only when the tiles are drawn, which drawing the
     // box directly reproduces, so only an axis-aligned layer gets the group.
     let layer = crate::layer_text::layer(fragment, style, doc);
-    let has_composited_layer = layer.begin_group(canvas, style, suppress_transform);
+    let has_composited_layer = layer.begin_group(canvas, style, fragment, suppress_transform);
     // cc does not raster a will-change: transform layer with LCD text, so its
     // opacity groups keep plain layers.
     let _lcd_text_layer = layer.enter(canvas, fragment, doc);
@@ -2441,7 +2445,8 @@ fn paint_fragment_contents(
     // group or clip. Otherwise the scoped child paint handles that phase.
     let _negative_flex_children = (style.visibility == Visibility::Visible
         && style.display.is_flex()
-        && !keeps_stacking_descendants(fragment, doc))
+        && !keeps_stacking_descendants(fragment, doc)
+        && !in_flow::ordinary(&fragment.children, doc))
     .then(|| paint_flex_negative_stacking_children(canvas, fragment, doc, abs_offset));
 
     // Table part visibility does not suppress its background inside an
@@ -4193,18 +4198,6 @@ fn paint_native_listbox_corners(
     }
 }
 
-fn first_descendant_text(doc: &Document, node_id: NodeId) -> Option<&str> {
-    if let Some(text) = doc.node(node_id).text.as_deref() {
-        return Some(text);
-    }
-    for child in doc.children(node_id) {
-        if let Some(text) = first_descendant_text(doc, child) {
-            return Some(text);
-        }
-    }
-    None
-}
-
 fn paint_control_text_lines(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -4268,44 +4261,6 @@ fn paint_control_text_lines(
         );
     }
     canvas.restore();
-}
-
-fn paint_select_contents(
-    canvas: &Canvas,
-    fragment: &Fragment,
-    doc: &Document,
-    abs_offset: PhysicalOffset,
-    opacity_multiplier: f32,
-    list_box: bool,
-) {
-    fn first_option_text(doc: &Document, node_id: div_dom::NodeId) -> Option<&str> {
-        for child in doc.children(node_id) {
-            if matches!(
-                doc.node(child).tag,
-                ElementTag::Option | ElementTag::OptGroup
-            ) {
-                if let Some(text) = first_descendant_text(doc, child) {
-                    return Some(text);
-                }
-            }
-        }
-        None
-    }
-
-    let Some(text) = first_option_text(doc, fragment.node_id) else {
-        return;
-    };
-    paint_control_text_lines(
-        canvas,
-        fragment,
-        doc,
-        abs_offset,
-        opacity_multiplier,
-        text,
-        if list_box { 0.0 } else { doc.zoomed(4.0) },
-        !list_box,
-        None,
-    );
 }
 
 fn paint_checkable_control(
@@ -4884,7 +4839,7 @@ fn paint_file_input_control(
     );
 }
 
-fn uses_native_button_theme(fragment: &Fragment, doc: &Document) -> bool {
+pub(crate) fn uses_native_button_theme(fragment: &Fragment, doc: &Document) -> bool {
     if fragment.node_id.is_none() || browser_controls::draws(doc, fragment.node_id) {
         return false;
     }
@@ -6809,6 +6764,7 @@ fn paint_replaced_content(
         return;
     };
     if keeps_pixels(style) {
+        crate::damage::samples::pixelated(canvas, destination, &image);
         canvas.draw_image_rect_with_sampling_options(
             &image,
             None,
@@ -7755,6 +7711,14 @@ fn paint_children_with_stacking_order(
         .or(source_parent_display);
     let parent_is_flex = parent_display.is_some_and(Display::is_flex);
     let parent_is_grid = parent_display.is_some_and(Display::is_grid);
+    let item_flow = parent_is_flex || parent_is_grid;
+    let ordinary = in_flow::ordinary(children, doc);
+    if ordinary
+        && !fragmented_flex_items
+        && in_flow::paint_in_sequence(canvas, children, doc, offset, table_owner, item_flow)
+    {
+        return;
+    }
     let mut order = 0usize;
 
     for (i, child) in children.iter().enumerate() {
@@ -7816,9 +7780,8 @@ fn paint_children_with_stacking_order(
     let mut negative_hoisted_ptrs: Vec<usize> = Vec::new();
     let mut hoisted_ptrs: Vec<usize> = Vec::new();
     let direct = non_negative_z.len();
-    let item_flow = parent_is_flex || parent_is_grid;
     let collects = table_owner.is_some_and(|owner| paints_positioned_descendants(owner, doc));
-    if is_stacking_context || collects || item_flow {
+    if !ordinary && (is_stacking_context || collects || item_flow) {
         for &idx in &in_flow {
             let child = &children[idx];
             if (is_stacking_context || collects)
@@ -7897,7 +7860,7 @@ fn paint_children_with_stacking_order(
         });
     }
 
-    if let Some(owner) = table_owner.filter(|owner| owner.owns_element_box()) {
+    if let Some(owner) = table_owner.filter(|owner| !ordinary && owner.owns_element_box()) {
         for &index in &in_flow {
             collect_authored_source_projection_transforms(
                 &children[index],
@@ -14173,6 +14136,7 @@ fn draw_nonrenderable_uniform_rounded_border(
     blend_with_background_at_inner_edge: bool,
     paint: &Paint,
 ) {
+    crate::damage::samples::square_joins(canvas, border_rect, inner_rect, inner_radii);
     let has_radius = |radius: Point| radius.x > 0.0 || radius.y > 0.0;
     for side in [
         BorderSide::Top,
@@ -15379,7 +15343,7 @@ fn paint_text_glyphs(
 
     // Resolve font metrics from the styled font (CSS font-family/size), not
     // from the first shaped run which may be a fallback font (emoji, CJK).
-    let metrics = resolve_decoration_metrics(doc, style, shape_result);
+    let metrics = text_fonts::decoration_metrics(doc, style, shape_result);
 
     // Text content for CJK detection in skip-ink Auto mode.
     let text_content = fragment.text_content.as_deref();
@@ -15393,14 +15357,17 @@ fn paint_text_glyphs(
             | div_layout::TextRunOrientation::CounterClockwise
     );
     let upright = fragment.text_run_orientation == div_layout::TextRunOrientation::Upright;
-    let all_ahem_runs = !shape_result.runs.is_empty()
-        && shape_result.runs.iter().all(|run| {
-            run.font_data
-                .typeface()
-                .family_name()
-                .eq_ignore_ascii_case("Ahem")
-        });
     let deterministic_text_profile = uses_deterministic_text_profile(style);
+    let subscript = text_has_subscript_ancestor(fragment, doc);
+    let all_ahem_runs =
+        text_fonts::needs_family(style, rotated, deterministic_text_profile, subscript)
+            && !shape_result.runs.is_empty()
+            && shape_result.runs.iter().all(|run| {
+                run.font_data
+                    .typeface()
+                    .family_name()
+                    .eq_ignore_ascii_case("Ahem")
+            });
     let parent_has_visible_border =
         !fragment.node_id.is_none() && !doc.node(fragment.node_id).parent.is_none() && {
             let parent_style = &doc.node(doc.node(fragment.node_id).parent).style;
@@ -15526,12 +15493,8 @@ fn paint_text_glyphs(
             } else {
                 baseline
             };
-            let baseline = snap_aliased_ahem_keyword_baseline(
-                baseline,
-                style,
-                all_ahem_runs,
-                text_has_subscript_ancestor(fragment, doc),
-            );
+            let baseline =
+                snap_aliased_ahem_keyword_baseline(baseline, style, all_ahem_runs, subscript);
             let baseline = snap_tiny_aliased_ahem_ink_start(baseline, style, all_ahem_runs);
             let inline_origin = abs_offset.left.to_f32();
             (inline_origin, baseline)
@@ -17478,6 +17441,7 @@ fn paint_css_image_tile(
             paint.set_anti_alias(antialias_tile_edge);
             paint.set_alpha_f(opacity_multiplier);
             if keeps_pixels(style) {
+                crate::damage::samples::pixelated(canvas, tile, &image);
                 canvas.draw_image_rect_with_sampling_options(
                     &image,
                     None,
@@ -17919,6 +17883,7 @@ fn paint_css_image_tile(
                 resolve_background_position(gradient.center_y, tile.top, tile.height(), 0.0),
             );
             let device_scale = style.device_scale_factor.max(f64::EPSILON) as f32;
+            crate::damage::samples::conic(canvas, center);
             let sample_center_phase = |coordinate: f32| {
                 ((coordinate * device_scale).rem_euclid(1.0) - 0.5).abs() < 1.0e-5
             };
@@ -27450,13 +27415,7 @@ mod tests {
     }
 
     fn surface_bytes(surface: &mut skia_safe::Surface) -> Vec<u8> {
-        surface
-            .image_snapshot()
-            .peek_pixels()
-            .expect("raster pixels")
-            .bytes()
-            .expect("pixel bytes")
-            .to_vec()
+        crate::capture_pixels::bgra(surface)
     }
 
     fn table_background_guard_document(
@@ -31002,7 +30961,7 @@ mod tests {
 
         let pixels = surface_bytes(&mut surface);
         let pixel = |x: usize, y: usize| &pixels[(y * 200 + x) * 4..][..4];
-        // raster_n32_premul exposes the native BGRA byte order.
+        // surface_bytes requests BGRA explicitly.
         assert_eq!(pixel(87, 89), [230, 232, 236, 255]);
         assert_ne!(pixel(50, 151), [238, 238, 238, 255]);
     }

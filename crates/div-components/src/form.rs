@@ -137,12 +137,13 @@ impl FormState {
 }
 
 /// A `form` element that checks its [`Field`]s before it submits. `gap` is
-/// the space between its children (24px by default).
+/// the space between its children (24px by default). Without a state it
+/// validates the fields. Pass a FormState to handle a valid submission.
 #[allow(non_snake_case)]
 #[component]
 pub fn Form(
-    state: FormState,
-    #[prop(default = "24px")] gap: &'static str,
+    #[prop(builder_default = FormState::new(|_| {}))] state: FormState,
+    #[prop(default = String::from("24px"), into)] gap: String,
     children: Children,
 ) -> ViewNode {
     let form = element(
@@ -150,7 +151,7 @@ pub fn Form(
         "form",
         &[("display", "flex"), ("flex-direction", "column")],
     );
-    set(&form, &[("gap", gap)]);
+    set(&form, &[("gap", &gap)]);
     // The fields show their errors themselves.
     form.set_attribute("novalidate", "")
         .expect("set novalidate");
@@ -205,7 +206,7 @@ pub fn Form(
 mod field_message;
 
 struct FieldParts {
-    invalid_message: Option<&'static str>,
+    invalid_message: String,
     id: String,
     name: String,
     validate: Option<Validate>,
@@ -247,7 +248,7 @@ impl FieldState {
             .as_ref()
             .and_then(WeakElement::upgrade);
         let message = native
-            .and_then(|native| field_message::message(&native, self.field.invalid_message))
+            .and_then(|native| field_message::message(&native, Some(&self.field.invalid_message)))
             .unwrap_or_default();
         if !message.is_empty() {
             return Some(message);
@@ -378,7 +379,7 @@ pub enum FieldOrientation {
 pub fn Field(
     #[prop(optional, into)] name: String,
     #[prop(optional, into)] validate: Option<Validate>,
-    #[prop(optional, into)] invalid_message: Option<&'static str>,
+    #[prop(optional, into)] invalid_message: String,
     #[prop(optional)] orientation: FieldOrientation,
     #[prop(optional, into)] disabled: BoolProp,
     children: Children,

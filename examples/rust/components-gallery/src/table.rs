@@ -21,7 +21,6 @@ const INVOICES: [(&str, &str, &str, &str); 7] = [
 /// The invoice shown selected.
 const SELECTED: &str = "INV003";
 
-const NONE: &[(&str, &str)] = &[];
 const RIGHT: &[(&str, &str)] = &[("text-align", "right")];
 const MEDIUM: &[(&str, &str)] = &[("font-weight", "500")];
 
@@ -32,8 +31,8 @@ fn invoice_row(
     view! {
         <TableRow selected={selected}>
             <TableCell css={MEDIUM}>{invoice}</TableCell>
-            <TableCell css={NONE}>{status}</TableCell>
-            <TableCell css={NONE}>{method}</TableCell>
+            <TableCell>{status}</TableCell>
+            <TableCell>{method}</TableCell>
             <TableCell css={RIGHT}>{amount}</TableCell>
         </TableRow>
     }
@@ -42,7 +41,7 @@ fn invoice_row(
 /// shadcn's table demo: a caption, four columns, seven invoices (the third
 /// selected) and a footer with the total across three columns.
 pub fn section() -> ViewNode {
-    let total = view! { <TableCell css={NONE}>"Total"</TableCell> };
+    let total = view! { <TableCell>"Total"</TableCell> };
     if let ViewNode::Element(cell) = &total {
         cell.set_attribute("colspan", "3").expect("set colspan");
     }
@@ -51,10 +50,10 @@ pub fn section() -> ViewNode {
             <Table>
                 <TableCaption>"A list of your recent invoices."</TableCaption>
                 <TableHeader>
-                    <TableRow selected={None}>
+                    <TableRow>
                         <TableHead css={&[("width", "100px")]}>"Invoice"</TableHead>
-                        <TableHead css={NONE}>"Status"</TableHead>
-                        <TableHead css={NONE}>"Method"</TableHead>
+                        <TableHead>"Status"</TableHead>
+                        <TableHead>"Method"</TableHead>
                         <TableHead css={RIGHT}>"Amount"</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -62,7 +61,7 @@ pub fn section() -> ViewNode {
                     {INVOICES.into_iter().map(invoice_row).collect::<Vec<_>>()}
                 </TableBody>
                 <TableFooter>
-                    <TableRow selected={None}>
+                    <TableRow>
                         {total}
                         <TableCell css={RIGHT}>"$2,500.00"</TableCell>
                     </TableRow>

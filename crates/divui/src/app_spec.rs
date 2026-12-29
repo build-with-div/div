@@ -714,8 +714,42 @@ mod desktop {
             Ok(())
         }
 
+        #[cfg(all(feature = "windows", windows))]
+        fn window_recording(&self) -> Option<div_compositor::SceneSnapshot> {
+            self.app.window_recording()
+        }
+
+        fn window_workload(&self) -> Option<div_platform::WindowWorkload> {
+            self.app.window_workload()
+        }
+
         fn render(&mut self, time_ms: f64) -> Result<SoftwareFrame, String> {
             self.with(|app| app.render(time_ms))
+        }
+
+        #[cfg(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        ))]
+        fn render_window(
+            &mut self,
+            time_ms: f64,
+            allow_skip: bool,
+            draw: &mut div_platform::DrawScene<'_>,
+        ) -> Result<div_platform::WindowDrawing, String> {
+            self.with(|app| app.render_window(time_ms, allow_skip, draw))
+        }
+
+        fn has_frame_callbacks(&self) -> bool {
+            self.app.has_frame_callbacks()
+        }
+
+        fn render_frame(
+            &mut self,
+            time_ms: f64,
+            allow_skip: bool,
+        ) -> Result<Option<SoftwareFrame>, String> {
+            self.with(|app| app.render_frame(time_ms, allow_skip))
         }
 
         fn exit_requested(&self) -> bool {
@@ -770,6 +804,10 @@ mod desktop {
 
         fn text_input_area(&mut self) -> Result<Option<div_platform::TextInputArea>, String> {
             self.app.text_input_area()
+        }
+
+        fn text_input_id(&self) -> Option<u128> {
+            self.app.text_input_id()
         }
 
         fn dispatch_pending_events(&mut self) -> Result<bool, String> {

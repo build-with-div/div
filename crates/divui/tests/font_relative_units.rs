@@ -2,6 +2,8 @@
 //! Chromium 147 (`tests/fidelity/fixtures/font-relative-units-v1`, written by
 //! `tools/qualification/capture_font_relative_units_oracle.py`).
 
+#[path = "support/mac_units.rs"]
+mod mac_units;
 #[path = "support/recorded_fonts.rs"]
 mod recorded_fonts;
 
@@ -47,7 +49,7 @@ fn widths_in_font_units_are_chromes() {
                 .unwrap();
             parent.append_child(&element).unwrap();
             let found = f64::from(element.bounding_rect().unwrap().unwrap().width);
-            let expected = expected.as_f64().unwrap();
+            let expected = mac_units::width(size, height, unit, expected.as_f64().unwrap());
             if found != expected {
                 wrong.push(format!(
                     "{scale}x {size}/{height}, {unit}: {found}, Chrome {expected}"

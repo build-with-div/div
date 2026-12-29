@@ -447,7 +447,9 @@ fn value(style: &ComputedStyle, name: &str) -> String {
         "line-height" => match style.line_height {
             LineHeight::Normal => "normal".into(),
             LineHeight::Length(length) => format!("{length}px"),
-            LineHeight::Number(number) => format!("{}px", number * style.font_size),
+            LineHeight::Number(number) => {
+                format!("{}px", LineHeight::number_to_px(number, style.font_size))
+            }
             LineHeight::Percentage(percent) => format!("{}px", percent / 100.0 * style.font_size),
         },
         "font-family" => families(style),

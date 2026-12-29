@@ -4,6 +4,8 @@
 //! keeps its size in CSS pixels on a scaled display, up to the rounding
 //! Chromium does in device pixels.
 
+#[path = "support/mac_controls.rs"]
+mod mac_controls;
 #[path = "support/recorded_fonts.rs"]
 mod recorded_fonts;
 
@@ -79,7 +81,7 @@ fn compare(
     name: &str,
     actual: (f32, f32),
 ) {
-    let expected = recorded(fixture, scale, name);
+    let expected = mac_controls::dimensions(name, scale, recorded(fixture, scale, name));
     let known = WINDOWS_TEXT
         .iter()
         .find(|(known, ..)| cfg!(windows) && *known == name);

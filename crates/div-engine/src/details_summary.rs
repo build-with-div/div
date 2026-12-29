@@ -127,7 +127,8 @@ impl Engine {
             return Ok(false);
         };
         let rects: Vec<_> = self
-            .fragment_rects
+            .hit_map()
+            .rects
             .get(&line)
             .into_iter()
             .flatten()

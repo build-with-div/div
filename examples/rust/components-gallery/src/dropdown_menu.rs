@@ -32,7 +32,7 @@ pub fn section() -> ViewNode {
         view! {
             <DropdownMenu>
                 <DropdownMenuTrigger>
-                    <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
+                    <Button variant={ButtonVariant::Outline}>
                         "Open"
                     </Button>
                 </DropdownMenuTrigger>
@@ -72,9 +72,9 @@ pub fn section() -> ViewNode {
                         value={position}
                         on_value_change={on_position}
                     >
-                        <DropdownMenuRadioItem value={"top"}>"Top"</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value={"bottom"}>"Bottom"</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value={"right"} disabled={true}>
+                        <DropdownMenuRadioItem value="top">"Top"</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="bottom">"Bottom"</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="right" disabled={true}>
                             "Right"
                         </DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>
@@ -92,7 +92,7 @@ pub fn section() -> ViewNode {
         view! {
             <DropdownMenu>
                 <DropdownMenuTrigger>
-                    <Button variant={ButtonVariant::Secondary} size={ButtonSize::Sm} disabled={false}>
+                    <Button variant={ButtonVariant::Secondary} size={ButtonSize::Sm}>
                         "Aligned at the end"
                     </Button>
                 </DropdownMenuTrigger>

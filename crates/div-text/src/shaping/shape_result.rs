@@ -151,7 +151,7 @@ fn run_raster<'a>(
         // fragmented paint.
         None => RasterFont::Resolved(source_font),
     };
-    (raster_policy, raster_font.on_layer(lcd))
+    (raster_policy, raster_font.for_run(lcd, run))
 }
 
 /// The x handed to Skia for a glyph whose origin is `local_x` from the blob
@@ -275,7 +275,7 @@ fn fontations_compatible_font(
     // The resolved typeface includes authored variation settings and derived
     // weight, width, slant and optical size. Reading its original font bytes
     // alone loses that instance and paints the default glyph outline.
-    let coordinates = source_font.typeface().variation_design_position()?;
+    let coordinates = super::coordinates::position(&source_font.typeface())?;
     let key = CompatibleKey {
         typeface: source_font.typeface().unique_id(),
         coordinates: coordinates

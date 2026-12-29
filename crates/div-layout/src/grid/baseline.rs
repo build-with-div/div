@@ -289,7 +289,7 @@ pub(super) fn item_baselines(
 pub(super) fn container_baselines(
     doc: &dyn LayoutDocument,
     grid: &Grid<'_>,
-    items: &[(GridItem, Fragment)],
+    children: &[Fragment],
     node: NodeId,
     size: PhysicalSize,
 ) -> (Option<LayoutUnit>, Option<LayoutUnit>) {
@@ -326,18 +326,19 @@ pub(super) fn container_baselines(
             group: kind,
         })
     };
-    let first_row = items.iter().map(|(item, _)| item.row_start).min();
-    let last_row = items
+    let first_row = grid.items.iter().map(|item| item.row_start).min();
+    let last_row = grid
+        .items
         .iter()
-        .map(|(item, _)| item.row_start + item.row_span)
+        .map(|item| item.row_start + item.row_span)
         .max();
+    let items = grid.items.iter().zip(children);
     let first = items
-        .iter()
+        .clone()
         .filter(|(item, _)| Some(item.row_start) == first_row)
         .min_by_key(|(item, _)| (!aligned(item, BaselineKind::First), item.column_start))
         .map(|(_, child)| edges(child).0 + distance(child, BaselineKind::First));
     let last = items
-        .iter()
         .filter(|(item, _)| Some(item.row_start + item.row_span) == last_row)
         .min_by_key(|(item, _)| {
             (

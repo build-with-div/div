@@ -30,6 +30,8 @@
       <div id="accents" role="listbox" hidden>
         <div role="option" tabindex="-1" aria-selected="true">Neutral</div>
         <div role="option" tabindex="-1" aria-selected="false">Blue</div>
+        <div role="option" tabindex="-1" aria-selected="false">Green</div>
+        <div role="option" tabindex="-1" aria-selected="false">Orange</div>
       </div><p id="accent-about">For buttons and switches.</p></div>
   </div>
   <div role="tabpanel" id="network" aria-labelledby="tab-network" tabindex="0" hidden><form novalidate>
@@ -37,7 +39,7 @@
       <label for="proxy">Use a proxy</label></div>
     <div role="group"><label for="host">Address</label><input id="host" type="text" required disabled aria-describedby="host-error">
       <p id="host-error" role="alert"></p></div>
-    <div role="group"><label for="port">Port</label><input id="port" type="text" disabled></div>
+    <div role="group"><label for="port">Port</label><input id="port" type="text" value="8080" disabled></div>
     <button>Save</button>
   </form></div>
   <p id="status" role="status"></p>
@@ -59,7 +61,7 @@ for (const form of all("form")) {
     const host = one("host");
     if (form.contains(host) && !host.disabled && !host.value) {
       host.setAttribute("aria-invalid", "true");
-      one("host-error").textContent = "Write an address.";
+      one("host-error").textContent = "Please fill out this field.";
       return host.focus();
     }
     status("Saved");

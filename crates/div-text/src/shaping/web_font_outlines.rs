@@ -273,8 +273,7 @@ pub(crate) fn retained_web_font_outline_count() -> usize {
 /// glyphs are axis-aligned).
 fn key(source_font: &Font, device: DeviceRaster) -> Option<OutlineKey> {
     let typeface = source_font.typeface();
-    let coordinates = typeface
-        .variation_design_position()?
+    let coordinates = super::coordinates::position(&typeface)?
         .iter()
         .map(|coordinate| (*coordinate.axis, coordinate.value.to_bits()))
         .collect();

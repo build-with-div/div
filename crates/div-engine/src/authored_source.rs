@@ -60,6 +60,9 @@ impl Engine {
     /// callback runs here. A type/reservation error leaves document styles and
     /// effect caches unchanged so source mutators can roll back their input.
     pub(crate) fn publish_native_cascade(&mut self, root: NodeId) -> Result<(), EngineError> {
+        if self.styles_wait(root) {
+            return Ok(());
+        }
         let updates = self.prepare_native_cascade(root)?;
         self.publish_prepared_native_cascade(updates);
         Ok(())

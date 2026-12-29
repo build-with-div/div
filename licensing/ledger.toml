@@ -7866,6 +7866,36 @@ where = "`crates/div-text/fonts/NotoSansDevanagari-Regular.ttf`"
 use = "Bundled, unmodified, in the deterministic test font collection. The licence is the font's own statement (name IDs 0, 7 and 13); until 28 December 2026 Div recorded it as Apache-2.0 in M0014."
 crates = ["crates/div-text"]
 
+[[material]]
+id = "M0025"
+name = "ash"
+version = "0.38.0+1.3.281"
+spdx = "MIT OR Apache-2.0"
+notice = "licensing/notices/ash-MIT.txt"
+where = "Cargo package ash, checksum in Cargo.lock. The MIT text is copied from LICENSE-MIT."
+use = "Runtime Vulkan loading and Vulkan API bindings. App and demo packaging collect both licences from the package."
+crates = ["crates/div-compositor"]
+
+[[material]]
+id = "M0026"
+name = "Vulkan Memory Allocator"
+version = "a6bfc237255a6bac1513f7c1ebde6d8aed6b5191"
+spdx = "MIT"
+notice = "licensing/notices/vulkan-memory-allocator.txt"
+where = "Skia 2b5c647f2843dae179b02e10e267403e6e80ce29 DEPS, vulkanmemoryallocator"
+use = "Ganesh Vulkan allocation, compiled into Skia. Packaged in LICENSE-vulkan."
+crates = ["crates/div-compositor"]
+
+[[material]]
+id = "M0027"
+name = "Vulkan headers in Skia"
+version = "VK_HEADER_VERSION 313"
+spdx = "Apache-2.0 AND BSD-3-Clause"
+notice = "licensing/notices/vulkan-headers.txt"
+where = "Skia 2b5c647f2843dae179b02e10e267403e6e80ce29 include/third_party/vulkan"
+use = "Declarations for Ganesh. Packaged in LICENSE-vulkan with the directory licence and the Apache-2.0 header notices."
+crates = ["crates/div-compositor"]
+
 [[fact]]
 id = "F0001"
 kind = "interface"
@@ -9381,4 +9411,24 @@ used_by = [
     "tests/fidelity/fixtures/scroll-bar-v1/pointer-gaps-windows.json",
     "tools/qualification/capture_scroll_bar_oracle.py",
     "tools/qualification/pointer_gap_cases.py",
+]
+
+[[fact]]
+id = "F0080"
+kind = "observed"
+subject = "The selection of an editing host after focus in the pinned Chrome 147"
+facts = [
+    "focus from a script, Tab or Shift+Tab puts the caret at the first place in the host that shows something, before the `focus` event, and into the host itself while it is empty (cases `*-script`, `*-tab`, `*-back`)",
+    "white space that does not show, elements without a box and empty paragraphs are skipped, and the caret stands before a `<br>`, a control or an element that can't be edited (cases `indent-*`, `spaced-*`, `hidden-*`, `emptyblock-*`, `line-*`, `field-*`, `fixed-*`)",
+    "a selection that begins in the host stays, and any other is replaced (cases `text-within`, `text-across-again`, `text-into`, `*-outside`)",
+    "a selection from a script that begins in a host focuses that host, and one elsewhere leaves the focus (cases `text-across`, `text-to-other`, `text-away`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_editing_host_caret_oracle.py), in tests/fidelity/fixtures/editing-host-focus-v1/caret-linux.json (sha256 d25ab55e20ae3787cb2989923c090a614b1dc893bff3dc4400cc44e98d194845)."
+used_by = [
+    "crates/div-engine/src/editing_focus.rs",
+    "crates/divui/src/document.rs",
+    "crates/divui/src/selection.rs",
+    "crates/divui/tests/editing_host_caret.rs",
+    "tests/fidelity/fixtures/editing-host-focus-v1/caret-linux.json",
+    "tools/qualification/capture_editing_host_caret_oracle.py",
 ]

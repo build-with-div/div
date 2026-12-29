@@ -6,7 +6,7 @@ use div_components::*;
 /// drawer, beside a page with the toggle in its header.
 pub fn section() -> ViewNode {
     let border = current_theme().border.css();
-    view! { <SidebarProvider state={SidebarState::new(Default::default())}>
+    view! { <SidebarProvider>
         <Sidebar label="Workspace navigation">
             <SidebarHeader>"Workspace"</SidebarHeader>
             <SidebarContent>

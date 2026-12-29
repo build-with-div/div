@@ -198,19 +198,19 @@ fn controls(log: Log) -> ViewNode {
     };
     view! {
         <div class="controls">
-            <Input input_type={"search"} placeholder={"Filter lines"} on:input={typed}
+            <Input input_type="search" placeholder="Filter lines" on:input={typed}
                 ref={|field: &Element| field.set_attribute("aria-label", "Filter lines").unwrap()} />
-            <Label html_for={"level"}>"At least"</Label>
+            <Label html_for="level">"At least"</Label>
             <Select state={level}>
-                <SelectTrigger width={"110px"} id={"level"}><SelectValue /></SelectTrigger>
+                <SelectTrigger width="110px" id="level"><SelectValue /></SelectTrigger>
                 <SelectContent>
                     {LEVELS.iter().enumerate().map(|(level, name)| view! {
                         <SelectItem value={level.to_string()}>{*name}</SelectItem>
                     }).collect::<Vec<_>>()}
                 </SelectContent>
             </Select>
-            <Switch state={follow} id={"follow"} />
-            <Label html_for={"follow"}>"Follow"</Label>
+            <Switch state={follow} id="follow" />
+            <Label html_for="follow">"Follow"</Label>
         </div>
     }
 }

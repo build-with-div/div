@@ -107,6 +107,22 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   parameters, all optional in `view!`. `disabled` and `invalid` take a `bool`, a
   signal or a closure (`BoolProp`). Code that calls the functions without
   `view!` must pass the new arguments. `ButtonSize` has four icon sizes.
+- Import unstyled dialog tags and their props from
+  `div_components::primitives::dialog::*`. The shorter
+  `div_components::primitives::*` still provides `DialogState` and
+  `DialogOptions` and can now be used alongside `div_components::*`
+  for styled dialogs.
+- `Input`, `Textarea` and `CommandInput` take a live `value`. A
+  `Signal<String>` also receives edits. Placeholders and text defaults
+  accept strings, signals, memos and closures. When constructing props
+  structs directly, use `Option<TextProp>` for these fields, for example
+  `placeholder: Some("Name".into())`, and set unused fields to `None`.
+  This includes choice placeholders and menu radio group defaults.
+- `button_type`, `input_type`, the `value` of `RadioGroupItem`, `TabsTrigger`
+  and `TabsContent`, the `title`, `description` and `heading` of command parts,
+  `invalid_message`, the `width` of `Combobox` and the `gap` of `Form` are
+  `String`s. In `view!` they take a plain literal, such as
+  `input_type="email"`. Code that builds props structs passes a `String`.
 - C ABI: `divui_document_root` gives the `body` element. The page's overflow,
   scroll position and scroll sizes belong to `html`, which the new
   `divui_document_element` gives.
@@ -129,6 +145,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Added
 
+- `div_components::prelude::*` brings in styled components, their props
+  and state types alongside `div::prelude::*`.
+- `div::prelude::*` includes `StylePreset`.
 - **Styles:** `stylesheet!`, `style!` and `css!`, which refuse at build time
   what a browser would drop without a word, such as a stray `;` between rules;
   sheets read at run time with `StyleSheet::from_css`, which reports what it
@@ -180,10 +199,17 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   can read by line, word and character; `Document::aria_notify`; contrast
   themes.
 - On **macOS** the default app passed its tests and drew a frame on Apple
-  silicon. The window runtime remains experimental. The `window_costs` example
-  now reads current resident memory on macOS.
+  silicon. The window, wake and clipboard checks passed. The runtime
+  remains experimental. Div now extracts individual faces from font
+  collections for CoreText. The `window_costs` example reads current
+  resident memory on macOS.
+- A WebSocket checks the close timeout before writing more data, so a late
+  write cannot restart an expired timer.
 - **Components:** more than forty shadcn/ui components, from accordion to
   tooltip. A `dark` class or a changed custom property restyles them in place.
+  [Component defaults](docs/progress/2026-12-29-everyday.md) let a control
+  keep its own state. A text input needs only `<Input />`. Cards and table
+  cells can omit `css`, and rows start unselected.
 - **CLI:** `div dev` shows a changed CSS file in the running app, without a
   build or a restart; the `shadcn` template; `div build` writes the third-party notices
   and, for Windows installers, an `.ico` file, and `--folder` chooses where the
@@ -207,6 +233,12 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
+- In debug builds, `div-components` warns when a controlled property
+  has a signal without its change callback. For example, `Switch` names
+  `on_checked_change` when you supply only `checked`.
+- Windows and Linux windows show the first frame with a software copy and
+  prepare Vulkan in the background when processor drawing is expensive.
+  Small updates stay on the processor, which also takes over if the device fails.
 - Windows apps without a console show one message box per run for the
   first startup error or unhandled panic. A callback failure leaves
   the window responsive. Later reports go to standard error. Apps
@@ -227,7 +259,35 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   no longer shows a drop-down arrow.
 - Shaping text in a static font no longer copies the whole font file to read a face index. This speeds up first layout, especially for large fallback fonts.
 - The browser style preset now builds its rules directly into one sheet, saving about 331 KB per process on Windows.
+- Frames can skip building pointer targets and client rectangles until something asks for them.
+- Repeated scrolling can skip searching the page for sticky boxes and fixed backgrounds.
+- Recording ordinary flex and grid items can skip repeated searches for stacking order.
+- Grids can skip measuring items to size rows or columns made entirely of fixed lengths.
+- Laying out large grids uses less temporary storage for item fragments.
+- Short flex rows and columns keep less memory for their child boxes.
+- Animation frame callbacks that leave a window unchanged can finish without presenting a frame.
+- Recording plain text can skip font lookups for decorations and baseline adjustments.
+- Large accessibility trees compare nodes in traversal order and sort only references to changes.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
+- Elements that an app builds before it attaches them get their styles in one
+  step, when something first reads them. Table and list elements share styles
+  as other elements do. A styled table of 1,000 rows with a button in each is
+  ready in under half a second in a release build, where it took almost six.
+- Linux X11 apps can use the IBus portal on the session bus. Div connects
+  in the background and falls back to XIM if the portal is unavailable.
+  A new focus can reconnect after an input service restart. Late commits
+  from a previous field are discarded.
+  A replayed Ctrl+A from an input method no longer inserts a control byte.
+- Focus puts the caret into a `contenteditable` element, before the `focus`
+  event. An empty one shows its caret at once, and the first letter typed
+  into it reaches the input method. A selection that a program sets in such
+  an element focuses it.
+- Editable elements report an active composition during start and update.
+  Cancelling a preview in a text field sends `beforeinput` while the
+  preview is still present. Windows and X11 coalesce a synthetic empty
+  preview with the commit that follows it.
+- Failed validation checks now mark native fields invalid in the
+  accessibility tree. The Windows adapter still omits this state.
 - Screen readers get the native window title when the window has no
   explicit accessible name. `SelectTrigger` accepts `aria_label` for
   controls without a visible label.

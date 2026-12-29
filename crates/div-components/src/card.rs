@@ -26,7 +26,10 @@ fn mount(parent: &Element, children: Vec<ViewNode>) {
 /// `&[("width", "100%"), ("max-width", "384px")]`).
 #[allow(non_snake_case)]
 #[component]
-pub fn Card(css: &'static [(&'static str, &'static str)], children: Vec<ViewNode>) -> ViewNode {
+pub fn Card(
+    #[prop(builder_default = &[])] css: &'static [(&'static str, &'static str)],
+    #[prop(builder_default = Vec::new())] children: Vec<ViewNode>,
+) -> ViewNode {
     let theme = look();
     // `rounded-xl`: calc(var(--radius) * 1.4).
     let radius = theme.radius(1.4);
@@ -185,7 +188,7 @@ pub fn CardAction(children: Vec<ViewNode>) -> ViewNode {
 /// `px-6`
 #[allow(non_snake_case)]
 #[component]
-pub fn CardContent(children: Vec<ViewNode>) -> ViewNode {
+pub fn CardContent(#[prop(builder_default = Vec::new())] children: Vec<ViewNode>) -> ViewNode {
     let content = element("div", "card-content", &[("padding", "0 24px")]);
     mount(&content, children);
     ViewNode::Element(content)

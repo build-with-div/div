@@ -1519,6 +1519,12 @@ impl Engine {
         if self.rule_set.is_empty() {
             return Ok(());
         }
+        // A wait covers the whole tree, so also what `:has()` asks of it.
+        let (SelectorChange::Attribute { node, .. }
+        | SelectorChange::Children { parent: node, .. }) = change;
+        if self.styles_wait(node) {
+            return Ok(());
+        }
         match change {
             SelectorChange::Attribute { node, name, .. } if self.is_html_hint(node, name) => {
                 self.publish_native_cascade(node)?;

@@ -306,7 +306,8 @@ impl Engine {
         };
         let node = self.resolve(handle)?;
         let Some(inverse) = self
-            .fragment_box_worlds
+            .hit_map()
+            .worlds
             .get(&node)
             .and_then(|world| world.inverse())
         else {
@@ -700,7 +701,7 @@ impl Engine {
             return Ok(None);
         };
         let node = self.resolve(handle)?;
-        let Some(world) = self.fragment_box_worlds.get(&node) else {
+        let Some(world) = self.hit_map().worlds.get(&node) else {
             return Ok(None);
         };
         let control = &self.controls[&handle.index];
@@ -745,7 +746,7 @@ impl Engine {
             return Ok(None);
         };
         let node = self.resolve(handle)?;
-        let Some(world) = self.fragment_box_worlds.get(&node).copied() else {
+        let Some(world) = self.hit_map().worlds.get(&node).copied() else {
             return Ok(None);
         };
         let zoom = self.document.zoom();

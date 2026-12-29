@@ -419,6 +419,7 @@ real keystrokes and change input settings. Keep them off personal desktops.
 | `orca` | true | Ubuntu's Orca under Xvfb and Openbox with a private session bus and a speech service that records text |
 | `narrator` | false | Windows 11 ARM Narrator, last phrase only, without timings |
 | `ime` | both | Try Japanese and Chinese on `linux`, `windows`, `both` or `none` |
+| `windows_ime_host` | windows-2025 | Run Windows input trials on x64 or select `windows-11-arm` to try the client image |
 | `only` | empty | All eight reader scenarios, or names from `tools/assistive/steps` without the extension, e.g. `signup,todo` |
 | `programs` | empty | Build all seven programs, or supply the ID of a trusted earlier run of this workflow to reuse its builds for a driver change |
 
@@ -460,14 +461,31 @@ of speech. The Chrome comparison requests sticky focus mode for controls
 outside Markdown and removes only exact phrases of the pinned browser's
 testing infobar. A key that reaches the browser UI still needs review.
 
-Windows Server 2025 builds the x64 programs and runs NVDA. A separate
+All seven Linux input trials, including the repeated Japanese name field,
+launch without `IBUS_ADDRESS`. D-Bus activation gets the Xvfb display
+before the daemon starts. Check `packages.txt` for the service file and
+`ibus-portal.txt` for the bus owner, process, context interface and calls.
+Each control's `route.txt` must show only `portal`. Its `errors.txt` records
+the key decisions. A fallback to winit fails the portal check.
+The GTK log records the same spelling and conversion keys. A successful
+composition still needs visual review.
+
+Windows Server 2025 builds the x64 programs and runs NVDA and, by
+default, the Windows input trials. A separate
 `windows-11-arm` job uses those programs under emulation or downloads the
 same verified `programs` artifact. It has 40 minutes for the selected
-Narrator and IME checks. Its artifact is `assistive-results-windows-client`.
+Narrator and optional ARM IME checks. Narrator starts and stops through
+Ctrl+Windows+Enter. Its artifact is `assistive-results-windows-client`.
 For each language it logs capabilities before and after setup, installs
-Basic only if absent and supplies the Microsoft input profile if the user
-list has none. A setup failure is recorded separately from composition
-results. Check `ime/<language>/<control>/result.txt` against the
+Basic only if absent and supplies the Microsoft input profile before
+applying the language list. The trial checks the focused thread's layout.
+Each language has six minutes. Before, install, after and profile setup
+have 15, 165, 15 and 30 seconds respectively. A servicing timeout still
+allows the profile and fields to run. Each field has 34 seconds, including
+up to 13 seconds for focus and engine selection and six seconds per
+subsequent phase. Look in `ime/<language>/<phase>/result.txt` for setup
+and in each control's `steps/` directory for individual operations.
+Check `ime/<language>/<control>/result.txt` against the
 event log. Compare the demo's pictures at preview, conversion, Escape and
 commit. Check the composing underline and compare the candidate window's
 position in `positions.json` with the caret in the demo. The automated checks

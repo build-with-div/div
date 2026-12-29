@@ -17,6 +17,8 @@ use skia_safe::Rect;
 use std::cell::RefCell;
 use std::collections::HashSet;
 
+pub(crate) mod shared_backdrop;
+
 thread_local! {
     /// Every node of the top layer's elements while the page below them is
     /// painted.
@@ -82,9 +84,10 @@ pub(crate) fn paint_page_and_top_layer(
         crate::painter::paint_document_fragments(canvas, fragment, doc, PhysicalOffset::zero());
     }
     for (entry, nodes) in doc.top_layer().iter().zip(&layers) {
-        if find_fragment(fragment, entry.node, PhysicalOffset::zero()).is_none() {
+        let Some((panel, _)) = find_fragment(fragment, entry.node, PhysicalOffset::zero()) else {
             continue;
-        }
+        };
+        let _group = shared_backdrop::begin(canvas, doc, panel, nodes, &entry.used_backdrop);
         paint_backdrop(canvas, doc, &entry.used_backdrop, width, height);
         paint_layer(canvas, fragment, doc, nodes, PhysicalOffset::zero());
     }

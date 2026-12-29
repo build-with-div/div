@@ -9,8 +9,12 @@ pub fn extend(set: &str, listed: &mut BTreeMap<String, (usize, u8)>) {
     }
     match set {
         "svg-paint-v4" => {
-            let patterns =
-                include_str!("../../../../tests/fidelity/fixtures/svg-paint-v4/arm64-patterns.txt");
+            let patterns = if cfg!(target_os = "macos") {
+                assert_eq!(listed.remove("svg-paint-v4 2x rad/focal"), Some((2, 1)));
+                include_str!("macos-patterns.txt")
+            } else {
+                include_str!("../../../../tests/fidelity/fixtures/svg-paint-v4/arm64-patterns.txt")
+            };
             for line in patterns.lines().filter(|line| !line.starts_with('#')) {
                 let mut fields = line.rsplitn(3, ' ');
                 let max = fields.next().unwrap().parse().unwrap();

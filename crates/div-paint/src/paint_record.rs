@@ -1035,13 +1035,7 @@ mod opacity_tests {
         let mut surface = surfaces::raster_n32_premul((8, 8)).unwrap();
         surface.canvas().clear(Color::from_rgb(0, 128, 0));
         draw(surface.canvas());
-        surface
-            .image_snapshot()
-            .peek_pixels()
-            .unwrap()
-            .bytes()
-            .unwrap()
-            .to_vec()
+        crate::capture_pixels::bgra(&mut surface)
     }
 
     fn tracked(draw: impl FnOnce(&dyn PaintCanvas)) -> Vec<u8> {
@@ -1071,7 +1065,7 @@ mod opacity_tests {
             });
             assert_eq!(actual, expected);
             if paint_alpha == 1.0 {
-                // Native N32 bytes are BGRA: this is the direct-paint value
+                // Capture bytes are BGRA: this is the direct-paint value
                 // observed in every required Chromium rectangle profile.
                 assert_eq!(&actual[..4], &[0, 115, 26, 255]);
             }

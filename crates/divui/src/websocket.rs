@@ -58,6 +58,7 @@
 //! - [`ErrorEvent::message`] says what went wrong, which script cannot read.
 
 mod connection;
+mod deadline;
 mod deflate;
 mod frame;
 mod handshake;

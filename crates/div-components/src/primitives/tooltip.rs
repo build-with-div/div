@@ -42,6 +42,8 @@ use super::roving_focus::{listen, set_attribute};
 use super::timer::{after, FrameTimer};
 use crate::css::set;
 
+mod arrow;
+
 /// The arrow's extent away from the content: Radix draws a 10 by 5 arrow,
 /// and shadcn's rotated 10px square reaches as far.
 pub const ARROW_HEIGHT: f32 = 5.0;
@@ -80,6 +82,7 @@ struct Tooltip {
     trigger: RefCell<Option<WeakElement>>,
     content: RefCell<Option<WeakElement>>,
     arrow: RefCell<Option<WeakElement>>,
+    square_arrow: Cell<bool>,
     container: RefCell<Option<Element>>,
     pending: RefCell<Option<FrameTimer>>,
     pressing: Cell<bool>,
@@ -101,7 +104,9 @@ impl TooltipState {
     /// A new tooltip.
     pub fn new(options: TooltipOptions) -> Self {
         let open = match options.open {
-            Some(signal) => Controllable::controlled(signal, options.on_open_change),
+            Some(signal) => {
+                Controllable::controlled_for("Tooltip", "open", signal, options.on_open_change)
+            }
             None => Controllable::uncontrolled(options.default_open, options.on_open_change),
         };
         Self {
@@ -115,6 +120,7 @@ impl TooltipState {
                 trigger: RefCell::new(None),
                 content: RefCell::new(None),
                 arrow: RefCell::new(None),
+                square_arrow: Cell::new(false),
                 container: RefCell::new(None),
                 pending: RefCell::new(None),
                 pressing: Cell::new(false),
@@ -256,6 +262,7 @@ impl TooltipState {
     /// edge facing the trigger, centered on the trigger. The caller draws
     /// it; the state sets its `position`, `left` and `top`.
     pub fn arrow(&self) -> Element {
+        self.tooltip.square_arrow.set(false);
         let arrow = create("span");
         set_attribute(&arrow, "aria-hidden", "true");
         // Out of flow from the start, so it never adds to the content's
@@ -549,13 +556,7 @@ impl TooltipState {
             &[("left", &format!("{x}px")), ("top", &format!("{y}px"))],
         );
         if let Some(arrow) = self.arrow_element() {
-            set(
-                &arrow,
-                &[
-                    ("left", &format!("{}px", placement.arrow_x)),
-                    ("top", &format!("{}px", placement.arrow_y)),
-                ],
-            );
+            arrow::position(&arrow, placement, self.tooltip.square_arrow.get());
         }
         true
     }

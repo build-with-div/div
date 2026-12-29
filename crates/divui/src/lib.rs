@@ -251,13 +251,15 @@ mod generated_style_setters;
 
 pub mod app;
 mod app_spec;
-mod png_frame;
 pub mod clipboard;
 mod clipboard_commands;
 #[cfg(feature = "menu")]
 mod context_menu;
 #[cfg(feature = "dialog")]
 pub mod dialog;
+#[cfg(feature = "drawing-bench")]
+#[doc(hidden)]
+pub mod drawing_bench;
 #[cfg(feature = "http")]
 pub mod http;
 #[cfg(feature = "menu")]
@@ -270,6 +272,7 @@ mod menu_bar;
 ))]
 pub mod notification;
 pub mod paths;
+mod png_frame;
 #[cfg(feature = "async")]
 mod resource;
 pub mod shell;

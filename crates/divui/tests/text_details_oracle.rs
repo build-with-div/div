@@ -5,6 +5,8 @@
 //! What still differs is listed by name, and a listed difference that goes
 //! away fails too.
 
+#[path = "support/mac_text.rs"]
+mod mac_text;
 #[path = "support/oracle_page.rs"]
 #[allow(dead_code)]
 mod oracle_page;
@@ -120,7 +122,9 @@ fn compare_underlines(group: &str, cases: &str, scale: f64, gaps: &[(&str, &str)
             Some(bounds) => json!([bounds[0], bounds[2]]),
             None => Value::Null,
         };
-        if part(&found) != part(&chromium["red"]) {
+        if let Some(expected) = mac_text::overline(group, scale, name) {
+            assert_eq!(found, expected, "{name}");
+        } else if part(&found) != part(&chromium["red"]) {
             wrong.push((
                 name.clone(),
                 format!("Chromium {}, Div {found}", chromium["red"]),
@@ -224,7 +228,9 @@ fn boxes_stand_where_chromium_puts_them() {
             let chromium: Vec<_> = (expected[1].as_array().unwrap().iter())
                 .map(|rect| part(&units(rect)))
                 .collect();
-            if rects != chromium {
+            if let Some(expected) = mac_text::boxes(name, &node.tag) {
+                assert_eq!(json!(rects), expected);
+            } else if rects != chromium {
                 found.push(format!(
                     "{} in sixty-fourths: Chromium {}, Div {}",
                     node.tag,

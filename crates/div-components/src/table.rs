@@ -69,7 +69,7 @@ const TEXT_SM: [(&str, &str); 2] = [("font-size", "14px"), ("line-height", "calc
 /// [`TableCaption`].
 #[allow(non_snake_case)]
 #[component]
-pub fn Table(children: Vec<ViewNode>) -> ViewNode {
+pub fn Table(#[prop(builder_default = Vec::new())] children: Vec<ViewNode>) -> ViewNode {
     let container = part("div", "table-container", &[]);
     set(
         &container,
@@ -103,7 +103,7 @@ pub fn Table(children: Vec<ViewNode>) -> ViewNode {
 /// `thead`: every row in it has a bottom border.
 #[allow(non_snake_case)]
 #[component]
-pub fn TableHeader(children: Vec<ViewNode>) -> ViewNode {
+pub fn TableHeader(#[prop(builder_default = Vec::new())] children: Vec<ViewNode>) -> ViewNode {
     let theme = look();
     let header = part("thead", "table-header", &[]);
     // `[&_tr]:border-b`
@@ -120,7 +120,7 @@ pub fn TableHeader(children: Vec<ViewNode>) -> ViewNode {
 /// `tbody`: its last row has no border.
 #[allow(non_snake_case)]
 #[component]
-pub fn TableBody(children: Vec<ViewNode>) -> ViewNode {
+pub fn TableBody(#[prop(builder_default = Vec::new())] children: Vec<ViewNode>) -> ViewNode {
     let theme = look();
     let body = part("tbody", "table-body", &[]);
     // `[&_tr:last-child]:border-0`
@@ -142,7 +142,7 @@ pub fn TableBody(children: Vec<ViewNode>) -> ViewNode {
 /// bottom border.
 #[allow(non_snake_case)]
 #[component]
-pub fn TableFooter(children: Vec<ViewNode>) -> ViewNode {
+pub fn TableFooter(#[prop(builder_default = Vec::new())] children: Vec<ViewNode>) -> ViewNode {
     let theme = look();
     let footer = part("tfoot", "table-footer", &["border"]);
     set(
@@ -175,7 +175,10 @@ pub fn TableFooter(children: Vec<ViewNode>) -> ViewNode {
 /// and the muted background; `None` never selects it.
 #[allow(non_snake_case)]
 #[component]
-pub fn TableRow(selected: Option<Signal<bool>>, children: Vec<ViewNode>) -> ViewNode {
+pub fn TableRow(
+    #[prop(builder_default = None, into)] selected: Option<Signal<bool>>,
+    #[prop(builder_default = Vec::new())] children: Vec<ViewNode>,
+) -> ViewNode {
     let theme = look();
     let row = part("tr", "table-row", &["border"]);
     if let Some(selected) = selected {
@@ -236,8 +239,8 @@ fn cell_rules(cell: &Element, class: &str, padding: &str) {
 #[allow(non_snake_case)]
 #[component]
 pub fn TableHead(
-    css: &'static [(&'static str, &'static str)],
-    children: Vec<ViewNode>,
+    #[prop(builder_default = &[])] css: &'static [(&'static str, &'static str)],
+    #[prop(builder_default = Vec::new())] children: Vec<ViewNode>,
 ) -> ViewNode {
     let theme = look();
     let head = part("th", "table-head", &["padding"]);
@@ -263,8 +266,8 @@ pub fn TableHead(
 #[allow(non_snake_case)]
 #[component]
 pub fn TableCell(
-    css: &'static [(&'static str, &'static str)],
-    children: Vec<ViewNode>,
+    #[prop(builder_default = &[])] css: &'static [(&'static str, &'static str)],
+    #[prop(builder_default = Vec::new())] children: Vec<ViewNode>,
 ) -> ViewNode {
     let cell = part("td", "table-cell", &["padding"]);
     set(

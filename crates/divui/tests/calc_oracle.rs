@@ -13,7 +13,16 @@
 //! This test builds the same page through the public API, parsing each
 //! value with Div's literal parser, and requires the same acceptance and
 //! the same two heights, exactly, except for the gaps named below.
-#![cfg(target_os = "windows")]
+//! Windows checks all heights, including the fallback to Arial's normal
+//! line spacing. Linux also checks acceptance and the heights for every
+//! explicit line height, which are independent of that fallback.
+#![cfg(any(windows, target_os = "linux"))]
+
+#[cfg(target_os = "linux")]
+#[path = "support/calc_linux.rs"]
+mod calc_linux;
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
 
 use div::prelude::*;
 use div::typed_style::parse_literal;
@@ -23,24 +32,6 @@ const ORACLE: &str = include_str!("../../../tests/fidelity/fixtures/calc-v1/chro
 
 // Cases that differ from Chromium: (line-height, font size, what differs).
 const GAPS: &[(&str, f64, &str)] = &[
-    // div-style stores a line-height number as an f32 number, where Blink
-    // stores the f32 of the number times 100 as a percentage; the product
-    // with the font size then truncates one layout unit lower.
-    (
-        "1.4285714",
-        14.0,
-        "height 19.984375 (Chromium 20); 1lh 19.984375 (Chromium 20)",
-    ),
-    (
-        "calc(1 / 3)",
-        13.5,
-        "height 4.5 (Chromium 4.484375); 1lh 4.5 (Chromium 4.484375)",
-    ),
-    (
-        "1.4285714",
-        15.75,
-        "height 22.484375 (Chromium 22.5); 1lh 22.484375 (Chromium 22.5)",
-    ),
     // An infinite line height saturates the layout unit; Chromium reports
     // the saturated box as 33554428px, Div as 33554432px (div-layout).
     ("calc(1 / 0)", 14.0, "1lh 33554432 (Chromium 33554428)"),
@@ -55,11 +46,17 @@ fn set(element: &Element, property: StyleProperty, literal: &str) {
         .unwrap();
 }
 
+#[cfg(windows)]
 #[test]
 fn calc_line_heights_match_chromium() {
     let oracle: Value = serde_json::from_str(ORACLE).unwrap();
     assert_eq!(oracle["chromium"], "147.0.7727.50");
     let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 328);
+    check_line_heights(cases);
+}
+
+fn check_line_heights(cases: &[Value]) {
     let document = Document::new(400, 300).unwrap();
     let body = document.body();
     set(&body, StyleProperty::Margin, "0px");

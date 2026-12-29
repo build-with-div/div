@@ -377,7 +377,7 @@ impl Engine {
         x: f32,
         y: f32,
     ) -> Option<(f32, f32)> {
-        let to_border_box = self.fragment_box_worlds.get(&node)?.inverse()?;
+        let to_border_box = self.hit_map().worlds.get(&node)?.inverse()?;
         let (x, y) = to_border_box.project_point(x, y);
         let border_box = self.reveal_fragment(node)?.border_box_rect().offset;
         let (x, y) = (x + border_box.left.to_f32(), y + border_box.top.to_f32());

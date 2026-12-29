@@ -39,7 +39,7 @@ impl WeakTextNode {
         let inner = self.document.upgrade()?;
         let document = Document { inner };
         let handle = document
-            .with_engine(|engine| self.handle.upgrade(engine))
+            .read_tree(|engine| self.handle.upgrade(engine))
             .ok()?
             .ok()?;
         Some(TextNode::from_handle(document, handle))
@@ -62,21 +62,21 @@ impl TextNode {
     /// Replace this node's text, like setting DOM `CharacterData.data`.
     pub fn set_data(&self, data: &str) -> Result<(), Error> {
         self.document
-            .with_engine_mut(|engine| engine.set_text(self.handle, data.to_owned()))
+            .build_with_engine(|engine| engine.set_text(self.handle, data.to_owned()))
     }
 
     /// Copy this node's current text.
     pub fn data(&self) -> Result<String, Error> {
         Ok(self
             .document
-            .with_engine(|engine| engine.text_data(self.handle).map(str::to_owned))??)
+            .read_tree(|engine| engine.text_data(self.handle).map(str::to_owned))??)
     }
 
     /// Return the containing element, or `None` when the node is detached.
     pub fn parent(&self) -> Result<Option<crate::Element>, Error> {
         let parent = self
             .document
-            .with_engine(|engine| engine.parent(self.handle))??;
+            .read_tree(|engine| engine.parent(self.handle))??;
         Ok(parent.map(|handle| crate::Element::from_handle(self.document.clone(), handle)))
     }
 

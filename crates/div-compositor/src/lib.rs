@@ -9,6 +9,14 @@ use skia_safe::{Canvas, EncodedImageFormat};
 use std::sync::{Arc, Condvar, Mutex};
 
 mod encode;
+#[cfg(any(test, feature = "vulkan"))]
+mod gpu;
+#[cfg(any(test, feature = "vulkan-comparison"))]
+pub mod picture_comparison;
+#[cfg(feature = "vulkan")]
+pub use gpu::{
+    GpuPreference, VulkanOffscreen, VulkanPreparation, VulkanWindow, WindowFrame, WindowOverlay,
+};
 mod retained_scene;
 pub use encode::encode_png;
 pub use retained_scene::*;
@@ -845,6 +853,7 @@ impl SceneMailbox {
 
 #[cfg(test)]
 mod tests {
+    mod channel_order;
     use super::*;
 
     // `embedded_scene_replays_preserve_host_composition_at_each_device_scale`

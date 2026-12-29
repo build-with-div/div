@@ -2552,7 +2552,8 @@ mod tests {
             br#"<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><g fill='blue'><path d='M2 2h4v44H2z'/><path d='M2 2h44v4H2z'/><path d='M42 2h4v44h-4z'/><path d='M2 42h44v4H2zM8'/></g></svg>"#.to_vec(),
         );
         let image = decode_image_resource(&doc, id).expect("decode limited static SVG path");
-        let info = ImageInfo::new_n32_premul((48, 48), None);
+        let info = ImageInfo::new_n32_premul((48, 48), None)
+            .with_color_type(skia_safe::ColorType::BGRA8888);
         let mut pixels = vec![0_u8; 48 * 48 * 4];
         assert!(image.read_pixels(&info, &mut pixels, 48 * 4, (0, 0), CachingHint::Allow));
         let pixel = |x: usize, y: usize| &pixels[(y * 48 + x) * 4..][..4];
@@ -2602,14 +2603,16 @@ mod tests {
         let mut device_pixels = [0_u8; 4];
         let mut srgb_pixels = [0_u8; 4];
         assert!(image.read_pixels(
-            &ImageInfo::new_n32_premul((1, 1), None),
+            &ImageInfo::new_n32_premul((1, 1), None)
+                .with_color_type(skia_safe::ColorType::BGRA8888),
             &mut device_pixels,
             4,
             (10, 10),
             CachingHint::Allow,
         ));
         assert!(image.read_pixels(
-            &ImageInfo::new_n32_premul((1, 1), Some(skia_safe::ColorSpace::new_srgb())),
+            &ImageInfo::new_n32_premul((1, 1), Some(skia_safe::ColorSpace::new_srgb()))
+                .with_color_type(skia_safe::ColorType::BGRA8888),
             &mut srgb_pixels,
             4,
             (10, 10),
@@ -2661,7 +2664,8 @@ mod tests {
         assert_eq!(aligned, Rect::from_ltrb(69.6, 178.4, 370.4, 403.2));
         assert_eq!(analytic_clip, None);
 
-        let info = ImageInfo::new_n32_premul((patch.width(), patch.height()), patch.color_space());
+        let info = ImageInfo::new_n32_premul((patch.width(), patch.height()), patch.color_space())
+            .with_color_type(skia_safe::ColorType::BGRA8888);
         let row_bytes = patch.width() as usize * 4;
         let mut pixels = vec![0_u8; row_bytes * patch.height() as usize];
         assert!(patch.read_pixels(&info, &mut pixels, row_bytes, (0, 0), CachingHint::Allow,));

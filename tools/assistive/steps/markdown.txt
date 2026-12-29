@@ -8,6 +8,7 @@ file notes.md
 
 ## Out of the text and round the tool bar
 Escape
+only nvda: in chrome: quiet Shift+Tab
 seek Tab "New" 6
 Tab x21
 

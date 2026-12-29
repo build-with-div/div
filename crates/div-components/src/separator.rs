@@ -31,11 +31,12 @@ impl Orientation {
 
 /// A decorative 1px line in the theme's border color.
 ///
-/// `orientation` is required in `view!`, which does not fill omitted
-/// optional props yet: `<Separator orientation=Orientation::Horizontal />`.
+/// Horizontal by default.
 #[allow(non_snake_case)]
 #[component]
-pub fn Separator(orientation: Orientation) -> ViewNode {
+pub fn Separator(
+    #[prop(builder_default = Orientation::Horizontal)] orientation: Orientation,
+) -> ViewNode {
     let border = look().border.css();
     match orientation {
         Orientation::Horizontal => view! {

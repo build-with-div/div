@@ -16,6 +16,8 @@ mod blur_mask_filters;
 mod broken_image_sign;
 mod byte_lru;
 mod canvas_frame;
+#[cfg(test)]
+mod capture_pixels;
 mod collapsed_table_painter;
 mod content_layer;
 mod damage;
@@ -27,6 +29,7 @@ pub mod emphasis_painter;
 mod fixed_background;
 mod focus_ring;
 mod forced_scrollbar;
+mod gpu_replay;
 pub mod image_decoding;
 mod image_memory;
 pub mod image_probe;

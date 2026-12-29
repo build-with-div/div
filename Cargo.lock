@@ -182,6 +182,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "175571dd1d178ced59193a6fc02dde1b972eb0bc56c892cde9beeceac5bf0f6b"
 
 [[package]]
+name = "ash"
+version = "0.38.0+1.3.281"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0bb44936d800fea8f016d7f2311c6a4f97aebd5dc86f09906139ec848cf3a46f"
+dependencies = [
+ "libloading",
+]
+
+[[package]]
 name = "async-broadcast"
 version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -882,6 +891,7 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "divui",
  "serde_json",
+ "windows",
 ]
 
 [[package]]
@@ -897,13 +907,17 @@ dependencies = [
 name = "div-compositor"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "ash",
  "div-dom",
  "div-geometry",
  "div-layout",
  "div-paint",
+ "div-style",
  "gl",
  "glutin",
+ "raw-window-handle",
  "skia-safe",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -998,9 +1012,13 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "accesskit",
  "accesskit_winit",
+ "async-channel",
+ "async-io",
  "block2 0.6.2",
  "dispatch2",
+ "div-compositor",
  "div-geometry",
+ "futures-lite",
  "gl",
  "glutin",
  "glutin-winit",

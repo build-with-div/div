@@ -19,6 +19,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from tools.licensing import vulkan_notices  # noqa: E402
 from tools.licensing.common import ROOT, Ledger, LedgerError, Material, Source, load_ledger  # noqa: E402
 
 MARKER = ("<!-- Generated from licensing/ledger.toml by tools/licensing/generate_notices.py. "
@@ -214,6 +215,7 @@ def outputs(ledger: Ledger, root: Path) -> dict[str, str]:
     for material in ledger.materials:
         wanted.update(material.crates)
     files = {"NOTICE": notice_file(ledger, root)}
+    files.update(vulkan_notices.generated(ledger, root))
     for crate in sorted(wanted):
         files[f"{crate}/THIRD_PARTY.md"] = crate_file(ledger, crate, root)
     return files

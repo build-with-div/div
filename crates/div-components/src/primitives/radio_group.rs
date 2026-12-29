@@ -123,7 +123,7 @@ impl RadioGroupState {
                 }) as OnChange<Option<String>>
             });
         let value = match options.value {
-            Some(signal) => Controllable::controlled(signal, on_change),
+            Some(signal) => Controllable::controlled_for("RadioGroup", "value", signal, on_change),
             None => Controllable::uncontrolled(options.default_value, on_change),
         };
         let initial = value.get_untracked();

@@ -598,6 +598,8 @@ fn main() -> Result<(), Error> {
 
 #[cfg(test)]
 mod accessibility_tests;
+#[cfg(all(test, feature = "drawing-bench"))]
+mod drawing_bench;
 #[cfg(test)]
 mod tests {
     use div::testing::TestApp;

@@ -12,6 +12,8 @@
 //! `tools/qualification/check_print_pdfs.py` compares with the same recording,
 //! and its pages as PNG files.
 
+#[path = "support/mac_print.rs"]
+mod mac_print;
 use std::collections::BTreeMap;
 
 use std::cell::RefCell;
@@ -332,7 +334,15 @@ fn different(name: &str, case: &Value, oracle: &Value) -> Vec<String> {
         ));
     }
     for (index, (page, expected)) in printed.pages.iter().zip(expected).enumerate() {
-        if let Some(difference) = difference(page, expected) {
+        let sample = difference(page, expected);
+        if let Some(recorded) = mac_print::pixels(oracle.get("window").is_some(), name, index + 1) {
+            if sample.as_ref() != Some(&recorded) {
+                wrong.push(format!(
+                    "page {}: {sample:?}, M1 measured {recorded}",
+                    index + 1
+                ));
+            }
+        } else if let Some(difference) = sample {
             wrong.push(format!("page {}: {difference}", index + 1));
         }
         if let Some(difference) = different_links(page, expected) {

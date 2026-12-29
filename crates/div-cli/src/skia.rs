@@ -9,13 +9,16 @@ use std::path::{Path, PathBuf};
 
 use crate::skia_route::Skia;
 
+#[cfg(test)]
+mod vulkan;
+
 // div-text calls HarfBuzz, which Skia's PDF module brings: rust-skia's own
 // switch for HarfBuzz, the feature `textlayout`, would add ICU.
 macro_rules! gn_args {
     ($extra:literal) => {
         concat!(
             "skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false ",
-            r#"extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "#,
+            r#"extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_USE_VMA", "#,
             r#""-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS", "#,
             r#""-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE", "#,
             r#""-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING", "#,

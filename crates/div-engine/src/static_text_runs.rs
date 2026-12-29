@@ -150,7 +150,7 @@ pub(crate) fn static_text_runs(semantics: &Semantics<'_>) -> StaticRuns {
 /// An adapter looks up a run that another one names, so only these may be
 /// named. It also follows a line from the text it reads, and panics when the
 /// line leads out of that, so a line ends where a text does.
-pub(crate) fn join(runs: &[(NodeId, RunPlace)], nodes: &mut HashMap<NodeId, Node>) {
+pub(crate) fn join(runs: &[(NodeId, RunPlace)], nodes: &mut crate::accessibility_nodes::Nodes) {
     for (index, (id, place)) in runs.iter().enumerate() {
         let Some(node) = nodes.get_mut(id) else {
             continue;

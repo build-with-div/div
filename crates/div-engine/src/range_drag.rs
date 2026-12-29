@@ -190,7 +190,8 @@ impl Engine {
             .reveal_fragment(node)
             .map(|fragment| (fragment.size.width.to_f32(), fragment.size.height.to_f32()));
         let inverse = self
-            .fragment_box_worlds
+            .hit_map()
+            .worlds
             .get(&node)
             .and_then(|world| world.inverse());
         let (Some((width, height)), Some(inverse)) = (size, inverse) else {

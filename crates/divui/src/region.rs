@@ -138,7 +138,7 @@ impl Content {
 
 fn exists(document: &Document, node: NodeHandle) -> bool {
     document
-        .with_engine(|engine| engine.parent(node).is_ok())
+        .read_tree(|engine| engine.parent(node).is_ok())
         .unwrap_or(false)
 }
 
@@ -184,7 +184,7 @@ impl Region {
     /// The node the content is in, or `None` before it is mounted.
     pub(crate) fn parent(&self, document: &Document) -> Option<NodeHandle> {
         document
-            .with_engine(|engine| engine.parent(self.0.end).ok().flatten())
+            .read_tree(|engine| engine.parent(self.0.end).ok().flatten())
             .ok()
             .flatten()
     }

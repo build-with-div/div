@@ -13,8 +13,14 @@ keywords.workspace = true
 [features]
 default = []
 ganesh-gl = ["dep:gl", "dep:glutin", "skia-safe/gl"]
+vulkan = ["dep:ash", "dep:raw-window-handle", "dep:windows-sys", "skia-safe/vulkan"]
+vulkan-comparison = ["vulkan"]
+startup-timing = []
+vulkan-win32-test = ["vulkan-comparison"]
 
 [dependencies]
+ash = { version = "=0.38.0", default-features = false, features = ["loaded"], optional = true }
+raw-window-handle = { version = "=0.6.2", optional = true }
 div-geometry = { version = "=0.1.0-alpha.1", path = "../div-geometry" }
 div-layout = { version = "=0.1.0-alpha.1", path = "../div-layout" }
 div-paint = { version = "=0.1.0-alpha.1", path = "../div-paint" }
@@ -24,3 +30,15 @@ glutin = { version = "=0.32.3", default-features = false, features = ["egl"], op
 
 [dev-dependencies]
 div-dom = { version = "=0.1.0-alpha.1", path = "../div-dom" }
+div-style = { version = "=0.1.0-alpha.1", path = "../div-style" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", optional = true, features = ["Win32_Devices_Display", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "=0.61.2", features = [
+    "Win32_Devices_Display", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security",
+    "Win32_System_LibraryLoader", "Win32_System_ProcessStatus",
+    "Win32_System_StationsAndDesktops", "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
