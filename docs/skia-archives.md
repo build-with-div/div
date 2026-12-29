@@ -47,7 +47,10 @@ that is a local file: `file://../../../../../div-skia/<id>/skia-binaries-{key}.t
 rust-skia's build script runs in `<Cargo's home>/git/checkouts/<repository>/<commit>/skia-bindings`,
 so that is a folder in Cargo's home. The file names no user's folder and is the
 same for everyone who works on the project. The build itself never uses the
-network for Skia, and what it installs was checked before.
+network for Skia, and what it installs was checked before. Variables in the
+environment win over that file, and Cargo adds those of configuration files in the
+folders above. If one of them would make rust-skia compile, or install another
+archive, `div` sets the project to compile Skia and names it as the reason.
 
 `div new`, `div dev`, `div build` and `div skia` choose again each time. The archive
 is hashed each time, and downloaded again if it is not what the lock says. Known
@@ -84,6 +87,10 @@ limits:
 4. Make the release with that tag and the two `.tar.gz` files, not marked as the
    latest one. Only then merge the new lock: until the files are public, a `div` with
    these hashes tries to download them, says that it cannot, and compiles Skia.
+
+The README and the guide ask a newcomer only for Rust, Git and the C++ build
+tools. That is enough once the lock has hashes. A version released before that
+sends every newcomer to the section about compiling Skia.
 
 Never replace or delete a file of such a release. Every `div` out there names its
 address and hash, and would fall back to the source.

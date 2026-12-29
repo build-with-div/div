@@ -23,9 +23,9 @@ drawn by Chromium from HTML and by Div from Rust.
 
 ## A finished Skia
 
-Pixels depend on how Skia is compiled, so Div fixes its options. A new project
-installs a Skia that was compiled on GitHub's machines with these options, and
-`div` checks its SHA-256 first. There is one for each system, for debug and
+Pixels depend on how Skia is compiled, so Div fixes its options. Where a finished
+Skia fits your system, a new project installs one that was compiled on GitHub's
+machines with these options, and `div` checks its SHA-256 first. There is one for each system, for debug and
 release builds alike: Skia is compiled at the optimization level Chromium uses,
 `-O2`, whatever level your project has, and so is a Skia that
 [you compile yourself](/docs/getting-started/#compiling-skia-yourself). What can

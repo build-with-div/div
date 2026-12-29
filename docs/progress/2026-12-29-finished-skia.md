@@ -21,6 +21,14 @@ Owner: framework (`crates/div-cli`, `tools/release/skia_archives.py`). How it wo
 
 Other builds ran on the machine during all four, so these are not clean measurements, and the systems cannot be compared by them. They are no comparison with the 8 to 16 minutes from source either, which are from CI machines.
 
+**After review.** Repaired, each with a test or a run that failed before:
+
+- `div` called the finished Skia ready although `SKIA_BINARIES_URL` in the environment made rust-skia link an unchecked archive from there (tried with a changed library in it), or `FORCE_SKIA_BUILD` in a configuration file above the project made it compile.
+- `div doctor` in the folder of an app with its own `.cargo/config.toml`, or with other Skia features, promised a finished Skia and left out the tools that the build needs.
+- `div new` refused a deep folder although `build.target-dir` or `CARGO_BUILD_TARGET_DIR` had Cargo compile near the drive's root.
+- A server that accepts a connection and sends nothing held up each start for 184 seconds, now 21.
+- `check_cli_template.py` stopped at the `shadcn` template.
+
 **Gaps.**
 
 - Plain `cargo` in a fresh clone stops until `div skia`, `div dev` or `div build` ran once on that machine.

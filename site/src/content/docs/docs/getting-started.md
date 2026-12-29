@@ -257,7 +257,9 @@ runtime, on Linux some common system libraries. See
 
 `div` compiles Skia from source where no finished one fits: on a Linux with an
 older C library, with an older Visual Studio, after you changed Skia's features
-or options, or when the download fails. It says so in one line with the reason.
+or options, where a variable or a Cargo configuration file of yours says so or
+names another Skia, or when the download fails. It says so in one line with the
+reason.
 To compile it although a finished one fits, add a line to `Cargo.toml`:
 
 ```toml
