@@ -9341,3 +9341,44 @@ used_by = [
     "tests/fidelity/fixtures/scroll-bar-v1/chromium-windows.json",
     "tools/qualification/capture_scroll_bar_oracle.py",
 ]
+
+[[fact]]
+id = "F0078"
+kind = "observed"
+subject = "When the pinned Chrome 147 smooths text in a layer in grey instead of in colour"
+facts = [
+    "a viewport-fixed or top-layer box keeps coloured smoothing when an opaque fill covers its text, and gets grey smoothing when no fill does or when it has an outset shadow, also one with a transparent colour or a negative spread",
+    "will-change: transform and a running transform animation give grey text, and coloured text comes back when the animation has ended; an animation of the opacity alone keeps it",
+    "a repeating gradient of opaque colours counts as a fill; a fill that cuts through a line does not cover it",
+    "clear scrolling contents stay coloured at scales 1 and 1.25 and are grey at 1.5 and 2",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_popup_text_oracle.py): the oracles tests/fidelity/fixtures/popup-text-v1/chromium-linux.json (sha256 645007310c9811360d57bff90660e11b7e0ec3469e2f2ba94f4ac37a522ea2b0) and tests/fidelity/fixtures/popup-text-v1/coverage-linux.json (sha256 351a1a43debdc2568a11ba9ee4210d7ff5ab2d2ff7e68c404102090cc05656dd)."
+used_by = [
+    "crates/div-engine/src/authored_source/raster_effects.rs",
+    "crates/div-paint/src/layer_text.rs",
+    "crates/divui/tests/popup_text_oracle.rs",
+    "tests/fidelity/fixtures/popup-text-v1/chromium-linux.json",
+    "tests/fidelity/fixtures/popup-text-v1/coverage-linux.json",
+    "tools/qualification/capture_popup_text_oracle.py",
+]
+
+[[fact]]
+id = "F0079"
+kind = "observed"
+subject = "Drags that begin beside text and the middle button on a scroll bar in the pinned Chrome 147"
+facts = [
+    "a drag scrolls the boxes around the press only when the press was on selectable text; a press on an empty box puts the caret there and scrolls nothing",
+    "on Linux the middle button takes the thumb, or brings it to the pointer on the track, and repeats on an arrow; on Windows it steps nothing, and a drag from the thumb scrolls on to the end at scale 1 and does nothing at 1.5",
+    "a middle press that scrolled nothing leaves the box active until the next move",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux and Windows (tools/qualification/capture_scroll_bar_oracle.py --pointer-gaps): the oracles tests/fidelity/fixtures/scroll-bar-v1/pointer-gaps-linux.json (sha256 51bfb395ae808555de081b4206d7d8a07863889c664b5096abf7a8692fda8590) and tests/fidelity/fixtures/scroll-bar-v1/pointer-gaps-windows.json (sha256 aa785b105ca9e041e14886d399a6f6ccb55b47d666b890de4a05d274063c5b25)."
+used_by = [
+    "crates/div-engine/src/page_selection/selection_hit.rs",
+    "crates/div-engine/src/scroll_bar_press/middle.rs",
+    "crates/div-engine/src/scroll_bar_press/thumb_drag.rs",
+    "crates/divui/tests/scroll_bar_oracle/pointer_gaps.rs",
+    "tests/fidelity/fixtures/scroll-bar-v1/pointer-gaps-linux.json",
+    "tests/fidelity/fixtures/scroll-bar-v1/pointer-gaps-windows.json",
+    "tools/qualification/capture_scroll_bar_oracle.py",
+    "tools/qualification/pointer_gap_cases.py",
+]

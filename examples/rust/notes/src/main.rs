@@ -289,6 +289,10 @@ fn closing(notes: Notes) -> impl Fn() -> Close {
 }
 
 fn main() -> Result<(), Error> {
+    div::run_main(start)
+}
+
+fn start() -> Result<(), Error> {
     let folder = match std::env::args_os().nth(1) {
         Some(folder) => PathBuf::from(folder),
         None => div::paths::of(APP_ID)?.data.join("notes"),

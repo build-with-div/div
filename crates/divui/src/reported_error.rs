@@ -73,7 +73,8 @@ impl Document {
     /// Call `handler` with each error the document reports from now on.
     /// Handlers run in the order they were added. While no handler is
     /// added, reported errors go to standard error, as Chromium's go to the
-    /// console. So does an error that a handler itself causes.
+    /// console. So does an error that a handler itself causes. A Windows
+    /// app without a console shows its first unhandled panic in a message box.
     pub fn on_error(&self, handler: impl Fn(&ReportedError) + 'static) {
         self.inner
             .error_handlers
@@ -93,7 +94,7 @@ impl Document {
             (handlers.handlers.clone(), handlers.reporting.clone())
         };
         if handlers.is_empty() || reporting.get() {
-            write_stderr(error);
+            crate::startup::report(error);
             return;
         }
         struct Reporting(Rc<Cell<bool>>);

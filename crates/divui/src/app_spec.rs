@@ -150,11 +150,16 @@ impl AppSpec {
     /// Open the declared windows and block until the app exits.
     ///
     /// When `DIV_RENDER_PNG` names a file, render the first declared
-    /// window's first frame there instead, as [`App::run`] does.
+    /// window there after up to three seconds of simulated startup
+    /// animation, as [`App::run`] does.
     ///
     /// A panic in a view, a listener or an effect does not end the app: see
     /// [`PanicPolicy::Report`](crate::PanicPolicy::Report).
     pub fn run(self) -> Result<(), Error> {
+        crate::run_main(|| self.run_app())
+    }
+
+    fn run_app(self) -> Result<(), Error> {
         let _report = report_panics();
         crate::paths::set_current(&self.id);
         let defaults = Defaults {
@@ -188,7 +193,7 @@ impl AppSpec {
 }
 
 /// Keep the app going when its code panics, until the result is dropped. An
-/// image of the first frame is asked for to find out whether the app works,
+/// image of the app is requested to find out whether the app works,
 /// so there a panic ends the program.
 pub(crate) fn report_panics() -> Option<crate::panics::ReportByDefault> {
     std::env::var_os(RENDER_PNG_ENV)

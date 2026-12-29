@@ -179,8 +179,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   AT-SPI on Linux and UI Automation on Windows; page text that a screen reader
   can read by line, word and character; `Document::aria_notify`; contrast
   themes.
-- **macOS:** the window code, menus and dialogs are written and compile for
-  Apple silicon. Nobody has run Div on a Mac yet, so macOS is not supported.
+- On **macOS** the default app passed its tests and drew a frame on Apple
+  silicon. The window runtime remains experimental. The `window_costs` example
+  now reads current resident memory on macOS.
 - **Components:** more than forty shadcn/ui components, from accordion to
   tooltip. A `dark` class or a changed custom property restyles them in place.
 - **CLI:** `div dev` shows a changed CSS file in the running app, without a
@@ -206,6 +207,26 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
+- Windows apps without a console show one message box per run for the
+  first startup error or unhandled panic. A callback failure leaves
+  the window responsive. Later reports go to standard error. Apps
+  started in a terminal keep printing there.
+- The eleven Windows demos have the Div icon. File properties show the
+  demo name, its version and “Div contributors” as the company.
+- [Experimental ARM64 builds](docs/progress/2026-12-29-arm.md) on Windows and Linux use native compiler settings and build Skia from source. The demo packer recognizes ARM64 programs. Release downloads remain x64.
+- The Linux demo packer strips symbols from copies of the programs.
+  The build folder keeps the original binaries.
+- `DIV_RENDER_PNG` lets finite startup animations finish, up to three
+  seconds of document time. Loops stay on their first frame.
+- The components gallery opens on a design review. Change team replies,
+  edit meeting details or pick a date and time. Try the checklist, reminders
+  and notes with a live word count in light and dark side by side.
+- After a click, pressing Ctrl, Alt or Meta keeps the focus ring hidden
+  on buttons, links, checkboxes and focusable divs. Shift still shows it.
+- A select that displays several rows, such as `<select size="4">`,
+  no longer shows a drop-down arrow.
+- Shaping text in a static font no longer copies the whole font file to read a face index. This speeds up first layout, especially for large fallback fonts.
+- The browser style preset now builds its rules directly into one sheet, saving about 331 KB per process on Windows.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
 - Screen readers get the native window title when the window has no
   explicit accessible name. `SelectTrigger` accepts `aria_label` for
@@ -216,6 +237,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   same validation hint while the user types.
 - Input methods can position the caret inside composing text. The demos expose
   more labels and control states, and Escape then Tab leaves the Markdown editor.
+- Text in popups and other independent layers uses grayscale smoothing
+  when the layer lacks an opaque background. Text on the page can keep
+  its color smoothing in the same frame.
 - Text and lines are closer to Chrome: text widths, lines beside floats, where
   a line can end at an inline element, inside markers, `text-indent`,
   `vertical-align`, underlines, emphasis marks and balanced text. Lines can

@@ -82,6 +82,8 @@ pub use scroll_bar_parts::{scroll_bars, ScrollBar};
 mod canvas_background_layer;
 #[path = "select_arrow.rs"]
 mod select_arrow;
+#[path = "select_control.rs"]
+mod select_control;
 #[path = "textarea_resize.rs"]
 mod textarea_resize;
 use textarea_resize::native_textarea_can_resize;
@@ -2254,18 +2256,11 @@ fn paint_fragment_contents(
     // tiles are rastered in the layer's own space; a rotated or skewed layer
     // antialiases its edges only when the tiles are drawn, which drawing the
     // box directly reproduces, so only an axis-aligned layer gets the group.
-    let has_composited_layer = fragment.owns_element_box()
-        && style.will_change_transform
-        && !suppress_transform
-        && canvas.local_to_device_as_3x3().rect_stays_rect();
-    if has_composited_layer {
-        canvas.save_layer_alpha_f(None, 1.0);
-    }
+    let layer = crate::layer_text::layer(fragment, style, doc);
+    let has_composited_layer = layer.begin_group(canvas, style, suppress_transform);
     // cc does not raster a will-change: transform layer with LCD text, so its
     // opacity groups keep plain layers.
-    let _lcd_text_layer = (fragment.owns_element_box() && style.will_change_transform).then(|| {
-        crate::paint_record::LcdTextLayerScope::without_lcd_text(canvas.raw_tracking_target())
-    });
+    let _lcd_text_layer = layer.enter(canvas, fragment, doc);
     let effect_box = {
         let border = fragment.border_box_rect();
         Rect::from_xywh(
@@ -3277,25 +3272,7 @@ fn paint_form_control(
             text_control_painter::paint(canvas, fragment, doc, abs_offset, opacity_multiplier)
         }
         Some(FormControlRole::Select) => {
-            paint_select_contents(canvas, fragment, doc, abs_offset, opacity_multiplier);
-            if doc.attribute(fragment.node_id, "multiple").is_some()
-                && doc.node(fragment.node_id).form_control_native_appearance
-                && doc.zoom() == 1.0
-            {
-                paint_native_listbox_corners(canvas, fragment, abs_offset, opacity_multiplier);
-            }
-            if doc.node(fragment.node_id).form_control_native_appearance
-                && doc.attribute(fragment.node_id, "multiple").is_none()
-            {
-                select_arrow::paint_select_arrow(
-                    canvas,
-                    abs_offset,
-                    fragment.size,
-                    fragment.border.right,
-                    doc.zoom(),
-                    opacity_multiplier,
-                );
-            }
+            select_control::paint(canvas, fragment, doc, abs_offset, opacity_multiplier);
         }
         Some(FormControlRole::Checkbox | FormControlRole::Radio)
             if doc.node(fragment.node_id).form_control_native_appearance =>
@@ -4299,6 +4276,7 @@ fn paint_select_contents(
     doc: &Document,
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
+    list_box: bool,
 ) {
     fn first_option_text(doc: &Document, node_id: div_dom::NodeId) -> Option<&str> {
         for child in doc.children(node_id) {
@@ -4317,7 +4295,6 @@ fn paint_select_contents(
     let Some(text) = first_option_text(doc, fragment.node_id) else {
         return;
     };
-    let multiple = doc.attribute(fragment.node_id, "multiple").is_some();
     paint_control_text_lines(
         canvas,
         fragment,
@@ -4325,8 +4302,8 @@ fn paint_select_contents(
         abs_offset,
         opacity_multiplier,
         text,
-        if multiple { 0.0 } else { doc.zoomed(4.0) },
-        !multiple,
+        if list_box { 0.0 } else { doc.zoomed(4.0) },
+        !list_box,
         None,
     );
 }
@@ -11606,7 +11583,7 @@ fn scan_layer_lcd_text_contents(
         &doc.node(fragment.node_id).style
     };
     if fragment.owns_element_box() {
-        if style.will_change_transform {
+        if crate::layer_text::independent(fragment, style, doc) {
             return;
         }
         if saves_layer(style) {
@@ -12701,7 +12678,7 @@ pub fn has_overflow_border_radius(fragment: &Fragment, style: &ComputedStyle) ->
 /// CSS mixed Clip/Visible axes retain a rectangular paint-property clip.
 /// A separate layout-owned continuation clip keeps its existing rounded
 /// source contour; it is not evidence of an authored both-axis overflow node.
-fn paint_rounded_overflow_clip_eligible(
+pub(crate) fn paint_rounded_overflow_clip_eligible(
     fragment: &Fragment,
     style: &ComputedStyle,
     doc: &Document,
@@ -14750,7 +14727,7 @@ fn scroller_is_composited(
     ) else {
         return false;
     };
-    device_scale >= 1.5
+    crate::layer_text::allow_transparent_scrolling(device_scale)
         || (scroll_width == LayoutUnit::zero() && scroll_height == LayoutUnit::zero())
 }
 
@@ -16054,7 +16031,7 @@ pub(crate) fn background_clip_radii(
     )
 }
 
-fn gradient_stop_is_hint(position: GradientStopPosition) -> bool {
+pub(crate) fn gradient_stop_is_hint(position: GradientStopPosition) -> bool {
     matches!(
         position,
         GradientStopPosition::HintPercent(_)
@@ -27393,6 +27370,10 @@ fn shade_3d_light(
 // Already derived in the style crate.
 
 #[cfg(test)]
+#[path = "border_samples.rs"]
+mod border_samples;
+
+#[cfg(test)]
 mod tests {
     #[allow(unused_imports)]
     use super::*;
@@ -29356,7 +29337,12 @@ mod tests {
                 [196, 196, 196, 255],
                 "top-right outer half diagonal",
             ),
-            (141, 8, [185, 185, 185, 255], "top-right half boundary"),
+            (
+                141,
+                8,
+                super::border_samples::GROOVE,
+                "top-right half boundary",
+            ),
             (
                 139,
                 10,
@@ -29415,7 +29401,7 @@ mod tests {
         let pixel_at = |x: usize, y: usize| &pixels[(y * 48 + x) * 4..][..4];
         for (x, y, expected, part) in [
             (30, 50, [0, 255, 0, 255], "light outer half"),
-            (31, 50, [0, 144, 0, 255], "half boundary"),
+            (31, 50, super::border_samples::RIDGE, "half boundary"),
             (32, 50, [0, 171, 0, 255], "dark inner half"),
         ] {
             assert_eq!(pixel_at(x, y), expected, "{part} at ({x}, {y})");

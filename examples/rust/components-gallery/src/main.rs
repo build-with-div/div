@@ -1,5 +1,5 @@
-//! Components gallery: every shadcn/ui component of `div-components`, one at
-//! a time, in the light and the dark theme side by side.
+//! Components gallery: a working overview and examples of each component
+//! in the light and the dark theme side by side.
 //!
 //! The sidebar lists the components; choose one to see its examples, and
 //! "Both", "Light" or "Dark" to choose the themes. Hover the buttons, press
@@ -40,6 +40,7 @@ mod hover_card;
 mod kbd;
 mod menubar;
 mod navigation_menu;
+mod overview;
 mod pagination;
 mod popover;
 mod progress;
@@ -336,10 +337,10 @@ fn prepare_document() {
 
 #[cfg(any(test, feature = "linux", feature = "macos", feature = "windows"))]
 fn application_view() -> ViewNode {
-    gallery(0, Themes::Both)
+    gallery(overview::INDEX, Themes::Both)
 }
 
-/// The sidebar and the chosen component, starting on `COMPONENTS[first]`.
+/// The sidebar and the chosen page.
 fn gallery(first: usize, themes: Themes) -> ViewNode {
     prepare_document();
     let chosen = create_signal(first);
@@ -441,6 +442,7 @@ fn sidebar(chosen: Signal<usize>, shown: Signal<Themes>) -> ViewNode {
             style:color={sidebar_theme(shown).foreground.color()}
         >
             <div style:display="flex" style:gap="2px" style:padding-bottom="12px">{themes}</div>
+            {overview::navigation(chosen, shown)}
             <div
                 style:padding="0px 8px 4px"
                 style:font-size="12px"
@@ -493,8 +495,7 @@ fn nav_button(
 /// One theme's half of the page: shadcn's `bg-background text-foreground`
 /// page holding the chosen component's examples.
 fn panel(theme: Theme, mine: Themes, chosen: Signal<usize>, shown: Signal<Themes>) -> ViewNode {
-    let examples = COMPONENTS
-        .iter()
+    let examples = overview::pages()
         .enumerate()
         .map(|(index, entry)| {
             let build = entry.build;
@@ -528,7 +529,7 @@ fn panel(theme: Theme, mine: Themes, chosen: Signal<usize>, shown: Signal<Themes
         >
             <div style:display="flex" style:align-items="baseline" style:gap="8px">
                 <h1 style:font-size="20px" style:font-weight="600">
-                    {COMPONENTS[chosen.get()].name}
+                    {overview::title(chosen.get())}
                 </h1>
                 <span style:font-size="12px" style:color={theme.muted_foreground.color()}>
                     {name}
@@ -891,7 +892,7 @@ fn main() -> Result<(), Error> {
     }
     let folder = std::env::args().nth(1).unwrap_or_else(|| ".".to_owned());
     std::fs::create_dir_all(&folder).expect("create the output folder");
-    for (index, entry) in COMPONENTS.iter().enumerate() {
+    for (index, entry) in overview::pages().enumerate() {
         for (themes, suffix) in [(Themes::Light, "light"), (Themes::Dark, "dark")] {
             let mut app =
                 HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
@@ -1680,6 +1681,8 @@ mod frame_times {
 mod accessibility_tests;
 #[cfg(test)]
 mod tests {
+    mod overview;
+
     use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
     include!("palette_tests.rs");
     include!("orca_tests.rs");

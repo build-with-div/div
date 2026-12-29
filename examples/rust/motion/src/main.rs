@@ -36,6 +36,11 @@ fn view() -> ViewNode {
 
 #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
+    div::run_main(start)
+}
+
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
+fn start() -> Result<(), Error> {
     let app = App::builder()
         .title("Motion playground")
         .size(LogicalSize::new(SIZE.0, SIZE.1))

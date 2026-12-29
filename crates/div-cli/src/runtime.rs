@@ -9,9 +9,8 @@ use crate::Result;
 const VISUAL_CPP: &[u8] = b"vcruntime140.dll";
 
 const VISUAL_CPP_NOTE: &str = "\
-on a PC without the Microsoft Visual C++ Redistributable (x64) this app does not start. Windows does \
-not come with it; many PCs have it from another program. Let your installer install it, or tell your \
-users where it is. An older version than your C++ build tools can be too old, so take the latest: \
+this app needs the Microsoft Visual C++ Redistributable for its architecture (x64 or ARM64). \
+Use the latest version in your installer or tell users where to get it. \
 https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist";
 
 /// What to say to the author of the app in `program`, if anything.

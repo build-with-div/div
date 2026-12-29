@@ -42,11 +42,15 @@ import time
 import zlib
 from pathlib import Path
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from tools import native_target  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[2]
 GUIDE = REPO / "site/src/content/docs/docs/getting-started.md"
 LOCK = REPO / "skia-archives.lock"
 SOURCE_SECTION = "## Compiling Skia yourself"
-TARGETS = {"Windows": "x86_64-pc-windows-msvc", "Linux": "x86_64-unknown-linux-gnu"}
 EXE = ".exe" if os.name == "nt" else ""
 COMMIT = re.compile(r"[0-9a-f]{40}")
 CHANNELS = {0: 1, 2: 3, 4: 2, 6: 4}  # PNG color types with 8-bit samples
@@ -85,9 +89,12 @@ def linux_packages(guide: str, compiles: bool) -> list[str]:
     return packages
 
 
-def finished_skia(lock: str, system: str) -> bool:
+def finished_skia(lock: str, system: str, arch: str | None = None) -> bool:
     """Whether the lock file has a published Skia for this system."""
-    entries = [entry for entry in json.loads(lock)["archives"] if entry["target"] == TARGETS.get(system)]
+    if system.lower() not in native_target.SYSTEMS:
+        return False
+    triple = native_target.target(system, arch or native_target.native())
+    entries = [entry for entry in json.loads(lock)["archives"] if entry["target"] == triple]
     return any(entry["sha256"] for entry in entries)
 
 
