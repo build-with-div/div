@@ -36,6 +36,8 @@ mod label_activation;
 #[cfg(test)]
 #[path = "listener_tests.rs"]
 mod listener_tests;
+#[path = "output_element.rs"]
+mod output_element;
 #[path = "pointer_dispatch.rs"]
 mod pointer_dispatch;
 #[path = "range_drag.rs"]
@@ -739,10 +741,14 @@ impl Document {
         value: &str,
     ) -> Result<(), Error> {
         let popover = self.popover_state_before(target, name)?;
+        let details = self.details_open_before(target, name)?;
         self.with_engine_mut(|engine| {
             engine.set_attribute(target, name.to_owned(), value.to_owned())
         })?;
         self.follow_image_attribute(target, name, Some(value))?;
+        if let Some(was_open) = details {
+            self.details_attribute_changed(target, name, was_open)?;
+        }
         self.settle_focus_after_attribute(name)?;
         match popover {
             Some(old) => self.popover_attribute_changed(target, old),
@@ -771,9 +777,13 @@ impl Document {
         name: &str,
     ) -> Result<bool, Error> {
         let popover = self.popover_state_before(target, name)?;
+        let details = self.details_open_before(target, name)?;
         let removed = self.with_engine_mut(|engine| engine.remove_attribute(target, name))?;
         if removed {
             self.follow_image_attribute(target, name, None)?;
+            if let Some(was_open) = details {
+                self.details_attribute_changed(target, name, was_open)?;
+            }
             self.settle_focus_after_attribute(name)?;
             if let Some(old) = popover {
                 self.popover_attribute_changed(target, old)?;
@@ -834,7 +844,9 @@ impl Document {
         self.validate_document_root_move(child)?;
         self.with_engine(|engine| engine.validate_append_or_move_child(parent, child))??;
         self.blur_subtree_before_move(child)?;
+        let from = self.with_engine(|engine| engine.parent(child))??;
         self.with_engine_mut(|engine| engine.append_or_move_child(parent, child))?;
+        self.follow_insertion(from, parent, child)?;
         self.settle_focus_eligibility()
     }
 
@@ -847,8 +859,37 @@ impl Document {
         self.validate_document_root_move(child)?;
         self.with_engine(|engine| engine.validate_insert_before(parent, child, before))??;
         self.blur_subtree_before_move(child)?;
+        let from = self.with_engine(|engine| engine.parent(child))??;
         self.with_engine_mut(|engine| engine.insert_before(parent, child, before))?;
+        self.follow_insertion(from, parent, child)?;
         self.settle_focus_eligibility()
+    }
+
+    /// Do what an insertion means for the element itself: a `details` joins
+    /// its group, and an `img` or `source` that came into a `picture`, or
+    /// left one, chooses anew.
+    pub(crate) fn follow_insertion(
+        &self,
+        from: Option<NodeHandle>,
+        parent: NodeHandle,
+        child: NodeHandle,
+    ) -> Result<(), Error> {
+        self.settle_details_groups(child)?;
+        self.follow_picture_move(from, parent, child)
+    }
+
+    /// The part of [`Self::follow_insertion`] that a move with its state has
+    /// too (`Element::move_before`).
+    pub(crate) fn follow_picture_move(
+        &self,
+        from: Option<NodeHandle>,
+        parent: NodeHandle,
+        child: NodeHandle,
+    ) -> Result<(), Error> {
+        if let Some(from) = from.filter(|from| *from != parent) {
+            self.follow_picture_child(from, child)?;
+        }
+        self.follow_picture_child(parent, child)
     }
 
     /// Put nodes in their places in `parent`, each before the node beside
@@ -870,7 +911,14 @@ impl Document {
                 }
             }
         }
+        let from = self.with_engine(|engine| {
+            let parents = places.iter().map(|(node, _)| engine.parent(*node));
+            parents.collect::<Result<Vec<_>, _>>()
+        })??;
         self.with_engine_mut(|engine| engine.place_children(parent, places))?;
+        for ((node, _), from) in places.iter().zip(from) {
+            self.follow_insertion(from, parent, *node)?;
+        }
         self.settle_focus_eligibility()
     }
 
@@ -990,7 +1038,11 @@ impl Document {
         self.note_detached(target);
         self.popup_owner_leaves(target)?;
         self.blur_subtree_before_move(target)?;
+        let parent = self.with_engine(|engine| engine.parent(target))??;
         self.with_engine_mut(|engine| engine.detach(target))?;
+        if let Some(parent) = parent {
+            self.follow_picture_child(parent, target)?;
+        }
         self.settle_focus_eligibility()
     }
 
@@ -1349,6 +1401,10 @@ impl Document {
     pub fn update_all(&self) -> Result<(), Error> {
         self.start_image_loads()?;
         self.with_engine_mut(|engine| engine.update().map(|_| ()))?;
+        if self.start_near_images()? {
+            self.start_image_loads()?;
+            self.with_engine_mut(|engine| engine.update().map(|_| ()))?;
+        }
         self.dispatch_animation_events()
     }
 
@@ -1455,6 +1511,18 @@ impl Document {
         }
         if self.act_through_events(target, &action)? {
             return Ok(());
+        }
+        // A `details` is not a control: it gets `toggle`, not `input`.
+        if self.with_engine(|engine| engine.element_tag(target))?? == ElementTag::Details {
+            match action {
+                AccessibilityAction::Expand => {
+                    return self.set_element_attribute(target, "open", "");
+                }
+                AccessibilityAction::Collapse => {
+                    return self.remove_element_attribute(target, "open").map(drop);
+                }
+                _ => {}
+            }
         }
         let previous_focus = self.with_engine(Engine::focused)?;
         let changes = self.with_engine_mut(|engine| {
@@ -2209,17 +2277,18 @@ impl Document {
                 && self.with_engine(Engine::focused)? == Some(target)
                 && self.with_engine(|engine| engine.can_focus(target))??
             {
-                let activate = self.with_engine(|engine| {
-                    engine.control_state(target).map(|state| {
-                        state.map_or(engine.opens_details(target), |state| match state.role {
-                            FormControlRole::Button | FormControlRole::Checkbox => true,
-                            FormControlRole::Radio => !state.checked,
-                            _ => false,
-                        })
+                let clicked = self.with_engine(|engine| {
+                    Ok::<_, div_engine::EngineError>(match engine.control_state(target)? {
+                        Some(state) => match state.role {
+                            FormControlRole::Button | FormControlRole::Checkbox => Some(target),
+                            FormControlRole::Radio if !state.checked => Some(target),
+                            _ => None,
+                        },
+                        None => engine.details_key_target(target)?,
                     })
                 })??;
-                if activate {
-                    self.dispatch_keyboard_click(target, modifiers)?;
+                if let Some(clicked) = clicked {
+                    self.dispatch_keyboard_click(clicked, modifiers)?;
                 }
             }
             return Ok(if event.default_prevented() {
@@ -2397,12 +2466,20 @@ impl Document {
             return Ok(KeyDefault::Handled);
         }
         if is_space {
-            if (matches!(
-                role,
-                Some(FormControlRole::Button | FormControlRole::Checkbox | FormControlRole::Radio)
-            ) || self.with_engine(|engine| engine.opens_details(target))?)
-                && self.with_engine(Engine::focused)? == Some(target)
+            // First whether it still has the focus: a listener can have
+            // removed it.
+            if self.with_engine(Engine::focused)? == Some(target)
                 && self.with_engine(|engine| engine.can_focus(target))??
+                && (matches!(
+                    role,
+                    Some(
+                        FormControlRole::Button
+                            | FormControlRole::Checkbox
+                            | FormControlRole::Radio
+                    )
+                ) || self
+                    .with_engine(|engine| engine.details_key_target(target))??
+                    .is_some())
             {
                 let generation = self
                     .inner
@@ -2864,10 +2941,13 @@ impl Document {
                 .try_reserve(handles.len())
                 .map_err(|_| listener_allocation_error())?;
         }
+        let pictures = self.pictures_with_sources(nodes)?;
         self.with_engine_mut(|engine| engine.remove_nodes(nodes))?;
         map.remove_nodes(&handles, &mut removed);
         drop(map);
         self.forget_removed_image_elements(&handles);
+        self.forget_outputs(&handles);
+        self.choose_in_pictures(&pictures)?;
         self.forget_reset_callbacks(&handles);
         drop(removed);
         Ok(())
@@ -2998,24 +3078,6 @@ impl Document {
         if !self.control_target_is_live(target)? {
             return Ok(());
         }
-        // A summary's activation opens or closes its details, which is not
-        // a control: it gets a queued `toggle`, as in Chromium, not `input`
-        // and `change`.
-        let details_open = self.with_engine(|engine| {
-            (engine.element_tag(target) == Ok(ElementTag::Details))
-                .then(|| matches!(engine.attribute(target, "open"), Ok(Some(_))))
-        })?;
-        if let Some(open) = details_open {
-            let (old_state, new_state) = if open {
-                ("closed", "open")
-            } else {
-                ("open", "closed")
-            };
-            return self
-                .inner
-                .dialog_events
-                .push_popover_toggle(target, old_state, new_state, None);
-        }
         self.dispatch_to(target, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
         if self.control_target_is_live(target)? {
             self.dispatch_to(target, &Event::keyboard("change", 0, None, Modifiers::NONE))?;
@@ -3105,7 +3167,13 @@ impl Document {
             })?
         {
             let previous = self.with_engine(Engine::focused)?;
-            let changed = self.with_engine_mut(|engine| engine.activate(target))?;
+            // A summary acts below, where a change of `open` has its events.
+            let changed = self.with_engine_mut(|engine| {
+                if engine.details_clicked_from(target)?.is_some() {
+                    return Ok(div_engine::ActivationResult { changed: vec![] });
+                }
+                engine.activate(target)
+            })?;
             let next = self.with_engine(Engine::focused)?;
             self.dispatch_focus_change(previous, next)?;
             for changed in changed.changed {

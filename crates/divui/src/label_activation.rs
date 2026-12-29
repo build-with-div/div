@@ -1,10 +1,10 @@
-//! What a click does through a label or a form button.
+//! What a click does through a label, a form button or a summary.
 //!
 //! A click that no listener cancels acts on its target's own control first.
 //! Then the target, or the nearest ancestor that is a label or a submit or
 //! reset button, acts ([`div_engine::Engine::click_activation`]). A label
 //! moves focus to its control and clicks it; `form_submission.rs` has the
-//! buttons.
+//! buttons, and `details_element.rs` what a summary opens and closes.
 //!
 //! The behavior is the one recorded from pinned Chromium 147 in
 //! `tests/fidelity/fixtures/forms-activation-v1/chromium-linux.json`, which
@@ -57,19 +57,7 @@ impl Document {
                     && (keyboard || engine.on_default_summary(target, x, y)?),
             )
         })? {
-            let open = self.with_engine(|engine| {
-                engine
-                    .attribute(target, "open")
-                    .map(|value| value.is_some())
-            })??;
-            self.with_engine_mut(|engine| {
-                if open {
-                    engine.remove_attribute(target, "open").map(|_| ())
-                } else {
-                    engine.set_attribute(target, "open", "")
-                }
-            })?;
-            return self.notify_control_activation(target);
+            return self.toggle_details(target);
         }
         match self.with_engine(|engine| engine.click_activation(target))?? {
             None => self.open_clicked_picker(target, click),
@@ -78,6 +66,7 @@ impl Document {
                 self.submit_form(form, Some(submitter))
             }
             Some(ClickActivation::Reset { form }) => self.reset_form(form),
+            Some(ClickActivation::Details { details }) => self.toggle_details(details),
         }
     }
 

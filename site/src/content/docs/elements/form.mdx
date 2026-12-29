@@ -57,6 +57,27 @@ Div shows no message bubble. Read the text with
 own with `set_custom_validity`. `check_validity`, `report_validity`,
 `validity` and `will_validate` do what they do in the DOM.
 
+## Showing a result
+
+`<output>` holds the result of a calculation or of what the user did. Its text
+is its value: `set_control_value` sets it and `control_value` reads it. A
+reset of the form gives back the text it had before `set_control_value`, which
+`default_value` reads. The form doesn't submit it.
+
+```rust
+<form>
+    <input type="range" on:input={move |event: &Event| {
+        let field = event.target().expect("the field");
+        percent.set(field.control_value().ok().flatten().unwrap_or_default());
+    }} />
+    <output>{percent.get()}</output>
+</form>
+```
+
+Its role is `Status`: a screen reader says a new value when the user pauses.
+
+<ElementTable tags={['output']} links={false} />
+
 ## Radio groups
 
 Radio buttons with the same `name` are one group within one form. Outside

@@ -32,7 +32,7 @@ test('the counts are the entries', () => {
 });
 
 test('an element, a property, a shorthand or a component without a group fails', () => {
-  fails(({ names }) => names.elements.elements.push({ tag: 'output' }), 'output is listed as missing, but the source has it');
+  fails(({ names }) => names.elements.elements.push({ tag: 'map' }), 'map is listed as missing, but the source has it');
   fails(({ names }) => names.elements.elements.push({ tag: 'widget' }), 'widget is in the source, but not on the page');
   fails(({ names }) => names.properties.properties.push({ property: 'new-one', group: 'Other' }), 'new-one is in the source');
   fails(({ names }) => names.tree.shorthands.push({ name: 'short', first: null }), 'short is in the source');
