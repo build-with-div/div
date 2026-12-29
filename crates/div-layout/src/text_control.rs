@@ -820,9 +820,11 @@ pub fn text_control_editor(
 
 /// Where the letters of a single-line control start in its content box, as
 /// high as `height`. The line is centred, whichever is taller, and as high as
-/// `line-height` says, but not lower than the font. The space that it adds goes
-/// around the letters in whole pixels (`composition-underline-v1`, the `input`
-/// cases).
+/// `line-height` says, but not lower than the font. In a box that is no taller
+/// than the line, the space that `line-height` adds goes around the letters in
+/// whole pixels (`composition-underline-v1`, `input` at 1.25). In a taller box
+/// the letters stand exactly in the middle (`input-loose` there, and the fields
+/// of `touch-and-caret-v1`).
 pub(crate) fn single_line_top(doc: &Document, style: &ComputedStyle, height: f32) -> f32 {
     let font = doc.resolve_font(style_to_font_description(style));
     let metrics = font.font_metrics().copied().unwrap_or_default();
@@ -833,7 +835,7 @@ pub(crate) fn single_line_top(doc: &Document, style: &ComputedStyle, height: f32
         font_line.ascent + font_line.descent,
         line.ascent + line.descent,
     );
-    if used <= own {
+    if used <= own || used < height {
         return (height - own) / 2.0;
     }
     (height - used) / 2.0 + line.ascent - font_line.ascent

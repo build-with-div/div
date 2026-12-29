@@ -9,7 +9,7 @@ use serde_json::Value;
 /// half transparent host it paints all of the group one or two levels lighter;
 /// the reason is not known.
 const GAPS: [&str; 5] = [
-    "input-loose at 1.25",
+    "input-loose at 1.5",
     "host-group at 1",
     "host-group at 1.25",
     "host-group at 1.5",

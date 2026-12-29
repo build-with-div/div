@@ -458,6 +458,19 @@ fn label() -> ViewNode {
     }
 }
 
+// guides/forms.mdx
+mod field_menu {
+    use div::{Document, FieldMenu, FieldMenuCommand};
+
+    fn configure(document: &Document) {
+        document.set_field_menu(
+            FieldMenu::new()
+                .label(FieldMenuCommand::SelectAll, "Select everything")
+                .item("Help", |_| println!("Press Ctrl+Z to undo an edit.")),
+        );
+    }
+}
+
 // reference/selectors.mdx
 fn pseudo_placeholder(input: &Element) {
     let style = Style::default().color(Color::from_hex(0x71717a, false));
