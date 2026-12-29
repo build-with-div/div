@@ -107,6 +107,7 @@ mod runtime_style;
 mod scroll_bar_press;
 mod scroll_button;
 mod scroll_chain;
+mod scroll_dependencies;
 mod scroll_into_view;
 mod scroll_motion;
 mod scroll_notifications;
@@ -671,6 +672,7 @@ pub struct Engine {
     /// press hit, where keyboard scrolling starts without focus.
     mouse_press_node: Option<NodeHandle>,
     scroll_motion: scroll_motion::ScrollMotion,
+    scroll_dependencies: scroll_dependencies::ScrollDependencies,
     scroll_bars: scroll_bar_press::ScrollBars,
     /// The sequential focus navigation starting point (`focus_navigation.rs`).
     navigation_start: Option<focus_navigation::NavigationStart>,
@@ -840,6 +842,7 @@ impl Engine {
             active_chains: HashMap::new(),
             mouse_press_node: None,
             scroll_motion: scroll_motion::ScrollMotion::default(),
+            scroll_dependencies: Default::default(),
             scroll_bars: scroll_bar_press::ScrollBars::default(),
             navigation_start: None,
             controls: HashMap::new(),
@@ -3559,42 +3562,7 @@ impl Engine {
     fn invalidate_scroll(&mut self, node: NodeId) {
         self.enqueue_scroll_notification(node);
         self.scroll_motion.moved += 1;
-        // Sticky fragment positions currently resolve during layout. Invalidate
-        // that dependency only when this scrollport owns a sticky descendant;
-        // ordinary scrolling retains its existing compositor-only path.
-        fn contains_sticky(fragment: &Fragment, document: &NativeDocument) -> bool {
-            for child in &fragment.children {
-                if child.owns_element_box()
-                    && document.node(child.node_id).style.position == div_style::Position::Sticky
-                {
-                    return true;
-                }
-                if child.owns_scroll_box()
-                    && child
-                        .scroll_area
-                        .is_some_and(|area| area.is_scroll_container())
-                {
-                    continue;
-                }
-                if contains_sticky(child, document) {
-                    return true;
-                }
-            }
-            false
-        }
-        let scroll_box = self
-            .layout_of(node)
-            .and_then(|root| root.find_scroll_box(node));
-        let sticky = scroll_box.is_some_and(|box_| contains_sticky(box_, &self.document));
-        // The root scroller's contents are one layer; a box fixed to the
-        // viewport paints in it with the scroll offset undone, so it repaints.
-        // So does a background fixed to the viewport, in every scroller.
-        let holds_viewport_fixed = scroll_box.is_some_and(|box_| {
-            box_.children
-                .iter()
-                .any(|child| child.ignores_root_scroll(&self.document))
-                || self.scrolls_under_fixed_background(box_)
-        });
+        let (sticky, holds_viewport_fixed) = self.scroll_dependencies(node);
         self.dirty.hit_test = true;
         let class = if sticky {
             InvalidationClass::Layout
@@ -4181,6 +4149,7 @@ impl Engine {
             self.phase_times.scene += phase.elapsed();
         }
         self.stats.scenes += 1;
+        self.discard_changed_scroll_dependencies();
         let accessibility = self.dirty.accessibility;
         self.dirty = DirtyState {
             accessibility,

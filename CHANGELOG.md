@@ -207,6 +207,7 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 ### Changed
 
 - Frames can skip building pointer targets and client rectangles until something asks for them.
+- Repeated scrolling can skip searching the page for sticky boxes and fixed backgrounds.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
 - Screen readers get the native window title when the window has no
   explicit accessible name. `SelectTrigger` accepts `aria_label` for

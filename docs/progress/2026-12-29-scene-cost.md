@@ -96,10 +96,11 @@ requires unchanged layout. Skipping an unchanged window presentation
 also needs a way to finish a frame callback independently of drawing
 and still handle exposure and surface replacement.
 
-## Verification
+### Verification of deferred geometry
 
 Windows release passed 99 focused engine tests and 89 integration tests.
-The Windows run ignored the Linux-only caret reveal test. The Linux
+Linux debug at `1b1e8b092` passed 99 and 90 respectively, including
+the Linux-only caret reveal test ignored on Windows. The Linux
 commands omit `--release`. The full suites, census and coverage were
 not run. No demos changed.
 
@@ -124,6 +125,70 @@ All 930 PNG pairs and all 930 client rectangle file pairs matched byte
 for byte. The computed style files also matched, 238,935,875 bytes for
 9,000 snapshots. The comparison covers six states per workload and 900
 fixture states.
+
+## Checking scroll dependencies once
+
+After deferring geometry, the page still spent most of its frame outside
+the timed update phases. The earlier scroll profile showed two searches
+through descendants in `Engine::invalidate_scroll`. Every step checked
+for sticky boxes owned by the scrollport and for content fixed to the
+viewport. Their presence can require layout or repaint, respectively.
+
+`crates/div-engine/src/scroll_dependencies.rs` remembers the last scrollport
+where both checks were negative. It checks the dirty flags before a scroll
+and before clearing them after recording. A style change, including one
+that affects only paint, or a layout discards that answer. A new scrollport
+gets its own search. The text control check still runs on every step.
+
+The counter test walks descendants once in 100 consecutive steps, then
+again after a header becomes sticky. Other tests change a background
+attachment, insert and remove a viewport-fixed box and switch between
+nested scrollports. The outer port need not lay out the inner one's
+sticky header. Long pages with stable layout gain the most. Scrollers
+with sticky or fixed content, alternating scrollports and lists that
+replace content at every step still have to search.
+
+### Measurements
+
+The same release procedure as above, with a fresh baseline at
+`1b1e8b092`. The page did zero layouts and 32 recordings per 32 steps
+in both builds. The first bitmap is below 600 ms and the scroll time is
+below 3 ms in this headless run. Memory is still well above half the
+original working set. The board still spends 9.347 ms recording and
+5.909 ms in layout at the median.
+
+| Case | Before | With reuse |
+| --- | ---: | ---: |
+| Page step, CPU ms | 4.395 [2.930, 7.324] | 0.977 [0.977, 1.465] |
+| Page step, elapsed ms | 5.311 [3.013, 7.266] | 1.201 [0.997, 1.520] |
+| Page first bitmap, elapsed ms | 481.635 [400.918, 587.301] | 481.698 [460.629, 537.284] |
+| Page working set, MB | 158.5 [158.4, 158.8] | 158.9 [158.5, 159.1] |
+| Board, CPU ms | 16.276 [13.021, 18.229] | 15.625 [15.625, 18.880] |
+| List, CPU ms | 1.451 [1.228, 2.121] | 1.451 [1.339, 1.674] |
+| Typing, CPU ms | 0.234 [0.234, 0.234] | 0.234 [0.234, 0.234] |
+
+### Verification of scroll dependencies
+
+All 930 PNG pairs, 930 client rectangle file pairs and the 238,935,875
+bytes of computed styles matched across the two builds. No demos changed.
+Windows release passed 62 engine tests and 89 integration tests. The
+caret reveal test runs on Linux only. Full suites, census and coverage
+were not run.
+
+```sh
+cargo test --locked --release -p div-engine --lib scroll_dependencies:: -- \
+  scroll_motion:: scroll_button:: scroll_into_view:: scroll_overflow:: \
+  smooth_scroll hit_map:: scroll_notifications::
+cargo test --locked --release --no-fail-fast -p div-engine -p divui \
+  --features divui/testing --test accessibility_scroll_ownership \
+  --test sticky_owned_geometry --test viewport_fixed_scroll_overflow \
+  --test transform_scroll_overflow --test wheel_scroll_limits \
+  --test keyboard_scroll --test scroll_button_connectivity \
+  --test scrolled_frames --test fixed_background_scroll \
+  --test fixed_in_scrolled_page --test native_scroll_events \
+  --test scroll_driven_styles --test scroll_over_svg \
+  --test intersection_observer --test touch_and_caret_oracle
+```
 
 ## Sources
 
