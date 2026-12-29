@@ -206,16 +206,19 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
-- Windows apps without a console show startup errors and panics in a
-  message box. Apps started in a terminal keep printing there.
+- Windows apps without a console show one message box per run for the
+  first startup error or unhandled panic. A callback failure leaves
+  the window responsive. Later reports go to standard error. Apps
+  started in a terminal keep printing there.
 - The eleven Windows demos have the Div icon. File properties show the
   demo name, its version and “Div contributors” as the company.
 - The Linux demo packer strips symbols from copies of the programs.
   The build folder keeps the original binaries.
 - `DIV_RENDER_PNG` lets finite startup animations finish, up to three
   seconds of document time. Loops stay on their first frame.
-- The components gallery opens with a checklist, reminder controls and
-  notes with a live word count. Try them in light and dark side by side.
+- The components gallery opens on a design review. Change team replies,
+  edit meeting details or pick a date and time. Try the checklist, reminders
+  and notes with a live word count in light and dark side by side.
 - After a click, pressing Ctrl, Alt or Meta keeps the focus ring hidden
   on buttons, links, checkboxes and focusable divs. Shift still shows it.
 - A select that displays several rows, such as `<select size="4">`,

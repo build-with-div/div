@@ -20,6 +20,26 @@ On Linux the runner reported success for
 `cargo test --locked -p divui --features linux,async --test app_resilience`
 and `cargo test --locked -p notes -p settings -p motion --features linux`.
 
+### Repeated callback failures
+
+One notification belongs to the outermost run, across all its windows.
+The first unhandled callback panic takes that notification before starting
+a separate thread for the ownerless dialog. Its message loop cannot
+dispatch events on the window thread while a callback holds the engine.
+The app can close without waiting for the dialog. Later reports go to
+standard error, including a failure on exit. If the notification remains
+available on exit, the app shows a terminal error before returning.
+
+The new test failed before the change because callback reports bypassed
+the test notification. It now holds an engine borrow during the first
+panic and records the reporting thread. It checks a second callback
+while the notification is open, another after dismissal, a failure on
+exit and a fresh run. No test opens a system message box.
+
+`cargo test --locked -p divui --features windows,async --lib --test app_resilience --test animation_frames --test native_scroll_events`
+passed 257 tests on Windows. The same command with `--features linux,async`
+passed 256 on Linux. Each run had one existing ignored test.
+
 ## Executable resources
 
 The eleven demos use the icon encoder of `div build`. On Windows with MSVC
@@ -108,12 +128,34 @@ switch and slider, word count, theme changes and control bounds.
 standalone headless exporter. Both commands passed on Linux too, using
 `--features linux` for the tests.
 
-To render the six views, set `DIV_GALLERY_PICTURES` to an existing folder
-and run the gallery tests with the filter `overview_fits_the_window`.
-I inspected Both, Light and Dark at 900 × 640 and 1280 × 800. In the
-first single-theme renders the notes stopped short of the checklist.
-The writing area now fills that space. In the side-by-side views the
-three cards stack within each panel.
+In the first single-theme renders the notes stopped short of the
+checklist. The writing area now fills that space.
+
+### Meeting controls
+
+The review team table has a menu for each role. Changing a reply updates
+its badge and the attendance count. Details edits the meeting name,
+location and weekly repeat setting. Schedule offers a day selector,
+calendar and time buttons. The heading follows the chosen name, day and
+time. Each theme keeps its own edits when switching between views.
+
+In a single theme the table and editor sit side by side below the
+checklist and notes. With both themes visible the team has its own tab
+beside Details and Schedule. Putting the labels beside the fields in
+this layout keeps the cards aligned when changing tabs.
+
+The first menu test found no team table. The layout tests caught overflow
+on the Details and Schedule tabs and one extra pixel below the team at
+900 × 700. The tests check that the overview fits without scrolling
+at 900 × 700 and 1280 × 800. The component list scrolls independently.
+The original 900 × 640 bounds checks also run.
+
+To render the views, set `DIV_GALLERY_PICTURES` to an existing folder and run
+`cargo test --locked -p components-gallery --features windows tests::overview`.
+I inspected Light, Dark and Both at all three sizes, the open reply menu
+and calendar, and the editing and scheduling tabs. The full Windows run
+of `cargo test --locked -p components-gallery --features windows` passed
+all 26 tests, including the six overview tests.
 
 ## Focus and select controls
 
@@ -155,7 +197,9 @@ and `windows-sys` were already in the lockfile.
 The PNG tests use the existing `animated-image-v1` fixtures, including
 the recorded last frame of `once.gif`.
 The gallery overview uses the existing controls, icons and fonts in
-`div-components`. It adds no assets or dependencies.
+`div-components`. The date button opens Div's calendar with
+`Element::show_picker` on a date input. The gallery adds no assets or
+dependencies.
 The focus tests use the pinned Chrome 147 recordings
 `focus-visible-matrix-v1` and `focus-options-v1` and their capture
 scripts. The select follows the HTML Standard's rendering rules for

@@ -26,7 +26,8 @@ pub fn connect_stderr() -> bool {
     }
 }
 
-/// Display an error before a window exists or after the event loop exits.
+/// Display an ownerless error dialog. During the event loop, call this
+/// on a separate thread to avoid dispatching window events recursively.
 pub fn show_error(message: &str) -> std::io::Result<()> {
     let text: Vec<_> = message.encode_utf16().chain([0]).collect();
     // SAFETY: both UTF-16 strings are terminated and live until the

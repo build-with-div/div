@@ -1,8 +1,10 @@
 use super::*;
 
+mod meeting;
+
 #[test]
 fn overview_fits_the_window() {
-    for (width, height) in [(900, 640), (1280, 800)] {
+    for (width, height) in [(900, 640), (900, 700), (1280, 800)] {
         for (theme, name) in [
             (Themes::Both, "both"),
             (Themes::Light, "light"),
@@ -14,8 +16,8 @@ fn overview_fits_the_window() {
             app.mount(move || gallery(crate::overview::INDEX, theme))
                 .unwrap();
             if let Some(folder) = std::env::var_os("DIV_GALLERY_PICTURES") {
-                let path =
-                    std::path::PathBuf::from(folder).join(format!("gallery-{name}-{width}.png"));
+                let path = std::path::PathBuf::from(folder)
+                    .join(format!("gallery-{name}-{width}x{height}.png"));
                 app.render_png_to(0.0, path.to_str().unwrap()).unwrap();
             }
             let document = app.document();
@@ -29,6 +31,14 @@ fn overview_fits_the_window() {
                 })
                 .unwrap();
                 let bounds = panel.bounding_rect().unwrap().unwrap();
+                if height >= 700 {
+                    assert_eq!(
+                        panel.scroll_height().unwrap(),
+                        panel.client_height().unwrap(),
+                        "{width} {name} {panel_name}"
+                    );
+                }
+                assert_eq!(panel.scroll_width().unwrap(), panel.client_width().unwrap());
                 for slot in crate::overview::PAGE.slots {
                     let mut elements = Vec::new();
                     all_slots(&panel, slot, &mut elements);
