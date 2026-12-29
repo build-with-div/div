@@ -72,11 +72,6 @@ fn used_in(metadata: &Value) -> Used {
         .collect();
     features.sort();
     let path = |value: &Value| PathBuf::from(value.as_str().unwrap_or_default());
-    // Newer versions of Cargo can keep what they compile elsewhere.
-    let compiled = match &metadata["build_directory"] {
-        Value::Null => &metadata["target_directory"],
-        folder => folder,
-    };
     Used {
         kind: if features.iter().any(|feature| feature == "textlayout") {
             Skia::WithIcu
@@ -94,7 +89,7 @@ fn used_in(metadata: &Value) -> Used {
             .parent()
             .unwrap_or(Path::new(""))
             .to_path_buf(),
-        target_folder: path(compiled),
+        target_folder: cargo::compiles_in(metadata),
     }
 }
 
@@ -122,6 +117,7 @@ impl<'a> Plan<'a> {
 /// Variables that make rust-skia compile, or install something else.
 const OWN_BUILD: &[&str] = &[
     "FORCE_SKIA_BUILD",
+    "SKIA_BINARIES_URL",
     "SKIA_SOURCE_DIR",
     "SKIA_DEBUG",
     "SKIA_USE_SYSTEM_LIBRARIES",
@@ -253,12 +249,16 @@ fn allowed(app: &Path, from_source: bool, target: &str) -> Result<(), String> {
     {
         return Err(format!("the environment sets {name}"));
     }
+    let files = skia::configs(app);
+    if let Some((path, name)) = around(app, &files) {
+        return Err(format!("{} sets {name}", path.display()));
+    }
     let variables = ["RUSTFLAGS", "CARGO_BUILD_RUSTFLAGS", "CARGO_BUILD_TARGET"]
         .iter()
         .filter_map(std::env::var_os)
         .map(|value| value.to_string_lossy().into_owned())
         .collect::<Vec<_>>();
-    let configs = skia::configs(app)
+    let configs = files
         .iter()
         .map(|(_, text)| skia::settings(text))
         .collect::<Vec<_>>();
@@ -275,6 +275,23 @@ fn allowed(app: &Path, from_source: bool, target: &str) -> Result<(), String> {
         return Err(format!("the app is built for another target than {target}"));
     }
     Ok(())
+}
+
+/// A configuration file outside the app that sets one of `OWN_BUILD`. Cargo
+/// joins the variables of all files, so the app's own file does not undo that,
+/// except for the address, which it sets itself.
+fn around<'a>(app: &Path, files: &'a [(PathBuf, String)]) -> Option<(&'a Path, &'static str)> {
+    let own = app.join(".cargo");
+    files
+        .iter()
+        .filter(|(path, _)| !path.starts_with(&own))
+        .find_map(|(path, text)| {
+            let settings = skia::settings(text);
+            OWN_BUILD
+                .iter()
+                .find(|name| **name != "SKIA_BINARIES_URL" && settings.contains(**name))
+                .map(|name| (path.as_path(), *name))
+        })
 }
 
 /// Whether the `settings` of a configuration file have Cargo build for something
@@ -310,8 +327,49 @@ pub fn expected(app: &Path, from_source: bool) -> Result<String, String> {
     }
     let target = cargo::host()?;
     allowed(app, from_source, &target)?;
+    described(Lock::read()?.first(&target)?)
+}
+
+/// The same for an app that is there already: also its own
+/// `.cargo/config.toml` and the Skia it asks for count.
+pub fn expected_in(app: &App) -> Result<String, String> {
+    let folder = app.directory();
+    if elsewhere() {
+        return expected(folder, app.skia_from_source);
+    }
+    let path = folder.join(".cargo/config.toml");
+    let text = std::fs::read_to_string(&path).unwrap_or_default();
+    if !is_ours(&text.replace("\r\n", "\n")) {
+        let sets = |name: &str| {
+            let mut files = skia::configs(folder).into_iter();
+            files.any(|(_, text)| skia::settings(&text).contains(name))
+        };
+        if sets("FORCE_SKIA_BINARIES_DOWNLOAD") && !sets("FORCE_SKIA_BUILD") {
+            return Ok("the app's own settings name a finished one".into());
+        }
+        return Err(format!(
+            "`div` chooses it only in a {} that it wrote",
+            path.display()
+        ));
+    }
+    let target = cargo::host()?;
+    allowed(folder, app.skia_from_source, &target)?;
     let lock = Lock::read()?;
-    let archive = lock.first(&target)?;
+    // Without the packages here it is not known what the app needs.
+    let archive = match cargo::metadata_here(&app.manifest_path) {
+        Ok(metadata) => lock.find(&target, &used_in(&metadata).wanted)?,
+        Err(_) => lock.first(&target)?,
+    };
+    described(archive)
+}
+
+/// Whether `div` chooses the Skia in this `.cargo/config.toml`.
+fn is_ours(text: &str) -> bool {
+    skia::is_generated(text)
+        || text.starts_with(skia::MARKER) && text.contains(archive::STORE_IN_ADDRESS)
+}
+
+fn described(archive: &Archive) -> Result<String, String> {
     fits(archive)?;
     Ok(format!(
         "a finished one is downloaded once{}",
@@ -336,7 +394,9 @@ pub fn run(manifest: Option<&Path>) -> Result<(), String> {
     match &route {
         Route::Finished => println!("The finished Skia is ready: `cargo` installs it."),
         Route::Source(_) => report(&route),
-        Route::NotOurs => println!("Nothing was changed: `div` does not choose this app's Skia."),
+        Route::NotOurs => println!(
+            "`div` does not choose this app's Skia: the environment or the app's own .cargo/config.toml does."
+        ),
     }
     Ok(())
 }
@@ -399,6 +459,24 @@ mod tests {
         let mut newer = metadata(&["pdf"]);
         newer["build_directory"] = "/tmp/b".into();
         assert_eq!(used_in(&newer).target_folder, Path::new("/tmp/b"));
+    }
+
+    #[test]
+    fn a_file_around_the_app_can_make_it_compile_skia() {
+        let app = Path::new("/srv/app");
+        let found = |folder: &str, text: &str| {
+            let path = Path::new(folder).join(".cargo/config.toml");
+            around(app, &[(path, text.to_owned())]).map(|(_, name)| name)
+        };
+        let compiles = "[env]\nFORCE_SKIA_BUILD = '1'\n";
+        assert_eq!(found("/srv", compiles), Some("FORCE_SKIA_BUILD"));
+        assert_eq!(found("/srv/app", compiles), None);
+        assert_eq!(found("/srv", "[env]\n# FORCE_SKIA_BUILD = '1'\n"), None);
+        // The app's own file names another address.
+        assert_eq!(
+            found("/srv", "[env]\nSKIA_BINARIES_URL = 'file://a'\n"),
+            None
+        );
     }
 
     #[test]

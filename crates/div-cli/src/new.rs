@@ -89,8 +89,10 @@ fn check_path(options: &NewOptions) -> Result<()> {
     let (Err(reason), Some(home)) = (skia_route::expected(&folder, false), cargo::home()) else {
         return Ok(());
     };
-    let target = std::env::var_os("CARGO_TARGET_DIR")
-        .map_or_else(|| folder.join("target"), |target| folder.join(target));
+    // Else the finished app is asked, before its first build.
+    let Some(target) = cargo::target_folder_of(&folder) else {
+        return Ok(());
+    };
     path_length::check(&target, "release", &home)
         .map(drop)
         .map_err(|error| format!("no finished Skia is used: {reason}. {error}"))

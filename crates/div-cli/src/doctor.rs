@@ -58,9 +58,12 @@ pub fn run() -> Result<()> {
 fn checks() -> Vec<Check> {
     // In an app's folder, its own settings count.
     let app = app_here();
-    let from_source = app.as_ref().is_some_and(|app| app.skia_from_source);
-    let here = std::env::current_dir().unwrap_or_default();
-    let skia = crate::skia_route::expected(&here, from_source);
+    // Elsewhere, those that a new app here would have.
+    let new_app = std::env::current_dir().unwrap_or_default().join("my-app");
+    let skia = match &app {
+        Some(app) => crate::skia_route::expected_in(app),
+        None => crate::skia_route::expected(&new_app, false),
+    };
     let compiled = skia.is_err();
 
     let mut checks = vec![
@@ -88,7 +91,7 @@ fn checks() -> Vec<Check> {
         checks.push(Check::required("msvc", studio));
         checks.push(Check::warning("long paths", crate::host::long_paths()));
         if compiled {
-            if let Some(length) = path_length(app.as_ref(), &here) {
+            if let Some(length) = path_length(app.as_ref(), &new_app) {
                 checks.push(length);
             }
         }
@@ -152,19 +155,12 @@ fn app_here() -> Option<crate::cargo::App> {
 
 /// Whether Skia can be compiled as deep as this: a missing thing for the app
 /// here, and a warning for a folder where a project may never be.
-fn path_length(app: Option<&crate::cargo::App>, here: &Path) -> Option<Check> {
+fn path_length(app: Option<&crate::cargo::App>, new_app: &Path) -> Option<Check> {
     let home = crate::cargo::home()?;
-    let target = std::env::var_os("CARGO_TARGET_DIR").map(PathBuf::from);
-    let result = |folder: PathBuf| crate::path_length::check(&folder, "release", &home);
+    let result = |folder: &Path| crate::path_length::check(folder, "release", &home);
     Some(match app {
-        Some(app) => Check::required(
-            "path",
-            result(target.unwrap_or_else(|| app.target_folder.clone())),
-        ),
-        None => Check::warning(
-            "path",
-            result(target.unwrap_or_else(|| here.join("my-app").join("target"))),
-        ),
+        Some(app) => Check::required("path", result(&app.target_folder)),
+        None => Check::warning("path", result(&crate::cargo::target_folder_of(new_app)?)),
     })
 }
 

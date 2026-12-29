@@ -84,6 +84,44 @@ pub fn home() -> Option<PathBuf> {
         })
 }
 
+/// The target folder of a new app in `folder`. `None` if a setting decides that
+/// which only Cargo can work out, once the app is there.
+pub fn target_folder_of(folder: &Path) -> Option<PathBuf> {
+    let named = ["CARGO_TARGET_DIR", "CARGO_BUILD_TARGET_DIR"]
+        .iter()
+        .find_map(std::env::var_os);
+    if std::env::var_os("CARGO_BUILD_BUILD_DIR").is_some() {
+        return None;
+    }
+    let settings: Vec<String> = crate::skia::configs(folder)
+        .iter()
+        .map(|(_, text)| crate::skia::settings(text))
+        .collect();
+    target_folder_by(folder, named.map(PathBuf::from), &settings)
+}
+
+/// `named` is the folder that the environment names, and `settings` are those
+/// of the configuration files.
+fn target_folder_by(folder: &Path, named: Option<PathBuf>, settings: &[String]) -> Option<PathBuf> {
+    let set = |name: &str| settings.iter().any(|text| text.contains(name));
+    match named {
+        _ if set("build-dir=") => None,
+        Some(named) => Some(folder.join(named)),
+        None if set("target-dir=") => None,
+        None => Some(folder.join("target")),
+    }
+}
+
+/// Where Cargo compiles, by its metadata: newer versions can do that outside
+/// the target folder.
+pub fn compiles_in(metadata: &Value) -> PathBuf {
+    let folder = match &metadata["build_directory"] {
+        Value::Null => &metadata["target_directory"],
+        folder => folder,
+    };
+    folder.as_str().unwrap_or_default().into()
+}
+
 /// The target that Cargo compiles for unless told otherwise.
 pub fn host() -> Result<String> {
     let version = command()
@@ -242,10 +280,7 @@ fn parse_app(metadata: &Value, manifest: &Path) -> Result<App> {
     };
     Ok(App {
         skia_from_source,
-        target_folder: metadata["target_directory"]
-            .as_str()
-            .unwrap_or_default()
-            .into(),
+        target_folder: compiles_in(metadata),
         icon: optional("icon")?.map(PathBuf::from),
         id: optional("id")?,
         title: optional("name")?,
@@ -301,6 +336,16 @@ impl Built {
 /// `cargo metadata` for the app and every package it depends on here, with
 /// more `arguments` for Cargo.
 pub fn metadata(manifest: &Path, arguments: &[&str]) -> Result<Value> {
+    metadata_with(manifest, arguments, Stdio::inherit())
+}
+
+/// The same with what is on this machine: nothing is downloaded, written or
+/// reported.
+pub fn metadata_here(manifest: &Path) -> Result<Value> {
+    metadata_with(manifest, &["--locked", "--offline"], Stdio::null())
+}
+
+fn metadata_with(manifest: &Path, arguments: &[&str], errors: Stdio) -> Result<Value> {
     let host = host()?;
     let mut command = command();
     command
@@ -315,7 +360,7 @@ pub fn metadata(manifest: &Path, arguments: &[&str]) -> Result<Value> {
         .arg(manifest)
         .args(arguments)
         .current_dir(manifest.parent().expect("a manifest has a parent"))
-        .stderr(Stdio::inherit());
+        .stderr(errors);
     let output = command
         .output()
         .map_err(|error| format!("cannot run cargo: {error}"))?;
@@ -394,6 +439,25 @@ mod tests {
 
     fn manifest() -> PathBuf {
         canonical(&Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml")).unwrap()
+    }
+
+    #[test]
+    fn a_new_apps_target_folder_is_known_unless_a_file_sets_it() {
+        let folder = Path::new("/srv/app");
+        let by = |named: Option<&str>, settings: &str| {
+            let settings = crate::skia::settings(settings);
+            target_folder_by(folder, named.map(PathBuf::from), &[settings])
+        };
+        assert_eq!(by(None, "[build]\njobs = 2\n"), Some(folder.join("target")));
+        assert_eq!(by(Some("/t"), ""), Some("/t".into()));
+        assert_eq!(by(Some("t"), ""), Some(folder.join("t")));
+        assert_eq!(by(None, "[build]\ntarget-dir = '/t'\n"), None);
+        // The variable wins over the file, but not over a folder for the rest.
+        assert_eq!(
+            by(Some("/t"), "[build]\ntarget-dir = '/u'\n"),
+            Some("/t".into())
+        );
+        assert_eq!(by(Some("/t"), "[build]\nbuild-dir = '/b'\n"), None);
     }
 
     #[test]
