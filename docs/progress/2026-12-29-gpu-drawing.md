@@ -803,6 +803,16 @@ restarts after software presentation. The private desktop probe uses
 The separate `--hidden-window` probe deliberately simulates a mapped
 window while keeping the real HWND hidden.
 
+### Visible windows
+
+The same release probe ran with `--window` on a separate Windows desktop
+at 240 Hz. The hover stayed on software for all 38 frames at 16.1 MB of
+private working set. The animation without changes stayed on software for
+482 presentations at 15.1 MB. Scrolling switched to Vulkan after 926 ms
+with 16.4 ms between the last software and the first Vulkan frame and
+used 112.7 MB. The window minimized during setup stopped drawing and
+presented with Vulkan after it was restored.
+
 ### Focused verification of the cost rule
 
 The Windows filters passed 23 platform and 37 app tests, including the 36
@@ -815,7 +825,7 @@ RTX 3090. One test canceled preparation during loading, after the native
 surface was created and after the worker signaled completion. Each time
 the window owner was released. New setup and presentation on the same
 hidden window succeeded. Testing cancellation directly leaves the actual
-minimize and restore events for the private desktop probe.
+minimize and restore events for the visible probe above.
 
 `cargo test --locked -p div-compositor --features vulkan-win32-test --lib -- hidden_cancel_and_restart_on_the_same_window hidden_gdi_to_vulkan gpu::tests:: --nocapture --test-threads=1`
 
