@@ -9,6 +9,8 @@ use div_layout::{Fragment, FragmentKind};
 use div_style::{ComputedStyle, Overflow, Position, Visibility};
 use skia_safe::canvas::SaveLayerFlags;
 
+mod scrolling;
+
 /// Snap the line in the layer's coordinate system before translating it.
 /// With a half-row baseline, even a quarter-row upward translation changes
 /// which row wins if both offsets are rounded together. The centered panel
@@ -73,6 +75,7 @@ pub(crate) enum Layer {
     Shared,
     Opaque,
     Transparent,
+    TransparentContents,
 }
 
 impl Layer {
@@ -107,9 +110,9 @@ impl Layer {
     ) -> Option<LcdTextLayerScope> {
         match self {
             Self::Shared => None,
-            Self::Transparent => Some(LcdTextLayerScope::without_lcd_text(
-                canvas.raw_tracking_target(),
-            )),
+            Self::Transparent | Self::TransparentContents => Some(
+                LcdTextLayerScope::without_lcd_text(canvas.raw_tracking_target()),
+            ),
             Self::Opaque => {
                 let target = canvas.raw_tracking_target();
                 let contents = crate::painter::layer_lcd_text_contents(&fragment.children, doc);
@@ -160,25 +163,29 @@ fn hinted(style: &ComputedStyle) -> bool {
         .any(|name| matches!(name.as_str(), "opacity" | "filter" | "backdrop-filter"))
 }
 
-/// The layer scan uses the same boundaries as the recorder. Only the latter
-/// needs to establish coverage, once the element actually paints.
+/// Both a separate box and a separate scroll backing stop the parent text scan.
 #[inline]
 pub(crate) fn independent(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
+    independent_box(fragment, style, doc) || scrolling::layer(fragment, style, doc) != Layer::Shared
+}
+
+#[inline]
+fn independent_box(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
     style.will_change_transform
         || style.active_transform_animation
         || style.active_opacity_animation
         || positioned(fragment, style, doc)
         || !style.backdrop_filter.is_empty()
         || (!style.will_change.is_empty() && hinted(style))
-        || (scrolls(fragment, style)
-            && (opaque_background(fragment, style)
-                || allow_transparent_scrolling(doc.zoom() * doc.device_scale_factor())))
 }
 
 #[inline]
 pub(crate) fn layer(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> Layer {
-    if !fragment.owns_element_box() || !independent(fragment, style, doc) {
+    if !fragment.owns_element_box() {
         return Layer::Shared;
+    }
+    if !independent_box(fragment, style, doc) {
+        return scrolling::layer(fragment, style, doc);
     }
     // A moving backing can be resampled between device pixels. The fixed
     // backing in the captures retains its own raster coordinates throughout

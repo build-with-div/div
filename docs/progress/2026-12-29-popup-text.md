@@ -146,18 +146,25 @@ both renderers against the same Chrome pictures and checks each of the
 any picture has more mismatched pixels.
 
 The baseline renderer at `ac63b571` (SHA-256 prefix `9a616348b5e7`) and
-the renderer at `9ed32c18f` (`b07b44dcc7bc`) gave the following results.
+the renderer at `2cdf2a113` (`b29e300c61c9`) gave the following results.
 This includes the static page focus change below. All Chrome hashes agreed.
 
 | Pictures | Exact before | Exact after | Fewer differences | Unchanged | Worse | Different pixels before | After |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Open | 0/80 | 13/80 | 76 | 4 | 0 | 1,113,005 | 245,998 |
+| Open | 0/80 | 25/80 | 76 | 4 | 0 | 1,113,005 | 20,328 |
 | Closed | 72/80 | 72/80 | 0 | 80 | 0 | 4,125 | 4,125 |
-| Component states | 654/920 | 654/920 | 56 | 864 | 0 | 1,103,292 | 592,327 |
+| Component states | 654/920 | 660/920 | 56 | 864 | 0 | 1,103,292 | 36,569 |
 
 Only Tooltip at 1× and 2× is unchanged. Every other open picture
-improved. Five Hover Cards, five Popovers, two Menubars and one Dropdown
-Menu are exact. All 56 changed state pictures show Dialog. At `771ad3b66`
+improved. The 25 exact open pictures include all eight Alert Dialogs,
+five Hover Cards, five Popovers, four Dropdown Menus and three Menubars.
+All 56 changed state pictures show Dialog. The six new exact pictures
+show its close button hovered at 1× and 2× or keyboard-focused at 2×,
+each in both themes.
+
+The renderer at `9ed32c18f` (`b07b44dcc7bc`) had 13 open pictures exact
+and 245,998 differing pixels. The 920 states had 654 exact and 592,327
+differing pixels. At `771ad3b66`
 (`70fb4c5a6ad9`) 72 open pictures improved, with 255,933 differing pixels
 in the open pictures and 631,897 in the state pictures. At `182d94fd`
 (`fa093f3a39e2`), with just the glyph masks and the earlier focus state,
@@ -380,6 +387,100 @@ above passed again.
   `cargo test --locked -p div-text --lib relative` passed six.
 - `cargo test --locked -p div-components-render --test popup_pictures` passed two.
 
+## Linux results after the panel capture
+
+At `2cdf2a113`, the renderer built and 349 Linux tests passed. These
+were the Windows commands above with `--test native_opacity_lcd_text`
+added to the first, `--test panel_glyph` run separately and
+`popup_pictures` not run in that round. The fallback mask and position
+matched at all four scales. The fixed native button regression was
+gone in the page comparison.
+
+Of the remaining 20,328 open-picture differences, 10,533 were one level,
+1,707 were 2 to 4 levels and 1,920 were 5 to 20 levels. All 6,168 above
+20 were in the two themes of Menubar at 1.25× and 1.5×, where the saved
+and trigger-derived positions differ. The original anchors are unchanged.
+
+- **Text and opacity.** In Select and Context Menu the only affected
+  text ranges are the disabled Grapes and Forward. At 1.25× the light
+  Select changed from 1,193 differing pixels to 162, including 157 in
+  Grapes. Apple and Banana now match. No shortcut range outside the
+  shifted Menubar pictures differs.
+- **SVG.** The 112 remaining pixels in Dialog and 258 in Sheet lie on
+  the close icon, with maximum differences of 7 and 13 respectively.
+  The backdrop and broad shadow differences are gone.
+- **Other edges.** Hover Card and Popover each have 66 differing pixels,
+  all outside text, and Dropdown Menu has 49. Context Menu has 3,531
+  outside text, including 3,475 in the dark theme. Tooltip has 270
+  outside text and 31 inside the light text rectangles. Its largest
+  difference is 11. The rectangle counts alone cannot distinguish the
+  glyphs from other ink underneath.
+
+## Stationary borders on scrollers
+
+The Linux comparison at `2cdf2a113` covered 28,216 pictures across
+flexbox, grid, multicol, break, box, sizing, display, position, overflow,
+backgrounds, floats and dialog. Of these 26,855 stayed exact. Eight
+previously exact pictures lost exactness at `mobile-375x667@2`. All
+1,372 changed pixels were on purple dotted borders. Every channel
+change was one level.
+
+| css_flexbox case | Changed pixels | Same change in reference |
+| --- | ---: | ---: |
+| flexbox-min-height-auto-003 | 130 | 130 |
+| flexbox-min-height-auto-004 | 220 | 220 |
+| flexbox-min-width-auto-003 | 134 | 134 |
+| flexbox-min-width-auto-004 | 202 | 202 |
+
+The [builders](../../tests/fidelity/pixel-compare/src/wpt/wpt_css_flexbox.rs)
+give four neighbouring items visible, hidden, scroll and auto overflow.
+In 003 the last two items have a scroll range on the specified axis.
+In 004 the perpendicular axis overflows and computes to auto even on
+the hidden item. In the flex pages these are n8 and n11, plus n5 in
+004. In their references they are n5 and n7, plus n3 in 004.
+
+Div opened a transparent group around each whole item because its
+scrolling contents could use a separate backing at 2×. The border
+stays put while the contents move. In Chrome the hidden and auto
+items in 003 have identical border pixels. Their positions in 004
+also give those same pixels. Painting the frame on transparency first
+rounded the antialiasing twice. At (224,40) the first purple dot was
+RGB (185,115,185) in Div and (185,114,185) in Chrome.
+
+`layer_text/scrolling.rs` now chooses the text mask for scroll contents
+without grouping the stationary decoration. The overflow painter still
+owns the scroll clip and any backing needed for the scroll offset.
+Fixed and top-layer boxes, motion and explicit layer hints retain their
+own decisions even if they also scroll.
+
+The [regression test](../../crates/divui/tests/scroll_border_pixels.rs)
+uses the eight layouts at the original scale. It checks the first two
+RGB samples and the SHA-256 of every four-pixel border in row order.
+The boxes are 88×60 at (132,40), (224,40) and (316,40) for the height
+cases. Transpose the sizes and origins for width. At 224 the border
+crosses a raster tile boundary, so its expected bytes differ. The
+Windows test failed at (224,40) before the change and all 24 borders
+matched afterwards.
+
+## Checks after the scroll correction
+
+Windows passed 225 tests. The popup oracle still matched all 1,344
+lines. The component and twelve-area counts above are measurements
+of `2cdf2a113`, before the scroll correction. The repeat Linux run
+and the full census have not run on this revision.
+
+- `cargo test --locked -p div-engine -p divui --features divui/testing --test scroll_border_pixels --test popup_text_oracle --test panel_raster --test scroll_over_svg --test svg_partial_raster --test inline_svg_text --test table_background_overflow_phases --test table_cell_contents --test native_control_scales --test native_fieldset_scroll_owner --test form_controls_under_change --test transform_scroll_overflow --test animation_transform_ownership --test native_transform_composition --test fixed_in_scrolled_page --test partial_raster --test paint_damage --test text_raster_oracle` passed 81.
+- `cargo test --locked -p div-paint -p div-text --test sp11_round22_border_tests --test sp11_round23_border_tests --test sp11_round24_border_tests --test paint_program_replay --test recording_reuse --test text_paint_tests --test panel_glyph --test backdrop_tiles --test transform_ownership --test positioned_text_blob_tests` passed 109.
+- `cargo test --locked -p div-paint --lib layer_text` passed five and
+  `cargo test --locked -p div-paint --lib scroll` passed 28.
+- `cargo test --locked -p div-components-render --test popup_pictures` passed two.
+
+Other content can move inside a scroll clip. The checks cover SVG
+text and retained SVG frames, overflow clipping of table backgrounds,
+table cells, native form control sizes and damage, fieldset scrolling,
+and transforms that change scroll ranges or capture fixed descendants.
+These focused checks leave full-page comparisons in those areas open.
+
 ## Open
 
 The existing `native_opacity_lcd_text` test also
@@ -392,4 +493,5 @@ qualification result yet.
 ## Sources
 
 Original work. The pinned Linux Chrome 147.0.7727.50 captures, the component
-evidence and the opacity fixtures in this repository supply the observations.
+evidence, the opacity fixtures and the eight Chrome flexbox pictures
+identified above supply the observations.

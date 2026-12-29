@@ -31,25 +31,26 @@ by pixel, with no tolerance. Above scale 1 Chrome runs at real zoom
 | Census: 5,932 pages in ten CSS areas | Commit `0302d842`, 10 December 2026: 5,893 exact at 1x, 2,183 at 1.25x, 3,065 at 1.5x and 5,159 at 2x; 16,300 of 23,728 together | Commit `41718981`, 29 December 2026: 5,882, 5,590, 5,690 and 5,769 exact; **22,931 of 23,728** together ([record](progress/2026-12-29-comparison.md)) |
 | CSS Grid coverage: 1,051 pages | Same commit: 585, 185, 222 and 500 exact; 1,492 of 4,204 together | Same commit: 936, 906, 924 and 933 exact; **3,699 of 4,204** together |
 | Components at rest against shadcn/ui: 84 pages with nine simple components and the fonts | Commit `5c227193`, 26 November 2026: 61 of 336 exact ([per component](progress/tracks/components.md#results)) | Commit `245909e0`, 26 December 2026: **251 of 336** exact |
-| Components in use: the same nine and Dialog | 286 of 920 exact, before the repairs of 25 December | 29 December 2026, **654 of 920** exact, 56 pictures closer ([record](progress/2026-12-29-popup-text.md#component-comparisons)) |
-| Ten components with a popup, each closed and open | 19 of 160 exact, before the same repairs | 29 December 2026, **85 of 160** exact, 76 pictures closer |
+| Components in use: the same nine and Dialog | 286 of 920 exact, before the repairs of 25 December | 29 December 2026, **660 of 920** exact, 56 pictures closer ([record](progress/2026-12-29-popup-text.md#component-comparisons)) |
+| Ten components with a popup, each closed and open | 19 of 160 exact, before the same repairs | 29 December 2026, **97 of 160** exact, 76 pictures closer |
 
 What the three rows about components cover:
 
 - **At rest:** badge, button, card, checkbox, input, label, separator, switch and
   tabs. The other components have tests, but no such comparison.
-- **In use:** 459 of 648 pictures are exact of a component that is hovered,
-  pressed, disabled or focused by the keyboard. The other 272 of the 920 show
-  the same pages at rest, for comparison; 195 of them are exact.
+- **In use:** 465 of 648 pictures are exact when a component is hovered,
+  pressed, disabled or focused by the keyboard. Of the other 272 pictures
+  showing the same pages at rest, 195 are exact.
 - **Popups:** alert dialog, context menu, dialog, dropdown menu, hover card,
   menubar, popover, select, sheet and tooltip. 72 of 80 closed pictures and
-  13 of 80 open pictures are exact. With [layer text smoothing and the
-  same static focus state as Chrome](progress/2026-12-29-popup-text.md#component-comparisons)
-  the number of differing pixels in open pictures fell from 1,113,005
-  to 245,998 at `9ed32c18f`. All but the four Tooltip pictures at 1×
-  and 2× improved. No picture got worse in either comparison.
+  25 of 80 open pictures are exact. The [text, backdrop and static focus
+  changes](progress/2026-12-29-popup-text.md#component-comparisons)
+  brought differing pixels in open pictures down from 1,113,005
+  to 20,328 at `2cdf2a113`. All but the four Tooltip pictures at 1×
+  and 2× improved. No picture got worse in either component comparison.
+  Only Menubar at 1.25× and 1.5× still differs by more than 20 levels.
   The separate smoothing test matches Chrome on **1,344 of 1,344 lines**
-  at four scales on Windows and Linux at `9ed32c18f`.
+  at four scales on Windows and Linux at `2cdf2a113`.
 
 The per-area numbers on the site's support page, from
 [`support.json`](../site/src/data/support.json), are older than most of the
