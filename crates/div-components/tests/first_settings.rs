@@ -43,7 +43,7 @@ fn validate_save_and_undo() {
         .style_preset(PRESET)
         .mount(settings);
     app.click(&app.by_label("Email"));
-    app.type_text("ada@home.net");
+    app.type_text("ada@example.net");
     app.click(&app.by_text("Save"));
     app.by_text("Use a work email.");
     app.click(&app.by_text("Undo"));
