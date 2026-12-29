@@ -472,9 +472,9 @@ below passed 81 tests on Windows and 84 on Linux with
 `--test native_opacity_lcd_text` added. The other counts were the
 same on both systems.
 
-The component and twelve-area picture counts above are measurements
-of `2cdf2a113`, before the scroll correction. There are no repeat
-picture comparison or full census results here for `bbf779465`.
+The component picture counts above are measurements of `2cdf2a113`.
+After the scroll correction the repeat of the 28,216 page comparisons
+in twelve areas returned to the counts from before this work.
 
 - `cargo test --locked -p div-engine -p divui --features divui/testing --test scroll_border_pixels --test popup_text_oracle --test panel_raster --test scroll_over_svg --test svg_partial_raster --test inline_svg_text --test table_background_overflow_phases --test table_cell_contents --test native_control_scales --test native_fieldset_scroll_owner --test form_controls_under_change --test transform_scroll_overflow --test animation_transform_ownership --test native_transform_composition --test fixed_in_scrolled_page --test partial_raster --test paint_damage --test text_raster_oracle` passed 81.
 - `cargo test --locked -p div-paint -p div-text --test sp11_round22_border_tests --test sp11_round23_border_tests --test sp11_round24_border_tests --test paint_program_replay --test recording_reuse --test text_paint_tests --test panel_glyph --test backdrop_tiles --test transform_ownership --test positioned_text_blob_tests` passed 109.
@@ -487,6 +487,46 @@ text and retained SVG frames, overflow clipping of table backgrounds,
 table cells, native form control sizes and damage, fieldset scrolling,
 and transforms that change scroll ranges or capture fixed descendants.
 These focused checks leave full-page comparisons in those areas open.
+
+## Numeric line heights after integration
+
+The Windows component tests found 106 differences in 8,564 values.
+At 12px the comparison reported `15.999999px` for `calc(1 / .75)`.
+The component recording says `16px`. The Select capture also requires
+the same factor at 15 device pixels to give a line of 19.984375px.
+
+`LineHeight::number_to_px` multiplies font size by the single-precision
+percentage before dividing by 100. The style comparisons use that
+result directly. Line boxes and font units retain their existing
+rounding of the font size and truncate the numeric result to 1/64px.
+Inheritance keeps the factor. `lh` uses the local font size and `rlh`
+uses the root's. Controls already use the shared text metrics. Initial
+letters take a resolved line height and SVG text has no separate
+numeric conversion.
+
+Both spellings of the font shorthand and the longhand now parse
+numeric literals in double precision through the same percentage
+conversion as calculations. The Windows comparison reported exactly
+two closed gaps and no new differences. At 14px and 15.75px,
+`1.4285714` gives 20px and 22.5px for both the line and `1lh`.
+`calc(1 / 3)` at 13.5px still gives 4.484375px. The four remaining
+differences in 328 cases are the existing `calc(1 / 0)` layout limit
+for `1lh` (33554432px in Div, 33554428px in Chrome).
+
+Windows passed 82 tests with the commands below. Both component-state
+comparisons passed. The Linux version of `calc_oracle` checks all 328
+declarations and the 280 explicit heights. The 48 rejected declarations
+use Windows Arial's normal spacing in the capture.
+
+- `cargo test --locked -p div-style --lib line_height`
+- `cargo test --locked -p div-components --test component_states`
+- `cargo test --locked -p divui --features testing --test calc_oracle --test numeric_line_height --test number_line_height --test native_line_height --test native_font_units --test font_relative_units --test custom_properties_oracle --test shorthands_oracle --test ua_defaults_oracle --test ua_form_controls_oracle --test ua_text_sections_oracle --test popup_text_oracle --test panel_raster --test text_raster_oracle --test inline_svg_text --test native_control_scales`
+- `cargo test --locked -p div-text --lib relative`
+- `cargo test --locked -p div-text --test panel_glyph`
+- `cargo test --locked -p div-layout --lib initial_letter`
+- `cargo test --locked -p div-layout --lib line_height`
+- `cargo test --locked -p div-engine --test frame_state rlh`
+- `cargo test --locked -p div-components-render --test popup_pictures`
 
 ## Open
 
@@ -501,4 +541,6 @@ qualification result yet.
 
 Original work. The pinned Linux Chrome 147.0.7727.50 captures, the component
 evidence, the opacity fixtures and the eight Chrome flexbox pictures
-identified above supply the observations.
+identified above supply the observations. The numeric line heights
+also use the pinned Chrome 147 recordings in `calc-v1`,
+`line-height-math-v1` and `number-line-height-v1`.

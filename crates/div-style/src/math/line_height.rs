@@ -76,7 +76,7 @@ const MAX_LENGTH: f32 = MAX_SIZING_LENGTH as f32;
 ///   computed `3.40282e+38px` for the element and its child).
 fn number(value: f64) -> f32 {
     if value > 0.0 {
-        numeric_factor::from_calculation(value)
+        numeric_factor::factor(value)
     } else {
         0.0
     }
@@ -575,10 +575,8 @@ mod tests {
         let function = function.unwrap_or_else(|| panic!("{label}: Chromium kept it"));
         let computed = case.get("computed").text();
         match result {
-            // Chromium's resolved value of a number is the number times
-            // the font size, kept within the float range.
             Some(LineHeight::Number(number)) => {
-                let resolved = |size: f32| f64::from((number * size).min(f32::MAX));
+                let resolved = |size| f64::from(LineHeight::number_to_px(number, size));
                 assert_eq!(css_px(resolved(font_size)), computed, "{label}");
                 if child {
                     // It inherits as a number: the child at 2em multiplies
