@@ -1169,6 +1169,7 @@
         "crates/div-engine/src/generated_boxes.rs",
         "crates/div-engine/src/interaction.rs",
         "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/rule_cascade/reuse.rs",
         "crates/div-engine/src/rule_cascade.rs",
         "crates/div-engine/src/scroll_notifications.rs",
         "crates/div-engine/src/selector_match/form_state.rs",
@@ -1696,6 +1697,7 @@
         "crates/div-paint/src/video_frame.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/rule_cascade/reuse.rs",
         "crates/div-engine/src/rule_cascade.rs"
       ],
       "css_name": null,
@@ -2143,6 +2145,7 @@
         "crates/div-engine/src/print.rs",
         "crates/div-engine/src/range_drag.rs",
         "crates/div-engine/src/resize_observation/content_box.rs",
+        "crates/div-engine/src/rule_cascade/reuse.rs",
         "crates/div-engine/src/rule_cascade.rs",
         "crates/div-engine/src/runtime_style.rs",
         "crates/div-engine/src/scroll_bar_press.rs",
@@ -2216,7 +2219,8 @@
       "consumers": [
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-layout/src/inline/mixed_text_corpus.rs",
-        "crates/div-engine/src/lib.rs"
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/rule_cascade/reuse.rs"
       ],
       "css_name": null,
       "field": "first_letter_style",
@@ -2232,7 +2236,8 @@
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/mixed_text_corpus.rs",
         "crates/div-layout/src/list_marker.rs",
-        "crates/div-engine/src/lib.rs"
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/rule_cascade/reuse.rs"
       ],
       "css_name": null,
       "field": "first_line_style",
@@ -3633,7 +3638,8 @@
       "classification": "internal",
       "consumers": [
         "crates/div-layout/src/list_marker.rs",
-        "crates/div-engine/src/lib.rs"
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/rule_cascade/reuse.rs"
       ],
       "css_name": null,
       "field": "marker_style",
@@ -4422,7 +4428,8 @@
       "consumers": [
         "crates/div-layout/src/field_content_size.rs",
         "crates/div-paint/src/text_control_painter.rs",
-        "crates/div-engine/src/lib.rs"
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/rule_cascade/reuse.rs"
       ],
       "css_name": null,
       "field": "placeholder_style",
@@ -4628,6 +4635,7 @@
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/print.rs",
+        "crates/div-engine/src/rule_cascade/reuse.rs",
         "crates/div-engine/src/zoom.rs"
       ],
       "css_name": null,
@@ -4845,6 +4853,7 @@
         "crates/div-engine/src/hit_geometry.rs",
         "crates/div-engine/src/page_boxes.rs",
         "crates/div-engine/src/print.rs",
+        "crates/div-engine/src/rule_cascade/reuse.rs",
         "crates/div-engine/src/scroll_bar_press.rs"
       ],
       "css_name": "scale",
@@ -6747,6 +6756,7 @@
         "crates/div-engine/src/control_geometry.rs",
         "crates/div-engine/src/editing_caret.rs",
         "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/rule_cascade/reuse.rs",
         "crates/div-engine/src/svg_html.rs",
         "crates/div-engine/src/text_caret.rs",
         "crates/div-engine/src/top_layer.rs",
