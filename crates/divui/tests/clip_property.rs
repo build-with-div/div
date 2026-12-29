@@ -69,3 +69,36 @@ fn rect_and_xywh_cut_like_the_inset_with_the_same_edges() {
         }
     }
 }
+
+/// Chrome 147 cuts this fixed box at 150, for the pointer too, as `clip` and
+/// `clip-path` hold for all that an element has in it. Div cuts only the boxes
+/// that are laid out in the element.
+#[test]
+fn gap_a_fixed_box_inside_is_not_cut() {
+    for style in [
+        "clip: rect(auto, 150px, auto, auto)",
+        "clip-path: inset(0 -50px 0 0)",
+    ] {
+        let document = Document::new(200, 100).unwrap();
+        let body = document.body();
+        body.set_attribute("style", "margin: 0px").unwrap();
+        let outer = Element::create(&document, "div").unwrap();
+        let base = "position: absolute; left: 0; top: 0; width: 100px; height: 100px";
+        outer
+            .set_attribute("style", &format!("{base}; {style}"))
+            .unwrap();
+        body.append_child(&outer).unwrap();
+        let fixed = Element::create(&document, "div").unwrap();
+        fixed.set_attribute("id", "t").unwrap();
+        fixed
+            .set_attribute(
+                "style",
+                "position: fixed; left: 80px; top: 0; width: 100px; height: 50px; \
+                 background-color: black",
+            )
+            .unwrap();
+        outer.append_child(&fixed).unwrap();
+        assert!(shows(&document, 149, 20), "{style}");
+        assert!(shows(&document, 179, 20), "{style}: the gap is closed");
+    }
+}

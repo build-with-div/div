@@ -2,7 +2,7 @@
  "schema": "observer-events-v1",
  "chromium": "147.0.7727.50",
  "chrome_sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
- "script_sha256": "cc7f963e0bab00961d55d5f934ee147b817762e53c2f07df38447a49daf6e9bf",
+ "script_sha256": "4d31645181046555f6c49689d684547bc69ce01afed8293f29c90dfccf1ca3fa",
  "platform": "linux",
  "viewport": [
   400,
@@ -658,6 +658,317 @@
        []
       ]
      ]
+    ]
+   ],
+   "steps": []
+  },
+  "clip_on_the_target": {
+   "tree": [
+    [
+     "target",
+     "position:absolute;width:100px;height:100px;clip:rect(0px, 50px, 40px, 0px)",
+     []
+    ]
+   ],
+   "thresholds": [
+    0,
+    0.25,
+    0.5,
+    0.75,
+    1
+   ],
+   "steps": [
+    [
+     "style",
+     "target",
+     "position:absolute;width:100px;height:100px"
+    ],
+    [
+     "style",
+     "target",
+     "position:absolute;width:100px;height:100px;clip:rect(10px, 200px, 40px, auto)"
+    ],
+    [
+     "style",
+     "target",
+     "width:100px;height:100px;clip:rect(0px, 50px, 40px, 0px)"
+    ]
+   ]
+  },
+  "clip_leaves_nothing": {
+   "tree": [
+    [
+     "target",
+     "position:absolute;width:100px;height:100px;clip:rect(0px, 0px, 0px, 0px)",
+     []
+    ]
+   ],
+   "steps": [
+    [
+     "style",
+     "target",
+     "position:absolute;width:100px;height:100px;clip:rect(40px, 100px, 20px, 0px)"
+    ],
+    [
+     "style",
+     "target",
+     "position:absolute;width:100px;height:100px;clip:rect(-50px, 100px, -20px, 0px)"
+    ]
+   ]
+  },
+  "clip_between": {
+   "tree": [
+    [
+     "box",
+     "position:absolute;left:20px;top:10px;width:100px;height:100px;border:5px solid;clip:rect(10px, 60px, 50px, 20px)",
+     [
+      [
+       "target",
+       "width:100px;height:100px",
+       []
+      ]
+     ]
+    ]
+   ],
+   "steps": [
+    [
+     "style",
+     "box",
+     "position:absolute;left:20px;top:10px;width:100px;height:100px;border:5px solid;clip:rect(0px, 0px, 0px, 0px)"
+    ]
+   ]
+  },
+  "clip_and_positioned_targets": {
+   "tree": [
+    [
+     "box",
+     "position:absolute;width:100px;height:100px;clip:rect(auto, 150px, auto, auto)",
+     [
+      [
+       "target",
+       "position:absolute;left:80px;width:100px;height:50px",
+       []
+      ],
+      [
+       "fixed",
+       "position:fixed;left:80px;width:100px;height:50px",
+       []
+      ]
+     ]
+    ]
+   ],
+   "targets": [
+    "target",
+    "fixed"
+   ],
+   "steps": []
+  },
+  "clip_on_a_scroller": {
+   "tree": [
+    [
+     "box",
+     "position:absolute;width:100px;height:100px;overflow:hidden;clip:rect(0px, 100px, 60px, 10px)",
+     [
+      [
+       "before",
+       "height:150px",
+       []
+      ],
+      [
+       "target",
+       "width:50px;height:40px",
+       []
+      ],
+      [
+       "after",
+       "height:300px",
+       []
+      ]
+     ]
+    ]
+   ],
+   "scroll_margin": "10px",
+   "thresholds": [
+    0,
+    0.25,
+    0.5,
+    0.75,
+    1
+   ],
+   "steps": [
+    [
+     "scroll",
+     "box",
+     0,
+     100
+    ],
+    [
+     "scroll",
+     "box",
+     0,
+     150
+    ]
+   ]
+  },
+  "clip_and_clip_path_on_a_scroller": {
+   "tree": [
+    [
+     "box",
+     "position:absolute;width:100px;height:100px;overflow:hidden;clip:rect(0px, 100px, 60px, 10px);clip-path:inset(20px 70px 0 0)",
+     [
+      [
+       "before",
+       "height:150px",
+       []
+      ],
+      [
+       "target",
+       "width:50px;height:40px",
+       []
+      ],
+      [
+       "after",
+       "height:300px",
+       []
+      ]
+     ]
+    ]
+   ],
+   "thresholds": [
+    0,
+    0.25,
+    0.5,
+    0.75,
+    1
+   ],
+   "steps": [
+    [
+     "scroll",
+     "box",
+     0,
+     100
+    ],
+    [
+     "scroll",
+     "box",
+     0,
+     150
+    ]
+   ]
+  },
+  "clip_and_clip_path_with_a_scroll_margin": {
+   "tree": [
+    [
+     "box",
+     "position:absolute;width:100px;height:100px;overflow:hidden;clip:rect(0px, 100px, 60px, 10px);clip-path:inset(20px 70px 0 0)",
+     [
+      [
+       "before",
+       "height:150px",
+       []
+      ],
+      [
+       "target",
+       "width:50px;height:40px",
+       []
+      ],
+      [
+       "after",
+       "height:300px",
+       []
+      ]
+     ]
+    ]
+   ],
+   "scroll_margin": "10px",
+   "thresholds": [
+    0,
+    0.25,
+    0.5,
+    0.75,
+    1
+   ],
+   "steps": [
+    [
+     "scroll",
+     "box",
+     0,
+     100
+    ],
+    [
+     "scroll",
+     "box",
+     0,
+     150
+    ]
+   ]
+  },
+  "clip_on_the_root": {
+   "tree": [
+    [
+     "root",
+     "position:absolute;width:100px;height:100px;overflow:hidden;clip:rect(0px, 100px, 20px, 0px)",
+     [
+      [
+       "before",
+       "height:150px",
+       []
+      ],
+      [
+       "target",
+       "width:50px;height:40px",
+       []
+      ],
+      [
+       "after",
+       "height:300px",
+       []
+      ]
+     ]
+    ]
+   ],
+   "root": "root",
+   "steps": [
+    [
+     "scroll",
+     "root",
+     0,
+     140
+    ]
+   ]
+  },
+  "clip_fractions": {
+   "tree": [
+    [
+     "target",
+     "position:absolute;left:10.3px;width:100.3px;height:90.7px;clip:rect(1.3px, 50.6px, 40.2px, 3.7px)",
+     []
+    ]
+   ],
+   "steps": []
+  },
+  "clip_turned": {
+   "tree": [
+    [
+     "box",
+     "position:absolute;left:48px;top:48px;width:100px;height:100px;transform:rotate(30deg);clip:rect(0px, 60px, 60px, 0px)",
+     [
+      [
+       "target",
+       "width:100px;height:100px",
+       []
+      ]
+     ]
+    ]
+   ],
+   "steps": []
+  },
+  "clip_zoomed": {
+   "tree": [
+    [
+     "target",
+     "position:absolute;width:80px;height:80px;zoom:1.5;clip:rect(0px, 40px, 20px, 0px)",
+     []
     ]
    ],
    "steps": []
@@ -3338,6 +3649,647 @@
         11.296875,
         100.296875,
         90.6875
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_on_the_target": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.20000000298023224,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        50,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 1,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.30000001192092896,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        10,
+        100,
+        30
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 1,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_leaves_nothing": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_between": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.1599999964237213,
+       "target": [
+        25,
+        15,
+        100,
+        100
+       ],
+       "shown": [
+        40,
+        20,
+        40,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        25,
+        15,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_and_positioned_targets": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.699999988079071,
+       "target": [
+        80,
+        0,
+        100,
+        50
+       ],
+       "shown": [
+        80,
+        0,
+        70,
+        50
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      },
+      {
+       "id": "fixed",
+       "intersecting": true,
+       "ratio": 0.699999988079071,
+       "target": [
+        80,
+        0,
+        100,
+        50
+       ],
+       "shown": [
+        80,
+        0,
+        70,
+        50
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_on_a_scroller": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.20000000298023224,
+       "target": [
+        0,
+        50,
+        50,
+        40
+       ],
+       "shown": [
+        10,
+        50,
+        40,
+        10
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.800000011920929,
+       "target": [
+        0,
+        0,
+        50,
+        40
+       ],
+       "shown": [
+        10,
+        0,
+        40,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_and_clip_path_on_a_scroller": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.10000000149011612,
+       "target": [
+        0,
+        50,
+        50,
+        40
+       ],
+       "shown": [
+        10,
+        50,
+        20,
+        10
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    []
+   ],
+   "clip_and_clip_path_with_a_scroll_margin": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.800000011920929,
+       "target": [
+        0,
+        50,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        50,
+        40,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.6000000238418579,
+       "target": [
+        0,
+        0,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        10,
+        40,
+        30
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_on_the_root": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        100,
+        100
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 1,
+       "target": [
+        0,
+        10,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        10,
+        50,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        100,
+        100
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_fractions": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.2005583792924881,
+       "target": [
+        10.296875,
+        0,
+        100.296875,
+        90.6875
+       ],
+       "shown": [
+        13.984375,
+        1.296875,
+        46.90625,
+        38.890625
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_turned": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.35999998450279236,
+       "target": [
+        29.69873046875,
+        29.69873046875,
+        136.6025390625,
+        136.6025390625
+       ],
+       "shown": [
+        49.69873046875,
+        29.69873046875,
+        81.96151733398438,
+        81.9615249633789
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_zoomed": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.125,
+       "target": [
+        0,
+        0,
+        120,
+        120
+       ],
+       "shown": [
+        0,
+        0,
+        60,
+        30
        ],
        "root": [
         0,
@@ -7114,6 +8066,647 @@
      ]
     ]
    ],
+   "clip_on_the_target": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.20000000298023224,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        50,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 1,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.30000001192092896,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        10,
+        100,
+        30
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 1,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_leaves_nothing": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_between": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.1599999964237213,
+       "target": [
+        24.80000114440918,
+        14.800000190734863,
+        100,
+        100
+       ],
+       "shown": [
+        40,
+        20,
+        40,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        24.80000114440918,
+        14.800000190734863,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_and_positioned_targets": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.699999988079071,
+       "target": [
+        80,
+        0,
+        100,
+        50
+       ],
+       "shown": [
+        80,
+        0,
+        70,
+        50
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      },
+      {
+       "id": "fixed",
+       "intersecting": true,
+       "ratio": 0.699999988079071,
+       "target": [
+        80,
+        0,
+        100,
+        50
+       ],
+       "shown": [
+        80,
+        0,
+        70,
+        50
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_on_a_scroller": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.20000000298023224,
+       "target": [
+        0,
+        50,
+        50,
+        40
+       ],
+       "shown": [
+        10,
+        50,
+        40,
+        10
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.7919999957084656,
+       "target": [
+        0,
+        -0.4000000059604645,
+        50,
+        40
+       ],
+       "shown": [
+        10,
+        0,
+        40,
+        39.60000228881836
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_and_clip_path_on_a_scroller": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.10000000149011612,
+       "target": [
+        0,
+        50,
+        50,
+        40
+       ],
+       "shown": [
+        10,
+        50,
+        20,
+        10
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    []
+   ],
+   "clip_and_clip_path_with_a_scroll_margin": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.800000011920929,
+       "target": [
+        0,
+        50,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        50,
+        40,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.5920000076293945,
+       "target": [
+        0,
+        -0.4000000059604645,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        10,
+        40,
+        29.600000381469727
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_on_the_root": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        100,
+        100
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 1,
+       "target": [
+        0,
+        10,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        10,
+        50,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        100,
+        100
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_fractions": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.20054610073566437,
+       "target": [
+        10.300000190734863,
+        0,
+        100.30000305175781,
+        90.70000457763672
+       ],
+       "shown": [
+        14,
+        1.3000000715255737,
+        46.900001525878906,
+        38.900001525878906
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_turned": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.35999998450279236,
+       "target": [
+        29.69873046875,
+        29.69873046875,
+        136.6025390625,
+        136.6025390625
+       ],
+       "shown": [
+        49.69873046875,
+        29.69873046875,
+        81.9615249633789,
+        81.9615249633789
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_zoomed": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.125,
+       "target": [
+        0,
+        0,
+        120,
+        120
+       ],
+       "shown": [
+        0,
+        0,
+        60,
+        30
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
    "clip_path_circle": [
     [
      [
@@ -9968,6 +11561,647 @@
         11.625,
         100.29167175292969,
         90.69792175292969
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_on_the_target": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.20000000298023224,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        50,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 1,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.30000001192092896,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        10,
+        100,
+        30
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 1,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_leaves_nothing": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_between": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.1599999964237213,
+       "target": [
+        24.666667938232422,
+        14.666666984558105,
+        100,
+        100
+       ],
+       "shown": [
+        40,
+        20,
+        40,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        24.666667938232422,
+        14.666666984558105,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_and_positioned_targets": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.699999988079071,
+       "target": [
+        80,
+        0,
+        100,
+        50
+       ],
+       "shown": [
+        80,
+        0,
+        70,
+        50
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      },
+      {
+       "id": "fixed",
+       "intersecting": true,
+       "ratio": 0.699999988079071,
+       "target": [
+        80,
+        0,
+        100,
+        50
+       ],
+       "shown": [
+        80,
+        0,
+        70,
+        50
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_on_a_scroller": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.20000000298023224,
+       "target": [
+        0,
+        50,
+        50,
+        40
+       ],
+       "shown": [
+        10,
+        50,
+        40,
+        10
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.800000011920929,
+       "target": [
+        0,
+        0,
+        50,
+        40
+       ],
+       "shown": [
+        10,
+        0,
+        40,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_and_clip_path_on_a_scroller": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.10000000149011612,
+       "target": [
+        0,
+        50,
+        50,
+        40
+       ],
+       "shown": [
+        10,
+        50,
+        20,
+        10
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    []
+   ],
+   "clip_and_clip_path_with_a_scroll_margin": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.800000011920929,
+       "target": [
+        0,
+        50,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        50,
+        40,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.6000000238418579,
+       "target": [
+        0,
+        0,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        10,
+        40,
+        30
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_on_the_root": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        100,
+        100
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 1,
+       "target": [
+        0,
+        10,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        10,
+        50,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        100,
+        100
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_fractions": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.20058178901672363,
+       "target": [
+        10.291666984558105,
+        0,
+        100.29167175292969,
+        90.69792175292969
+       ],
+       "shown": [
+        13.989583969116211,
+        1.2916667461395264,
+        46.895835876464844,
+        38.90625
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_turned": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.36000004410743713,
+       "target": [
+        29.69873046875,
+        29.69873046875,
+        136.6025390625,
+        136.6025390625
+       ],
+       "shown": [
+        49.69873046875,
+        29.69873046875,
+        81.96153259277344,
+        81.96153259277344
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_zoomed": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.125,
+       "target": [
+        0,
+        0,
+        120,
+        120
+       ],
+       "shown": [
+        0,
+        0,
+        60,
+        30
        ],
        "root": [
         0,
@@ -12885,6 +15119,647 @@
         11.796875,
         100.296875,
         90.6953125
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_on_the_target": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.20000000298023224,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        50,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 1,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.30000001192092896,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        10,
+        100,
+        30
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 1,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_leaves_nothing": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        0,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_between": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.1599999964237213,
+       "target": [
+        25,
+        15,
+        100,
+        100
+       ],
+       "shown": [
+        40,
+        20,
+        40,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        25,
+        15,
+        100,
+        100
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_and_positioned_targets": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.699999988079071,
+       "target": [
+        80,
+        0,
+        100,
+        50
+       ],
+       "shown": [
+        80,
+        0,
+        70,
+        50
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      },
+      {
+       "id": "fixed",
+       "intersecting": true,
+       "ratio": 0.699999988079071,
+       "target": [
+        80,
+        0,
+        100,
+        50
+       ],
+       "shown": [
+        80,
+        0,
+        70,
+        50
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_on_a_scroller": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.20000000298023224,
+       "target": [
+        0,
+        50,
+        50,
+        40
+       ],
+       "shown": [
+        10,
+        50,
+        40,
+        10
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.800000011920929,
+       "target": [
+        0,
+        0,
+        50,
+        40
+       ],
+       "shown": [
+        10,
+        0,
+        40,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_and_clip_path_on_a_scroller": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.10000000149011612,
+       "target": [
+        0,
+        50,
+        50,
+        40
+       ],
+       "shown": [
+        10,
+        50,
+        20,
+        10
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    []
+   ],
+   "clip_and_clip_path_with_a_scroll_margin": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.800000011920929,
+       "target": [
+        0,
+        50,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        50,
+        40,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.6000000238418579,
+       "target": [
+        0,
+        0,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        10,
+        40,
+        30
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_on_the_root": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": false,
+       "ratio": 0,
+       "target": [
+        0,
+        150,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "root": [
+        0,
+        0,
+        100,
+        100
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 1,
+       "target": [
+        0,
+        10,
+        50,
+        40
+       ],
+       "shown": [
+        0,
+        10,
+        50,
+        40
+       ],
+       "root": [
+        0,
+        0,
+        100,
+        100
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_fractions": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.2005479782819748,
+       "target": [
+        10.296875,
+        0,
+        100.296875,
+        90.6953125
+       ],
+       "shown": [
+        13.9921875,
+        1.296875,
+        46.8984375,
+        38.8984375
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_turned": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.35999998450279236,
+       "target": [
+        29.69873046875,
+        29.69873046875,
+        136.6025390625,
+        136.6025390625
+       ],
+       "shown": [
+        49.69873046875,
+        29.69873046875,
+        81.96151733398438,
+        81.9615249633789
+       ],
+       "root": [
+        0,
+        0,
+        400,
+        300
+       ]
+      }
+     ]
+    ]
+   ],
+   "clip_zoomed": [
+    [
+     [
+      {
+       "id": "target",
+       "intersecting": true,
+       "ratio": 0.125,
+       "target": [
+        0,
+        0,
+        120,
+        120
+       ],
+       "shown": [
+        0,
+        0,
+        60,
+        30
        ],
        "root": [
         0,

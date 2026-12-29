@@ -238,6 +238,25 @@ impl Around<'_> {
         scene_rect(self.fragment.border_box_rect())
     }
 
+    /// What its `clip` leaves, with edges in 64ths as every length has
+    /// (`clip_fractions` in `observer-events-v1`).
+    fn clip_rect(&self, engine: &Engine) -> Option<SceneRect> {
+        let fragment = self.fragment;
+        if fragment.node_id.is_none() || !fragment.owns_element_box() {
+            return None;
+        }
+        let rect = self.border_box();
+        let clip = engine.document.node(fragment.node_id).style.clip_rect()?;
+        let used = clip.used(rect.width, rect.height);
+        let [left, top, right, bottom] = used.map(|edge| LayoutUnit::from_f32(edge).to_f32());
+        Some(SceneRect {
+            x: rect.x + left,
+            y: rect.y + top,
+            width: right - left,
+            height: bottom - top,
+        })
+    }
+
     /// The smallest box around what its `clip-path` leaves.
     fn clip_path(&self, engine: &Engine) -> Option<SceneRect> {
         let fragment = self.fragment;
@@ -548,6 +567,7 @@ impl Engine {
             }
         };
         if one_box {
+            clip(last.clip_rect(self), last.world);
             clip(last.clip_path(self), last.world);
         }
         for around in path[from..].iter().rev() {
@@ -559,6 +579,7 @@ impl Engine {
                 }
             });
             clip(overflow, around.world);
+            clip(around.clip_rect(self), around.world);
             clip(around.clip_path(self), around.world);
         }
         let root_clip = if scrolls {

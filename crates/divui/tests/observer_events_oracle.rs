@@ -199,14 +199,30 @@ fn intersection_differences(name: &str, scale: f64, case: &Value, recorded: &Val
 ///   the transform; Div does not (`rotated_target`).
 /// - Chrome's coordinates of HTML in an `svg` differ in the last digit of
 ///   single precision, 80.00001 for 80 (`html_in_svg_in_a_scroller`).
-const NAMED_GAPS: [(&str, f64); 7] = [
+///
+/// Two differ at every scale:
+///
+/// - `clip` and `clip-path` cut the fixed boxes in an element too. Div draws
+///   such a box whole and reports it so (`clip_and_positioned_targets`).
+/// - While the observer has a `scrollMargin`, Chrome leaves out the `clip` of a
+///   scroller that has a `clip-path` as well, and grows the `clip-path` by the
+///   margin (`clip_and_clip_path_with_a_scroll_margin`).
+const NAMED_GAPS: [(&str, f64); 15] = [
+    ("clip_and_clip_path_with_a_scroll_margin", 1.0),
+    ("clip_and_positioned_targets", 1.0),
+    ("clip_and_clip_path_with_a_scroll_margin", 1.25),
+    ("clip_and_positioned_targets", 1.25),
     ("rotated_target", 1.25),
     ("threshold_only_half", 1.25),
     ("threshold_with_no_exact_number", 1.25),
     ("viewport", 1.25),
+    ("clip_and_clip_path_with_a_scroll_margin", 1.5),
+    ("clip_and_positioned_targets", 1.5),
     ("html_in_svg_in_a_scroller", 1.5),
     ("threshold_with_no_exact_number", 1.5),
     ("viewport", 1.5),
+    ("clip_and_clip_path_with_a_scroll_margin", 2.0),
+    ("clip_and_positioned_targets", 2.0),
 ];
 
 #[test]

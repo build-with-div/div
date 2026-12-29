@@ -153,6 +153,78 @@ INTERSECTIONS = {
                   [["target", "width:200px;height:200px", []]]]],
         "steps": [],
     },
+    "clip_on_the_target": {
+        "tree": [["target", "position:absolute;width:100px;height:100px;"
+                            "clip:rect(0px, 50px, 40px, 0px)", []]],
+        "thresholds": [0, 0.25, 0.5, 0.75, 1],
+        "steps": [["style", "target", "position:absolute;width:100px;height:100px"],
+                  ["style", "target", "position:absolute;width:100px;height:100px;"
+                                      "clip:rect(10px, 200px, 40px, auto)"],
+                  ["style", "target", "width:100px;height:100px;clip:rect(0px, 50px, 40px, 0px)"]],
+    },
+    "clip_leaves_nothing": {
+        "tree": [["target", "position:absolute;width:100px;height:100px;"
+                            "clip:rect(0px, 0px, 0px, 0px)", []]],
+        "steps": [["style", "target", "position:absolute;width:100px;height:100px;"
+                                      "clip:rect(40px, 100px, 20px, 0px)"],
+                  ["style", "target", "position:absolute;width:100px;height:100px;"
+                                      "clip:rect(-50px, 100px, -20px, 0px)"]],
+    },
+    "clip_between": {
+        "tree": [["box", "position:absolute;left:20px;top:10px;width:100px;height:100px;"
+                         "border:5px solid;clip:rect(10px, 60px, 50px, 20px)",
+                  [["target", "width:100px;height:100px", []]]]],
+        "steps": [["style", "box", "position:absolute;left:20px;top:10px;width:100px;"
+                                   "height:100px;border:5px solid;clip:rect(0px, 0px, 0px, 0px)"]],
+    },
+    # `clip` also cuts what is laid out in the box and sticks out of it, but
+    # not what the box does not contain.
+    "clip_and_positioned_targets": {
+        "tree": [["box", "position:absolute;width:100px;height:100px;"
+                         "clip:rect(auto, 150px, auto, auto)",
+                  [["target", "position:absolute;left:80px;width:100px;height:50px", []],
+                   ["fixed", "position:fixed;left:80px;width:100px;height:50px", []]]]],
+        "targets": ["target", "fixed"], "steps": [],
+    },
+    "clip_on_a_scroller": {
+        "tree": [["box", "position:absolute;width:100px;height:100px;overflow:hidden;"
+                         "clip:rect(0px, 100px, 60px, 10px)", TALL]],
+        "scroll_margin": "10px", "thresholds": [0, 0.25, 0.5, 0.75, 1],
+        "steps": [["scroll", "box", 0, 100], ["scroll", "box", 0, 150]],
+    },
+    "clip_and_clip_path_on_a_scroller": {
+        "tree": [["box", "position:absolute;width:100px;height:100px;overflow:hidden;"
+                         "clip:rect(0px, 100px, 60px, 10px);clip-path:inset(20px 70px 0 0)", TALL]],
+        "thresholds": [0, 0.25, 0.5, 0.75, 1],
+        "steps": [["scroll", "box", 0, 100], ["scroll", "box", 0, 150]],
+    },
+    "clip_and_clip_path_with_a_scroll_margin": {
+        "tree": [["box", "position:absolute;width:100px;height:100px;overflow:hidden;"
+                         "clip:rect(0px, 100px, 60px, 10px);clip-path:inset(20px 70px 0 0)", TALL]],
+        "scroll_margin": "10px", "thresholds": [0, 0.25, 0.5, 0.75, 1],
+        "steps": [["scroll", "box", 0, 100], ["scroll", "box", 0, 150]],
+    },
+    "clip_on_the_root": {
+        "tree": [["root", "position:absolute;width:100px;height:100px;overflow:hidden;"
+                          "clip:rect(0px, 100px, 20px, 0px)", TALL]],
+        "root": "root", "steps": [["scroll", "root", 0, 140]],
+    },
+    "clip_fractions": {
+        "tree": [["target", "position:absolute;left:10.3px;width:100.3px;height:90.7px;"
+                            "clip:rect(1.3px, 50.6px, 40.2px, 3.7px)", []]],
+        "steps": [],
+    },
+    "clip_turned": {
+        "tree": [["box", "position:absolute;left:48px;top:48px;width:100px;height:100px;"
+                         "transform:rotate(30deg);clip:rect(0px, 60px, 60px, 0px)",
+                  [["target", "width:100px;height:100px", []]]]],
+        "steps": [],
+    },
+    "clip_zoomed": {
+        "tree": [["target", "position:absolute;width:80px;height:80px;zoom:1.5;"
+                            "clip:rect(0px, 40px, 20px, 0px)", []]],
+        "steps": [],
+    },
     "clip_path_circle": {
         "tree": [["box", "width:100px;height:100px;clip-path:circle(30px at 40px 50px)",
                   [["target", "width:100px;height:100px", []]]]],
