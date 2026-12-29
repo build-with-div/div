@@ -8,4 +8,8 @@ crates/div-layout/src/intrinsic_sizing.rs::text_intrinsic_preserves_shaped_lette
 crates/div-paint/src/render.rs::large_grayscale_glyph_mask_keeps_raw_coverage_as_chromium_skia	FreeType grayscale glyph mask coverage
 crates/div-text/tests/sp11_round27_fix_tests.rs::platform_fallback_preserves_oblique_angle	Fontconfig fallback face selection
 crates/divui/tests/editor_oracle.rs::ranges_have_the_rectangles_chrome_gives_them	FreeType fractional advance of loaded Ahem
+crates/divui/tests/emphasis_marks_oracle.rs::a_page_has_chromes_marks	FreeType pixels of the marks, and the fallback fonts of the recording
+crates/divui/tests/forced_colors_oracle.rs::controls_and_boxes_are_drawn_in_the_users_colours	the controls of Linux
+crates/divui/tests/forced_colors_oracle.rs::text_is_drawn_in_the_users_colours	the fonts of Linux
 crates/divui/tests/image_element.rs::images_without_a_picture_are_painted_as_in_chromium	FreeType coverage of loaded Ahem
+crates/divui/tests/inline_gaps.rs::text_is_as_wide_as_in_chrome	FreeType fractional advance of loaded Ahem

@@ -54,7 +54,7 @@
 //! them, and `controls` draws no working buttons: the application has the
 //! player, so it has its buttons too. A canvas can draw the current picture:
 //! pass the element to
-//! [`draw_image`](crate::CanvasRenderingContext2d::draw_image).
+//! [`draw_image`](crate::canvas::Context2d::draw_image).
 
 use crate::document::Document;
 use crate::image::Image;

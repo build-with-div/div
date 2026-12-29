@@ -331,8 +331,8 @@ impl Notification {
     /// Run `listener` when the user clicks the notification. As in Chrome
     /// the click does nothing else: a listener that wants the app's window
     /// in front calls [`WindowHandle::focus`]. While it runs,
-    /// [`window::current`](crate::window::current) is the window whose code
-    /// made the notification, or `None` for one that a task made.
+    /// [`window::current`] is the window whose code made the notification, or
+    /// `None` for one that a task made.
     pub fn on_click(&self, listener: impl Fn(&NotificationEvent) + 'static) {
         self.on(NotificationEventKind::Click, listener);
     }

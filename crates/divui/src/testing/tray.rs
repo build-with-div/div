@@ -157,7 +157,7 @@ impl TestApp {
     }
 
     /// Whether the app has asked to exit, with [`app::exit`](crate::app::exit)
-    /// or [`Role::Quit`](crate::menu::Role::Quit).
+    /// or [`Role::Quit`].
     pub fn exit_requested(&self) -> bool {
         crate::window::exit_requested()
     }
