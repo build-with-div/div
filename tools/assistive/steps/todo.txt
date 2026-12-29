@@ -1,0 +1,35 @@
+# The to-do demo: a list with check boxes that grows and shrinks.
+program todo
+page todo.html
+window Todo
+
+## Through the list
+Tab x7
+
+## Ticking
+Shift+Tab
+Space
+Space
+
+## Adding
+seek Shift+Tab "New item" 9
+type Rest
+Enter
+Tab x8
+
+## Removing
+Enter
+wait 1000
+Shift+Tab
+
+## Reading with the reader's own commands
+review title
+review window
+review object
+review previous object
+review next object
+review line
+review next line
+review next line
+review word
+review next word

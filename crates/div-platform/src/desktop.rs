@@ -1,3 +1,6 @@
+#[path = "window_name.rs"]
+mod window_name;
+
 #[cfg(any(test, not(target_os = "macos")))]
 use crate::damage::copy_frame_rects;
 #[cfg(not(target_os = "macos"))]
@@ -866,6 +869,9 @@ struct ImeState {
     composing: bool,
 }
 
+#[path = "preedit.rs"]
+mod preedit;
+
 impl ImeState {
     /// The application ends a composition itself when its window loses the
     /// focus; what the input method still sends for it is dropped here.
@@ -925,6 +931,7 @@ struct WindowState {
     window: Arc<Window>,
     presenter: Option<Presenter>,
     accessibility: AccessibilityAdapter,
+    window_name: window_name::WindowName,
     accessibility_active: bool,
     cursor: LogicalPosition<f64>,
     /// The mouse buttons held since a press in this window.
@@ -1009,6 +1016,7 @@ impl WindowState {
                 presenter: Some(presenter),
                 accessibility,
                 accessibility_active: false,
+                window_name: Default::default(),
                 cursor: LogicalPosition::new(0.0, 0.0),
                 mouse: MouseButtons::default(),
                 file_hover: false,
@@ -1408,6 +1416,7 @@ impl WindowState {
                 "accessibility tree update",
                 |app| app.accessibility_update(),
             ) {
+                let update = self.window_name.apply(&self.options.title, update);
                 self.accessibility.update_if_active(|| update);
             }
         }
@@ -1827,8 +1836,7 @@ impl WindowState {
                 };
             }
             WindowEvent::Ime(ime) => {
-                for event in self.ime.events(ime) {
-                    self.send(event)?;
+                if self.ime.deliver(ime, self.application.as_mut()) {
                     self.request_redraw();
                 }
             }
@@ -2016,6 +2024,7 @@ impl<C: WindowController> Runtime<C> {
                 if let Some(index) = self.index_of_id(id) {
                     self.windows[index].window.set_title(&title);
                     self.windows[index].options.title = title;
+                    self.windows[index].request_redraw();
                 }
             }
             WindowCommand::SetIcon(id, icon) => {

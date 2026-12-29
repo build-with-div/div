@@ -99,11 +99,13 @@ pub fn Select(
 /// The button showing the value, holding a [`SelectValue`]. `invalid` sets
 /// `aria-invalid="true"`; `width` is a CSS width for the trigger (shadcn's
 /// usage gives it `w-[180px]`), else it fits its content. `id` lets a
-/// `<label for>` name it. With a name, `required` or a field around it, a
+/// `<label for>` name it. Use `aria_label` without a visible label.
+/// With a name, `required` or a field around it, a
 /// hidden native select follows it for the form.
 #[allow(non_snake_case)]
 #[component]
 pub fn SelectTrigger(
+    #[prop(optional, into)] aria_label: String,
     #[prop(optional)] size: SelectSize,
     #[prop(optional, into)] invalid: BoolProp,
     #[prop(optional, into)] width: String,
@@ -113,6 +115,11 @@ pub fn SelectTrigger(
     let state = part_state("SelectTrigger");
     let theme = look();
     let trigger = state.trigger();
+    if !aria_label.is_empty() {
+        trigger
+            .set_attribute("aria-label", &aria_label)
+            .expect("label the select");
+    }
     // `rounded-md`: calc(var(--radius) * 0.8).
     let radius = theme.radius(0.8);
     styled(

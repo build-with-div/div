@@ -33,8 +33,14 @@ env:
   COMMIT: ${{ inputs.commit || github.sha }}
 
 jobs:
+  # `any`: what a user gets, a finished Skia once one is published
+  # (skia-archives.lock). `source`: the guide's section about compiling it.
   linux:
-    name: install-flow (ubuntu-24.04)
+    name: install-flow (ubuntu-24.04, ${{ matrix.skia }})
+    strategy:
+      fail-fast: false
+      matrix:
+        skia: [any, source]
     runs-on: ubuntu-24.04
     # The runner's own image has compilers and libraries; this one has none.
     container: ubuntu:24.04
@@ -49,7 +55,7 @@ jobs:
 
       - name: Install the packages the guide lists
         run: |
-          packages=$(python3 tools/framework/check_install_flow.py --linux-packages)
+          packages=$(python3 tools/framework/check_install_flow.py --linux-packages ${{ matrix.skia == 'source' && '--skia source' || '' }})
           DEBIAN_FRONTEND=noninteractive apt-get install --yes $packages
 
       - name: Install Rust as its site says
@@ -64,18 +70,23 @@ jobs:
           python3 tools/framework/check_install_flow.py --rev "$COMMIT"
           --work "$RUNNER_TEMP/install-flow"
           --report install-flow.json --picture first-frame.png
+          ${{ matrix.skia == 'source' && '--skia source' || '' }}
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: install-flow-ubuntu-24.04
+          name: install-flow-ubuntu-24.04-${{ matrix.skia }}
           path: |
             install-flow.json
             first-frame.png
           if-no-files-found: ignore
 
   windows:
-    name: install-flow (windows-2025)
+    name: install-flow (windows-2025, ${{ matrix.skia }})
+    strategy:
+      fail-fast: false
+      matrix:
+        skia: [any, source]
     runs-on: windows-2025
     timeout-minutes: 120
     defaults:
@@ -96,27 +107,31 @@ jobs:
       # The image has Git, Visual Studio and LLVM. Its newest MSVC toolset can
       # need a newer clang than its LLVM, which `div doctor` reports; the
       # toolset that its clang supports is chosen as in ci.yml, cli-template.
-      - name: Install Rust and Ninja, and choose the MSVC toolset
+      - name: Install Rust, and choose the MSVC toolset
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
-          python -m pip install ninja==1.13.0
           echo 'VCToolsVersion=14.44.35207' >> "$GITHUB_ENV"
           echo 'VCToolsInstallDir=C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.44.35207\' >> "$GITHUB_ENV"
 
-      - name: Give Skia the same toolset
-        run: python tools/ci/msvc_toolset.py skia-vc
+      - name: Install what compiling Skia needs, if it is compiled
+        run: |
+          if [ "$(python tools/framework/check_install_flow.py --compiles-skia ${{ matrix.skia == 'source' && '--skia source' || '' }})" = true ]; then
+            python -m pip install ninja==1.13.0
+            python tools/ci/msvc_toolset.py skia-vc
+          fi
 
       - name: Install the command, create an app and build it
         run: >-
           python tools/framework/check_install_flow.py --rev "$COMMIT"
           --work "$RUNNER_TEMP/install-flow"
           --report install-flow.json --picture first-frame.png
+          ${{ matrix.skia == 'source' && '--skia source' || '' }}
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: install-flow-windows-2025
+          name: install-flow-windows-2025-${{ matrix.skia }}
           path: |
             install-flow.json
             first-frame.png

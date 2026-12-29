@@ -45,7 +45,7 @@ PLATFORM_DIRECTORIES = (
     "tools/platform/",  # What windows-msvc drives the examples with.
     "vendor/",
 )
-PLATFORM_FILES = ("Cargo.lock", "tools/ffi/verify_native_window.py", "tools/skia_prebuilt.py")
+PLATFORM_FILES = ("Cargo.lock", "skia-archives.lock", "tools/ffi/verify_native_window.py", "tools/skia_prebuilt.py")
 PLATFORM_NAMES = ("Cargo.toml", "build.rs")
 # Rust that is not the same program on Windows: cfg(windows), cfg!(not(windows)),
 # cfg(target_os = "windows"), feature = "windows".

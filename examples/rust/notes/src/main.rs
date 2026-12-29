@@ -5,6 +5,7 @@
 // A release build with a window opens no console on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod results;
 #[cfg(test)]
 mod tests;
 
@@ -224,6 +225,7 @@ fn app(notes: Notes) -> ViewNode {
         }
         focus(editor);
     };
+    let found = results::matching(notes);
     let question = DialogState::new(DialogOptions::default());
     let asked = question.clone();
     document
@@ -244,12 +246,15 @@ fn app(notes: Notes) -> ViewNode {
     view! {
         <main class="app">
             <div class="side">
-                <Input input_type={"search"} placeholder={"Search notes"} ref={search}
+                <Input input_type={"search"} placeholder={"Search notes"} ref={move |field: &Element| {
+                    search.set(field);
+                    field.set_attribute("aria-label", "Search notes").unwrap();
+                }}
                     on:input={move |event: &Event| notes.query.set(typed(event))} />
                 <ul class="list" aria-label="Notes">
-                    {For(move || notes.found(), |note| note.id, move |note| row(notes, note))}
+                    {For(move || found.get(), |note| note.id, move |note| row(notes, note))}
                 </ul>
-                <p class="empty" hidden={!notes.found().is_empty()}>
+                <p class="empty" hidden={!found.with(Vec::is_empty)}>
                     {if notes.all.with(Vec::is_empty) { "No notes yet." } else { "No note has these words." }}
                 </p>
                 <Button button_type={"button"} on:click={move |_| add()}>"New note"</Button>

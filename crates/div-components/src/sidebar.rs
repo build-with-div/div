@@ -315,7 +315,7 @@ pub fn Sidebar(#[prop(into)] label: String, children: Vec<ViewNode>) -> ViewNode
                 .as_ref()
                 .and_then(WeakElement::upgrade)
             {
-                let _ = trigger.focus();
+                let _ = trigger.focus_with(crate::primitives::focus::KEEP_SCROLL);
             }
         }
         set_attribute(

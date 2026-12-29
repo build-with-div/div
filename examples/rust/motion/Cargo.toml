@@ -13,3 +13,4 @@ windows = ["divui/windows"]
 
 [dependencies]
 divui = { version = "=0.1.0-alpha.1", path = "../../../crates/divui" }
+div-components = { path = "../../../crates/div-components" }

@@ -10,6 +10,7 @@ use div_components::{
 };
 
 fn field(id: &'static str, label: &'static str, value: &'static str) -> ViewNode {
+    let id = div_components::primitives::id::unique_id(id);
     view! {
         <div
             style:display="grid"
@@ -17,7 +18,7 @@ fn field(id: &'static str, label: &'static str, value: &'static str) -> ViewNode
             style:align-items="center"
             style:gap="16px"
         >
-            <Label html_for={id}>{label}</Label>
+            <Label html_for={id.clone()}>{label}</Label>
             // shadcn's demo puts `col-span-2` on the Input, whose own
             // `min-w-0` then applies to the grid item.
             <div style:grid-column="span 2 / span 2" style:min-width="0">

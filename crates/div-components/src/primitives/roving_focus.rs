@@ -161,7 +161,7 @@ impl RovingFocusGroup {
                     .chain(items.iter())
                     .filter_map(|item| item.element.upgrade())
                     .collect();
-                focus_first(&state.document, &candidates);
+                focus_first(&state.document, &candidates, div::FocusOptions::default());
             }
             state.click_focus.set(false);
         });
@@ -305,7 +305,7 @@ impl RovingFocusGroup {
                     };
                 }
             }
-            focus_first(&state.document, &candidates);
+            focus_first(&state.document, &candidates, div::FocusOptions::default());
         });
 
         id
@@ -375,7 +375,7 @@ fn focus_intent(key: Key, orientation: Option<Orientation>, dir: Direction) -> O
 
 /// Radix's `focusFirst`: focus the first candidate that takes focus, unless
 /// focus is already on the one reached first.
-pub(crate) fn focus_first(document: &Document, candidates: &[Element]) {
+pub(crate) fn focus_first(document: &Document, candidates: &[Element], options: div::FocusOptions) {
     let previous = document.focused_element().expect("the document answers");
     for candidate in candidates {
         if previous
@@ -386,7 +386,7 @@ pub(crate) fn focus_first(document: &Document, candidates: &[Element]) {
         }
         // An element that cannot take focus is skipped, as `focus()` is a
         // no-op on it in the DOM.
-        let _ = candidate.focus();
+        let _ = candidate.focus_with(options);
         let now = document.focused_element().expect("the document answers");
         let changed = match (&previous, &now) {
             (Some(previous), Some(now)) => !same(previous, now),

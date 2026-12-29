@@ -1,7 +1,9 @@
 # Developing Div v0.2
 
 The supported workspace is the Cargo workspace at the repository root. It
-contains the one pure-Rust engine used by the safe Rust API, headless rendering, Linux runtime, and C ABI.
+contains the one engine that the Rust API, headless rendering, the Windows and
+Linux runtimes and the C ABI share. The engine is written in Rust and draws with
+Skia, a C++ library.
 A Chromium checkout is not required for ordinary builds.
 
 Application interaction runs in native Rust through public `Document` and
@@ -278,6 +280,9 @@ so one archive could reach both dev and release builds with different code.
 Linux and WSL keep compiling Skia from source. CI's Linux jobs reuse Skia
 through another tool, which reads the optimisation level from the build files
 (see [Compiled Skia](CI.md#compiled-skia)).
+
+New projects of `div new` install other archives, of which there is one for all
+profiles on Linux too: see [The finished Skia](skia-archives.md).
 
 The archive saves the Skia compile only (about 3 minutes on 24 cores, and
 about 140 MB per feature set). Most of a target directory is Rust: the

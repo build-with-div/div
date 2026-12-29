@@ -2,19 +2,24 @@
 //!
 //! See `docs/alpha/rfcs/0002-cli-and-app-layout.md` for the design.
 
+mod archive;
 mod args;
 mod cargo;
 mod dev;
 mod doctor;
 mod host;
 mod icon;
+mod live_css;
 mod new;
 mod notices;
 #[cfg(test)]
 mod packager;
+mod path_length;
 mod release;
 mod runtime;
+mod sha256;
 mod skia;
+mod skia_route;
 mod template;
 mod watch;
 mod xcode;
@@ -50,6 +55,7 @@ fn main() -> ExitCode {
         Command::New(options) => new::run(&options),
         Command::Dev(options) => dev::run(&options),
         Command::Build(options) => release::run(&options),
+        Command::Skia(options) => skia_route::run(options.manifest_path.as_deref()),
         Command::Doctor => doctor::run(),
     };
     match result {

@@ -34,6 +34,7 @@ mod command;
 mod context_menu;
 mod dialog;
 mod dropdown_menu;
+mod field_label;
 mod form;
 mod hover_card;
 mod kbd;
@@ -234,7 +235,7 @@ const COMPONENTS: &[Entry] = &[
     },
     Entry {
         name: "Select",
-        build: select::section,
+        build: || select::examples("Theme"),
         slots: &["select-trigger"],
     },
     Entry {
@@ -314,12 +315,13 @@ enum Themes {
 
 /// The fonts, and the body's font: menus, toasts and tooltips are appended
 /// to the body, so the page's font is the body's, as on a shadcn page
-/// (`font-sans` on the body).
+/// (`font-sans` on the body). Inter has the signs that Geist lacks, such as
+/// the Command key's in the menus.
 fn prepare_document() {
     register_fonts(&current_document()).expect("register the bundled fonts");
     let body = current_document().body();
     for (name, value) in [
-        ("font-family", "Geist"),
+        ("font-family", "Geist, Inter"),
         ("line-height", "1.5"),
         ("margin-top", "0px"),
         ("margin-right", "0px"),
@@ -356,12 +358,14 @@ fn gallery(first: usize, themes: Themes) -> ViewNode {
         <div
             style:display="flex"
             style:height="100vh"
-            style:font-family="Geist"
+            style:font-family="Geist, Inter"
             style:line-height="1.5"
         >
             {sidebar(chosen, shown)}
-            {panel(Theme::LIGHT, Themes::Light, chosen, shown)}
-            {panel(Theme::DARK, Themes::Dark, chosen, shown)}
+            <main style:display="flex" style:flex-grow="1" style:flex-basis="0px" style:min-width="0px">
+                {panel(Theme::LIGHT, Themes::Light, chosen, shown)}
+                {panel(Theme::DARK, Themes::Dark, chosen, shown)}
+            </main>
         </div>
     }
 }
@@ -461,6 +465,7 @@ fn nav_button(
     view! {
         <button
             data-slot={slot}
+            aria-current={active()}
             on:click={move |_| choose()}
             style:display="flex"
             style:padding="6px 8px"
@@ -469,7 +474,7 @@ fn nav_button(
             style:border-bottom-style="none"
             style:border-left-style="none"
             style:border-radius="6px"
-            style:font-family="Geist"
+            style:font-family="Geist, Inter"
             style:font-size="14px"
             style:line-height="20px"
             style:color={sidebar_theme(shown).foreground.color()}
@@ -664,9 +669,10 @@ fn badges() -> ViewNode {
 
 /// A label above a field, as shadcn's examples lay them out.
 pub(crate) fn field(label: &'static str, input: ViewNode) -> ViewNode {
+    let label = field_label::for_control(label, &input);
     view! {
         <div style:display="flex" style:flex-direction="column" style:gap="6px" style:width="256px">
-            <Label>{label}</Label>
+            {label}
             {input}
         </div>
     }
@@ -675,9 +681,10 @@ pub(crate) fn field(label: &'static str, input: ViewNode) -> ViewNode {
 /// A field that fills its container's width, as in shadcn's Dialog and
 /// Sheet examples.
 pub(crate) fn wide_field(label: &'static str, input: ViewNode) -> ViewNode {
+    let label = field_label::for_control(label, &input);
     view! {
         <div style:display="flex" style:flex-direction="column" style:gap="6px">
-            <Label>{label}</Label>
+            {label}
             {input}
         </div>
     }
@@ -1670,8 +1677,12 @@ mod frame_times {
 }
 
 #[cfg(test)]
+mod accessibility_tests;
+#[cfg(test)]
 mod tests {
     use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
+    include!("palette_tests.rs");
+    include!("orca_tests.rs");
 
     use super::*;
 
@@ -2017,6 +2028,7 @@ mod tests {
     #[test]
     fn the_dropdown_menu_opens_and_chooses() {
         let (_app, document) = page("Dropdown Menu");
+        document.accessibility_update().unwrap();
         assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
         let trigger =
             first_slot(&document.body(), "dropdown-menu-trigger").expect("a menu trigger");
@@ -2028,6 +2040,12 @@ mod tests {
         assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
         let text = document.body().text_content().unwrap();
         assert!(text.contains("Chosen: Profile"), "{text:?}");
+        assert!(document
+            .accessibility_update()
+            .unwrap()
+            .nodes
+            .iter()
+            .any(|(_, node)| node.value() == Some("Profile chosen")));
     }
 
     /// The submenu opens from its trigger and its item chooses.

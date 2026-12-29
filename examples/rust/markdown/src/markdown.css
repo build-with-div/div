@@ -26,7 +26,7 @@
     --warning: #946200;
     --caution: #b8322a;
     color: var(--text);
-    font-family: "Segoe UI", Inter, "Noto Sans", Helvetica, Arial, sans-serif;
+    font-family: Geist, "Segoe UI", Inter, "Noto Sans", Helvetica, Arial, sans-serif;
     font-size: 15px;
     line-height: 24px;
     overflow-wrap: break-word;
@@ -94,7 +94,7 @@
 
 /* `pre` too: its font takes part in the height of every line of code. */
 .markdown pre, .markdown code, .markdown tt, .markdown samp, .markdown kbd {
-    font-family: Consolas, "Cascadia Mono", "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-family: "Geist Mono", Consolas, "Cascadia Mono", "DejaVu Sans Mono", "Liberation Mono", monospace;
     font-size: 13px;
 }
 .markdown code, .markdown tt {

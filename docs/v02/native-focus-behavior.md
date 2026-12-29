@@ -5,6 +5,9 @@ executes JavaScript. The C facade operates on the same retained document.
 
 ## Implemented behavior
 
+- `Element::focus()` and `divui_element_focus` scroll the element into view
+  if it retains focus after callbacks. To keep ancestor scroll positions,
+  use `Element::focus_with` with `FocusOptions::prevent_scroll` set to `true`.
 - Programmatic focus accepts a valid negative `tabindex`. Sequential traversal
   excludes negative entries, but starts from the focused element's position
   in document order. Positive Tab order stays intact.

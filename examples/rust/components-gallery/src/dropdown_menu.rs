@@ -5,6 +5,9 @@
 
 use std::rc::Rc;
 
+#[path = "menu_feedback.rs"]
+mod menu_feedback;
+
 use div::prelude::*;
 use div_components::primitives::Align;
 use div_components::{
@@ -22,7 +25,7 @@ use div_components::{
 /// The examples, with the last item chosen shown beside them.
 pub fn section() -> ViewNode {
     let chosen = create_signal(String::from("nothing yet"));
-    let choose = move |name: &'static str| move || chosen.set(name.to_owned());
+    let choose = move |name| menu_feedback::choose(chosen, name);
     let position = create_signal(String::from("bottom"));
     let on_position: Rc<dyn Fn(String)> = Rc::new(move |value| position.set(value));
     crate::row(vec![

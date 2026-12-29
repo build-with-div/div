@@ -635,20 +635,10 @@ pub enum StyleProperty {{
 /// Schema-generated values for renderer longhands appended after the stable
 /// v0.2 property surface. Variants are property-bound; the paired snap value
 /// writes both logical alignments through the existing align property.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "constructor-tokens", derive(crate::constructor_tokens::ConstructorTokens))]
 pub enum RendererStyleValue {{
 {renderer_variants}
-}}
-
-impl PartialEq for RendererStyleValue {{
-    fn eq(&self, other: &Self) -> bool {{
-        // Several renderer value types intentionally avoid semantic equality
-        // (notably decoded images and gradients). Their deterministic Debug
-        // representation is sufficient for the authored-value no-op cache.
-        std::mem::discriminant(self) == std::mem::discriminant(other)
-            && format!("{{self:?}}") == format!("{{other:?}}")
-    }}
 }}
 
 impl RendererStyleValue {{

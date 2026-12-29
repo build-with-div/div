@@ -8,6 +8,7 @@ use std::rc::Rc;
 use div::prelude::*;
 use div::{create_node_ref, stylesheet, EditCommand, NodeRef, RangeSelectionMode};
 use div::{ScrollIntoViewOptions, TextDirection, TextUnit};
+use div_components::register_fonts;
 
 use crate::edit::{self, Edit};
 use crate::files;
@@ -59,6 +60,7 @@ pub struct State {
     words: Signal<usize>,
     tasks: Signal<Vec<Task>>,
     editor: NodeRef,
+    release_tab: Signal<bool>,
     pane: NodeRef,
     ruler: NodeRef,
     preview: Signal<Option<Rc<Preview>>>,
@@ -78,6 +80,7 @@ impl State {
             words: create_signal(0),
             tasks: create_signal(Vec::new()),
             editor: create_node_ref(),
+            release_tab: create_signal(false),
             pane: create_node_ref(),
             ruler: create_node_ref(),
             preview: create_signal(None),
@@ -189,6 +192,9 @@ impl State {
 
     /// A key in the text. Whether it did something of the app's.
     fn key(&self, event: &Event) -> bool {
+        if crate::tab_exit::release(self.release_tab, event) {
+            return false;
+        }
         let modifiers = event.modifiers as u32;
         let shift = Modifiers::SHIFT.bits();
         let command = modifiers == Modifiers::CTRL.bits() || modifiers == Modifiers::META.bits();
@@ -312,7 +318,8 @@ fn count_words(views: &[View]) -> usize {
         .sum()
 }
 
-/// The page alone, as a browser shows the exported one.
+/// The page alone, as a browser shows the exported one: with the system's
+/// fonts, because that file brings none.
 #[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 pub fn page_view(source: &str) -> ViewNode {
     let document = current_document();
@@ -383,6 +390,7 @@ fn choice<T: Copy + PartialEq + 'static>(
         .map(|&(id, name, value)| {
             view! {
                 <button class="choice" id={id} class:chosen={chosen.get() == value}
+                    aria-pressed={chosen.get() == value}
                     on:click={move |_| chosen.set(value)}>{name}</button>
             }
         })
@@ -501,9 +509,10 @@ fn question(state: State) -> ViewNode {
     let dialog = create_node_ref();
     let view = view! {
         <dialog class="question" role="alertdialog" id="question" ref={dialog}
+            aria-labelledby="question-title" aria-describedby="question-text"
             on:close={move |_| pending.set(None)}>
-            <h2 class="question-title">{format!("Save the changes to {}?", state.name())}</h2>
-            <p class="question-text">"They are lost if you don't."</p>
+            <h2 class="question-title" id="question-title">{format!("Save the changes to {}?", state.name())}</h2>
+            <p class="question-text" id="question-text">"They are lost if you don't."</p>
             <div class="answers">
                 <button class="answer" id="answer-cancel"
                     on:click={move |_| pending.set(None)}>"Cancel"</button>
@@ -560,6 +569,7 @@ fn document_keys(state: State) -> Result<(), Error> {
 
 pub fn application_view(state: State) -> ViewNode {
     let document = current_document();
+    register_fonts(&document).expect("the bundled fonts are valid");
     for sheet in [&app_sheet::SHEET, &markdown_sheet::SHEET] {
         document
             .adopt_stylesheet(sheet)
@@ -585,7 +595,9 @@ pub fn application_view(state: State) -> ViewNode {
                 class:only-read={panes.get() == Panes::Read}>
                 <section class="writing">
                     <textarea class="editor" id="editor" ref={editor} spellcheck="false"
-                        aria-label="Markdown text"
+                        aria-label="Markdown text" aria-describedby="editor-help"
+                        on:blur={move |_| state.release_tab.set(false)}
+                        on:pointerdown={move |_| state.release_tab.set(false)}
                         on:input={move |_| {
                             if let Some(Ok(Some(value))) =
                                 state.editor.get().map(|editor| editor.control_value())
@@ -596,6 +608,7 @@ pub fn application_view(state: State) -> ViewNode {
                         on:keydown={move |event| if state.key(event) { event.prevent_default(); }}
                         on:scroll={move |_| state.report(state.sync_scroll())}></textarea>
                     <span class="ruler" ref={ruler} aria-hidden="true">{sync::RULER}</span>
+                    <span hidden="" id="editor-help">"Tab indents. Press Escape, then Tab or Shift+Tab to leave the editor."</span>
                 </section>
                 <section class="reading" id="reading" ref={pane}>
                     <article class="markdown" id="page" ref={article}
@@ -604,7 +617,7 @@ pub fn application_view(state: State) -> ViewNode {
             </div>
             <footer class="status">
                 <span id="name">{format!("{}{}", state.name(), if state.is_dirty() { " (edited)" } else { "" })}</span>
-                <span id="message" class="message">{state.status.get()}</span>
+                <span id="message" class="message" role="status">{state.status.get()}</span>
                 <span id="count">{state.source.with(|source| format!(
                     "{} words, {} lines", state.words.get(), source.split('\n').count()))}</span>
             </footer>

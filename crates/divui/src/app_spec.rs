@@ -264,6 +264,8 @@ pub(crate) fn run_windows(
             &defaults.title,
             defaults.icon.as_ref(),
         );
+        #[cfg(feature = "live-css")]
+        crate::live_css::start();
         div_platform::run_windows(desktop::Controller {
             defaults,
             exit_on_last_window_closed,
@@ -725,6 +727,13 @@ mod desktop {
                 Some(action) => self.run_menu_action(action),
                 None => Ok(()),
             }
+        }
+
+        fn preedit(&mut self, text: String, cursor: Option<(usize, usize)>) -> Result<(), String> {
+            self.with(|app| app.preedit(text, cursor))?;
+            #[cfg(feature = "menu")]
+            self.run_chosen()?;
+            Ok(())
         }
 
         fn key_input(&mut self, input: KeyboardInput) -> Result<(), String> {

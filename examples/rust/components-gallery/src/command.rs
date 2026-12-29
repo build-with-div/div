@@ -7,7 +7,7 @@
 use div::prelude::*;
 use div_components::primitives::{DialogOptions, DialogState};
 use div_components::{
-    Button, ButtonProps, ButtonSize, ButtonVariant, Command, CommandDialog, CommandDialogProps,
+    ButtonVariant, Command, CommandDialog, CommandDialogProps, DialogTrigger, DialogTriggerProps,
     CommandEmpty, CommandEmptyProps, CommandGroup, CommandGroupProps, CommandInput,
     CommandInputProps, CommandItem, CommandItemProps, CommandList, CommandListProps, CommandProps,
     CommandSeparator, CommandSeparatorProps, CommandShortcut, CommandShortcutProps,
@@ -28,11 +28,9 @@ fn palette() -> ViewNode {
     let opener = dialog.clone();
     view! {
         <div>
-            <span on:click={move |_| opener.set_open(true)}>
-                <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
-                    "Open the command palette"
-                </Button>
-            </span>
+            <DialogTrigger state={opener} variant={ButtonVariant::Outline}>
+                "Open the command palette"
+            </DialogTrigger>
             <CommandDialog state={dialog}>
                 <CommandInput placeholder={"Type a command or search..."} />
                 <CommandList>

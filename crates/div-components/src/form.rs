@@ -201,7 +201,11 @@ pub fn Form(
     ViewNode::Element(form)
 }
 
+#[path = "field_message.rs"]
+mod field_message;
+
 struct FieldParts {
+    invalid_message: Option<&'static str>,
     id: String,
     name: String,
     validate: Option<Validate>,
@@ -243,7 +247,7 @@ impl FieldState {
             .as_ref()
             .and_then(WeakElement::upgrade);
         let message = native
-            .and_then(|native| native.validation_message().ok())
+            .and_then(|native| field_message::message(&native, self.field.invalid_message))
             .unwrap_or_default();
         if !message.is_empty() {
             return Some(message);
@@ -366,12 +370,15 @@ pub enum FieldOrientation {
 
 /// One control with its label, description and error. `name` is the name its
 /// value is sent under, and `validate` a check of the application's own.
+/// `invalid_message` replaces changing native constraint messages while typing.
+/// Required fields and application errors keep their own messages.
 /// While `disabled` is true the control is too, and the label is faded.
 #[allow(non_snake_case)]
 #[component]
 pub fn Field(
     #[prop(optional, into)] name: String,
     #[prop(optional, into)] validate: Option<Validate>,
+    #[prop(optional, into)] invalid_message: Option<&'static str>,
     #[prop(optional)] orientation: FieldOrientation,
     #[prop(optional, into)] disabled: BoolProp,
     children: Children,
@@ -395,6 +402,7 @@ pub fn Field(
     }
     let state = FieldState {
         field: Rc::new(FieldParts {
+            invalid_message,
             id: unique_id("field"),
             name,
             validate,

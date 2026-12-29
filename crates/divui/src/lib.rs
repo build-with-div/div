@@ -1,6 +1,7 @@
 //! # Div
 //!
-//! Safe, direct Rust framework over the pure-Rust Div retained engine.
+//! A framework for desktop apps in Rust, over Div's own engine. The engine is
+//! written in Rust and draws with Skia, a C++ library.
 //! Application interaction uses Rust callbacks and native [`Document`] and
 //! [`Element`] methods. Browser-like element behavior needed by applications
 //! belongs in this public native Rust API. Div does not execute JavaScript
@@ -203,8 +204,9 @@ mod image_element;
 mod image_source;
 mod image_source_set;
 mod keyboard;
+mod live_css_macro;
 pub mod native_popup;
-pub use native_popup::FileChooserRequest;
+pub use native_popup::{FieldMenu, FieldMenuCommand, FileChooserRequest};
 mod node;
 mod node_ref;
 mod sha256;
@@ -282,6 +284,13 @@ mod window_focus;
 
 /// Convenience prelude for common imports.
 pub mod prelude;
+
+#[cfg(feature = "live-css")]
+#[doc(hidden)]
+#[path = "live_css.rs"]
+pub mod __live_css;
+#[cfg(feature = "live-css")]
+use __live_css as live_css;
 
 // ─── Re-exports: reactive primitives ────────────────────────
 

@@ -5,6 +5,9 @@ use super::*;
 use crate::PageSelection;
 use std::collections::HashSet;
 
+#[path = "preedit.rs"]
+mod preedit;
+
 /// Which host edits can be combined with the preceding transaction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HostEditKind {

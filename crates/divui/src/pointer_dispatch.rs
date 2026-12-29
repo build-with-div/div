@@ -41,7 +41,7 @@ use crate::click_count::{
 use crate::pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
-use div_engine::{CaptureChange, PointerUpdate};
+use div_engine::{CaptureChange, PointerUpdate, ScrollBarInput};
 
 /// The distance a touch may move and still tap, in CSS pixels.
 const TAP_SLOP: f32 = super::touch_pan::TAP_SLOP as f32;
@@ -213,6 +213,7 @@ impl Document {
             if touch {
                 engine.note_touch_pointer(step.id.engine());
             }
+            engine.set_scroll_bar_jump(step.modifiers.contains(Modifiers::SHIFT));
             engine.pointer_event_with_buttons(
                 step.id.engine(),
                 kind,
@@ -221,6 +222,12 @@ impl Document {
                 step.buttons.bits(),
             )
         })?;
+        if update.scroll_bar == ScrollBarInput::Moved {
+            return Ok(());
+        }
+        // A press on a scroll bar moves the focus and does nothing else to
+        // the page.
+        let on_scroll_bar = update.scroll_bar == ScrollBarInput::Pressed;
         self.dispatch_crossing(&step, &update)?;
         // A boundary or capture listener can destroy the target, and a move
         // outside the page without a press has none. There is then no element
@@ -283,7 +290,7 @@ impl Document {
                 // suppressed `mousedown` leaves it (sample-canvas gap 16).
                 let drag_source = match (input.kind, step.changed) {
                     (PointerInputKind::Down, Some(MouseButton::Main))
-                        if step.first_down && !mouse.default_prevented() =>
+                        if step.first_down && !mouse.default_prevented() && !on_scroll_bar =>
                     {
                         self.draggable_source(self.surviving_target(&path)?)?
                     }
@@ -299,6 +306,8 @@ impl Document {
                     if !self.press_native_control(pressed, point, step.modifiers)? {
                         self.arm_drag(source, point, step.buttons);
                     }
+                } else if on_scroll_bar && !mouse.default_prevented() {
+                    self.press_focus(self.surviving_target(&path)?, step.x, step.y)?;
                 } else if input.kind == PointerInputKind::Down && !mouse.default_prevented() {
                     self.press_focus(self.surviving_target(&path)?, step.x, step.y)?;
                     // A press in a link selects no text, even in one that
@@ -719,14 +728,34 @@ impl Document {
                 }
             }
         }
-        if kind == PointerInputKind::Up && !touch && capture_ended {
+        // An idle middle release and a secondary release wait for the
+        // next move. A middle drag that scrolled rehovers on release.
+        let left_scroll_bar = update.scroll_bar == ScrollBarInput::Released
+            && matches!(
+                step.changed,
+                Some(MouseButton::Main | MouseButton::Auxiliary)
+            );
+        if kind == PointerInputKind::Up && !touch && (capture_ended || left_scroll_bar) {
+            let (id, x, y) = (step.id.engine(), step.x, step.y);
             let update = self.with_engine_mut(|engine| {
-                engine.pointer_rehover(step.id.engine(), step.x, step.y)
+                if left_scroll_bar {
+                    engine.pointer_left_scroll_bar(id, x, y)
+                } else {
+                    engine.pointer_rehover(id, x, y)
+                }
             })?;
             // Outside the page, with another button held, this is a leave, and
             // it says that none is (pointer-leave-v1, `range-two-buttons`).
             let buttons = update.target.map_or(Buttons::NONE, |_| step.buttons);
-            self.dispatch_boundaries(&Step { buttons, ..*step }, &update, true, true)?;
+            // They name the button that came up when a capture ends
+            // (pointer-events-v1, `capture`), and none after a scroll bar
+            // (scroll-bar-v1, `release-over-content`).
+            let boundary = Step {
+                buttons,
+                changed: step.changed.filter(|_| !left_scroll_bar),
+                ..*step
+            };
+            self.dispatch_boundaries(&boundary, &update, true, true)?;
         }
         if kind == PointerInputKind::Up
             && !touch
@@ -856,7 +885,7 @@ impl Document {
             pointless: false,
         };
         let menu = self.pointer_event(&step, "contextmenu", target, None, false)?;
-        self.dispatch_to(target, &menu)
+        self.dispatch_field_menu(target, &menu, step.changed.is_some())
     }
 
     fn dispatch_contextmenu(&self, step: &Step) -> Result<(), Error> {
@@ -871,7 +900,7 @@ impl Document {
                 .unwrap_or_else(|| engine.root_element()))
         })?;
         let menu = self.pointer_event(step, "contextmenu", target, step.changed, false)?;
-        self.dispatch_to(target, &menu)
+        self.dispatch_field_menu(target, &menu, step.changed.is_some())
     }
 
     /// A tap's compatibility mouse events, sent through the mouse as

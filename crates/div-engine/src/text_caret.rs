@@ -4,6 +4,8 @@
 //! The expected moves, selections and scroll offsets are recorded from
 //! Chromium 147 in `tests/fidelity/fixtures/text-control-v1`.
 
+mod field_menu;
+
 use div_compositor::SceneRect;
 use div_dom::{ElementTag, FormControlRole, TextCaret};
 use div_layout::text_control::{line_scroll_range, value_editor, TextControlEditor};

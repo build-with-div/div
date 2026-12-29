@@ -15,11 +15,13 @@ mod spring;
 mod tests;
 
 use div::prelude::*;
+use div_components::register_fonts;
 
 const SIZE: (f64, f64) = (640.0, 680.0);
 stylesheet!(sheet, "src/motion.css");
 
 fn view() -> ViewNode {
+    register_fonts(&current_document()).expect("the bundled fonts are valid");
     view! {
         <main>
             <h1 id="motion-title">"Motion playground"</h1>

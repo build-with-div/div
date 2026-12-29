@@ -14,3 +14,7 @@ divui.workspace = true
 [dev-dependencies]
 divui = { workspace = true, features = ["testing"] }
 serde_json.workspace = true
+
+[[bench]]
+name = "list_costs"
+harness = false

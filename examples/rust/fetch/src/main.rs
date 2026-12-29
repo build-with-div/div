@@ -96,7 +96,7 @@ fn app_view() -> ViewNode {
         <div style:font-family="sans-serif" style:padding="16px">
             <p>{url}</p>
             <button style:padding="6px 14px" on:click={move |_| fetch()}>"Fetch"</button>
-            <p>{match state.get() {
+            <p role="status">{match state.get() {
                 State::Idle => String::new(),
                 State::Loading => "Loading...".to_owned(),
                 State::Done(Ok(summary)) => format!(

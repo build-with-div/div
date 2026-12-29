@@ -27,6 +27,7 @@ use std::rc::Rc;
 use div::canvas::CanvasFillRule;
 use div::prelude::*;
 use div::{CanvasRenderingContext2d, CanvasRenderingContext2dSettings, HtmlCanvasElement};
+use div_components::register_fonts;
 use game::{Game, Kind, Phase, BASKET_HEIGHT, BASKET_TOP, BASKET_WIDTH, HEIGHT, PIECE_SIZE, WIDTH};
 
 /// The window's size in CSS pixels.
@@ -49,9 +50,10 @@ const CARD: &str = "#1d2b45";
 /// The card's rectangle: left, top, width, height.
 const CARD_RECT: (f64, f64, f64, f64) = (90.0, 110.0, 300.0, 140.0);
 /// The font of the score line.
-const HUD_FONT: &str = "bold 16px sans-serif";
+const HUD_FONT: &str = "bold 16px Geist, sans-serif";
 
 fn application_view(game: Rc<RefCell<Game>>) -> ViewNode {
+    register_fonts(&current_document()).expect("the bundled fonts are valid");
     let canvas = field_canvas(game);
     view! {
         <div
@@ -62,7 +64,7 @@ fn application_view(game: Rc<RefCell<Game>>) -> ViewNode {
             style:gap="12px"
             style:width="100vw"
             style:height="100vh"
-            style:font-family="sans-serif"
+            style:font-family="Geist, sans-serif"
             style:font-size="13px"
             style:color="#ced4da"
             style:background-color="#0b1220"
@@ -203,9 +205,9 @@ fn draw(context: &CanvasRenderingContext2d, game: &Game, alpha: f64) {
     context.set_fill_style(TEXT);
     context.set_text_align("center");
     let middle = left + width / 2.0;
-    context.set_font("bold 24px sans-serif");
+    context.set_font("bold 24px Geist, sans-serif");
     context.fill_text(&lines[0], middle, top + 48.0, None);
-    context.set_font("15px sans-serif");
+    context.set_font("15px Geist, sans-serif");
     context.fill_text(&lines[1], middle, top + 82.0, None);
     context.fill_text(&lines[2], middle, top + 112.0, None);
 }
