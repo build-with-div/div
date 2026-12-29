@@ -38,8 +38,9 @@ positions. On Windows before the caller changes, hovering the half-visible
 menu item moved its list from 10 to 0 and focusing the editor moved its
 viewport from 800 to 0. The dialog already preserved the page position.
 
-After the caller changes Windows passed 229 tests. Reproduce with
-`cargo test --locked` and each of these argument lists.
+After the caller changes, Windows and Linux each passed 229 tests with
+no failures or ignored tests. The Linux runner verified `9d7cc70d`.
+Reproduce with `cargo test --locked` and each of these argument lists.
 
 ```text
 -p div-components --test popup_focus --test pinned_select --test form_focus
