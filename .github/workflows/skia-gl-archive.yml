@@ -1,0 +1,93 @@
+name: skia-gl-archive
+
+# Compiles Skia for Windows with rust-skia's feature `gl` (its GPU backend for
+# OpenGL) and packs it as tools/skia_prebuilt.py's archive for that feature
+# set: the same commit, options and compilers as ci.yml's windows-msvc job. It
+# publishes nothing; the archive is the run's artifact.
+
+on:
+  push:
+    branches: [ci/skia-gl]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skia-gl-archive-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: windows-2025
+    runs-on: windows-2025
+    timeout-minutes: 120
+    env:
+      CARGO_INCREMENTAL: "0"
+      LIBCLANG_PATH: C:\Program Files\LLVM\bin
+      PYTHONUTF8: "1"
+      RUST_MIN_STACK: "4194304"
+      SKIA_NINJA_COMMAND: ninja
+      # The one MSVC toolset of ci.yml; see the comment there.
+      VCToolsVersion: "14.44.35207"
+      VCToolsInstallDir: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.44.35207\
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Enable long paths before checkout
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Rust and Ninja
+        run: |
+          rustup toolchain install 1.94.1 --profile minimal
+          rustup default 1.94.1
+          python -m pip install ninja==1.13.0
+
+      - name: Verify the pinned MSVC toolset
+        run: |
+          python tools/ci/msvc_toolset.py list
+          python tools/ci/msvc_toolset.py verify
+
+      # The options come from ci.yml itself, so they cannot drift from it. The
+      # archive's folder is named after the inputs without the runner image.
+      - name: Take the options of Skia from ci.yml
+        run: |
+          python - <<'PY' >> "$GITHUB_ENV"
+          import re
+          from pathlib import Path
+          lines = Path(".github/workflows/ci.yml").read_text(encoding="utf-8").splitlines()
+          start = lines.index("  windows-msvc:")
+          first = next(i for i in range(start, len(lines)) if lines[i].strip() == "SKIA_GN_ARGS: >-")
+          indent = len(lines[first]) - len(lines[first].lstrip())
+          block = []
+          for line in lines[first + 1:]:
+              if len(line) - len(line.lstrip()) <= indent:
+                  break
+              block.append(line.strip())
+          print("SKIA_GN_ARGS=" + " ".join(block))
+          PY
+
+      - name: Compile Skia and pack it
+        run: |
+          unset ImageOS ImageVersion
+          python tools/skia_prebuilt.py --cache-dir out/skia-prebuilt id
+          python tools/skia_prebuilt.py --cache-dir out/skia-prebuilt build \
+            --target-dir "$RUNNER_TEMP/s" -- \
+            check --locked --package div-text --features skia-safe/gl
+          find out/skia-prebuilt -type f -exec ls -l {} +
+          cat out/skia-prebuilt/*/*/*.json
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skia-gl-windows
+          path: out/skia-prebuilt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
