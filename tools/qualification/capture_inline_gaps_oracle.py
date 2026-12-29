@@ -179,6 +179,18 @@ FLOATS = {
                               + [floating("left", 100, 30)] + words("XX")],
     "after-block-inside-line": ["", [block("height:5px", []), floating("left", 40, 10)]
                                 + words("XX", "XX") + [floating("left", 100, 30, True)] + words("XX")],
+    "below-an-earlier-float": ["", LEFT + [block("height:1px", []), "XX ", floating("right", 50, 25),
+                                           "XX XX XX", END]],
+    "earlier-float-in-same-text": ["", LEFT + ["XX ", floating("right", 50, 25), "XX XX XX", END]],
+    "float-fits-over-space": ["", ["XX XX ", floating("left", 100, 25), "XX XX XX", END]],
+    "float-over-space-too-wide": ["", ["XX XX ", floating("left", 101, 25), "XX XX XX", END]],
+    "float-over-preserved-space": ["white-space:pre-wrap",
+                                   ["XX XX ", floating("left", 100, 25), "XX XX XX", END]],
+    "float-fits-over-space-after-block": ["", [block("height:5px", []), "XX XX ",
+                                               floating("left", 100, 25), "XX XX XX", END]],
+    "float-in-word": ["", ["X XX", floating("left", 60, 30), "XXXXX XX", END]],
+    "float-with-negative-margin": ["", [
+        "XX XX ", ["div", "float:left;width:80px;height:25px;margin-right:-60px", []], "XX XX XX", END]],
     "word-over-elements": ["width:160px", item("XXXXXXX") + item("XX")],
     "word-over-elements-moves": ["width:160px", ["XX "] + item("XXXX") + item("XXX")],
     "word-over-comma": ["width:160px", ["XX "] + item("XXXXX") + [", XX"]],
@@ -189,6 +201,19 @@ FLOATS = {
     "word-over-break-word": ["width:160px;overflow-wrap:break-word",
                              ["X "] + item("XXXXX") + item("XXXXX")],
     "word-over-then-space": ["width:160px", ["XXXXXX"] + item("XXXX ") + item("XX")],
+    "word-over-no-break-space": ["width:160px", ["X XX\u00a0"] + item("XXXX") + [" X", END]],
+    "word-over-no-break-space-alone": ["width:160px", ["XX\u00a0"] + item("XXXXXXX") + [" X", END]],
+    "word-over-no-break-space-inside": ["width:160px", ["X XX"] + item("\u00a0XXXX") + [" X", END]],
+    "word-over-no-break-space-break-word": ["width:160px;overflow-wrap:break-word",
+                                            ["XX\u00a0"] + item("XXXXXXX") + [" X", END]],
+    "word-over-anywhere-then-normal": ["width:160px;overflow-wrap:anywhere", [
+        "XX ", *item("XXXX"), ["span", "overflow-wrap:normal", ["XXXXXX"]], " X", END]],
+    "word-over-break-all-then-normal": ["width:160px", [
+        "XX ", ["span", "word-break:break-all", ["XXXXX"]], *item("XXXX"), " X", END]],
+    "word-over-normal-then-break-all": ["width:160px", [
+        "XX ", *item("XXXXX"), ["span", "word-break:break-all", ["XXXX"]], " X", END]],
+    "word-over-normal-then-nowrap": ["width:160px", [
+        "XX ", *item("XXXXX"), ["span", "white-space:nowrap", ["XXXX"]], " X", END]],
     "tall-word": ["", LOWER + [block("", words("XX") + [" ", TALL, " "] + words("XX"))]],
     "tall-word-drops": ["", LOWER + [block("", words("XX", "XX") + [" ", TALL])]],
     "nowrap": ["", LEFT + [block("white-space:nowrap", FIVE)]],

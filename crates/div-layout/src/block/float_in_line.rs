@@ -2,10 +2,11 @@
 //!
 //! A float is placed beside the top of the line that it interrupts, when
 //! there is room next to the text before it (CSS 2.2, section 9.5.1, rules 6
-//! and 7). When its `clear` property or a lack of room keeps it from the top
-//! of that line, Chrome 147 places it below the line, never beside the line's
-//! lower part (`tests/fidelity/fixtures/inline-gaps-v1/floats-linux.json`:
-//! `float-inside-line`, `clear-right-inside-line`, `no-room-beside-float` and
+//! and 7). When its `clear` property, an earlier float or a lack of room keeps
+//! it from the top of that line, Chrome 147 places it below the line, never
+//! beside the line's lower part (`tests/fidelity/fixtures/inline-gaps-v1/
+//! floats-linux.json`: `float-inside-line`, `clear-right-inside-line`,
+//! `below-an-earlier-float`, `no-room-beside-float` and
 //! `after-block-inside-line`).
 
 use div_dom::NodeId;
@@ -40,9 +41,10 @@ pub(super) fn starts_below_its_line(
         return false;
     }
     let style = &doc.node(float).style;
-    if style.clear != Clear::None
-        && floats.clearance_offset(clear_type_from_style(style.clear)) > line_top
-    {
+    let clears = style.clear != Clear::None
+        && floats.clearance_offset(clear_type_from_style(style.clear)) > line_top;
+    // No float is above an earlier one (rule 5).
+    if clears || floats.last_float_block_start() > line_top {
         return true;
     }
     // Floats of an outer block keep that block's inline coordinates there.

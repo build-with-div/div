@@ -341,7 +341,12 @@ impl<'a> LineBreaker<'a> {
                 InlineItemType::OpenTag => {
                     let style = &self.items_data.styles[item.style_index];
                     let pct_base = self.containing_block_width;
+                    // A word that goes on into the element doesn't wrap here.
+                    let inside_word = self
+                        .unbreakable_until
+                        .is_some_and(|until| until > item.text_range.start);
                     if !self.preserve_leading_inline_fragment
+                        && !inside_word
                         && line.has_content()
                         && allows_line_wrap(self.container_white_space)
                     {
@@ -548,10 +553,7 @@ impl<'a> LineBreaker<'a> {
             let style = &self.items_data.styles[item.style_index];
             Some(
                 allows_line_wrap(style.white_space)
-                    && self.items_data.text[result.text_range.clone()]
-                        .chars()
-                        .next_back()
-                        .is_some_and(char::is_whitespace),
+                    && self.items_data.text[result.text_range.clone()].ends_with(is_breaking_space),
             )
         }) == Some(true)
         {
@@ -576,9 +578,7 @@ impl<'a> LineBreaker<'a> {
                     let style = &self.items_data.styles[candidate.style_index];
                     return allows_line_wrap(style.white_space)
                         && self.items_data.text[candidate.text_range.clone()]
-                            .chars()
-                            .next()
-                            .is_some_and(char::is_whitespace);
+                            .starts_with(is_breaking_space);
                 }
                 InlineItemType::AtomicInline => {
                     let style = &self.items_data.styles[candidate.style_index];
@@ -1907,7 +1907,12 @@ impl<'a> LineBreaker<'a> {
     }
 
     /// Measure the width of a byte range within a text item.
-    fn measure_text_range(&self, item_index: usize, start: usize, end: usize) -> LayoutUnit {
+    pub(super) fn measure_text_range(
+        &self,
+        item_index: usize,
+        start: usize,
+        end: usize,
+    ) -> LayoutUnit {
         let item = &self.items_data.items[item_index];
         if let Some(ref sr) = item.shape_result {
             let item_char_start = self.char_map.get(item.text_range.start);
@@ -2516,6 +2521,12 @@ fn forced_newline(text: &str, white_space: WhiteSpace) -> Option<usize> {
         }
         WhiteSpace::Normal | WhiteSpace::Nowrap => None,
     }
+}
+
+/// Whether a line may wrap beside this white space: not at a no-break space
+/// (UAX #14, class GL).
+fn is_breaking_space(character: char) -> bool {
+    character.is_whitespace() && !matches!(character, '\u{A0}' | '\u{2007}' | '\u{202F}')
 }
 
 /// Check if the white-space value allows line wrapping.

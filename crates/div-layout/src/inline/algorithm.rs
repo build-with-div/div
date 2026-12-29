@@ -275,6 +275,35 @@ fn consume_pending_float_line_reservation(
     }
 }
 
+/// The advance of the collapsible space between a text of `line` and `float`.
+/// The float may take its room: it would go away at the line's end (fixture
+/// inline-gaps-v1, floats: `float-fits-over-space`).
+fn space_before_float(
+    breaker: &LineBreaker<'_>,
+    line: &LineInfo,
+    data: &InlineItemsData,
+    float: &FloatPlaceholder,
+) -> LayoutUnit {
+    let text_before = line.items.iter().rev().find(|result| {
+        result.item_type == InlineItemType::Text && result.text_range.end == float.text_offset
+    });
+    let Some(result) = text_before else {
+        return LayoutUnit::zero();
+    };
+    let range = &result.text_range;
+    let collapses = matches!(
+        data.styles[data.items[result.item_index].style_index].white_space,
+        div_style::WhiteSpace::Normal
+            | div_style::WhiteSpace::Nowrap
+            | div_style::WhiteSpace::PreLine
+    );
+    if !collapses || !data.text[range.clone()].ends_with(' ') {
+        return LayoutUnit::zero();
+    }
+    let kept = breaker.measure_text_range(result.item_index, range.start, range.end - 1);
+    (result.inline_size - kept).clamp_negative_to_zero()
+}
+
 pub(crate) fn inline_float_source_positions(
     doc: &dyn LayoutDocument,
     node_id: NodeId,
@@ -491,7 +520,8 @@ pub(crate) fn inline_float_source_positions(
                         .fold(LayoutUnit::zero(), |sum, item| sum + item.inline_size);
                     InlineFloatSourcePosition {
                         block_offset: *source_block,
-                        preceding_inline_size,
+                        preceding_inline_size: preceding_inline_size
+                            - space_before_float(&breaker, line, &data, placeholder),
                         line_height,
                     }
                 })

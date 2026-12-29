@@ -13,12 +13,27 @@ use serde_json::Value;
 
 /// How many boxes of each page there are, so that none is dropped unnoticed.
 const WIDTH_BOXES: usize = 57;
-const FLOAT_BOXES: usize = 59;
+const FLOAT_BOXES: usize = 75;
 
-/// The boxes that still differ. A float in the middle of a word: Chrome moves
-/// the whole word below an earlier float, and this float below the word. Div
-/// places the floats of a text before its lines, so the word can't move.
-const FLOAT_GAPS: [&str; 1] = ["20@1 float-after-wide-line"];
+/// The boxes that still differ, all because Div places the floats of a text
+/// before its lines, some at an estimated height:
+///
+/// - A float in the middle of a word: Chrome moves the whole word to the next
+///   line, and this float with it or below it.
+/// - A line before a float of its own text sees the earlier floats of that text
+///   at its top only, not the ones that start beside its lower part.
+/// - A float with a negative margin takes its whole width from the line that
+///   it is in, not the width of its margin box.
+///
+/// And text that doesn't wrap, right after a letter: Chrome moves the word with
+/// it when it doesn't fit, Div lets it overflow.
+const FLOAT_GAPS: [&str; 5] = [
+    "20@1 earlier-float-in-same-text",
+    "20@1 float-after-wide-line",
+    "20@1 float-in-word",
+    "20@1 float-with-negative-margin",
+    "20@1 word-over-normal-then-nowrap",
+];
 
 /// An advance of 36.000004px that ends a long text: Div takes it as the
 /// difference of two 32-bit positions, 36px, a layout unit less than Chrome.
