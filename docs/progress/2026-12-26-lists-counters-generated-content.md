@@ -121,7 +121,7 @@ each twice with equal results.
   that stands right in a table row, without a cell, has no indent.
 - One change in a list with `content` or another font on `::marker` lays out
   more than it has to: with 3000 items it takes about ten times as long as
-  without such a rule.
+  without such a rule (130 against 13 ms in a debug build).
 - `list-style-image`, `url()` and gradients in `content`, the names of
   `@counter-style` rules and of other predefined styles in `counter()` and
   `counters()`, and `text-underline-position` with `from-font` or with two
