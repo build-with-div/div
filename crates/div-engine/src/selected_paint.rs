@@ -19,6 +19,7 @@ impl Engine {
     pub(crate) fn sync_selected_text(&mut self) -> Result<(), EngineError> {
         self.sync_field_selection()?;
         self.sync_editing_caret();
+        self.sync_composed_text();
         let range = self
             .page_selection()
             .is_some_and(|selection| !selection.is_collapsed());

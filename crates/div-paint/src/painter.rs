@@ -15292,6 +15292,7 @@ fn paint_text_fragment(
         }
         _ => paint_text_glyphs(canvas, fragment, style, abs_offset, doc),
     }
+    crate::selection_painter::paint_composed_fragment(canvas, doc, fragment, abs_offset, style);
 }
 
 fn text_ancestor_context(

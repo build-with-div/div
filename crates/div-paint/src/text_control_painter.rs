@@ -225,14 +225,19 @@ pub(super) fn paint(
         offset_attribute(doc, node_id, "data-divui-composition-start"),
         offset_attribute(doc, node_id, "data-divui-composition-end"),
     ) {
-        let mut paint = Paint::default();
-        paint.set_style(PaintStyle::Fill);
-        set_paint_css_color_with_alpha(&mut paint, &style.color, opacity_multiplier);
-        for rect in editor.layout.selection_rects(start, end) {
-            let rect = canvas_rect(rect, origin);
-            canvas.draw_rect(
-                Rect::from_ltrb(rect.left, rect.bottom - hairline, rect.right, rect.bottom),
-                &paint,
+        for rect in editor.layout.composition_rects(start, end) {
+            let text = crate::selection_painter::Composed {
+                corner: (origin.0, origin.1 + rect.y),
+                part: (rect.x, rect.x + rect.width),
+                height: rect.height,
+                vertical: false,
+            };
+            crate::selection_painter::paint_composed(
+                canvas,
+                &text,
+                &style,
+                hairline,
+                opacity_multiplier,
             );
         }
     }

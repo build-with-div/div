@@ -295,6 +295,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   controls. Command dialogs now expose their title and description to
   screen readers. A form `Field` can use `invalid_message` to keep the
   same validation hint while the user types.
+- Text that an input method composes is underlined in `contenteditable`
+  elements too, and the line has Chrome's place, length and thickness in all
+  editors. `line-height` moves the text of an input as in Chrome.
 - Input methods can position the caret inside composing text. The demos expose
   more labels and control states, and Escape then Tab leaves the Markdown editor.
 - Text in popups and other independent layers uses grayscale smoothing

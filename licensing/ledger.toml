@@ -9432,3 +9432,23 @@ used_by = [
     "tests/fidelity/fixtures/editing-host-focus-v1/caret-linux.json",
     "tools/qualification/capture_editing_host_caret_oracle.py",
 ]
+
+[[fact]]
+id = "F0081"
+kind = "observed"
+subject = "The line under composed text in the pinned Chrome 147"
+facts = [
+    "the line stands at the bottom of the font's box, as high as its rounded ascent and descent, and `line-height` does not move it from the letters (cases `host`, `host-tight`, `input-loose`, `area`)",
+    "it is one CSS pixel thick, rounded down to device pixels, and has the colour `-webkit-text-fill-color` gives the letters (cases `host-color`, `host-fill`, `input-color`)",
+    "it leaves out one device pixel at each end of the text, after the ends are widened to 1/64 pixel, and only its ends are smoothed (cases `host-uneven`, `input-uneven`, `host-moved`)",
+    "in `vertical-rl` it stands at the left side of the font's box (case `host-upright`)",
+    "an input's line is centred in its content box, and the space `line-height` adds above the letters is a whole number of pixels (cases `input-normal`, `input-tight`, `input-tall`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_composition_underline_oracle.py), in tests/fidelity/fixtures/composition-underline-v1/lines-linux.json (sha256 fd4cd687fced6406e65fd65877c1b48f5a25d2789e08d0ca0e7d8d3bbe6f4d04)."
+used_by = [
+    "crates/div-layout/src/text_control.rs",
+    "crates/div-paint/src/selection_painter.rs",
+    "crates/divui/tests/composition_underline.rs",
+    "tests/fidelity/fixtures/composition-underline-v1/lines-linux.json",
+    "tools/qualification/capture_composition_underline_oracle.py",
+]

@@ -37,7 +37,9 @@ pub use namespace::{
     Namespace,
 };
 pub use scroll_bar::{ScrollBarHighlight, ScrollBarPart};
-pub use selected_text::{PageCaret, PageCaretOwner, SelectedText, SelectionColors};
+pub use selected_text::{
+    ComposedPieces, ComposedText, PageCaret, PageCaretOwner, SelectedText, SelectionColors,
+};
 pub use shared_styles::{one_allocation, same_style, SharedStyles};
 pub use style_images::visit_style_images;
 pub use top_layer::{backdrop_rect, TopLayerBox};

@@ -14,7 +14,7 @@ Each feature with its state is in [the website's list](../site/src/data/features
 | Layout and paint | Block, inline, flex, grid with subgrid, tables, columns, writing modes, positioned boxes, anchor positioning and a top layer. Pages for printing, as a PDF file or pictures ([RFC 0024](alpha/rfcs/0024-printing-and-pdf.md)). Above scale 1 a page is laid out in device pixels ([RFC 0011](alpha/rfcs/0011-device-pixel-layout.md)). |
 | Graphics | Inline SVG with text, pictures and HTML (`foreignObject`), SVG files as images, animated GIFs, `<video>` for frames that the app decodes, and `<canvas>` with a 2D context, `OffscreenCanvas` and `ImageBitmap`. |
 | App framework | `view!`, `#[component]`, signals and effects, lists without wrapper elements, error boundaries, typed events, forms, text selection, editing in fields and in `contenteditable`, touch scrolling, drag and drop, input methods; several windows with state and icons, menus, file dialogs, a tray icon, notifications, a clipboard with formatted text, async tasks, an HTTP client and WebSockets. |
-| Platforms | Linux (X11, and Wayland desktops through XWayland; AT-SPI) and Windows (Win32, DirectWrite text, UI Automation). [ARM64](progress/2026-12-29-arm.md) builds on both systems. Windows 11 ARM64 passed 12,453 tests and failed one. The first Ubuntu ARM64 run passed 12,445 and failed 14. Ready-made demos and Skia archives target x64. [macOS](macos.md) is next. A virtual M1 running macOS 15.8.3 passed 12,309 tests including the template app and failed 84. The [window, wake and clipboard checks](macos-windows.md) passed. |
+| Platforms | Linux (X11, and Wayland desktops through XWayland; AT-SPI) and Windows (Win32, DirectWrite text, UI Automation). [ARM64](progress/2026-12-29-arm.md) builds on both systems. Windows 11 ARM64 passed 12,543 tests and Ubuntu ARM64 12,584. The same shadow test failed on both, and its one shade is now recorded. Ready-made demos and Skia archives target x64. [macOS](macos.md) is next. A virtual M1 running macOS 15.8.3 passed 12,309 tests including the template app and failed 84. The [window, wake and clipboard checks](macos-windows.md) passed. |
 | Components | shadcn/ui designs with Radix behavior in `div-components`, from accordion to tooltip. They follow the page's theme through custom properties. The [component prelude](progress/2026-12-29-everyday.md#dialog-imports) provides styled tags and state types. Controls [create their own state](progress/2026-12-29-everyday.md) when the app omits it. Debug builds warn about [missing change callbacks](progress/2026-12-29-everyday.md#controlled-properties). Text fields can [bind a signal](progress/2026-12-29-everyday.md#text-properties) with `value`. |
 | CLI | `div new` with three templates, `div dev` (rebuild and restart; a changed CSS file shows in the running app without either), `div build` (with third-party notices), `div skia` (a finished Skia, or why it is compiled) and `div doctor`. |
 | Tests for apps | `TestApp`: input, queries by text, role and label, display scales, prepared file dialogs, and pixel snapshots. |
@@ -112,10 +112,8 @@ of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
   read the names, states and descriptions of the
   [controls in two demos](progress/2026-12-29-typing.md#narrator).
 - **Input methods.** [Japanese and Chinese typing](progress/2026-12-29-typing.md)
-  was tried with real keys on Ubuntu 24.04 and Windows Server 2025. It works
-  in inputs and text areas. In an empty `contenteditable` element the first
-  key went past the input method. That is repaired, and the repaired version
-  has not been tried with real keys yet. Korean is untried.
+  works with real keys in inputs, text areas and `contenteditable` elements
+  on Ubuntu 24.04 and Windows Server 2025. Korean is untried.
 - **Large pages** can still spend a frame or more on layout and hit testing.
   Rows can share computed styles. The log viewer also limits how many elements
   it keeps ([measurements](progress/2026-12-29-style-cost.md)).

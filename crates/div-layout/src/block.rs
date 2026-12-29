@@ -592,15 +592,17 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
                 style,
             ));
             let metrics = font.font_metrics().copied().unwrap_or_default();
-            let line =
-                div_text::used_line_height_metrics(&metrics, &style.line_height, style.font_size);
-            let content_height =
-                (fragment.size.height - border.top - border.bottom).clamp_negative_to_zero();
-            let line_height = LayoutUnit::from_f32(line.ascent + line.descent);
-            border.top
-                + ((content_height - line_height).clamp_negative_to_zero()
-                    / LayoutUnit::from_i32(2))
-                + LayoutUnit::from_f32(line.ascent)
+            let line = div_text::used_line_height_metrics(
+                &metrics,
+                &div_style::LineHeight::Normal,
+                style.font_size,
+            );
+            let top = border.top + padding.top;
+            let content = fragment.size.height - border.bottom - padding.bottom - top;
+            let source = doc.source_document();
+            let letters =
+                crate::text_control::single_line_top(source, style, content.to_f32().max(0.0));
+            top + LayoutUnit::from_f32(letters + line.ascent)
         }
         Some(div_dom::FormControlRole::Checkbox | div_dom::FormControlRole::Radio)
             if node.browser_control.is_some() && node.form_control_native_appearance =>

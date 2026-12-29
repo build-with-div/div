@@ -560,6 +560,16 @@ impl EditorLayout {
         rects
     }
 
+    /// The boxes of the letters from `start` to `end`, as high as the font.
+    pub fn composition_rects(&self, start: usize, end: usize) -> Vec<EditorRect> {
+        let mut rects = self.selection_rects(start, end);
+        for rect in &mut rects {
+            rect.y += self.baseline - self.font_ascent;
+            rect.height = self.font_ascent + self.font_descent;
+        }
+        rects
+    }
+
     /// The offset nearest to `x` on a line, and whether the caret belongs to
     /// that line's end rather than the next line's start.
     pub fn offset_on_line(&self, line: usize, x: f32) -> (usize, bool) {
@@ -798,8 +808,7 @@ pub fn text_control_editor(
             multiline,
         });
     }
-    // A single line is centred in the content box, whichever is taller.
-    let line_top = top + (content_bottom - top - layout.line_height) / 2.0;
+    let line_top = top + single_line_top(doc, style, content_bottom - top);
     let line_bottom = line_top + layout.line_height;
     Some(TextControlEditor {
         layout,
@@ -807,6 +816,27 @@ pub fn text_control_editor(
         viewport: (left, line_top, content_right, line_bottom),
         multiline,
     })
+}
+
+/// Where the letters of a single-line control start in its content box, as
+/// high as `height`. The line is centred, whichever is taller, and as high as
+/// `line-height` says, but not lower than the font. The space that it adds goes
+/// around the letters in whole pixels (`composition-underline-v1`, the `input`
+/// cases).
+pub(crate) fn single_line_top(doc: &Document, style: &ComputedStyle, height: f32) -> f32 {
+    let font = doc.resolve_font(style_to_font_description(style));
+    let metrics = font.font_metrics().copied().unwrap_or_default();
+    let of = |leading| div_text::used_line_height_metrics(&metrics, leading, style.font_size);
+    let font_line = of(&LineHeight::Normal);
+    let line = of(&style.line_height);
+    let (own, used) = (
+        font_line.ascent + font_line.descent,
+        line.ascent + line.descent,
+    );
+    if used <= own {
+        return (height - own) / 2.0;
+    }
+    (height - used) / 2.0 + line.ascent - font_line.ascent
 }
 
 /// How far a single-line control scrolls: its text beyond the left and the
