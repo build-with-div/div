@@ -160,6 +160,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   and `location`; `copy`, `cut` and `paste` on every element, and formatted
   text pasted into a `contenteditable` one; data of your own on an event with
   `Event::with_detail`.
+- **Scroll bars:** the mouse drags the thumb and presses the track and the arrows,
+  which go on while they are held
+  ([record](docs/progress/2026-12-29-scroll-bars.md)).
 - **Frames and observers:** `request_animation_frame`, `ResizeObserver`,
   `IntersectionObserver`, `match_media`, `resize`, `scrollend` and
   `visibilitychange`.
