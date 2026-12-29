@@ -5,6 +5,9 @@ use crate::Document;
 use std::collections::BTreeMap;
 use std::num::NonZeroU64;
 
+mod finite;
+use finite::PendingFrame;
+
 /// A callback requested with [`Document::request_animation_frame`], for
 /// [`Document::cancel_animation_frame`]. Handles belong to the document that
 /// returned them, as the web's request ids do.
@@ -15,12 +18,12 @@ pub struct AnimationFrameHandle(NonZeroU64);
 #[derive(Default)]
 pub(crate) struct AnimationFrameCallbacks {
     last: u64,
-    callbacks: BTreeMap<u64, Box<dyn FnOnce(f64)>>,
+    callbacks: BTreeMap<u64, PendingFrame>,
 }
 
 impl AnimationFrameCallbacks {
     /// Take the callbacks that wait, for the caller to drop.
-    pub(crate) fn take_callbacks(&mut self) -> BTreeMap<u64, Box<dyn FnOnce(f64)>> {
+    pub(crate) fn take_callbacks(&mut self) -> BTreeMap<u64, PendingFrame> {
         std::mem::take(&mut self.callbacks)
     }
 }
@@ -54,11 +57,7 @@ impl Document {
         &self,
         callback: impl FnOnce(f64) + 'static,
     ) -> AnimationFrameHandle {
-        let mut frames = self.inner.animation_frames.borrow_mut();
-        let id = frames.last + 1;
-        frames.last = id;
-        frames.callbacks.insert(id, Box::new(callback));
-        AnimationFrameHandle(NonZeroU64::new(id).expect("ids start at 1"))
+        self.queue_frame(callback, false)
     }
 
     /// Cancel a callback requested with
@@ -84,16 +83,14 @@ impl Document {
     /// Run the callbacks requested before this call, in request order, with
     /// the frame's time. No borrow is held while a callback runs, so it may
     /// request or cancel callbacks.
-    pub(crate) fn run_animation_frame_callbacks(&self, time_ms: f64) {
+    pub(crate) fn run_animation_frame_callbacks(&self, time_ms: f64, finite_only: bool) {
         let last = self.inner.animation_frames.borrow().last;
         loop {
-            let next = {
-                let mut frames = self.inner.animation_frames.borrow_mut();
-                match frames.callbacks.first_entry() {
-                    Some(entry) if *entry.key() <= last => Some(entry.remove()),
-                    _ => None,
-                }
-            };
+            let next = self
+                .inner
+                .animation_frames
+                .borrow_mut()
+                .next_due(last, finite_only);
             let Some(callback) = next else {
                 break;
             };

@@ -16,7 +16,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 /// Environment variable naming a PNG file: when set, [`App::run`] renders
-/// the first frame there instead of opening a window.
+/// a still there after up to three seconds of simulated startup animation.
 pub const RENDER_PNG_ENV: &str = "DIV_RENDER_PNG";
 
 /// A size in logical CSS pixels, independent of the display scale.
@@ -551,9 +551,11 @@ impl App {
 
     /// Block in the native event loop using the document already attached.
     ///
-    /// When `DIV_RENDER_PNG` names a file, render the first frame there
-    /// without opening a window and return. Smoke tests and the CLI use this
-    /// to check an app's output on machines without a display. It uses the
+    /// When `DIV_RENDER_PNG` names a file, render a still there without
+    /// opening a window and return. Finite animations advance by up to
+    /// three seconds of document time. Loops stay on the first frame.
+    /// Smoke tests and the CLI use this to check an app's output on
+    /// machines without a display. It uses the
     /// default form-control accent, so the image does not depend on the
     /// system theme.
     ///
@@ -608,7 +610,7 @@ impl App {
     ) -> Result<(), Error> {
         // The image shows the window as the active one.
         self.document.set_window_focus(true)?;
-        self.document.begin_frame(0.0)?;
+        self.document.prepare_png_frame()?;
         self.document.render_to_png(path)
     }
 

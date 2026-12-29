@@ -89,7 +89,7 @@ template it took 8 to 16 minutes on CI machines. In your code the package `divui
 is called `div`: `use div::prelude::*`.
 
 No screen, as over SSH or in a container? `DIV_RENDER_PNG=first-frame.png cargo run`
-draws the app's first frame into a picture instead of opening a window.
+draws the app into a picture after up to three seconds of simulated animation.
 [Without a screen](site/src/content/docs/docs/getting-started.md#without-a-screen)
 has the line for PowerShell.
 

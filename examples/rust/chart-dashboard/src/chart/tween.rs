@@ -54,7 +54,7 @@ fn step(
     start: Option<f64>,
     ended: Rc<dyn Fn() -> bool>,
 ) {
-    current_document().request_animation_frame(move |time| {
+    current_document().request_finite_animation_frame(move |time| {
         if ended() {
             return;
         }

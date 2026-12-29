@@ -62,6 +62,35 @@ the original files, the packed copies, notices, errors from `strip` and
 checks before and after stripping. The Linux release pack, real symbol
 table check and archive size measurement were not run here.
 
+## The first PNG
+
+`DIV_RENDER_PNG` draws the first window after finite effects, smooth
+scrolls and finite animated images finish. The hook advances document
+time in steps of 16 ms, stopping at 3,000 ms or when no finite animation
+needs a frame. The engine keeps loops at their starting positions.
+Ordinary callbacks run at time zero. For a finite sequence like the
+dashboard charts, `Document::request_finite_animation_frame` marks each
+step for the extra frames. Windowed playback and manual `HeadlessApp`
+frames use the usual callback order.
+
+The old hook left a delayed entrance unfinished and a six-second effect
+at zero. A separate test caught a smooth scroll that stayed at zero.
+The Linux baseline passed the existing first-frame, chart position and
+Motion title tests before this change. On Windows these commands check
+the new behavior and the existing animation paths.
+
+```
+cargo test --locked -p divui --features windows,async --lib --test run_document_focus --test animation_frames --test css_animations --test animated_image --test native_animation_clock --test css_animations_oracle --test native_scroll_events
+cargo test --locked -p chart-dashboard -p motion --features windows
+cargo test --locked -p div-engine --lib -- animation::tests image_playback::tests
+```
+
+The runs passed 266 framework tests, 29 demo tests and seven engine tests,
+with two existing measurement tests ignored. With `DIV_RENDER_PNG` set to a fresh
+file for each Windows debug executable, the dashboard showed all four
+charts and Motion showed the heading and the message after the fade.
+This was a visual check. The full renderer census was not run.
+
 ## Sources
 
 Original work. Windows console, standard handle and message box APIs through
@@ -70,3 +99,5 @@ The demo build uses the repository's `brand/icon/app-icon-512.png` and
 the CLI's existing icon code, with original code for the Win32 resource
 file and VERSIONINFO formats. Build and test dependencies `png`, `toml`
 and `windows-sys` were already in the lockfile.
+The PNG tests use the existing `animated-image-v1` fixtures, including
+the recorded last frame of `once.gif`.

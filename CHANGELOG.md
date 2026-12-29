@@ -211,6 +211,8 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   demo name, its version and “Div contributors” as the company.
 - The Linux demo packer strips symbols from copies of the programs.
   The build folder keeps the original binaries.
+- `DIV_RENDER_PNG` lets finite startup animations finish, up to three
+  seconds of document time. Loops stay on their first frame.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
 - Text and lines are closer to Chrome: text widths, lines beside floats, where
   a line can end at an inline element, inside markers, `text-indent`,

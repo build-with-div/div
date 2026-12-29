@@ -250,6 +250,7 @@ mod generated_style_setters;
 
 pub mod app;
 mod app_spec;
+mod png_frame;
 pub mod clipboard;
 mod clipboard_commands;
 #[cfg(feature = "menu")]

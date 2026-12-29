@@ -7,6 +7,8 @@ use div_style::{
 };
 use std::collections::HashSet;
 
+mod preview;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]
 pub struct AnimationId(pub u64);
 
