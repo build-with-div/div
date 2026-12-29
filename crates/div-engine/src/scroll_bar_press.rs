@@ -562,6 +562,10 @@ impl Engine {
         if from == to {
             return Ok(false);
         }
+        if self.prefers_reduced_motion() {
+            // It is there at once, and still ends when the pointer lets go.
+            return self.move_scroller(held.scroller, to.0 as f32, to.1 as f32);
+        }
         let way = along_axis(held.horizontal, to) - along_axis(held.horizontal, from);
         let duration = step_duration(way);
         let id = self.smooth_scroll_to_device(

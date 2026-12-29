@@ -428,6 +428,38 @@ fn presses_and_drags_do_what_they_do_in_chromium() {
     );
 }
 
+/// Without animations a step is there at once, and its `scrollend` still comes
+/// once, at the release.
+#[test]
+fn a_step_without_animations_ends_once() {
+    let oracle = oracle();
+    let scenarios = &oracle["scales"]["1"]["scenarios"];
+    for name in ["click-arrow", "click-track", "snap-arrow", "snap-track"] {
+        let tree = scenarios[name]["page"].as_str().unwrap();
+        let mut page = Page::new(&oracle, tree, "", 1.0);
+        page.document.set_prefers_reduced_motion(true).unwrap();
+        for (index, step) in scenarios[name]["steps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+        {
+            page.step(&step["input"]);
+            let ends = |event: &&str| event.starts_with("scrollend");
+            let expected = step["events"].as_array().unwrap();
+            let expected = expected.iter().filter_map(Value::as_str).filter(ends);
+            let log = page.log.take();
+            let actual = log.iter().map(|(_, text)| text.as_str()).filter(ends);
+            assert_eq!(actual.count(), expected.count(), "{name}, step {index}");
+            assert!(
+                same_offsets(&step["offsets"], &page.offsets()),
+                "{name}, step {index}: {}",
+                page.offsets()
+            );
+        }
+    }
+}
+
 #[test]
 fn every_part_scrolls_as_far_as_in_chromium() {
     let oracle = oracle();
