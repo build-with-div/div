@@ -11,6 +11,7 @@
 
 use div::StylePreset;
 use div::prelude::*;
+use div_components::register_fonts;
 
 stylesheet!(styles, "src/todo.css");
 
@@ -34,7 +35,9 @@ impl Item {
 }
 
 fn todo_app() -> ViewNode {
-    current_document()
+    let document = current_document();
+    register_fonts(&document).expect("the bundled fonts are valid");
+    document
         .adopt_stylesheet(&styles::SHEET)
         .expect("the style sheet applies");
     let items = create_signal(vec![

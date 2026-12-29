@@ -13,6 +13,7 @@ windows = ["divui/windows", "divui/dialog"]
 
 [dependencies]
 divui = { version = "=0.1.0-alpha.1", path = "../../../crates/divui", features = ["async"] }
+div-components = { path = "../../../crates/div-components" }
 
 [dev-dependencies]
 divui = { version = "=0.1.0-alpha.1", path = "../../../crates/divui", features = ["testing"] }

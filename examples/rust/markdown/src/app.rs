@@ -8,6 +8,7 @@ use std::rc::Rc;
 use div::prelude::*;
 use div::{create_node_ref, stylesheet, EditCommand, NodeRef, RangeSelectionMode};
 use div::{ScrollIntoViewOptions, TextDirection, TextUnit};
+use div_components::register_fonts;
 
 use crate::edit::{self, Edit};
 use crate::files;
@@ -312,7 +313,8 @@ fn count_words(views: &[View]) -> usize {
         .sum()
 }
 
-/// The page alone, as a browser shows the exported one.
+/// The page alone, as a browser shows the exported one: with the system's
+/// fonts, because that file brings none.
 #[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 pub fn page_view(source: &str) -> ViewNode {
     let document = current_document();
@@ -560,6 +562,7 @@ fn document_keys(state: State) -> Result<(), Error> {
 
 pub fn application_view(state: State) -> ViewNode {
     let document = current_document();
+    register_fonts(&document).expect("the bundled fonts are valid");
     for sheet in [&app_sheet::SHEET, &markdown_sheet::SHEET] {
         document
             .adopt_stylesheet(sheet)

@@ -29,6 +29,7 @@ use div::prelude::*;
 use div::{
     CanvasRenderingContext2d, CanvasRenderingContext2dSettings, HtmlCanvasElement, Modifiers,
 };
+use div_components::register_fonts;
 
 /// The window's size in CSS pixels.
 const SIZE: (f64, f64) = (1200.0, 800.0);
@@ -57,6 +58,7 @@ impl Shown {
 }
 
 fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
+    register_fonts(&current_document()).expect("the bundled fonts are valid");
     let shown = Shown {
         tool: create_signal(board.borrow().tool),
         color: create_signal(board.borrow().color),
@@ -90,7 +92,7 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
             style:flex-direction="column"
             style:width="100vw"
             style:height="100vh"
-            style:font-family="sans-serif"
+            style:font-family="Geist, sans-serif"
             style:font-size="13px"
             style:background-color="#ffffff"
         >
@@ -430,7 +432,7 @@ fn write_png(canvas: &HtmlCanvasElement, path: std::path::PathBuf, shown: Shown)
 
 /// The board's text font.
 fn text_font() -> String {
-    format!("{TEXT_SIZE}px sans-serif")
+    format!("{TEXT_SIZE}px Geist, sans-serif")
 }
 
 /// A text's advance width in world units.
@@ -472,7 +474,7 @@ fn draw(context: &CanvasRenderingContext2d, board: &Board) {
 
     if board.shapes.is_empty() {
         context.set_fill_style("#adb5bd");
-        context.set_font("16px sans-serif");
+        context.set_font("16px Geist, sans-serif");
         context.set_text_align("center");
         context.fill_text(
             "Drag to draw, T to type. Wheel to zoom, middle button to pan, Ctrl+Z to undo.",
