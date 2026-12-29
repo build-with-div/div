@@ -43,8 +43,10 @@ What the three rows about components cover:
   the same pages at rest, for comparison; 195 of them are exact.
 - **Popups:** alert dialog, context menu, dialog, dropdown menu, hover card,
   menubar, popover, select, sheet and tooltip. All 72 exact pictures show the
-  popup closed, out of 80. **None of the 80 with an open popup is exact.** In
-  nearly all of them Chrome smooths the popup's text in grey and Div in color.
+  popup closed, out of 80. None of the 80 open pictures was exact at
+  `4a718d5d`. The [layer text test](progress/2026-12-29-popup-text.md)
+  now matches Chrome's choice of grey or color on **1,080 of 1,080 lines**
+  at four scales. This measures smoothing separately from whole pictures.
 
 The per-area numbers on the site's support page, from
 [`support.json`](../site/src/data/support.json), are older than most of the

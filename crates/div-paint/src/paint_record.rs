@@ -130,6 +130,10 @@ pub(crate) fn layer_uses_lcd_surface(canvas: &SkiaCanvas) -> bool {
     lcd_text_layer(canvas).is_some_and(|layer| layer.lcd_surface)
 }
 
+pub(crate) fn allows_lcd_masks(canvas: &SkiaCanvas) -> bool {
+    lcd_text_layer(canvas).is_none_or(|layer| layer.lcd_surface)
+}
+
 /// The opacity and LCD text state of a canvas that decides how a fragment
 /// records (`recording_reuse` compares it at a fragment's entry).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -799,6 +803,8 @@ impl dyn PaintCanvas + '_ {
         paint: &Paint,
     ) -> &Self {
         let text = text.as_ref();
+        let grey = crate::layer_text::adjusted_font(self, font);
+        let font = grey.as_ref().unwrap_or(font);
         let origin = origin.into();
         let c = self.ordinary_draw_target();
         paint_program::record_draw(c, || {

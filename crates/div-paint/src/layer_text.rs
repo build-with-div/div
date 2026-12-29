@@ -8,6 +8,35 @@ use div_layout::Fragment;
 use div_style::{ComputedStyle, Overflow, Position, Visibility};
 use skia_safe::canvas::SaveLayerFlags;
 
+pub(crate) fn blob(
+    canvas: &dyn PaintCanvas,
+    shape: &div_text::shaping::ShapeResult,
+) -> Option<skia_safe::TextBlob> {
+    let lcd = crate::paint_record::allows_lcd_masks(canvas.raw_tracking_target());
+    shape.to_text_blob_on_layer(
+        None,
+        div_text::shaping::TextRasterPolicy::Skia,
+        1.0,
+        None,
+        lcd,
+    )
+}
+
+pub(crate) fn adjusted_font(
+    canvas: &dyn PaintCanvas,
+    font: &skia_safe::Font,
+) -> Option<skia_safe::Font> {
+    use skia_safe::font::Edging;
+    if font.edging() != Edging::SubpixelAntiAlias
+        || crate::paint_record::allows_lcd_masks(canvas.raw_tracking_target())
+    {
+        return None;
+    }
+    let mut grey = font.clone();
+    grey.set_edging(Edging::AntiAlias);
+    Some(grey)
+}
+
 pub(crate) fn backdrop_flags(canvas: &dyn PaintCanvas) -> SaveLayerFlags {
     if crate::paint_record::layer_uses_lcd_surface(canvas.raw_tracking_target()) {
         SaveLayerFlags::PRESERVE_LCD_TEXT
@@ -301,9 +330,14 @@ mod tests {
             let mut retained = RetainedRaster::new(&previous).unwrap();
             let split = viewport.physical_width() as usize * (60.0 * scale) as usize * 4;
             assert!(lcd(&pixels(retained.surface())[split..]));
-            for shown in [true, false] {
+            // Switching a transparent shadow on and off leaves only the
+            // glyphs to invalidate. The visible shadow also changes the ink.
+            let mut invisible = shadow();
+            invisible.color = Color::TRANSPARENT;
+            for decoration in [Some(invisible), None, Some(shadow()), None] {
+                let shown = decoration.is_some();
                 doc.update_resolved_style(panel, |s| {
-                    s.box_shadow = if shown { vec![shadow()] } else { vec![] };
+                    s.box_shadow = decoration.into_iter().collect();
                 });
                 let (fragment, current) = record_document(&doc, viewport).unwrap();
                 assert!(current.uses_lcd_surface());

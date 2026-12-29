@@ -116,6 +116,61 @@ fn smoothing(bitmap: &div::Bitmap, line: &Value) -> &'static str {
     }
 }
 
+// In these frames every glyph sits over flat white. Compare the measured
+// ink as well as its kind, since a desaturated LCD mask can also look grey.
+// Windows uses a different font rasterizer from the Linux capture.
+#[cfg(target_os = "linux")]
+#[test]
+fn fixed_text_has_chromes_ink_coverage() {
+    let data: Value = serde_json::from_str(DATA).unwrap();
+    let mut failures = Vec::new();
+    let mut count = 0;
+    for row in data["cases"].as_array().unwrap() {
+        if !matches!(
+            row["name"].as_str().unwrap(),
+            "fixed-solid" | "fixed-clear" | "fixed-shadow"
+        ) {
+            continue;
+        }
+        for (scale, frames) in row["samples"].as_object().unwrap() {
+            let frame = &data["frames"][frames["static"].as_u64().unwrap() as usize];
+            let doc = page(
+                &data,
+                row,
+                scale.parse().unwrap(),
+                data["lines"][0]["text"].as_str().unwrap(),
+            );
+            let bitmap = doc.render_to_bitmap().unwrap();
+            for index in frame["lines"].as_array().unwrap() {
+                let line = &data["lines"][index.as_u64().unwrap() as usize];
+                let edge = |i: usize| line["device_rect"][i].as_u64().unwrap() as usize;
+                let mut ink = 0;
+                let mut coloured = 0;
+                for y in edge(1)..edge(3) {
+                    let pixels = &bitmap.pixels()[y * bitmap.stride()..];
+                    for p in pixels[edge(0) * 4..edge(2) * 4].chunks_exact(4) {
+                        ink += u64::from(p[..3] != [255; 3]);
+                        coloured += u64::from(p[0] != p[1] || p[1] != p[2]);
+                    }
+                }
+                let expected = (
+                    line["ink"].as_u64().unwrap(),
+                    line["coloured"].as_u64().unwrap(),
+                );
+                if (ink, coloured) != expected {
+                    failures.push(format!(
+                        "{} {scale}x {}: ({ink}, {coloured}), expected {expected:?}",
+                        row["name"], line["role"]
+                    ));
+                }
+                count += 1;
+            }
+        }
+    }
+    assert_eq!(count, 24);
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 #[test]
 fn page_and_layer_text_match_chrome_during_and_after_motion() {
     let data: Value = serde_json::from_str(DATA).unwrap();

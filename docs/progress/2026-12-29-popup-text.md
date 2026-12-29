@@ -48,8 +48,15 @@ background. The viewport-fixed ones keep the same smoothing during and
 after motion. A fade alone keeps LCD on an opaque backing.
 `crates/div-engine/src/authored_source/raster_effects.rs` tracks active
 effects separately from filled CSS values. Phase changes invalidate
-paint even if the final sample has the same value. The recording holds
-the alpha group and backdrop flags through replay and damage tracking.
+paint even if the final sample has the same value.
+
+At `4ddc5b87` the recorder used a transparent group around the whole
+box to get grey glyphs. This could change the blending of other draws
+in that box. The recorder now chooses the mask before building the web
+font outline and stores the final edging with each run in the text blob.
+The normal damage fingerprint includes that edging. A transparent shadow
+can change just the text, with identical page pixels everywhere else.
+Backdrop filters keep their LCD flag through recording and replay.
 
 ## Verification
 
@@ -71,14 +78,19 @@ to compare a recapture.
 At `b3d935cb` the original Linux requests passed 946 tests, including
 `native_opacity_lcd_text`. That revision predates the new rule and fixture.
 
+Linux at `4ddc5b87` passed 1,013 tests. The first engine and UI command
+below also included `--test native_opacity_lcd_text`. Paint and text ran
+their library tests and `paint_program_replay` and `text_paint_tests`.
+The renderer built successfully. All 1,080 smoothing decisions agreed.
+
 The following checks ran on the working branch on Windows.
 
-- `cargo test --locked -p div-paint -p div-text --lib` passed 840 tests,
+- `cargo test --locked -p div-paint -p div-text --lib` passed 841 tests,
   with one existing Linux-only glyph test ignored. The expanded
   `-p div-paint --lib layer_text` check passed at 1, 1.25, 1.5, 1.75 and 2×.
   It compares replay and partial raster with full frames in both directions.
-- `cargo test --locked -p div-paint --test paint_program_replay --test text_paint_tests`
-  passed 66 tests.
+- `cargo test --locked -p div-paint -p div-text --test paint_program_replay --test text_paint_tests --test recorded_font_lifetime --test recording_reuse --test backdrop_tiles --test positioned_text_blob_tests --test display_scale_tests --test shaping_tests --test shaping_advanced_tests`
+  passed 228 tests.
 - `cargo test --locked -p div-engine -p divui --features divui/testing --test popup_text_oracle --test animation_transform_ownership --test opacity_operation_folding --test paint_damage --test partial_raster --test text_raster_oracle --test css_animations --test composed_values_in_motion --test visual_effects_oracle`
   passed 51 tests. All 1,080 smoothing decisions agree, including 60
   finished frames checked against a fresh raster. This checks the kind
@@ -90,7 +102,9 @@ The following checks ran on the working branch on Windows.
 
 ## Open
 
-Linux verification of the replacement and the comparison against
+The new Linux test compares the counts of ink pixels and coloured pixels
+on 24 lines over white in `fixed-solid`, `fixed-shadow` and `fixed-clear`.
+Linux verification of the run masks and the comparison against
 `ac63b571` are pending. Run `python3 tools/qualification/compare_popup_text.py --before BEFORE --after AFTER`
 with both Linux renderers and the captured components directory.
 The paint owner still needs to check partial background coverage and

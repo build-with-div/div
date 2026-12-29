@@ -2252,8 +2252,8 @@ fn paint_fragment_contents(
     // antialiases its edges only when the tiles are drawn, which drawing the
     // box directly reproduces, so only an axis-aligned layer gets the group.
     let layer = crate::layer_text::layer(fragment, style, doc);
-    let has_composited_layer = layer == crate::layer_text::Layer::Transparent
-        && style.backdrop_filter.is_empty()
+    let has_composited_layer = fragment.owns_element_box()
+        && style.will_change_transform
         && !suppress_transform
         && canvas.local_to_device_as_3x3().rect_stays_rect();
     if has_composited_layer {
