@@ -44,17 +44,14 @@ impl Engine {
             return Ok(attributes);
         };
         if self.has_its_own_value(handle) {
-            let place = attributes.iter().position(|(name, _)| name == "value");
-            match (place, &control.default_value) {
-                (Some(place), Some(authored)) => attributes[place].1.clone_from(authored),
-                (Some(place), None) => {
-                    attributes.remove(place);
+            let authored = control.default_value.as_ref();
+            attributes.retain(|(name, _)| name != "value" || authored.is_some());
+            if let Some(authored) = authored {
+                match attributes.iter_mut().find(|(name, _)| name == "value") {
+                    Some((_, value)) => value.clone_from(authored),
+                    // The live value was empty before the attribute was set.
+                    None => attributes.push(("value".to_owned(), authored.clone())),
                 }
-                // The live value was empty before the attribute was set.
-                (None, Some(authored)) => {
-                    attributes.push(("value".to_owned(), authored.clone()));
-                }
-                (None, None) => {}
             }
         }
         if self.element_tag(handle)? == ElementTag::Option {
