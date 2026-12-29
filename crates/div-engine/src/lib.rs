@@ -164,6 +164,7 @@ pub use page_selection::{
 };
 pub use text_caret::CaretMove;
 pub use text_entry::{TextEdit, TextEntry};
+pub use window_focus::FocusLeft;
 
 use authored_source::NativeStyleSource;
 use box_geometry::{BoxRects, NodeTable};

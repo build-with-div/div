@@ -7983,7 +7983,9 @@ facts = [
     "losing it fires change for an edit, blur and focusout on the focused element, blur on the window, then compositionend, and keeps the composition's text",
     "getting it back fires focus on the window, then focus and focusin on the focused element",
     "in a visible window that was never active, moving the focus fires nothing and the window gets no blur; with an element focused, its first activation fires focus on the window, then focus and focusin on that element",
-    "while it is away the focused element stays, and nothing matches :focus, :focus-visible or :focus-within",
+    "the first activation fires focus on the window a second time if no element has ever been focused",
+    "while it is away the focused element stays, and nothing matches :focus or :focus-visible",
+    "when it goes away nothing matches :focus-within any more; if the focus then moves, the new focused element and its ancestors match :focus-within, except those that contained the old one too and did not match before",
     "a pressed button stops matching :active for good and its ancestors do not; a held Space key makes the button alone match :active, until the window loses the focus",
 ]
 basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_app_services_oracle.py)."

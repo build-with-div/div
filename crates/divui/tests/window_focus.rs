@@ -63,10 +63,13 @@ fn name(element: &Element) -> Option<String> {
         .filter(|id| !id.is_empty())
 }
 
-/// The page of the capture tool, in a window that is active or not.
+/// The page of the capture tool, in the active window or in one that opens
+/// behind others.
 fn page(active: bool) -> (Document, Log) {
     let document = Document::new(500, 300).unwrap();
-    document.set_window_focus(active).unwrap();
+    if !active {
+        document.enter_window().unwrap();
+    }
     document.adopt_stylesheet(&states::SHEET).unwrap();
     let html = document.document_element();
     html.set_id("html").unwrap();
@@ -127,6 +130,19 @@ fn step(document: &Document, step: &Value) {
         ("window_focus", _) => document.set_window_focus(true).unwrap(),
         ("focus", Some(id)) => element(document, id).focus().unwrap(),
         ("blur", Some(id)) => element(document, id).blur().unwrap(),
+        ("tabindex", Some(id)) => element(document, id)
+            .set_attribute("tabindex", "0")
+            .unwrap(),
+        ("remove", Some(id)) => element(document, id).remove().unwrap(),
+        ("move", Some(id)) => element(document, word(2))
+            .move_before(&element(document, id), None)
+            .unwrap(),
+        ("on_window_focus", Some(id)) => {
+            let target = element(document, id);
+            document
+                .on("focus", move |_| target.focus().unwrap())
+                .unwrap();
+        }
         ("type", Some(text)) => document.dispatch_text_input(text).unwrap(),
         ("compose", Some(text)) => {
             document.dispatch_composition_start().unwrap();
@@ -156,7 +172,11 @@ fn state(document: &Document, log: &Log) -> Value {
     let matching = |shows: &dyn Fn(&ComputedStyle) -> bool| -> Vec<String> {
         ["html", "body", "box", "field", "push"]
             .into_iter()
-            .filter(|id| shows(&element(document, id).computed_style().unwrap()))
+            .filter(|id| {
+                // A step can remove an element.
+                let element = document.element_by_id(id).unwrap();
+                element.is_some_and(|element| shows(&element.computed_style().unwrap()))
+            })
             .map(str::to_owned)
             .collect()
     };
@@ -178,41 +198,18 @@ fn state(document: &Document, log: &Log) -> Value {
 
 #[test]
 fn a_page_sees_its_window_lose_and_get_the_focus_as_in_chromium() {
-    // Known difference: an element that gets the focus while the window is
-    // away matches `:focus-within` in Chromium, though it does not match
-    // `:focus`.
-    let differences = [("moved_while_away/3/focusWithin", json!(["push"]), json!([]))];
-    assert_eq!(compare(ORACLE, true, &differences), 360);
+    assert_eq!(compare(ORACLE, true), 816);
 }
 
 #[test]
 fn a_window_that_opens_behind_others_moves_the_focus_without_events_as_in_chromium() {
-    let within = |id: &str| json!(["html", "body", "box", id]);
-    let twice = json!([["focus", "window"], ["focus", "window"]]);
-    let differences = [
-        // `:focus-within`, as above.
-        ("field_focused/1/focusWithin", within("field"), json!([])),
-        ("focus_moved/1/focusWithin", within("field"), json!([])),
-        ("focus_moved/2/focusWithin", within("field"), json!([])),
-        ("focus_moved/3/focusWithin", within("push"), json!([])),
-        ("focus_moved/6/focusWithin", within("field"), json!([])),
-        // Known difference: with nothing focused, the first activation of a
-        // window fires its `focus` twice in Chromium.
-        (
-            "nothing_focused/1/events",
-            twice,
-            json!([["focus", "window"]]),
-        ),
-    ];
-    assert_eq!(compare(BEHIND, false, &differences), 112);
+    assert_eq!(compare(BEHIND, false), 352);
 }
 
-/// Play every scenario of a capture and compare each part of each record,
-/// apart from the named differences: where, Chromium's value and Div's.
-fn compare(oracle: &str, active: bool, differences: &[(&str, Value, Value)]) -> usize {
+/// Play every scenario of a capture and compare each part of each record.
+fn compare(oracle: &str, active: bool) -> usize {
     let oracle: Value = serde_json::from_str(oracle).unwrap();
     let mut report = String::new();
-    let mut settled: Vec<&str> = differences.iter().map(|(place, ..)| *place).collect();
     let mut compared = 0;
     for (scenario, captured) in oracle["scenarios"].as_object().unwrap() {
         let (document, log) = page(active);
@@ -232,21 +229,15 @@ fn compare(oracle: &str, active: bool, differences: &[(&str, Value, Value)]) -> 
             let actual = state(&document, &log);
             for (part, expected) in expected.as_object().unwrap() {
                 compared += 1;
-                let place = format!("{scenario}/{index}/{part}");
-                if let Some((_, chromium, div)) =
-                    differences.iter().find(|(known, ..)| *known == place)
-                {
-                    assert_eq!((expected, &actual[part]), (chromium, div), "{place}");
-                    settled.retain(|known| *known != place);
-                    continue;
-                }
                 if &actual[part] != expected {
-                    report += &format!("{place}: {} but Chromium {expected}\n", actual[part]);
+                    report += &format!(
+                        "{scenario}/{index}/{part}: {} but Chromium {expected}\n",
+                        actual[part]
+                    );
                 }
             }
         }
     }
     assert!(report.is_empty(), "{report}");
-    assert!(settled.is_empty(), "never compared: {settled:?}");
     compared
 }

@@ -120,7 +120,7 @@ jobs:
             xvfb-run --auto-servernum tools/platform/x11_window_manager.sh \
               $check --backend "$backend" --report "$RUNNER_TEMP/native-x11-active-$backend.json"
           done
-      - name: Click and type into a Rust app's page under a window manager
+      - name: Click, type and switch windows in a Rust app under a window manager
         env:
           DIV_X11_INPUT: "1"
         run: |
