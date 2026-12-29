@@ -8,7 +8,7 @@
 
 use div::menu::{Menu, MenuItem};
 use div::prelude::*;
-use div::testing::TestApp;
+use div::testing::{TestApp, TrayClick};
 use div::{AppSpec, Image, StylePreset};
 use std::path::{Path, PathBuf};
 
@@ -299,6 +299,46 @@ fn testing_a_form(app: &mut TestApp) {
 fn testing_a_file_dialog(app: &mut TestApp) {
     app.answer_file_dialog(["notes.txt"]);  // or app.cancel_file_dialog()
     app.click(&app.by_role("button", "Open"));
+}
+
+fn testing_a_tray_icon(app: &mut TestApp) {
+    let tray = app.trays().remove(0);
+    assert_eq!(tray.tooltip, "Notes");
+    assert_eq!(tray.menu()[..3], ["Open Notes", "[ ] Mute", "---"]);
+    app.click_tray(&tray, TrayClick::Primary);
+    app.choose_tray_item(&tray, "Mute");
+}
+
+// docs/services/notifications.mdx
+#[rustfmt::skip]
+fn testing_a_notification(app: &mut TestApp) {
+    app.click(&app.by_role("button", "Notify me"));
+    let shown = app.notifications();
+    assert_eq!(shown[0].title(), "New mail");
+    app.click_notification(&shown[0]);    // or app.dismiss_notification(…)
+}
+
+// docs/services/clipboard.mdx
+#[rustfmt::skip]
+mod clipboard_events {
+    use div::prelude::*;
+
+    fn listen(list: &Element) -> Result<(), div::Error> {
+        list.on("copy", |event| {
+            let Some(data) = event.clipboard_data() else { return };
+            data.set_data("text/plain", "Milk, bread");
+            data.set_data("text/html", "<ul><li>Milk</li><li>Bread</li></ul>");
+            data.set_data("application/x-shopping", "[1, 2]");
+            event.prevent_default();
+        })?;
+        list.on("paste", |event| {
+            let Some(data) = event.clipboard_data() else { return };
+            let html = div::clipboard::clean_html(&data.get_data("text/html"));
+            println!("pasted {html}");
+            event.prevent_default();
+        })?;
+        Ok(())
+    }
 }
 
 // elements/meter-progress.mdx
