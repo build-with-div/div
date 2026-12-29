@@ -176,7 +176,7 @@ impl Files {
         .detach();
     }
 
-    #[cfg(any(feature = "linux", feature = "windows"))]
+    #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
     pub fn open(&self) {
         let files = self.clone();
         self.leave(move || {
@@ -193,7 +193,7 @@ impl Files {
         });
     }
 
-    #[cfg(any(feature = "linux", feature = "windows"))]
+    #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
     pub fn save_as(&self, next: Option<Next>) {
         let files = self.clone();
         let name = match self.path.get_untracked() {
@@ -215,13 +215,13 @@ impl Files {
     }
 
     /// Choosing a file needs a window system.
-    #[cfg(not(any(feature = "linux", feature = "windows")))]
+    #[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
     pub fn open(&self) {
         let message = "Opening needs --features linux or windows";
         self.editor.message.set(message.into());
     }
 
-    #[cfg(not(any(feature = "linux", feature = "windows")))]
+    #[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
     pub fn save_as(&self, _: Option<Next>) {
         let message = "Saving needs --features linux or windows";
         self.editor.message.set(message.into());

@@ -7,6 +7,7 @@ will_change_transform,Records a will-change that names transform; Div has no wil
 border_radius_lengths,"Source lengths of the corner axes, kept so that percentages and calc() resolve against the used border box."
 background_current_color,"Remembers that background-color was the keyword currentcolor, so a later color change reaches it."
 native_transform,"The transform list as authored, kept so that percentages resolve against the reference box."
+own_transform,"The value of transform alone, while native_transform also holds translate, rotate and scale."
 transform_matrix,Resolved three-dimensional matrix for a caller that supplies one instead of a transform list.
 animation_snapshot,Document time and progress of the sampled animation frame.
 native_control_text,Selects the text raster policy of native form controls.
@@ -26,3 +27,6 @@ decorations,"The text decorations that ancestors and the element itself draw on 
 outline_auto,"Marks `outline-style: auto`, which borders cannot have, beside the solid style the outline's width is computed with."
 native_frame,"Marks a form control whose frame the browser draws, because its cascade has no author background or border."
 line_width_fractions,Retains line widths before they are rounded to whole CSS pixels so that the root zoom rounds them once in device pixels.
+container_axes,"The query container sizes that container query lengths of the box's children refer to, by physical axis."
+anchored,"What the engine worked out from the box's anchor: its anchor functions, its area and the anchor's centre."
+page_color,"The `color` the page gives an element while the user's own colours are in use, which `forced-color-adjust: none` descendants inherit."

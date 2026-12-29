@@ -7,9 +7,12 @@
 //! `style` attribute with the browser-compatible parser in `inline_style`,
 //! which shares this module's value handling.
 
+pub(crate) mod css_newlines;
+
 use std::ops::Range;
 
-use crate::{CustomDeclaration, CustomPropertyName, StyleProperty, StyleValue, UnparsedValue};
+use crate::{CustomDeclaration, StyleProperty, StyleValue};
+use css_newlines::{ends_string, escape_end};
 
 /// One declaration of a block, with its byte range in the source text.
 #[derive(Debug, Clone, PartialEq)]
@@ -114,18 +117,16 @@ pub(crate) fn parse_declaration(
         return Err(error(crate::advice::not_a_declaration(declaration.trim())));
     };
     let name = declaration[..colon].trim();
-    if name.starts_with("--") {
-        let name = CustomPropertyName::new(name).map_err(|literal| error(literal.0))?;
-        let (value, important) = split_important(declaration[colon + 1..].trim());
-        let value = UnparsedValue::parse(value)
-            .map_err(|literal| error(format!("`{name}`: {}", literal.0)))?;
+    let (text, important) = split_important(declaration[colon + 1..].trim());
+    if let Some(parsed) = crate::text_declaration(name, text) {
+        let (name, value) = parsed.map_err(|literal| error(literal.0))?;
         return Ok(vec![BlockDeclaration {
             target: BlockTarget::Custom(CustomDeclaration::new(name, value, 0)),
             important,
             source,
         }]);
     }
-    let (value, important) = split_important(declaration[colon + 1..].trim());
+    let value = text;
     let Some(declarations) = crate::shorthand::expand(name, value) else {
         return Err(error(crate::advice::unknown_property(name)));
     };
@@ -169,14 +170,17 @@ pub(crate) fn strip_comments(text: &str) -> Result<String, BlockError> {
     while index < bytes.len() {
         let byte = bytes[index];
         match quote {
-            Some(open) => {
+            Some((open, start)) => {
                 if byte == b'\\' {
-                    index += 1;
+                    index = escape_end(&bytes, index);
                 } else if byte == open {
                     quote = None;
+                } else if ends_string(byte) {
+                    let message = "a string breaks off at the end of its line";
+                    return Err(BlockError::new(message, start..index));
                 }
             }
-            None if byte == b'"' || byte == b'\'' => quote = Some(byte),
+            None if byte == b'"' || byte == b'\'' => quote = Some((byte, index)),
             None if byte == b'/' && bytes.get(index + 1) == Some(&b'*') => {
                 let start = index;
                 let Some(length) = text[index + 2..].find("*/") else {

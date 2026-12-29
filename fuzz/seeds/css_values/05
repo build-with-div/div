@@ -1,0 +1,1 @@
+transition: width 1s cubic-bezier(.1, .7, 1, .1) 20ms, all steps(3, jump-both)

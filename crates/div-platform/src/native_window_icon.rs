@@ -33,6 +33,8 @@ pub(crate) fn attributes(
     let Some(icon) = &options.icon else {
         return attributes;
     };
+    #[cfg(target_os = "macos")]
+    crate::macos::icon::show(icon);
     let scale = event_loop
         .primary_monitor()
         .or_else(|| event_loop.available_monitors().next())
@@ -47,6 +49,10 @@ pub(crate) fn attributes(
 }
 
 pub(crate) fn set(window: &Window, icon: Option<&WindowIcon>) {
+    #[cfg(target_os = "macos")]
+    if let Some(icon) = icon {
+        crate::macos::icon::show(icon);
+    }
     let scale = window.scale_factor();
     window.set_window_icon(icon.and_then(|icon| native(icon, SMALL * scale)));
     #[cfg(target_os = "windows")]

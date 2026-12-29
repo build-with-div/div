@@ -16,6 +16,7 @@ on:
     paths:
       - "site/**"
       - "examples/guides/**"
+      - "examples/rust/**"
       - "crates/divui/tests/guides.rs"
       - "brand/**"
       - ".github/workflows/site.yml"
@@ -28,6 +29,7 @@ on:
     paths:
       - "site/**"
       - "examples/guides/**"
+      - "examples/rust/**"
       - "crates/divui/tests/guides.rs"
       - "brand/**"
       - ".github/workflows/site.yml"
@@ -64,6 +66,7 @@ jobs:
           sparse-checkout: |
             site
             examples/guides
+            examples/rust
             crates/divui/tests/guides.rs
             tests/fidelity/components/assets/fonts/geist
             brand

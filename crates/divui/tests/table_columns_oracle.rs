@@ -1,14 +1,15 @@
 //! The table-columns-v1 oracle: tables, their rows, cells and contents are
 //! where pinned Chromium 147 puts them, for column widths from lengths,
 //! percentages, contents, `<col>`s, spans and both table layouts. The
-//! percent-images-v1 oracle: so are replaced boxes with percentage sizes and
-//! the boxes that take their size from them. The float-lines-v1 oracle: so are
-//! the lines beside floats that have no height, or one pixel. The
-//! marquee-box-v1 oracle: so are `marquee` elements. The stretch-boxes-v1
-//! oracle: so are boxes with `width: stretch` in lines, floats and cells, and
-//! flex and grid containers with it. The ratio-images-v1 oracle: so are
-//! images of an SVG file with only a ratio that have a `flex-basis` or are out
-//! of flow in a table cell.
+//! table-empty-columns-v1 and table-collapsed-columns-v1 oracles: so are those
+//! with more columns than cells. The percent-images-v1 oracle: so are replaced
+//! boxes with percentage sizes and the boxes that take their size from them. The
+//! float-lines-v1 oracle: so are the lines beside floats that have no height, or
+//! one pixel. The marquee-box-v1 oracle: so are `marquee` elements. The
+//! stretch-boxes-v1 oracle: so are boxes with `width: stretch` in lines, floats
+//! and cells, and flex and grid containers with it. The ratio-images-v1 oracle:
+//! so are images of an SVG file with only a ratio that have a `flex-basis` or
+//! are out of flow in a table cell.
 //!
 //! `tools/qualification/capture_everyday_css_boxes_oracle.py --fixtures NAME`
 //! recorded the rectangles. The gaps name the cases that differ; a test fails
@@ -56,6 +57,34 @@ const IMAGE_GAPS: &[(&str, &str)] = &[(
     "grid-item-minimum-percent",
     "a percentage minimum of an image doesn't shrink it in its grid area",
 )];
+
+const NO_CELLS: &str = "a fixed table with columns and no cell keeps its size and borders";
+const IN_A_GROUP: &str = "an empty column in a group has its empty box at the group's start";
+const BETWEEN: &str = "an empty column between others is not as tall as the table";
+
+const COLLAPSED_GAPS: &[(&str, &str)] = &[
+    ("no-cells-fixed", NO_CELLS),
+    ("group-in-and-out-bare", IN_A_GROUP),
+    ("group-in-and-out-fixed-auto", IN_A_GROUP),
+    ("group-in-and-out-framed", IN_A_GROUP),
+    ("group-in-and-out-rtl", IN_A_GROUP),
+    ("group-in-and-out-vertical", IN_A_GROUP),
+    ("group-in-and-out-wide", IN_A_GROUP),
+    ("second-group-in-and-out-bare", IN_A_GROUP),
+    ("second-group-in-and-out-fixed-auto", IN_A_GROUP),
+    ("second-group-in-and-out-framed", IN_A_GROUP),
+    ("second-group-in-and-out-rtl", IN_A_GROUP),
+    ("second-group-in-and-out-vertical", IN_A_GROUP),
+    ("second-group-in-and-out-wide", IN_A_GROUP),
+    (
+        "wide-beyond-bare",
+        "the table is 1px wider for a border at its last column's end",
+    ),
+    ("wide-beyond-fixed-auto", BETWEEN),
+    ("wide-beyond-framed", BETWEEN),
+    ("wide-beyond-rtl", BETWEEN),
+    ("wide-beyond-wide", BETWEEN),
+];
 
 fn read(fixture: &str, name: &str) -> serde_json::Value {
     let path = std::path::Path::new(FIXTURES).join(fixture).join(name);
@@ -153,6 +182,11 @@ fn percentage_images_are_as_wide_as_in_chromium() {
 #[test]
 fn columns_that_no_cell_starts_in_are_as_wide_as_in_chromium() {
     compare("table-empty-columns-v1", &[]);
+}
+
+#[test]
+fn collapsed_borders_leave_out_columns_as_chromium_does() {
+    compare("table-collapsed-columns-v1", COLLAPSED_GAPS);
 }
 
 #[test]

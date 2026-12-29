@@ -4,6 +4,7 @@
 //! and two distinct ancestor channels. Anonymous line/column/table helpers
 //! retain positioning/traversal but never become another authored block.
 use crate::fragment_changes::FragmentChanges;
+use crate::fragment_facts::has_sticky_box;
 use crate::layout_context::LayoutDocument;
 use crate::{Fragment, ScrollArea, StickyTimelineGeometry};
 #[cfg(test)]
@@ -78,6 +79,7 @@ fn is_block(doc: &dyn LayoutDocument, fragment: &Fragment) -> bool {
 fn normal_offset(fragment: &Fragment, source: NodeId) -> PhysicalOffset {
     fragment
         .sticky_timeline_geometry
+        .as_ref()
         .filter(|data| data.scroll_container == source)
         .map_or(fragment.offset, |data| data.parent_relative_normal_offset)
 }
@@ -472,6 +474,7 @@ pub(crate) fn populate(doc: &dyn LayoutDocument, scroller: &mut Fragment) {
         let mut placement = None;
         if fragment
             .sticky_timeline_geometry
+            .as_ref()
             .is_some_and(|data| data.scroll_container == source)
         {
             placement = Some((normal, None));
@@ -513,19 +516,8 @@ pub(crate) fn populate(doc: &dyn LayoutDocument, scroller: &mut Fragment) {
     });
     placed.apply(scroller, |fragment, (offset, geometry)| {
         fragment.offset = offset;
-        fragment.sticky_timeline_geometry = geometry;
+        fragment.sticky_timeline_geometry = geometry.map(Box::new);
     });
-}
-
-/// Whether the tree has a box this stage may place, or one it has placed.
-pub(crate) fn has_sticky_box(doc: &dyn LayoutDocument, fragment: &Fragment) -> bool {
-    fragment.sticky_timeline_geometry.is_some()
-        || (!fragment.node_id.is_none()
-            && doc.node(fragment.node_id).style.position == Position::Sticky)
-        || fragment
-            .children
-            .iter()
-            .any(|child| has_sticky_box(doc, child))
 }
 
 #[cfg(test)]
@@ -603,7 +595,7 @@ mod tests {
         populate(&doc, &mut source);
         let subject = &source.children[0].children[0].children[0];
         assert_eq!(subject.offset.top, lu(20));
-        let data = subject.sticky_timeline_geometry.unwrap();
+        let data = subject.sticky_timeline_geometry.as_deref().unwrap();
         assert_eq!(data.containing_block, parent);
         assert_eq!(
             data.containing_block_rect,
@@ -634,7 +626,7 @@ mod tests {
         assert_eq!(block.offset.top, lu(100));
         assert_eq!(inline.offset.top, lu(50));
         assert_eq!(child.offset.top, lu(20));
-        let data = child.sticky_timeline_geometry.unwrap();
+        let data = child.sticky_timeline_geometry.as_deref().unwrap();
         assert_eq!(data.nearest_sticky_box, Some(inline.node_id));
         assert_eq!(data.nearest_sticky_containing_block, Some(block.node_id));
         assert_eq!(data.total_sticky_box_offset.top, lu(40));
@@ -671,6 +663,7 @@ mod tests {
             assert_eq!(part.offset.top, lu(240));
             assert_eq!(
                 part.sticky_timeline_geometry
+                    .as_ref()
                     .unwrap()
                     .sticky_box_rect
                     .height(),
@@ -726,7 +719,7 @@ mod tests {
         source.children.push(block);
         populate(&doc, &mut source);
         let child = &source.children[0].children[0];
-        let geometry = child.sticky_timeline_geometry.unwrap();
+        let geometry = child.sticky_timeline_geometry.as_deref().unwrap();
         assert_eq!(
             geometry.containing_block_rect,
             PhysicalRect::from_xywh(lu(0), lu(5), lu(100), lu(184))
@@ -752,13 +745,25 @@ mod tests {
         populate(&doc, &mut source);
         let child = &source.children[0].children[0].children[0];
         assert_eq!(child.offset.top, lu(10));
-        assert!(child.sticky_timeline_geometry.unwrap().is_fixed_to_view);
+        assert!(
+            child
+                .sticky_timeline_geometry
+                .as_ref()
+                .unwrap()
+                .is_fixed_to_view
+        );
         doc.update_resolved_style(capture, |style| {
             style.contain = div_style::Containment::LAYOUT
         });
         populate(&doc, &mut source);
         let child = &source.children[0].children[0].children[0];
         assert_eq!(child.offset.top, lu(80));
-        assert!(!child.sticky_timeline_geometry.unwrap().is_fixed_to_view);
+        assert!(
+            !child
+                .sticky_timeline_geometry
+                .as_ref()
+                .unwrap()
+                .is_fixed_to_view
+        );
     }
 }

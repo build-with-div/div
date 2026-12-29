@@ -18,21 +18,23 @@ const RING_WIDTH: f32 = 5.0;
 const RING_COLOR: Color = Color::from_rgb(0x10, 0x10, 0x10);
 
 impl CanvasRenderingContext2D {
-    /// Draws the focus ring of the current default path.
-    pub fn draw_focus_ring(&mut self) {
+    /// Draws the focus ring of the current default path, and returns where:
+    /// the path's left, top, right and bottom in the bitmap, or `None` for an
+    /// empty path.
+    pub fn draw_focus_ring(&mut self) -> Option<[f32; 4]> {
         let path = self.path.sk_path();
-        self.draw_focus_ring_internal(path);
+        self.draw_focus_ring_internal(path)
     }
 
-    /// Draws the focus ring of a `Path2D`'s path.
-    pub fn draw_focus_ring_path2d(&mut self, path: &Path2D) {
+    /// Draws the focus ring of a `Path2D`'s path, and returns where.
+    pub fn draw_focus_ring_path2d(&mut self, path: &Path2D) -> Option<[f32; 4]> {
         let path = path.canvas_path().clone().sk_path();
-        self.draw_focus_ring_internal(path);
+        self.draw_focus_ring_internal(path)
     }
 
-    fn draw_focus_ring_internal(&mut self, path: Path) {
+    fn draw_focus_ring_internal(&mut self, path: Path) -> Option<[f32; 4]> {
         if path.is_empty() {
-            return;
+            return None;
         }
         self.ensure_backing();
         let mut paint = Paint::default();
@@ -42,6 +44,11 @@ impl CanvasRenderingContext2D {
         paint.set_color(RING_COLOR);
         paint.set_path_effect(PathEffect::corner_path(RING_WIDTH));
         self.mark_drawn();
-        self.canvas().draw_path(&path, &paint);
+        let canvas = self.canvas();
+        canvas.draw_path(&path, &paint);
+        let (place, _) = canvas
+            .local_to_device_as_3x3()
+            .map_rect(path.compute_tight_bounds());
+        Some([place.left, place.top, place.right, place.bottom])
     }
 }

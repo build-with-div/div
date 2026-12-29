@@ -94,7 +94,9 @@ impl Document {
     pub fn set_top_layer(&mut self, boxes: Vec<TopLayerBox>) {
         // Being in it is an input of the box's layout: only the root holds
         // such a box. The order and the backdrops are not.
+        let images = self.images_of_backdrops();
         let before = std::mem::replace(&mut self.top_layer, boxes);
+        self.note_style_images(&images, &self.images_of_backdrops());
         for entry in &before {
             if !self.is_in_top_layer(entry.node) {
                 self.nodes.changed(entry.node);

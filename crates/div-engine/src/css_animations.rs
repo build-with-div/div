@@ -7,15 +7,17 @@
 //! element, ancestors first, has its transitions and animations compared
 //! with its style, and new effects take part in the frame that follows.
 
-use crate::animation::AnimationInstance;
+use crate::animation::{AnimationInstance, RetainedAnimationTimeline};
 use crate::rule_cascade::longhand_properties;
-use crate::{AnimationEventKind, AnimationId, Engine, EngineError, NodeHandle};
+use crate::{AnimationEventKind, AnimationId, AnimationTimeline, Engine, EngineError, NodeHandle};
 use div_dom::NodeId;
+use div_style::selector::PseudoElement;
 use div_style::{
     interpolable, is_animation_control, transition_properties, value_from_computed,
-    AnimationOptions, AnimationPhase, AuthoredStyleDeclarations, CanonicalStyleFields,
-    ComputedStyle, CssKeyframe, Display, Easing, FillMode, Keyframes, PlayState, PropertyKeyframes,
-    StyleProperty, StyleValue, TransitionBehavior, TransitionTarget,
+    AnimationDuration, AnimationOptions, AnimationPhase, AnimationTimelineValue,
+    AuthoredStyleDeclarations, CanonicalStyleFields, ComputedStyle, CssKeyframe, Display, Easing,
+    FillMode, Keyframes, PlayState, PropertyKeyframes, RendererStyleValue, StyleProperty,
+    StyleValue, TransitionBehavior, TransitionTarget,
 };
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -87,6 +89,20 @@ pub(crate) struct CssEffect {
 }
 
 impl CssEffect {
+    /// A transition whose events are not reported.
+    pub(crate) fn silent_transition() -> Self {
+        Self {
+            transition: true,
+            order: 0,
+            reports: false,
+            awaits_frame: false,
+        }
+    }
+
+    pub(crate) fn is_transition(self) -> bool {
+        self.transition
+    }
+
     /// Transitions compose below CSS animations, and those below
     /// `Engine::animate`, which has no `CssEffect`.
     pub(crate) fn composite_order(css: Option<Self>) -> (u8, usize) {
@@ -112,6 +128,7 @@ struct CssAnimation {
     clock: AnimationId,
     effects: Vec<AnimationId>,
     options: AnimationOptions,
+    timeline: RetainedAnimationTimeline,
     keyframes: Vec<PropertyKeyframes>,
 }
 
@@ -150,9 +167,16 @@ pub(crate) struct CssAnimations {
     /// The elements already handled by the running style change event.
     settled: HashSet<NodeHandle>,
     between_frames: bool,
+    pub(crate) timeline_names: crate::css_timelines::TimelineNames,
+    pub(crate) scoped_timelines: crate::css_timelines::ScopedTimelines,
 }
 
 impl CssAnimations {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.changed.len() + self.unrendered.len() + self.elements.len() + self.events.len()
+    }
+
     pub(crate) fn note_created(&mut self, handle: NodeHandle) {
         self.unrendered.insert(handle);
         self.changed.insert(handle, None);
@@ -195,6 +219,13 @@ fn covered_longhands(property: StyleProperty) -> Vec<StyleProperty> {
         .copied()
         .filter(|longhand| fields.union(CanonicalStyleFields::for_property(*longhand)) == fields)
         .collect()
+}
+
+/// The longhands `property` sets on an element with this style. A
+/// flow-relative name sets the side it means there.
+fn longhands_on(property: StyleProperty, style: &ComputedStyle) -> Vec<StyleProperty> {
+    let side = property.physical(style.writing_mode, style.direction);
+    covered_longhands(side.unwrap_or(property))
 }
 
 /// The CSS name events report. A corner radius is one CSS property with two
@@ -266,7 +297,10 @@ impl Engine {
     /// The after-change style of `node` when it differs from the style it
     /// has now: a running transition's end value in place of its current
     /// one, inherited by the descendants (CSS Transitions 1, section 3).
-    fn css_after_change(&self, node: NodeId) -> Result<Option<ComputedStyle>, EngineError> {
+    pub(crate) fn css_after_change(
+        &self,
+        node: NodeId,
+    ) -> Result<Option<ComputedStyle>, EngineError> {
         if node.is_none() {
             return Ok(None);
         }
@@ -323,13 +357,16 @@ impl Engine {
     }
 
     /// Elements left the document: their effects are canceled, and they are
-    /// first styled again when they return.
-    pub(crate) fn forget_css_effects(&mut self, handles: &[NodeHandle]) {
+    /// first styled again when they return. Returns whether there were any;
+    /// the elements then still have the value of the last frame.
+    pub(crate) fn forget_css_effects(&mut self, handles: &[NodeHandle]) -> bool {
+        let mut canceled = false;
         for handle in handles {
-            self.cancel_css_effects(*handle);
+            canceled |= self.cancel_css_effects(*handle);
             self.css_animations.changed.remove(handle);
             self.css_animations.unrendered.insert(*handle);
         }
+        canceled
     }
 
     /// Drop what is kept for a freed handle.
@@ -337,6 +374,50 @@ impl Engine {
         self.css_animations.changed.remove(&handle);
         self.css_animations.unrendered.remove(&handle);
         self.css_animations.elements.remove(&handle);
+    }
+
+    /// The elements with animations or transitions that have no box: they or
+    /// an element around them is `display: none`.
+    pub(crate) fn effects_without_a_box(&self) -> Vec<NodeHandle> {
+        let has_no_box = |handle: &NodeHandle| {
+            self.resolve(*handle).is_ok_and(|node| {
+                self.document.node(node).computed_style().display == Display::None
+                    || !self.css_ancestors_rendered(node)
+            })
+        };
+        let handles = self.css_animations.elements.keys().copied();
+        let mut found: Vec<_> = handles.filter(has_no_box).collect();
+        found.sort_by_key(|handle| handle.index);
+        found
+    }
+
+    /// The elements with transitions, which paper doesn't have: it shows what
+    /// they lead to (`print-state-v1`).
+    pub(crate) fn nodes_in_transition(&self) -> Vec<NodeId> {
+        let effects = self.css_animations.elements.iter();
+        let in_transition = effects.filter(|(_, effects)| !effects.transitions.is_empty());
+        in_transition
+            .filter_map(|(handle, _)| self.resolve(*handle).ok())
+            .filter(|node| self.backdrop_origin(*node).is_none())
+            .collect()
+    }
+
+    /// End the animations and transitions of elements that had no box while
+    /// the document was laid out for paper. At the next update their
+    /// animations start again and their transitions don't, `@starting-style`
+    /// or not (`print-state-v1`).
+    pub(crate) fn cancel_effects_later(&mut self, handles: &[NodeHandle]) {
+        let mut nodes = Vec::new();
+        for handle in handles {
+            self.cancel_css_effects(*handle);
+            // Without a style before the change no transition starts.
+            self.css_animations.changed.insert(*handle, None);
+            match self.resolve(*handle) {
+                Ok(node) if self.backdrop_origin(node).is_none() => nodes.push(node),
+                _ => self.mark_backdrops_dirty(),
+            }
+        }
+        self.restyle_elements_later(nodes);
     }
 
     fn cancel_css_effects(&mut self, handle: NodeHandle) -> bool {
@@ -353,6 +434,36 @@ impl Engine {
             }
         }
         true
+    }
+
+    /// Whether `handle` is in an element whose `display` is on its way to
+    /// `none` with a transition.
+    pub(crate) fn leaves_by_transition(&self, handle: NodeHandle) -> bool {
+        let gone = |end: &StyleValue| {
+            matches!(
+                end,
+                StyleValue::Display(Display::None)
+                    | StyleValue::Renderer(RendererStyleValue::Display(Display::None))
+            )
+        };
+        let mut node = match self.resolve(handle) {
+            Ok(node) if !self.css_animations.elements.is_empty() => node,
+            _ => return false,
+        };
+        while !node.is_none() {
+            let effects = self
+                .node_handle(node)
+                .and_then(|element| self.css_animations.elements.get(&element));
+            if effects.is_some_and(|effects| {
+                effects.transitions.iter().any(|transition| {
+                    transition.property == StyleProperty::Display && gone(&transition.end)
+                })
+            }) {
+                return true;
+            }
+            node = self.document.node(node).parent;
+        }
+        false
     }
 
     fn cancel_css_effect(&mut self, id: AnimationId, name: &str) {
@@ -386,6 +497,15 @@ impl Engine {
                 };
                 event.target = self.handle_for_slot(index);
                 event.pseudo_element = "::backdrop";
+            } else if let Some((origin, pseudo)) = self.generated_box(node) {
+                let Some(&index) = self.node_slots.get(&origin) else {
+                    return;
+                };
+                event.target = self.handle_for_slot(index);
+                event.pseudo_element = match pseudo {
+                    PseudoElement::After => "::after",
+                    _ => "::before",
+                };
             }
         }
         // The two axes of a corner radius are one transition to the page.
@@ -507,21 +627,21 @@ impl Engine {
     pub fn flush_style(&mut self) -> Result<(), EngineError> {
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
-        self.settle_container_queries()?;
-        self.update_css_animations()
+        self.settle_styles()
     }
 
     /// The style change event of CSS Transitions 1, section 3.
     pub(crate) fn update_css_animations(&mut self) -> Result<(), EngineError> {
-        if self.css_animations.changed.is_empty() {
-            return Ok(());
+        if !self.css_animations.changed.is_empty() {
+            let result = self.settle_css_changes();
+            self.css_animations.settled.clear();
+            result?;
         }
-        let result = self.settle_css_changes();
-        self.css_animations.settled.clear();
-        result
+        self.settle_top_layer_exits()
     }
 
     fn settle_css_changes(&mut self) -> Result<(), EngineError> {
+        let _answers = self.tree_answers.keep();
         // Ancestors first: a descendant inherits from the style its
         // ancestor has once that one's effects have started.
         let mut queue: BTreeMap<usize, Vec<(NodeHandle, Option<Box<ComputedStyle>>)>> =
@@ -600,7 +720,7 @@ impl Engine {
         }
     }
 
-    fn css_ancestors_rendered(&self, node: NodeId) -> bool {
+    pub(crate) fn css_ancestors_rendered(&self, node: NodeId) -> bool {
         let mut current = if let Some(origin) = self.backdrop_origin(node) {
             if self.document.node(origin).computed_style().display == Display::None {
                 return false;
@@ -693,8 +813,16 @@ impl Engine {
         // inherits, its old value back. Chromium 147 then leaves the child's
         // style alone, and the child's own transition starts one frame later,
         // once the inherited value moves (`css-animations-v1`).
-        let unmoved = !has_effects && before == Some(&style);
-        if !first && !unmoved {
+        let unmoved = !first && !has_effects && before == Some(&style);
+        // An element that is rendered for the first time has a style to
+        // change from only with `@starting-style`.
+        let starting = if first {
+            self.starting_style(node, handle.index)?
+        } else {
+            None
+        };
+        let before = if first { starting.as_ref() } else { before };
+        if (!first || starting.is_some()) && !unmoved {
             let inherited = self.css_after_change(self.style_parent(node))?;
             let after = match &inherited {
                 Some(parent) => self.unanimated_style_under(node, handle.index, parent)?,
@@ -727,7 +855,7 @@ impl Engine {
                 }
                 TransitionTarget::Property(name) => {
                     for property in transition_properties(name) {
-                        for longhand in covered_longhands(property) {
+                        for longhand in longhands_on(property, style) {
                             matched.insert(longhand as u16, index);
                         }
                     }
@@ -912,13 +1040,27 @@ impl Engine {
             else {
                 continue;
             };
+            let timeline = self.css_animation_timeline(handle, style, index);
+            let duration = style.animation_duration.at(index);
+            // Without a duration the animation takes its whole range, and a
+            // delay in time has no meaning there (Web Animations 2,
+            // "Normalize specified timing"). The range scales the duration.
+            let (delay_ms, duration_ms) =
+                if duration == AnimationDuration::Auto && !timeline.is_document() {
+                    (0.0, 1.0)
+                } else {
+                    (style.animation_delay.at(index).0, duration.milliseconds())
+                };
             let options = AnimationOptions {
-                delay_ms: style.animation_delay.at(index).0,
-                duration_ms: style.animation_duration.at(index).0,
+                delay_ms,
+                duration_ms,
                 iterations: style.animation_iteration_count.at(index),
                 direction: style.animation_direction.at(index),
                 fill: style.animation_fill_mode.at(index),
-                play_state: style.animation_play_state.at(index),
+                play_state: match style.animation_timeline.at(index) {
+                    AnimationTimelineValue::None => PlayState::Paused,
+                    _ => style.animation_play_state.at(index),
+                },
                 composite: style.animation_composition.at(index),
                 ..AnimationOptions::default()
             };
@@ -939,25 +1081,37 @@ impl Engine {
                     if let Some(css) = &mut clock.css {
                         css.order = index;
                     }
-                    if running.options == options && running.keyframes == keyframes && !moved {
+                    if running.options == options
+                        && running.keyframes == keyframes
+                        && running.timeline == timeline
+                        && !moved
+                    {
                         animations.push(running);
                         continue;
                     }
-                    if running.options != options {
-                        clock.retime(options.clone(), self.animation_time_ms / 1000.0);
+                    let now = self.animation_time_ms / 1000.0;
+                    if running.timeline != timeline
+                        || (running.options != options && !timeline.is_document())
+                    {
+                        let clock = clock.rebound(options.clone(), timeline, now);
+                        self.animations.insert(running.clock, clock);
+                    } else if running.options != options {
+                        clock.retime(options.clone(), now);
                     }
                     running
                 }
                 None => CssAnimation {
                     name: name.clone(),
-                    clock: self.insert_css_effect(
+                    clock: self.insert_css_effect_on(
                         handle,
                         PropertyKeyframes::clock(),
                         options.clone(),
                         css(true),
+                        timeline,
                     )?,
                     effects: Vec::new(),
                     options: options.clone(),
+                    timeline,
                     keyframes: Vec::new(),
                 },
             };
@@ -975,6 +1129,7 @@ impl Engine {
                 animation.effects.push(self.store_css_effect(instance));
             }
             animation.options = options;
+            animation.timeline = timeline;
             animation.keyframes = keyframes;
             animations.push(animation);
         }
@@ -1025,7 +1180,17 @@ impl Engine {
         // A keyframe's `var()` reads the element's own custom properties.
         parent.update_derived(|fields| {
             fields.custom_properties = style.custom_properties.clone();
+            fields.page_color = style.color;
         });
+        // An effect gives way to the user's own colours, not its keyframes:
+        // descendants can keep the page's (`force_effect`).
+        let mut style = style.clone();
+        if self.document.forced_colors.is_some() {
+            style.update_derived(|fields| {
+                fields.forced_color_adjust = div_style::ForcedColorAdjust::None;
+            });
+        }
+        let style = &style;
         let is_root = node == self.rem_root();
         let root_font = if is_root {
             ComputedStyle::initial().font_size
@@ -1062,7 +1227,7 @@ impl Engine {
             let composite = declares(StyleProperty::AnimationComposition)
                 .then(|| computed.animation_composition.at(0));
             for contribution in declarations.contributions() {
-                for property in covered_longhands(contribution.property()) {
+                for property in longhands_on(contribution.property(), &style) {
                     let value = value_from_computed(&computed, property);
                     let keyframes = properties.entry(property as u16).or_default();
                     for offset in offsets {
@@ -1096,12 +1261,24 @@ impl Engine {
         ))
     }
 
-    fn insert_css_effect(
+    pub(crate) fn insert_css_effect(
+        &mut self,
+        target: NodeHandle,
+        keyframes: PropertyKeyframes,
+        options: AnimationOptions,
+        css: CssEffect,
+    ) -> Result<AnimationId, EngineError> {
+        let document = RetainedAnimationTimeline::Legacy(AnimationTimeline::Document);
+        self.insert_css_effect_on(target, keyframes, options, css, document)
+    }
+
+    fn insert_css_effect_on(
         &mut self,
         target: NodeHandle,
         keyframes: PropertyKeyframes,
         options: AnimationOptions,
         mut css: CssEffect,
+        timeline: RetainedAnimationTimeline,
     ) -> Result<AnimationId, EngineError> {
         let node = self.resolve(target)?;
         options.validate().map_err(EngineError::from)?;
@@ -1111,6 +1288,12 @@ impl Engine {
         {
             let base = self.unanimated_style(node, target.index)?;
             self.slots[target.index as usize].animation_base_style = Some(base);
+        }
+        if !timeline.is_document() {
+            let mut instance =
+                AnimationInstance::on_css_timeline(target, keyframes, options, timeline);
+            instance.css = Some(css);
+            return Ok(self.store_css_effect(instance));
         }
         css.awaits_frame = self.css_animations.between_frames;
         let mut instance = AnimationInstance::on_document_timeline(

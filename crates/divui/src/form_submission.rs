@@ -33,7 +33,7 @@ use crate::style::Error;
 use div_dom::ElementTag;
 use div_engine::{Engine, EngineError, EnterKeyAction, ImplicitSubmission, NodeHandle};
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 const NOT_A_FORM: &str = "not a form";
@@ -46,6 +46,9 @@ pub(super) struct FormEvents {
     submitting: RefCell<HashSet<NodeHandle>>,
     resetting: RefCell<HashSet<NodeHandle>>,
     pub(super) reset_callbacks: super::form_data::ResetCallbacks,
+    /// The defaults of the `output` elements that code gave a value
+    /// (`output_element.rs`).
+    pub(super) output_defaults: RefCell<HashMap<NodeHandle, String>>,
 }
 
 /// Keeps a form in one of [`FormEvents`]' sets, also through a panic.
@@ -123,6 +126,7 @@ impl Document {
             return Ok(());
         }
         self.with_engine_mut(|engine| engine.reset_form_controls(form))?;
+        self.reset_outputs(form)?;
         self.run_reset_callbacks(form)
     }
 
@@ -142,6 +146,9 @@ impl Document {
         match self.with_engine(|engine| engine.enter_key_action(target))?? {
             EnterKeyAction::None => Ok(()),
             EnterKeyAction::Click => self.dispatch_keyboard_click(target, modifiers),
+            EnterKeyAction::OpenDetails { summary } => {
+                self.dispatch_keyboard_click(summary, modifiers)
+            }
             EnterKeyAction::LineBreak if edits => self.enter_line_break(),
             EnterKeyAction::LineBreak => Ok(()),
             EnterKeyAction::Submit { text_field } => {

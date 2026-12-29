@@ -106,6 +106,7 @@ crate::stylesheet!(list_rules, "src/user_agent/lists.css");
 crate::stylesheet!(table_rules, "src/user_agent/tables.css");
 crate::stylesheet!(form_rules, "src/user_agent/forms.css");
 crate::stylesheet!(windows_rules, "src/user_agent/windows.css");
+crate::stylesheet!(forced_color_rules, "src/user_agent/forced_colors.css");
 
 /// The browser preset's sheet, in the user-agent origin. `stylesheet!` emits
 /// author sheets, so its rules are moved into a user-agent sheet once.
@@ -117,6 +118,7 @@ pub(crate) static BROWSER_SHEET: LazyLock<StyleSheet> = LazyLock::new(|| {
         &table_rules::SHEET,
         &form_rules::SHEET,
         &windows_rules::SHEET,
+        &forced_color_rules::SHEET,
     ] {
         if std::ptr::eq(part, &windows_rules::SHEET) && !cfg!(target_os = "windows") {
             continue;

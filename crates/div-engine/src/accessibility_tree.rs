@@ -37,6 +37,10 @@ struct Place {
     /// An element around it already says its text: the text of a button is
     /// the button's name, and a screen reader must not read it twice.
     said: bool,
+    /// The element around it that an adapter can read the text of.
+    reads: DomNodeId,
+    /// The app has hidden something around it with `set_accessibility_hidden`.
+    silent: bool,
 }
 
 /// The id of a list item's marker.
@@ -86,15 +90,21 @@ impl Engine {
     pub(crate) fn build_accessibility_nodes(&self) -> Result<HashMap<NodeId, Node>, EngineError> {
         let semantics = Semantics::new(self);
         let owners = semantics.owners();
+        let mut static_runs = crate::static_text_runs::static_text_runs(&semantics);
         let mut nodes = HashMap::with_capacity(semantics.order.len());
         // The nodes a screen reader can reach.
         let mut shown = HashSet::new();
+        let root = self.resolve(self.root())?;
         let mut stack = vec![Place {
-            node: self.resolve(self.root())?,
+            node: root,
             hidden: false,
             said: false,
+            reads: root,
+            silent: false,
         }];
         let mut order = Vec::new();
+        // The runs of the page's text that a screen reader gets, in order.
+        let mut read = Vec::new();
         while let Some(place) = stack.pop() {
             let Some(handle) = semantics.handle(place.node) else {
                 continue;
@@ -106,12 +116,60 @@ impl Engine {
             }
             order.push(id);
             if self.document.node(place.node).tag == ElementTag::Text {
-                nodes.insert(id, semantics.text_node(place));
+                let mut node = semantics.text_node(place);
+                let mut runs = static_runs.remove(&place.node).unwrap_or_default();
+                if place.said {
+                    for run in &mut runs {
+                        run.place.whole = place.reads;
+                    }
+                }
+                if hidden || place.silent || node.is_hidden() {
+                    // An adapter reads each run below an element, a hidden one
+                    // too.
+                    node.set_role(Role::Label);
+                    node.clear_character_lengths();
+                    nodes.insert(id, node);
+                    continue;
+                }
+                if runs.is_empty() {
+                    if place.said {
+                        node = Node::new(Role::GenericContainer);
+                    }
+                    nodes.insert(id, node);
+                    continue;
+                }
+                if place.said && runs.len() == 1 {
+                    // The text is one run itself.
+                    let run = runs.remove(0);
+                    read.push((id, run.place));
+                    nodes.insert(id, run.node);
+                    continue;
+                }
+                if place.said {
+                    // Only its lines are to be read, not the text as a whole.
+                    let bounds = node.bounds();
+                    node = Node::new(Role::GenericContainer);
+                    if let Some(bounds) = bounds {
+                        node.set_bounds(bounds);
+                    }
+                }
+                if node.bounds().is_none() {
+                    // A text has no box of its own, only its lines have.
+                    let lines = runs.iter().filter_map(|run| run.node.bounds());
+                    if let Some(bounds) = lines.reduce(|a, b| a.union(b)) {
+                        node.set_bounds(bounds);
+                    }
+                }
+                node.set_children(runs.iter().map(|run| run.id).collect::<Vec<_>>());
+                nodes.insert(id, node);
+                read.extend(runs.iter().map(|run| (run.id, run.place)));
+                nodes.extend(runs.into_iter().map(|run| (run.id, run.node)));
                 continue;
             }
             let role = semantics.role(place.node);
             let (mut node, name) = semantics.element_node(place.node, handle, role)?;
-            if semantics.hides_subtree(place.node) || semantics.api_hides(place.node) {
+            let api_hides = semantics.api_hides(place.node);
+            if api_hides || semantics.hides_subtree(place.node) {
                 node.set_hidden();
             }
             let children = semantics.children(place.node, handle, &owners)?;
@@ -121,7 +179,13 @@ impl Engine {
                 child_ids.push(id);
                 nodes.insert(id, marker);
             }
-            for (id, run) in semantics.entered_text(place.node, handle, &mut node) {
+            for (id, mut run) in semantics.entered_text(place.node, handle, &mut node) {
+                // A field without text has an empty run for its caret. In a
+                // text around the field AccessKit goes back and forth over
+                // one for ever, so there it has a line break of no width.
+                if place.reads != root && run.value().unwrap_or_default().is_empty() {
+                    crate::static_text_runs::end_paragraph(&mut run);
+                }
                 child_ids.push(id);
                 nodes.insert(id, run);
             }
@@ -129,11 +193,18 @@ impl Engine {
                 || name == NameSource::Contents
                 || place.said && role == Role::GenericContainer
                 || is_text_box(role);
+            let reads = if is_read_as_text(role) {
+                place.node
+            } else {
+                place.reads
+            };
             for child in children.iter().rev() {
                 stack.push(Place {
                     node: *child,
                     hidden,
                     said,
+                    reads,
+                    silent: place.silent || api_hides,
                 });
             }
             child_ids.extend(
@@ -145,6 +216,7 @@ impl Engine {
             node.set_children(child_ids);
             nodes.insert(id, node);
         }
+        crate::static_text_runs::join(&read, &mut nodes);
         // A platform adapter looks up what a relation names, so a relation
         // may only name nodes that are there.
         for id in &order {
@@ -193,8 +265,37 @@ impl Engine {
             }
         }
         semantics.number_sets(&order, &shown, &mut nodes);
+        let announcements = self.announcements.nodes();
+        if let Some(window) = nodes.get_mut(&node_id(self.root())) {
+            for (id, _) in &announcements {
+                window.push_child(*id);
+            }
+            nodes.extend(announcements);
+        }
         Ok(nodes)
     }
+}
+
+/// A role AccessKit lets a screen reader read the text in, but for the texts
+/// themselves.
+fn is_read_as_text(role: Role) -> bool {
+    is_text_box(role)
+        || matches!(
+            role,
+            Role::Document
+                | Role::Terminal
+                | Role::SpinButton
+                | Role::NumberInput
+                | Role::PasswordInput
+                | Role::EmailInput
+                | Role::PhoneNumberInput
+                | Role::UrlInput
+                | Role::DateInput
+                | Role::DateTimeInput
+                | Role::WeekInput
+                | Role::MonthInput
+                | Role::TimeInput
+        )
 }
 
 /// A role whose contents are the text a user edits.
@@ -301,7 +402,7 @@ impl Semantics<'_> {
         Ok(children)
     }
 
-    fn shows_text(&self, text: DomNodeId) -> bool {
+    pub(crate) fn shows_text(&self, text: DomNodeId) -> bool {
         // The words in an SVG `title` or `desc` are not on the page.
         let in_svg = self.parent(text).is_some_and(|parent| {
             let data = self.document.node(parent);
@@ -339,11 +440,12 @@ impl Semantics<'_> {
 
     fn list_marker(&self, node: DomNodeId, role: Role) -> Option<Node> {
         let style = &self.document.node(node).style;
-        if style.display != div_style::Display::ListItem || role == Role::DisclosureTriangle {
+        if !style.has_list_marker() || role == Role::DisclosureTriangle {
             return None;
         }
-        let kind = style.list_style_type.clone();
+        let kind = style.list_style_type;
         let text = match kind {
+            _ if style.marker_content().is_some() => self.document.list_marker_text(node, kind)?,
             ListStyleType::Disc => "\u{2022} ".to_owned(),
             ListStyleType::Circle => "\u{25e6} ".to_owned(),
             ListStyleType::Square => "\u{25a0} ".to_owned(),
@@ -618,7 +720,15 @@ impl Semantics<'_> {
                 _ => {}
             }
         }
+        // WAI-ARIA 1.3 has each braille attribute stand beside the spoken one.
+        let has_name = result.label().is_some_and(|label| !label.trim().is_empty());
+        if let Some(text) = self.aria(node, "aria-braillelabel").filter(|_| has_name) {
+            result.set_braille_label(text);
+        }
         if let Some(text) = self.aria(node, "aria-roledescription") {
+            if let Some(braille) = self.aria(node, "aria-brailleroledescription") {
+                result.set_braille_role_description(braille);
+            }
             result.set_role_description(text);
         }
         if let Some(keys) = self.aria(node, "aria-keyshortcuts") {

@@ -39,3 +39,32 @@ Use `position` with `top`, `right`, `bottom`, `left` or `inset`. Use
 border. With `overflow: auto`, constrain the box's size so there is room for
 content to overflow. See [Properties](/reference/properties/) for accepted
 value examples.
+
+## A box beside another
+
+A menu or a tooltip belongs next to its button. Give the button an
+`anchor-name`, and place the other box against it:
+
+```css
+.button { anchor-name: --button }
+.menu {
+  position: absolute;
+  position-anchor: --button;
+  top: anchor(bottom);
+  left: anchor(left);
+  width: anchor-size(width);
+  position-try-fallbacks: --above;
+}
+@position-try --above { top: auto; bottom: anchor(top) }
+```
+
+The menu follows the button, and goes above it when there is no room below.
+For the common places, `position-area: bottom` replaces the insets, and
+`position-try-fallbacks: flip-block` the rule. Write these values in a style
+sheet or a `style` attribute; a `style:` attribute of `view!` does not take
+`anchor()`.
+
+## Sizes from a container
+
+After `container-type: inline-size` on a box, `50cqw` inside it is half of its
+width. Without such a box, the window counts.

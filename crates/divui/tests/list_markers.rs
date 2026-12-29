@@ -4,6 +4,7 @@
 //! its suffix `. `, ending where the item's box starts.
 
 use div::prelude::*;
+use div::StyleSheet;
 
 const SIZE: usize = 10;
 const INDENT: usize = 100;
@@ -72,4 +73,37 @@ fn markers_number_their_items() {
     list.set_attribute("style", "margin:0;padding:0 0 0 100px;list-style-type:none")
         .unwrap();
     assert_eq!(ink(&document, 0), None);
+}
+
+/// CSS Pseudo-Elements 4, section 4.2, has the animation properties among
+/// those that apply to `::marker`. Div reads them there and runs nothing.
+#[test]
+fn gap_an_animation_of_a_marker_does_not_run() {
+    let run = |rule: &str| {
+        let document = Document::new(200, 40).unwrap();
+        let sheet = format!(
+            "@keyframes fade {{ from {{ color: rgb(255, 255, 255) }} \
+             to {{ color: rgb(255, 255, 255) }} }} {rule} {{ animation: fade 1s infinite }}"
+        );
+        let sheet = StyleSheet::parse(&sheet).unwrap();
+        document.adopt_stylesheet(&sheet).unwrap();
+        let item = Element::create(&document, "li").unwrap();
+        item.set_attribute(
+            "style",
+            "margin: 0 0 0 100px; font: 10px/10px serif; list-style-type: decimal; color: #000",
+        )
+        .unwrap();
+        document
+            .body()
+            .set_attribute("style", "margin: 0; background: #fff")
+            .unwrap();
+        document.body().append_child(&item).unwrap();
+        document.begin_frame(0.0).unwrap();
+        document.begin_frame(500.0).unwrap();
+        let bitmap = document.render_to_bitmap().unwrap();
+        let mut pixels = bitmap.pixels().chunks(4);
+        pixels.any(|pixel| pixel[0] < 128)
+    };
+    assert!(!run("li"), "the marker has the colour of its item");
+    assert!(run("li::marker"), "the gap is closed");
 }

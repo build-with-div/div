@@ -14,7 +14,7 @@ pub fn example() -> ViewNode {
                 style:border="1px dashed #a1a1aa"
                 style:line-height="1.5"
             >
-                "releases/" <wbr /> "divui-" <wbr /> "0.2.0-" <wbr /> "windows-" <wbr /> "x86_64.zip"
+                "releases/" <wbr /> "div-demos-" <wbr /> "0.1.0-alpha.1-" <wbr /> "windows-" <wbr /> "x86_64.zip"
             </p>
         </div>
     }

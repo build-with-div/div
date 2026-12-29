@@ -1,0 +1,278 @@
+{
+ "chromium": "147.0.7727.50",
+ "chrome_sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+ "platform": "linux",
+ "sheet": "div{width:300px;height:5px} #t{width:10px} #i{width:inherit}@keyframes grow{from{width:50px}to{width:90px}}#t.transition{width:30px;transition:width 100ms linear}#t.animation{animation:grow 100ms linear}",
+ "results": {
+  "transition-appendChild": {
+   "effect": "transition",
+   "method": "appendChild",
+   "parent": "a",
+   "before": [
+    20,
+    20
+   ],
+   "after": [
+    30,
+    30
+   ],
+   "later": [
+    30,
+    30
+   ],
+   "running": 0,
+   "events": [
+    "transitionrun",
+    "transitionstart",
+    "transitioncancel"
+   ]
+  },
+  "transition-insertBefore": {
+   "effect": "transition",
+   "method": "insertBefore",
+   "parent": "a",
+   "before": [
+    20,
+    20
+   ],
+   "after": [
+    30,
+    30
+   ],
+   "later": [
+    30,
+    30
+   ],
+   "running": 0,
+   "events": [
+    "transitionrun",
+    "transitionstart",
+    "transitioncancel"
+   ]
+  },
+  "transition-moveBefore": {
+   "effect": "transition",
+   "method": "moveBefore",
+   "parent": "a",
+   "before": [
+    20,
+    20
+   ],
+   "after": [
+    20,
+    20
+   ],
+   "later": [
+    20,
+    20
+   ],
+   "running": 1,
+   "events": [
+    "transitionrun",
+    "transitionstart"
+   ]
+  },
+  "transition-appendChild-elsewhere": {
+   "effect": "transition",
+   "method": "appendChild",
+   "parent": "b",
+   "before": [
+    20,
+    20
+   ],
+   "after": [
+    30,
+    30
+   ],
+   "later": [
+    30,
+    30
+   ],
+   "running": 0,
+   "events": [
+    "transitionrun",
+    "transitionstart",
+    "transitioncancel"
+   ]
+  },
+  "transition-insertBefore-elsewhere": {
+   "effect": "transition",
+   "method": "insertBefore",
+   "parent": "b",
+   "before": [
+    20,
+    20
+   ],
+   "after": [
+    30,
+    30
+   ],
+   "later": [
+    30,
+    30
+   ],
+   "running": 0,
+   "events": [
+    "transitionrun",
+    "transitionstart",
+    "transitioncancel"
+   ]
+  },
+  "transition-moveBefore-elsewhere": {
+   "effect": "transition",
+   "method": "moveBefore",
+   "parent": "b",
+   "before": [
+    20,
+    20
+   ],
+   "after": [
+    20,
+    20
+   ],
+   "later": [
+    20,
+    20
+   ],
+   "running": 1,
+   "events": [
+    "transitionrun",
+    "transitionstart"
+   ]
+  },
+  "animation-appendChild": {
+   "effect": "animation",
+   "method": "appendChild",
+   "parent": "a",
+   "before": [
+    70,
+    70
+   ],
+   "after": [
+    50,
+    50
+   ],
+   "later": [
+    50,
+    50
+   ],
+   "running": 1,
+   "events": [
+    "animationstart",
+    "animationcancel",
+    "animationstart"
+   ]
+  },
+  "animation-insertBefore": {
+   "effect": "animation",
+   "method": "insertBefore",
+   "parent": "a",
+   "before": [
+    70,
+    70
+   ],
+   "after": [
+    50,
+    50
+   ],
+   "later": [
+    50,
+    50
+   ],
+   "running": 1,
+   "events": [
+    "animationstart",
+    "animationcancel",
+    "animationstart"
+   ]
+  },
+  "animation-moveBefore": {
+   "effect": "animation",
+   "method": "moveBefore",
+   "parent": "a",
+   "before": [
+    70,
+    70
+   ],
+   "after": [
+    70,
+    70
+   ],
+   "later": [
+    70,
+    70
+   ],
+   "running": 1,
+   "events": [
+    "animationstart"
+   ]
+  },
+  "animation-appendChild-elsewhere": {
+   "effect": "animation",
+   "method": "appendChild",
+   "parent": "b",
+   "before": [
+    70,
+    70
+   ],
+   "after": [
+    50,
+    50
+   ],
+   "later": [
+    50,
+    50
+   ],
+   "running": 1,
+   "events": [
+    "animationstart",
+    "animationcancel",
+    "animationstart"
+   ]
+  },
+  "animation-insertBefore-elsewhere": {
+   "effect": "animation",
+   "method": "insertBefore",
+   "parent": "b",
+   "before": [
+    70,
+    70
+   ],
+   "after": [
+    50,
+    50
+   ],
+   "later": [
+    50,
+    50
+   ],
+   "running": 1,
+   "events": [
+    "animationstart",
+    "animationcancel",
+    "animationstart"
+   ]
+  },
+  "animation-moveBefore-elsewhere": {
+   "effect": "animation",
+   "method": "moveBefore",
+   "parent": "b",
+   "before": [
+    70,
+    70
+   ],
+   "after": [
+    70,
+    70
+   ],
+   "later": [
+    70,
+    70
+   ],
+   "running": 1,
+   "events": [
+    "animationstart"
+   ]
+  }
+ }
+}

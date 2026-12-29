@@ -20,7 +20,9 @@ impl Document {
     /// Run the access key that `key` names with `modifiers`, after its
     /// `keydown`. Returns whether one ran.
     pub(crate) fn run_access_key(&self, key: &str, modifiers: Modifiers) -> Result<bool, Error> {
-        if !modifiers.contains(Modifiers::ALT)
+        // Option types characters on macOS, so it is no access key there.
+        if self.inner.mac_keys.get()
+            || !modifiers.contains(Modifiers::ALT)
             || modifiers.contains(Modifiers::CTRL)
             || modifiers.contains(Modifiers::META)
         {

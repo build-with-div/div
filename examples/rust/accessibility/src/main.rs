@@ -28,7 +28,7 @@ fn application_view() -> ViewNode {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     let backend = match std::env::var("DIV_BACKEND").as_deref() {
         Ok("opengl") => BackendPreference::OpenGl,
@@ -43,7 +43,7 @@ fn main() -> Result<(), Error> {
         .run(application_view)
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(480.0, 320.0, 1.0)?)?;
     app.mount(application_view)?;

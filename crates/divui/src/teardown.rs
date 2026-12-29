@@ -102,9 +102,14 @@ impl Document {
         detached.nodes.insert(node);
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testing"))]
     pub(crate) fn detached_elements(&self) -> usize {
         self.inner.lifetimes.detached.borrow().nodes.len()
+    }
+
+    #[cfg(feature = "testing")]
+    pub(crate) fn component_scopes(&self) -> usize {
+        self.inner.lifetimes.components.borrow().len()
     }
 }
 

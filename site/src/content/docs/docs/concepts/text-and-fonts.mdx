@@ -66,6 +66,14 @@ see which other properties inherit.
 `stylesheet!` also accepts `@font-face` with local font sources, such as a
 relative URL to a bundled file. It does not fetch HTTP(S) or data URLs.
 
+A sheet that is read while the app runs, with `StyleSheet::from_css` or
+`StyleSheet::parse`, loads its fonts when it is adopted. `url()` first asks the
+document's resource provider (`Document::set_resource_provider`), then takes a
+`data:` or `file:` URL. A name such as `fonts/brand.woff2` needs a provider,
+because the sheet is only text and has no folder of its own. Div does not ask a
+web server; a rule without a usable source is reported as an error, and the
+text gets the next font of `font-family`.
+
 ## Text that changes
 
 `{expr}` in `view!` is a text node that updates when the signals in it

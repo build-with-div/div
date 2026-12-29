@@ -6,6 +6,8 @@
 use std::collections::HashSet;
 use std::sync::{LazyLock, Mutex};
 
+pub mod styles;
+
 /// A text that is kept once.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Name(&'static str);
@@ -77,10 +79,15 @@ pub(crate) fn list_style_type(input: &str) -> Option<crate::ListStyleType> {
     if is(&"upper-latin") {
         return Some(crate::ListStyleType::UpperAlpha);
     }
-    // The words every property takes are no names (CSS Values 4, section
-    // 4.2). The styles of CSS Counter Styles 3 that Div doesn't have yet stay
-    // invalid, so that a sheet's author is told.
+    counter_style_name(&name).map(crate::ListStyleType::Unknown)
+}
+
+/// The name of a counter style that has no keyword of its own here: any but
+/// `none` and the words every property takes (CSS Values 4, section 4.2). A
+/// predefined name gets its own spelling.
+fn counter_style_name(name: &str) -> Option<Name> {
     let reserved = [
+        "none",
         "initial",
         "inherit",
         "unset",
@@ -88,54 +95,56 @@ pub(crate) fn list_style_type(input: &str) -> Option<crate::ListStyleType> {
         "revert-layer",
         "default",
     ];
-    let missing = [
-        "arabic-indic",
-        "armenian",
-        "bengali",
-        "cambodian",
-        "cjk-decimal",
-        "cjk-earthly-branch",
-        "cjk-heavenly-stem",
-        "cjk-ideographic",
-        "devanagari",
-        "ethiopic-numeric",
-        "georgian",
-        "gujarati",
-        "gurmukhi",
-        "hebrew",
-        "hiragana",
-        "hiragana-iroha",
-        "japanese-formal",
-        "japanese-informal",
-        "kannada",
-        "katakana",
-        "katakana-iroha",
-        "khmer",
-        "korean-hangul-formal",
-        "korean-hanja-formal",
-        "korean-hanja-informal",
-        "lao",
-        "lower-armenian",
-        "malayalam",
-        "mongolian",
-        "myanmar",
-        "oriya",
-        "persian",
-        "simp-chinese-formal",
-        "simp-chinese-informal",
-        "tamil",
-        "telugu",
-        "thai",
-        "tibetan",
-        "trad-chinese-formal",
-        "trad-chinese-informal",
-        "upper-armenian",
-    ];
-    (!reserved.iter().any(is) && !missing.iter().any(is))
-        .then(|| crate::ListStyleType::Unknown(Name::new(&name)))
+    if reserved.iter().any(|word| name.eq_ignore_ascii_case(word)) {
+        return None;
+    }
+    Some(Name::new(styles::predefined_name(name).unwrap_or(name)))
+}
+
+impl crate::CounterStyle {
+    /// The style's name in CSS.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Decimal => "decimal",
+            Self::DecimalLeadingZero => "decimal-leading-zero",
+            Self::LowerAlpha => "lower-alpha",
+            Self::UpperAlpha => "upper-alpha",
+            Self::LowerRoman => "lower-roman",
+            Self::UpperRoman => "upper-roman",
+        }
+    }
+}
+
+impl crate::ComputedStyle {
+    /// The `content` of the element's `::marker`, or `None` for `normal`.
+    pub fn marker_content(&self) -> Option<&[crate::GeneratedContentItem]> {
+        self.marker_style.as_deref()?.content.as_deref()
+    }
+
+    /// Whether the box is a list item with a marker (CSS Lists 3, section
+    /// 3.2): the `content` of `::marker` decides, then `list-style-type`.
+    pub fn has_list_marker(&self) -> bool {
+        self.display == crate::Display::ListItem
+            && match self.marker_content() {
+                Some(items) => !items.is_empty(),
+                None => self.list_style_type != crate::ListStyleType::None,
+            }
+    }
 }
 
 impl crate::ListStyleType {
+    /// The counter style's name in CSS, or `None` for `none` and for a string.
+    pub fn counter_style(self) -> Option<&'static str> {
+        match self {
+            Self::None | Self::String(_) => None,
+            Self::Unknown(name) => Some(name.as_str()),
+            keyword => KEYWORDS
+                .iter()
+                .find(|(_, value)| *value == keyword)
+                .map(|(name, _)| *name),
+        }
+    }
+
     /// Serialize the computed marker type as CSS (CSS Lists 3 §3.1 and
     /// CSSOM §2.1, Common Serializing Idioms).
     pub fn to_css(self) -> String {
@@ -237,7 +246,11 @@ mod tests {
             matches!(parse("foo"), Some(ListStyleType::Unknown(name)) if name.as_str() == "foo")
         );
         assert_eq!(parse("lower-greek"), Some(ListStyleType::LowerGreek));
-        assert_eq!(parse("hebrew"), None);
+        // A predefined name has one spelling (CSS Counter Styles 3, section 2).
+        assert_eq!(
+            parse("HEBREW").and_then(ListStyleType::counter_style),
+            Some("hebrew")
+        );
         assert_eq!(parse("foo bar"), None);
         assert_eq!(parse("12px"), None);
     }

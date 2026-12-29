@@ -1,0 +1,46 @@
+/*
+ * The blueprint look that Home and /features/ share: a band in Div blue and
+ * the squares. Four signs: a full square works, a half one partly works, one
+ * with a dot is in progress, an empty one is not there yet. White text has at
+ * least 4.5:1 on the band, which is darker than the accent for that reason.
+ */
+:root {
+  --ft-band: #1648b8;
+  --ft-sign: #6c9dff;
+  /* How much of the sign's color the outline of "Not yet" has: at least 3:1. */
+  --ft-outline: 62%;
+}
+:root[data-theme='light'] {
+  --ft-band: #1f62ea;
+  --ft-sign: #1f62ea;
+  --ft-outline: 75%;
+}
+/* What fills a square of the color --c. The pages set its size and place. */
+i.w,
+u.w,
+li.w::before {
+  background: var(--c);
+}
+i.p,
+u.p,
+li.p::before {
+  background: linear-gradient(135deg, var(--c) 50%, transparent 50%);
+  box-shadow: inset 0 0 0 1px var(--c);
+}
+i.b,
+u.b,
+li.b::before {
+  background: radial-gradient(circle, var(--c) 0 28%, transparent 32%);
+  box-shadow: inset 0 0 0 1px var(--c);
+}
+i.n,
+u.n,
+li.n::before {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) var(--ft-outline), transparent);
+}
+/* High contrast themes replace backgrounds, which would empty the squares. */
+@media (forced-colors: active) {
+  :root:root {
+    --ft-sign: CanvasText;
+  }
+}

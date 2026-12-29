@@ -86,9 +86,9 @@ you work on one crate, name it, for example `cargo test --locked -p div-layout`.
 The workspace test command uses the same 4 MiB libtest worker-thread stack as
 CI; a fragmented multicol integration case exceeds libtest's 2 MiB default.
 
-The public Rust graph is versioned together at 0.2.0. Internal dependencies
-must keep exact `version = "=0.2.0"` plus `path` so local work and crates.io
-packages resolve the same graph.
+The public Rust graph is versioned together, at the workspace's version.
+Internal dependencies must keep that exact version, `version = "=X.Y.Z"`, plus
+`path`, so local work and crates.io packages resolve the same graph.
 
 ## Generated contracts
 
@@ -297,9 +297,10 @@ inputs hash and `Cargo.lock`.
 
 ## Fuzzing and sanitizers
 
-The isolated `fuzz` workspace has targets for FFI values, tree
-mutations, event sequences, resources, and animation sampling. Scheduled CI
-runs these with a pinned nightly and also runs Miri plus address, leak, and
+The isolated `fuzz` workspace has targets for the CSS, SVG, image and font
+readers, for changes of the tree with layout and paint, for text editing and
+events, and for the C interface ([list](../fuzz/README.md)). Scheduled CI runs
+these with a pinned nightly and also runs Miri plus address, leak, and
 undefined-behavior sanitizers. See [CI](CI.md) and
 [hardening](v02/hardening.md).
 

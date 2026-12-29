@@ -71,6 +71,6 @@ in `src/main.rs`. See [Layout](/docs/concepts/layout/).
 ## When CSS does not do what you expect
 
 Parsing a value does not prove that every layout or paint case is
-implemented. For example, `text-wrap: balance` does nothing in a paragraph with
-a forced line break. When porting a design, verify
-its actual combinations of properties and elements.
+implemented. For example, `text-underline-position: from-font` is read, but the
+line stays where `auto` puts it. When porting a design, verify its actual
+combinations of properties and elements.

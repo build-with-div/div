@@ -1,0 +1,1 @@
+:is(div, p):has(> li, + p) :where(a:hover, b)

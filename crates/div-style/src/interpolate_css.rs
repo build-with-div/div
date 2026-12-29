@@ -10,17 +10,17 @@ use crate::{
 };
 use div_geometry::Length;
 
-fn number(from: f32, to: f32, progress: f64) -> f32 {
+pub(crate) fn blend_number(from: f32, to: f32, progress: f64) -> f32 {
     (f64::from(from) * (1.0 - progress) + f64::from(to) * progress) as f32
 }
 
-fn color(from: crate::Color, to: crate::Color, progress: f64) -> crate::Color {
+pub(crate) fn blend_color(from: crate::Color, to: crate::Color, progress: f64) -> crate::Color {
     AnimationColor::from_color(from)
         .interpolate(AnimationColor::from_color(to), progress)
         .resolve()
 }
 
-fn length(from: Length, to: Length, progress: f64) -> Option<Length> {
+pub(crate) fn blend_length(from: Length, to: Length, progress: f64) -> Option<Length> {
     let typed = |value: Length| {
         CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(value)))
     };
@@ -54,11 +54,11 @@ fn box_shadows(from: &[BoxShadow], to: &[BoxShadow], progress: f64) -> Option<Ve
                 (None, None) => return None,
             };
             (a.inset == b.inset).then(|| BoxShadow {
-                offset_x: number(a.offset_x, b.offset_x, progress),
-                offset_y: number(a.offset_y, b.offset_y, progress),
-                blur_radius: number(a.blur_radius, b.blur_radius, progress).max(0.0),
-                spread_radius: number(a.spread_radius, b.spread_radius, progress),
-                color: color(a.color, b.color, progress),
+                offset_x: blend_number(a.offset_x, b.offset_x, progress),
+                offset_y: blend_number(a.offset_y, b.offset_y, progress),
+                blur_radius: blend_number(a.blur_radius, b.blur_radius, progress).max(0.0),
+                spread_radius: blend_number(a.spread_radius, b.spread_radius, progress),
+                color: blend_color(a.color, b.color, progress),
                 inset: a.inset,
             })
         })
@@ -77,10 +77,10 @@ fn text_shadows(from: &[TextShadow], to: &[TextShadow], progress: f64) -> Vec<Te
             let a = from.get(index).cloned().unwrap_or_else(blank);
             let b = to.get(index).cloned().unwrap_or_else(blank);
             TextShadow {
-                offset_x: number(a.offset_x, b.offset_x, progress),
-                offset_y: number(a.offset_y, b.offset_y, progress),
-                blur_radius: number(a.blur_radius, b.blur_radius, progress).max(0.0),
-                color: color(a.color, b.color, progress),
+                offset_x: blend_number(a.offset_x, b.offset_x, progress),
+                offset_y: blend_number(a.offset_y, b.offset_y, progress),
+                blur_radius: blend_number(a.blur_radius, b.blur_radius, progress).max(0.0),
+                color: blend_color(a.color, b.color, progress),
             }
         })
         .collect()
@@ -100,7 +100,7 @@ fn svg_paint(
         return None;
     };
     if let (StyleColor::Resolved(from), StyleColor::Resolved(to)) = (from, to) {
-        let color = StyleColor::Resolved(color(*from, *to, progress));
+        let color = StyleColor::Resolved(blend_color(*from, *to, progress));
         return Some(StyleValue::Renderer(paint(SvgPaintValue::Color(color))));
     }
     let typed = |color: &StyleColor| {
@@ -136,6 +136,9 @@ pub fn interpolate_compound(
     to: &StyleValue,
     progress: f64,
 ) -> Option<StyleValue> {
+    if let Some(value) = crate::interpolate_effects::interpolate(property, from, to, progress) {
+        return Some(value);
+    }
     let renderer = |value| Some(StyleValue::Renderer(value));
     match (property, from, to) {
         (
@@ -155,8 +158,8 @@ pub fn interpolate_compound(
             StyleValue::Renderer(R::TransformOrigin(from)),
             StyleValue::Renderer(R::TransformOrigin(to)),
         ) => renderer(R::TransformOrigin((
-            length(from.0.clone(), to.0.clone(), progress)?,
-            length(from.1.clone(), to.1.clone(), progress)?,
+            blend_length(from.0.clone(), to.0.clone(), progress)?,
+            blend_length(from.1.clone(), to.1.clone(), progress)?,
         ))),
         (
             P::Visibility,
@@ -193,6 +196,9 @@ pub fn interpolate_compound(
 /// a transition without `transition-behavior: allow-discrete`.
 #[doc(hidden)]
 pub fn interpolable(property: P, from: &StyleValue, to: &StyleValue) -> bool {
+    if property == P::Display {
+        return false;
+    }
     if interpolate_compound(property, from, to, 0.25).is_some() {
         return true;
     }

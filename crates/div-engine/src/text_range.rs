@@ -97,9 +97,7 @@ fn collect<'a>(
     if owns_box {
         let style = &document.node(fragment.node_id).style;
         if style.has_transform() {
-            let resolved = fragment
-                .resolved_transform
-                .unwrap_or_else(|| div_layout::resolved_fragment_transform(fragment, style));
+            let resolved = div_layout::used_fragment_transform(fragment, style);
             world = world.then(WorldTransform(resolved.local_applied));
         }
         world = world.flattened();

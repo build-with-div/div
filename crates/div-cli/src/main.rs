@@ -10,11 +10,14 @@ mod host;
 mod icon;
 mod new;
 mod notices;
+#[cfg(test)]
+mod packager;
 mod release;
 mod runtime;
 mod skia;
 mod template;
 mod watch;
+mod xcode;
 
 use std::process::ExitCode;
 

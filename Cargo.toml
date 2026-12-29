@@ -29,7 +29,9 @@ members = [
     "examples/rust/clipboard",
     "examples/rust/dialogs",
     "examples/rust/menus",
+    "examples/rust/tray",
     "examples/rust/fetch",
+    "examples/rust/live-chat",
     "examples/rust/canvas-board",
     "examples/rust/canvas-game",
     "examples/rust/chart-dashboard",
@@ -39,6 +41,10 @@ members = [
     "examples/rust/motion",
     "examples/rust/components-gallery",
     "examples/rust/signup",
+    "examples/rust/video-frames",
+    "examples/rust/notes",
+    "examples/rust/settings",
+    "examples/rust/log-viewer",
     "tests/fidelity/pixel-compare",
     "crates/div-components",
     "tests/fidelity/components/render",
@@ -46,7 +52,7 @@ members = [
 exclude = ["fuzz", "vendor/zbus-v5", "vendor/zbus_xml-v5_1"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 edition = "2021"
 rust-version = "1.85"
 license = "Apache-2.0"
@@ -57,7 +63,7 @@ keywords = ["ui", "desktop", "skia", "linux"]
 
 # Shared by the components crate and its reference renderer.
 [workspace.dependencies]
-divui = { version = "=0.2.0", path = "crates/divui" }
+divui = { version = "=0.1.0-alpha.1", path = "crates/divui" }
 div-components = { path = "crates/div-components" }
 serde_json = "1.0"
 

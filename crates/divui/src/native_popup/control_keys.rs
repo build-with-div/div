@@ -283,6 +283,7 @@ impl Document {
     #[cfg_attr(
         not(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         )),
         allow(dead_code)
@@ -334,7 +335,7 @@ impl Document {
                 self.with_engine_mut(|engine| engine.press_spin_button(field, None))?;
             }
             if changed && self.target_is_live(field)? {
-                self.dispatch_to(field, &Event::keyboard("change", 0, None, Modifiers::NONE))?;
+                self.dispatch_user_change(field, Modifiers::NONE)?;
             }
         }
         self.release_list_box()

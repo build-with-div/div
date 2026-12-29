@@ -213,6 +213,10 @@
       "first": "container-name"
     },
     {
+      "name": "position-try",
+      "first": "position-try-order"
+    },
+    {
       "name": "contain-intrinsic-size",
       "first": "contain-intrinsic-width"
     },
@@ -301,6 +305,18 @@
       "first": "animation-name"
     },
     {
+      "name": "animation-range",
+      "first": "animation-range-start"
+    },
+    {
+      "name": "scroll-timeline",
+      "first": "scroll-timeline-name"
+    },
+    {
+      "name": "view-timeline",
+      "first": "view-timeline-name"
+    },
+    {
       "name": "list-style",
       "first": "list-style-position"
     },
@@ -315,6 +331,18 @@
     {
       "name": "text-decoration",
       "first": "text-decoration-line"
+    },
+    {
+      "name": "page-break-before",
+      "first": "break-before"
+    },
+    {
+      "name": "page-break-after",
+      "first": "break-after"
+    },
+    {
+      "name": "page-break-inside",
+      "first": "break-inside"
     },
     {
       "name": "marker",
@@ -569,9 +597,13 @@
   ],
   "pseudoClasses": [
     "-webkit-any-link",
+    "-webkit-autofill",
     "active",
     "any-link",
+    "autofill",
     "checked",
+    "default",
+    "dir",
     "disabled",
     "empty",
     "enabled",
@@ -582,6 +614,7 @@
     "focus-within",
     "has",
     "hover",
+    "in-range",
     "indeterminate",
     "invalid",
     "is",
@@ -599,6 +632,7 @@
     "only-of-type",
     "open",
     "optional",
+    "out-of-range",
     "placeholder-shown",
     "popover-open",
     "read-only",
@@ -606,6 +640,8 @@
     "required",
     "root",
     "scope",
+    "user-invalid",
+    "user-valid",
     "valid",
     "visited",
     "where"

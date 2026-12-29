@@ -5,7 +5,8 @@
 //! `tools/qualification/capture_default_features_oracle.py` records the range
 //! names of a progress timeline, and what a canvas shows for paths of one arc.
 
-use div::typed_style::{StyleProperty, TimelineNamedRange};
+use div::typed_style::{AnimationRangeEdge, LengthValue, TimelineNamedRange};
+use div::{Document, Element};
 use div_canvas::{CanvasRenderingContext2D, FillRule};
 use serde_json::Value;
 
@@ -61,10 +62,47 @@ fn every_timeline_range_is_there_by_default() {
         [("scroll".to_owned(), false)]
     );
 
-    // Gap: Div has the ranges in its Rust interface and not in CSS.
-    for property in ["animation-range", "animation-range-start"] {
-        assert_eq!(StyleProperty::from_css_name(property), None, "{property}");
+    // In CSS: the start for `name` and `name 10%`, and both ends for
+    // `name 10% name 90%`.
+    for row in ranges["default"].as_array().unwrap() {
+        let name = row[0].as_str().unwrap();
+        for (declaration, recorded) in [
+            (format!("animation-range-start: {name}"), &row[1]),
+            (format!("animation-range-start: {name} 10%"), &row[2]),
+            (format!("animation-range: {name} 10% {name} 90%"), &row[3]),
+        ] {
+            let recorded = recorded.as_str().unwrap_or("normal");
+            assert_eq!(css_range(&declaration), recorded, "{declaration}");
+        }
     }
+}
+
+/// The computed `animation-range-start` of an element with the declaration in
+/// its `style` attribute, and `animation-range-end` when that has a value, as
+/// Chromium writes them. A refused declaration leaves `normal`.
+fn css_range(declaration: &str) -> String {
+    let document = Document::new(100, 100).unwrap();
+    let element = Element::create(&document, "div").unwrap();
+    element.set_attribute("style", declaration).unwrap();
+    document.body().append_child(&element).unwrap();
+    let style = element.computed_style().unwrap();
+    let edge = |edge: AnimationRangeEdge, usual: f32| {
+        let range = edge.0?;
+        let name = range_name(range.name);
+        let LengthValue::Computed(offset) = range.offset else {
+            panic!("{declaration}: {:?}", range.offset);
+        };
+        assert!(offset.is_percent(), "{declaration}");
+        Some(if offset.value() == usual {
+            name.to_owned()
+        } else {
+            format!("{name} {}%", offset.value())
+        })
+    };
+    let start = edge(style.animation_range_start.at(0), 0.0);
+    let end = edge(style.animation_range_end.at(0), 100.0);
+    let start = start.unwrap_or_else(|| "normal".into());
+    end.map_or(start.clone(), |end| format!("{start} {end}"))
 }
 
 /// The hash the capture makes of `getImageData()`: FNV-1a, 64 bits.

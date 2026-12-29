@@ -99,7 +99,7 @@ impl Engine {
     }
 
     /// The nearest `foreignObject` with a box around `node`, or `node`.
-    fn svg_html_around(&self, node: NodeId) -> Option<NodeId> {
+    pub(crate) fn svg_html_around(&self, node: NodeId) -> Option<NodeId> {
         if self.svg_html.boxes.is_empty() {
             return None;
         }
@@ -180,6 +180,7 @@ impl Engine {
                 style.transform = Transform2D::IDENTITY;
                 style.native_transform = None;
                 style.transform_matrix = None;
+                style.own_transform = None;
                 style.establishes_transform_containing_block = false;
                 style.will_change_transform = false;
                 style.opacity = 1.0;

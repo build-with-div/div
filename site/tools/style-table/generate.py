@@ -238,7 +238,7 @@ GROUPS = [
     ("Flexbox", r"^(flex|order$)"),
     ("Box alignment (flex and grid)", r"^(align-|justify-|gap|row-gap|column-gap)"),
     ("Grid", r"^grid"),
-    ("Positioning", r"^(position|top$|right$|bottom$|left$|z-index|anchor-name|position-)"),
+    ("Positioning", r"^(position|top$|right$|bottom$|left$|z-index|anchor-(name|scope)|position-)"),
     ("Tables", r"^(border-collapse|border-spacing|caption-side|empty-cells|table-layout)"),
     ("Multi-column and fragmentation", r"^(column-|break-|orphans|widows)"),
     ("Typography", r"^(font|line-|letter-|word-|text-|white-space|tab-size|hyphen|direction|unicode-bidi|"

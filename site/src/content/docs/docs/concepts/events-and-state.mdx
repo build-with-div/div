@@ -121,6 +121,64 @@ prop through every level. To follow animation frames use
 `Document::request_animation_frame`, and `ResizeObserver` to follow an
 element's size.
 
+## When something scrolls into view
+
+`IntersectionObserver` tells when an element starts or stops showing in the
+window, or in the scroller given as `root`. Put an empty element at the end of a
+list to load more when it comes near:
+
+```rust
+let observer = IntersectionObserver::new(
+    &current_document(),
+    IntersectionObserverInit {
+        root_margin: "200px".into(),
+        ..Default::default()
+    },
+    move |entries, _| {
+        if entries.iter().any(|entry| entry.is_intersecting) {
+            load_more();
+        }
+    },
+)
+.unwrap();
+let watched = observer.clone();
+on_cleanup(move || observer.disconnect());
+
+view! {
+    <main>
+        // the rows
+        <div ref={move |end: &Element| watched.observe(end)} style="height:1px"></div>
+    </main>
+}
+```
+
+Every target is reported once when it is first observed, and then when its
+visible share passes one of the `thresholds`. An element that keeps showing
+makes no new report, so load enough rows to push the end out of view. Keep the
+observer: it stops when its last handle is dropped.
+
+`scroll` follows an offset while it changes; `scrollend` comes when the scroll
+is over: after a script's scroll, when a finger's pan or fling has come to rest,
+and after each turn of the wheel, which is a scroll of its own.
+
+## Your own events
+
+An event can carry any value. Listeners up the tree read it by its type:
+
+```rust
+let event = Event::new("picked", true, false).with_detail(Picked { color });
+document.dispatch_event(&swatch, &event)?;
+
+panel.on("picked", |event| {
+    if let Some(picked) = event.detail::<Picked>() {
+        println!("{:x}", picked.color);
+    }
+})?;
+```
+
+A single listener on a list can serve all its rows: find the row of a click with
+`event.target()` and `Element::closest("[data-row]")`.
+
 ## Links
 
 A click on `<a href>` does nothing by itself. Handle `on:click`, and open the
@@ -141,6 +199,10 @@ matches. Listen on the document, or ask `document.has_focus()`:
 document.on("blur", move |_| paused.set(true))?;
 document.on("focus", move |_| paused.set(false))?;
 ```
+
+Set a state in these listeners, as above, and don't count the events: as in
+Chrome, a new window gets `focus` twice when it first becomes active, unless an
+element has been focused before.
 
 ## Async work
 

@@ -131,6 +131,14 @@ pub(super) fn paint(
             Some(style) => style.clone(),
             None => style.derive(|style| style.color = Color::from_rgba8(117, 117, 117, 255)),
         };
+        // A placeholder has the user's `GrayText`, whatever the page gives it.
+        let forced = doc
+            .forced_colors
+            .filter(|_| shown.forced_color_adjust == div_style::ForcedColorAdjust::Auto);
+        let shown = match forced {
+            Some(forced) => shown.derive(|style| style.color = forced.gray_text_color()),
+            None => shown,
+        };
         let normalized;
         let text = if editor.multiline {
             text
@@ -190,7 +198,7 @@ pub(super) fn paint(
     // `::selection` rules, or Chromium's own colors; `text-control-selection-v1`.
     let colors = match doc.field_selection() {
         Some((field, colors)) if field == node_id => colors,
-        _ => div_dom::SelectionColors::initial(),
+        _ => doc.initial_selection_colors(),
     };
     let selected = style.derive(|style| {
         if let Some(color) = colors.color {

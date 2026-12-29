@@ -61,7 +61,9 @@ The app exits when its last window closes (turn this off with
 | (none) | Headless rendering only: views, signals and `HeadlessApp`, no windows |
 | `desktop` | The native runtime for Windows and Linux, plus async tasks |
 | `menu` | Menu bars ([Menus](/docs/services/menus/)) |
+| `tray` | Tray icons, with `menu` ([Tray icon](/docs/services/tray/)) |
 | `dialog` | File dialogs ([Dialogs](/docs/services/dialogs/)) |
+| `notification` | Desktop notifications ([Notifications](/docs/services/notifications/)) |
 | `http` | An HTTP client ([HTTP](/docs/services/http/)) |
 | `testing` | `TestApp` and snapshots, for dev-dependencies ([Testing](/docs/services/testing/)) |
 
@@ -84,7 +86,8 @@ you build.
 
 ## Platforms
 
-Windows and Linux are supported on `main`. macOS is not yet. On Linux, Div
+Windows and Linux are supported on `main`. macOS is not yet:
+its windows are written, and nobody has run them on a Mac. On Linux, Div
 opens X11 windows; on a Wayland desktop they need XWayland. At fractional
 display scales such a desktop may scale them itself, so they can look less
 sharp. On Linux the menu bar is drawn by Div inside the window; on

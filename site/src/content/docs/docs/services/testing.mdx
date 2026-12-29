@@ -86,6 +86,31 @@ This serves the [`dialog` functions](/docs/services/dialogs/) and
 returns what the app asked for: titles, filters and suggested names. The
 [save recipe](/docs/cookbook/) has a whole test.
 
+### Notifications
+
+A test shows no notification either. With Div's `notification` feature,
+`app.notifications()` returns those the desktop would show, and the test acts as
+the user with `click_notification` and `dismiss_notification`. See
+[Notifications](/docs/services/notifications/#in-tests).
+
+### Tray icons
+
+A test shows no [tray icon](/docs/services/tray/). Read what the app would
+show, and act as the user:
+
+```rust
+let tray = app.trays().remove(0);
+assert_eq!(tray.tooltip, "Notes");
+assert_eq!(tray.menu()[..3], ["Open Notes", "[ ] Mute", "---"]);
+app.click_tray(&tray, TrayClick::Primary);
+app.choose_tray_item(&tray, "Mute");
+```
+
+`tray` keeps what it showed when you asked; call `trays()` again after a
+change. `set_tray_available` says whether the desktop has a tray, and
+`exit_requested` whether the app wants to end. All this needs Div's `tray`
+feature.
+
 ## Snapshots
 
 `div::assert_snapshot!(app, "name")` compares the frame, pixel for

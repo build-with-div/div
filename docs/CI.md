@@ -212,7 +212,7 @@ requests that change crates or dependencies. The same check on your machine:
 
 ```bash
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p divui -p div-components -p div-macros \
-  --features divui/desktop,divui/dialog,divui/menu,divui/http,divui/testing
+  --features divui/desktop,divui/dialog,divui/menu,divui/notification,divui/tray,divui/http,divui/websocket,divui/testing
 ```
 
 ## Install flow
@@ -236,6 +236,23 @@ gh workflow run install-flow.yml --ref main -f commit=<40-digit commit>
 
 The commit must be on GitHub. An empty `commit` means the head of `--ref`.
 
+## macOS
+
+`.github/workflows/macos.yml` is started by hand only and is no required check.
+On an Apple silicon runner it builds the framework and its tests, runs the tests,
+creates an app from the default template, tests it and draws its first frame, and
+draws the `hello` example. Three tests of `div-platform` are the check of the
+window runtime: `multi_window` and `wake` open small windows, and `clipboard`
+writes a line and puts the old text back. The run's summary lists the
+failed tests by crate (`tools/ci/cargo_test_report.py`); logs and pictures are
+artifacts, kept for 14 days. Skia is compiled from source each time. A red run
+fails nothing else: which tests can fail, and why, is in
+[Div on macOS](macos.md) and the plan it links to.
+
+```bash
+gh workflow run macos.yml --ref main
+```
+
 ## Scheduled hardening
 
 Weekly/manual jobs use pinned `nightly-2026-09-01` for:
@@ -243,7 +260,7 @@ Weekly/manual jobs use pinned `nightly-2026-09-01` for:
 - Miri checks for C opaque-handle kind, thread, destruction, and token reuse;
 - Rust address and leak sanitizers at the C ABI boundary;
 - C/C++ undefined-behavior sanitizer consumers;
-- all five libFuzzer targets.
+- every libFuzzer target of `fuzz/targets.txt`, 30 seconds each.
 
 Failures block release even when they do not run on every pull request.
 
@@ -252,10 +269,11 @@ zero-tolerance four-profile matrix against the pinned Chromium oracle. The
 historical archive check and a green pull-request workflow do not establish
 that result. See the [renderer contract](renderer/contract.md).
 
-## Release workflow
+## SDK workflow
 
-`.github/workflows/release.yml` is manual/tag-only. For both supported
-architectures it:
+`.github/workflows/release.yml` builds the unpublished SDK for C and C++. It is
+started by hand only; no tag starts a workflow. For both supported architectures
+it:
 
 1. verifies source contracts and crates.io package contents;
 2. builds the SDK twice with a fixed source epoch and compares hashes;
@@ -264,8 +282,8 @@ architectures it:
    consumers also open native C/C++ windows on X11 software/GL and XWayland
    software;
 5. uploads checksums, SBOM, provenance, detached symbols, and artifacts;
-6. produces keyless signatures and GitHub attestations when running from the
-   protected release tag.
+6. produces keyless signatures and GitHub attestations when it is started on a
+   `v0.2.` tag.
 
 The workflow does not publish crates.io packages automatically. Compatible
 crates must be published in the dependency order documented in
@@ -276,9 +294,12 @@ crates must be published in the dependency order documented in
 `.github/workflows/demo-package.yml` is started by hand only. On Windows and on
 Linux it builds the demo programs, packs them with
 `tools/release/package_demos.py`, unpacks the archive again and lets every
-program draw its first frame. The archive and its SHA-256 sum are artifacts of
-the run, kept for 14 days. It makes no release, uploads nothing elsewhere and
-can only read the repository.
+program draw its first frame. A program that keeps files gets a folder beside
+the pictures for them, not the user's. On Linux the names of functions are
+stripped from the programs first; Windows programs hold none. The archive and
+its SHA-256 sum are artifacts of the run, kept for 14 days. It makes no release,
+uploads nothing elsewhere and can only read the repository. For a release, the
+archives of a run on the released commit are attached to it by hand.
 
 An archive holds the programs, a README, `LICENSE`, `NOTICE` and
 `THIRD-PARTY-NOTICES.txt`: every package that Cargo's locked graph links into
@@ -326,10 +347,10 @@ behind for messages about errors. So it finds a package from crates.io, and only
 if such a path is still in the program. It does not see a package that left no
 path, nor one from a git repository or a local folder. On 26 December 2026
 Cargo's graph linked 113 packages on Windows and 167 on Linux, the demos
-included. The search saw 33 of them in eight Windows programs, and 74 in two
-Linux programs that were built before Div dropped its Wayland packages. It is a
-second look, for a program that was built together with something else; the list
-itself comes from Cargo's graph.
+included. The search saw 33 of them in the eight Windows programs of that day,
+and 74 in two Linux programs that were built before Div dropped its Wayland
+packages. It is a second look, for a program that was built together with
+something else; the list itself comes from Cargo's graph.
 
 **What the look at the source files can find.** It reads each file of a package
 that is source code by its suffix, also those for other systems, and finds two

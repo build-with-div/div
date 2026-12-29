@@ -85,6 +85,14 @@ impl WheelSettings {
         }
     }
 
+    /// macOS: a wheel without precise deltas counts lines, which the system
+    /// has already sped up, as large as a Windows line. Chromium's own value
+    /// on macOS is not measured yet.
+    #[cfg(any(test, target_os = "macos"))]
+    pub(crate) fn mac() -> Self {
+        Self::windows(1, 1)
+    }
+
     /// This system's settings. On Windows they are read on every call, as
     /// Chromium reads them for every wheel message, so a change in Settings
     /// applies at once; Chromium's defaults (3 lines, 1 character) stand in
@@ -118,7 +126,11 @@ impl WheelSettings {
         {
             Self::windows(3, 1)
         }
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(target_os = "macos")]
+        {
+            Self::mac()
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         {
             Self::linux()
         }
@@ -192,6 +204,13 @@ mod tests {
         // winit X11: button 5 is LineDelta(0, -1), button 6 LineDelta(1, 0).
         assert_eq!(WheelSettings::linux().deltas(0.0, -1.0).delta_y, 120.0);
         assert_eq!(WheelSettings::linux().deltas(1.0, 0.0).delta_x, -120.0);
+    }
+
+    #[test]
+    fn mac_lines_are_windows_lines() {
+        let deltas = WheelSettings::mac().deltas(0.0, -3.0);
+        assert_eq!((deltas.delta_x, deltas.delta_y), (0.0, 100.0));
+        assert_eq!(deltas.mode, WheelDeltaMode::Pixel);
     }
 
     #[test]

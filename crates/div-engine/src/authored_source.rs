@@ -94,11 +94,13 @@ impl Engine {
         descend: bool,
     ) -> Result<Vec<CascadeUpdate>, EngineError> {
         let _places = self.sibling_index.keep();
+        let _answers = self.tree_answers.keep();
         let initial = ComputedStyle::initial();
         let viewport = self.css_viewport();
         let mut pending: Vec<_> = roots.iter().rev().copied().collect();
         let mut updates: Vec<CascadeUpdate> = Vec::new();
         let mut staged: HashMap<NodeId, usize> = HashMap::new();
+        let mut shared = div_dom::SharedStyles::default();
         let mut visited = HashSet::new();
         while let Some(node) = pending.pop() {
             if visited.contains(&node) || self.backdrop_origin(node).is_some() {
@@ -117,7 +119,7 @@ impl Engine {
                     .and_then(|binding| self.resolve(binding.origin).ok())
                     .unwrap_or(self.document.node(node).parent);
                 let parent = if parent_node.is_none() {
-                    &initial
+                    self.root_parent.as_deref().unwrap_or(&initial)
                 } else if let Some(position) = staged.get(&parent_node) {
                     &updates[*position].style
                 } else {
@@ -138,7 +140,28 @@ impl Engine {
                     self.raster_configuration,
                     self.viewport.device_scale_factor(),
                 );
-                let cascaded = self.cascaded_declarations(index)?;
+                let mut cascaded = self.cascaded_declarations(index)?;
+                if let Some(rule) = self.position_try_rule(node) {
+                    // A fallback's rule goes over the author's declarations
+                    // and under the important ones (CSS Anchor Positioning 1,
+                    // section 5.2).
+                    let important: Vec<_> = cascaded
+                        .declarations
+                        .contributions()
+                        .iter()
+                        .filter(|one| one.fields().intersects(cascaded.important))
+                        .cloned()
+                        .collect();
+                    let declarations = cascaded.declarations.to_mut();
+                    for contribution in rule.contributions().iter().chain(&important) {
+                        declarations
+                            .try_set_validated(
+                                contribution.property(),
+                                contribution.value().clone(),
+                            )
+                            .map_err(|_| EngineError::AllocationFailure)?;
+                    }
+                }
                 let inherited;
                 let mut parent = parent;
                 if !slot.native_source.is_snapshot() {
@@ -169,6 +192,8 @@ impl Engine {
                     None => self.document.node(ancestor).computed_style().display,
                 });
                 div_style::decorations::propagate(&mut style, parent);
+                self.set_container_axes(node, &mut style, parent);
+                self.place_against_anchor(node, &mut style)?;
                 // CSS Overflow 3: `visible` or `clip` beside a scrolling value
                 // computes to `auto` or `hidden`, so `getComputedStyle` reports
                 // the pair layout uses.
@@ -197,7 +222,9 @@ impl Engine {
                     node,
                     index,
                     base: kept_base,
-                    style,
+                    // Most nodes keep the style they had.
+                    style: (self.document.known_style(&style))
+                        .unwrap_or_else(|| shared.share(style)),
                     svg_declared: if self.document.node(node).namespace == div_dom::Namespace::Svg {
                         div_paint::svg_declared_properties(&cascaded.declarations)
                     } else {
@@ -275,6 +302,10 @@ impl Engine {
         } else {
             let mut declarations = cascaded.declarations.clone().into_owned();
             for (property, value) in font_effects {
+                if let Some(kept) = declarations.kept_mut() {
+                    kept.try_set_validated(property, value.clone())
+                        .map_err(|_| EngineError::AllocationFailure)?;
+                }
                 declarations
                     .try_set_validated(property, value)
                     .map_err(|_| EngineError::AllocationFailure)?;
@@ -288,9 +319,14 @@ impl Engine {
                 node == self.rem_root(),
             )?
         };
-        for (property, value) in
-            self.animation_values_for_node(index, &style, parent, root_font, viewport, false)
-        {
+        let own = self.document.forced_colors.map(|_| style.clone());
+        let effects =
+            self.animation_values_for_node(index, &style, parent, root_font, viewport, false);
+        let animated = !effects.is_empty();
+        if animated {
+            style.part_authored_boxes();
+        }
+        for (property, value) in effects {
             if cascaded
                 .important
                 .intersects(CanonicalStyleFields::for_property(property))
@@ -298,17 +334,25 @@ impl Engine {
             {
                 continue;
             }
+            let value = match &own {
+                Some(own) => self.force_effect(property, value, own, &mut style),
+                None => Some(value),
+            };
+            let Some(value) = value else { continue };
             div_style::apply_to_computed(&mut style, property, &value, viewport)
                 .map_err(|_| EngineError::PropertyType { property })?;
+        }
+        if animated {
+            style.compose_authored_boxes();
         }
         style.resolve_current_color_dependencies();
         Ok(style)
     }
 
     pub(crate) fn publish_prepared_native_cascade(&mut self, updates: Vec<CascadeUpdate>) {
+        let _answers = self.tree_answers.keep();
         for update in updates {
             self.note_resolved_selector_state(update.index);
-            self.note_generated_boxes(update.node);
             self.invalidate_transform_containing_block_change(
                 update.node,
                 update.old_style(self).has_transform_containing_block(),
@@ -331,7 +375,7 @@ impl Engine {
                 .has_target(self.handle_for_slot(update.index));
             let changed = match &self.slots[update.index as usize].animation_base_style {
                 Some(base) => Some(base) != update.base.as_ref(),
-                None => *update.old_style(self) != update.style,
+                None => !div_dom::same_style(update.old_style(self), &update.style),
             };
             if changed {
                 self.note_css_style_change(self.handle_for_slot(update.index), update.node);
@@ -345,6 +389,7 @@ impl Engine {
             }
             self.document
                 .install_computed_style(update.node, update.style);
+            self.note_generated_boxes(update.node);
             if self.document.node(update.node).svg_declared != update.svg_declared {
                 self.document.node_mut(update.node).svg_declared = update.svg_declared;
             }
@@ -405,7 +450,9 @@ impl Engine {
         let contributions = slot.authored.contributions();
         debug_assert!(contributions.is_empty());
         debug_assert!(slot.animation_base_style.is_none());
-        slot.native_source.style_mut().update_derived(update);
+        let source = slot.native_source.style_mut();
+        source.update_derived(update);
+        *source = self.document.share_style(source.clone());
         // Native control adjustments remain derived, but must be applied
         // before a native constructor exposes the handle (for example textarea).
         self.publish_native_cascade(node)
@@ -487,19 +534,30 @@ impl Engine {
     }
 
     /// The style without effects of an element whose parent's style is
-    /// `parent`, as the cascade adjusts it.
+    /// `parent`, as the cascade adjusts it, from the rules for `purpose`.
     pub(crate) fn unanimated_style_under(
         &self,
         node: NodeId,
         index: u32,
         parent: &ComputedStyle,
     ) -> Result<ComputedStyle, EngineError> {
+        self.unanimated_style_with(node, index, parent, false)
+    }
+
+    /// The same, with `starting` also the rules inside `@starting-style`.
+    pub(crate) fn unanimated_style_with(
+        &self,
+        node: NodeId,
+        index: u32,
+        parent: &ComputedStyle,
+        starting: bool,
+    ) -> Result<ComputedStyle, EngineError> {
         if let Some(origin) = self.backdrop_origin(node) {
             let handle = self.handle_for_slot(self.node_slots[&origin]);
-            let cascaded = self.backdrop_declarations(handle)?;
+            let cascaded = self.backdrop_declarations_with(handle, starting)?;
             return self.resolve_backdrop_base(parent, &cascaded.declarations);
         }
-        let cascaded = self.cascaded_declarations(index)?;
+        let cascaded = self.cascaded_declarations_with(index, starting)?;
         let mut style =
             self.resolve_native_source_under(node, index, &cascaded.declarations, parent)?;
         style.resolve_current_color_dependencies();

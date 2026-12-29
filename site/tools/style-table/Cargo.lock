@@ -4,13 +4,14 @@ version = 4
 
 [[package]]
 name = "div-geometry"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "div-style"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "div-geometry",
+ "unicode-segmentation",
 ]
 
 [[package]]
@@ -19,3 +20,9 @@ version = "0.0.0"
 dependencies = [
  "div-style",
 ]
+
+[[package]]
+name = "unicode-segmentation"
+version = "1.13.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9629274872b2bfaf8d66f5f15725007f635594914870f65218920345aa11aa8c"

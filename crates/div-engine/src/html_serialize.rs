@@ -5,13 +5,13 @@
 use crate::{ElementTag, Engine, EngineError, NodeHandle};
 
 /// Elements without an end tag or children in HTML.
-const VOID: [&str; 18] = [
+pub(crate) const VOID: [&str; 18] = [
     "area", "base", "basefont", "bgsound", "br", "col", "embed", "frame", "hr", "img", "input",
     "keygen", "link", "meta", "param", "source", "track", "wbr",
 ];
 
 /// Elements whose text is serialized as it is.
-const RAW_TEXT: [&str; 8] = [
+pub(crate) const RAW_TEXT: [&str; 8] = [
     "style",
     "script",
     "xmp",
@@ -40,7 +40,8 @@ pub fn escape_html(text: &str, attribute: bool) -> String {
 }
 
 impl Engine {
-    /// The element and what it holds as HTML, as `outerHTML`.
+    /// The element and what it holds as HTML, as `outerHTML`: a control has the
+    /// `value` that its author gave it, not the one that was typed.
     pub fn outer_html(&self, handle: NodeHandle) -> Result<String, EngineError> {
         let mut html = String::new();
         self.serialize_node(handle, false, &mut html)?;
@@ -63,7 +64,7 @@ impl Engine {
         };
         html.push('<');
         html.push_str(&name);
-        for (attribute, value) in self.attributes(handle)? {
+        for (attribute, value) in self.authored_attributes(handle)? {
             html.push(' ');
             html.push_str(&attribute);
             html.push_str("=\"");

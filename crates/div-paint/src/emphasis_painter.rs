@@ -32,9 +32,10 @@ use skia_safe::{Canvas, ColorSpace, Font as SkFont, Paint, PaintStyle, Point};
 use div_geometry::{PhysicalSnap, RasterSnapping, TextEdging, TextHinting};
 use div_style::{Color, ComputedStyle, FontFamily, StyleColor, TextEmphasisMark, WritingMode};
 use div_text::emphasis::should_draw_emphasis_mark;
+use div_text::emphasis_units;
 use div_text::shaping::ShapeResult;
 
-use crate::text_painter::to_sk_color4f;
+use crate::text_painter::{style_to_font_description, to_sk_color4f};
 
 /// Emphasis font size as a fraction of the text font size.
 ///
@@ -102,13 +103,17 @@ pub(crate) fn paint_emphasis_marks_tracked(
     }
 
     // Create a Skia font at the emphasis size using the same typeface as the text.
-    let emphasis_sk_font = match create_emphasis_font(shape_result, emphasis_font_size, style) {
-        Some(f) => f,
-        None => return,
-    };
+    let emphasis_sk_font =
+        match create_emphasis_font(shape_result, emphasis_char, emphasis_font_size, style) {
+            Some(f) => f,
+            None => return,
+        };
 
-    // Measure the emphasis mark width for horizontal centering over each character.
-    let (mark_width, _) = emphasis_sk_font.measure_str(&emphasis_str, None);
+    // Chromium 147 centers the box of the mark's pixels, which has whole
+    // pixels, and not its advance: up to half a pixel apart (fixture
+    // emphasis-marks-v1, `afib` of capture 4).
+    let (_, mark_bounds) = emphasis_sk_font.measure_str(&emphasis_str, None);
+    let mark_center = mark_bounds.center_x();
 
     let color = resolve_emphasis_color(&style.text_emphasis_color, &style.color);
 
@@ -127,20 +132,13 @@ pub(crate) fn paint_emphasis_marks_tracked(
 
     let (base_x, baseline_y) = origin;
 
-    for (char_idx, ch) in text.chars().enumerate() {
-        if !should_draw_emphasis_mark(ch) {
+    for unit in emphasis_units(shape_result, text) {
+        if !should_draw_emphasis_mark(unit.character) {
             continue;
         }
 
-        if char_idx >= shape_result.num_characters {
-            break;
-        }
-
-        let char_x = shape_result.x_position_for_offset(char_idx);
-        let char_advance = char_advance_for_emphasis(shape_result, char_idx);
-
-        // Center the emphasis mark horizontally over the character.
-        let mut mark_x = base_x + char_x + (char_advance - mark_width) / 2.0;
+        // Center the emphasis mark horizontally over the unit.
+        let mut mark_x = base_x + unit.left + unit.width / 2.0 - mark_center;
         let mut mark_y = baseline_y + mark_offset_y;
         if !style.raster_configuration.author_text.subpixel_positioning {
             let snapping = RasterSnapping::new(style.device_scale_factor);
@@ -178,33 +176,25 @@ pub(crate) fn paint_emphasis_marks_tracked(
     }
 }
 
-/// Compute the advance width for a character at `char_idx` for emphasis mark centering.
-///
-/// Uses the difference between consecutive character x-positions from the
-/// shape result's character data. For the last character, the total width
-/// is used as the end boundary.
-pub fn char_advance_for_emphasis(shape_result: &ShapeResult, char_idx: usize) -> f32 {
-    let x_start = shape_result.x_position_for_offset(char_idx);
-    let x_end = if char_idx + 1 < shape_result.num_characters {
-        shape_result.x_position_for_offset(char_idx + 1)
-    } else {
-        shape_result.width
-    };
-    (x_end - x_start).abs()
-}
-
 /// Create a Skia font for emphasis marks at the given size.
 ///
-/// Clones the typeface from the first shaping run and creates a new `SkFont`
-/// at the reduced emphasis size. The font is configured with subpixel
+/// Clones the typeface from the first shaping run, or takes a fallback when
+/// that has no glyph for the mark, and creates a new `SkFont` at the reduced
+/// emphasis size. The font is configured with subpixel
 /// positioning and slight hinting to match the text font configuration.
 fn create_emphasis_font(
     shape_result: &ShapeResult,
+    mark: char,
     size: f32,
     style: &ComputedStyle,
 ) -> Option<SkFont> {
-    let first_run = shape_result.runs.first()?;
-    let typeface = first_run.font_data.typeface().clone();
+    let text_typeface = shape_result.runs.first()?.font_data.typeface();
+    let typeface = if text_typeface.unichar_to_glyph(mark as i32) == 0 {
+        fallback_typeface(mark, style)
+    } else {
+        None
+    }
+    .unwrap_or_else(|| text_typeface.clone());
     let mut font = SkFont::from_typeface(typeface, size);
     let settings = style.raster_configuration.author_text;
     font.set_subpixel(settings.subpixel_positioning);
@@ -221,6 +211,19 @@ fn create_emphasis_font(
     });
     font.set_force_auto_hinting(settings.force_autohint);
     Some(font)
+}
+
+/// The typeface that draws `mark` in text whose own font lacks it, as many web
+/// fonts lack U+2022. It is found as for any other character of the element
+/// (CSS Fonts 4, section 5.3).
+fn fallback_typeface(mark: char, style: &ComputedStyle) -> Option<skia_safe::Typeface> {
+    let font = div_text::Font::new(style_to_font_description(style));
+    let shape = div_text::TextShaper::new().shape(
+        mark.encode_utf8(&mut [0; 4]),
+        &font,
+        div_text::TextDirection::Ltr,
+    );
+    Some(shape.runs.first()?.font_data.typeface().clone())
 }
 
 /// Compute vertical offset for emphasis mark placement relative to the text baseline.
@@ -292,48 +295,6 @@ mod tests {
     use div_style::{
         Color, StyleColor, TextEmphasisFill, TextEmphasisMark, TextEmphasisPosition, WritingMode,
     };
-    use div_text::shaping::{ShapeResult, ShapeResultCharacterData, TextDirection};
-
-    // ── Helper: build a minimal ShapeResult with uniform character advances ──
-
-    fn make_shape_result(num_chars: usize, char_advance: f32) -> ShapeResult {
-        let mut character_data = Vec::with_capacity(num_chars);
-        for i in 0..num_chars {
-            character_data.push(ShapeResultCharacterData {
-                x_position: i as f32 * char_advance,
-                is_cluster_base: true,
-                safe_to_break_before: i == 0,
-            });
-        }
-        ShapeResult {
-            runs: Vec::new(),
-            width: num_chars as f32 * char_advance,
-            num_characters: num_chars,
-            direction: TextDirection::Ltr,
-            character_data,
-        }
-    }
-
-    fn make_shape_result_variable(advances: &[f32]) -> ShapeResult {
-        let num_chars = advances.len();
-        let mut character_data = Vec::with_capacity(num_chars);
-        let mut x = 0.0_f32;
-        for (i, &adv) in advances.iter().enumerate() {
-            character_data.push(ShapeResultCharacterData {
-                x_position: x,
-                is_cluster_base: true,
-                safe_to_break_before: i == 0,
-            });
-            x += adv;
-        }
-        ShapeResult {
-            runs: Vec::new(),
-            width: x,
-            num_characters: num_chars,
-            direction: TextDirection::Ltr,
-            character_data,
-        }
-    }
 
     // ── Constants ──────────────────────────────────────────────────────
 
@@ -663,54 +624,6 @@ mod tests {
         let result =
             resolve_emphasis_color(&StyleColor::Resolved(Color::TRANSPARENT), &Color::BLACK);
         assert_eq!(result, Color::TRANSPARENT);
-    }
-
-    // ── char_advance_for_emphasis ─────────────────────────────────────
-
-    #[test]
-    fn advance_first_character_uniform() {
-        let sr = make_shape_result(5, 10.0);
-        let adv = char_advance_for_emphasis(&sr, 0);
-        assert!((adv - 10.0).abs() < 0.001);
-    }
-
-    #[test]
-    fn advance_middle_character_uniform() {
-        let sr = make_shape_result(5, 10.0);
-        let adv = char_advance_for_emphasis(&sr, 2);
-        assert!((adv - 10.0).abs() < 0.001);
-    }
-
-    #[test]
-    fn advance_last_character_uses_width() {
-        let sr = make_shape_result(5, 10.0);
-        let adv = char_advance_for_emphasis(&sr, 4);
-        // last char: width(50) - x_position(40) = 10
-        assert!((adv - 10.0).abs() < 0.001);
-    }
-
-    #[test]
-    fn advance_single_character() {
-        let sr = make_shape_result(1, 12.5);
-        let adv = char_advance_for_emphasis(&sr, 0);
-        assert!((adv - 12.5).abs() < 0.001);
-    }
-
-    #[test]
-    fn advance_variable_widths() {
-        let sr = make_shape_result_variable(&[8.0, 12.0, 6.0, 14.0]);
-        assert!((char_advance_for_emphasis(&sr, 0) - 8.0).abs() < 0.001);
-        assert!((char_advance_for_emphasis(&sr, 1) - 12.0).abs() < 0.001);
-        assert!((char_advance_for_emphasis(&sr, 2) - 6.0).abs() < 0.001);
-        assert!((char_advance_for_emphasis(&sr, 3) - 14.0).abs() < 0.001);
-    }
-
-    #[test]
-    fn advance_empty_shape_result() {
-        let sr = make_shape_result(0, 0.0);
-        // x_position_for_offset returns 0.0 for empty, width is 0.0
-        let adv = char_advance_for_emphasis(&sr, 0);
-        assert_eq!(adv, 0.0);
     }
 
     // ── Emphasis font size computation ────────────────────────────────

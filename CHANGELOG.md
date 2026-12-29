@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased: towards alpha.1
+## 0.1.0-alpha.1
 
-Nothing has been published yet. This section covers everything since the
-import into this repository on 11 November 2026. Each change has a record in
-[`docs/progress`](docs/progress).
+The first public version: a [GitHub release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
+with eleven demo programs for Windows and Linux, and the `div` command to install
+from its tag. Nothing is on crates.io. This section covers everything since the
+import into this repository on 11 November 2026, and "before" means the state at
+that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Breaking changes
 
@@ -40,12 +42,25 @@ import into this repository on 11 November 2026. Each change has a record in
   the focused element. Headless documents and `TestApp` have the focus from
   the start. So has a document that Rust code fills before
   `App::run_document`, directly or with `App::mount`: an element focused
-  there gets its event at once, and no second one from the window.
+  there gets its event at once, and no second one from the window. A listener
+  for the window's own `focus` hears it twice when a new window starts and
+  nothing in it has had the focus yet, as in Chrome. Set a state there; don't
+  count.
 - A click on a label focuses and clicks its control, and Enter in a field
   submits its form. An app that did this itself now does it twice.
 - Linux windows are X11 windows only. A Wayland desktop runs them through
   XWayland, which must be installed. Without an X11 display, or without
   `libxkbcommon-x11`, an app stops with an error that names what is missing.
+- An app follows its user's contrast theme: the theme's colors replace your
+  own, except where you set `forced-color-adjust: none`.
+- `<input type="hidden">` has no box with any style preset. Without the
+  browser look it was drawn as a text field.
+- A `<video>` without a source is 300 by 150 pixels, no longer 0 high. Its
+  `width` and `height` count.
+- Of the `<details>` elements with the same `name`, one is open at a time.
+- In columns on the screen, only `break-before: column` and
+  `break-after: column` end a column. `page`, `left`, `right` and `always`
+  count when the document is printed.
 
 **Rust API**
 
@@ -70,6 +85,10 @@ import into this repository on 11 November 2026. Each change has a record in
 - `WindowOptions` has the new field `icon`. Code that builds it with a struct
   literal must set it.
 - `Document::from_shared_engine` returns a `Result`.
+- `Frame::pixels` and `SoftwareFrame::pixels` are a `PixelBuffer` instead of a
+  `Vec<u8>`. It reads like a slice.
+- `PositionArea` holds any `position-area`. It is no longer an enum of nine
+  places; `PositionArea::TopLeft` and the others keep their names.
 - Code that nothing in Div called is gone. `div-layout`: the module `ruby` with
   `compute_ruby_layout`, `RubyLayout`, `RubyInfo`, `max_ruby_overhang` and
   `clamp_overhang`; the module `inline::first_line` with `FirstLineOverrides`,
@@ -102,59 +121,117 @@ import into this repository on 11 November 2026. Each change has a record in
   default is still no preset, so existing apps look as before.
 - A new project names the commit of Div that its CLI was built from, not the
   branch `main`.
+- `div new` writes an app id with `-` where it wrote `_`, because installers
+  need that. Projects you have already are not changed.
 
 ### Added
 
-- **Styles:** `stylesheet!`, `style!` and `css!`; sheets read at run time with
-  `StyleSheet::from_css`; the cascade with layers, custom properties and
+- **Styles:** `stylesheet!`, `style!` and `css!`, which refuse at build time
+  what a browser would drop without a word, such as a stray `;` between rules;
+  sheets read at run time with `StyleSheet::from_css`, which reports what it
+  dropped; the cascade with layers, `@scope`, custom properties and
   `@property`; `@media`, `@supports` and `@container`; pseudo-classes and
-  pseudo-elements; shorthands, logical properties, `calc()` and the color
-  functions; transitions, `@keyframes` and their events; `@font-face`.
+  pseudo-elements; shorthands, logical properties, `calc()`, the color
+  functions and the container lengths `cqw`, `cqh`, `cqi`, `cqb`, `cqmin` and
+  `cqmax`; `@counter-style` and text in `::marker`; `@font-face`.
+- **Motion:** transitions, `@keyframes` and their events; `@starting-style`,
+  `overlay`, scroll timelines with `scroll()` and `view()`, and animated
+  filters, shapes and grid tracks.
+- **Layout:** anchor positioning with `anchor()`, `position-area` and
+  `position-try`.
+- **Printing:** `Document::print` lays a document out in pages and gives a PDF
+  file or pictures, with `@page`, margin boxes, page counters and repeated
+  table headers. Paper has the page's own colors in a contrast theme and light
+  ones in dark mode. There is no print dialog.
 - **Elements:** labels, form submission, validation and reset; `<dialog>` with
-  `show_modal`, `show`, `close` and `request_close`; popovers; `<select>`,
-  date, time, color, number, range and file fields with their pickers; images
-  with `load`, `error` and alternative text; list markers; `Node` for walking
-  text and elements.
+  `show_modal`, `show`, `close` and `request_close`; popovers; the `toggle`
+  event of `<details>`; `<select>`, date, time, color, number, range and file
+  fields with their pickers; `<output>`; images with `load`, `error`,
+  alternative text, `srcset`, `sizes`, `<picture>` and `loading="lazy"`; list
+  markers; a `<video>` that shows the frames your app decodes (`div::video`).
+  Div has no player and no decoder.
+- **Tree and searches:** `Node` for walking text and elements,
+  `query_selector`, `query_selector_all`, `matches` and `closest`.
 - **Graphics:** inline SVG with text, gradients, masks, clips and markers; SVG
   files as images; `<canvas>` with a 2D context, `OffscreenCanvas`,
   `ImageBitmap`, and PNG and JPEG export.
 - **Input:** Pointer Events, click counting, keyboard scrolling, text
   selection, drag and drop, access keys, context menus, `Event::key`, `code`
-  and `location`.
+  and `location`; `copy`, `cut` and `paste` on every element, and formatted
+  text pasted into a `contenteditable` one; data of your own on an event with
+  `Event::with_detail`.
 - **Frames and observers:** `request_animation_frame`, `ResizeObserver`,
-  `match_media`, `resize` and `visibilitychange`.
-- **Windows:** icons, size limits, maximize, minimize, fullscreen and
-  decorations; opening URLs and app folders.
-- **Screen readers:** roles, names and states from HTML and ARIA, through
-  AT-SPI on Linux and UI Automation on Windows.
+  `IntersectionObserver`, `match_media`, `resize`, `scrollend` and
+  `visibilitychange`.
+- **Windows and system:** icons, size limits, maximize, minimize, fullscreen
+  and decorations; opening URLs and app folders; formatted text on the
+  clipboard; notifications (feature `notification`), a tray icon (`tray`) and
+  WebSockets (`websocket`).
+- **Accessibility:** roles, names and states from HTML and ARIA, through
+  AT-SPI on Linux and UI Automation on Windows; page text that a screen reader
+  can read by line, word and character; `Document::aria_notify`; contrast
+  themes.
+- **macOS:** the window code, menus and dialogs are written and compile for
+  Apple silicon. Nobody has run Div on a Mac yet, so macOS is not supported.
 - **Components:** more than forty shadcn/ui components, from accordion to
   tooltip. A `dark` class or a changed custom property restyles them in place.
-- **CLI:** the `shadcn` template; `div build` writes the third-party notices;
-  `div doctor` checks more of the machine.
+- **CLI:** the `shadcn` template; `div build` writes the third-party notices
+  and, for Windows installers, an `.ico` file, and `--folder` chooses where the
+  app goes; `div doctor` checks more of the machine.
 - **Tests:** queries by role and label, display scales, prepared answers for
-  file dialogs, window size and visibility, key presses and drags.
-- **Examples:** `editor`, `markdown`, `chart-dashboard`, `canvas-board`,
-  `canvas-game`, `motion`, `components-gallery` and others.
-- **C ABI:** `divui_document_element`, two `display` constants and 144
+  file dialogs, window size and visibility, key presses and drags;
+  `div::testing::retained_sizes` and `live_documents` find what an app keeps by
+  mistake.
+- **Examples and guides:** `components-gallery`, `chart-dashboard`, `markdown`,
+  `canvas-board`, `canvas-game`, `motion`, `editor`, `notes`, `settings`,
+  `log-viewer`, `tray`, `live-chat`, `video-frames` and others; guides for one
+  task each, from lists to "Ship your app".
+- **C ABI:** `divui_document_element`, two `display` constants and 163
   constants for style properties. No export was removed, and existing numbers
   are unchanged.
 
 ### Changed
 
+- Text and lines are closer to Chrome: text widths, lines beside floats, where
+  a line can end at an inline element, inside markers, `text-indent`,
+  `vertical-align`, underlines, emphasis marks and balanced text. Lines can
+  break in other places than before.
 - Above a display scale of 1, pages are laid out in device pixels, as Chrome
   does (RFC 0011). Boxes and text can move by up to a device pixel.
 - After a change, Div restyles, lays out and repaints less of the page than
-  before. What still needs a full pass is in the records of
+  before, and a pointer move draws a frame only when something looks different.
+  What still needs a full pass is in the records of
   [incremental layout](docs/progress/2026-12-25-incremental-layout.md) and
   [frame cost](docs/progress/2026-12-25-frame-cost.md).
+- Pictures named by `url()` in CSS, waiting restyles and decoded pictures no
+  longer pile up in an app that runs for a long time.
+- An element that moves with `move_before` keeps its running transitions and
+  animations.
 - On Linux an installed font name stands for the family that Fontconfig ranks
   first, and fonts without TrueType or CFF tables, such as Type 1, are not used.
 
 ### Known limits
 
-See [status](docs/status.md#known-limits).
+[Status](docs/status.md#known-limits) has the ones that an app's author meets
+first. Also:
 
-## 0.2.0 — release candidate
+- A popover does not find its own button without an `anchor-name`, and the
+  `style:` attributes of `view!` don't take `anchor()`.
+- Notifications have no buttons or pictures, and a click after the app has
+  ended does not start it. The tray icon was tested against stand-ins and not
+  yet on real desktops.
+- 32 of the 643 recorded print cases, 32 of the 428 recorded pastes and 18 of
+  the 112 recorded tables with collapsed borders differ from Chrome. So do 17
+  of 250 pages that are printed while they are in use, nearly all with a scroll
+  timeline. The tests name each.
+- A fixed box inside an element with `clip` or `clip-path` is not cut, and
+  `::marker` has no animations.
+- WebSockets use no SOCKS proxy and don't read the system's proxy settings.
+
+## 0.2.0 — internal, never published
+
+A number from before the first public version. The crates had it until
+0.1.0-alpha.1.
 
 - Converged the Rust framework, headless renderer, C ABI, and Linux runtime on
   the retained pure-Rust Div engine.

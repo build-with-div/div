@@ -29,7 +29,8 @@ pub struct SelectionColors {
 }
 
 impl SelectionColors {
-    /// Chromium's colours where no rule sets others. The highlight is opaque
+    /// Chromium's colours where no rule sets others and the user has none of
+    /// their own. The highlight is opaque
     /// over white, and lets other backgrounds show.
     pub fn initial() -> Self {
         Self {
@@ -91,6 +92,17 @@ impl Document {
     /// Replace what is painted as selected.
     pub fn set_selected_pieces(&mut self, pieces: SelectedPieces) {
         self.selected_text = pieces;
+    }
+
+    /// The colours of a selection that no rule gives others.
+    pub fn initial_selection_colors(&self) -> SelectionColors {
+        match &self.forced_colors {
+            Some(forced) => SelectionColors {
+                background: forced.highlight_color(),
+                color: Some(forced.highlight_text_color()),
+            },
+            None => SelectionColors::initial(),
+        }
     }
 
     /// The text field with a selection, and the colours of that.

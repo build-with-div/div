@@ -52,20 +52,30 @@ mod docs {
 
 #[path = "../../../site/showcase/src/snippets"]
 mod snippets {
+    pub mod accessibility;
     #[cfg(feature = "desktop")]
     pub mod app_minimal;
     pub mod async_tasks;
     pub mod clipboard;
     #[cfg(feature = "dialog")]
     pub mod dialogs;
-    #[cfg(all(feature = "dialog", feature = "menu"))]
+    #[cfg(all(
+        feature = "dialog",
+        feature = "menu",
+        feature = "notification",
+        feature = "tray"
+    ))]
     pub mod fragments;
     pub mod headless;
     #[cfg(feature = "http")]
     pub mod http;
     #[cfg(feature = "menu")]
     pub mod menus;
+    #[cfg(feature = "notification")]
+    pub mod notifications;
     pub mod testing;
+    #[cfg(feature = "tray")]
+    pub mod tray;
     #[cfg(feature = "desktop")]
     pub mod windows;
 }
@@ -102,6 +112,7 @@ const EXAMPLES: &[(&str, fn() -> div::prelude::ViewNode)] = &[
 
 /// The files that `<Snippet>` shows, and the inline samples.
 const SNIPPETS: &[&str] = &[
+    "accessibility",
     "app_minimal",
     "async_tasks",
     "clipboard",
@@ -110,7 +121,9 @@ const SNIPPETS: &[&str] = &[
     "headless",
     "http",
     "menus",
+    "notifications",
     "testing",
+    "tray",
     "windows",
 ];
 
@@ -120,7 +133,13 @@ fn read(path: &str) -> String {
     })
 }
 
-#[cfg(all(feature = "dialog", feature = "http", feature = "menu"))]
+#[cfg(all(
+    feature = "dialog",
+    feature = "http",
+    feature = "menu",
+    feature = "notification",
+    feature = "tray"
+))]
 /// The files compiled into this test with all of its features, and the template of `div new`, which
 /// `tools/framework/check_cli_template.py` builds.
 fn compiled() -> Vec<String> {
@@ -137,7 +156,13 @@ fn compiled() -> Vec<String> {
 }
 
 // Only a build that compiled every file may say so.
-#[cfg(all(feature = "dialog", feature = "http", feature = "menu"))]
+#[cfg(all(
+    feature = "dialog",
+    feature = "http",
+    feature = "menu",
+    feature = "notification",
+    feature = "tray"
+))]
 #[test]
 fn every_rust_sample_of_a_page_is_compiled() {
     let sources = compiled();

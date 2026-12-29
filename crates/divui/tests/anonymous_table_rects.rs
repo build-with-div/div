@@ -9,11 +9,6 @@ use serde_json::Value;
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/anonymous-table-rects-v1/chromium-linux.json");
 
-/// The line in these boxes holds only inline blocks that are no higher than
-/// its line height. Div keeps it at that height, 16px. In Chrome they stand on
-/// the baseline, and the line's own descent is below them.
-const GAPS: [&str; 2] = ["rows-in-inline-block", "only-inner-block"];
-
 fn append(document: &Document, parent: &Element, content: &Value, all: &mut Vec<Element>) {
     for part in content.as_array().unwrap() {
         if let Some(text) = part.as_str() {
@@ -68,10 +63,6 @@ fn table_parts_outside_a_table_have_chromes_boxes() {
                 expected[1] -= case["rects"][0][1].as_f64().unwrap();
             }
             count += 1;
-            if i == 0 && GAPS.contains(&case["box"].as_str().unwrap()) {
-                assert_eq!((found[3], expected[3]), (16.0, 21.0), "a closed gap?");
-                continue;
-            }
             if found != expected {
                 wrong.push(format!(
                     "{} {i} {found:?}, Chrome {expected:?}",

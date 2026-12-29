@@ -124,6 +124,26 @@ impl AuthoredStyleContribution {
         }
     }
 
+    /// A value for all of a property's fields.
+    pub(crate) fn new(property: StyleProperty, value: StyleValue) -> Self {
+        Self {
+            property,
+            value,
+            fields: CanonicalStyleFields::for_property(property),
+        }
+    }
+
+    /// The contribution to fields other than `removed`, if it has any.
+    pub(crate) fn without(&self, removed: CanonicalStyleFields) -> Option<Self> {
+        let mut fields = self.fields;
+        fields.subtract(removed);
+        (!fields.is_empty()).then(|| Self {
+            property: self.property,
+            value: self.value.clone(),
+            fields,
+        })
+    }
+
     /// Apply a CSS-wide keyword to the live fields. `inherit` copies the
     /// parent's value, `initial` the initial one, and `unset` whichever the
     /// property's inheritance calls for. `revert` and `revert-layer` leave
@@ -243,9 +263,42 @@ impl AuthoredStyleContribution {
 pub struct AuthoredStyleDeclarations {
     contributions: Vec<AuthoredStyleContribution>,
     custom: Vec<CustomDeclaration>,
+    /// What the user agent alone declares, kept while the user's own colours
+    /// are in use: an author's colours go back to it.
+    user_agent: Option<std::sync::Arc<AuthoredStyleDeclarations>>,
+    /// The same cascade without what the user agent says about the user's own
+    /// colours, when that makes a difference.
+    kept: Option<std::sync::Arc<AuthoredStyleDeclarations>>,
 }
 
 impl AuthoredStyleDeclarations {
+    /// What the user agent alone declares, while the user's own colours are
+    /// in use.
+    pub fn user_agent(&self) -> Option<&AuthoredStyleDeclarations> {
+        self.user_agent.as_deref()
+    }
+
+    /// Keep what the user agent alone declares.
+    pub fn set_user_agent(&mut self, declarations: AuthoredStyleDeclarations) {
+        self.user_agent = Some(std::sync::Arc::new(declarations));
+    }
+
+    /// The same declarations for an element that keeps the page's colours
+    /// while the user's own are in use, when they are others.
+    pub fn kept(&self) -> Option<&AuthoredStyleDeclarations> {
+        self.kept.as_deref()
+    }
+
+    /// Keep what an element that keeps the page's colours has.
+    pub fn set_kept(&mut self, declarations: AuthoredStyleDeclarations) {
+        self.kept = Some(std::sync::Arc::new(declarations));
+    }
+
+    /// [`Self::kept`], to change it along with these.
+    pub fn kept_mut(&mut self) -> Option<&mut AuthoredStyleDeclarations> {
+        self.kept.as_mut().map(std::sync::Arc::make_mut)
+    }
+
     pub fn contributions(&self) -> &[AuthoredStyleContribution] {
         &self.contributions
     }

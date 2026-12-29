@@ -6,9 +6,11 @@
 //! declarations that match an element as CSS Cascade 5 orders them: origin
 //! and importance, then layer, then specificity, then order of appearance.
 
+pub mod page_rule;
+
 use crate::container_query::ContainerQuery;
 use crate::media_query::MediaQueryListData;
-use crate::selector::Selector;
+use crate::selector::{Selector, StyleScope};
 use crate::Style;
 
 /// The origin of a style sheet. Div has no user origin.
@@ -71,6 +73,8 @@ pub struct StyleRule {
     layer: Option<String>,
     media: Vec<MediaQueryListData>,
     containers: Vec<ContainerQuery>,
+    scopes: Vec<StyleScope>,
+    starting_style: bool,
 }
 
 impl StyleRule {
@@ -83,6 +87,8 @@ impl StyleRule {
             layer: None,
             media: Vec::new(),
             containers: Vec::new(),
+            scopes: Vec::new(),
+            starting_style: false,
         }
     }
 
@@ -117,6 +123,26 @@ impl StyleRule {
         self
     }
 
+    /// Apply the rule only inside `scope`, as `@scope` does. Each call adds a
+    /// scope in the one before it, and `:scope` in the rule's selectors is a
+    /// root of the last one.
+    pub fn with_scope(mut self, scope: StyleScope) -> Self {
+        self.scopes.push(scope);
+        self
+    }
+
+    /// Apply the rule only to the style an element's first transitions start
+    /// from, as `@starting-style` does.
+    pub fn as_starting_style(mut self) -> Self {
+        self.starting_style = true;
+        self
+    }
+
+    /// Whether the rule is a `@starting-style` one.
+    pub fn is_starting_style(&self) -> bool {
+        self.starting_style
+    }
+
     pub fn selectors(&self) -> &[Selector] {
         &self.selectors
     }
@@ -142,6 +168,11 @@ impl StyleRule {
     pub fn containers(&self) -> &[ContainerQuery] {
         &self.containers
     }
+
+    /// The scopes the rule is in, outermost first.
+    pub fn scopes(&self) -> &[StyleScope] {
+        &self.scopes
+    }
 }
 
 /// An ordered list of rules from one origin.
@@ -157,12 +188,31 @@ pub struct StyleSheet {
     keyframes: Vec<LayeredKeyframes>,
     font_faces: Vec<LayeredFontFace>,
     properties: Vec<LayeredProperty>,
+    counter_styles: Vec<LayeredCounterStyle>,
+    pages: Vec<LayeredPage>,
 }
 
 /// An `@property` rule of a sheet, with the layer and media queries it is in.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LayeredProperty {
     pub rule: crate::registered_property::PropertyRegistration,
+    pub layer: Option<String>,
+    pub media: Vec<MediaQueryListData>,
+}
+
+/// An `@counter-style` rule of a sheet, with the layer and media queries it is
+/// in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LayeredCounterStyle {
+    pub rule: crate::counter_names::styles::CounterStyleRule,
+    pub layer: Option<String>,
+    pub media: Vec<MediaQueryListData>,
+}
+
+/// An `@page` rule of a sheet, with the layer and media queries it is in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LayeredPage {
+    pub rule: page_rule::PageRule,
     pub layer: Option<String>,
     pub media: Vec<MediaQueryListData>,
 }
@@ -193,6 +243,8 @@ impl StyleSheet {
             keyframes: Vec::new(),
             font_faces: Vec::new(),
             properties: Vec::new(),
+            counter_styles: Vec::new(),
+            pages: Vec::new(),
         }
     }
 
@@ -292,6 +344,33 @@ impl StyleSheet {
             self.declare_layers_in([layer.clone()], &property.media);
         }
         self.properties.push(property);
+    }
+
+    /// Append an `@counter-style` rule. Of the rules for one name, the last in
+    /// cascade order is used.
+    pub fn push_counter_style(&mut self, counter_style: LayeredCounterStyle) {
+        if let Some(layer) = &counter_style.layer {
+            self.declare_layers_in([layer.clone()], &counter_style.media);
+        }
+        self.counter_styles.push(counter_style);
+    }
+
+    /// The sheet's `@counter-style` rules, in order.
+    pub fn counter_styles(&self) -> &[LayeredCounterStyle] {
+        &self.counter_styles
+    }
+
+    /// Append an `@page` rule, which applies when the document is printed.
+    pub fn push_page(&mut self, page: LayeredPage) {
+        if let Some(layer) = &page.layer {
+            self.declare_layers_in([layer.clone()], &page.media);
+        }
+        self.pages.push(page);
+    }
+
+    /// The sheet's `@page` rules, in order.
+    pub fn pages(&self) -> &[LayeredPage] {
+        &self.pages
     }
 
     /// The sheet's `@property` rules, in order.

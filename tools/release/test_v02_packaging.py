@@ -10,6 +10,8 @@ import tomllib
 import unittest
 from pathlib import Path
 
+from tools.release import generate_v02_contract
+
 
 MODULE_PATH = Path(__file__).with_name("build_v02_linux.py")
 SPEC = importlib.util.spec_from_file_location("build_v02_linux", MODULE_PATH)
@@ -232,11 +234,24 @@ class V02PackagingTests(unittest.TestCase):
 
     def test_public_release_graph_and_targets_are_frozen(self) -> None:
         self.assertEqual(release.VERSION, "0.2.0")
+        manifest = tomllib.loads((release.ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+        self.assertEqual(release.CRATE_VERSION, manifest["workspace"]["package"]["version"])
         self.assertEqual(len(release.PUBLIC_CRATES), 13)
         self.assertEqual(
             set(release.SUPPORTED_TARGETS),
             {"x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"},
         )
+
+    def test_only_divs_own_packages_may_be_a_prerelease(self) -> None:
+        own = '[[package]]\nname = "divui"\nversion = "0.1.0-alpha.1"\n'
+        registry = 'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
+        for lock, found in (
+            (own, []),
+            (own + registry, ["0.1.0-alpha.1"]),
+            (own + '[[package]]\nname = "vendored"\nversion = "2.0.0-rc.1"\n', ["2.0.0-rc.1"]),
+            (own + '[[package]]\nname = "other"\nversion = "1.0.0+build-7"\n' + registry, []),
+        ):
+            self.assertEqual(generate_v02_contract.prerelease_dependencies(lock, "0.1.0-alpha.1"), found, lock)
 
 
 if __name__ == "__main__":

@@ -97,6 +97,30 @@ impl ComponentValue {
     }
 }
 
+/// The parts of a value between its white space. White space inside a function
+/// or a string separates nothing: `rgb(0, 0, 255)` is one part.
+pub(crate) fn words(input: &str) -> Vec<&str> {
+    let mut words = Vec::new();
+    let (mut start, mut depth, mut quote) = (None, 0usize, None);
+    for (at, character) in input.char_indices() {
+        if character.is_ascii_whitespace() && depth == 0 && quote.is_none() {
+            words.extend(start.take().map(|start| &input[start..at]));
+            continue;
+        }
+        start.get_or_insert(at);
+        match (quote, character) {
+            (Some(open), _) if character == open => quote = None,
+            (Some(_), _) => {}
+            (None, '"' | '\'') => quote = Some(character),
+            (None, '(') => depth += 1,
+            (None, ')') => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    words.extend(start.map(|start| &input[start..]));
+    words
+}
+
 /// Tokenize `input`. Comments are removed.
 pub fn tokenize(input: &str) -> Vec<Token> {
     let chars: Vec<char> = preprocess(input).chars().collect();

@@ -32,7 +32,7 @@ test('the counts are the entries', () => {
 });
 
 test('an element, a property, a shorthand or a component without a group fails', () => {
-  fails(({ names }) => names.elements.elements.push({ tag: 'output' }), 'output is listed as missing, but the source has it');
+  fails(({ names }) => names.elements.elements.push({ tag: 'map' }), 'map is listed as missing, but the source has it');
   fails(({ names }) => names.elements.elements.push({ tag: 'widget' }), 'widget is in the source, but not on the page');
   fails(({ names }) => names.properties.properties.push({ property: 'new-one', group: 'Other' }), 'new-one is in the source');
   fails(({ names }) => names.tree.shorthands.push({ name: 'short', first: null }), 'short is in the source');
@@ -59,7 +59,7 @@ test('an entry that works and is not in the source fails', () => {
   fails(({ area }) => area('components').groups[0].names.push('Knob'), 'Knob is listed, but the source has no such name');
   fails(({ area }) => area('svg').groups[0].works.push('<blob>'), '<blob> works, but the source has no such name');
   fails(({ area }) => area('selectors').groups[1].works.push(':sleepy'), ':sleepy works, but the source has no such name');
-  fails(({ names }) => (names.properties.properties = names.properties.properties.filter((row) => row.property !== 'anchor-name')), 'anchor-name');
+  fails(({ names }) => (names.properties.properties = names.properties.properties.filter((row) => row.property !== 'position-anchor')), 'position-anchor');
 });
 
 test('duplicates, unknown states and missing notes fail', () => {

@@ -211,7 +211,7 @@ fn application_view(selected: Signal<usize>) -> ViewNode {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     // The charts have a fixed width; see chart-dashboard for charts that
     // follow the window.
@@ -227,7 +227,7 @@ fn main() -> Result<(), Error> {
         .run()
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
     app.mount(|| application_view(create_signal(1)))?;

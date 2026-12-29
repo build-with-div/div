@@ -70,6 +70,18 @@ pub fn resolved_fragment_transform(
     resolved_transform_for_reference_box(style, reference_box)
 }
 
+/// The transform layout kept for the fragment, or for one without the
+/// identity about the origin that `style` gives it.
+pub fn used_fragment_transform(
+    fragment: &Fragment,
+    style: &ComputedStyle,
+) -> ResolvedFragmentTransform {
+    match fragment.resolved_transform.as_deref() {
+        Some(kept) => *kept,
+        None => resolved_fragment_transform(fragment, style),
+    }
+}
+
 /// Resolve an authored transform against an explicitly owned reference box.
 ///
 /// Chromium147 uses different reference boxes for physical paint fragments and
@@ -184,9 +196,11 @@ pub(crate) fn finalize_transforms(
     eye: Option<Perspective>,
     keeps: bool,
 ) {
-    fragment.resolved_transform = fragment
-        .owns_element_box()
-        .then(|| crate::perspective::seen(fragment, &document.node(fragment.node_id).style, eye));
+    fragment.resolved_transform = if fragment.owns_element_box() {
+        crate::perspective::kept(fragment, &document.node(fragment.node_id).style, eye)
+    } else {
+        None
+    };
     let eye = Perspective::for_children(document, fragment, eye);
     // What an eye sees depends on more than the tree of the children.
     let settles = keeps && eye.is_none();

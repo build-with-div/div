@@ -220,7 +220,7 @@ fn application_view() -> ViewNode {
                 <Card css={&[]}>
                     <CardHeader>
                         <CardTitle>"Create an account"</CardTitle>
-                        <CardDescription>"Every field but the news is needed."</CardDescription>
+                        <CardDescription>"All fields are required, except the news."</CardDescription>
                     </CardHeader>
                     <CardContent>{form}</CardContent>
                 </Card>
@@ -229,7 +229,7 @@ fn application_view() -> ViewNode {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     App::builder()
         .title("Sign up")
@@ -238,7 +238,7 @@ fn main() -> Result<(), Error> {
         .run(application_view)
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(560.0, 1160.0, 1.0)?)?;
     app.mount(application_view)?;
@@ -252,7 +252,10 @@ fn main() -> Result<(), Error> {
 }
 
 /// The first element under `root` whose attribute `name` is `value`.
-#[cfg(any(test, not(any(feature = "linux", feature = "windows"))))]
+#[cfg(any(
+    test,
+    not(any(feature = "linux", feature = "macos", feature = "windows"))
+))]
 fn find(root: &Element, name: &str, value: &str) -> Option<Element> {
     let mut next = root.first_child().expect("the tree answers");
     while let Some(element) = next {

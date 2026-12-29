@@ -26,6 +26,11 @@ pub enum InputType {
     DeleteWordBackward,
     /// Delete the following word, as DOM `deleteWordForward`.
     DeleteWordForward,
+    /// Delete to the start of the visual line, as DOM
+    /// `deleteSoftLineBackward`.
+    DeleteSoftLineBackward,
+    /// Delete to the end of the visual line, as DOM `deleteSoftLineForward`.
+    DeleteSoftLineForward,
     /// Remove the cut selection, as DOM `deleteByCut`.
     DeleteByCut,
     /// Insert clipboard text, as DOM `insertFromPaste`.
@@ -53,6 +58,8 @@ impl InputType {
             Self::HistoryRedo => "historyRedo",
             Self::DeleteWordBackward => "deleteWordBackward",
             Self::DeleteWordForward => "deleteWordForward",
+            Self::DeleteSoftLineBackward => "deleteSoftLineBackward",
+            Self::DeleteSoftLineForward => "deleteSoftLineForward",
             Self::DeleteByCut => "deleteByCut",
             Self::InsertFromPaste => "insertFromPaste",
             Self::InsertCompositionText => "insertCompositionText",
@@ -140,6 +147,7 @@ struct EventState {
     submitter: Option<WeakElement>,
     toggle_source: Option<WeakElement>,
     data_transfer: Option<crate::drag_drop::DataTransfer>,
+    detail: Option<Rc<dyn std::any::Any>>,
     physical_key: crate::keyboard::PhysicalKey,
 }
 
@@ -155,6 +163,7 @@ impl EventState {
                     | "pointerenter"
                     | "pointerleave"
                     | "scroll"
+                    | "scrollend"
                     | "resize"
             ),
             // Native input/change notifications report a completed mutation.
@@ -172,6 +181,7 @@ impl EventState {
                     | "select"
                     | "selectionchange"
                     | "scroll"
+                    | "scrollend"
                     | "resize"
                     | "visibilitychange"
                     // Chromium 147.0.7727.50 PointerEventFactory::
@@ -302,6 +312,50 @@ impl Event {
         state.bubbles = bubbles;
         state.cancelable = cancelable;
         event
+    }
+
+    /// The event with application data on it, as the DOM's
+    /// `new CustomEvent(type, { detail })`. Listeners read it with
+    /// [`Self::detail`].
+    ///
+    /// ```no_run
+    /// # use div::prelude::*;
+    /// struct Picked { color: u32 }
+    ///
+    /// # fn example(swatch: &Element) -> Result<(), Box<dyn std::error::Error>> {
+    /// let event = Event::new("picked", true, false).with_detail(Picked { color: 0xff8800 });
+    /// current_document().dispatch_event(swatch, &event)?;
+    /// # Ok(())
+    /// # }
+    /// # fn listener(event: &Event) {
+    /// if let Some(picked) = event.detail::<Picked>() {
+    ///     println!("{:x}", picked.color);
+    /// }
+    /// # }
+    /// ```
+    pub fn with_detail(mut self, detail: impl std::any::Any) -> Self {
+        // A clone of a dispatched event keeps its own data.
+        match Rc::get_mut(&mut self.state) {
+            Some(state) => state.detail = Some(Rc::new(detail)),
+            None => {
+                let mut event = Self::new(
+                    self.event_type.clone(),
+                    self.state.bubbles,
+                    self.state.cancelable,
+                );
+                Rc::get_mut(&mut event.state)
+                    .expect("new event state")
+                    .detail = Some(Rc::new(detail));
+                self.state = event.state;
+            }
+        }
+        self
+    }
+
+    /// The data that [`Self::with_detail`] put on the event, or `None` when
+    /// there is none or it has another type.
+    pub fn detail<T: 'static>(&self) -> Option<&T> {
+        self.state.detail.as_deref()?.downcast_ref()
     }
 
     /// Create a raw event using the framework's normalized native source

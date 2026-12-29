@@ -1,6 +1,7 @@
 """Tests of the install check: what it reads from the guide, and what it refuses."""
 
 import struct
+import tomllib
 import unittest
 import zlib
 from pathlib import Path
@@ -30,6 +31,15 @@ class GuideTest(unittest.TestCase):
         self.assertEqual(flow.the_command(self.guide, "div", "new"), ["div", "new", "my-app"])
         flow.the_command(self.guide, "div", "doctor")
         flow.the_command(self.guide, "div", "build")
+
+    def test_the_guide_installs_the_release_of_this_version(self) -> None:
+        words = flow.the_command(self.guide, "cargo", "install")
+        version = tomllib.loads((flow.REPO / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]["package"]["version"]
+        self.assertEqual(words[words.index("--tag") + 1], f"v{version}")
+        for name in ("README.md", "site/src/content/docs/docs/services/cli.mdx"):
+            self.assertIn(" ".join(words) + "\n", (flow.REPO / name).read_text(encoding="utf-8"), name)
+        project = (flow.REPO / "site/src/lib/project.mjs").read_text(encoding="utf-8")
+        self.assertIn(f"export const version = '{version}';", project)
 
     def test_the_packages_of_the_guide(self) -> None:
         packages = flow.linux_packages(self.guide)

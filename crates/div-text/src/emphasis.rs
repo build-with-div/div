@@ -27,9 +27,8 @@
 /// unit's first character: a spacing mark, enclosing mark, conjoining jamo,
 /// emoji modifier or second regional indicator after its base adds no mark
 /// (capture result 2), although characters of each of these kinds get a
-/// mark alone (v1 oracle; capture result 3). The painter (`div-paint`'s `emphasis_painter`) at
-/// present asks for every character and draws a mark for each `true`, so a
-/// unit such as U+0915 U+093E gets two marks where Chrome draws one.
+/// mark alone (v1 oracle; capture result 3). [`crate::emphasis_units`] finds
+/// the units; the painter (`div-paint`'s `emphasis_painter`) asks once for each.
 ///
 /// No mark is drawn for:
 ///
@@ -1062,15 +1061,6 @@ mod tests {
         char::from_u32(code_point).expect("test code points are scalar values")
     }
 
-    /// How many marks the painter draws for `text`: one per character for
-    /// which the function returns `true`.
-    fn marks(code_points: &[u32]) -> usize {
-        code_points
-            .iter()
-            .filter(|&&code_point| should_draw_emphasis_mark(ch(code_point)))
-            .count()
-    }
-
     // ── The table itself ──────────────────────────────────────────────
 
     #[test]
@@ -1223,7 +1213,6 @@ mod tests {
         label: Option<String>,
         input: Vec<u32>,
         mark: bool,
-        marks: Option<usize>,
     }
 
     /// Read the cells of one fixture; `label_key` is `"category"` for the v1
@@ -1254,13 +1243,6 @@ mod tests {
                         .collect()
                 },
                 mark: field_after(object, "\"mark\":").starts_with("true"),
-                marks: object.contains("\"marks\":").then(|| {
-                    let value = field_after(object, "\"marks\":");
-                    let end = value
-                        .find(|c: char| !c.is_ascii_digit())
-                        .unwrap_or(value.len());
-                    value[..end].parse().expect("a mark count")
-                }),
             })
             .collect()
     }
@@ -1283,13 +1265,12 @@ mod tests {
             .collect()
     }
 
-    /// The multi-character cells whose measured mark count differs from
-    /// the painter's count, one mark per character answered `true`.
-    fn count_disagreements(cells: &[Cell]) -> Vec<Vec<u32>> {
+    /// The cells whose first character's answer differs from whether Chrome
+    /// draws any mark.
+    fn first_character_disagreements(cells: &[Cell]) -> Vec<Vec<u32>> {
         cells
             .iter()
-            .filter(|cell| cell.input.len() > 1)
-            .filter(|cell| Some(marks(&cell.input)) != cell.marks)
+            .filter(|cell| should_draw_emphasis_mark(ch(cell.input[0])) != cell.mark)
             .map(|cell| cell.input.clone())
             .collect()
     }
@@ -1307,10 +1288,8 @@ mod tests {
         assert_eq!(single_disagreements(&cells), [0x94D]);
     }
 
-    /// Each cluster's first character decides whether the cluster is
-    /// marked; for U+0065 U+0301 and U+0915 U+094D U+0937 the painter's
-    /// count also matches Chrome's (one mark, from 3 blue pixels; two, from
-    /// 6), because a nonspacing mark after its base adds none.
+    /// Each cluster's first character decides whether the cluster is marked.
+    /// How many marks a sequence gets is tested in `emphasis_units`.
     #[test]
     fn oracle_clusters() {
         let clusters: Vec<_> = cells("chromium-linux.json", "category")
@@ -1318,11 +1297,7 @@ mod tests {
             .filter(|cell| cell.label.is_none())
             .collect();
         assert_eq!(clusters.len(), 6);
-        for cell in &clusters {
-            assert_eq!(should_draw_emphasis_mark(ch(cell.input[0])), cell.mark);
-        }
-        assert_eq!(marks(&[0x65, 0x301]), 1);
-        assert_eq!(marks(&[0x915, 0x94D, 0x937]), 2);
+        assert!(first_character_disagreements(&clusters).is_empty());
     }
 
     /// Capture result 1, single characters: the 19 `Po` cells that are, or
@@ -1343,53 +1318,16 @@ mod tests {
         );
     }
 
-    /// Capture result 1, sequences: a nonspacing mark after its base adds no
-    /// mark (U+0915 with U+094D, U+0941 or U+0951; U+0061 U+0300 U+0301;
-    /// U+0E01 U+0E31; U+05D0 U+05B8; the conjunct), and a space followed by a
-    /// combining mark gets none, so the painter's count matches Chrome's. The
-    /// one exception, U+0061 U+094D (two marks in Chrome), is the lone-mark
-    /// gap again: there Chrome marks U+094D as a unit of its own.
+    /// Capture results 1, 2 and 4, sequences: the first character decides
+    /// whether the sequence has a mark at all. A space followed by a combining
+    /// mark gets none.
     #[test]
-    fn capture_1_sequences() {
-        let cells = cells("chromium-linux-capture-1.json", "kind");
-        assert_eq!(count_disagreements(&cells), [vec![0x61, 0x94D]]);
-    }
-
-    /// Capture result 2: every sequence's first character gets Chrome's
-    /// answer. U+0061 U+0903 and U+0065 U+0488 get two marks in Chrome and
-    /// from the painter. The other nine get one mark in Chrome, but the
-    /// painter, asking about every character, draws one per character: that
-    /// is the painter's per-character loop, not this function, whose answers
-    /// for those characters alone match Chrome wherever measured (U+0903,
-    /// U+093E and U+20DD in the v1 oracle; U+0E33, U+1161 and U+1F1F5 in
-    /// capture result 3).
-    #[test]
-    fn capture_2_units_are_decided_by_their_first_character() {
-        let cells = cells("chromium-linux-capture-2.json", "kind");
-        assert_eq!(cells.len(), 11);
-        for cell in &cells {
-            assert_eq!(should_draw_emphasis_mark(ch(cell.input[0])), cell.mark);
-        }
-        let painter_over_counts: [&[u32]; 9] = [
-            &[0x915, 0x93E],
-            &[0x915, 0x903],
-            &[0x65, 0x20DD],
-            &[0x31, 0x20E3],
-            &[0x31, 0x20E3],
-            &[0xE01, 0xE33],
-            &[0x1100, 0x1161],
-            &[0x1F44D, 0x1F3FD],
-            &[0x1F1EF, 0x1F1F5],
-        ];
-        let disagreements = count_disagreements(&cells);
-        assert_eq!(disagreements.len(), painter_over_counts.len());
-        for (input, expected) in disagreements.iter().zip(painter_over_counts) {
-            let answered: Vec<u32> = input
-                .iter()
-                .copied()
-                .filter(|&code_point| should_draw_emphasis_mark(ch(code_point)))
-                .collect();
-            assert_eq!(answered, expected, "{input:X?}");
+    fn captured_sequences_are_decided_by_their_first_character() {
+        for (file, count) in [("1", 11), ("2", 11), ("4", 35)] {
+            let mut cells = cells(&format!("chromium-linux-capture-{file}.json"), "kind");
+            cells.retain(|cell| cell.input.len() > 1);
+            assert_eq!(cells.len(), count, "capture {file}");
+            assert!(first_character_disagreements(&cells).is_empty());
         }
     }
 
@@ -1401,6 +1339,6 @@ mod tests {
         let cells = cells("chromium-linux-capture-3.json", "kind");
         assert_eq!(cells.len(), 6);
         assert!(single_disagreements(&cells).is_empty());
-        assert!(count_disagreements(&cells).is_empty());
+        assert!(first_character_disagreements(&cells).is_empty());
     }
 }

@@ -4,7 +4,9 @@ description: Install the divui CLI, create an app, run it, change it and build i
 ---
 
 This guide takes you from nothing to a running app and a release build in
-six steps. It works on Windows and Linux.
+six steps. It works on Windows and Linux. To see what Div can do before you
+install anything, download the demo programs of
+[the release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1).
 
 The command is `div`. The Rust package is still named `divui`; your code
 imports it as `div`.
@@ -65,7 +67,7 @@ XWayland; if yours does not have it, install the `xwayland` package.
 ## 1. Install the CLI
 
 ```sh
-cargo install --locked --git https://github.com/build-with-div/div div-cli
+cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-alpha.1 div-cli
 div doctor
 ```
 
@@ -117,9 +119,9 @@ The package and its program are called `my_app`: `div new` writes `_` for each
 
 `Cargo.toml` names the commit of Div that your `div` command was built from,
 so the project keeps building when Div changes. To move to a newer Div,
-install the CLI again, make another project with it and copy the
-`[dependencies]` and `[patch.crates-io]` tables of its `Cargo.toml` into
-yours. They have to come from the same commit.
+install the CLI again with the tag of the newer release, make another project
+with it and copy the `[dependencies]` and `[patch.crates-io]` tables of its
+`Cargo.toml` into yours. They have to come from the same commit.
 
 ## 3. Run it
 

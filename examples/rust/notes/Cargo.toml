@@ -1,0 +1,19 @@
+[package]
+name = "notes"
+version = "0.2.0"
+edition = "2021"
+publish = false
+build = "../stack_reserve.rs"
+
+[features]
+default = []
+linux = ["divui/linux"]
+macos = ["divui/macos"]
+windows = ["divui/windows"]
+
+[dependencies]
+divui = { version = "=0.1.0-alpha.1", path = "../../../crates/divui", features = ["async"] }
+div-components = { path = "../../../crates/div-components" }
+
+[dev-dependencies]
+divui = { version = "=0.1.0-alpha.1", path = "../../../crates/divui", features = ["testing"] }

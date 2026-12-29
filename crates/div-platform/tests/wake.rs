@@ -6,6 +6,7 @@
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod native {
@@ -43,7 +44,7 @@ mod native {
                 height,
                 viewport,
                 stride: width as usize * 4,
-                pixels: vec![0xff; (width * height * 4) as usize],
+                pixels: vec![0xff; (width * height * 4) as usize].into(),
                 damage: None,
             })
         }
@@ -160,10 +161,12 @@ mod native {
 fn main() {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     {
-        let has_display = cfg!(target_os = "windows") || std::env::var_os("DISPLAY").is_some();
+        let has_display = cfg!(any(target_os = "macos", target_os = "windows"))
+            || std::env::var_os("DISPLAY").is_some();
         if has_display {
             native::run();
             return;

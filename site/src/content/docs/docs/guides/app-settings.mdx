@@ -1,0 +1,53 @@
+---
+title: "App: settings"
+description: A settings window with tabs, forms that check what is typed, and a theme switch.
+---
+
+import AppSource from '../../../../components/AppSource.astro';
+
+Three tabs: a profile that is checked before it is saved, a theme and an accent
+color that change at once, and a proxy whose fields wait for a switch. The
+settings are lines such as `theme = dark` in a text file.
+
+```
+cargo run --release --package settings --features windows
+cargo run --release --package settings --features linux
+```
+
+The file is in the app's config folder. To use another one, add its path:
+`-- my-settings.txt`.
+
+<AppSource app="settings" file="main.rs" />
+
+## How it works
+
+- **Names.** A field's `name` is also the setting's name in the file, so saving
+  a form is `settings.set(data.iter())`.
+- **Checks.** `required` and `input_type={"email"}` are the control's own
+  checks. `validate` adds the app's, also for a name of spaces only, which
+  `required` takes, as in HTML. When a form is refused, each field shows
+  its error, and the focus goes to the first one. From then on every change is
+  checked.
+- **Theme.** The class `dark` on the page and the variable `--primary` change
+  every component that is already there. "System" follows the system's setting
+  through `match_media`.
+- **A switch that is off sends nothing**, as in HTML, and neither do disabled
+  fields. The form's handler adds `proxy = off` itself.
+- **Undo changes** is a reset button. A reset goes back to the `value`
+  attribute of a text field, and `saved` keeps that at the setting. The network
+  form has no such button: a reset returns a switch to what it was when it was
+  made, not to what was saved last.
+
+- **The file** is written anew with each change. Settings the app does not know
+  stay in it; comments and the order of the lines don't.
+
+## Styles
+
+<AppSource app="settings" file="settings.css" />
+
+## Tests
+
+The tests find the controls by their labels and roles, as a screen reader
+does, so they fail if a field loses its label.
+
+<AppSource app="settings" file="tests.rs" />

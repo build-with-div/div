@@ -350,7 +350,8 @@ impl Document {
             return Ok(());
         }
         self.update_all()?;
-        let dark = self.with_engine(|engine| engine.is_dark(engine.root()))??;
+        let html = self.document_element().handle;
+        let dark = self.with_engine(|engine| engine.is_dark(html))??;
         let page = Rc::downgrade(&self.inner);
         let run = move |action: Action| {
             let Some(document) = page.upgrade().map(|inner| Document { inner }) else {

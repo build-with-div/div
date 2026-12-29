@@ -1,0 +1,78 @@
+---
+title: WebSocket
+description: Keep a connection to a server open and exchange text or bytes, with the web's WebSocket API in Rust.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Guide from '../../../../components/Guide.astro';
+
+`div::websocket` is the web's `WebSocket` in Rust. It needs the `websocket`
+feature, which includes `http`. The connection runs in the background, and its
+events run on the UI thread, so a listener can set signals.
+
+This component follows a feed and connects again when it is lost:
+
+<Guide name="cookbook/live_feed" />
+
+[`live-chat`](https://github.com/build-with-div/div/tree/main/examples/rust/live-chat)
+is a small chat with its own server.
+
+## Connecting
+
+`WebSocket::new(url)` returns at once and connects in the background. No event
+comes before your code returns to the event loop, so listeners that you add
+right after it miss nothing. The URL starts with `ws:`, `wss:`, `http:` or
+`https:`. A wrong URL is an error with the web's name, `SyntaxError`.
+
+`WebSocket::builder(url)` adds settings, and `connect()` starts:
+
+| Method | Effect |
+| --- | --- |
+| `protocol(name)` | Offers a subprotocol. Call it again for more. |
+| `header(name, value)` | Adds a header to the opening handshake, such as `Authorization` or `Origin`. |
+| `connect_timeout(Duration)` | The longest that connecting may take. 30 s by default. |
+| `max_message(bytes)` | The largest message to receive. 64 MiB by default. |
+
+## Events
+
+| Method | When |
+| --- | --- |
+| `on_open` | The connection is open. |
+| `on_message` | A message arrived: `event.text()`, or `event.data()` for text or bytes. |
+| `on_error` | The connection could not be opened, or the server broke the protocol. `event.message()` says why. |
+| `on_close` | The connection ended, always as the last event: `code()`, `reason()` and `was_clean()`. |
+
+A connection that is merely lost has a `close` event with the code 1006 and no
+`error` event, as in Chrome. So connect again in `on_close`.
+
+## Sending and closing
+
+| Method | Effect |
+| --- | --- |
+| `send(data)` | Sends text (`&str`, `String`) or bytes (`&[u8]`, `Vec<u8>`). Never blocks. |
+| `buffered_amount()` | How many bytes are not yet handed to the network. |
+| `close()`, `close_with(code, reason)` | Ends the connection after what was sent. |
+| `ready_state()`, `url()`, `protocol()`, `extensions()` | As on the web. |
+
+`send` before the socket is open is the error `InvalidStateError`. After
+`close`, a message is dropped without an error, as on the web.
+
+A socket made inside a component or an effect belongs to it and is closed with
+it. A socket made elsewhere, for example in an event listener or after an
+`.await`, stays open until `close()` or until the server ends it.
+
+## TLS, proxies and compression
+
+`wss:` uses the same TLS and system certificates as [HTTP](/docs/services/http/).
+The proxy comes from the environment variables `ALL_PROXY`, `HTTPS_PROXY`,
+`HTTP_PROXY` and `NO_PROXY`. Messages are compressed when the server supports
+`permessage-deflate`.
+
+<Aside type="caution" title="Not yet">
+- An app has no page address: no `Origin` header and no cookies are sent. Add
+  what your server asks for with `header`.
+- A host name outside ASCII has to be written in its `xn--` form.
+- A SOCKS proxy in those variables is ignored: the connection is made without
+  it. Proxy settings of the system are not read.
+- No client certificates and no way to trust a certificate of your own.
+</Aside>

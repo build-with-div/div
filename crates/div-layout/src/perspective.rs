@@ -1,6 +1,8 @@
 //! `perspective`: an element looks at its children from a distance (CSS
 //! Transforms 2, section 4).
 
+use std::sync::Arc;
+
 use div_dom::ElementTag;
 use div_geometry::PhysicalOffset;
 use div_style::{AppliedTransform, ComputedStyle, TransformMatrix};
@@ -86,6 +88,18 @@ impl Perspective {
             1.0,
         ]))
     }
+}
+
+/// [`seen`], for a fragment to keep: nothing without a transform, which is
+/// what nearly all boxes have.
+pub(crate) fn kept(
+    fragment: &Fragment,
+    style: &ComputedStyle,
+    eye: Option<Perspective>,
+) -> Option<Arc<ResolvedFragmentTransform>> {
+    style
+        .has_transform()
+        .then(|| Arc::new(seen(fragment, style, eye)))
 }
 
 /// The used transform of an element's fragment as `eye` sees it.

@@ -1,0 +1,1 @@
+<defs><linearGradient id="a" x1="0" x2="100%" spreadMethod="reflect"><stop offset="0" stop-color="red"/><stop offset="50%" stop-color="blue" stop-opacity=".5"/></linearGradient><radialGradient id="b" href="#a" r="40%" fx="10%"/></defs><circle cx="16" cy="16" r="9" fill="url(#a)" stroke="url(#b)" stroke-width="3" stroke-dasharray="2 1"/>

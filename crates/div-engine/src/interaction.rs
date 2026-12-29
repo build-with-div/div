@@ -85,6 +85,20 @@ pub(crate) struct PointerStates {
     pub(crate) thumb_captures: HashMap<u64, NodeHandle>,
 }
 
+impl PointerStates {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.pending_capture.len()
+            + self.lost_to_root.len()
+            + self.buttons.len()
+            + self.pressing.len()
+            + self.hover_target_removed.len()
+            + self.touches.len()
+            + self.range_drags.len()
+            + self.thumb_captures.len()
+    }
+}
+
 impl Default for PointerStates {
     fn default() -> Self {
         Self {
@@ -255,6 +269,9 @@ pub struct ControlState {
     /// The start of an option's text typed in a select, and when.
     pub(crate) typed: Option<(String, std::time::Instant)>,
     pub(crate) pending_user_edit: bool,
+    /// HTML's user validity: the user changed the control or submitted its
+    /// form, which `:user-valid` and `:user-invalid` ask.
+    pub(crate) user_validity: bool,
     /// The authored `value`, which `value` returns to when its form is
     /// reset. The live value shares the `value` attribute with it.
     pub(crate) default_value: Option<String>,
@@ -324,6 +341,7 @@ impl ControlState {
             custom_validity: String::new(),
             files: Vec::new(),
             default_value: None,
+            user_validity: false,
             default_selected: false,
             settled_option: None,
         })
@@ -736,7 +754,7 @@ impl Engine {
         };
         // `:hover` follows the hover path.
         if !left.is_empty() || !entered.is_empty() {
-            self.note_selector_state_change();
+            self.note_crossed_elements(left.iter().chain(&entered).copied());
         }
         Ok(PointerUpdate {
             target,
@@ -980,12 +998,14 @@ impl Engine {
         self.navigation_start = Some(NavigationStart::at(handle));
         let previous = self.focused;
         if previous != Some(handle) {
+            let left = self.focus_to_leave()?;
             if let Some(previous) = previous {
                 if let Ok(node) = self.resolve(previous) {
                     self.write_engine_attribute(node, "data-divui-focused", None);
                 }
             }
             self.focused = Some(handle);
+            self.note_focus_entered(&left)?;
             self.focus_visible_option = self.requested_focus_visible.take();
             self.enter_date_field(handle, false)?;
             self.note_selector_state_change();
@@ -998,6 +1018,7 @@ impl Engine {
                 self.write_engine_attribute(node, "data-divui-focused", Some(""));
             }
             self.dirty.paint = true;
+            self.dirty_generations.paint += 1;
             self.paint_changes.unattributed = true;
             self.mark_dirty(div_style::InvalidationClass::Accessibility);
         }
@@ -1263,9 +1284,13 @@ impl Engine {
         if !is_editable_role(control.role) {
             return Ok(false);
         }
-        let changed = control.pending_user_edit && control.value != control.last_committed_value;
+        let edited = control.pending_user_edit;
+        let changed = edited && control.value != control.last_committed_value;
         control.last_committed_value = control.value.clone();
         control.pending_user_edit = false;
+        if edited {
+            self.set_user_validity(handle, true);
+        }
         Ok(changed)
     }
 
@@ -1431,6 +1456,28 @@ impl Engine {
                 TextDirection::Forward => CaretMove::LineEnd,
             };
             if self.move_caret(handle, edge, extend)?.is_some() {
+                return Ok(TextEdit::default());
+            }
+        }
+        if let EditCommand::Delete {
+            direction,
+            unit: TextUnit::Line,
+        } = command
+        {
+            // The line is the visual one: select up to its edge, then delete.
+            let collapsed = |engine: &Self| {
+                let control = engine.controls.get(&handle.index);
+                control.is_some_and(|control| {
+                    let (start, end) = control.selection();
+                    start == end
+                })
+            };
+            let edge = match direction {
+                TextDirection::Backward => CaretMove::LineStart,
+                TextDirection::Forward => CaretMove::LineEnd,
+            };
+            if collapsed(self) && self.move_caret(handle, edge, true)?.is_some() && collapsed(self)
+            {
                 return Ok(TextEdit::default());
             }
         }
@@ -2015,7 +2062,7 @@ impl Engine {
             self.document.node_mut(node).form_control_disabled = control.disabled;
         }
         let clean_checked = name == "checked" && !control.checked_dirty;
-        if matches!(name, "type" | "min" | "max" | "step") {
+        if matches!(name, "type" | "min" | "max" | "step" | "value") {
             self.sanitize_range(handle);
         }
         self.sync_live_checkable_paint_state(handle);

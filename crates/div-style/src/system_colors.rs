@@ -4,7 +4,7 @@
 //! in a light and a dark `color-scheme` (`everyday-css-v1`). Each deprecated
 //! name is the system colour the specification maps it to.
 
-use crate::Color;
+use crate::{Color, ForcedColors};
 
 /// Name, light, dark; channels with alpha in 1/255.
 const COLORS: [(&str, u32, u32); 17] = [
@@ -57,11 +57,24 @@ const DEPRECATED: [(&str, &str); 25] = [
 
 /// The system colour of this name in a light or a dark colour scheme.
 pub(crate) fn system_color(name: &str, dark: bool) -> Option<Color> {
+    used_system_color(name, dark, None)
+}
+
+/// The system colour of this name, which is one of the user's own while they
+/// are in use.
+pub(crate) fn used_system_color(
+    name: &str,
+    dark: bool,
+    forced: Option<&ForcedColors>,
+) -> Option<Color> {
     let name = name.to_ascii_lowercase();
     let name = DEPRECATED
         .iter()
         .find(|(old, _)| *old == name)
         .map_or(name.as_str(), |(_, current)| current);
+    if let Some(color) = forced.and_then(|forced| forced.system_color(name)) {
+        return Some(color);
+    }
     let (_, light_value, dark_value) = COLORS.iter().find(|(known, ..)| *known == name)?;
     let [r, g, b, a] = if dark { dark_value } else { light_value }.to_be_bytes();
     Some(Color::from_rgba8(r, g, b, a))

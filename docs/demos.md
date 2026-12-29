@@ -6,8 +6,15 @@ JavaScript.
 
 ## How to start one
 
-There is no download yet, so a demo is built from source. You need a copy of
-this repository and the tools that [Development](DEVELOPMENT.md) lists. Then
+[The release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
+has eleven of the demos as programs for Windows and Linux. Download the archive
+for your system, unpack all of it and start a program; the README in it says
+what else that needs. The programs are not signed, so Windows may warn before
+it starts one. Delete the folder to remove them. The notes and settings
+programs also keep a folder in your own data folder; the README names it.
+
+Every demo can also be built from source. You need a copy of this repository
+and the tools that [Development](DEVELOPMENT.md) lists. Then
 one command, in the repository's folder, builds a demo and starts it. Name the
 demo and your system's window feature:
 
@@ -81,6 +88,37 @@ a list, radio buttons, a switch and full use from the keyboard. The address
 
 - Known limits: always light. Nothing is sent anywhere.
 
+### Notes (`notes`)
+
+Notes with a search field, each one a text file on the disk. It saves by
+itself when you stop typing, and asks before it deletes. Ctrl+N makes a note,
+Ctrl+F goes to the search field. Add a folder to keep the notes there:
+`-- my-notes`.
+
+- Known limits: always light. Made for some hundred notes: with 1,000 it takes
+  seconds to open. Changes that another program makes to the files show up
+  after a restart.
+
+### Settings (`settings`)
+
+A settings window with three tabs: a form that checks what you type, a theme
+and an accent color that change at once, and a proxy with a switch. It keeps
+the settings in a text file; add a path to choose which.
+
+- Known limits: the settings change nothing outside the window.
+
+### Log viewer (`log-viewer`)
+
+100,000 lines with a filter for words and levels, and a follow mode that keeps
+the newest line in sight. It makes a log up, or reads the file whose path you
+add: `-- my.log`.
+
+- Known limits: always light. Long lines do not wrap, and text can be selected
+  only in the rows in sight. It shows at most about 1.6 million lines.
+
+These three are under 300 lines of Rust each, without their tests, and the
+website's guides go through them.
+
 ## More demos
 
 ### Editor (`editor`)
@@ -122,14 +160,16 @@ These are short programs to read, with the browser's plain look.
 | `tasks` | Background work, timers and data that loads, while the window stays alive | |
 | `dialogs` | The system's open, save and folder dialogs | |
 | `menus` | The app menu with shortcuts, a check mark and the edit commands | |
+| `tray` | An icon beside the clock with a menu; the app goes on while its window is closed | On Linux it needs a panel that shows status notifier items |
 | `clipboard` | Reading and writing the system clipboard's text | Text only |
 | `fetch` | A web request without blocking the window | Loads `https://example.com/`; set `DIV_FETCH_URL` for another address |
+| `live-chat` | A chat over a WebSocket, with its own small server | The room is inside the app; set `DIV_CHAT_URL` to the address that another copy prints to join that one |
 
 ## The demos as programs
 
-The workflow "Demo package" builds eight of them for Windows and Linux and
-packs them with a README and the licence texts of everything in them:
-[Continuous integration](CI.md#demo-package). Nothing has been published from it.
+The workflow "Demo package" builds the eleven programs of the release for
+Windows and Linux and packs them with a README and the licence texts of everything in
+them: [Continuous integration](CI.md#demo-package).
 
 ## Your own app
 

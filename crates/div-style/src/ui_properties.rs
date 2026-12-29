@@ -389,6 +389,18 @@ keywords! {
 }
 
 keywords! {
+    /// Whether an element's colours give way to the user's own.
+    ForcedColorAdjust {
+        /// They do.
+        Auto "auto",
+        /// They stay.
+        None "none",
+        /// They stay, and the text colour is the parent's.
+        PreserveParentColor "preserve-parent-color",
+    }
+}
+
+keywords! {
     /// Whether colours may change to save ink.
     PrintColorAdjust {
         /// They may.

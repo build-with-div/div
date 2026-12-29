@@ -57,6 +57,13 @@ class Demo:
     name: str
     title: str
     about: str
+    # What it keeps in the user's own folders, as its argument would name it.
+    keeps: str = ""
+
+    @property
+    def folder(self) -> str:
+        """The folder that it makes there."""
+        return f"dev.example.{self.name}"
 
 
 DEMOS = (
@@ -72,10 +79,17 @@ DEMOS = (
          "A form that checks what you type. Nothing is sent anywhere."),
     Demo("motion", "Motion",
          "Small animations that you can interrupt at any time; one is a spring that you can drag."),
+    Demo("notes", "Notes",
+         "Text notes that save themselves and are there again the next time.", keeps="notes"),
+    Demo("settings", "Settings",
+         "A form that checks what you type, themes and an accent color. It remembers what you save.",
+         keeps="settings.txt"),
+    Demo("log-viewer", "Log viewer",
+         "100,000 made-up lines with a filter. Start it with a file's path to read that file."),
     Demo("canvas-game", "Canvas game",
          "Catch the embers, dodge the cinders: arrow keys or A and D, Space starts."),
     Demo("todo", "Todo list",
-         "The usual list. It is empty again when you close the window."),
+         "The usual list, with three entries to start. Your changes are gone when you close the window."),
 )
 
 # What Windows 10 and 11 bring along. A program that asks for another library
@@ -164,6 +178,17 @@ def windows_console(program: bytes) -> bool:
     return struct.unpack_from("<H", program, header + 24 + 68)[0] == 3
 
 
+def library_name(text: str) -> str:
+    """The known library that ends `text`, as `libXi.so.6` ends
+    `libControlsXkbOpenDisplaylibXi.so.6`. If none does, all of `text`, so that
+    a strange library is not missed."""
+    def known(name: str) -> bool:
+        return any(library == name or library.startswith(f"{name}.") for library in LINUX_LIBRARIES)
+
+    endings = (text[at.start():] for at in re.finditer("lib(?=[A-Za-z])", text))
+    return next(filter(known, endings), text)
+
+
 def linux_libraries(program: bytes) -> set[str]:
     """The libraries a Linux program names: those it is linked to and those it
     opens while it runs."""
@@ -171,7 +196,7 @@ def linux_libraries(program: bytes) -> set[str]:
         raise PackageError("not a 64-bit Linux program")
     # Rust stores texts end to end, so a name can have anything around it.
     found = re.findall(rb"((?:lib[A-Za-z]|ld-linux)[\w+-]*\.so(?:\.\d+)*)", program)
-    names = {name.decode("ascii") for name in found}
+    names = {library_name(name.decode("ascii")) for name in found}
     # `libX11.so` is the second choice of a program that opens `libX11.so.6`.
     first = {name.split(".so", 1)[0] for name in names if not name.endswith(".so")}
     return {name for name in names if not name.endswith(".so") or name[:-3] not in first}
@@ -243,6 +268,14 @@ def program_problems(programs: dict[str, bytes], system: str, notices: demo_noti
     return problems
 
 
+def kept(system: str, demos: list[Demo]) -> str:
+    """Where programs keep files outside their own folder; empty if none does."""
+    homes = {"notes": ("%APPDATA%", "~/.local/share"), "settings.txt": ("%APPDATA%", "~/.config")}
+    lines = [f"    {homes[demo.keeps][0]}\\{demo.folder}" if system == "windows"
+             else f"    {homes[demo.keeps][1]}/{demo.folder}" for demo in demos if demo.keeps]
+    return "\nTwo programs keep what you write, in these folders:\n\n" + "\n".join(lines) if lines else ""
+
+
 def readme(system: str, version: str, demos: list[Demo], programs: dict[str, bytes], commit: str | None,
            test_problems: list[str] | None) -> str:
     width = max(len(program_name(demo.name, system)) for demo in demos)
@@ -264,7 +297,7 @@ def readme(system: str, version: str, demos: list[Demo], programs: dict[str, byt
     if system == "windows":
         parts.append(
             "HOW TO START ONE\n\nUnpack the whole archive first, then double-click a program. Nothing is installed.\n"
-            "To remove the demos, delete the folder.")
+            f"To remove the demos, delete the folder.{kept(system, demos)}")
         parts.append(
             "THE WARNING WINDOWS SHOWS\n\nThe programs are not signed, so Windows may show \"Windows protected your PC\". If\n"
             "you got the archive from the project's own page and its SHA-256 sum matches,\n"
@@ -283,8 +316,9 @@ def readme(system: str, version: str, demos: list[Demo], programs: dict[str, byt
         major, minor = max(map(glibc_version, programs.values()))
         parts.append(
             "HOW TO START ONE\n\nUnpack the archive and start a program from its folder, for example:\n\n"
-            f"    ./{demos[0].name}\n\nNothing is installed. To remove the demos, delete the folder. The programs are not\n"
-            "signed; compare the archive's SHA-256 sum (sha256sum) with the one on the page\nyou got it from.")
+            f"    ./{demos[0].name}\n\nNothing is installed. To remove the demos, delete the folder.{kept(system, demos)}\n\n"
+            "The programs are not signed; compare the archive's SHA-256 sum (sha256sum) with\n"
+            "the one on the page you got it from.")
         lines, line = [], "    sudo apt install"
         for package in packages:
             if len(line) + len(package) > 76:
@@ -292,8 +326,10 @@ def readme(system: str, version: str, demos: list[Demo], programs: dict[str, byt
                 line = "       "
             line += f" {package}"
         parts.append(
-            f"WHAT ELSE IT NEEDS\n\nglibc {major}.{minor} or newer, a desktop with X11 (on Wayland, with XWayland), and these\n"
-            "packages (their names on Debian and Ubuntu; most desktops have them already):\n\n" + "\n".join([*lines, line]))
+            f"WHAT ELSE IT NEEDS\n\nglibc {major}.{minor} or newer. The programs were built on Ubuntu 24.04; Ubuntu 22.04 and\n"
+            "Debian 12 are too old. They need a desktop with X11 (on Wayland, with XWayland) and\n"
+            "these packages, by their names on Debian and Ubuntu. Most desktops have most of them;\n"
+            "this installs what is missing:\n\n" + "\n".join([*lines, line]))
     built = f"\n\nBuilt from commit {commit}." if commit else ""
     parts.append(
         "LICENCES\n\nDiv is licensed under the Apache License 2.0 (LICENSE). NOTICE lists the code in\n"
@@ -439,18 +475,21 @@ def check(options: argparse.Namespace) -> list[str]:
         elif system == "linux" and os.name == "posix" and not os.access(path, os.X_OK):
             problems.append(f"{path.name}: cannot be started")
     if options.render:
-        problems += [problem for name in sorted(names & programs) if (problem := render(folder / name))]
+        problems += [problem for demo in DEMOS if (name := program_name(demo.name, system)) in names
+                     and (problem := render(folder / name, demo.keeps))]
         if new := sorted({path.name for path in folder.iterdir()} - names):
             problems.append(f"a program wrote into its own folder: {', '.join(new)}")
     return problems
 
 
-def render(program: Path) -> str | None:
-    """Let `program` draw its first frame into a picture; no window opens."""
+def render(program: Path, keeps: str = "") -> str | None:
+    """Let `program` draw its first frame into a picture; no window opens. What
+    it `keeps` goes beside the picture, not into the user's folders."""
     picture = program.parent.parent / f"{program.stem}.png"
     environment = os.environ | {"DIV_RENDER_PNG": str(picture)}
+    command = [str(program), *([str(program.parent.parent / "kept" / keeps)] if keeps else [])]
     try:
-        done = subprocess.run([str(program)], cwd=program.parent.parent, env=environment, capture_output=True,
+        done = subprocess.run(command, cwd=program.parent.parent, env=environment, capture_output=True,
                               timeout=120)
     except subprocess.TimeoutExpired:
         return f"{program.name}: did not end after its first frame"

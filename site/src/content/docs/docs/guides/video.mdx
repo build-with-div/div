@@ -1,0 +1,64 @@
+---
+title: "Guide: video"
+description: Show the frames of your own decoder in a video element.
+---
+
+import Guide from '../../../../components/Guide.astro';
+
+Div shows video, but does not decode it. Your app, or a crate it uses, reads
+the file, plays the sound and decides when each picture is due. It pushes every
+picture to a `VideoSource`, and the `<video>` that has the source as its `src`
+shows it.
+
+<Guide name="video" />
+
+## Frames
+
+`VideoFrame::rgba` takes the pixels row by row, four bytes each: red, green,
+blue and alpha. `rgba_with_stride` is for decoders that leave a gap after each
+row. Making a frame copies the pixels, so do it on the decoder's thread;
+`push` copies nothing and can be called on any thread.
+
+A frame appears in the window's next frame. Only the newest one is kept: when
+two arrive in between, the first is dropped, and the video never falls behind.
+`push` does not wait, so your code has to sleep until the next picture is due,
+as `play` does above.
+
+Many decoders give YUV pictures. Convert them to RGBA first; Div does not take
+YUV yet.
+
+## The box
+
+Without a size from your styles, the box is as large as the picture, or as the
+`poster` until the first picture is there, or 300 by 150 pixels without either.
+The picture keeps its shape inside the box (`object-fit: contain`).
+`object-fit`, `object-position` and `border-radius` work as on an image, and so
+do the `width` and `height` attributes. `poster` takes what the `src` of an
+`<img>` takes.
+
+## Events and state
+
+| Event | When |
+| --- | --- |
+| `loadstart` | The element got a source |
+| `loadedmetadata`, `loadeddata` | The first picture is there |
+| `resize` | The first picture is there, or one of another size |
+| `ended` | The last picture was shown, after `VideoSource::end` |
+| `error` | After `VideoSource::fail`, or when `src` names something else, such as a file |
+| `abort`, `emptied` | Another source replaces the one before |
+
+`HtmlVideoElement::from_element` gives the state, with the web's names:
+`video_width`, `current_time`, `ended`, `error`, and `video_playback_quality`
+with the number of dropped pictures. `request_video_frame_callback` calls you
+in the frame that shows the next picture, for a clock or subtitles that have to
+match it. In a minimized window the events still come, `ended` too, and those
+calls wait until the window is back.
+
+## Your own player
+
+There is no `play()` or `pause()`, no seeking and no volume, and `controls`
+draws no working buttons, because the player is yours. Send commands to its
+thread. The example `examples/rust/video-frames` has buttons to play, pause and
+start again. To loop, go on pushing frames after `end`.
+
+A canvas can draw the current picture: pass the element to `draw_image`.

@@ -2,10 +2,13 @@
 //!
 //! Counters are scoped as CSS Lists 3, section 4 has them: an element takes
 //! over the counters of its parent and of its previous sibling, with the
-//! values the element before it in tree order left them at.
+//! values the element before it in tree order left them at. A list item's
+//! number is the counter `list-item`, which lists and items keep without
+//! being asked (section 4.6).
 
 use div_style::{ComputedStyle, CounterOperation, Display};
 
+use crate::list_ordinals::{named, LIST_ITEM};
 use crate::tree::resolve_generated_items;
 use crate::{Document, ElementTag, NodeId};
 
@@ -22,7 +25,8 @@ type Counters = Vec<Counter>;
 
 impl Document {
     /// The text of every pseudo-element with `content`, in tree order. Empty
-    /// for an empty string and for `none`.
+    /// for an empty string and for `none`. A list item stands for its
+    /// `::marker`, which has no node.
     pub fn generated_texts(&self) -> Vec<(NodeId, String)> {
         let mut texts = Vec::new();
         let mut last = Counters::new();
@@ -53,17 +57,24 @@ impl Document {
         let style = &data.style;
         let mut counters = inherited(parent, sibling, last);
         self.count(node, style, &mut counters);
-        if data.pseudo_kind.is_some() {
-            if let Some(items) = style.content.as_deref() {
-                let text = resolve_generated_items(
-                    items,
-                    (!data.pseudo_origin.is_none()).then(|| self.node(data.pseudo_origin)),
-                    &counters,
-                    quotes,
-                    &style.quotes,
-                );
-                texts.push((node, text));
+        let content = match data.pseudo_kind {
+            Some(_) => {
+                (style.content.as_deref()).map(|items| (items, data.pseudo_origin, &style.quotes))
             }
+            None if style.has_list_marker() => (style.marker_style.as_deref())
+                .and_then(|marker| Some((marker.content.as_deref()?, node, &marker.quotes))),
+            None => None,
+        };
+        if let Some((items, origin, marks)) = content {
+            let text = resolve_generated_items(
+                items,
+                (!origin.is_none()).then(|| self.node(origin)),
+                &counters,
+                self.counter_styles(),
+                quotes,
+                marks,
+            );
+            texts.push((node, text));
         }
         last.clone_from(&counters);
         let mut previous: Option<Counters> = None;
@@ -86,9 +97,24 @@ impl Document {
     }
 
     /// `counter-reset`, then `counter-increment`, then `counter-set`.
+    ///
+    /// The counter `list-item` follows Chromium 147 (the group `numbers` of
+    /// `tests/fidelity/fixtures/generated-lists-v1`): the `value` of an item
+    /// does not reach it, a reversed list without `start` counts from zero,
+    /// and an item outside a list leaves it alone.
     fn count(&self, node: NodeId, style: &ComputedStyle, counters: &mut Counters) {
         for operation in &style.counter_reset {
             self.instantiate(node, operation, counters);
+        }
+        let resets_items = named(&style.counter_reset).is_some();
+        if self.is_list(node) && !resets_items {
+            let step = self.list_step(node);
+            let first = self.list_start(node).unwrap_or(step.max(0));
+            let before = CounterOperation {
+                name: LIST_ITEM.to_owned(),
+                value: first.saturating_sub(step),
+            };
+            self.instantiate(node, &before, counters);
         }
         let innermost = |counters: &mut Counters, operation: &CounterOperation| {
             let of_name = |counter: &Counter| counter.name == operation.name;
@@ -104,6 +130,16 @@ impl Document {
         for operation in &style.counter_increment {
             let at = innermost(counters, operation);
             counters[at].value = counters[at].value.saturating_add(operation.value);
+        }
+        let counts_itself = resets_items || named(&style.counter_increment).is_some();
+        if style.display == Display::ListItem && !counts_itself {
+            let own = counters
+                .iter_mut()
+                .rfind(|counter| counter.name == LIST_ITEM);
+            if let Some(counter) = own {
+                let step = self.list_step(counter.creator);
+                counter.value = counter.value.saturating_add(step);
+            }
         }
         for operation in &style.counter_set {
             let at = innermost(counters, operation);

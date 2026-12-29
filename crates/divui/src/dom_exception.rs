@@ -15,6 +15,8 @@ impl DomException {
     pub const ENCODING: Self = Self::new("EncodingError");
     /// `IndexSizeError`.
     pub const INDEX_SIZE: Self = Self::new("IndexSizeError");
+    /// `InvalidAccessError`.
+    pub const INVALID_ACCESS: Self = Self::new("InvalidAccessError");
     /// `InvalidStateError`.
     pub const INVALID_STATE: Self = Self::new("InvalidStateError");
     /// `NotSupportedError`.

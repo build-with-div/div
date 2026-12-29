@@ -112,6 +112,8 @@ pub(crate) fn literal(input: &str) -> Option<Option<ClipShape>> {
             }
         }
         "inset" => inset(&arguments)?,
+        "rect" => rect(&arguments)?,
+        "xywh" => xywh(&arguments)?,
         "circle" => {
             let (radius, center) = at(&arguments)?;
             ClipShape::Circle {
@@ -192,25 +194,99 @@ fn at<'p, 'a>(
 
 /// `<length-percentage>{1,4} [ round <border-radius> ]?`
 fn inset(arguments: &[Part]) -> Option<ClipShape> {
+    let (offsets, radii) = rounded(arguments)?;
+    let offsets = four(offsets, |part| length_percentage(part.text))?;
+    Some(ClipShape::Inset { offsets, radii })
+}
+
+/// A `<border-radius>`: the horizontal and vertical radius of each corner.
+fn inset_radii(radii: &[Part]) -> Option<[(Length, Length); 4]> {
+    let slash = radii.iter().position(|part| part.is("/"));
+    let read = |parts: &[Part]| four(parts, |part| non_negative(part.text));
+    let x = read(&radii[..slash.unwrap_or(radii.len())])?;
+    let y = match slash {
+        None => x,
+        Some(slash) => read(&radii[slash + 1..])?,
+    };
+    Some(std::array::from_fn(|corner| (x[corner], y[corner])))
+}
+
+/// The parts before `round`, and the radii after it.
+#[allow(clippy::type_complexity)]
+fn rounded<'p, 'a>(arguments: &'p [Part<'a>]) -> Option<(&'p [Part<'a>], [(Length, Length); 4])> {
     let round = arguments.iter().position(|part| part.is("round"));
-    let offsets = four(&arguments[..round.unwrap_or(arguments.len())], |part| {
-        length_percentage(part.text)
-    })?;
+    let edges = &arguments[..round.unwrap_or(arguments.len())];
     let radii = match round {
+        Some(round) => inset_radii(&arguments[round + 1..])?,
         None => [(Length::zero(), Length::zero()); 4],
-        Some(round) => {
-            let radii = &arguments[round + 1..];
-            let slash = radii.iter().position(|part| part.is("/"));
-            let read = |parts: &[Part]| four(parts, |part| non_negative(part.text));
-            let x = read(&radii[..slash.unwrap_or(radii.len())])?;
-            let y = match slash {
-                None => x,
-                Some(slash) => read(&radii[slash + 1..])?,
-            };
-            std::array::from_fn(|corner| (x[corner], y[corner]))
+    };
+    Some((edges, radii))
+}
+
+/// `100%` less the sum of `lengths`.
+pub(crate) fn rest_of(lengths: &[Length]) -> Option<Length> {
+    let (mut percent, mut pixels) = (100.0, 0.0);
+    for length in lengths {
+        if length.is_fixed() {
+            pixels -= length.value();
+        } else if length.is_percent() {
+            percent -= length.value();
+        } else if length.is_calculated() && length.tree().is_none() {
+            percent -= length.value();
+            pixels -= length.calc_offset();
+        } else {
+            return None;
+        }
+    }
+    Some(if pixels == 0.0 {
+        Length::percent(percent)
+    } else {
+        Length::calc_percent_px(percent, pixels)
+    })
+}
+
+/// `rect( [ <length-percentage> | auto ]{4} [ round <border-radius> ]? )`:
+/// the edges, each from the top left corner. It is the `inset()` with the
+/// same edges (CSS Shapes 1, section 3.1).
+fn rect(arguments: &[Part]) -> Option<ClipShape> {
+    let (edges, radii) = rounded(arguments)?;
+    let [top, right, bottom, left] = edges else {
+        return None;
+    };
+    let near = |part: &Part| {
+        if part.is("auto") {
+            Some(Length::px(0.0))
+        } else {
+            length_percentage(part.text)
         }
     };
-    Some(ClipShape::Inset { offsets, radii })
+    let far = |part: &Part| {
+        if part.is("auto") {
+            Some(Length::percent(0.0))
+        } else {
+            rest_of(&[length_percentage(part.text)?])
+        }
+    };
+    Some(ClipShape::Inset {
+        offsets: [near(top)?, far(right)?, far(bottom)?, near(left)?],
+        radii,
+    })
+}
+
+/// `xywh( <length-percentage>{2} <length-percentage [0,∞]>{2}
+/// [ round <border-radius> ]? )`: the top left corner and the size, as the
+/// `inset()` with the same edges (CSS Shapes 1, section 3.1).
+fn xywh(arguments: &[Part]) -> Option<ClipShape> {
+    let (edges, radii) = rounded(arguments)?;
+    let [x, y, width, height] = edges else {
+        return None;
+    };
+    let (x, y) = (length_percentage(x.text)?, length_percentage(y.text)?);
+    let (width, height) = (non_negative(width.text)?, non_negative(height.text)?);
+    Some(ClipShape::Inset {
+        offsets: [y, rest_of(&[x, width])?, rest_of(&[y, height])?, x],
+        radii,
+    })
 }
 
 /// One to four values; a missing one copies the opposite one.
@@ -273,6 +349,60 @@ impl ClipShape {
                 scale: (f64::from(*scale) * zoom) as f32,
             },
             Self::Box(area) => Self::Box(*area),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn offsets(input: &str) -> Option<[Length; 4]> {
+        match literal(input)?? {
+            ClipShape::Inset { offsets, .. } => Some(offsets),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn rect_and_xywh_are_insets() {
+        let (px, percent) = (Length::px, Length::percent);
+        assert_eq!(
+            offsets("rect(10px 90% 80px 5%)"),
+            Some([
+                px(10.0),
+                percent(10.0),
+                Length::calc_percent_px(100.0, -80.0),
+                percent(5.0)
+            ])
+        );
+        assert_eq!(
+            offsets("rect(auto auto auto auto)"),
+            Some([px(0.0), percent(0.0), percent(0.0), px(0.0)])
+        );
+        assert_eq!(
+            offsets("xywh(10px 20% 30px 40%)"),
+            Some([
+                percent(20.0),
+                Length::calc_percent_px(100.0, -40.0),
+                percent(40.0),
+                px(10.0)
+            ])
+        );
+        let Some(Some(ClipShape::Inset { radii, .. })) =
+            literal("xywh(0 0 100% 100% round 4px / 8px)")
+        else {
+            panic!("a rounded xywh()");
+        };
+        assert_eq!(radii, [(px(4.0), px(8.0)); 4]);
+        for wrong in [
+            "rect(1px 2px 3px)",
+            "rect(1px, 2px, 3px, 4px)",
+            "xywh(1px 2px -3px 4px)",
+            "xywh(auto 0 1px 1px)",
+            "rect(0 0 0 0 round)",
+        ] {
+            assert_eq!(literal(wrong), None, "{wrong}");
         }
     }
 }

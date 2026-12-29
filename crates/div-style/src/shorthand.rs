@@ -173,6 +173,8 @@ shorthands! {
     OverscrollBehavior "overscroll-behavior" literals_box::pair =>
         [OverscrollBehaviorX, OverscrollBehaviorY];
     Container "container" literals_components::container => [ContainerName, ContainerType];
+    PositionTry "position-try" literals_components::position_try =>
+        [PositionTryOrder, PositionTryFallbacks];
     ContainIntrinsicSize "contain-intrinsic-size" literals_components::contain_intrinsic_size =>
         [ContainIntrinsicWidth, ContainIntrinsicHeight];
     GridTemplate "grid-template" grid_shorthands::grid_template =>
@@ -229,7 +231,14 @@ shorthands! {
     Animation "animation" css_animations::animation => [
         AnimationName, AnimationDuration, AnimationTimingFunction, AnimationDelay,
         AnimationIterationCount, AnimationDirection, AnimationFillMode, AnimationPlayState,
+        AnimationTimeline, AnimationRangeStart, AnimationRangeEnd,
     ];
+    AnimationRange "animation-range" crate::scroll_timelines::animation_range =>
+        [AnimationRangeStart, AnimationRangeEnd];
+    ScrollTimeline "scroll-timeline" crate::scroll_timelines::scroll_timeline =>
+        [ScrollTimelineName, ScrollTimelineAxis];
+    ViewTimeline "view-timeline" crate::scroll_timelines::view_timeline =>
+        [ViewTimelineName, ViewTimelineAxis, ViewTimelineInset];
     ListStyle "list-style" literals_misc::list_style => [ListStylePosition, ListStyleType];
     GridArea "grid-area" literals_misc::grid_area => [GridRow, GridColumn];
     Columns "columns" literals_misc::columns =>
@@ -237,6 +246,9 @@ shorthands! {
     TextDecoration "text-decoration" literals_misc::text_decoration => [
         TextDecorationLine, TextDecorationThickness, TextDecorationStyle, TextDecorationColor,
     ];
+    PageBreakBefore "page-break-before" literals_components::page_break => [BreakBefore];
+    PageBreakAfter "page-break-after" literals_components::page_break => [BreakAfter];
+    PageBreakInside "page-break-inside" literals_components::page_break => [BreakInside];
     Marker "marker" crate::svg_style::reference_shorthand => [MarkerStart, MarkerMid, MarkerEnd];
 }
 
@@ -336,6 +348,7 @@ pub(crate) fn unprefixed(name: &str) -> &str {
         | "perspective"
         | "perspective-origin"
         | "print-color-adjust"
+        | "forced-color-adjust"
         | "transform-origin"
         | "transform-style"
         | "user-select" => plain,

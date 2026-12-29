@@ -21,6 +21,20 @@ thread_local! {
     static FINGERPRINTS: RefCell<HashMap<u32, u64>> = RefCell::new(HashMap::new());
 }
 
+/// The most blobs that are registered: more than a frame has. A thread that
+/// only draws text on a canvas never starts a recording.
+const MOST_BLOBS: usize = 256 * 1024;
+
+fn insert(blob: &TextBlob, fingerprint: u64) {
+    FINGERPRINTS.with_borrow_mut(|map| {
+        // A blob that is not registered counts as different from any other.
+        if map.len() >= MOST_BLOBS {
+            map.clear();
+        }
+        map.insert(blob.unique_id(), fingerprint);
+    });
+}
+
 /// Hashes the runs of one blob as its builder fills them.
 pub struct BlobFingerprint(std::collections::hash_map::DefaultHasher);
 
@@ -51,7 +65,7 @@ impl BlobFingerprint {
     pub fn register(self, blob: Option<TextBlob>) -> Option<TextBlob> {
         if let Some(blob) = &blob {
             let fingerprint = self.0.finish();
-            FINGERPRINTS.with(|map| map.borrow_mut().insert(blob.unique_id(), fingerprint));
+            insert(blob, fingerprint);
         }
         blob
     }
@@ -86,7 +100,7 @@ pub fn text_blob_fingerprint(blob: &TextBlob) -> Option<u64> {
 /// thread and drawn again without being rebuilt (a reused recording, RFC
 /// 0006 A4). The fingerprint must be the one its builder registered.
 pub fn register_text_blob_fingerprint(blob: &TextBlob, fingerprint: u64) {
-    FINGERPRINTS.with(|map| map.borrow_mut().insert(blob.unique_id(), fingerprint));
+    insert(blob, fingerprint);
 }
 
 /// Forgets every registered blob; called when a recording starts.
@@ -117,5 +131,17 @@ mod tests {
         assert_ne!(text_blob_fingerprint(&a), text_blob_fingerprint(&c));
         clear_text_blob_fingerprints();
         assert_eq!(text_blob_fingerprint(&a), None);
+    }
+
+    #[test]
+    fn a_thread_without_recordings_registers_a_limited_number() {
+        crate::initialize_skia();
+        let font = Font::default();
+        for number in 0..MOST_BLOBS + 10 {
+            let blob = TextBlob::new("a", &font).unwrap();
+            register_text_blob_fingerprint(&blob, number as u64);
+            assert_eq!(text_blob_fingerprint(&blob), Some(number as u64));
+        }
+        assert!(FINGERPRINTS.with_borrow(|map| map.len() <= MOST_BLOBS));
     }
 }

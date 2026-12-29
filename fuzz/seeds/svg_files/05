@@ -1,0 +1,1 @@
+<pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="skewX(10)"><circle r="2"/></pattern><ellipse cx="9" cy="9" rx="8" ry="4" fill="url(#p) red"/>

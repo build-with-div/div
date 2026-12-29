@@ -130,6 +130,14 @@ impl StyleProperty {
             P::ScrollPaddingBlockEnd => of(SCROLL_PADDING, BlockEnd),
             P::ScrollPaddingInlineStart => of(SCROLL_PADDING, InlineStart),
             P::ScrollPaddingInlineEnd => of(SCROLL_PADDING, InlineEnd),
+            P::OverflowInline => size(true, P::OverflowX, P::OverflowY),
+            P::OverflowBlock => size(false, P::OverflowX, P::OverflowY),
+            P::ContainIntrinsicInlineSize => {
+                size(true, P::ContainIntrinsicWidth, P::ContainIntrinsicHeight)
+            }
+            P::ContainIntrinsicBlockSize => {
+                size(false, P::ContainIntrinsicWidth, P::ContainIntrinsicHeight)
+            }
             P::OverscrollBehaviorInline => {
                 size(true, P::OverscrollBehaviorX, P::OverscrollBehaviorY)
             }
@@ -241,6 +249,10 @@ pub(crate) fn retarget(property: StyleProperty, value: &StyleValue) -> StyleValu
         V::OverscrollBehaviorX(value) | V::OverscrollBehaviorY(value) => match property {
             P::OverscrollBehaviorX => V::OverscrollBehaviorX(*value),
             _ => V::OverscrollBehaviorY(*value),
+        },
+        V::ContainIntrinsicWidth(value) | V::ContainIntrinsicHeight(value) => match property {
+            P::ContainIntrinsicWidth => V::ContainIntrinsicWidth(value.clone()),
+            _ => V::ContainIntrinsicHeight(value.clone()),
         },
         other => other.clone(),
     })

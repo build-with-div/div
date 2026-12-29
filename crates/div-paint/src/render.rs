@@ -39,7 +39,14 @@ fn should_replay_untiled(
 /// its raster tile phase from the laid-out content footprint, including boxes
 /// extending past the viewport edge, rather than from the output surface alone.
 fn content_requires_tiling(fragment: &Fragment, scale: f64) -> bool {
-    fn include(fragment: &Fragment, parent_x: f64, parent_y: f64, bounds: &mut [f64; 4]) {
+    /// Takes the fragments in until their bounds are too large.
+    fn is_large(
+        fragment: &Fragment,
+        parent_x: f64,
+        parent_y: f64,
+        bounds: &mut [f64; 4],
+        scale: f64,
+    ) -> bool {
         let div_geometry::PhysicalOffset { left, top } = fragment.offset;
         let x = parent_x + left.to_f64();
         let y = parent_y + top.to_f64();
@@ -47,29 +54,33 @@ fn content_requires_tiling(fragment: &Fragment, scale: f64) -> bool {
         bounds[1] = bounds[1].min(y);
         bounds[2] = bounds[2].max(x + fragment.size.width.to_f64());
         bounds[3] = bounds[3].max(y + fragment.size.height.to_f64());
-        for child in &fragment.children {
-            include(child, x, y, bounds);
-        }
+        let limit = f64::from(MAX_UNTILED_LAYER_SIZE);
+        (bounds[2] - bounds[0]) * scale > limit
+            || (bounds[3] - bounds[1]) * scale > limit
+            || fragment
+                .children
+                .iter()
+                .any(|child| is_large(child, x, y, bounds, scale))
     }
 
-    let mut bounds = [0.0; 4];
-    include(fragment, 0.0, 0.0, &mut bounds);
-    (bounds[2] - bounds[0]) * scale > f64::from(MAX_UNTILED_LAYER_SIZE)
-        || (bounds[3] - bounds[1]) * scale > f64::from(MAX_UNTILED_LAYER_SIZE)
+    is_large(fragment, 0.0, 0.0, &mut [0.0; 4], scale)
 }
 
 fn has_promoted_non_axis_transform(fragment: &Fragment, doc: &Document) -> bool {
-    let is_promoted = fragment.owns_element_box() && {
-        let style = &doc.node(fragment.node_id).style;
+    fn is_promoted(style: &div_style::ComputedStyle) -> bool {
         style.will_change_transform
             && style.transform != div_style::Transform2D::IDENTITY
             && (style.transform.b != 0.0 || style.transform.c != 0.0)
-    };
-    is_promoted
-        || fragment
-            .children
-            .iter()
-            .any(|child| has_promoted_non_axis_transform(child, doc))
+    }
+    fn holds_promoted(fragment: &Fragment, doc: &Document) -> bool {
+        fragment.owns_element_box() && is_promoted(&doc.node(fragment.node_id).style)
+            || fragment
+                .children
+                .iter()
+                .any(|child| holds_promoted(child, doc))
+    }
+    // The nodes are quicker to go over than the boxes.
+    doc.has_style(is_promoted) && holds_promoted(fragment, doc)
 }
 
 fn root_constraint_space(doc: &Document, width: f64, height: f64) -> ConstraintSpace {
@@ -596,7 +607,8 @@ pub fn record_fragment_with_program(
     fragment: &Fragment,
     viewport: ViewportMetrics,
 ) -> Result<RecordedPaintCapture, String> {
-    let (canonical, content, overlay) = record_fragment_impl(doc, fragment, viewport, true)?;
+    let (canonical, content, overlay) =
+        record_fragment_impl(doc, fragment, viewport, true, &mut Default::default())?;
     Ok(RecordedPaintCapture {
         canonical,
         content_program: content.expect("requested content capture"),
@@ -623,7 +635,8 @@ pub fn record_fragment(
     fragment: &Fragment,
     viewport: ViewportMetrics,
 ) -> Result<RecordedPicture, String> {
-    record_fragment_impl(doc, fragment, viewport, false).map(|(picture, _, _)| picture)
+    record_fragment_impl(doc, fragment, viewport, false, &mut Default::default())
+        .map(|(picture, _, _)| picture)
 }
 
 /// Records like [`record_fragment`], reusing the previous frame's fragment
@@ -642,16 +655,24 @@ pub fn record_fragment_with_reuse(
     changes: crate::RecordingChanges,
 ) -> Result<RecordedPicture, String> {
     if reuse.mode() == crate::RecordingReuseMode::Off {
+        let mut ink = std::mem::take(&mut reuse.ink);
         reuse.forget();
-        return record_fragment(doc, fragment, viewport);
+        ink.follow(doc, viewport, &changes);
+        let recorded = record_fragment_impl(doc, fragment, viewport, false, &mut ink);
+        reuse.ink = ink;
+        return recorded.map(|(picture, _, _)| picture);
     }
+    // These recordings leave nothing out.
+    reuse.ink = Default::default();
     let frame = crate::recording_reuse::FrameKey {
         viewport,
         raster: doc.raster_configuration(),
         layout_generation,
     };
-    let record =
-        || record_fragment_impl(doc, fragment, viewport, true).map(|(picture, _, _)| picture);
+    let record = || {
+        record_fragment_impl(doc, fragment, viewport, true, &mut Default::default())
+            .map(|(picture, _, _)| picture)
+    };
     if reuse.mode() == crate::RecordingReuseMode::Verify {
         return crate::recording_reuse::verify(reuse, doc, frame, changes, record);
     }
@@ -663,6 +684,7 @@ fn record_fragment_impl(
     fragment: &Fragment,
     viewport: ViewportMetrics,
     capture_program: bool,
+    ink: &mut crate::offscreen::InkMemory,
 ) -> Result<
     (
         RecordedPicture,
@@ -708,8 +730,7 @@ fn record_fragment_impl(
     });
     // The document is one Chromium layer; cc decides once for all of its
     // opacity groups whether they keep LCD text.
-    let lcd_text_contents =
-        crate::painter::layer_lcd_text_contents(std::slice::from_ref(fragment), doc);
+    let lcd_text_contents = crate::painter::page_lcd_text_contents(fragment, doc);
     let lcd_text_layer = crate::paint_record::LcdTextLayerScope::new(
         recording_canvas.raw_tracking_target(),
         lcd_surface,
@@ -720,10 +741,12 @@ fn record_fragment_impl(
     let shown = if capture_program {
         None
     } else {
-        crate::offscreen::without_offscreen(doc, fragment, width as f32, height as f32)
+        crate::offscreen::without_offscreen(doc, fragment, width as f32, height as f32, ink)
     };
     let fragment = shown.as_ref().unwrap_or(fragment);
-    recording_canvas.clear(SkColor::WHITE);
+    if !crate::page_raster::records_page_area() {
+        recording_canvas.clear(SkColor::WHITE);
+    }
     if fragment.viewport_scrollport.is_none() {
         crate::painter::paint_canvas_background(
             recording_canvas,
@@ -1469,6 +1492,38 @@ mod tests {
         assert!(!should_replay_untiled(false, 512, 513, false));
         assert!(!should_replay_untiled(false, 320, 240, true));
         assert!(should_replay_untiled(true, 4096, 4096, true));
+    }
+
+    #[test]
+    fn a_page_has_the_lcd_text_contents_of_its_boxes() {
+        use div_dom::ElementTag;
+        for (blurs, words) in [(false, false), (false, true), (true, false), (true, true)] {
+            let mut doc = Document::new();
+            let mut page = Fragment::new_box(doc.root(), Default::default());
+            for index in 0..3 {
+                let node = doc.create_node(ElementTag::Div);
+                doc.append_child(doc.root(), node);
+                if blurs && index == 2 {
+                    doc.update_resolved_style(node, |style| style.filter_blur = 1.0);
+                }
+                let mut child = Fragment::new_box(node, Default::default());
+                if words {
+                    let mut text = Fragment::new_box(node, Default::default());
+                    text.kind = div_layout::FragmentKind::Text;
+                    text.text_content = Some("words".into());
+                    child.children.push(text);
+                }
+                page.children.push(child);
+            }
+            let page_contents = crate::painter::page_lcd_text_contents(&page, &doc);
+            assert_eq!(
+                (page_contents.has_save_layer, page_contents.draws_text),
+                (blurs, words)
+            );
+            let boxes = crate::painter::layer_lcd_text_contents(std::slice::from_ref(&page), &doc);
+            assert_eq!(boxes.has_save_layer, page_contents.has_save_layer);
+            assert_eq!(boxes.draws_text, page_contents.draws_text);
+        }
     }
 
     #[test]

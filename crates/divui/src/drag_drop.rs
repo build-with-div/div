@@ -32,7 +32,8 @@
 //! source and HTML, a selection its HTML and text. A text field that can
 //! change takes dropped text without a listener: it gets the focus, the text
 //! goes in at the drop point as `insertFromDrop`, selected, and the drop is a
-//! copy.
+//! copy. An editing host takes dropped HTML in the same way, cleaned as in a
+//! paste (`tests/fidelity/fixtures/rich-clipboard-v1`).
 
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
@@ -40,6 +41,7 @@ use std::rc::Rc;
 
 use div_engine::{NodeHandle, SelectionDirection, TextEntry};
 
+use crate::clipboard::ClipboardContent;
 use crate::events::InputType;
 use crate::pointer::{Buttons, MouseInfo, Point};
 use crate::{Document, Error, Event, Modifiers};
@@ -133,7 +135,7 @@ struct DataStore {
     effect_allowed: Cell<&'static str>,
 }
 
-/// A drag event's data, as the web's `DataTransfer`.
+/// The data of a drag, copy, cut or paste event, as the web's `DataTransfer`.
 #[derive(Debug, Clone)]
 pub struct DataTransfer {
     store: Rc<DataStore>,
@@ -166,22 +168,41 @@ fn normalize_format(format: &str) -> String {
 }
 
 impl DataTransfer {
-    pub(crate) fn clipboard(text: Option<&str>) -> Self {
+    /// The data of a `paste` event, or with nothing that of a `copy` or `cut`
+    /// event, which a listener fills.
+    pub(crate) fn clipboard(content: Option<&ClipboardContent>) -> Self {
+        let items = content.map_or_else(Vec::new, |content| {
+            let known = [("text/plain", &content.text), ("text/html", &content.html)];
+            let known = known
+                .into_iter()
+                .filter_map(|(format, data)| Some((format.to_owned(), data.clone()?)))
+                .filter(|(_, data)| !data.is_empty());
+            known.chain(content.custom.iter().cloned()).collect()
+        });
         let store = Rc::new(DataStore {
-            items: RefCell::new(
-                text.into_iter()
-                    .map(|text| ("text/plain".into(), text.into()))
-                    .collect(),
-            ),
+            items: RefCell::new(items),
             files: RefCell::default(),
             effect_allowed: Cell::new("uninitialized"),
         });
-        let mode = if text.is_some() {
+        let mode = if content.is_some() {
             Mode::ReadOnly
         } else {
             Mode::ReadWrite
         };
         Self::view(&store, mode, false, "none")
+    }
+
+    /// The data as it goes on the clipboard.
+    pub(crate) fn clipboard_content(&self) -> ClipboardContent {
+        let mut content = ClipboardContent::default();
+        for (format, data) in self.store.items.borrow().iter() {
+            match format.as_str() {
+                "text/plain" => content.text = Some(data.clone()),
+                "text/html" => content.html = Some(data.clone()),
+                _ => content.custom.push((format.clone(), data.clone())),
+            }
+        }
+        content
     }
 
     /// The formats set, in order, and `Files` when files are dragged.
@@ -214,7 +235,9 @@ impl DataTransfer {
             .unwrap_or_default()
     }
 
-    /// Set the data for `format`, in `dragstart` only.
+    /// Set the data for `format`, in `dragstart`, `copy` and `cut` only. A
+    /// `copy` or `cut` puts it on the clipboard when the listener also
+    /// prevents the default action.
     pub fn set_data(&self, format: &str, data: &str) {
         if self.mode != Mode::ReadWrite {
             return;
@@ -227,7 +250,7 @@ impl DataTransfer {
         }
     }
 
-    /// Remove `format`'s data, or all of it, in `dragstart` only.
+    /// Remove `format`'s data, or all of it, where [`Self::set_data`] works.
     pub fn clear_data(&self, format: Option<&str>) {
         if self.mode != Mode::ReadWrite {
             return;
@@ -390,11 +413,14 @@ impl Document {
     ) -> Result<Vec<(String, String)>, Error> {
         let item = |format: &str, data: String| (format.to_owned(), data);
         if selection {
-            let text = self.with_engine_mut(|engine| engine.page_selection_text(true))?;
-            return Ok(vec![
-                item("text/html", div_engine::escape_html(&text, false)),
-                item("text/plain", text),
-            ]);
+            let (html, text) = self.with_engine_mut(|engine| {
+                Ok((
+                    engine.page_selection_html()?,
+                    engine.page_selection_text(true)?,
+                ))
+            })?;
+            let html = html.map(|html| item("text/html", html));
+            return Ok(html.into_iter().chain([item("text/plain", text)]).collect());
         }
         self.with_engine(|engine| {
             if engine.is_link(source) {
@@ -552,8 +578,13 @@ impl Document {
         self.dispatch_to(under, &over)?;
         let allowed = store.effect_allowed.get();
         let operation = if !over.default_prevented() {
-            // A text field that can change takes text without a listener.
-            if self.takes_dropped_text(under, &store)?.is_some() && allows(allowed, "copy") {
+            // A text field that can change takes text without a listener, and
+            // an editing host takes formatted text too.
+            let takes = self.takes_dropped_text(under, &store)?.is_some()
+                || self
+                    .host_for_drop(under, source, modifiers, &store)?
+                    .is_some();
+            if takes && allows(allowed, "copy") {
                 "copy"
             } else {
                 "none"
@@ -654,6 +685,11 @@ impl Document {
                         done = view.drop_effect();
                     } else if let Some(text) = self.takes_dropped_text(current, &drag.store)? {
                         self.drop_text(current, point, &text)?;
+                        done = drag.operation;
+                    } else if let Some(host) =
+                        self.host_for_drop(current, drag.source, modifiers, &drag.store)?
+                    {
+                        self.drop_in_host(host, point, &view)?;
                         done = drag.operation;
                     }
                 } else {
@@ -773,6 +809,37 @@ impl Document {
             .iter()
             .find(|(format, _)| format == "text/plain")
             .map(|(_, text)| text.clone()))
+    }
+
+    /// The editing host that takes what is dropped on `target` by itself.
+    /// A selection dragged inside one host would have to move, which only a
+    /// copy (with Ctrl) does not.
+    fn host_for_drop(
+        &self,
+        target: NodeHandle,
+        source: Option<NodeHandle>,
+        modifiers: Modifiers,
+        store: &DataStore,
+    ) -> Result<Option<NodeHandle>, Error> {
+        let has_text = store
+            .items
+            .borrow()
+            .iter()
+            .any(|(format, _)| matches!(format.as_str(), "text/plain" | "text/html"));
+        if !has_text || !self.target_is_live(target)? {
+            return Ok(None);
+        }
+        let live = source.filter(|source| self.target_is_live(*source).unwrap_or(false));
+        let (host, from) = self.with_engine(|engine| {
+            Ok::<_, div_engine::EngineError>((
+                engine.editing_host_of(target)?,
+                match live {
+                    Some(source) => engine.editing_host_of(source)?,
+                    None => None,
+                },
+            ))
+        })??;
+        Ok(host.filter(|host| from != Some(*host) || modifiers.contains(Modifiers::CTRL)))
     }
 
     /// Put dropped text in a field at `(x, y)`: the field takes the focus,

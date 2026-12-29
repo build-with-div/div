@@ -17,10 +17,10 @@ default = []
 check-retained-layout = []
 
 [dependencies]
-div-style = { version = "=0.2.0", path = "../div-style" }
-div-geometry = { version = "=0.2.0", path = "../div-geometry" }
-div-dom = { version = "=0.2.0", path = "../div-dom" }
-div-text = { version = "=0.2.0", path = "../div-text" }
+div-style = { version = "=0.1.0-alpha.1", path = "../div-style" }
+div-geometry = { version = "=0.1.0-alpha.1", path = "../div-geometry" }
+div-dom = { version = "=0.1.0-alpha.1", path = "../div-dom" }
+div-text = { version = "=0.1.0-alpha.1", path = "../div-text" }
 unicode-linebreak = "0.1"
 unicode-segmentation = "1.10"
 

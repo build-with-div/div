@@ -1,0 +1,25 @@
+{
+ "why": {
+  "scroll-one-axis": "The box has an anchor function in its vertical inset only. Chromium moves it against the scrolling in the other axis; the specification (section 3.4) has it stay there, and so does Div.",
+  "function-vertical-lr-rtl": "The static position of a box without vertical insets in a vertical-lr, right-to-left block: Div lets it start where it has to end. The horizontal place, from anchor(), is Chromium's.",
+  "which-grid-item": "The box has a grid area of its own as its containing block. Div places it in the whole grid."
+ },
+ "cases": [
+  "scroll-one-axis-some",
+  "scroll-one-axis-cut",
+  "scroll-one-axis-out",
+  "function-vertical-lr-rtl-left-start",
+  "function-vertical-lr-rtl-right-start",
+  "function-vertical-lr-rtl-left-end",
+  "function-vertical-lr-rtl-right-end",
+  "function-vertical-lr-rtl-left-self-start",
+  "function-vertical-lr-rtl-right-self-start",
+  "function-vertical-lr-rtl-left-self-end",
+  "function-vertical-lr-rtl-right-self-end",
+  "function-vertical-lr-rtl-left-inside",
+  "function-vertical-lr-rtl-right-inside",
+  "function-vertical-lr-rtl-left-25%",
+  "function-vertical-lr-rtl-right-25%",
+  "which-grid-item"
+ ]
+}

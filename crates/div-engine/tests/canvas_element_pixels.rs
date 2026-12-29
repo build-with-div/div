@@ -215,7 +215,7 @@ fn render(page: &Page, scale: f64) -> (u32, u32, Vec<u8>) {
         .render(&engine.scene().unwrap())
         .unwrap();
     assert_eq!(frame.stride, frame.width as usize * 4);
-    (frame.width, frame.height, frame.pixels)
+    (frame.width, frame.height, frame.pixels.into_vec())
 }
 
 fn oracle(page: &str, scale: &str) -> (u32, u32, Vec<u8>) {

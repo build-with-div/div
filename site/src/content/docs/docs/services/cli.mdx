@@ -9,7 +9,7 @@ The `div` command line tool is installed from the repository (it is not
 on crates.io yet):
 
 ```bash
-cargo install --locked --git https://github.com/build-with-div/div div-cli
+cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-alpha.1 div-cli
 ```
 
 ## div doctor
@@ -88,9 +88,13 @@ div build
 
 Builds a release binary and copies it, with the assets folder, into
 `dist/<name>-<version>-<os>-<arch>/`, then prints the path. Options:
-`--debug`, `--locked`, `--out <dir>`, `--bin`, `--manifest-path` and
-`--allow-incomplete-notices`. It replaces a folder of the same name. On
-Windows, first close an app you started from that folder.
+`--debug`, `--locked`, `--out <dir>`, `--folder <name>`, `--bin`,
+`--manifest-path` and `--allow-incomplete-notices`. It replaces a folder of the
+same name. On Windows, first close an app you started from that folder.
+
+`--folder app` writes to `dist/app/` instead, the same place for every version,
+for a tool that packs the folder. If that folder has files in it but is not an
+earlier build of your app, `build` leaves it alone and stops.
 
 The folder also gets `THIRD-PARTY-NOTICES.txt`: the crates compiled into the
 app, the libraries inside Skia and Rust's standard library, each with the
@@ -121,9 +125,11 @@ name = "Notes"             # the name people see
 ```
 
 The icon is a square PNG, best 256 pixels or more, or an ICO file. On Windows
-it goes into the `.exe`. On Linux, where a program file has no icon, `build`
-writes `<id>.desktop` and `<id>.png` beside the program, for your package to
-install. The icon of the running window is [`App::icon`](/docs/services/images/#icons).
+it goes into the `.exe`, and into `<id>.ico` beside it, for your installer. On
+Linux, where a program file has no icon, `build` writes `<id>.desktop` and
+`<id>.png` beside the program, for your package to install. The icon of the
+running window is [`App::icon`](/docs/services/images/#icons).
 
-There is no installer, code signing or app bundle yet: `build` produces a
-folder you can zip.
+`build` produces a folder you can zip. It makes no installer and signs nothing;
+[Ship your app](/docs/guides/ship-your-app/) shows how to do both with other
+tools.

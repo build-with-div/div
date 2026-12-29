@@ -4,7 +4,7 @@
 
 use crate::accessibility::{node_id, text_node_id};
 use crate::{ControlState, Engine, NodeHandle};
-use accesskit::{Node, NodeId, Rect, Role, TextPosition, TextSelection};
+use accesskit::{Node, NodeId, Rect, Role, TextDirection, TextPosition, TextSelection};
 use div_dom::NodeId as DomNodeId;
 use std::ops::Range;
 use unicode_segmentation::UnicodeSegmentation;
@@ -15,7 +15,7 @@ const LONGEST_RUN: usize = 250;
 /// A run's own id: the first run of a control has the id the control's text
 /// always had; the others carry their number. The generation is cut, which
 /// only has to tell nodes of one tree apart.
-fn run_id(handle: NodeHandle, run: usize) -> NodeId {
+pub(crate) fn run_id(handle: NodeHandle, run: usize) -> NodeId {
     if run == 0 {
         return text_node_id(handle);
     }
@@ -27,13 +27,13 @@ fn run_id(handle: NodeHandle, run: usize) -> NodeId {
     )
 }
 
-/// The control a run after the first belongs to.
+/// The control or the text of the page a run after the first belongs to.
 pub(crate) fn run_owner(engine: &Engine, id: NodeId) -> Option<NodeHandle> {
     let index = (id.0 >> 38 & 0xff_ffff) as u32;
-    let handle = engine
-        .controls
-        .contains_key(&index)
-        .then(|| engine.handle_for_slot(index))?;
+    let node = engine.slots.get(index as usize)?.node?;
+    let has_runs = engine.controls.contains_key(&index)
+        || engine.document.node(node).tag == div_dom::ElementTag::Text;
+    let handle = has_runs.then(|| engine.handle_for_slot(index))?;
     let run = (id.0 >> 18 & 0xf_ffff) as usize;
     (run_id(handle, run) == id).then_some(handle)
 }
@@ -52,7 +52,7 @@ pub(crate) fn character_lengths(text: &str) -> Vec<u8> {
 
 /// Where words start, counted in characters. The space after a word belongs
 /// to it.
-fn word_starts(text: &str, lengths: &[u8]) -> Vec<u8> {
+pub(crate) fn word_starts(text: &str, lengths: &[u8]) -> Vec<u8> {
     let mut starts = Vec::new();
     let mut words = text
         .split_word_bound_indices()
@@ -71,7 +71,7 @@ fn word_starts(text: &str, lengths: &[u8]) -> Vec<u8> {
 }
 
 /// The byte ranges of the runs, and whether each goes on the line before it.
-fn split(value: &str, lines: &[usize]) -> Vec<(Range<usize>, bool)> {
+pub(crate) fn split(value: &str, lines: &[usize]) -> Vec<(Range<usize>, bool)> {
     let mut starts: Vec<usize> = std::iter::once(0)
         .chain(lines.iter().copied())
         .chain(value.match_indices('\n').map(|(at, _)| at + 1))
@@ -214,6 +214,8 @@ pub(crate) fn text_runs(
             match engine.run_place(node, &shown, range, &lengths) {
                 Some((place, positions, widths)) => {
                     run.set_bounds(place);
+                    // Without a direction an adapter gives no places.
+                    run.set_text_direction(TextDirection::LeftToRight);
                     run.set_character_positions(positions);
                     run.set_character_widths(widths);
                 }

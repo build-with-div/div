@@ -40,8 +40,15 @@ mod forms;
 mod image_bytes;
 #[path = "../../../examples/guides/lists.rs"]
 mod lists;
+// `websocket.rs` tests it with a server.
+#[cfg(feature = "websocket")]
+#[allow(dead_code)]
+#[path = "../../../examples/guides/cookbook/live_feed.rs"]
+mod live_feed;
 #[path = "../../../examples/guides/cookbook/modal.rs"]
 mod modal;
+#[path = "../../../examples/guides/motion.rs"]
+mod motion;
 #[path = "../../../examples/guides/notes.rs"]
 mod notes;
 #[cfg(feature = "desktop")]
@@ -50,6 +57,8 @@ mod open_link;
 #[cfg(feature = "desktop")]
 #[path = "../../../examples/guides/packaging.rs"]
 mod packaging;
+#[path = "../../../examples/guides/cookbook/print_to_pdf.rs"]
+mod print_to_pdf;
 #[path = "../../../examples/guides/cookbook/resize.rs"]
 mod resize;
 #[cfg(feature = "dialog")]
@@ -62,6 +71,8 @@ mod search;
 #[cfg(feature = "desktop")]
 #[path = "../../../examples/guides/cookbook/second_window.rs"]
 mod second_window;
+#[path = "../../../examples/guides/ship_your_app.rs"]
+mod ship_your_app;
 #[path = "../../../examples/guides/cookbook/shipped_file.rs"]
 mod shipped_file;
 #[path = "../../../examples/guides/cookbook/shortcuts.rs"]
@@ -85,3 +96,5 @@ mod theming;
 mod title_bar;
 #[path = "../../../examples/guides/cookbook/validated_field.rs"]
 mod validated_field;
+#[path = "../../../examples/guides/video.rs"]
+mod video;

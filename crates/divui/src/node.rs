@@ -405,9 +405,11 @@ impl Element {
     pub fn move_before(&self, node: impl Into<Node>, child: Option<&Node>) -> Result<(), Error> {
         let node = self.operands(&node.into(), child)?;
         self.document.validate_document_root_move(node)?;
+        let from = self.document.with_engine(|engine| engine.parent(node))??;
         self.document.with_engine_mut(|engine| {
             engine.move_before(self.handle, node, child.map(Node::handle))
-        })
+        })?;
+        self.document.follow_picture_move(from, self.handle, node)
     }
 }
 
@@ -440,7 +442,12 @@ impl Document {
         self.with_engine(|engine| engine.validate_node_insertion(parent, node, Some(child)))??;
         self.blur_subtree_before_move(child)?;
         self.blur_subtree_before_move(node)?;
+        let from = self.with_engine(|engine| engine.parent(node))??;
         self.with_engine_mut(|engine| engine.replace_child(parent, node, child))?;
+        if node != child {
+            self.follow_picture_child(parent, child)?;
+        }
+        self.follow_insertion(from, parent, node)?;
         self.settle_focus_eligibility()
     }
 }

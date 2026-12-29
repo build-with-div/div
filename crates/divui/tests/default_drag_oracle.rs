@@ -6,8 +6,7 @@
 //! Named differences, each set aside below where it applies:
 //! - Div sends events to elements only, so a selection's `dragstart` and
 //!   `dragend` go to the paragraph, where Chromium sends them to its text.
-//! - A selection's `text/html` is its escaped text, without Chromium's
-//!   inline styles; an image drag carries no file.
+//! - An image drag carries no file.
 //! - Chromium's drop sees the formats in the order the system gives them
 //!   back, so they are compared as a set.
 //! - Div sends `dragover` at every step (drag_drop.rs); Chromium skips the
@@ -256,9 +255,6 @@ fn comparable(log: &[Value], selection: bool, text: &str) -> Vec<Value> {
                         types.retain(|format| format != "Files");
                         types.sort_by_key(|format| format.to_string());
                     }
-                    if selection {
-                        data["data"].as_object_mut().unwrap().remove("text/html");
-                    }
                     entry.push(data);
                 }
             }
@@ -308,14 +304,6 @@ fn links_images_and_selected_text_drag_by_default() {
             chrome_log(&expected["log"], select, text),
             "{name}: events"
         );
-        if name == "selection" {
-            let start = log.iter().find(|entry| entry[0] == "dragstart").unwrap();
-            assert_eq!(
-                start[2]["data"]["text/html"],
-                json!("these words"),
-                "Div's own text/html for a selection"
-            );
-        }
     }
 }
 

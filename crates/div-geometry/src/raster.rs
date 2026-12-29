@@ -155,9 +155,37 @@ impl RasterConfiguration {
         }
     }
 
+    /// Grayscale text at subpixel positions, unhinted: Div's own choice for
+    /// macOS, which has drawn its text without colored edges since version
+    /// 10.14. It is not qualified: no recording of Chromium on macOS exists
+    /// yet, and gamma and contrast are those of [`Self::default`]
+    /// (`docs/macos.md`).
+    ///
+    /// Selecting this configuration never reads system settings.
+    pub const fn macos_grayscale() -> Self {
+        let text = TextRasterConfiguration {
+            edging: TextEdging::AntiAlias,
+            hinting: TextHinting::None,
+            subpixel_positioning: true,
+            force_autohint: false,
+            lcd_phase_64ths: 0,
+        };
+        Self {
+            backend: RasterBackend::Skia,
+            author_text: text,
+            native_text: text,
+            embedded_text: text,
+            pixel_geometry: RasterPixelGeometry::Unknown,
+            gamma_milli: 1000,
+            contrast_milli: 0,
+            display_scale_bits: 0,
+        }
+    }
+
     /// The LCD text of pinned Chromium on this platform:
     /// [`Self::chromium_windows_lcd`] on Windows,
-    /// [`Self::chromium_linux_lcd`] elsewhere.
+    /// [`Self::chromium_linux_lcd`] elsewhere. On macOS, where nothing is
+    /// recorded yet, it is [`Self::macos_grayscale`].
     ///
     /// [`Self::default`] is grayscale text, which Chromium draws only where
     /// the system names no order of subpixels. A headless render that is
@@ -165,6 +193,8 @@ impl RasterConfiguration {
     pub const fn chromium() -> Self {
         if cfg!(windows) {
             Self::chromium_windows_lcd()
+        } else if cfg!(target_os = "macos") {
+            Self::macos_grayscale()
         } else {
             Self::chromium_linux_lcd()
         }
@@ -392,6 +422,36 @@ mod tests {
         // The app default stays grayscale until the framework adopts the
         // system configuration (RFC 0012).
         assert_ne!(RasterConfiguration::default(), configuration);
+    }
+
+    #[test]
+    fn macos_text_is_grayscale_and_unhinted() {
+        let configuration = RasterConfiguration::macos_grayscale();
+        assert_eq!(configuration.backend, RasterBackend::Skia);
+        for text in [
+            configuration.author_text,
+            configuration.native_text,
+            configuration.embedded_text,
+        ] {
+            assert_eq!(text.edging, TextEdging::AntiAlias);
+            assert_eq!(text.hinting, TextHinting::None);
+            assert!(text.subpixel_positioning);
+        }
+        // Without an order of subpixels nothing can draw LCD text.
+        assert_eq!(configuration.pixel_geometry, RasterPixelGeometry::Unknown);
+        let unmeasured = RasterConfiguration::default();
+        assert_eq!(configuration.gamma(), unmeasured.gamma());
+        assert_eq!(configuration.contrast(), unmeasured.contrast());
+    }
+
+    #[test]
+    fn each_system_has_its_own_text() {
+        let expected = match std::env::consts::OS {
+            "windows" => RasterConfiguration::chromium_windows_lcd(),
+            "macos" => RasterConfiguration::macos_grayscale(),
+            _ => RasterConfiguration::chromium_linux_lcd(),
+        };
+        assert_eq!(RasterConfiguration::chromium(), expected);
     }
 
     #[test]

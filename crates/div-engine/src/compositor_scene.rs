@@ -53,6 +53,11 @@ pub(crate) struct SceneIdentityRegistry {
 }
 
 impl SceneIdentityRegistry {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.nodes.len() + self.recordings.len()
+    }
+
     pub(crate) fn retire(&mut self, released: &[NodeHandle]) {
         for handle in released {
             self.nodes.remove(handle);
@@ -401,7 +406,10 @@ impl Engine {
                     layout_parent,
                     offset: fragment.offset,
                     border_box: fragment.border_box_rect(),
-                    transform: fragment.resolved_transform,
+                    transform: fragment.owns_element_box().then(|| {
+                        let style = &self.document.node(fragment.node_id).style;
+                        div_layout::used_fragment_transform(fragment, style)
+                    }),
                 });
                 builder.clips.push(clip_projection(
                     fragment,
@@ -426,7 +434,7 @@ impl Engine {
                         area,
                         offset: (node.scroll_left, node.scroll_top),
                         viewport: fragment.viewport_scrollport.is_some(),
-                        sticky: fragment.sticky_timeline_geometry,
+                        sticky: fragment.sticky_timeline_geometry.as_deref().copied(),
                     });
                 }
             } else {
@@ -491,7 +499,7 @@ impl Engine {
                             area,
                             offset: (node.scroll_left, node.scroll_top),
                             viewport: false,
-                            sticky: fragment.sticky_timeline_geometry,
+                            sticky: fragment.sticky_timeline_geometry.as_deref().copied(),
                         });
                     }
                 } else {

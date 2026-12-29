@@ -1,8 +1,9 @@
 # Alpha plan: parallel workstreams
 
 Status: written on 9 November 2026 and revised after the feasibility review
-below. D1–D5 are decided (D5: the name is Div); D6 (version line) is open.
-The states in the alpha.1 definition were last checked on 25 December 2026.
+below. D1–D5 are decided (D5: the name is Div); D6 (version line): `0.1.0-alpha.N`.
+The states in the alpha.1 definition were last checked on 25 December 2026, and
+what was added to alpha.1 after that on 29 December.
 The [alpha.1 definition](#alpha1-definition-16-november-2026) was
 rewritten on 16 November 2026 around the
 [web platform plan](platform-plan.md); the 9 November definition is kept
@@ -188,9 +189,9 @@ On 9 November this was deferred, with these starting ideas, none checked:
 *Glaze*, *Lacquer*, *Tessera*, *Cast* and *Kiln* (avoiding Facet, Patina,
 Parity, Mica, Ember and Loom, already taken in Rust or UI).
 
-**D6. Version line.** Recommendation: publish under the new name as
-`0.1.0-alpha.N`, with `0.x` minor bumps allowed to break the API. Keep "v0.2
-qualification" as an internal engine milestone.
+**D6. Version line. Decided.** Publish under the new name as `0.1.0-alpha.N`,
+with `0.x` minor bumps allowed to break the API. "v0.2 qualification" stays an
+internal engine milestone.
 
 ## Alpha definition (alpha.1)
 
@@ -218,10 +219,10 @@ repository that Div was imported from, without a link. Test names without a path
 | --- | --- | --- | --- |
 | CLI: `new`, `dev` (rebuild and restart), `build` (release binary for Windows and Linux) and `doctor` | framework | Done. `build` also writes the third-party notices beside the app | open-ui#93, the tests in `crates/div-cli`, [record](../progress/2026-12-25-shipping-and-testing-apps.md) |
 | Project templates with test utilities (headless render, snapshot and pixel tests) | framework | Done: `minimal`, `default` and `shadcn`, all with a browser look, a style sheet, and light and dark | open-ui#106, [record](../progress/2026-12-25-new-project-look.md); `test_app_queries.rs`, `test_app_scale.rs`, `test_app_dialogs.rs` |
-| App services: several windows, async runtime, clipboard, file dialogs, app menu, HTTP client | framework | Done. Since then also context menus, icons, window size and state, opening URLs and app folders. The system's own file dialog has no automatic test | open-ui#96, open-ui#98, open-ui#99, open-ui#100, open-ui#101, open-ui#103, open-ui#105; `app_services.rs`, `http.rs`, `tasks.rs`, `window_events_oracle.rs`, the tests in `crates/div-platform/tests` |
+| App services: several windows, async runtime, clipboard, file dialogs, app menu, HTTP client | framework | Done. Since then also context menus, icons, window size and state, opening URLs and app folders, notifications, a tray icon, WebSockets and formatted text on the clipboard. The system's own file dialog has no automatic test | open-ui#96, open-ui#98, open-ui#99, open-ui#100, open-ui#101, open-ui#103, open-ui#105; `app_services.rs`, `http.rs`, `tasks.rs`, `window_events_oracle.rs`, the tests in `crates/div-platform/tests` |
 | Docs: getting started, a tutorial, "coming from the web" and the API reference | docs | Partly: the first three, ten guides and the element pages are written, in `site/`. The Rust API has its documentation comments; no hosted API reference is published | `guides.rs`, `site_pages.rs` and `element_pages.rs` compile the code the pages show; records of the [guides](../progress/2026-12-25-app-developer-guides.md), [pages](../progress/2026-12-25-docs-pages-true.md) and [API](../progress/2026-12-25-rust-api-documentation.md) |
 | A CSS support matrix generated from the census and coverage evidence | docs, from the fidelity data | Partly: generated, from the measurement of 10 December. **Waiting** for the final numbers | `tools/site/support_matrix.py` and its test, [`support.json`](../../site/src/data/support.json) |
-| Installing with `cargo install` | release (F) | Partly: from Git (`cargo install --locked --git …`). The crates are not published, their crates.io names are not checked, and an install on a clean machine is not recorded | the `cli-template` CI job builds a generated app |
+| Installing with `cargo install` | release (F) | Partly: from Git, at the release's tag (`cargo install --locked --git … --tag …`). The crates are not published, and their crates.io names are not checked | the `install-flow` workflow follows the guide on machines without Div: on 28 December 2026 it passed on Windows and Linux; the `cli-template` CI job builds a generated app |
 
 #### 2. Web platform foundations
 
@@ -249,17 +250,21 @@ and three items from Tiers 1 and 2: V1 inline SVG core, C2 Canvas 2D core
 | 1.6, 2.1 | C1 `<canvas>` element and C2 Canvas 2D core (`div-canvas`) | Canvas 2D | Done, with images, patterns, filters, text, export and `OffscreenCanvas`. WebP export gives PNG | [#48](https://github.com/build-with-div/div/pull/48), [#118](https://github.com/build-with-div/div/pull/118), [#126](https://github.com/build-with-div/div/pull/126), [#191](https://github.com/build-with-div/div/pull/191); `canvas_api.rs`, `canvas_export_bitmaps.rs`, `canvas_fallback.rs`, `chromium_traces.rs` in `crates/div-canvas/tests` |
 | — | Web fonts | fidelity (rasterization), engine (`@font-face`) | Done: WOFF and WOFF2, `@font-face` in sheets, `unicode-range` | open-ui#97, [#51](https://github.com/build-with-div/div/pull/51), [#100](https://github.com/build-with-div/div/pull/100), [#103](https://github.com/build-with-div/div/pull/103); `font_face_rule.rs`, `native_webfont_fontations.rs`, [record](../progress/2026-12-24-text-fonts.md) |
 
-Items of Tiers 1–3 that were planned for later and are already here: UI
+Items of Tiers 1–3 that were planned for later and are part of alpha.1: UI
 Events, ARIA mapping, `@keyframes` and transitions from rules,
-`::before`/`::after`, cursors, SVG text, paint servers and clips, `Selection`,
-`user-select`, list markers, tables, form controls with pickers, `popover`,
-`inert`, `toDataURL`, `<img>`, links, drag and drop, and `OffscreenCanvas`.
-Their tests and named gaps are in the records of 24 and 25 December in
-[`docs/progress`](../progress).
+`IntersectionObserver`, `::before`/`::after`, cursors, SVG text, paint servers
+and clips, `Selection`, `user-select`, `contenteditable`, clipboard events,
+list markers, tables, form controls with pickers, `popover`, anchor
+positioning, `inert`, `toDataURL`, `<img>`, links, drag and drop, scroll-driven
+animations, and `OffscreenCanvas`. alpha.1 also has things that were in no
+tier: printing to PDF, `<video>` for frames that the app decodes, contrast
+themes, notifications, a tray icon and WebSockets. Their tests and named gaps
+are in the records of 24 to 28 December in [`docs/progress`](../progress).
 
-As decided on 16 November, moved to alpha.2 or later: everything else in
-Tiers 1–3 of the [platform plan](platform-plan.md#2-recommended-order). The
-list is kept as it was; see the paragraph above for what came earlier.
+On 16 November everything in Tiers 1–3 of the
+[platform plan](platform-plan.md#2-recommended-order) was moved to alpha.2 or
+later. The list is kept as it was then; the paragraph above says what is in
+alpha.1 all the same.
 
 - Tier 1:
   - I2 UI Events completeness;
@@ -297,10 +302,11 @@ by the components harness at the four census profiles, and its exact result
 per profile is published. The numbers below are from
 [`reference-v1.json`](../../tests/fidelity/components/evidence/reference-v1.json),
 measured at `5c227193` on 26 November 2026 at real zoom, before layout in
-device pixels and most of the later component work. The numbers for alpha.1
-were measured at `245909e0` on 26 December 2026.
+device pixels and most of the later component work. The numbers in the last
+column were measured at `245909e0` on 26 December 2026, before the last features
+of alpha.1 were merged.
 
-| Component | Owner | State | Exact on 26 November | alpha.1 |
+| Component | Owner | State | Exact on 26 November | Exact on 26 December |
 | --- | --- | --- | --- | --- |
 | separator | components | Done, open-ui#91 | 8 of 16 | 16 of 16 |
 | button | components | Done, open-ui#102, [record](../progress/2026-12-25-component-props.md) | 19 of 80 | 78 of 80; the new icon sizes have no reference page |
@@ -324,10 +330,10 @@ no pixel comparison with shadcn/ui.
 | Item | Owner | State | Behind it |
 | --- | --- | --- | --- |
 | Real-zoom oracle above scale 1 (RFC 0010) | fidelity | Done | [#55](https://github.com/build-with-div/div/pull/55), [#59](https://github.com/build-with-div/div/pull/59) |
-| A published real-zoom baseline per CSS area: the census and CSS Grid coverage at the four profiles | fidelity, engine | Done: 22,926 of 23,728 and 3,675 of 4,204 exact on 28 December 2026 (16,300 and 1,492 on 10 December) | [record](../progress/2026-12-28-final-comparison.md), [`support.json`](../../site/src/data/support.json), [status](../status.md#measured-against-chrome) |
+| A published real-zoom baseline per CSS area: the census and CSS Grid coverage at the four profiles | fidelity, engine | Done: 22,931 of 23,728 and 3,699 of 4,204 exact on 29 December 2026 (16,300 and 1,492 on 10 December) | [record](../progress/2026-12-29-comparison.md), [`support.json`](../../site/src/data/support.json), [status](../status.md#measured-against-chrome) |
 | Layout in device pixels (RFC 0011), brought forward from alpha.2 | engine | Done | [record](../progress/2026-12-24-device-pixel-layout.md) |
 | Each owner's non-1x oracles recaptured at real zoom ([the RFC 0010 inventory](rfcs/0010-real-zoom-oracle.md#affected-tracks)) | each oracle's owner | Partly: text, web fonts, the showcase and the components. The rest of the inventory is open | [#62](https://github.com/build-with-div/div/pull/62), [#64](https://github.com/build-with-div/div/pull/64), [#65](https://github.com/build-with-div/div/pull/65), [#73](https://github.com/build-with-div/div/pull/73) |
-| No census or coverage regression on any engine change (D4), measured from the real-zoom baseline | every engine change | Gate in force. 20 pages that were exact in the baseline are not now; 18 of them show Div's own sign for a broken image | [record](../progress/2026-12-28-final-comparison.md), [regressions record](../progress/regressions-2026-12-25.md) |
+| No census or coverage regression on any engine change (D4), measured from the real-zoom baseline | every engine change | Gate in force. 20 pages that were exact in the baseline are not now; 18 of them show Div's own sign for a broken image | [record](../progress/2026-12-29-comparison.md), [regressions record](../progress/regressions-2026-12-25.md) |
 
 Exactness is the target, not the release condition. alpha.1 publishes
 the measured exact counts; it does not require them to reach a number.
@@ -349,7 +355,7 @@ The definition did not say what a main scenario is. These are the seven:
 | --- | --- | --- | --- |
 | motion | Motion's `animate()`, stagger and sequences, frame by frame against Motion | Runs on a development copy | [Record](../progress/2026-12-25-samples-motion-interactions.md); `pointer_movement.rs`, `focus_options.rs` |
 | interactions | A react-resizable-panels group: drag, collapse, keys, nesting | Runs on a development copy | The same record; `item_outline.rs` |
-| editor | CodeMirror's page: line numbers, scrolling, cursor, selection and key commands. Typing is not part of it: `contenteditable` input is planned for alpha.2 | Runs on a development copy | [Record](../progress/2026-12-25-editor-markdown.md); `editing_host_focus.rs`, `line_break_rects.rs`, `padded_line_scroll.rs` |
+| editor | CodeMirror's page: line numbers, scrolling, cursor, selection and key commands. Typing is not part of it. Div has `contenteditable` input since then; the sample does not use it | Runs on a development copy | [Record](../progress/2026-12-25-editor-markdown.md); `editing_host_focus.rs`, `line_break_rects.rs`, `padded_line_scroll.rs` |
 | markdown | A README page with the unchanged github-markdown-css | Runs on a development copy | The same record; `anonymous_table_rects.rs`, `number_line_height.rs` |
 | canvas | An Excalidraw-style board with rough.js's sketched shapes, on `<canvas>` | Runs on a development copy | [Record](../progress/2026-12-25-samples-canvas-charts.md); `text_selection_oracle.rs` |
 | charts | shadcn's bar, line and area charts, animation off | Runs on a development copy. The antialiasing of the axis labels differs from Chromium | The same record; `svg_label_text.rs` |
@@ -363,9 +369,11 @@ This repository also has apps of its own in `examples/rust`: `editor`,
 `markdown`, `chart-dashboard`, `canvas-board`, `canvas-game`, `motion` and
 others. Each has headless tests; none is compared with an npm original.
 
-Moved to alpha.2 or later: live reload of styles and markup, notifications,
-installers and macOS. Dropdown-menu, tooltip, select, toast and scroll-area
-were on this list too; they exist now
+Moved to alpha.2 or later: live reload of styles and markup, installers and
+macOS. The window code for macOS is written and compiles, but has never run on
+a Mac. For installers there is a guide with packaging tools that others make.
+Dropdown-menu, tooltip, select, toast, scroll-area and notifications were on
+this list too; they are in alpha.1
 ([components track](../progress/tracks/components.md)).
 
 Not promised in alpha.1: API stability, Windows accessibility behavior,
@@ -399,6 +407,10 @@ Not promised in alpha: API stability, Windows accessibility behavior, signed
 installers, auto-update.
 
 ## Workstreams
+
+As planned in November 2026, kept as history: some of what is listed for alpha.2
+here is in alpha.1. The
+[definition above](#alpha1-definition-16-november-2026) says what alpha.1 has.
 
 Each track is split into the independent units listed. "Owns" means no other track edits those paths
 without an RFC.

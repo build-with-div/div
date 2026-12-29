@@ -60,11 +60,14 @@ lockfiles. A new standalone release graph requires explicit admission.
 | softbuffer | 0.4.8 | MIT OR Apache-2.0 | Maintained CPU framebuffer presentation on X11 and Windows; stable with an MSRV below Div's. |
 | x11-clipboard | 0.9.3 | MIT | X11 CLIPBOARD/PRIMARY selection implementation over x11rb. |
 | x11rb | 0.13.2 | MIT OR Apache-2.0 | X11 protocol bindings in Rust. winit and x11-clipboard already bring it in; Div asks through it where the pointer is during a file drag and who owns the clipboard. |
+| objc2, objc2-app-kit, objc2-core-foundation, objc2-core-graphics, objc2-foundation, objc2-quartz-core | 0.6.4, others 0.3.2 | MIT (objc2, objc2-foundation); Zlib OR Apache-2.0 OR MIT | Bindings of the public macOS frameworks, generated from Apple's headers, for the pasteboard, panels, layers and settings. macOS only. muda and accesskit_macos already bring them in. |
+| dispatch2 | 0.3.1 | Zlib OR Apache-2.0 OR MIT | Runs a file panel on the main thread's queue. macOS only; objc2-core-foundation already brings it in. |
+| block2 | 0.6.2 | MIT | Objective-C blocks for the panels' answers and one notification. macOS only; the one package the macOS runtime adds to the lockfile. |
 
 Transitive package `uuid` 1.26.1 is used by AccessKit tree identifiers and is
 covered by the same lockfile, license, MSRV, and advisory checks. Scheduled CI
-compiles the public headless and Linux framework surfaces with Rust 1.85; tag
-CI repeats that compiler floor while producing both native SDK architectures.
+compiles the public headless and Linux framework surfaces with Rust 1.85; the
+SDK workflow repeats that compiler floor for both native SDK architectures.
 
 The isolated fuzz workspace pins `libfuzzer-sys` 0.4.13 under its combined
 MIT/Apache-2.0 and NCSA license. It is maintained by the Rust Fuzz project,
@@ -72,7 +75,7 @@ requires a nightly compiler only for fuzz execution, and is excluded from the
 runtime workspace and all release artifacts.
 
 All eleven crates.io packages declare Apache-2.0, repository/homepage metadata,
-the Rust 1.85 floor, and version 0.2.0. Internal dependencies carry both a
+the Rust 1.85 floor, and the workspace's version. Internal dependencies carry both a
 local path and an exact registry version. The non-publishable `div-ffi`
 crate is packaged as the native SDK after the same dependency review.
 

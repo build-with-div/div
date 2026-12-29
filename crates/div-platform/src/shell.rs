@@ -86,13 +86,13 @@ fn on_own_thread(call: impl FnOnce() -> Result<(), String> + Send + 'static) -> 
 }
 
 /// How long a program may take to say that it cannot open something.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 const HAND_OVER_LIMIT: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// Start `command` and return its failure if it ends within `limit`. A
 /// program that still runs then has taken its argument: `xdg-open` is the
 /// browser itself where no desktop environment runs, and ends with it.
-#[cfg(any(test, target_os = "linux"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos"))]
 fn hand_over(mut command: std::process::Command, limit: std::time::Duration) -> Result<(), String> {
     use std::process::Stdio;
     let mut child = command
@@ -119,8 +119,12 @@ fn hand_over(mut command: std::process::Command, limit: std::time::Duration) -> 
 
 /// The `file:` URI of an absolute Unix path (RFC 8089): its bytes, with all
 /// but the unreserved characters of RFC 3986 and `/` percent-encoded.
-#[cfg(any(test, target_os = "linux"))]
-fn file_uri(path: &[u8]) -> String {
+#[cfg(any(
+    test,
+    target_os = "linux",
+    all(feature = "notification", target_os = "windows")
+))]
+pub(crate) fn file_uri(path: &[u8]) -> String {
     let mut uri = String::from("file://");
     for &byte in path {
         if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~' | b'/') {
@@ -130,6 +134,36 @@ fn file_uri(path: &[u8]) -> String {
         }
     }
     uri
+}
+
+/// macOS' own `open`, which gives a link to the user's browser or mail
+/// program and, with `-R`, shows a file in the Finder. It gets a list of
+/// arguments, so no shell reads them. A link starts with its scheme and a path
+/// with `/`, so neither is taken for an option.
+#[cfg(any(test, target_os = "macos"))]
+fn macos_open(arguments: &[&std::ffi::OsStr]) -> std::process::Command {
+    let mut command = std::process::Command::new("/usr/bin/open");
+    command.args(arguments);
+    command
+}
+
+#[cfg(target_os = "macos")]
+mod system {
+    use std::ffi::OsStr;
+    use std::path::Path;
+
+    pub(super) fn open_url(url: &str) -> Result<(), String> {
+        open(&[OsStr::new(url)])
+    }
+
+    pub(super) fn reveal(path: &Path) -> Result<(), String> {
+        open(&[OsStr::new("-R"), path.as_os_str()])
+    }
+
+    fn open(arguments: &[&OsStr]) -> Result<(), String> {
+        super::hand_over(super::macos_open(arguments), super::HAND_OVER_LIMIT)
+            .map_err(|error| format!("open: {error}"))
+    }
 }
 
 #[cfg(target_os = "windows")]
@@ -315,6 +349,17 @@ mod tests {
         assert!(reveal(Path::new("")).is_err());
         let here = existing(Path::new("Cargo.toml")).unwrap();
         assert!(here.is_absolute() && here.ends_with("Cargo.toml"));
+    }
+
+    #[test]
+    fn macos_open_gets_each_argument_whole() {
+        let path = "/Users/ada/a b; $(c).txt".as_ref();
+        let command = macos_open(&["-R".as_ref(), path]);
+        assert_eq!(command.get_program(), "/usr/bin/open");
+        assert_eq!(
+            command.get_args().collect::<Vec<_>>(),
+            ["-R".as_ref(), path]
+        );
     }
 
     #[test]

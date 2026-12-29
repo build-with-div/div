@@ -7,7 +7,7 @@ use crate::{Engine, EngineError, NodeHandle};
 impl Engine {
     /// The default restored by a form reset. HTML's textarea takes the
     /// concatenated data of its direct Text children, not descendant text.
-    pub(crate) fn default_text(&self, handle: NodeHandle) -> Result<Option<String>, EngineError> {
+    pub fn default_text(&self, handle: NodeHandle) -> Result<Option<String>, EngineError> {
         let Some(control) = self.control_state(handle)? else {
             return Ok(None);
         };
