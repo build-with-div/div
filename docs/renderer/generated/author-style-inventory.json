@@ -1934,6 +1934,7 @@
         "crates/div-engine/src/dialog.rs",
         "crates/div-engine/src/editing_caret.rs",
         "crates/div-engine/src/editing_cells.rs",
+        "crates/div-engine/src/editing_focus.rs",
         "crates/div-engine/src/editing_fragment.rs",
         "crates/div-engine/src/editing_host.rs",
         "crates/div-engine/src/editing_joins.rs",
@@ -6554,6 +6555,7 @@
       "consumers": [
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-paint/src/svg/text/layout.rs",
+        "crates/div-engine/src/editing_focus.rs",
         "crates/div-engine/src/editing_fragment.rs",
         "crates/div-engine/src/editing_host.rs",
         "crates/div-engine/src/editing_joins.rs",
