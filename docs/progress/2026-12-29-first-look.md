@@ -186,6 +186,37 @@ cargo test --locked -p div-engine -p div-paint --lib -- focus_visible:: select_a
 cargo test --locked -p div-engine --test state_pseudo_classes --test rule_cascade --test focus_navigation
 ```
 
+### Hidden list box rows
+
+In `wpt/css_display/select-4-option-optgroup-display-none` the fourth
+select has a visible group with one hidden option. Moving the first
+label to the top left of a list box exposed the option's text in the
+four-pixel-wide interior. The fallback painter reads the DOM directly.
+It now skips a `display: none` subtree before looking for list box text.
+A later visible option keeps its position. Closed drop-downs keep their
+previous label behavior.
+
+The supplied Div renders before and after the arrow change differed only
+inside that box, by 56, 80, 120 and 208 pixels at 1×, 1.25×, 1.5× and 2×.
+At 1× the earlier render matched Chromium exactly. At 2× the earlier
+render already differed from Chromium by 24,108 pixels. Of those, 9,408
+are in the heading and 12,672 in the green text above the controls. Div
+wraps the heading to two lines where Chromium shows one clipped line.
+The list boxes start at device y = 259 in Div and 225 in Chromium.
+This separate layout difference remains open.
+
+Both new bitmap tests failed before the fix. The reduced case compares
+the hidden option with an empty group at all four scales, then reveals
+the option. A second test compares a visible row with and without hidden
+options and a hidden group before it. Both run with and without
+`multiple`. Windows passed 45 integration tests and 10 paint tests.
+The full WPT page was not rerendered.
+
+```
+cargo test --locked -p divui --features windows,async,testing --test select_list_box_paint --test select_oracle --test native_control_geometry --test native_control_scales --test native_controls_oracle --test form_controls_under_change --test element_pages --no-fail-fast
+cargo test --locked -p div-paint --lib select_arrow::
+```
+
 ## Sources
 
 Original work. Windows console, standard handle and message box APIs through
@@ -204,3 +235,6 @@ The focus tests use the pinned Chrome 147 recordings
 `focus-visible-matrix-v1` and `focus-options-v1` and their capture
 scripts. The select follows the HTML Standard's rendering rules for
 the select element and the existing `div_layout::browser_control::is_list_box`.
+The hidden-row tests use the structure of the repository's CSS Display
+fixture and its reference. The pixel counts compare the supplied Chromium
+and Div captures of that fixture.
