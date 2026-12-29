@@ -222,6 +222,8 @@ def prepare(app: Path) -> None:
 
 def check(cli: str, app: Path, env: dict[str, str]) -> dict:
     """Run every check on an app that `prepare` has changed."""
+    # The words of a build are compared, which colours would break up.
+    env = dict(env, CARGO_TERM_COLOR="never")
     css = app / "src" / "app.css"
     rust = app / "src" / "bin" / "live.rs"
     original = css.read_text(encoding="utf-8")
