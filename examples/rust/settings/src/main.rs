@@ -151,7 +151,7 @@ fn profile(settings: Settings) -> ViewNode {
         <Form state={form}>
             <Field name="name" validate={short}>
                 <FieldLabel>"Name"</FieldLabel>
-                <Input input_type={"text"} required={true} ref={saved(settings, "name")} />
+                <Input required={true} ref={saved(settings, "name")} />
                 <FieldError />
             </Field>
             <Field name="email">
@@ -242,12 +242,12 @@ fn network(settings: Settings) -> ViewNode {
             </Field>
             <Field name="host" disabled={move || !on.get()} validate={host}>
                 <FieldLabel>"Address"</FieldLabel>
-                <Input input_type={"text"} required={true} ref={saved(settings, "host")} />
+                <Input required={true} ref={saved(settings, "host")} />
                 <FieldError />
             </Field>
             <Field name="port" disabled={move || !on.get()} validate={port}>
                 <FieldLabel>"Port"</FieldLabel>
-                <Input input_type={"text"} ref={saved(settings, "port")} />
+                <Input ref={saved(settings, "port")} />
                 <FieldError />
             </Field>
             <div class="buttons"><Button>"Save"</Button></div>

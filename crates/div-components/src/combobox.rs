@@ -69,7 +69,7 @@ pub fn Combobox(
 #[allow(non_snake_case)]
 #[component]
 pub fn ComboboxTrigger(
-    #[prop(into)] placeholder: &'static str,
+    #[prop(builder_default = "", into)] placeholder: &'static str,
     #[prop(default = "200px")] width: &'static str,
 ) -> ViewNode {
     let (state, labels) = part_state("ComboboxTrigger");
@@ -128,12 +128,12 @@ pub fn ComboboxContent(
 }
 
 /// An item choosing `value`, showing `label` and the check of the chosen
-/// item; `on_select` runs with the value after choosing.
+/// item. The label defaults to the value. `on_select` runs after choosing.
 #[allow(non_snake_case)]
 #[component]
 pub fn ComboboxItem(
     #[prop(into)] value: String,
-    #[prop(into)] label: String,
+    #[prop(builder_default = value.clone(), into)] label: String,
     #[prop(optional, into)] keywords: Vec<&'static str>,
     #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] on_select: Option<OnCommandSelect>,

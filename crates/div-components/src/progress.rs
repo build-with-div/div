@@ -17,15 +17,16 @@ use crate::css::{set, set_color, set_transition, styled, with_opacity};
 use crate::primitives::{ProgressOptions, ProgressState};
 use crate::theme::look;
 
-/// A shadcn/ui progress bar showing `value` out of `max` (`None` is
-/// indeterminate). `css` adds declarations, as shadcn's `className` adds
+/// A shadcn/ui progress bar showing `value` out of `max` (default 100).
+/// An omitted value or a signal holding `None` makes it indeterminate.
+/// `css` adds declarations, as shadcn's `className` adds
 /// classes (`w-[60%]` is `&[("width", "60%")]`).
 #[allow(non_snake_case)]
 #[component]
 pub fn Progress(
-    value: Signal<Option<f64>>,
-    max: f64,
-    css: &'static [(&'static str, &'static str)],
+    #[prop(builder_default = create_signal(None))] value: Signal<Option<f64>>,
+    #[prop(builder_default = crate::primitives::progress::DEFAULT_MAX)] max: f64,
+    #[prop(builder_default = &[])] css: &'static [(&'static str, &'static str)],
 ) -> ViewNode {
     let theme = look();
     let state = ProgressState::new(ProgressOptions { value, max });

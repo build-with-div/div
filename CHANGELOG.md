@@ -184,6 +184,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   now reads current resident memory on macOS.
 - **Components:** more than forty shadcn/ui components, from accordion to
   tooltip. A `dark` class or a changed custom property restyles them in place.
+  [Component defaults](docs/progress/2026-12-29-everyday.md) let a control
+  keep its own state. A text input needs only `<Input />`. Cards and table
+  cells can omit `css`, and rows start unselected.
 - **CLI:** `div dev` shows a changed CSS file in the running app, without a
   build or a restart; the `shadcn` template; `div build` writes the third-party notices
   and, for Windows installers, an `.ico` file, and `--folder` chooses where the

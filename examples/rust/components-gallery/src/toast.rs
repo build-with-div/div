@@ -5,8 +5,8 @@
 use div::prelude::*;
 use div_components::primitives::toast::ToastVariant;
 use div_components::{
-    current_theme, with_theme, Button, ButtonProps, ButtonSize, ButtonVariant, ToastOptions,
-    Toaster, ToasterPosition, ToasterProps, Toasts,
+    current_theme, with_theme, Button, ButtonProps, ButtonVariant, ToastOptions, Toaster,
+    ToasterPosition, ToasterProps, Toasts,
 };
 
 fn raise(toasts: &Toasts, label: &'static str, options: ToastOptions) -> ViewNode {
@@ -15,7 +15,7 @@ fn raise(toasts: &Toasts, label: &'static str, options: ToastOptions) -> ViewNod
         <span on:click={move |_| {
             toasts.toast(options.clone());
         }}>
-            <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
+            <Button variant={ButtonVariant::Outline}>
                 {label}
             </Button>
         </span>

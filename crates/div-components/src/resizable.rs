@@ -139,7 +139,10 @@ impl ResizableState {
 /// A split panel group. Place the primary panel, handle, and secondary panel in that order.
 #[allow(non_snake_case)]
 #[component]
-pub fn ResizablePanelGroup(state: ResizableState, children: Children) -> ViewNode {
+pub fn ResizablePanelGroup(
+    #[prop(builder_default = ResizableState::new(Default::default()))] state: ResizableState,
+    children: Children,
+) -> ViewNode {
     let root = element(
         "div",
         "resizable-panel-group",
@@ -168,7 +171,10 @@ pub fn ResizablePanelGroup(state: ResizableState, children: Children) -> ViewNod
 /// A panel in the group. Exactly one panel should be marked `primary`.
 #[allow(non_snake_case)]
 #[component]
-pub fn ResizablePanel(#[prop(optional)] primary: bool, children: Vec<ViewNode>) -> ViewNode {
+pub fn ResizablePanel(
+    #[prop(optional)] primary: bool,
+    #[prop(builder_default = Vec::new())] children: Vec<ViewNode>,
+) -> ViewNode {
     let state = use_context::<ResizableState>().expect("ResizablePanel needs ResizablePanelGroup");
     let panel = element(
         "div",

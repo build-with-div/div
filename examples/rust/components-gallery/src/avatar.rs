@@ -31,7 +31,7 @@ pub fn section() -> ViewNode {
         initials(AvatarSize::Default, "CN"),
         initials(AvatarSize::Lg, "CN"),
         view! {
-            <Avatar size={AvatarSize::Default}>
+            <Avatar>
                 <AvatarImage src={picture} alt={"A drawn figure"} />
                 <AvatarFallback>"CN"</AvatarFallback>
             </Avatar>

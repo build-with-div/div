@@ -29,15 +29,13 @@ fn profile() -> ViewNode {
                     {wide_field(
                         "Name",
                         view! {
-                            <Input input_type={"text"} placeholder={None}
-                                default_value={Some("Ada Lovelace")} disabled={false} invalid={false} />
+                            <Input default_value={"Ada Lovelace"} />
                         },
                     )}
                     {wide_field(
                         "Username",
                         view! {
-                            <Input input_type={"text"} placeholder={None}
-                                default_value={Some("@ada")} disabled={false} invalid={false} />
+                            <Input default_value={"@ada"} />
                         },
                     )}
                 </div>
@@ -62,7 +60,7 @@ fn notice() -> ViewNode {
                     <DialogDescription>"Your changes are saved."</DialogDescription>
                 </DialogHeader>
                 <DialogFooter show_close_button={true}>
-                    <Button variant={ButtonVariant::Ghost} size={ButtonSize::Default} disabled={true}>
+                    <Button variant={ButtonVariant::Ghost} disabled={true}>
                         "Undo"
                     </Button>
                 </DialogFooter>

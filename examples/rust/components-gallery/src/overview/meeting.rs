@@ -176,7 +176,7 @@ impl Meeting {
                 view! { <Badge variant={variant}>{reply.get()}</Badge> }
             });
             view! {
-                <TableRow selected={None}>
+                <TableRow>
                     <TableCell css={CELL}>
                         <div style:display="flex" style:gap="10px" style:align-items="center"
                              style:min-height={layout.row_height()}>
@@ -208,10 +208,10 @@ impl Meeting {
         } else {
             view! {
                 <TableHeader>
-                    <TableRow selected={None}>
+                    <TableRow>
                         <TableHead css={HEAD}>"Role"</TableHead>
                         <TableHead css={HEAD}>"Reply"</TableHead>
-                        <TableHead css={HEAD}>""</TableHead>
+                        <TableHead css={HEAD} />
                     </TableRow>
                 </TableHeader>
             }
@@ -231,10 +231,10 @@ impl Meeting {
                          else if layout.short.get() { "177px" } else { "198px" }}>
                     <Tabs state={state}>
                         <TabsList>
-                            {if compact { view! { <TabsTrigger value={"team"} disabled={false}>"Team"</TabsTrigger> } }
+                            {if compact { view! { <TabsTrigger value={"team"}>"Team"</TabsTrigger> } }
                                 else { ViewNode::Empty }}
-                            <TabsTrigger value={"details"} disabled={false}>"Details"</TabsTrigger>
-                            <TabsTrigger value={"schedule"} disabled={false}>"Schedule"</TabsTrigger>
+                            <TabsTrigger value={"details"}>"Details"</TabsTrigger>
+                            <TabsTrigger value={"schedule"}>"Schedule"</TabsTrigger>
                         </TabsList>
                         {if compact { view! { <TabsContent value={"team"}>{self.table(layout, true)}</TabsContent> } }
                             else { ViewNode::Empty }}
@@ -258,7 +258,7 @@ impl Meeting {
             "location-light"
         };
         let title = view! {
-            <Input id={id} input_type={"text"} placeholder={"Meeting name"}
+            <Input id={id} placeholder={"Meeting name"}
                 on:input={move |event: &Event| self.title.set(event.target().unwrap().control_value().unwrap().unwrap_or_default())} />
         };
         if let ViewNode::Element(field) = &title {
@@ -275,7 +275,7 @@ impl Meeting {
             <div style:display="flex" style:flex-direction="column" style:gap={layout.gap()} style:padding-top={layout.gap()}>
                 {field(layout, "Meeting name", id, title)}
                 {field(layout, "Location", location, choice(location, "Location", "Location", self.location, ["Video call", "Meeting room", "Phone call"]))}
-                {labelled("Repeat weekly", |id| view! { <Switch state={weekly} size={SwitchSize::Default} id={id} /> })}
+                {labelled("Repeat weekly", |id| view! { <Switch state={weekly} id={id} /> })}
             </div>
         }
     }

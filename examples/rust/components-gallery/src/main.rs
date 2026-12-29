@@ -590,7 +590,7 @@ fn buttons() -> ViewNode {
         .map(|(variant, text)| {
             view! {
                 <span on:click={move |_| clicks.set(clicks.get() + 1)}>
-                    <Button variant={variant} size={ButtonSize::Default} disabled={false}>
+                    <Button variant={variant}>
                         {text}
                     </Button>
                 </span>
@@ -601,11 +601,11 @@ fn buttons() -> ViewNode {
         .into_iter()
         .map(|(size, text)| {
             view! {
-                <Button variant={ButtonVariant::Outline} size={size} disabled={false}>{text}</Button>
+                <Button variant={ButtonVariant::Outline} size={size}>{text}</Button>
             }
         })
         .chain(std::iter::once(view! {
-            <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={true}>
+            <Button disabled={true}>
                 "Disabled"
             </Button>
         }))
@@ -698,29 +698,25 @@ fn inputs() -> ViewNode {
             field(
                 "Email",
                 view! {
-                    <Input input_type={"email"} placeholder={Some("Email")} default_value={None}
-                        disabled={false} invalid={false} />
+                    <Input input_type={"email"} placeholder={"Email"} />
                 },
             ),
             field(
                 "Name",
                 view! {
-                    <Input input_type={"text"} placeholder={None} default_value={Some("Ada Lovelace")}
-                        disabled={false} invalid={false} />
+                    <Input default_value={"Ada Lovelace"} />
                 },
             ),
             field(
                 "Disabled",
                 view! {
-                    <Input input_type={"text"} placeholder={Some("Disabled")} default_value={None}
-                        disabled={true} invalid={false} />
+                    <Input placeholder={"Disabled"} disabled={true} />
                 },
             ),
             field(
                 "Invalid",
                 view! {
-                    <Input input_type={"email"} placeholder={None} default_value={Some("not an email")}
-                        disabled={false} invalid={true} />
+                    <Input input_type={"email"} default_value={"not an email"} invalid={true} />
                 },
             ),
         ],
@@ -801,8 +797,8 @@ fn tabs() -> ViewNode {
     view! {
         <Tabs state={state}>
             <TabsList>
-                <TabsTrigger value={"account"} disabled={false}>"Account"</TabsTrigger>
-                <TabsTrigger value={"password"} disabled={false}>"Password"</TabsTrigger>
+                <TabsTrigger value={"account"}>"Account"</TabsTrigger>
+                <TabsTrigger value={"password"}>"Password"</TabsTrigger>
                 <TabsTrigger value={"billing"} disabled={true}>"Billing"</TabsTrigger>
             </TabsList>
             <TabsContent value={"account"}>
@@ -830,7 +826,7 @@ fn card_example() -> ViewNode {
                 <CardTitle>"Invite your team"</CardTitle>
                 <CardDescription>"They get an email with a link to this project."</CardDescription>
                 <CardAction>
-                    <Button variant={ButtonVariant::Link} size={ButtonSize::Sm} disabled={false}>
+                    <Button variant={ButtonVariant::Link} size={ButtonSize::Sm}>
                         "Skip"
                     </Button>
                 </CardAction>
@@ -840,11 +836,10 @@ fn card_example() -> ViewNode {
                     {wide_field(
                         "Email",
                         view! {
-                            <Input input_type={"email"} placeholder={Some("ada@example.com")}
-                                default_value={None} disabled={false} invalid={false} />
+                            <Input input_type={"email"} placeholder={"ada@example.com"} />
                         },
                     )}
-                    <Separator orientation={Orientation::Horizontal} />
+                    <Separator />
                     <div
                         style:display="flex"
                         style:align-items="center"
@@ -862,10 +857,10 @@ fn card_example() -> ViewNode {
             </CardContent>
             <CardFooter>
                 <div style:display="flex" style:gap="8px">
-                    <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
+                    <Button>
                         "Send"
                     </Button>
-                    <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
+                    <Button variant={ButtonVariant::Outline}>
                         "Cancel"
                     </Button>
                 </div>

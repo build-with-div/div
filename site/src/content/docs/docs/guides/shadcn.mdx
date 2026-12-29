@@ -77,7 +77,7 @@ fn team_page() -> ViewNode {
     }]);
     let remove = move |email: &str| members.update(|all| all.retain(|one| one.email != email));
     view! {
-        <Card css={&[]}>
+        <Card>
             <CardHeader>
                 <CardTitle>"Team"</CardTitle>
                 <CardDescription>{format!("People: {}", members.with(Vec::len))}</CardDescription>

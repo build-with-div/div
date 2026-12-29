@@ -32,7 +32,7 @@ pub fn section() -> ViewNode {
         view! {
             <DropdownMenu>
                 <DropdownMenuTrigger>
-                    <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
+                    <Button variant={ButtonVariant::Outline}>
                         "Open"
                     </Button>
                 </DropdownMenuTrigger>
@@ -92,7 +92,7 @@ pub fn section() -> ViewNode {
         view! {
             <DropdownMenu>
                 <DropdownMenuTrigger>
-                    <Button variant={ButtonVariant::Secondary} size={ButtonSize::Sm} disabled={false}>
+                    <Button variant={ButtonVariant::Secondary} size={ButtonSize::Sm}>
                         "Aligned at the end"
                     </Button>
                 </DropdownMenuTrigger>

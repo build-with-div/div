@@ -59,7 +59,7 @@ impl SwitchSize {
 #[allow(non_snake_case)]
 #[component]
 pub fn Switch(
-    state: SwitchState,
+    #[prop(builder_default = SwitchState::new(Default::default()))] state: SwitchState,
     #[prop(optional)] size: SwitchSize,
     #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] invalid: BoolProp,

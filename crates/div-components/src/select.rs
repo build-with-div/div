@@ -87,7 +87,7 @@ fn holding(element: Element, children: Vec<ViewNode>) -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn Select(
-    state: SelectState,
+    #[prop(builder_default = SelectState::new(Default::default()))] state: SelectState,
     #[prop(optional, into)] disabled: BoolProp,
     children: Children,
 ) -> ViewNode {

@@ -9,7 +9,10 @@ use crate::landmark_parts::mount;
 /// Nonpositive or nonfinite ratios fall back to 1:1.
 #[allow(non_snake_case)]
 #[component]
-pub fn AspectRatio(#[prop(default = 1.0)] ratio: f64, children: Vec<ViewNode>) -> ViewNode {
+pub fn AspectRatio(
+    #[prop(default = 1.0)] ratio: f64,
+    #[prop(builder_default = Vec::new())] children: Vec<ViewNode>,
+) -> ViewNode {
     let ratio = if ratio.is_finite() && ratio > 0.0 {
         ratio
     } else {

@@ -138,7 +138,10 @@ impl SidebarContext {
 /// The responsive layout and context for a sidebar, its trigger, and its main content.
 #[allow(non_snake_case)]
 #[component]
-pub fn SidebarProvider(state: SidebarState, children: Children) -> ViewNode {
+pub fn SidebarProvider(
+    #[prop(builder_default = SidebarState::new(Default::default()))] state: SidebarState,
+    children: Children,
+) -> ViewNode {
     let document = current_document();
     let media = document
         .match_media("(max-width: 767px)")

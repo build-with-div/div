@@ -25,8 +25,8 @@ use crate::css::{black_shadow, element, set_border, set_color, set_transition, w
 use crate::states::{ring, theme_name, StateRules, Target, When};
 use crate::theme::look;
 
-/// A shadcn/ui input of `input_type` (`"text"`, `"email"`, `"password"`
-/// and the other text types). `default_value` is its initial value (the
+/// A shadcn/ui input. `input_type` defaults to `"text"` and also accepts
+/// `"email"`, `"password"` and other text types. `default_value` is its initial value (the
 /// `value` attribute); `placeholder` is shown while it is empty. `invalid`
 /// sets `aria-invalid="true"`, which shadcn styles with the destructive
 /// color. `disabled` and `invalid` can follow a signal: see [`BoolProp`].
@@ -37,7 +37,7 @@ use crate::theme::look;
 #[allow(non_snake_case)]
 #[component]
 pub fn Input(
-    input_type: &'static str,
+    #[prop(builder_default = "text")] input_type: &'static str,
     #[prop(optional, into)] placeholder: Option<&'static str>,
     #[prop(optional, into)] default_value: Option<&'static str>,
     #[prop(optional, into)] disabled: BoolProp,

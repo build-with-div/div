@@ -39,7 +39,10 @@ fn holding(element: Element, children: Vec<ViewNode>) -> ViewNode {
 /// Radix's root, renders no element of its own.
 #[allow(non_snake_case)]
 #[component]
-pub fn Dialog(state: DialogState, children: Children) -> ViewNode {
+pub fn Dialog(
+    #[prop(builder_default = DialogState::new(Default::default()))] state: DialogState,
+    children: Children,
+) -> ViewNode {
     provide_context(state);
     ViewNode::Fragment(children.build())
 }
