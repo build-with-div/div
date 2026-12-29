@@ -649,6 +649,14 @@ fn cell_area(slot: CellSlot) -> GridArea {
     }
 }
 
+/// The columns of a `<col>` or a group that the grid has. It leaves out those
+/// behind the last cell that ask for nothing, and the border of a group that
+/// has some of both is around the ones left (the
+/// `table-collapsed-columns-v1` oracle).
+fn columns_in_grid(source: &ColumnSource, column_count: usize) -> std::ops::Range<usize> {
+    source.start.min(column_count)..(source.start + source.span).min(column_count)
+}
+
 fn resolve_collapsed_grid(
     doc: &dyn LayoutDocument,
     table_id: NodeId,
@@ -724,7 +732,7 @@ fn resolve_collapsed_grid(
     order += 1;
     for column in &model.column_sources {
         // Pinned VisitCol merges each generated column of a spanned col.
-        for index in column.start..column.start + column.span {
+        for index in columns_in_grid(column, column_count) {
             boxes.push(source(
                 column.node_id,
                 GridArea {
@@ -738,11 +746,15 @@ fn resolve_collapsed_grid(
     }
     order += 1;
     for group in &model.column_group_sources {
+        let columns = columns_in_grid(group, column_count);
+        if columns.is_empty() {
+            continue;
+        }
         boxes.push(source(
             group.node_id,
             GridArea {
                 rows: 0..row_count,
-                columns: group.start..group.start + group.span,
+                columns,
             },
             TableBoxKind::ColumnGroup,
             order,
@@ -795,7 +807,19 @@ fn measure_cell_intrinsic_sizes(
     let style = &doc.node(slot.node_id).style;
     let authored_cell =
         doc.node(slot.node_id).tag != ElementTag::Text && style.display == Display::TableCell;
-    let mut sizes = if let Some(border) = used_border.filter(|_| authored_cell) {
+    // The measure takes the left and right borders for the inline ones.
+    let measured_border = used_border.map(|border| {
+        if style.writing_mode.is_horizontal() {
+            return border;
+        }
+        BoxStrut {
+            top: border.left,
+            right: border.bottom,
+            bottom: border.right,
+            left: border.top,
+        }
+    });
+    let mut sizes = if let Some(border) = measured_border.filter(|_| authored_cell) {
         compute_intrinsic_block_sizes_with_used_border(doc, slot.node_id, border)
     } else if used_border.is_some() && is_authored_row_group(doc, slot.node_id) {
         compute_intrinsic_block_sizes_with_used_border(doc, slot.node_id, BoxStrut::zero())

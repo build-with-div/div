@@ -1,0 +1,1 @@
+(width > 20px) or (not (inline-size < 5em))

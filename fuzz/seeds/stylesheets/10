@@ -1,0 +1,1 @@
+@starting-style { p { opacity: 0 } } p { transition: opacity 1s, display 1s allow-discrete }

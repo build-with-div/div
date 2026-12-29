@@ -9,6 +9,7 @@ mod animation_event_queue;
 mod animation_store;
 mod animation_timeline;
 mod aria;
+mod authored_attributes;
 mod authored_source;
 mod base_sheets;
 mod blockify;
@@ -1428,7 +1429,7 @@ impl Engine {
         let parent_node = self.resolve(parent)?;
         let child_node = self.resolve(child)?;
         self.forget_moved_state(child, child_node);
-        self.place_child(parent_node, child_node, NodeId::NONE)
+        self.place_child(parent_node, child_node, NodeId::NONE, false)
     }
 
     /// Take removed elements out of the hover paths, without events for them.
@@ -1454,14 +1455,17 @@ impl Engine {
     }
 
     /// Put a validated child before `before`, or last when that is
-    /// [`NodeId::NONE`].
+    /// [`NodeId::NONE`]. With `keeps_effects` its transitions and animations
+    /// run on, as `moveBefore` leaves them (`moved-effects-v1`).
     fn place_child(
         &mut self,
         parent_node: NodeId,
         child_node: NodeId,
         before: NodeId,
+        keeps_effects: bool,
     ) -> Result<(), EngineError> {
         let former_parent = self.document.node(child_node).parent;
+        let mut canceled = false;
         if !former_parent.is_none() {
             let mut moved = Vec::new();
             self.collect_subtree(child_node, &mut moved);
@@ -1470,7 +1474,9 @@ impl Engine {
                 .filter_map(|node| self.node_slots.get(node))
                 .map(|index| self.handle_for_slot(*index))
                 .collect();
-            self.forget_css_effects(&moved);
+            if !keeps_effects {
+                canceled = self.forget_css_effects(&moved);
+            }
             // A press and a hover don't survive the removal that a move is.
             self.active_pointers
                 .retain(|_, active| !moved.contains(active));
@@ -1500,7 +1506,7 @@ impl Engine {
         // Among its siblings a child inherits what it did, and matches what
         // it did unless a selector reads its place.
         let new_parent = former_parent != parent_node;
-        if new_parent && self.rule_set.is_empty() {
+        if canceled || new_parent && self.rule_set.is_empty() {
             self.refresh_inherited_styles(child_node)?;
         }
         self.reconcile_radio_subtree(child_node)?;
@@ -1555,7 +1561,7 @@ impl Engine {
             before_node
         };
         self.forget_moved_state(child, child_node);
-        self.place_child(parent_node, child_node, insertion_point)
+        self.place_child(parent_node, child_node, insertion_point, false)
     }
 
     pub fn parent(&self, handle: NodeHandle) -> Result<Option<NodeHandle>, EngineError> {
@@ -2069,11 +2075,18 @@ impl Engine {
         value: String,
     ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
+        let mut engine_value = None;
         if namespace == AttributeNamespace::None {
+            let first_value = name == "value" && self.has_no_authored_value(handle);
             self.note_control_default(handle, name, Some(&value));
             // The engine keeps the live value in this attribute's place.
             if name == "value" && self.value_attribute_is_default(handle) {
                 return Ok(());
+            }
+            if first_value {
+                // The author's attribute comes after those set before it.
+                let attributes = &mut self.document.node_mut(node).attributes;
+                engine_value = attributes.remove(name);
             }
         }
         self.note_generated_attribute(node, name);
@@ -2088,7 +2101,9 @@ impl Engine {
             }
             return Ok(());
         }
-        let previous = attributes.insert_ns(namespace, prefix, name, value.clone());
+        let previous = attributes
+            .insert_ns(namespace, prefix, name, value.clone())
+            .or(engine_value);
         if namespace != AttributeNamespace::None {
             return self.namespaced_attribute_changed(handle, namespace, name);
         }

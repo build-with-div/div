@@ -1,0 +1,1 @@
+@layer a;;b{color:red}@media print{;a{color:red};b{color:red}}

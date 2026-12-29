@@ -1,0 +1,1 @@
+<clipPath id="c" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath><mask id="m"><rect width="32" height="32" fill="white"/></mask><g clip-path="url(#c)" mask="url(#m)"><rect width="30" height="30"/></g>

@@ -326,7 +326,7 @@ impl Engine {
                     control.role,
                     Role::TextInput | Role::Range | Role::ColorInput | Role::DateInput
                 )
-        }) && self.input_type(handle) != Ok(Some("hidden"))
+        }) && !matches!(self.input_type(handle), Ok(Some("hidden" | "image")))
     }
 
     /// Give every control that `form` owns, disabled ones included, its

@@ -1,0 +1,1 @@
+<text x="1 5 9" y="10" dy="2" rotate="5 10" text-anchor="middle">ab<tspan font-weight="bold" textLength="9">cd</tspan></text><path id="q" d="M0 20Q10 0 30 20" fill="none"/><text><textPath href="#q" startOffset="10%">on a path</textPath></text>

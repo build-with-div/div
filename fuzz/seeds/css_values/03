@@ -1,0 +1,1 @@
+grid-template: [a] "x y" 1fr [b] "z z" auto / minmax(10px, 1fr) repeat(2, 20%)

@@ -1,0 +1,1 @@
+<symbol id="s" viewBox="0 0 4 4"><path d="M0 0h4v4z"/></symbol><use href="#s" x="2" width="9" height="9"/><use xlink:href="#t"/><g id="t" transform="rotate(20 5 5) scale(2)"><line x2="9" y2="9" stroke="#000"/></g>

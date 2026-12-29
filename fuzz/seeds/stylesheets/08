@@ -1,0 +1,1 @@
+li::before { content: counters(c, "."); counter-increment: c 2 } li::marker { color: red } p::first-letter { font-size: 2em }

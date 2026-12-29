@@ -323,13 +323,16 @@ impl Engine {
     }
 
     /// Elements left the document: their effects are canceled, and they are
-    /// first styled again when they return.
-    pub(crate) fn forget_css_effects(&mut self, handles: &[NodeHandle]) {
+    /// first styled again when they return. Returns whether there were any;
+    /// the elements then still have the value of the last frame.
+    pub(crate) fn forget_css_effects(&mut self, handles: &[NodeHandle]) -> bool {
+        let mut canceled = false;
         for handle in handles {
-            self.cancel_css_effects(*handle);
+            canceled |= self.cancel_css_effects(*handle);
             self.css_animations.changed.remove(handle);
             self.css_animations.unrendered.insert(*handle);
         }
+        canceled
     }
 
     /// Drop what is kept for a freed handle.

@@ -1,0 +1,1 @@
+<select multiple size="2"><optgroup label="G" disabled><option selected value="1">One</option></optgroup><option>Two</option></select>

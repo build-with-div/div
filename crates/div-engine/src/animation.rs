@@ -1914,16 +1914,11 @@ impl Engine {
 
     /// RFC 0006 B gate, in debug builds: after a targeted sample every
     /// element's style, and every effect target's base style, equals a full
-    /// cascade of every root.
+    /// cascade of the document. An element outside it keeps the style it had:
+    /// `append_child` and `insert_before` cascade it again.
     #[cfg(debug_assertions)]
     fn debug_assert_styles_match_full_cascade(&self) {
-        let roots = self
-            .slots
-            .iter()
-            .filter_map(|slot| slot.node)
-            .filter(|node| self.document.node(*node).parent.is_none())
-            .collect::<Vec<_>>();
-        let Ok(updates) = self.prepare_native_cascade_roots(&roots) else {
+        let Ok(updates) = self.prepare_native_cascade_roots(&[self.document.root()]) else {
             return;
         };
         for update in updates {

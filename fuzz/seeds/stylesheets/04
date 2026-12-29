@@ -1,0 +1,1 @@
+@property --a { syntax: "<length> | auto"; inherits: false; initial-value: 3px } p { --a: 5px; width: var(--a) }

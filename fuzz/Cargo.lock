@@ -210,6 +210,8 @@ dependencies = [
  "div-engine",
  "div-ffi",
  "div-style",
+ "div-svg",
+ "divui",
  "libfuzzer-sys",
 ]
 
