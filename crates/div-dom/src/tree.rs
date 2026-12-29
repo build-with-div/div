@@ -582,6 +582,9 @@ pub struct Document {
     pub prefers_dark: bool,
     /// The user's own colours, while a contrast theme is in use.
     pub forced_colors: Option<div_style::ForcedColors>,
+    /// The colour under everything where it is not the one of the root
+    /// element's colour scheme: a sheet of paper has the user's own.
+    pub paper_color: Option<Color>,
     legacy_canvas_body: Option<NodeId>,
     font_collection: std::sync::Arc<div_text::FontCollection>,
     raster_configuration: RasterConfiguration,
@@ -634,6 +637,7 @@ impl Document {
             dark_canvas: false,
             prefers_dark: false,
             forced_colors: None,
+            paper_color: None,
             legacy_canvas_body: None,
             font_collection,
             raster_configuration,

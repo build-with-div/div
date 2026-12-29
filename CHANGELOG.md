@@ -61,7 +61,8 @@ dated 26 or 27 December 2026.
   `cqmax`.
 - **Printing:** `Document::print` lays a document out in pages and gives a PDF
   file or pictures, with `@page`, margin boxes, page counters and repeated
-  table headers. There is no print dialog.
+  table headers. Paper has the page's own colors in a contrast theme and light
+  ones in dark mode. There is no print dialog.
 - **Elements:** groups of `<details>`, `srcset`, `sizes` and `<picture>`,
   `loading="lazy"`, `<output>`, and a `<video>` that shows the frames your app
   decodes (`div::video`). Div has no player and no decoder.
@@ -102,8 +103,11 @@ dated 26 or 27 December 2026.
   ended does not start it. The tray icon was tested against stand-ins and not
   yet on real desktops.
 - 32 of the 643 recorded print cases, 32 of the 428 recorded pastes and 18 of
-  the 112 recorded tables with collapsed borders differ from Chrome. The tests
-  name each.
+  the 112 recorded tables with collapsed borders differ from Chrome. So do 17
+  of 250 pages that are printed while they are in use, nearly all with a scroll
+  timeline. The tests name each.
+- A fixed box inside an element with `clip` or `clip-path` is not cut, and
+  `::marker` has no animations.
 - WebSockets use no SOCKS proxy and don't read the system's proxy settings.
 
 ## Unreleased: towards alpha.1

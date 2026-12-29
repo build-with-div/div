@@ -726,6 +726,9 @@ pub struct Engine {
     /// The size `@media` rules see, in CSS pixels, while the document is laid
     /// out for paper.
     printing: Option<(f64, f64)>,
+    /// The user's own colours while the document is laid out for paper, where
+    /// only system colours have them.
+    paper_palette: Option<div_style::ForcedColors>,
     /// What the root inherits from, instead of the initial style. The page
     /// box inherits from the root element of the document it is for.
     root_parent: Option<Box<div_style::ComputedStyle>>,
@@ -876,6 +879,7 @@ impl Engine {
             rule_set: Default::default(),
             state_restyle: Default::default(),
             printing: None,
+            paper_palette: None,
             root_parent: None,
             _thread_affine: PhantomData,
         })

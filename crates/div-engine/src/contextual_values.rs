@@ -36,7 +36,7 @@ impl Engine {
                 .map(AuthoredStyleContribution::value)
         };
         let dark = self.declares_dark(declarations, style.color_scheme);
-        let forced = self.document.forced_colors.as_ref();
+        let forced = self.user_palette();
         let current = match winner(CanonicalStyleField::Color) {
             Some(StyleValue::Color(color)) => *color,
             Some(StyleValue::Contextual(value)) => {

@@ -37,7 +37,7 @@ impl Engine {
             Some(StyleValue::Wide(CssWideKeyword::Initial)) => ColorScheme::default(),
             _ => inherited,
         };
-        scheme.is_dark(self.used_color_scheme() == div_style::media_query::ColorScheme::Dark)
+        scheme.is_dark(self.prefers_dark_boxes())
     }
 
     /// What the root element inherits. It has no parent, so an inherited

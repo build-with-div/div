@@ -2346,6 +2346,14 @@ impl Engine {
             let Some(sample) = instance.last_sample else {
                 continue;
             };
+            // Paper has no transitions (`print-state-v1`).
+            if self.printing.is_some()
+                && instance
+                    .css
+                    .is_some_and(crate::css_animations::CssEffect::is_transition)
+            {
+                continue;
+            }
             for &property in instance.keyframes.effect_properties() {
                 let font_property = property.metadata().css_name.starts_with("font")
                     || property == StyleProperty::LineHeight;

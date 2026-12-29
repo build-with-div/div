@@ -647,6 +647,28 @@ impl Engine {
         Ok(any && at_rest)
     }
 
+    /// Place the boxes with anchors by the layout that `flow` gives, which is
+    /// asked for only if there are any. Whether any of them moved.
+    pub(crate) fn follow_anchors_in(
+        &mut self,
+        flow: impl FnOnce() -> Fragment,
+    ) -> Result<bool, EngineError> {
+        if !self.anchors.used.get() {
+            return Ok(false);
+        }
+        let boxes = self.boxes_with_anchors();
+        if boxes.is_empty() {
+            return Ok(false);
+        }
+        let changed = self.look_at_anchors(&boxes, &flow())?;
+        if changed.is_empty() {
+            return Ok(false);
+        }
+        self.restyle_scoped(changed)?;
+        self.sync_generated_boxes()?;
+        Ok(true)
+    }
+
     /// Put the answers of the window's layout aside: paper has its own.
     pub(crate) fn put_anchored_boxes_aside(&mut self) -> WindowPlacements {
         self.anchors.settled = None;
@@ -1286,10 +1308,14 @@ impl Engine {
                     (area.bottom() - border.bottom).to_f64(),
                 ];
                 let (x, y) = (scrolled.0 + by.0, scrolled.1 + by.1);
-                in_view &= rect[0] - x < shown[2]
-                    && rect[2] - x > shown[0]
-                    && rect[1] - y < shown[3]
-                    && rect[3] - y > shown[1];
+                // The pages show all that the window would scroll to
+                // (`print-state-v1`).
+                let on_pages = self.printing.is_some() && node == self.document.root();
+                in_view &= on_pages
+                    || (rect[0] - x < shown[2]
+                        && rect[2] - x > shown[0]
+                        && rect[1] - y < shown[3]
+                        && rect[3] - y > shown[1]);
                 scrolled = (x, y);
             }
             if let Some(data) = data.filter(|_| transforms && owns) {

@@ -21,7 +21,7 @@ thread_local! {
     static PAGE_AREA: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Whether the recording under way leaves out the white base of a document,
+/// Whether the recording under way leaves out the base colour of a document,
 /// because the page's own background shows through it.
 pub(crate) fn records_page_area() -> bool {
     PAGE_AREA.with(Cell::get)

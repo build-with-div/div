@@ -14,6 +14,7 @@ use div_geometry::{
     WritingModeConverter,
 };
 use div_style::{BoxSizing, ComputedStyle, Direction, WritingMode};
+use std::borrow::Cow;
 
 use crate::block::{block_layout_with_layout, resolve_border, resolve_margins, resolve_padding};
 use crate::constraint_space::ConstraintSpace;
@@ -125,9 +126,19 @@ impl OutOfFlowAxisMapping {
             containing_block: candidate
                 .containing_block_direction
                 .writing_direction(containing_block_mode),
-            static_position: candidate
-                .static_position_direction
-                .writing_direction(static_position_mode),
+            static_position: if is_in_top_layer(doc, candidate.node_id) {
+                // The `body` decides, if there is one (CSS Writing Modes 4,
+                // section 8).
+                let source = doc.source_document();
+                let html = || source.document_element().unwrap_or(source.root());
+                let writer = source.body_element().unwrap_or_else(html);
+                let style = &doc.node(writer).style;
+                style.direction.writing_direction(style.writing_mode)
+            } else {
+                candidate
+                    .static_position_direction
+                    .writing_direction(static_position_mode)
+            },
             child: candidate
                 .style
                 .direction
@@ -347,9 +358,38 @@ struct FirstWidth {
     at_maximum: bool,
 }
 
+/// A top-layer box has no place in the flow. Where its insets are `auto`, it
+/// is in the corner of the viewport where text starts (`places` in
+/// `print-state-v1`).
+fn at_start_of_the_viewport<'a>(
+    doc: &dyn LayoutDocument,
+    candidate: &'a OutOfFlowCandidate,
+) -> Cow<'a, OutOfFlowCandidate> {
+    if !is_in_top_layer(doc, candidate.node_id) {
+        return Cow::Borrowed(candidate);
+    }
+    let axes = OutOfFlowAxisMapping::for_candidate(doc, candidate);
+    let mut moved = candidate.clone();
+    let border = &candidate.containing_block_border;
+    let corner = &mut moved.static_position;
+    corner.left = candidate.containing_block_offset.left + border.left;
+    corner.top = candidate.containing_block_offset.top + border.top;
+    if !axes.static_horizontal_start_is_left() {
+        corner.left = corner.left + candidate.containing_block_size.width;
+    }
+    if !axes.static_vertical_start_is_top() {
+        corner.top = corner.top + candidate.containing_block_size.height;
+    }
+    moved.static_position_horizontal_edge = StaticPositionEdge::Start;
+    moved.static_position_vertical_edge = StaticPositionEdge::Start;
+    Cow::Owned(moved)
+}
+
 /// Lay out a single out-of-flow child: twice when an auto scrollbar takes
 /// space inside a box whose width comes from its content.
 fn layout_out_of_flow_child(doc: &dyn LayoutDocument, candidate: &OutOfFlowCandidate) -> Fragment {
+    let at_start = at_start_of_the_viewport(doc, candidate);
+    let candidate = &*at_start;
     let in_area = crate::abspos_alignment::in_anchor_area(candidate);
     let candidate = &*in_area;
     let containing_block = OutOfFlowAxisMapping::for_candidate(doc, candidate).containing_block;

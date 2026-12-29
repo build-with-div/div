@@ -4,14 +4,44 @@
 use std::borrow::Cow;
 
 use div_dom::{Namespace, NodeId, SelectionColors};
+use div_style::media_query::ColorScheme;
 use div_style::{
     AuthoredStyleContribution, AuthoredStyleDeclarations, CanonicalStyleField, Color,
-    ComputedStyle, ForcedColorAdjust, StyleColor, StyleProperty, StyleValue,
+    ComputedStyle, ForcedColorAdjust, ForcedColors, StyleColor, StyleProperty, StyleValue,
 };
 
 use crate::Engine;
 
 impl Engine {
+    /// The user's own colours as system colours have them: also on paper,
+    /// where nothing else gives way to them (`print-state-v1`).
+    pub(crate) fn user_palette(&self) -> Option<&ForcedColors> {
+        self.document
+            .forced_colors
+            .as_ref()
+            .or(self.paper_palette.as_ref())
+    }
+
+    /// Whether `color-scheme: light dark` is dark. On paper it is light,
+    /// whatever the user prefers (`print-state-v1`).
+    pub(crate) fn prefers_dark_boxes(&self) -> bool {
+        self.printing.is_none() && self.used_color_scheme() == ColorScheme::Dark
+    }
+
+    /// The document is laid out for paper from now on, or for the window
+    /// again: put the user's colours aside or back.
+    pub(crate) fn change_colors_for(&mut self, paper: bool) {
+        if self.user_palette().is_none() && self.color_scheme() == ColorScheme::Light {
+            return;
+        }
+        if paper {
+            self.paper_palette = self.document.forced_colors.take();
+        } else {
+            self.document.forced_colors = self.paper_palette.take();
+        }
+        self.restyle_the_document_later();
+    }
+
     /// The declarations of an element that inherits `style`: others when it
     /// keeps the page's colours while the user's own are in use.
     pub(crate) fn declarations_in_use<'a>(

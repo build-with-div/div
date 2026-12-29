@@ -1776,7 +1776,7 @@ impl Engine {
         values.color_scheme = self.used_color_scheme();
         values.contrast = self.contrast;
         values.reduced_transparency = self.reduced_transparency;
-        if let Some(forced) = &self.document.forced_colors {
+        if let Some(forced) = self.user_palette() {
             values.forced_colors = true;
             values.contrast = forced.contrast();
         }
@@ -1828,9 +1828,7 @@ impl Engine {
     /// The scheme in use: the one the user's own colours belong to, else the
     /// one the user prefers.
     pub(crate) fn used_color_scheme(&self) -> ColorScheme {
-        self.document
-            .forced_colors
-            .as_ref()
+        self.user_palette()
             .and_then(div_style::ForcedColors::color_scheme)
             .unwrap_or(self.color_scheme)
     }
@@ -1852,6 +1850,11 @@ impl Engine {
         self.note_css_keyframes_change();
         self.evaluate_match_media_lists();
         // Every system colour changed, and with it what every element shows.
+        self.restyle_the_document_later();
+    }
+
+    /// Compute every style again at the next update.
+    pub(crate) fn restyle_the_document_later(&mut self) {
         let root = self.document.root();
         self.rule_set.pending.push((root, RestyleScope::Document));
         self.state_restyle = StateRestyle::Any;
@@ -2444,6 +2447,9 @@ impl Engine {
                 None => self.matched_rules(self.handle_for_slot(index), None, starting)?,
             }
         };
+        if self.paper_palette.is_some() {
+            self.leave_out_forced_colors(&mut matched);
+        }
         let mut cascaded = self.cascade_matched(index, &matched)?;
         let count = matched.len();
         if self.document.forced_colors.is_some() {

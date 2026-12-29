@@ -275,10 +275,15 @@ impl Engine {
             return Ok(base);
         };
         let pseudo = self.resolve(target)?;
+        // No style changes on paper, as for the elements: the backdrop goes
+        // on from the window's style afterwards.
+        let on_paper = self.printing.is_some();
         let slot = &mut self.slots[target.index as usize];
         let changed = slot.animation_base_style.as_ref() != Some(&base);
-        // The shared CSS effect code reads this as the after-change style.
-        slot.animation_base_style = Some(base.clone());
+        if !on_paper {
+            // The shared CSS effect code reads this as the after-change style.
+            slot.animation_base_style = Some(base.clone());
+        }
         let was_rendered = previous
             .as_ref()
             .is_some_and(|style| style.display != Display::None);
@@ -296,7 +301,7 @@ impl Engine {
             )
         };
         self.document.install_computed_style(pseudo, compose(self)?);
-        if self.settle_backdrop_css(target, pseudo, changed, was_rendered, &before)? {
+        if !on_paper && self.settle_backdrop_css(target, pseudo, changed, was_rendered, &before)? {
             self.document.install_computed_style(pseudo, compose(self)?);
         }
         Ok(self.document.node(pseudo).computed_style().clone())

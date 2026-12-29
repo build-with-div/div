@@ -107,6 +107,7 @@ impl PageBoxes {
         images: Option<Loader>,
         options: &crate::PrintOptions,
         html: &ComputedStyle,
+        palette: Option<div_style::ForcedColors>,
     ) -> Result<Self, EngineError> {
         let paper = options.paper_size();
         let scale = options.scale();
@@ -114,6 +115,11 @@ impl PageBoxes {
             let mut sheet = Sheet::new(paper, scale, fonts, raster_configuration, html)?;
             // The images of `@page` rules come from where the document's do.
             sheet.engine.css_images.loader.clone_from(&images);
+            // Only system colours and the sheet itself have the user's
+            // colours (`print-state-v1`).
+            sheet.engine.printing = Some(paper);
+            sheet.engine.paper_palette = palette;
+            sheet.engine.document.paper_color = palette.map(|palette| palette.canvas_color());
             Ok(sheet)
         };
         Ok(Self {

@@ -18959,6 +18959,9 @@ fn fragment_rect_for_node<'a>(
 /// The colour under the page's own background: `Canvas` in the root element's
 /// colour scheme, a gray in both.
 fn canvas_color(doc: &Document) -> Color {
+    if let Some(color) = doc.paper_color {
+        return color;
+    }
     if let Some(forced) = &doc.forced_colors {
         return forced.canvas_color();
     }
@@ -18978,7 +18981,9 @@ pub(crate) fn paint_canvas_background(
     height: f32,
 ) {
     set_paint_viewport_size(width, height);
-    if doc.dark_canvas || doc.forced_colors.is_some() {
+    let has_color = doc.dark_canvas || doc.forced_colors.is_some() || doc.paper_color.is_some();
+    // The sheet under a page's content has it already.
+    if has_color && !crate::page_raster::records_page_area() {
         let _source_item = crate::source_layer_program::PaintDisplayItemScope::new(
             canvas.raw_tracking_target(),
             crate::PaintProgramOwner {

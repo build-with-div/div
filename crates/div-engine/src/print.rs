@@ -22,7 +22,7 @@ use div_style::{Direction, InvalidationClass};
 use crate::page_boxes::{PageBoxes, PageGeometry};
 use crate::print_links::{page_links, LinkGoal, LinkTarget, PrintedLink};
 use crate::printed_text::{texts, Place};
-use crate::{Engine, EngineError};
+use crate::{Engine, EngineError, NodeHandle};
 
 /// CSS pixels in an inch.
 const INCH: f64 = 96.0;
@@ -31,6 +31,11 @@ const INCH: f64 = 96.0;
 /// the page area fits on it. Chrome 147 stops there too (the `wide-` cases of
 /// `tests/fidelity/fixtures/print-v1`).
 const MOST_SHRINKING: f64 = 1.5;
+
+/// How often the pages are laid out again because a box follows its anchor
+/// over a page break. Boxes that have not come to rest then stay where they
+/// are.
+const ANCHOR_PASSES: usize = 8;
 
 /// The margins of a page in CSS pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -283,6 +288,10 @@ impl PageScale {
     }
 }
 
+/// The flows, their pages, and how many times as wide as its page area the
+/// document is.
+type PlannedFlows = (Vec<Flow>, Vec<PlannedPage>, f64);
+
 /// The document laid out for one width of the page area, with its pages.
 struct Flow {
     width: LayoutUnit,
@@ -358,7 +367,8 @@ impl Engine {
         self.update()?;
         let live = self.leave_the_window();
         let printed = self.print_for_paper(options);
-        let restored = self.return_to_the_window(live);
+        let hidden = self.effects_without_a_box();
+        let restored = self.return_to_the_window(live, &hidden);
         let printed = printed?;
         restored?;
         Ok(printed)
@@ -387,8 +397,16 @@ impl Engine {
         }
     }
 
-    fn return_to_the_window(&mut self, live: LiveState) -> Result<(), EngineError> {
+    /// `hidden` are the elements whose animations and transitions end because
+    /// they had no box on paper.
+    fn return_to_the_window(
+        &mut self,
+        live: LiveState,
+        hidden: &[NodeHandle],
+    ) -> Result<(), EngineError> {
         self.printing = None;
+        self.change_colors_for(false);
+        self.restyle_elements_later(self.nodes_in_transition());
         let resized = self.set_viewport(live.viewport);
         self.note_media_change();
         for (node, left, top) in live.scroll {
@@ -401,6 +419,7 @@ impl Engine {
         self.layout_cache = div_layout::LayoutCache::default();
         self.return_anchored_boxes(live.anchored);
         self.recording_reuse.forget();
+        self.cancel_effects_later(hidden);
         self.mark_dirty(InvalidationClass::Subtree);
         let updated = self.update().map(|_| ());
         self.match_media_lists = live.match_media_lists;
@@ -455,6 +474,8 @@ impl Engine {
         // Neither the size nor the margins of `@page` rules change what media
         // queries see, so they can't decide on themselves.
         self.printing = Some(options.default_area());
+        self.change_colors_for(true);
+        self.restyle_elements_later(self.nodes_in_transition());
         self.note_media_change();
         let rules = self.rule_set.page_rules(&self.media_values());
         // The page box inherits from the root element, as it is on paper.
@@ -470,6 +491,7 @@ impl Engine {
             self.css_images.loader.clone(),
             options,
             &html,
+            self.user_palette().copied(),
         )?;
 
         // The first page's area is the initial containing block. Its name is
@@ -487,19 +509,39 @@ impl Engine {
             geometry = named;
             self.style_for_paper(&geometry, scale)?;
         }
-        let (mut flows, mut planned, widest) = self.lay_out_pages(&mut boxes, &first, scale)?;
+        let (mut flows, mut planned, widest) =
+            self.lay_out_with_anchors(&mut boxes, &first, scale)?;
         // What is wider than its page makes the whole document smaller. To
         // the left of a right-to-left document there is no such thing.
         if widest > 1.0 && !first.left {
             scale.shrink = widest.min(MOST_SHRINKING);
             self.style_for_paper(&geometry, scale)?;
-            (flows, planned, _) = self.lay_out_pages(&mut boxes, &first, scale)?;
+            (flows, planned, _) = self.lay_out_with_anchors(&mut boxes, &first, scale)?;
         }
         let pages = self.record_pages(&mut boxes, &flows, planned, scale)?;
         Ok(PrintedDocument {
             pages,
             resolution: options.resolution,
         })
+    }
+
+    /// Break the document into pages, with the boxes that have an anchor at
+    /// the place the page breaks give it.
+    fn lay_out_with_anchors(
+        &mut self,
+        boxes: &mut PageBoxes,
+        first: &PageKind,
+        scale: PageScale,
+    ) -> Result<PlannedFlows, EngineError> {
+        let mut planned = self.lay_out_pages(boxes, first, scale)?;
+        for _ in 0..ANCHOR_PASSES {
+            let (flows, _, _) = &planned;
+            if flows.is_empty() || !self.follow_anchors_in(|| flows[0].paged.flow())? {
+                break;
+            }
+            planned = self.lay_out_pages(boxes, first, scale)?;
+        }
+        Ok(planned)
     }
 
     /// Break the document into pages. Also returns how many times as wide as
@@ -509,7 +551,7 @@ impl Engine {
         boxes: &mut PageBoxes,
         first: &PageKind,
         scale: PageScale,
-    ) -> Result<(Vec<Flow>, Vec<PlannedPage>, f64), EngineError> {
+    ) -> Result<PlannedFlows, EngineError> {
         let hidden_details_content = self.hide_closed_details_content();
         let unboxed_svg_content = self.hide_unboxed_svg_content();
         let svg_html_styles = self.use_svg_html_styles();
@@ -686,7 +728,8 @@ impl Engine {
         first: &PageKind,
         scale: PageScale,
         whole: bool,
-    ) -> Result<Option<(Vec<Flow>, Vec<PlannedPage>, f64)>, EngineError> {
+    ) -> Result<Option<PlannedFlows>, EngineError> {
+        let flow_height = |geometry: &PageGeometry| flow_height(geometry, scale);
         let scale = scale.content();
         let kind = |name: &Option<String>, number: usize| PageKind {
             name: name.clone(),
@@ -737,7 +780,7 @@ impl Engine {
                             let number = (index + numbered.0).saturating_sub(numbered.1).max(1);
                             let geometry = boxes.geometry(&kind(&name.cloned(), number));
                             let geometry = geometry.map_err(|error| error.to_string())?;
-                            Ok(device_area(&geometry, scale).height)
+                            Ok(flow_height(&geometry))
                         };
                         let root = layouts[layout].1.clone();
                         let paged = paginate(&self.document, &breaks, root, &mut height)
@@ -791,6 +834,15 @@ impl Engine {
             }
         }
     }
+}
+
+/// How much of the flow a page takes: whole CSS pixels of the document, so
+/// the last one can be cut (the `page-of-` cases of `print-state-v1`).
+fn flow_height(geometry: &PageGeometry, scale: PageScale) -> LayoutUnit {
+    let [_, _, _, height] = geometry.area;
+    // A height that is whole can miss that by a rounding error.
+    let height = (height * scale.shrink * 64.0).round() / 64.0;
+    LayoutUnit::from_f64(height.ceil() * scale.paper)
 }
 
 fn device_area(geometry: &PageGeometry, scale: f64) -> PhysicalSize {

@@ -11,6 +11,7 @@ use crate::animation::{AnimationInstance, RetainedAnimationTimeline};
 use crate::rule_cascade::longhand_properties;
 use crate::{AnimationEventKind, AnimationId, AnimationTimeline, Engine, EngineError, NodeHandle};
 use div_dom::NodeId;
+use div_style::selector::PseudoElement;
 use div_style::{
     interpolable, is_animation_control, transition_properties, value_from_computed,
     AnimationDuration, AnimationOptions, AnimationPhase, AnimationTimelineValue,
@@ -96,6 +97,10 @@ impl CssEffect {
             reports: false,
             awaits_frame: false,
         }
+    }
+
+    pub(crate) fn is_transition(self) -> bool {
+        self.transition
     }
 
     /// Transitions compose below CSS animations, and those below
@@ -371,6 +376,50 @@ impl Engine {
         self.css_animations.elements.remove(&handle);
     }
 
+    /// The elements with animations or transitions that have no box: they or
+    /// an element around them is `display: none`.
+    pub(crate) fn effects_without_a_box(&self) -> Vec<NodeHandle> {
+        let has_no_box = |handle: &NodeHandle| {
+            self.resolve(*handle).is_ok_and(|node| {
+                self.document.node(node).computed_style().display == Display::None
+                    || !self.css_ancestors_rendered(node)
+            })
+        };
+        let handles = self.css_animations.elements.keys().copied();
+        let mut found: Vec<_> = handles.filter(has_no_box).collect();
+        found.sort_by_key(|handle| handle.index);
+        found
+    }
+
+    /// The elements with transitions, which paper doesn't have: it shows what
+    /// they lead to (`print-state-v1`).
+    pub(crate) fn nodes_in_transition(&self) -> Vec<NodeId> {
+        let effects = self.css_animations.elements.iter();
+        let in_transition = effects.filter(|(_, effects)| !effects.transitions.is_empty());
+        in_transition
+            .filter_map(|(handle, _)| self.resolve(*handle).ok())
+            .filter(|node| self.backdrop_origin(*node).is_none())
+            .collect()
+    }
+
+    /// End the animations and transitions of elements that had no box while
+    /// the document was laid out for paper. At the next update their
+    /// animations start again and their transitions don't, `@starting-style`
+    /// or not (`print-state-v1`).
+    pub(crate) fn cancel_effects_later(&mut self, handles: &[NodeHandle]) {
+        let mut nodes = Vec::new();
+        for handle in handles {
+            self.cancel_css_effects(*handle);
+            // Without a style before the change no transition starts.
+            self.css_animations.changed.insert(*handle, None);
+            match self.resolve(*handle) {
+                Ok(node) if self.backdrop_origin(node).is_none() => nodes.push(node),
+                _ => self.mark_backdrops_dirty(),
+            }
+        }
+        self.restyle_elements_later(nodes);
+    }
+
     fn cancel_css_effects(&mut self, handle: NodeHandle) -> bool {
         let Some(effects) = self.css_animations.elements.remove(&handle) else {
             return false;
@@ -448,6 +497,15 @@ impl Engine {
                 };
                 event.target = self.handle_for_slot(index);
                 event.pseudo_element = "::backdrop";
+            } else if let Some((origin, pseudo)) = self.generated_box(node) {
+                let Some(&index) = self.node_slots.get(&origin) else {
+                    return;
+                };
+                event.target = self.handle_for_slot(index);
+                event.pseudo_element = match pseudo {
+                    PseudoElement::After => "::after",
+                    _ => "::before",
+                };
             }
         }
         // The two axes of a corner radius are one transition to the page.

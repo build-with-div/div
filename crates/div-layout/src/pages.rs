@@ -298,19 +298,51 @@ pub struct PagedFlow {
 impl PagedFlow {
     /// What the page shows, for a page area of `size`.
     pub fn tree(&self, doc: &Document, page: usize, size: PhysicalSize) -> Fragment {
+        let page_index = page;
         let page = &self.pages[page];
         let window = (page.top, page.bottom());
         let mut tree = window_of(doc, &self.root, LayoutUnit::zero(), window);
         for child in tree.children.iter_mut() {
             child.offset.top = child.offset.top - page.top;
         }
-        tree.children.extend(self.fixed.iter().cloned());
+        tree.children.extend(self.fixed_on(page_index));
         tree.size = size;
         tree.overflow_rect = None;
         // Paper does not scroll, and all of the page area shows the document.
         tree.viewport_scrollport = None;
         tree.scroll_area = None;
         tree
+    }
+
+    /// The fixed boxes of a page. One that starts further down than the first
+    /// page reaches starts on the page that has its place in the flow, goes on
+    /// over the next one if it has to, and is on all pages from there on (the
+    /// `fixed-` cases of `print-state-v1`).
+    fn fixed_on(&self, page: usize) -> Vec<Fragment> {
+        let mut shown = Vec::new();
+        for fixed in &self.fixed {
+            let top = fixed.offset.top;
+            let bottom = top + fixed.size.height;
+            for (index, part) in self.pages[..=page].iter().enumerate() {
+                let is_last = index + 1 == self.pages.len();
+                let starts = (index == 0 || top >= part.top) && (top < part.bottom() || is_last);
+                let goes_on = top < part.top && bottom > part.top;
+                if starts || (goes_on && index > 0) {
+                    let mut copy = fixed.clone();
+                    copy.offset.top = top - part.top;
+                    shown.push(copy);
+                }
+            }
+        }
+        shown
+    }
+
+    /// The whole flow, as one tree in which each page starts where the one
+    /// before it ends.
+    pub fn flow(&self) -> Fragment {
+        let mut root = self.root.clone();
+        root.children.extend(self.fixed.iter().cloned());
+        root
     }
 }
 
