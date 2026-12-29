@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use div_geometry::RasterConfiguration;
 use div_geometry::TextEdging;
-use div_text::{Font, FontCollection, FontDescription, TextDirection};
+use div_text::{Font, FontCollection, FontDescription, GlyphRasterizer, TextDirection};
 
 use super::CanvasRenderingContext2D;
 use crate::math::clamp_to_f32;
@@ -322,7 +322,9 @@ impl CanvasRenderingContext2D {
         // mixes web and system fonts stays approximate until then. See
         // "Temporary compensations" in
         // docs/progress/canvas-text-2026-11-21.md.
-        if cfg!(not(target_os = "windows")) && primary_is_web_font(&font) {
+        if GlyphRasterizer::platform() == GlyphRasterizer::FreeTypeOrFontations
+            && primary_is_web_font(&font)
+        {
             description.raster_configuration.author_text.edging = TextEdging::AntiAlias;
             return Font::new_in_collection(description, self.fonts.clone());
         }

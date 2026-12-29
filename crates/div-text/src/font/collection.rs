@@ -1840,7 +1840,10 @@ pub(crate) fn generic_family_name(generic: GenericFontFamily) -> &'static str {
 #[cfg(windows)]
 use windows_generic_families::family_for_generic as platform_generic_alias;
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+use super::macos_generics::installed_family as platform_generic_alias;
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn platform_generic_alias(_name: &str) -> Option<&'static str> {
     None
 }

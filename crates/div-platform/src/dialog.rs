@@ -3,7 +3,8 @@
 //! [`show`] blocks until the user answers, so call it off the event-loop
 //! thread. On Windows it shows the system's common item dialog. On Linux it
 //! asks the XDG desktop portal's file chooser over D-Bus and, where no
-//! portal is running, falls back to `zenity`.
+//! portal is running, falls back to `zenity`. Other systems have no dialog
+//! yet, and [`show`] answers [`PlatformError::Unavailable`].
 
 use crate::{NativeWindow, PlatformError};
 use std::path::PathBuf;
@@ -67,10 +68,16 @@ pub fn show(
     {
         linux::show(dialog, parent)
     }
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+    {
+        let _ = (dialog, parent);
+        Err(PlatformError::Unavailable)
+    }
 }
 
 /// `*.txt;*.md`-style patterns for a filter's extensions. The extension `*`
 /// stands for every file, also one without an extension.
+#[cfg(any(target_os = "windows", target_os = "linux", test))]
 fn patterns(filter: &FileFilter) -> Vec<String> {
     if filter.extensions.is_empty() {
         vec!["*".to_owned()]

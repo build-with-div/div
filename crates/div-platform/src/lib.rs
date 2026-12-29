@@ -50,7 +50,7 @@ mod windows_clipboard;
 #[cfg(all(feature = "linux", target_os = "linux"))]
 mod x11_selection;
 
-#[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+#[cfg(feature = "dialog")]
 pub mod dialog;
 #[cfg(all(
     feature = "notification",
@@ -72,24 +72,28 @@ pub use accesskit::{ActionRequest, TreeUpdate};
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
-    all(feature = "windows", target_os = "windows")
+    all(feature = "windows", target_os = "windows"),
+    all(any(feature = "linux", feature = "windows"), target_os = "macos")
 ))]
 mod local_clock;
 /// Calls to the user's desktop and account, outside any window.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
-    all(feature = "windows", target_os = "windows")
+    all(feature = "windows", target_os = "windows"),
+    all(any(feature = "linux", feature = "windows"), target_os = "macos")
 ))]
 pub mod paths;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
-    all(feature = "windows", target_os = "windows")
+    all(feature = "windows", target_os = "windows"),
+    all(any(feature = "linux", feature = "windows"), target_os = "macos")
 ))]
 pub mod shell;
 mod time_zone;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
-    all(feature = "windows", target_os = "windows")
+    all(feature = "windows", target_os = "windows"),
+    all(any(feature = "linux", feature = "windows"), target_os = "macos")
 ))]
 pub use local_clock::utc_offset_seconds;
 pub use time_zone::system_time_zone;
