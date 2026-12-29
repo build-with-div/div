@@ -107,6 +107,66 @@ fn a_frame_shows_what_the_whole_page_does() {
     assert!(different.is_empty(), "{}", different.join("\n"));
 }
 
+/// A picture that is larger than its box shows in the margin that
+/// `overflow-clip-margin` leaves it, also from outside of the window.
+#[test]
+fn a_picture_shows_as_far_as_its_clip_lets_it() {
+    let red: Vec<u8> = [200, 0, 0, 255].repeat(400 * 400);
+    let mut png = Vec::new();
+    let mut writer = png::Encoder::new(&mut png, 400, 400);
+    writer.set_color(png::ColorType::Rgba);
+    let mut writer = writer.write_header().unwrap();
+    writer.write_image_data(&red).unwrap();
+    writer.finish().unwrap();
+    for (overflow, reaches) in [
+        ("overflow: hidden", false),
+        ("overflow: clip; overflow-clip-margin: 5px", false),
+        ("overflow: clip; overflow-clip-margin: 60px", true),
+        (
+            "overflow: hidden; overflow-clip-margin: border-box 60px",
+            true,
+        ),
+        ("overflow: visible", true),
+        ("overflow-x: clip; overflow-y: visible", true),
+    ] {
+        let mut engine =
+            Engine::new(ViewportMetrics::from_logical_size(60.0, 40.0, 1.0).unwrap()).unwrap();
+        // The pictures of a long list, the first one below the window.
+        let css = format!(
+            "#list {{ display: block; margin: 60px 0 0 10px; width: 40px }}\n\
+             img {{ display: block; height: 40px; object-fit: none }}\n\
+             #first {{ {overflow} }}"
+        );
+        let (sheet, report) = StyleSheet::from_css(&css);
+        assert!(report.is_empty(), "{report}");
+        engine.adopt_style_sheet(&sheet).unwrap();
+        let root = engine.root();
+        let list = node(&mut engine, root, ElementTag::Div, "");
+        engine.set_attribute(list, "id", "list").unwrap();
+        let picture = engine.register_image_resource("red.png", "image/png", "red", png.clone());
+        for index in 0..60 {
+            let image = node(&mut engine, list, ElementTag::Image, "");
+            if index == 0 {
+                engine.set_attribute(image, "id", "first").unwrap();
+                engine
+                    .set_image_resource(image, picture, Some((400.0, 400.0)))
+                    .unwrap();
+            }
+        }
+        engine.update().unwrap();
+        let shown = pixels(&mut engine);
+        engine.set_layered_paint_capture_enabled(true);
+        let whole = pixels(&mut engine);
+        assert!(shown == whole, "{overflow}");
+        let row = &shown[10 * 60 * 4..];
+        assert_eq!(
+            row[30 * 4..][..4] == [200, 0, 0, 255],
+            reaches,
+            "{overflow}"
+        );
+    }
+}
+
 /// Rows outside of the scroller come into sight without a scroll, once what
 /// they paint has been worked out for the frames before.
 #[test]

@@ -333,8 +333,14 @@ impl<'a> Walk<'a> {
                         // and over the edge.
                         spread += 16.0;
                     }
-                    if node.replaced.is_some() && style.overflow_x == Overflow::Visible {
-                        return None;
+                    if node.replaced.is_some() {
+                        // An object can be larger than its box, and each axis
+                        // cuts it off on its own.
+                        if [style.overflow_x, style.overflow_y].contains(&Overflow::Visible) {
+                            return None;
+                        }
+                        let (_, margin) = crate::replaced_clip::used_clip_margin(node.tag, style);
+                        spread = spread.max(margin + 1.0);
                     }
                     clips = fragment.owns_scroll_box()
                         && fragment.scroll_area.is_some_and(|area| {
