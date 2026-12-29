@@ -46,6 +46,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   for the window's own `focus` hears it twice when a new window starts and
   nothing in it has had the focus yet, as in Chrome. Set a state there; don't
   count.
+- `Element::focus()` and `divui_element_focus` scroll the focused element
+  into view. In Rust, use `focus_with` with `prevent_scroll` to keep the
+  scroll position.
 - A click on a label focuses and clicks its control, and Enter in a field
   submits its form. An app that did this itself now does it twice.
 - Linux windows are X11 windows only. A Wayland desktop runs them through

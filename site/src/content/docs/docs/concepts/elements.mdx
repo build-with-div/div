@@ -50,6 +50,10 @@ view! {
 }
 ```
 
+`input.focus()` scrolls the field into view. To move focus while keeping the
+page and any enclosing lists in place, use
+`input.focus_with(FocusOptions { prevent_scroll: true, ..Default::default() })`.
+
 `ref={|element: &Element| ..}` runs a closure on the new element instead.
 
 `view!` returns a `ViewNode`. When its root is an element, you can also match

@@ -9,7 +9,8 @@
 - Verify: `cargo test -p divui --test pointer_movement --test focus_options --test item_outline`, and on Linux `--test fractional_baseline`.
 - **Needs census:** the baseline change moves LCD text at fractional heights, and `:focus-visible` after a key press can show an outline, and outlines of flex and grid items can lose the part under the next item.
 - At 1x 12 of the 13 kinds of box are exact now. Named in the test with their pixel counts: an inline box with fractional vertical padding (Chromium rounds the box, then adds the padding), 14px text at 1.25x and 1.5x, and the glyphs of 13px text at 2x. The last two are the same at whole offsets.
-- Gaps: `Element::focus()` still does not scroll as Chrome's does; the screen point equals the client point; movement after the pointer leaves the window was not captured. The Windows LCD profile takes the same baseline path and has no capture of its own.
+- At this checkpoint `Element::focus()` left scroll positions alone. The [29 December repair](2026-12-29-form-focus.md) added scrolling on focus.
+- Gaps: the screen point equals the client point; movement after the pointer leaves the window was not captured. The Windows LCD profile takes the same baseline path and has no capture of its own.
 
 ## Sources
 

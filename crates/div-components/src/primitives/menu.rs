@@ -72,9 +72,10 @@ use div::prelude::{create_effect, current_document, on_cleanup, Element, Event, 
 
 use super::collection::sort_in_tree_order;
 use super::controllable::{Controllable, OnChange};
+use super::focus::KEEP_SCROLL;
 use super::id::unique_id;
 use super::keys::{Held, Key};
-use super::popup::{focus_in_view, Popup, Side};
+use super::popup::{Popup, Side};
 use super::roving_focus::{is_primary_press, listen, same, set_attribute};
 use crate::bool_prop::BoolProp;
 use crate::css::set;
@@ -538,7 +539,7 @@ impl MenuState {
         if self.is_open() {
             if entry == Entry::First {
                 if let Some(first) = self.enabled_items().first() {
-                    focus_in_view(first);
+                    let _ = first.focus();
                 }
             }
             return;
@@ -844,7 +845,7 @@ impl MenuState {
             if blocked.get_untracked() {
                 state.focus_content();
             } else if !item.has_focus().unwrap_or(false) {
-                let _ = item.focus();
+                let _ = item.focus_with(KEEP_SCROLL);
             }
         });
         let state = self.clone();
@@ -891,7 +892,7 @@ impl MenuState {
 
     fn focus_content(&self) {
         if let Some(content) = self.content_element() {
-            let _ = content.focus();
+            let _ = content.focus_with(KEEP_SCROLL);
         }
     }
 
@@ -1014,7 +1015,7 @@ impl MenuState {
                     _ => last,
                 };
                 if current.is_some() || on_content {
-                    focus_in_view(&items[next]);
+                    let _ = items[next].focus();
                 }
                 return;
             }
@@ -1106,7 +1107,7 @@ impl MenuState {
             });
         if let Some(index) = found {
             if Some(index) != current {
-                focus_in_view(&items[index]);
+                let _ = items[index].focus();
             }
         }
     }
@@ -1141,9 +1142,7 @@ impl MenuState {
             }
             match self.menu.entry.replace(Entry::Content) {
                 Entry::Stay => {}
-                Entry::Content => {
-                    let _ = content.focus();
-                }
+                Entry::Content => self.focus_content(),
                 entry => {
                     let items = self.enabled_items();
                     let item = if entry == Entry::First {
@@ -1151,7 +1150,11 @@ impl MenuState {
                     } else {
                         items.last()
                     };
-                    focus_in_view(item.unwrap_or(&content));
+                    if let Some(item) = item {
+                        let _ = item.focus();
+                    } else {
+                        self.focus_content();
+                    }
                 }
             }
         } else if !open && popup.is_shown() {

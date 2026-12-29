@@ -29,11 +29,9 @@ use std::rc::{Rc, Weak};
 
 use div::prelude::{current_document, with_document, Document, Element, Event, WeakElement};
 use div::typed_style::StyleProperty;
-use div::{
-    FocusOptions, ListenerHandle, Rect, ScrollAlignment, ScrollIntoViewContainer,
-    ScrollIntoViewOptions,
-};
+use div::{ListenerHandle, Rect, ScrollAlignment, ScrollIntoViewContainer, ScrollIntoViewOptions};
 
+use super::focus::KEEP_SCROLL;
 use super::roving_focus::set_attribute;
 use crate::css::{set, set_border};
 
@@ -122,12 +120,6 @@ pub(crate) struct Placement {
     pub(crate) align_offset: f32,
 }
 
-/// Focus an item of a popup as the DOM's `focus()` does, which scrolls it
-/// into view.
-pub(crate) fn focus_in_view(item: &Element) {
-    let _ = item.focus_with(FocusOptions::default());
-}
-
 /// Focus an option of a list box and scroll its own list, and nothing around
 /// it, just as far as it takes to show the option.
 pub(crate) fn focus_option(option: &Element) {
@@ -136,7 +128,7 @@ pub(crate) fn focus_option(option: &Element) {
         inline: ScrollAlignment::Nearest,
         container: ScrollIntoViewContainer::Nearest,
     });
-    let _ = option.focus();
+    let _ = option.focus_with(KEEP_SCROLL);
 }
 
 /// Place a `width` by `height` box against `anchor` in a viewport of
@@ -810,7 +802,7 @@ impl Popup {
         } else {
             self.trigger()
         };
-        let returned = back.is_some_and(|element| element.focus().is_ok());
+        let returned = back.is_some_and(|element| element.focus_with(KEEP_SCROLL).is_ok());
         if !returned {
             // A trigger that was disabled meanwhile takes no focus: leave
             // none in the closing popup.

@@ -90,7 +90,7 @@ impl Item {
                     .as_ref()
                     .and_then(|weak| weak.upgrade())
                 {
-                    let _ = trigger.focus();
+                    let _ = trigger.focus_with(crate::primitives::focus::KEEP_SCROLL);
                 }
             }
             self.menu.show(None, false);
