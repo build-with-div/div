@@ -9,6 +9,7 @@ use std::path::Path;
 
 use div_style::constructor_tokens::ConstructorTokens;
 use div_style::font_face_rule::{FontFaceSource, FontFaceStyle};
+use div_style::stylesheet::font_files::font_file;
 use div_style::stylesheet::LayeredFontFace;
 use proc_macro2::{Literal, TokenStream};
 use quote::quote;
@@ -95,79 +96,15 @@ fn source_tokens(
         FontFaceSource::Data(_) => return Err("a parsed sheet holds no font data".into()),
         FontFaceSource::Url(url) => url,
     };
-    let path = file_path(url)?;
-    let file = folder.join(&path);
-    if !file.is_file() {
-        return Err(format!(
-            "`url({url})` in `@font-face`: there is no file `{}`",
-            file.display()
-        ));
-    }
-    let file = file.to_string_lossy().into_owned();
+    let file = font_file(url, folder)?.to_string_lossy().into_owned();
     Ok(quote!(#module::FontFaceSource::Data(
         ::std::borrow::Cow::Borrowed(::core::include_bytes!(#file))
     )))
 }
 
-/// The relative path a `url()` names, without its query and fragment.
-fn file_path(url: &str) -> Result<String, String> {
-    let path = url.split(['?', '#']).next().unwrap_or_default();
-    if path.starts_with('/') {
-        return Err(format!(
-            "`url({url})` in `@font-face` starts at a server's root; write the path from the \
-             sheet's folder"
-        ));
-    }
-    // A scheme is letters before the first colon, and a drive has only one.
-    if let Some((scheme, _)) = path.split_once(':') {
-        if !scheme.contains(['/', '.']) {
-            return Err(format!(
-                "`url({url})` in `@font-face`: Div puts fonts into the program and does not \
-                 fetch `{scheme}:` addresses; add the font file to the app and name its path"
-            ));
-        }
-    }
-    percent_decoded(path).ok_or_else(|| format!("`url({url})` in `@font-face` is not a path"))
-}
-
-fn percent_decoded(text: &str) -> Option<String> {
-    let mut bytes = Vec::with_capacity(text.len());
-    let mut rest = text.as_bytes();
-    while let [first, tail @ ..] = rest {
-        rest = tail;
-        if *first == b'%' {
-            let digits = tail
-                .get(..2)
-                .and_then(|hex| std::str::from_utf8(hex).ok())?;
-            bytes.push(u8::from_str_radix(digits, 16).ok()?);
-            rest = &tail[2..];
-        } else {
-            bytes.push(*first);
-        }
-    }
-    String::from_utf8(bytes).ok()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn urls_name_files_beside_the_sheet() {
-        assert_eq!(
-            file_path("fonts/A%20B.woff2?v=1#iefix").unwrap(),
-            "fonts/A B.woff2"
-        );
-        assert_eq!(file_path("../a.ttf").unwrap(), "../a.ttf");
-        assert!(file_path("https://a.test/b.woff2")
-            .unwrap_err()
-            .contains("`https:`"));
-        assert!(file_path("data:font/woff2;base64,AA")
-            .unwrap_err()
-            .contains("`data:`"));
-        assert!(file_path("/a.woff2").unwrap_err().contains("server's root"));
-        assert!(file_path("%zz").is_err());
-    }
 
     #[test]
     fn a_missing_font_does_not_compile() {

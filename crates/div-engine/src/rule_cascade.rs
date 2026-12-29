@@ -152,7 +152,7 @@ struct CompiledRule {
 }
 
 pub(crate) struct AdoptedSheet {
-    id: StyleSheetId,
+    pub(crate) id: StyleSheetId,
     pub(crate) origin: CascadeOrigin,
     layers: Vec<String>,
     /// Where layers are declared: `StyleSheet::layer_order`.
