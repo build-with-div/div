@@ -6809,6 +6809,7 @@ fn paint_replaced_content(
         return;
     };
     if keeps_pixels(style) {
+        crate::damage::samples::pixelated(canvas, destination, &image);
         canvas.draw_image_rect_with_sampling_options(
             &image,
             None,
@@ -14173,6 +14174,7 @@ fn draw_nonrenderable_uniform_rounded_border(
     blend_with_background_at_inner_edge: bool,
     paint: &Paint,
 ) {
+    crate::damage::samples::square_joins(canvas, border_rect, inner_rect, inner_radii);
     let has_radius = |radius: Point| radius.x > 0.0 || radius.y > 0.0;
     for side in [
         BorderSide::Top,
@@ -17478,6 +17480,7 @@ fn paint_css_image_tile(
             paint.set_anti_alias(antialias_tile_edge);
             paint.set_alpha_f(opacity_multiplier);
             if keeps_pixels(style) {
+                crate::damage::samples::pixelated(canvas, tile, &image);
                 canvas.draw_image_rect_with_sampling_options(
                     &image,
                     None,
@@ -17919,6 +17922,7 @@ fn paint_css_image_tile(
                 resolve_background_position(gradient.center_y, tile.top, tile.height(), 0.0),
             );
             let device_scale = style.device_scale_factor.max(f64::EPSILON) as f32;
+            crate::damage::samples::conic(canvas, center);
             let sample_center_phase = |coordinate: f32| {
                 ((coordinate * device_scale).rem_euclid(1.0) - 0.5).abs() < 1.0e-5
             };

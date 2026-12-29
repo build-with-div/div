@@ -10,8 +10,13 @@ use std::time::{Duration, Instant};
 struct Probe {
     app: App,
     end: Instant,
+    reported: std::cell::Cell<bool>,
     presented: u64,
     turns: u64,
+    animate: bool,
+    started: Option<Instant>,
+    last_software: Option<(Instant, u64)>,
+    vulkan: bool,
 }
 
 pub fn run(app: App, width: f64, height: f64, software: bool) {
@@ -21,6 +26,8 @@ pub fn run(app: App, width: f64, height: f64, software: bool) {
         height,
         backend: if software {
             BackendPreference::Software
+        } else if std::env::args().any(|arg| arg == "--vulkan") {
+            BackendPreference::Vulkan
         } else {
             BackendPreference::Auto
         },
@@ -29,8 +36,13 @@ pub fn run(app: App, width: f64, height: f64, software: bool) {
     let probe = Probe {
         app,
         end: Instant::now() + Duration::from_secs(15),
+        reported: std::cell::Cell::new(false),
         presented: 0,
         turns: 0,
+        animate: std::env::args().any(|arg| arg == "--animate"),
+        started: None,
+        last_software: None,
+        vulkan: false,
     };
     #[cfg(feature = "startup-timing")]
     div_platform::startup::OBSERVER.set(mark).unwrap();
@@ -42,11 +54,26 @@ impl PlatformApplication for Probe {
     fn event(&mut self, event: PlatformEvent) -> Result<(), String> {
         match &event {
             PlatformEvent::BackendChanged(status) => {
-                mark("shown");
+                if self.presented == 0 {
+                    assert_eq!(status.active, BackendPreference::Software);
+                    if !std::env::args().any(|arg| arg == "--hidden-window") {
+                        mark("shown");
+                    }
+                } else if self.animate && status.active == BackendPreference::Vulkan {
+                    if let Some((last, _)) = self.last_software {
+                        println!("handoff_gap_ms={:.3}", last.elapsed().as_secs_f64() * 1000.);
+                    }
+                }
+                self.vulkan = status.active == BackendPreference::Vulkan;
                 println!("backend {:?}", status.active);
             }
             PlatformEvent::Presented { frame_number, .. } => {
                 self.presented = *frame_number;
+                if !self.vulkan {
+                    let now = Instant::now();
+                    self.started.get_or_insert(now);
+                    self.last_software = Some((now, *frame_number));
+                }
                 if *frame_number == 1 {
                     mark("presented");
                     self.end = Instant::now() + Duration::from_secs(2);
@@ -55,6 +82,12 @@ impl PlatformApplication for Probe {
             _ => {}
         }
         self.app.event(event)
+    }
+
+    fn window_workload(&self) -> Option<div_platform::WindowWorkload> {
+        let mut work = self.app.window_workload()?;
+        work.animation |= self.animate;
+        Some(work)
     }
 
     fn render(&mut self, time_ms: f64) -> Result<SoftwareFrame, String> {
@@ -74,9 +107,35 @@ impl PlatformApplication for Probe {
         Ok(frame)
     }
 
+    fn render_window(
+        &mut self,
+        time_ms: f64,
+        draw: &mut div_platform::DrawScene<'_>,
+    ) -> Result<div_platform::WindowDrawing, String> {
+        if !self.vulkan {
+            mark("switching");
+        }
+        self.app.render_window(time_ms, draw)
+    }
+
     fn exit_requested(&self) -> bool {
         if Instant::now() >= self.end {
+            // The loop checks for exit from more than one callback.
+            if self.reported.replace(true) {
+                return true;
+            }
             mark("idle");
+            assert!(
+                self.presented > 0,
+                "no picture presented before the deadline"
+            );
+            if let (Some(first), Some((last, count))) = (self.started, self.last_software) {
+                println!(
+                    "software_frames={count} span_ms={:.3} vulkan={}",
+                    (last - first).as_secs_f64() * 1000.,
+                    self.vulkan
+                );
+            }
             #[cfg(target_arch = "x86_64")]
             crate::pages::report();
             println!(
@@ -103,7 +162,7 @@ impl PlatformApplication for Probe {
     }
 
     fn is_animating(&self) -> bool {
-        self.app.is_animating()
+        self.animate || self.app.is_animating()
     }
     fn is_settled(&self) -> bool {
         self.app.is_settled()

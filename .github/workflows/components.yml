@@ -87,7 +87,7 @@ jobs:
       # OPT_LEVEL (-O0 in dev builds) after Skia's own -O3; this later flag wins.
       SKIA_GN_ARGS: >-
         skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
-        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP", "-DSK_USE_VMA",
         "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
         "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
         "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",

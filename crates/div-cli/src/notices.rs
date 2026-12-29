@@ -6,6 +6,8 @@
 //! app leaves off adds nothing. The texts are read from the sources on this
 //! machine; nothing is downloaded.
 
+mod vulkan;
+
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ffi::OsString;
 use std::fmt::Write as _;
@@ -59,6 +61,7 @@ pub fn write(app: &App, built: &Built, locked: bool, folder: &Path) -> Result<Ve
     let metadata = crate::cargo::metadata(&app.manifest_path, arguments)?;
     let mut components = packages(&metadata, &app.manifest_path, Some(&built.packages))?;
     components.extend(skia(&metadata, built)?);
+    vulkan::append(&mut components);
     components.push(standard_library()?);
     let path = folder.join(FILE);
     fs::write(&path, render(&app.name, &app.version, &components))

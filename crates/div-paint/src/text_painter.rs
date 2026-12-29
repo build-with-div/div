@@ -184,6 +184,7 @@ pub(crate) fn paint_text_with_raster_policy_tracked(
         let c = style.effective_text_fill_color();
         paint.set_color4f(Color4f::new(c.r, c.g, c.b, c.a), None::<&ColorSpace>);
 
+        crate::damage::samples::projected_text(canvas, &device, shape_result, origin, style);
         let physical_scale = style.device_scale_factor as f32;
         if style.raster_configuration.backend == RasterBackend::ChromiumLinux
             && (physical_scale - 1.0).abs() > f32::EPSILON

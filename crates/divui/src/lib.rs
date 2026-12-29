@@ -258,6 +258,9 @@ mod clipboard_commands;
 mod context_menu;
 #[cfg(feature = "dialog")]
 pub mod dialog;
+#[cfg(feature = "drawing-bench")]
+#[doc(hidden)]
+pub mod drawing_bench;
 #[cfg(feature = "http")]
 pub mod http;
 #[cfg(feature = "menu")]

@@ -66,9 +66,17 @@ of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
 
 ## Known limits
 
-- **Drawing:** the processor paints every frame, with Skia. OpenGL only puts the
-  finished picture on the screen, and where it is missing an app runs without
-  it.
+- **Drawing.** Windows and Linux windows open on the processor. Auto prepares
+  Vulkan 1.1 in the background for animation, scrolling and large or costly
+  redraws. Separate native popup windows and the comparisons above stay on
+  the processor. The [drawing checks](progress/2026-12-29-gpu-drawing.md)
+  found small text differences and different coverage on rounded edges.
+  Scrollbar samples matched. In seven hidden Windows launches per mode,
+  Auto and forced software both reached first presentation in about 46 ms
+  and used about 12.4 MB of private memory at rest. In one animation run
+  on an RTX 3090, the switch to Vulkan left 27 ms between frames and
+  private memory reached 104 MB. Linux tests used a software Vulkan driver.
+  Visible continuity and moving between graphics cards remain unverified.
 - **Text fields** have a [right-click editing menu](progress/2026-12-29-field-menu.md).
   Spell checking is missing.
 - **Editable text:** a `contenteditable` element takes typing, Enter, deletion,

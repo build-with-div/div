@@ -58,6 +58,10 @@ use winit::window::{
 #[derive(Debug)]
 enum UserEvent {
     Accessibility(accesskit_winit::Event),
+    #[cfg(all(feature = "startup-timing", windows))]
+    ProbeRedraw(WindowId),
+    #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+    DriverReady,
     /// The `div dev` parent closed the app's stdin: exit as if the window
     /// were closed, so the app shuts down through its normal path.
     DevExit,
@@ -205,8 +209,8 @@ fn missing_gl_functions() -> Vec<&'static str> {
 }
 
 /// The configuration with the fewest samples, the first of equals. A driver
-/// can answer the search without an error and still offer none, which `Auto`
-/// must be told to fall back to software presentation.
+/// can answer the search without an error and still offer none. That fails
+/// an explicit OpenGL request.
 #[cfg(any(test, not(target_os = "macos")))]
 fn pick_config<C>(
     configs: impl Iterator<Item = C>,
@@ -321,7 +325,7 @@ impl OpenGlPresenter {
         });
         // A context can be created without the entry points this presenter
         // uses, for example Windows' GDI OpenGL 1.1 renderer. Report it as an
-        // initialization failure so `Auto` falls back to software presentation.
+        // initialization failure before calling any missing function.
         let missing = missing_gl_functions();
         if !missing.is_empty() {
             return Err(PlatformError::Initialization(format!(
@@ -694,38 +698,17 @@ fn initialize_presenter(
         ));
     }
     #[cfg(not(target_os = "macos"))]
-    if options.backend != BackendPreference::Software {
-        match OpenGlPresenter::new(event_loop, attributes.clone()).map_err(with_driver_advice) {
-            Ok((window, presenter)) => {
-                return Ok((
-                    window,
-                    Presenter::OpenGl(presenter),
-                    BackendStatus {
-                        active: BackendPreference::OpenGl,
-                        fallback_reason: None,
-                    },
-                ));
-            }
-            Err(error) if options.backend == BackendPreference::OpenGl => return Err(error),
-            Err(error) => {
-                let window = Arc::new(
-                    event_loop
-                        .create_window(attributes)
-                        .map_err(|error| PlatformError::Window(error.to_string()))?,
-                );
-                #[cfg(all(feature = "startup-timing", target_os = "windows"))]
-                crate::startup::mark("fallback_window");
-                let presenter = software_presenter(display, window.clone())?;
-                return Ok((
-                    window,
-                    presenter,
-                    BackendStatus {
-                        active: BackendPreference::Software,
-                        fallback_reason: Some(error.to_string()),
-                    },
-                ));
-            }
-        }
+    if options.backend == BackendPreference::OpenGl {
+        let (window, presenter) =
+            OpenGlPresenter::new(event_loop, attributes.clone()).map_err(with_driver_advice)?;
+        return Ok((
+            window,
+            Presenter::OpenGl(presenter),
+            BackendStatus {
+                active: BackendPreference::OpenGl,
+                fallback_reason: None,
+            },
+        ));
     }
     let window = Arc::new(
         event_loop
@@ -881,11 +864,11 @@ mod ibus;
 #[cfg(any(test, target_os = "linux"))]
 #[path = "ibus_address.rs"]
 mod ibus_address;
+#[path = "ibus_events.rs"]
+mod ibus_events;
 #[cfg(any(test, target_os = "linux"))]
 #[path = "ibus_focus.rs"]
 mod ibus_focus;
-#[path = "ibus_events.rs"]
-mod ibus_events;
 #[path = "preedit.rs"]
 mod preedit;
 
@@ -939,15 +922,16 @@ impl ImeState {
     }
 }
 
+mod window_drawing;
+
 /// One native window and the application object that draws it.
-///
-/// Fields drop in declaration order: the application first, then the window
-/// and its presenter, then the accessibility adapter, as the single-window
-/// runtime did.
+/// The application and the GPU renderer drop before the native window.
 struct WindowState {
     id: crate::WindowId,
     application: Box<dyn PlatformApplication>,
     options: WindowOptions,
+    #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+    gpu: window_drawing::Drawing,
     window: Arc<Window>,
     presenter: Option<Presenter>,
     accessibility: AccessibilityAdapter,
@@ -1033,11 +1017,16 @@ impl WindowState {
             AccessibilityAdapter::with_event_loop_proxy(event_loop, &window, proxy.clone());
         #[cfg(all(feature = "startup-timing", target_os = "windows"))]
         crate::startup::mark("adapter");
+        #[cfg(all(feature = "startup-timing", target_os = "windows"))]
+        crate::startup::show_unless_hidden(&window);
+        #[cfg(not(all(feature = "startup-timing", target_os = "windows")))]
         window.set_visible(true);
         Ok((
             Self {
                 id,
                 application,
+                #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+                gpu: window_drawing::Drawing::new(options.backend),
                 options,
                 scale_factor: window.scale_factor(),
                 window,
@@ -1391,6 +1380,11 @@ impl WindowState {
     /// Ask for a frame. One that is not due yet waits for
     /// [`Runtime::request_frames`], which runs before the loop sleeps.
     fn request_redraw(&self) {
+        #[cfg(all(feature = "startup-timing", windows))]
+        if crate::startup::hidden() {
+            self.redraw_wanted.set(true);
+            return;
+        }
         if self.frame_wait(Instant::now()).is_some() {
             self.redraw_wanted.set(true);
         } else {
@@ -1398,9 +1392,7 @@ impl WindowState {
         }
     }
 
-    /// Whether the runtime holds this window at its display's rate. On
-    /// Windows the software presenter still draws as fast as it can: a frame
-    /// that waits needs the loop to turn, which a modal resize stops.
+    /// Pace software animation while the window has no swap interval.
     fn is_paced(&self) -> bool {
         #[cfg(target_os = "macos")]
         {
@@ -1408,7 +1400,7 @@ impl WindowState {
         }
         #[cfg(not(target_os = "macos"))]
         {
-            cfg!(target_os = "linux") && matches!(self.presenter, Some(Presenter::Software { .. }))
+            matches!(self.presenter, Some(Presenter::Software { .. }))
         }
     }
 
@@ -1476,14 +1468,14 @@ impl WindowState {
             return Ok(());
         }
         let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
-        let Some(mut frame) =
-            window_recovery::call(self.application.as_mut(), "rendering a frame", |app| {
-                app.render(elapsed_ms)
-            })
-        else {
-            self.discarded_frame = true;
+        let Some(mut frame) = self.draw_application(elapsed_ms)? else {
             return Ok(());
         };
+        #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+        if self.presenter.is_none() {
+            self.presenter = Some(software_presenter(display, self.window.clone())?);
+            frame.damage = None;
+        }
         let physical = self.window.inner_size();
         match window_recovery::frame_fit(&frame, physical, self.scale_factor) {
             FrameFit::Hidden => {
@@ -1562,16 +1554,7 @@ impl WindowState {
             self.request_redraw();
             return Ok(());
         }
-        self.presentation_failures.reset();
-        self.discarded_frame = false;
-        self.presented_frames = self.presented_frames.saturating_add(1);
-        self.update_text_input()?;
-        self.send(PlatformEvent::Presented {
-            frame_number: self.presented_frames,
-            time_ms: elapsed_ms,
-        })?;
-        // The runtime requests the next frame, fairly across windows.
-        self.update_accessibility()
+        self.presented(elapsed_ms)
     }
 
     /// Turn input methods on for the focused text field, and put their window
@@ -1764,12 +1747,22 @@ impl WindowState {
         match event {
             WindowEvent::Resized(physical) => {
                 self.resize(physical);
+                // The Win32 modal sizing loop can prevent a timer wake.
+                // Let the system request paint at the new extent directly.
+                #[cfg(windows)]
+                if self.is_paced() && physical.width != 0 && physical.height != 0 {
+                    self.window.request_redraw();
+                }
                 self.send_screen_area();
                 self.send_status();
             }
             WindowEvent::Moved(_) => {
                 #[cfg(target_os = "linux")]
                 self.update_ibus(self.text_input);
+                #[cfg(all(windows, feature = "vulkan"))]
+                if self.gpu.monitor_changed() {
+                    self.request_redraw();
+                }
                 self.send_screen_area();
                 self.send_status();
             }
@@ -2216,6 +2209,12 @@ impl<C: WindowController> Runtime<C> {
             }
             match state.frame_wait(now) {
                 Some(due) => next = Some(next.map_or(due, |next| next.min(due))),
+                #[cfg(all(feature = "startup-timing", windows))]
+                None if crate::startup::hidden() => crate::startup::request_redraw(|| {
+                    let _ = self
+                        .proxy
+                        .send_event(UserEvent::ProbeRedraw(state.window.id()));
+                }),
                 None => state.window.request_redraw(),
             }
         }
@@ -2273,6 +2272,16 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
         match event {
+            #[cfg(all(feature = "startup-timing", windows))]
+            UserEvent::ProbeRedraw(id) => {
+                crate::startup::begin_redraw();
+                self.window_event(event_loop, id, WindowEvent::RedrawRequested);
+            }
+            #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+            UserEvent::DriverReady => {
+                let result = self.prepare_windows();
+                self.check(event_loop, result);
+            }
             UserEvent::Accessibility(event) => {
                 let Some(index) = self.index_of(event.window_id) else {
                     return;
@@ -2480,6 +2489,11 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
         let mut file_drag = false;
         for window in &mut self.windows {
             file_drag |= window.poll_file_drag();
+        }
+        #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+        if let Err(error) = self.prepare_windows() {
+            self.fail(event_loop, error);
+            return;
         }
         let next_frame = self.request_frames();
         for index in 0..self.windows.len() {

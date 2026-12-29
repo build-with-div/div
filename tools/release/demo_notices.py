@@ -32,7 +32,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from tools.licensing import check_dependency_licences  # noqa: E402
+from tools.licensing import check_dependency_licences, vulkan_notices  # noqa: E402
 from tools.licensing.common import SpdxError, parse_spdx  # noqa: E402
 from tools import native_target  # noqa: E402
 from tools.release import source_notices  # noqa: E402
@@ -613,6 +613,7 @@ def collect(root: Path, packages: list[str], system: str, libraries: Path | None
     if f"#{SKIA_REVISION}" not in (root / "Cargo.lock").read_text(encoding="utf-8"):
         raise NoticeError(f"the licence copies in {SKIA_COPIES} belong to another rust-skia than Cargo.lock's")
     native = skia_components(libraries, root)
+    vulkan_notices.for_demos(native, linked, root)
     components += native
     more, elsewhere = open_decisions(open_rows, linked,
                                      None if libraries is None else {entry.name for entry in native})

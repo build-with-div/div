@@ -11,6 +11,7 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
+vulkan = ["dep:div-compositor"]
 default = []
 # Stage boundaries for the Windows startup probe.
 startup-timing = []
@@ -93,6 +94,9 @@ notification = ["windows?/Data_Xml_Dom", "windows?/Foundation", "windows?/UI_Not
 # Tray icons (`tray`): the notification area on Windows; a status notifier
 # item on Linux, over the session bus that `linux` already uses.
 tray = ["menu", "windows-sys/Win32_UI_HiDpi"]
+
+[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
+div-compositor = { version = "=0.1.0-alpha.1", path = "../div-compositor", features = ["vulkan"], optional = true }
 
 [dependencies]
 div-geometry = { version = "=0.1.0-alpha.1", path = "../div-geometry" }

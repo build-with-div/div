@@ -21,6 +21,8 @@ use div_style::*;
 use std::sync::OnceLock;
 
 mod damage_coverage;
+#[cfg(all(test, feature = "vulkan-comparison"))]
+mod vulkan_sample;
 // Generated WPT fixtures are kept byte-for-byte by the porter, not rustfmt.
 // Keep `#[rustfmt::skip]` directly on `mod wpt`, or `cargo fmt` reaches the WPT tree.
 #[rustfmt::skip]

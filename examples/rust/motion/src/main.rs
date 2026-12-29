@@ -6,6 +6,8 @@
     windows_subsystem = "windows"
 )]
 
+#[cfg(all(test, feature = "drawing-bench"))]
+mod drawing_bench;
 mod entrance;
 mod gesture;
 mod layout;

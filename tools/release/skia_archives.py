@@ -48,7 +48,7 @@ RELEASES = "https://github.com/build-with-div/div/releases/download"
 TEMPLATES = ("minimal", "default", "shadcn")
 WINDOWS, LINUX = "x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"
 # How rust-skia ends the name of the archive for the Skia features Div uses.
-KEYS = {WINDOWS: "jpegd-jpege-pdf", LINUX: "ftwoff2-jpegd-jpege-pdf"}
+KEYS = {WINDOWS: "jpegd-jpege-pdf-vulkan", LINUX: "ftwoff2-jpegd-jpege-pdf-vulkan"}
 EXE = ".exe" if os.name == "nt" else ""
 FOLDER = "skia-binaries"  # rust-skia unpacks a folder of this name.
 NOTICES = "THIRD-PARTY-NOTICES.txt"

@@ -1,5 +1,12 @@
 //! Fallible application and deterministic headless lifecycle APIs.
 
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod window_drawing;
+
 use crate::context::with_document;
 use crate::scope::{create_scope, dispose_scope};
 use crate::style::{Bitmap, Error};
@@ -41,7 +48,12 @@ pub enum BackendPreference {
     /// Choose an available backend automatically.
     #[default]
     Auto,
-    /// Request the OpenGL backend.
+    /// Prefer the display adapter on Windows, then integrated graphics.
+    /// Use the processor if Vulkan is unavailable.
+    Vulkan,
+    /// Prefer discrete Vulkan hardware, with automatic processor fallback.
+    VulkanHighPerformance,
+    /// Present processor-drawn frames through OpenGL.
     OpenGl,
     /// Request the software backend.
     Software,
@@ -162,6 +174,12 @@ impl AppBuilder {
                 all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
+            window_raster_time: std::time::Duration::ZERO,
+            #[cfg(any(
+                all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
+                all(feature = "windows", target_os = "windows")
+            ))]
             software_compositor: RefCell::new(div_compositor::SoftwareCompositor::default()),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
@@ -272,6 +290,12 @@ pub struct App {
     /// The app made the document, so the document ends with it.
     owns_document: bool,
     exit_requested: AppExitHandle,
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    window_raster_time: std::time::Duration,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
         all(feature = "macos", target_os = "macos"),
@@ -415,6 +439,12 @@ impl App {
             root_scope: None,
             owns_document: false,
             exit_requested: AppExitHandle::default(),
+            #[cfg(any(
+                all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
+                all(feature = "windows", target_os = "windows")
+            ))]
+            window_raster_time: std::time::Duration::ZERO,
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
                 all(feature = "macos", target_os = "macos"),
@@ -889,75 +919,25 @@ impl div_platform::PlatformApplication for App {
         Ok(())
     }
 
+    fn window_workload(&self) -> Option<div_platform::WindowWorkload> {
+        Some(self.drawing_workload())
+    }
+
     fn render(&mut self, time_ms: f64) -> Result<div_platform::SoftwareFrame, String> {
-        #[cfg(feature = "async")]
-        self.document
-            .set_background_image_decoding(true)
-            .map_err(|error| error.to_string())?;
-        self.document.note_frame_time(time_ms);
-        self.document
-            .begin_frame(time_ms)
-            .map_err(|error| error.to_string())?;
-        let scene = self
-            .document
-            .with_engine_mut(|engine| engine.scene())
-            .map_err(|error| error.to_string())?;
-        let mut compositor = self.software_compositor.borrow_mut();
-        let mut frame = compositor
-            .render(&scene)
-            .map_err(|error| error.to_string())?;
-        // What changed since the frame the last call returned (RFC 0006 A3).
-        let mut damage: Option<Vec<div_platform::DamageRect>> =
-            compositor.last_render_damage().map(|rects| {
-                rects
-                    .iter()
-                    .map(|rect| div_platform::DamageRect {
-                        x: rect.x,
-                        y: rect.y,
-                        width: rect.width,
-                        height: rect.height,
-                    })
-                    .collect()
-            });
-        drop(compositor);
-        let popups = self
-            .document
-            .overlay_popups(&mut crate::native_popup::Pixels {
-                bytes: &mut frame.pixels,
-                width: frame.width,
-                height: frame.height,
-                stride: frame.stride,
-                scale: frame.viewport.device_scale_factor(),
-            })
-            .map_err(|error| error.to_string())?;
-        let changed = self.document.note_drawn_popups(popups);
-        if let Some(damage) = &mut damage {
-            damage.extend(changed.into_iter().map(|(x, y, width, height)| {
-                div_platform::DamageRect {
-                    x,
-                    y,
-                    width,
-                    height,
-                }
-            }));
-        }
-        #[cfg(feature = "async")]
-        self.document
-            .start_image_decodes()
-            .map_err(|error| error.to_string())?;
-        self.shown.set(Some(
-            self.document
-                .with_engine(|engine| Shown::now(engine, scene.generation()))
-                .map_err(|error| error.to_string())?,
-        ));
-        Ok(div_platform::SoftwareFrame {
-            width: frame.width,
-            height: frame.height,
-            viewport: frame.viewport,
-            stride: frame.stride,
-            pixels: frame.pixels,
-            damage,
-        })
+        let scene = self.prepare_scene(time_ms)?;
+        self.software_frame(&scene)
+    }
+
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    fn render_window(
+        &mut self,
+        time_ms: f64,
+        draw: &mut div_platform::DrawScene<'_>,
+    ) -> Result<div_platform::WindowDrawing, String> {
+        self.draw_window(time_ms, draw)
     }
 
     fn exit_requested(&self) -> bool {
@@ -1201,11 +1181,7 @@ pub fn exit() {
     all(feature = "windows", target_os = "windows")
 ))]
 pub(crate) fn platform_backend(backend: BackendPreference) -> div_platform::BackendPreference {
-    match backend {
-        BackendPreference::Auto => div_platform::BackendPreference::Auto,
-        BackendPreference::OpenGl => div_platform::BackendPreference::OpenGl,
-        BackendPreference::Software => div_platform::BackendPreference::Software,
-    }
+    window_drawing::preference(backend)
 }
 
 #[cfg(any(
@@ -1393,6 +1369,12 @@ impl HeadlessApp {
                 owns_document: true,
                 exit_requested: AppExitHandle::default(),
                 engine_options: Some(options),
+                #[cfg(any(
+                    all(feature = "linux", target_os = "linux"),
+                    all(feature = "macos", target_os = "macos"),
+                    all(feature = "windows", target_os = "windows")
+                ))]
+                window_raster_time: std::time::Duration::ZERO,
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
                     all(feature = "macos", target_os = "macos"),

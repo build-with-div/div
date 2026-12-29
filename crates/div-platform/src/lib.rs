@@ -6,9 +6,6 @@
     all(feature = "windows", target_os = "windows")
 ))]
 mod desktop;
-#[cfg(all(feature = "startup-timing", feature = "windows", target_os = "windows"))]
-#[doc(hidden)]
-pub mod startup;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "macos", target_os = "macos"),
@@ -40,6 +37,9 @@ mod native_window_icon;
     all(feature = "windows", target_os = "windows")
 ))]
 mod popup_windows;
+#[cfg(all(feature = "startup-timing", feature = "windows", target_os = "windows"))]
+#[doc(hidden)]
+pub mod startup;
 #[cfg(all(feature = "macos", target_os = "macos"))]
 use macos::popup_windows;
 // Its tests need no Mac, only the menu crate.
@@ -47,6 +47,10 @@ use macos::popup_windows;
 #[path = "macos/menu_keys.rs"]
 mod macos_menu_keys;
 mod scale;
+mod window_drawing;
+#[cfg(all(feature = "vulkan", any(target_os = "linux", target_os = "windows")))]
+pub use window_drawing::DrawScene;
+pub use window_drawing::{WindowDrawing, WindowWorkload};
 mod window_icon;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
@@ -144,6 +148,10 @@ pub enum BackendPreference {
     Auto,
     OpenGl,
     Software,
+    /// A retained scene from the application, with a software first frame.
+    Vulkan,
+    /// Try discrete hardware before integrated hardware.
+    VulkanHighPerformance,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -794,6 +802,21 @@ pub trait PlatformApplication: 'static {
         Ok(())
     }
     fn render(&mut self, time_ms: f64) -> Result<SoftwareFrame, String>;
+
+    /// Applications supporting retained window drawing provide this to Auto.
+    fn window_workload(&self) -> Option<WindowWorkload> {
+        None
+    }
+
+    /// Present a retained recording or rasterize it if the window cannot use it.
+    #[cfg(all(feature = "vulkan", any(target_os = "linux", target_os = "windows")))]
+    fn render_window(
+        &mut self,
+        time_ms: f64,
+        _draw: &mut DrawScene<'_>,
+    ) -> Result<WindowDrawing, String> {
+        self.render(time_ms).map(WindowDrawing::Software)
+    }
     fn exit_requested(&self) -> bool;
 
     /// The default preserves the legacy key notification. Implementations with

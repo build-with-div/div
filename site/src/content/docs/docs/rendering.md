@@ -6,8 +6,50 @@ description: How Div draws your views, and how it is checked against a browser.
 Div has its own layout and paint engine, written in Rust and drawing
 with Skia. It follows the same CSS rules a browser does, so that a view
 styled with CSS looks the way it would on the web, without a browser in the
-app. Where it does not yet, the differences are listed below. The processor does
-the drawing; OpenGL only puts the finished picture on the screen.
+app. Where it does not yet, the differences are listed below.
+
+## Window drawing
+
+On Windows and Linux, `Auto` shows the first picture with a software copy.
+A still window needs no Vulkan device. Div starts preparing Vulkan in the
+background when an animation runs or the user scrolls. A later repaint can
+also start it if the window exceeds 1.5 million physical pixels, or if
+rasterizing at least a quarter of the window takes more than 2 ms.
+During setup, Div paces software animation using the display's refresh rate.
+Once the device is ready, Div switches at the next draw. Creating the
+window's swapchain can delay that frame. Div releases the software buffers
+after Vulkan presents.
+
+The card must support Vulkan 1.1 and presentation to the window.
+On Windows, Div first tries the card driving the current monitor when it
+can identify that card.
+Otherwise it prefers integrated graphics to save power. Moving a window
+to another monitor on Windows triggers a new check. Compatible windows
+share a device.
+Div uses the processor if startup fails or only software drivers are
+available. If the device is lost, Div tries once per window to replace it
+and redraw the same frame. If replacement fails or the device is lost
+again, the window switches to the processor. A line on standard error
+reports the choice.
+
+Use `.backend(BackendPreference::Software)` to keep a window on the processor.
+`Vulkan` and `VulkanHighPerformance` start preparation immediately after the
+first software picture, even for a still window. `VulkanHighPerformance`
+tries a discrete card first. Both retain the processor fallback.
+Only `OpenGl` asks OpenGL to display processor-drawn frames.
+For troubleshooting, set `DIV_RENDERER` before starting the app. It overrides
+the app setting on Windows and Linux.
+
+| Value | Window drawing |
+| --- | --- |
+| `processor` | Processor only |
+| `vulkan` | Try Vulkan in the default order |
+| `vulkan-high-performance` | Try Vulkan, preferring discrete graphics |
+
+Native popup windows currently use the processor. Headless rendering,
+`DIV_RENDER_PNG`, `TestApp`, printing and browser comparisons also stay on
+the processor. Text smoothing, controls and curved edges can look different
+on Vulkan. The browser comparison numbers below cover processor drawing.
 
 ## How it is checked
 
