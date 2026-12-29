@@ -64,13 +64,15 @@ impl Drop for Keep {
         if last == Ok(true) {
             #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
             crate::dialog::forget_headless();
-            // Outside the borrow: this drops listeners, and what they own may
-            // ask here again.
+            // Outside the borrow: these drop listeners and run the app's
+            // effects, and what they own may ask here again.
             #[cfg(all(
                 feature = "notification",
                 any(target_os = "linux", target_os = "windows")
             ))]
             crate::notification::forget_headless();
+            #[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+            crate::tray::forget_headless();
         }
     }
 }

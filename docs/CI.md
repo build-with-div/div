@@ -212,7 +212,7 @@ requests that change crates or dependencies. The same check on your machine:
 
 ```bash
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p divui -p div-components -p div-macros \
-  --features divui/desktop,divui/dialog,divui/menu,divui/http,divui/testing
+  --features divui/desktop,divui/dialog,divui/menu,divui/tray,divui/http,divui/testing
 ```
 
 ## Install flow

@@ -57,6 +57,8 @@ enum UserEvent {
     /// The system's preferences, as a watcher thread read them.
     #[cfg_attr(not(all(feature = "linux", target_os = "linux")), allow(dead_code))]
     PreferencesRead(crate::SystemPreferences),
+    /// Something happened to one of the app's tray icons.
+    Tray(crate::tray::TrayId, crate::tray::TrayEvent),
 }
 
 /// Set by `div dev` for the apps it runs.
@@ -1721,6 +1723,9 @@ struct Runtime<C: WindowController> {
     wake_pending: Arc<AtomicBool>,
     /// The operating system's preferences, as last reported to the windows.
     preferences: crate::SystemPreferences,
+    /// The app's tray icons, from the first one on.
+    #[cfg(feature = "tray")]
+    trays: Option<crate::tray::Trays>,
 }
 
 /// A round ends early if a window has not drawn by then, so one window that
@@ -1733,7 +1738,17 @@ impl<C: WindowController> Runtime<C> {
     fn exit(&self, event_loop: &ActiveEventLoop) {
         if !event_loop.exiting() {
             event_loop.exit();
+            self.close_tray_menu();
             let _ = self.proxy.send_event(UserEvent::Wake);
+        }
+    }
+
+    /// Close the open menu of a tray icon. It runs a message loop of its own,
+    /// and this one cannot end before.
+    fn close_tray_menu(&self) {
+        #[cfg(all(feature = "tray", target_os = "windows"))]
+        if let Some(trays) = &self.trays {
+            trays.close_menu();
         }
     }
 
@@ -1856,6 +1871,37 @@ impl<C: WindowController> Runtime<C> {
             }
             #[cfg(not(all(feature = "menu", target_os = "windows")))]
             WindowCommand::SetMenu(..) => {}
+            WindowCommand::Tray(id, command) => self.apply_to_tray(id, command),
+        }
+    }
+
+    /// Hand a command to the app's tray icons. A desktop without a tray does
+    /// not end the app: the controller is told that the icon is not there.
+    fn apply_to_tray(&mut self, id: crate::tray::TrayId, command: crate::tray::TrayCommand) {
+        #[cfg(feature = "tray")]
+        {
+            if self.trays.is_none() {
+                let proxy = std::sync::Mutex::new(self.proxy.clone());
+                let notify = Arc::new(move |id, event| {
+                    if let Ok(proxy) = proxy.lock() {
+                        // Fails only once the loop has exited.
+                        let _ = proxy.send_event(UserEvent::Tray(id, event));
+                    }
+                });
+                match crate::tray::Trays::new(notify) {
+                    Ok(trays) => self.trays = Some(trays),
+                    Err(error) => {
+                        window_recovery::stderr("showing a tray icon", &error.to_string());
+                    }
+                }
+            }
+            if let Some(trays) = &mut self.trays {
+                return trays.apply(id, command);
+            }
+        }
+        if matches!(command, crate::tray::TrayCommand::Show(_)) {
+            let event = crate::tray::TrayEvent::Available(false);
+            let _ = self.proxy.send_event(UserEvent::Tray(id, event));
         }
     }
 
@@ -1945,7 +1991,9 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
                     self.exit_if_requested(event_loop);
                 }
             }
-            UserEvent::Wake if event_loop.exiting() => {}
+            // A tray menu takes the focus before it opens. An app that ends
+            // when it loses the focus had no menu to close yet.
+            UserEvent::Wake if event_loop.exiting() => self.close_tray_menu(),
             UserEvent::Wake => {
                 // Clear first, so a wake from a task that runs now posts
                 // another event.
@@ -1965,6 +2013,16 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
                     app.menu_selected(item)
                 });
                 state.request_redraw();
+                self.apply_commands(event_loop);
+                self.exit_if_requested(event_loop);
+            }
+            UserEvent::Tray(id, event) => {
+                if event_loop.exiting() {
+                    return;
+                }
+                if let Err(error) = self.controller.tray_event(id, event) {
+                    window_recovery::stderr("a tray event", &error);
+                }
                 self.apply_commands(event_loop);
                 self.exit_if_requested(event_loop);
             }
@@ -2070,10 +2128,15 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
 
     /// The windows close before the loop ends: winit sends the X server what is
     /// still queued only then, and no window may stay on the screen while a
-    /// clipboard manager takes the text.
-    #[cfg(target_os = "linux")]
+    /// clipboard manager takes the text. Nor may a tray icon.
+    #[cfg(any(target_os = "linux", feature = "tray"))]
     fn exiting(&mut self, _: &ActiveEventLoop) {
+        #[cfg(target_os = "linux")]
         self.windows.clear();
+        #[cfg(feature = "tray")]
+        {
+            self.trays = None;
+        }
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
@@ -2170,7 +2233,11 @@ pub fn run<A: PlatformApplication>(
 pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), PlatformError> {
     #[cfg(target_os = "linux")]
     require_x11_display()?;
-    let event_loop = EventLoop::<UserEvent>::with_user_event()
+    let mut builder = EventLoop::<UserEvent>::with_user_event();
+    // A unit test runs on a thread of its own.
+    #[cfg(all(test, target_os = "windows"))]
+    winit::platform::windows::EventLoopBuilderExtWindows::with_any_thread(&mut builder, true);
+    let event_loop = builder
         .build()
         .map_err(|error| PlatformError::Initialization(error.to_string()))?;
     event_loop.set_control_flow(ControlFlow::Wait);
@@ -2222,6 +2289,8 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
         frame_round_started: Instant::now(),
         wake_pending,
         preferences: crate::SystemPreferences::system(),
+        #[cfg(feature = "tray")]
+        trays: None,
     };
     event_loop
         .run_app(&mut runtime)
@@ -2230,11 +2299,12 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     runtime.error.map_or(Ok(()), Err)
 }
 
-/// Native menu bars built with muda. Item ids carry the window id, so a
-/// choice reaches the window whose menu it came from.
+/// Native menus built with muda. Item ids carry the window or tray icon, so a
+/// choice reaches the one whose menu it came from.
 #[cfg(all(feature = "menu", target_os = "windows"))]
-mod native_menu {
+pub(crate) mod native_menu {
     use super::UserEvent;
+    use crate::tray::{TrayEvent, TrayId};
     use crate::{MenuEntry, PlatformError, WindowId};
     use muda::{CheckMenuItem, IsMenuItem, MenuId, MenuItem, PredefinedMenuItem, Submenu};
     use std::sync::Mutex;
@@ -2244,13 +2314,27 @@ mod native_menu {
         PlatformError::Window(format!("native menu: {error}"))
     }
 
-    fn item_id(window: WindowId, item: u32) -> MenuId {
-        MenuId::new(format!("{}:{item}", window.0))
+    /// Whose menu it is.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    enum Owner {
+        Window(WindowId),
+        Tray(TrayId),
     }
 
-    fn parse_id(id: &MenuId) -> Option<(WindowId, u32)> {
-        let (window, item) = id.as_ref().split_once(':')?;
-        Some((WindowId(window.parse().ok()?), item.parse().ok()?))
+    fn item_id(owner: Owner, item: u32) -> MenuId {
+        MenuId::new(match owner {
+            Owner::Window(window) => format!("{}:{item}", window.0),
+            Owner::Tray(tray) => format!("tray{}:{item}", tray.0),
+        })
+    }
+
+    fn parse_id(id: &MenuId) -> Option<(Owner, u32)> {
+        let (owner, item) = id.as_ref().split_once(':')?;
+        let owner = match owner.strip_prefix("tray") {
+            Some(tray) => Owner::Tray(TrayId(tray.parse().ok()?)),
+            None => Owner::Window(WindowId(owner.parse().ok()?)),
+        };
+        Some((owner, item.parse().ok()?))
     }
 
     /// A label with its accelerator text, which Windows right-aligns after
@@ -2262,7 +2346,7 @@ mod native_menu {
         }
     }
 
-    fn build(window: WindowId, entry: &MenuEntry) -> Result<Box<dyn IsMenuItem>, PlatformError> {
+    fn build(owner: Owner, entry: &MenuEntry) -> Result<Box<dyn IsMenuItem>, PlatformError> {
         Ok(match entry {
             MenuEntry::Submenu {
                 label,
@@ -2272,7 +2356,7 @@ mod native_menu {
                 let submenu = Submenu::new(label, *enabled);
                 for entry in entries {
                     submenu
-                        .append(build(window, entry)?.as_ref())
+                        .append(build(owner, entry)?.as_ref())
                         .map_err(failed)?;
                 }
                 Box::new(submenu)
@@ -2284,7 +2368,7 @@ mod native_menu {
                 enabled,
                 checked: None,
             } => Box::new(MenuItem::with_id(
-                item_id(window, *id),
+                item_id(owner, *id),
                 label_with_accelerator(label, accelerator.as_deref()),
                 *enabled,
                 None,
@@ -2296,7 +2380,7 @@ mod native_menu {
                 enabled,
                 checked: Some(checked),
             } => Box::new(CheckMenuItem::with_id(
-                item_id(window, *id),
+                item_id(owner, *id),
                 label_with_accelerator(label, accelerator.as_deref()),
                 *enabled,
                 *checked,
@@ -2311,7 +2395,22 @@ mod native_menu {
         window: WindowId,
         entry: &MenuEntry,
     ) -> Result<(), PlatformError> {
-        menu.append(build(window, entry)?.as_ref()).map_err(failed)
+        menu.append(build(Owner::Window(window), entry)?.as_ref())
+            .map_err(failed)
+    }
+
+    /// The menu of a tray icon.
+    #[cfg(feature = "tray")]
+    pub(crate) fn for_tray(
+        tray: TrayId,
+        entries: &[MenuEntry],
+    ) -> Result<muda::Menu, PlatformError> {
+        let menu = muda::Menu::new();
+        for entry in entries {
+            menu.append(build(Owner::Tray(tray), entry)?.as_ref())
+                .map_err(failed)?;
+        }
+        Ok(menu)
     }
 
     /// Deliver menu choices to this loop. muda calls the handler from the
@@ -2319,10 +2418,13 @@ mod native_menu {
     pub(super) fn route_events_to(proxy: EventLoopProxy<UserEvent>) {
         let proxy = Mutex::new(proxy);
         muda::MenuEvent::set_event_handler(Some(move |event: muda::MenuEvent| {
-            if let Some((window, item)) = parse_id(&event.id) {
-                if let Ok(proxy) = proxy.lock() {
-                    let _ = proxy.send_event(UserEvent::Menu { window, item });
-                }
+            let event = match parse_id(&event.id) {
+                Some((Owner::Window(window), item)) => UserEvent::Menu { window, item },
+                Some((Owner::Tray(tray), item)) => UserEvent::Tray(tray, TrayEvent::MenuItem(item)),
+                None => return,
+            };
+            if let Ok(proxy) = proxy.lock() {
+                let _ = proxy.send_event(event);
             }
         }));
     }
@@ -2332,9 +2434,10 @@ mod native_menu {
         use super::*;
 
         #[test]
-        fn item_ids_round_trip_with_their_window() {
-            let id = item_id(WindowId(7), 42);
-            assert_eq!(parse_id(&id), Some((WindowId(7), 42)));
+        fn item_ids_round_trip_with_their_owner() {
+            for owner in [Owner::Window(WindowId(7)), Owner::Tray(TrayId(7))] {
+                assert_eq!(parse_id(&item_id(owner, 42)), Some((owner, 42)));
+            }
             assert_eq!(parse_id(&MenuId::new("other")), None);
             assert_eq!(label_with_accelerator("New", Some("Ctrl+N")), "New\tCtrl+N");
         }

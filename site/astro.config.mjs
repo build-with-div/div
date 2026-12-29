@@ -132,6 +132,7 @@ export default defineConfig({
           items: [
             { label: 'Windows', link: '/docs/services/windows/' },
             { label: 'Menus', link: '/docs/services/menus/' },
+            { label: 'Tray icon', link: '/docs/services/tray/' },
             { label: 'File dialogs', link: '/docs/services/dialogs/' },
             { label: 'Clipboard', link: '/docs/services/clipboard/' },
             { label: 'Notifications', link: '/docs/services/notifications/' },

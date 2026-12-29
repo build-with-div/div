@@ -33,7 +33,6 @@ change. The [features page](/features/) lists everything with its state today.
 
 - macOS.
 - Reloading markup and styles without a restart.
-- A tray icon.
 - A guide to making installers with existing Rust tools.
 - Video frames from your own player in a `video` element. Div will not include
   a decoder or a player.

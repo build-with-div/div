@@ -106,7 +106,9 @@ impl AppSpec {
         self
     }
 
-    /// Whether closing the last window exits the app (the default).
+    /// Whether closing the last window exits the app (the default). Turn it
+    /// off for an app that stays in the tray (`div::tray`, with the `tray`
+    /// feature).
     pub fn exit_on_last_window_closed(mut self, exit: bool) -> Self {
         self.exit_on_last_window_closed = exit;
         self
@@ -290,6 +292,8 @@ pub(crate) fn run_windows(
         any(target_os = "linux", target_os = "windows")
     ))]
     crate::notification::app_ended();
+    #[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+    crate::tray::reset();
     window::reset();
     result
 }
@@ -523,8 +527,32 @@ mod desktop {
                     Request::SetMenu(id, entries) => WindowCommand::SetMenu(WindowId(id), entries),
                 });
             }
+            // Read after the windows' requests, so an icon whose app fails to
+            // start is never shown.
+            #[cfg(feature = "tray")]
+            commands.extend(
+                crate::tray::take_commands(&self.defaults.title)
+                    .into_iter()
+                    .map(|(id, command)| WindowCommand::Tray(id, command)),
+            );
             self.running = true;
             Ok(commands)
+        }
+
+        #[cfg(feature = "tray")]
+        fn tray_event(
+            &mut self,
+            id: div_platform::tray::TrayId,
+            event: div_platform::tray::TrayEvent,
+        ) -> Result<(), String> {
+            use crate::menu::Role;
+            match crate::tray::dispatch(id, event) {
+                Some(Role::Quit) => crate::app::exit(),
+                Some(Role::About) => about_window(),
+                // The menu has every other role disabled.
+                _ => {}
+            }
+            Ok(())
         }
 
         fn close_requested(&mut self, id: WindowId) -> Result<bool, String> {
@@ -778,6 +806,49 @@ mod desktop {
                 accent: None,
                 running: false,
             }
+        }
+
+        /// A tray icon keeps the app going without a window, and the loop
+        /// hears of it and answers.
+        #[cfg(feature = "tray")]
+        #[test]
+        fn an_app_without_a_window_lives_on_its_tray_icon_until_quit() {
+            use div_platform::tray::{TrayCommand, TrayEvent};
+            use div_platform::MenuEntry;
+            let icon = include_bytes!("../../../brand/icon/favicon-32.png");
+            let tray = crate::tray::Tray::new(crate::Image::from_bytes(icon).unwrap())
+                .on_click(|| {
+                    window::open(WindowSpec::new("from the tray"), || "Notes");
+                })
+                .menu(|| crate::menu::Menu::new().role(crate::menu::Role::Quit))
+                .show()
+                .unwrap();
+            let mut controller = controller();
+            controller.exit_on_last_window_closed = false;
+            let commands = controller.take_commands().unwrap();
+            let [WindowCommand::Tray(id, TrayCommand::Show(options))] = &commands[..] else {
+                panic!("the icon alone, not {commands:?}");
+            };
+            assert_eq!(options.title, "test", "the app's name");
+            let [MenuEntry::Item { id: quit, .. }] = options.menu[..] else {
+                panic!("one item, not {:?}", options.menu);
+            };
+            assert!(!controller.exit_requested(0));
+
+            controller
+                .tray_event(*id, TrayEvent::Available(true))
+                .unwrap();
+            assert!(tray.is_available());
+            controller.tray_event(*id, TrayEvent::Click).unwrap();
+            let commands = controller.take_commands().unwrap();
+            assert!(matches!(commands[..], [WindowCommand::Open { .. }]));
+            controller
+                .tray_event(*id, TrayEvent::MenuItem(quit))
+                .unwrap();
+            assert!(controller.exit_requested(1));
+            drop(commands);
+            crate::tray::reset();
+            window::reset();
         }
 
         /// The commands for one window whose icon is an SVG image, which

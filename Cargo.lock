@@ -3086,6 +3086,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tray"
+version = "0.2.0"
+dependencies = [
+ "divui",
+]
+
+[[package]]
 name = "uds_windows"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

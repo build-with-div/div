@@ -63,6 +63,9 @@ menu = ["dep:muda"]
 # Desktop notifications (`notification`), with `windows` or `linux`: toast
 # notifications on Windows, org.freedesktop.Notifications on Linux.
 notification = ["windows?/Data_Xml_Dom", "windows?/Foundation", "windows?/UI_Notifications"]
+# Tray icons (`tray`): the notification area on Windows; a status notifier
+# item on Linux, over the session bus that `linux` already uses.
+tray = ["menu", "windows-sys/Win32_UI_HiDpi"]
 
 [dependencies]
 div-geometry = { version = "=0.2.0", path = "../div-geometry" }
