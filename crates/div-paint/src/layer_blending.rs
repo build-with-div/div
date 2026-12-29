@@ -136,6 +136,7 @@ pub(crate) fn paint_mask(
     if operators.is_empty() {
         return paint(style);
     }
+    crate::damage::samples::mask(canvas, style, fragment, border_box, operators);
     let last = operators.len() - 1;
     for (index, (layer, operator)) in style
         .background_layers

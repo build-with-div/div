@@ -46,15 +46,19 @@ fn scroll_callback_reads_and_unchanged_pumping_do_no_layout_or_paint_work() {
             observed.set(observed.get() + 1);
         })
         .unwrap();
+        let generation = &document.inner.selection_tasks.scroll_generation;
+        let previous = generation.get();
         port.scroll_to(40.0, 60.0).unwrap();
         let pixels = document.render_to_png_buffer().unwrap();
         let stats = document.inner.engine.borrow().stats();
         document.dispatch_pending_events().unwrap();
         assert_eq!(calls.get(), 1);
+        assert_eq!(generation.get(), previous + 1);
         assert_eq!(document.inner.engine.borrow().stats(), stats);
         document.dispatch_pending_events().unwrap();
         assert_eq!(document.inner.engine.borrow().stats(), stats);
         assert_eq!(document.render_to_png_buffer().unwrap(), pixels);
+        assert_eq!(generation.get(), previous + 1);
         assert!(!document.has_pending_events().unwrap());
         port.remove().unwrap();
     }

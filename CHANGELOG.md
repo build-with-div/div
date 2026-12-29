@@ -179,8 +179,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   AT-SPI on Linux and UI Automation on Windows; page text that a screen reader
   can read by line, word and character; `Document::aria_notify`; contrast
   themes.
-- **macOS:** the window code, menus and dialogs are written and compile for
-  Apple silicon. Nobody has run Div on a Mac yet, so macOS is not supported.
+- On **macOS** the default app passed its tests and drew a frame on Apple
+  silicon. The window runtime remains experimental. The `window_costs` example
+  now reads current resident memory on macOS.
 - **Components:** more than forty shadcn/ui components, from accordion to
   tooltip. A `dark` class or a changed custom property restyles them in place.
 - **CLI:** `div dev` shows a changed CSS file in the running app, without a
@@ -206,16 +207,23 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
-- Windows apps without a console show startup errors and panics in a
-  message box. Apps started in a terminal keep printing there.
+- Windows and Linux windows show the first frame with a software copy and
+  prepare Vulkan in the background when processor drawing is expensive.
+  Small updates stay on the processor, which also takes over if the device fails.
+- Windows apps without a console show one message box per run for the
+  first startup error or unhandled panic. A callback failure leaves
+  the window responsive. Later reports go to standard error. Apps
+  started in a terminal keep printing there.
 - The eleven Windows demos have the Div icon. File properties show the
   demo name, its version and “Div contributors” as the company.
+- [Experimental ARM64 builds](docs/progress/2026-12-29-arm.md) on Windows and Linux use native compiler settings and build Skia from source. The demo packer recognizes ARM64 programs. Release downloads remain x64.
 - The Linux demo packer strips symbols from copies of the programs.
   The build folder keeps the original binaries.
 - `DIV_RENDER_PNG` lets finite startup animations finish, up to three
   seconds of document time. Loops stay on their first frame.
-- The components gallery opens with a checklist, reminder controls and
-  notes with a live word count. Try them in light and dark side by side.
+- The components gallery opens on a design review. Change team replies,
+  edit meeting details or pick a date and time. Try the checklist, reminders
+  and notes with a live word count in light and dark side by side.
 - After a click, pressing Ctrl, Alt or Meta keeps the focus ring hidden
   on buttons, links, checkboxes and focusable divs. Shift still shows it.
 - A select that displays several rows, such as `<select size="4">`,
@@ -223,8 +231,17 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 - Shaping text in a static font no longer copies the whole font file to read a face index. This speeds up first layout, especially for large fallback fonts.
 - The browser style preset now builds its rules directly into one sheet, saving about 331 KB per process on Windows.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
-- Linux X11 apps can use an IBus input context directly for composition.
+- Linux X11 apps can use the IBus portal on the session bus. Div connects
+  in the background and falls back to XIM if the portal is unavailable.
+  A new focus can reconnect after an input service restart. Late commits
+  from a previous field are discarded.
   A replayed Ctrl+A from an input method no longer inserts a control byte.
+- Editable elements report an active composition during start and update.
+  Cancelling a preview in a text field sends `beforeinput` while the
+  preview is still present. Windows and X11 coalesce a synthetic empty
+  preview with the commit that follows it.
+- Failed validation checks now mark native fields invalid in the
+  accessibility tree. The Windows adapter still omits this state.
 - Screen readers get the native window title when the window has no
   explicit accessible name. `SelectTrigger` accepts `aria_label` for
   controls without a visible label.

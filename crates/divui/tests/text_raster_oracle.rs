@@ -182,11 +182,20 @@ fn differences(
         .collect()
 }
 
+#[cfg(target_os = "linux")]
+#[path = "support/arm_freetype.rs"]
+mod arm_freetype;
+
 fn check(found: Vec<Difference>, gaps: &[(&str, &str, usize, usize)]) {
     let found: Vec<_> = found
         .iter()
         .map(|(picture, scale, row, count)| (picture.as_str(), *scale, *row, *count))
         .collect();
+    #[cfg(target_os = "linux")]
+    if cfg!(target_arch = "aarch64") && freetype_version() == [2, 13, 2] {
+        arm_freetype::check(&found, gaps, gaps == SETTINGS_GAPS);
+        return;
+    }
     assert_eq!(
         found,
         gaps,
@@ -200,7 +209,7 @@ fn check(found: Vec<Difference>, gaps: &[(&str, &str, usize, usize)]) {
 /// FreeType 2.14.2; this says so where a comparison failed with another one,
 /// which can be the reason and need not be.
 #[cfg(target_os = "linux")]
-fn freetype_note() -> String {
+fn freetype_version() -> [i32; 3] {
     use std::ffi::{c_int, c_void};
     #[link(name = "freetype")]
     extern "C" {
@@ -223,6 +232,12 @@ fn freetype_note() -> String {
         FT_Library_Version(library, major, minor, patch);
         FT_Done_FreeType(library);
     }
+    version
+}
+
+#[cfg(target_os = "linux")]
+fn freetype_note() -> String {
+    let version = freetype_version();
     if version == [2, 14, 2] {
         return String::new();
     }

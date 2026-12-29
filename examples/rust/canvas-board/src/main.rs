@@ -596,6 +596,8 @@ fn main() -> Result<(), Error> {
     Ok(())
 }
 
+#[cfg(all(test, feature = "drawing-bench"))]
+mod drawing_bench;
 #[cfg(test)]
 mod accessibility_tests;
 #[cfg(test)]

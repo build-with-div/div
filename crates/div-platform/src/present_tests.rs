@@ -8,12 +8,10 @@
 //! (`with_any_thread`). This is `cfg(test)` code calling private functions:
 //! evidence about the present code, not about a shipped build.
 //!
-//! The cases are `software`, `opengl`, `auto-runtime` (Auto starts on OpenGL
-//! and falls back after a present error) and `auto-creation` (Auto falls back
-//! because OpenGL is unavailable). A case that cannot run here is reported as
-//! MISSING with the reason. `DIV_T2_EXPECT` lists, comma-separated, the cases
-//! a run must cover; MISSING on any of them fails the test. `auto` there means
-//! either Auto case, for a desktop where it is not known which one happens.
+//! Auto always opens on software. The runtime recovery test explicitly
+//! creates an OpenGL presenter, then puts it under automatic recovery
+//! before injecting a present error. DIV_T2_EXPECT requires the named
+//! cases. The alias auto accepts either Auto case.
 
 use super::*;
 use crate::{ActionRequest, BackendPreference, PlatformApplication, PlatformEvent, WindowOptions};
@@ -400,31 +398,42 @@ impl Cases {
         Ok(())
     }
 
-    /// `Auto`, whichever way this desktop allows: after a present error on
-    /// OpenGL (`auto-runtime`), or with OpenGL unavailable at creation
-    /// (`auto-creation`). Either way the first software frame is a full copy
-    /// and a full present.
+    /// Verify the full first copy both at startup and after a real GL
+    /// presentation failure, regardless of the initial frame damage.
     fn auto_fallback(
         &mut self,
         event_loop: &ActiveEventLoop,
         display: &OwnedDisplayHandle,
     ) -> Result<(), PlatformError> {
+        self.auto_case(event_loop, display, BackendPreference::Auto)?;
+        self.auto_case(event_loop, display, BackendPreference::OpenGl)
+    }
+
+    fn auto_case(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        display: &OwnedDisplayHandle,
+        initial: BackendPreference,
+    ) -> Result<(), PlatformError> {
         let frames: Rc<RefCell<VecDeque<SoftwareFrame>>> = Rc::default();
         let backends: Rc<RefCell<Vec<BackendPreference>>> = Rc::default();
-        let (mut state, status) = self.open(
-            event_loop,
-            display,
-            BackendPreference::Auto,
-            &frames,
-            &backends,
-        )?;
+        let (mut state, status) = match self.open(event_loop, display, initial, &frames, &backends)
+        {
+            Ok(opened) => opened,
+            Err(error) if initial == BackendPreference::OpenGl => {
+                self.missing("auto-runtime", format!("no OpenGL context ({error})"));
+                return Ok(());
+            }
+            Err(error) => return Err(error),
+        };
         let size = state.window.inner_size();
         let (width, height) = (size.width, size.height);
-        let case = if matches!(state.presenter, Some(Presenter::OpenGl(_))) {
-            self.missing(
-                "auto-creation",
-                "OpenGL is available here, so Auto starts on it".into(),
-            );
+        let case = if initial == BackendPreference::OpenGl {
+            assert!(matches!(state.presenter, Some(Presenter::OpenGl(_))));
+            assert_eq!(status.active, BackendPreference::OpenGl);
+            // Exercise the existing automatic recovery policy separately
+            // from backend selection, which no longer opens GL for Auto.
+            state.options.backend = BackendPreference::Auto;
             // A frame without its last row makes OpenGL's present fail. One of
             // the wrong size would not: it is drawn again as a late resize.
             let mut short = test_frame(width, height, 20, None);
@@ -444,14 +453,12 @@ impl Cases {
             }
             "auto-runtime"
         } else {
-            let reason = status.fallback_reason.clone().unwrap_or_default();
-            self.missing(
-                "auto-runtime",
-                format!("Auto started on software: {reason}"),
-            );
             self.check(
-                "auto-creation: Auto reports why it fell back".into(),
-                status.fallback_reason.is_some(),
+                "auto-creation: software from the outset without a driver failure".into(),
+                matches!(state.presenter, Some(Presenter::Software { .. }))
+                    && state.is_paced()
+                    && status.active == BackendPreference::Software
+                    && status.fallback_reason.is_none(),
             );
             "auto-creation"
         };

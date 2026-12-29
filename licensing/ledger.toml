@@ -7866,6 +7866,36 @@ where = "`crates/div-text/fonts/NotoSansDevanagari-Regular.ttf`"
 use = "Bundled, unmodified, in the deterministic test font collection. The licence is the font's own statement (name IDs 0, 7 and 13); until 28 December 2026 Div recorded it as Apache-2.0 in M0014."
 crates = ["crates/div-text"]
 
+[[material]]
+id = "M0025"
+name = "ash"
+version = "0.38.0+1.3.281"
+spdx = "MIT OR Apache-2.0"
+notice = "licensing/notices/ash-MIT.txt"
+where = "Cargo package ash, checksum in Cargo.lock. The MIT text is copied from LICENSE-MIT."
+use = "Runtime Vulkan loading and Vulkan API bindings. App and demo packaging collect both licences from the package."
+crates = ["crates/div-compositor"]
+
+[[material]]
+id = "M0026"
+name = "Vulkan Memory Allocator"
+version = "a6bfc237255a6bac1513f7c1ebde6d8aed6b5191"
+spdx = "MIT"
+notice = "licensing/notices/vulkan-memory-allocator.txt"
+where = "Skia 2b5c647f2843dae179b02e10e267403e6e80ce29 DEPS, vulkanmemoryallocator"
+use = "Ganesh Vulkan allocation, compiled into Skia. Packaged in LICENSE-vulkan."
+crates = ["crates/div-compositor"]
+
+[[material]]
+id = "M0027"
+name = "Vulkan headers in Skia"
+version = "VK_HEADER_VERSION 313"
+spdx = "Apache-2.0 AND BSD-3-Clause"
+notice = "licensing/notices/vulkan-headers.txt"
+where = "Skia 2b5c647f2843dae179b02e10e267403e6e80ce29 include/third_party/vulkan"
+use = "Declarations for Ganesh. Packaged in LICENSE-vulkan with the directory licence and the Apache-2.0 header notices."
+crates = ["crates/div-compositor"]
+
 [[fact]]
 id = "F0001"
 kind = "interface"

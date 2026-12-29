@@ -4,6 +4,7 @@
 
 mod archive;
 mod args;
+mod arm;
 mod cargo;
 mod dev;
 mod doctor;

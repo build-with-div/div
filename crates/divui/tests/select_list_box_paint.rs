@@ -2,6 +2,9 @@
 
 use div::prelude::*;
 
+#[path = "select_list_box_paint/hidden_rows.rs"]
+mod hidden_rows;
+
 /// Look for ink in the interior of an empty select. Leave the border,
 /// list box corners and any scroll bar outside the comparison.
 fn has_arrow(size: &str, multiple: bool, native: bool) -> bool {

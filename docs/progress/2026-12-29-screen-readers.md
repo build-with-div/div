@@ -551,6 +551,256 @@ Windows. The Unix socket test was not run. Synthetic XWD tests covered
 both byte orders, row padding, short data and plane order. The Narrator
 test used a simulated process list and keyboard.
 
+## Desktop IBus discovery and editor lifetime
+
+This section records the intermediate client at `4ce2481cb`. The fourth
+trial ran an earlier build. Its results below led to removal of the
+private bus and address file routes before the next hosted trial.
+
+For X11 with `XMODIFIERS=@im=ibus`, Div tries `IBUS_ADDRESS` first.
+It asks the session bus for the machine ID with
+`org.freedesktop.DBus.Peer.GetMachineId`. It looks up just the display's
+address file in `$XDG_CONFIG_HOME/ibus/bus` or `~/.config/ibus/bus`.
+For example, `:99.0` selects `<machine-id>-unix-99`. The file must be a
+small regular file owned by the user with a local socket address and a
+positive daemon PID that passes signal zero. Missing or damaged files
+fall through to the IBus portal on the session bus. Without a session
+bus, automatic discovery is unavailable. Winit remains the fallback.
+
+Each editor has a private connection on a worker. Direct attempts get
+two seconds each and portal activation gets five, within nine seconds
+overall. Winit keeps keys until the worker is ready and any XIM preview
+finishes. A key then has one 500 ms deadline for the complete exchange.
+The worker batches signals through the matching reply. A timeout drops
+the receiver before forwarding the original event. A new focus may
+retry after a two-second delay following failure.
+
+The popup's owner receives keyboard input. Div tracks the document,
+node and generation across those events. Switching editors or closing
+a window retires the old worker, including an incomplete handshake.
+Applications implementing `PlatformApplication` directly with multiple
+editors should supply a stable `text_input_id` per editor. The default
+assumes one editor. Password fields have no direct input context.
+
+Winit 0.30.13 exposes Shift, Control, Alt and Super in `ModifiersState`.
+Div reads X11 Lock and Mod2 on the first relevant key and refreshes them
+on Caps Lock and Num Lock. These bits let an engine distinguish letter
+case and keypad modes. Whether the two tested engines depend on either
+bit is unmeasured. Winit's XKB state produces the key event before Div
+asks IBus. The synthetic dead-key and Compose test checks that an
+unconsumed event retains that text. A real `xkb:de::ger` layout was
+not run. It requires an X server and a running input method.
+
+### Verification before the fifth trial
+
+Two windows initially returned the same editor ID in the new headless
+test. After the repair the first Windows command passed 33 checks,
+including the popup field, password exclusion, address parser, lock
+mask, retry interval and existing preedit and Chrome entry tests.
+The second passed three checks including the three-editor demo.
+
+```text
+cargo test --locked -p div-platform -p divui -p div-engine --features div-platform/windows,divui/windows,divui/testing --lib --test ibus_target --test preedit_cursor --test input_events_app --test native_focus --test text_entry_oracle --no-fail-fast -- ibus_ preedit ime_ composition text_entry_matches_chromium the_window_loops_application_passes_on_every_method
+cargo test --locked -p divui -p input-methods --features divui/windows,divui/testing,input-methods/windows --lib --bin input-methods --no-fail-fast -- the_window_loops_application_passes_on_every_method composition
+cargo test --locked -p div-platform -p divui --features div-platform/windows,divui/windows,divui/testing --lib --no-fail-fast
+python -m unittest discover -s tools/assistive -t .
+```
+
+The third command exited 101. The divui library passed 247 tests with
+one ignored. The platform library passed 91 with one ignored and two
+failures. In `windows_clipboard.rs:270` the clipboard refused the data.
+In `shell.rs:382` the loopback ping returned exit code 1. Neither test
+uses the input client. The Python suite passed 38 checks and skipped
+one Unix-only check.
+
+On Linux at `4ce2481cb`, the first command above with `linux` in place of
+`windows` in both feature names passed 37 checks. The separate command
+`cargo test --locked -p input-methods --features linux` passed its one
+test, which injected composition into all three editors. Neither run
+used a live input method.
+
+On private Unix socket pairs a D-Bus peer delayed a commit by 35 ms.
+Div delivered the preview first, then the commit. The next key carried
+Lock and Mod2 (`0x12`) and retained its original `é` when unconsumed.
+In the timeout test the peer sent a commit but withheld the reply past
+500 ms. The resulting text was exactly `ab`, with each key delivered
+once and the pending commit discarded. Closing one simulated editor
+retired its connection while the other window and popup each received
+only their own edits. A separate test cancelled a worker during opening.
+The retry test simulated focus changes and elapsed time. A live
+`ibus restart` remains untested.
+
+## Fourth hosted trial
+
+Run 52518930280 used `c018a1fd` for programs and drivers on both hosts.
+The Windows 11 Narrator result was still outstanding during this review.
+
+### Chinese input on Windows Server 2025
+
+Microsoft Pinyin (0804, image build 26100) passed the event checks in
+the Name input. This is the first real Windows input pass. In
+`ime/zh-CN/name`, `preview.png` shows underlined `ni'hao`. The demo
+started at (52, 52). The candidate window in `positions.json` started at
+(135, 167), just below the end of that text. It disappeared after
+selection. The screenshot does not include its contents. Escape ended
+the composition with an empty value. Space chose 你好. Enter committed
+`nihao` without submitting. Notes also recorded a 你好 commit but stopped
+during reset. It has no completed result. Message was not run.
+
+The limiting step was Windows servicing. In `windows.log` the Japanese
+step began at 12:39:42 UTC. At 12:39:50 `Language.Basic~~~ja-JP~0.0.1.0`
+was offered and NotPresent. The 15-minute limit expired before
+`Add-WindowsCapability` returned a result. There is no after snapshot,
+profile verification or Japanese typing evidence. Chinese Basic went
+from NotPresent at 12:54:58 to Installed at 13:09:15, including the
+capability queries. Its profile was listed under `zh-Hans-CN`. The
+Name result took 12 seconds after layout verification. Notes started
+at 13:09:46 and the job cut it off at 13:09:55.
+
+The supervisor now budgets six minutes per language with a 340-second
+internal deadline. Installation gets 165 seconds. The after snapshot,
+profile selection and each field have separate deadlines and result
+files. The profile check matches the input tip across tag aliases.
+If servicing takes as long again, the trial will record a setup timeout
+and still attempt the fields. Completion of installation is not assured.
+
+### Ubuntu 24.04 input
+
+GTK committed 日本 and 你好 with IBus 1.5.29-2, Mozc
+2.28.4715.102+dfsg-2.2build7 and libpinyin 1.15.7-1build2.
+All six Div logs show the private context opening, a zbus invalid
+unique-name panic at `message/fields.rs:242` and fallback to winit.
+Both worker and executor reported the panic in Japanese Name and Notes.
+The earlier peer used a unique sender. A private-bus well-known sender
+does not meet the typed header's requirement. The job log also confirms
+successful activation of `org.freedesktop.portal.IBus` at 12:34:01 UTC.
+`packages.txt` recorded versions only. It did not list service files.
+
+In `ja-JP/name/events.jsonl`, preview updates had the composing flag.
+The empty update removed にほん before the removal's `beforeinput`.
+After cancellation, 日本 arrived as plain `insertText` without another
+preview. In `zh-CN/message/events.jsonl`, the first n was plain text.
+Subsequent editable-host start and update events reported false, while
+their input events reported true. A synthetic clear deleted 你好 just
+before the final 你好 update and commit. The Windows recording also
+showed a synthetic clear before commit and two clears on Escape.
+
+Div now coalesces these clears within the native event batch on X11
+and Windows. A clear without a commit ends the edit. A text field
+reports removal before the value changes, then input and composition
+end. In `text-entry-v1` both `max_compose_cancel_text` and
+`max_compose_cancel_textarea` now match Chrome 147 and were removed
+from the exception list. Four differences remain in 307 scenarios,
+including the selection after undo of a cancelled edit. Editable hosts
+now set Div's composition flag during start and update while retaining
+the cancelability recorded in `editing-host-keys-v1`. A plain XIM
+commit with no preview still arrives as text. Div cannot recover
+previews the backend never delivered.
+
+### Portal connection for the next trial
+
+The client now uses only the session bus, with the executor driven
+inside the worker's error boundary. It checks the sender before typed
+header access. A failed exchange discards the private connection and
+its pending edits, preserving the 500 ms key deadline and winit fallback.
+The address reader and the platform crate's direct libc dependency are
+gone. No zbus changes were made.
+
+The client requests `CreateInputContext` on `/org/freedesktop/IBus`,
+interface `org.freedesktop.IBus.Portal`. It uses
+`org.freedesktop.IBus.InputContext` on the returned object,
+`SetCapabilities(9)` for preview and focus, then explicit `FocusIn`.
+It leaves `ClientCommitPreedit` at the service default. Div handles
+focus changes and closes the owning session connection when retiring
+an editor. The fourth run contains no introspection output. The new
+runner probe records the public interfaces and property access,
+checks focus calls and tries `org.freedesktop.IBus.Service.Destroy`
+when advertised. The installed portal's exact property, focus and
+cleanup behavior still needs verification.
+
+All seven Div launches, including the repeated Japanese Name field,
+remove `IBUS_ADDRESS`. Check the service path in `packages.txt`, owner
+and PID in `ibus-portal.txt`, and each field's `route.txt`. Only
+`portal` passes the route check. A route alone proves no typing.
+
+### NVDA on Settings and Markdown
+
+NVDA 2026.3.3 and Chrome for Testing 147.0.7727.50, compared with
+52502558986. The paired titles matched in order. The table uses
+transcript entry numbers including headings and counts equal silence.
+
+| Demo | Paired | Equal before | Equal now | Now equal | Newly different | Different in both |
+| --- | ---: | ---: | ---: | --- | --- | --- |
+| Settings | 42 | 22 | 23 | 33 43 | 16 | 1 3–7 9 24–25 27 31–32 34 38–41 45 |
+| Markdown | 68 | 40 | 61 | 4–24 | — | 1 25 29 34 57 67 72 |
+| Total | 110 | 62 | 84 | 23 | 1 | 26 |
+
+Div's Markdown speech was unchanged. Chrome reached New and the toolbar
+aligned. The remaining differences concern opening speech, multi-line
+and list announcements, and extra Chrome speech entering and leaving
+the dialog. Settings 33 (Blue) and 43 (Address) aligned on the Chrome
+side. Only Div step 16 changed, adding “English (not supported)” before
+Ada. The audio initialization error remained in `problems.txt`.
+The proxy switch at 40–41 was still a toggle button with pressed state.
+At 45 both readers' transcripts included the required-field message.
+Only Chrome also said “invalid entry”.
+
+### Form states and adapter limits
+
+The new headless check found that a native failed check without
+`aria-invalid` left the accessibility tree unchanged. Div now marks
+the control before sending `invalid`, independently of CSS user
+validity. Correction, disabling and form reset are covered. Explicit
+ARIA state and the switch role and toggled value already reached
+AccessKit in the demos.
+
+- AccessKit 0.25.0 `src/lib.rs:2457` carries Invalid. In
+  `accesskit_windows 0.35.0/src/node.rs:437–565,1306–1334` neither
+  AriaProperties nor the UIA property table consumes it. An upstream
+  change could map the absence of Invalid to true and an invalid field
+  to false for `UIA_IsDataValidForFormPropertyId`, include the invalid
+  token in AriaProperties and raise changes on correction.
+- The hidden-window UIA test confirms Button, AriaRole switch and Toggle
+  On changing to Off. The adapter mappings are at 102, 370 and 576–587.
+  LocalizedControlType at 267–271 uses only the authored role description.
+  AccessKit documents that override for custom control types
+  (`src/lib.rs:2162–2168`). There is no independent localized standard
+  switch type to send. An upstream adapter could supply a localized
+  switch type for Role::Switch when the author supplied no override,
+  retaining Toggle and AriaRole. NVDA's state wording would still need
+  a new recording. No names, descriptions or adapter sources were changed.
+
+### Fourth-trial verification
+
+The new checks first reproduced the stale invalid state, false
+composition flag, extra empty preview and late removal notification.
+On Windows the focused command passed 61 tests, the integration command
+43, the UIA test one and the demo command 33. The groups overlap.
+The Python suite passed 42 tests with one Unix-only skip. Both PowerShell
+scripts and the workflow YAML parsed.
+
+On Linux at `8291ee466`, the first, second and fourth commands below
+with `linux` replacing `windows` in the feature names passed 67, 43 and
+32 tests respectively. All three exited zero. The integration group
+left one pre-existing timing measurement ignored. These groups overlap.
+
+The local D-Bus peer sent a signal with a non-unique sender followed
+by a successful key reply. Div retired the context and returned the
+original key to the caller. The separate timeout, signal ordering,
+editor isolation and shutdown tests also passed. The Linux checks
+covered the synthetic XIM clear, composition flags, cancellation order,
+failed validation, switch state and the pinned Chrome comparisons.
+The demo test injected composition in all three editors. The live
+IBus portal and the revised Windows time limits still need a hosted run.
+
+```text
+cargo test --locked -p div-platform -p divui -p div-engine --features div-platform/windows,divui/windows,divui/testing --lib --test input_feedback --test ibus_target --test preedit_cursor --test input_events_app --test native_focus --test text_entry_oracle --test editing_host_keys_oracle --test forms_activation_oracle --test form_data_oracle --test accessibility_tree_oracle --test accessibility_screen_reader --no-fail-fast -- ibus_ preedit ime_ composition failed_validation_reaches text_entry_matches_chromium editing_host_keys_match_chromium the_window_loops_application_passes_on_every_method matches_chromium invalid match_chromium a_control_is_read_out_once changes_are_announced switch_state_reaches
+cargo test --locked -p divui --features windows,testing --test forms_activation --test accessibility_tree_oracle --test accessibility_screen_reader --test input_feedback --test preedit_cursor --test text_entry_oracle --test input_events_app --test native_focus --no-fail-fast
+cargo test --locked -p divui --features windows,testing --test windows_accessibility
+cargo test --locked -p input-methods -p settings -p signup -p markdown --features windows --no-fail-fast
+python -m unittest discover -s tools/assistive -t .
+```
+
 ## Sources
 
 Original work. The reference controls follow the
@@ -568,3 +818,9 @@ The Linux client uses the IBus InputContext D-Bus protocol and the
 existing zbus dependency. The XIM investigation used winit 0.30.13's
 X11 event handling and context interfaces. The window decoder uses the
 X Window Dump version 7 format. No reader or input method source was used.
+The fourth review used run 52518930280, its two job logs, event logs,
+window positions and screenshots, the locked adapter versions above
+and the D-Bus header and introspection interfaces. The state mask uses
+X11 core modifier bits. The Linux worker uses async-channel 2.5.0,
+async-io 2.6.0 and futures-lite 2.6.1 from the desktop dependency graph.
+No package version changed.

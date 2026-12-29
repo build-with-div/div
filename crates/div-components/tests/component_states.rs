@@ -456,7 +456,9 @@ fn values(element: &Element, name: &str, chromium: &str) -> Option<(String, Stri
         "cursor" => kebab(element.computed_cursor().unwrap()),
         "font-size" => format!("{}px", style.font_size),
         "line-height" => match style.line_height {
-            LineHeight::Number(value) => format!("{}px", value * style.font_size),
+            LineHeight::Number(value) => {
+                format!("{}px", LineHeight::number_to_px(value, style.font_size))
+            }
             LineHeight::Length(value) => format!("{value}px"),
             other => format!("{other:?}"),
         },

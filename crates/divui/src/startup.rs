@@ -3,8 +3,9 @@
 /// Run the app, including any fallible work before the first window.
 ///
 /// On Windows, a program without a console or redirected standard error
-/// shows the error or panic in a message box. The result or panic still
-/// reaches the caller. Headless PNG renders never show a dialog.
+/// shows the first unhandled failure in a message box. Later reports go
+/// to standard error. The result or panic still reaches the caller.
+/// Headless PNG renders never show a dialog.
 ///
 /// App construction and the window loop already do this. Wrap earlier
 /// setup too if it can fail, for example while opening a file.
@@ -33,32 +34,9 @@ fn dialog_text(reason: &str) -> String {
 }
 
 #[cfg(any(test, all(windows, feature = "windows")))]
-thread_local! {
-    // Only the outermost call reports a failure, even when startup calls
-    // build and then run, or the app opens several windows.
-    static DIALOGS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
-
+mod dialogs;
 #[cfg(any(test, all(windows, feature = "windows")))]
-fn with_dialogs<T>(
-    start: impl FnOnce() -> Result<T, crate::Error>,
-    notify: impl FnOnce(&str),
-) -> Result<T, crate::Error> {
-    DIALOGS.set(true);
-    let result = crate::panics::catch(start);
-    DIALOGS.set(false);
-    match result {
-        Ok(Ok(value)) => Ok(value),
-        Ok(Err(error)) => {
-            notify(&error.to_string());
-            Err(error)
-        }
-        Err(payload) => {
-            notify(&crate::panics::message_of(&*payload));
-            std::panic::resume_unwind(payload)
-        }
-    }
-}
+use dialogs::{with_dialogs, DIALOGS};
 
 #[cfg(all(windows, feature = "windows", not(test)))]
 fn show(reason: &str) {
@@ -68,13 +46,15 @@ fn show(reason: &str) {
 }
 
 pub(crate) fn report(error: &crate::ReportedError) {
-    #[cfg(all(windows, feature = "windows", not(test)))]
-    if error.context.is_some() && DIALOGS.get() {
-        show(&error.to_string());
+    #[cfg(any(test, all(windows, feature = "windows")))]
+    if error.context.is_some() && dialogs::report_callback(error) {
         return;
     }
     crate::reported_error::write_stderr(error);
 }
+
+#[cfg(test)]
+mod callback_tests;
 
 #[cfg(test)]
 mod tests {
@@ -82,20 +62,27 @@ mod tests {
 
     #[test]
     fn reporting_preserves_the_error_or_panic_and_restores_the_scope() {
-        let mut messages = Vec::new();
+        let (send, messages) = std::sync::mpsc::channel();
+        let first = send.clone();
         let result: Result<(), _> = with_dialogs(
             || run_main(|| Err(crate::Error::Platform("no window".into()))),
-            |text| messages.push(text.to_owned()),
+            move |text| first.send(text.to_owned()).unwrap(),
         );
         assert!(matches!(result, Err(crate::Error::Platform(_))));
         assert!(!DIALOGS.get());
         let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            with_dialogs::<()>(|| panic!("bad view"), |text| messages.push(text.to_owned()))
+            with_dialogs::<()>(
+                || panic!("bad view"),
+                move |text| send.send(text.to_owned()).unwrap(),
+            )
         }))
         .unwrap_err();
         assert_eq!(panic.downcast_ref::<&str>(), Some(&"bad view"));
         assert!(!DIALOGS.get());
-        assert_eq!(messages, ["no window", "bad view"]);
+        assert_eq!(
+            messages.try_iter().collect::<Vec<_>>(),
+            ["no window", "bad view"]
+        );
     }
 
     #[test]

@@ -1,6 +1,7 @@
 //! Fresh-process Windows startup and idle measurement. Run in release
 //! with --measure for headless, or --window on a private desktop.
-//! The single-window event loop needs the main thread.
+//! Use --hidden-window with startup-timing for a hardware test without
+//! showing the window. The single-window event loop needs the main thread.
 
 #[cfg(target_os = "windows")]
 #[path = "rest_memory/counters.rs"]
@@ -23,7 +24,14 @@ fn main() {
     use div_platform::{PlatformApplication, PlatformEvent};
 
     let flag = |name: &str| std::env::args().any(|s| s == name);
-    let native = flag("--window");
+    let native = flag("--window") || flag("--hidden-window");
+    if flag("--hidden-window") {
+        assert!(!flag("--window"));
+        #[cfg(feature = "startup-timing")]
+        div_platform::startup::keep_window_hidden();
+        #[cfg(not(feature = "startup-timing"))]
+        panic!("--hidden-window requires startup-timing");
+    }
     if !native && !flag("--measure") {
         return;
     }

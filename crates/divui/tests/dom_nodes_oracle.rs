@@ -237,7 +237,10 @@ impl Page {
                 .replace_child(self.node(name(2)), &child().unwrap()),
             "removeChild" => self.element(name(1)).detach_child(&self.node(name(2))),
             "remove" => self.node(name(1)).detach(),
-            "focus" => self.element(name(1)).focus(),
+            "focus" => self.element(name(1)).focus_with(div::FocusOptions {
+                prevent_scroll: true,
+                ..Default::default()
+            }),
             "scroll" => self
                 .element(name(1))
                 .scroll_to(0.0, step[2].as_f64().unwrap()),
@@ -341,8 +344,8 @@ fn exception(result: Result<(), Error>) -> &'static str {
 /// closes fails the test.
 ///
 /// - Chromium scrolls a focused element into view at the first layout after
-///   `moveBefore` moved it, by the rule of `focus()`. Div reveals a focused
-///   element in neither case.
+///   `moveBefore` moved it, even with preventScroll on the initial focus.
+///   Div does not reveal it on that move.
 /// - Chromium's script animation runs again once its removed target is
 ///   inserted. Div's detach cancels it.
 /// - Until the next frame blurs it, a focused element moved into a

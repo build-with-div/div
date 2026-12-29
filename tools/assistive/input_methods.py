@@ -14,7 +14,8 @@ import time
 import traceback
 from pathlib import Path
 
-from tools.assistive import runner_only
+from tools.assistive import ime_routes, runner_only
+from tools.assistive.ime_progress import Progress
 from tools.assistive.read_aloud import end_program
 from tools.assistive.readers import write_json
 
@@ -80,10 +81,12 @@ def assess(control: str, phases: dict[str, list[dict]]) -> list[str]:
 
 def trial(language: str, control: str, keys, folder: Path) -> list[str]:
     folder.mkdir(parents=True, exist_ok=True)
+    progress = Progress(folder)
     log = folder / "events.jsonl"
     program = Path("out/programs") / ("input-methods.exe" if WINDOWS else "input-methods")
     with log.open("wb") as output, (folder / "errors.txt").open("wb") as errors:
-        process = subprocess.Popen([program.resolve(), "--log"], stdout=output, stderr=errors)
+        process = subprocess.Popen([program.resolve(), "--log"], stdout=output, stderr=errors,
+                                   env=None if WINDOWS else ime_routes.environment())
     snapshots, phases, failures = {}, {}, []
     try:
         handle = keys.find_window(process.pid, "Input methods")
@@ -99,6 +102,7 @@ def trial(language: str, control: str, keys, folder: Path) -> list[str]:
         if not focused or focused[-1] != control:
             raise RuntimeError(f"wanted {control}, observed focus on {focused}")
         engine = select_engine(language, keys, handle)
+        progress.finish(engine)
         print(language, control, engine, flush=True)
         time.sleep(0.7)
         previous = len(events(log))
@@ -118,6 +122,8 @@ def trial(language: str, control: str, keys, folder: Path) -> list[str]:
             "enter": ["Enter"],
         }
         for stage, chords in sequence.items():
+            progress.begin(stage)
+            before = len(failures)
             for chord in chords:
                 if not keys.has_focus(handle):
                     raise RuntimeError(f"lost focus before {stage} {chord}")
@@ -139,15 +145,22 @@ def trial(language: str, control: str, keys, folder: Path) -> list[str]:
                     keys.picture(handle, folder / f"{stage}.png")
                 except Exception as error:
                     failures.append(f"{stage} picture failed: {error}")
+            progress.finish("\n".join(failures[before:]) or f"Recorded {len(phases[stage])} events")
         return failures + assess(control, phases)
+    except Exception as error:
+        progress.finish(str(error))
+        raise
     finally:
+        progress.begin("close")
         end_program(process)
+        progress.finish("Closed")
 
 
 def main() -> int:
     runner_only.require()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--languages", choices=ENGINES, nargs="+", required=True)
+    parser.add_argument("--control", choices=CONTROLS)
     args = parser.parse_args()
     if WINDOWS:
         from tools.assistive import keys_windows as keys
@@ -158,16 +171,20 @@ def main() -> int:
 
     failed = False
     for language in args.languages:
-        for control in CONTROLS:
-            folder = Path("out/results/ime") / language / control
+        for control, case in ime_routes.cases(language, CONTROLS, WINDOWS):
+            if args.control and case != args.control:
+                continue
+            folder = Path("out/results/ime") / language / case
             try:
                 problems = trial(language, control, keys, folder)
             except Exception as error:
                 traceback.print_exc()
                 problems = [str(error)]
+            if not WINDOWS:
+                problems.extend(ime_routes.record(folder))
             failed |= bool(problems)
             message = "\n".join(problems) or "Event checks passed. Inspect the underline and candidate placement."
-            print(language, control, message, flush=True)
+            print(language, case, message, flush=True)
             (folder / "result.txt").write_text(message + "\n", encoding="utf-8")
     if not WINDOWS:
         ibus_probe.startup()

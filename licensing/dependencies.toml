@@ -480,6 +480,18 @@ source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e2674
 licence = "BSD-3-Clause (Skia's published licence)"
 note = "Its third_party dependencies carry their own licences and are not covered by this check. div build carries a copy of Skia's LICENSE in crates/div-cli/src/licences/skia/LICENSE-skia for apps whose Skia came without its sources."
 
+[[bundled]]
+name = "Vulkan Memory Allocator (in Skia)"
+source = "Skia 2b5c647f2843dae179b02e10e267403e6e80ce29, VulkanMemoryAllocator at a6bfc237255a6bac1513f7c1ebde6d8aed6b5191"
+licence = "MIT (Vulkan Memory Allocator)"
+note = "Compiled into Skia with the vulkan feature. Ganesh creates this allocator for both offscreen pictures and windows. Ledger M0026."
+
+[[bundled]]
+name = "Vulkan headers in Skia"
+source = "Skia 2b5c647f2843dae179b02e10e267403e6e80ce29 include/third_party/vulkan, VK_HEADER_VERSION 313"
+licence = "Apache-2.0 AND BSD-3-Clause"
+note = "The headers carry Apache-2.0 notices. The directory carries a BSD licence. Ledger M0027."
+
 # The libraries Skia's build links into skia-bindings, as div build's
 # notices list them (crates/div-cli/src/notices.rs, NATIVE). Which of them a
 # build links depends on the platform and the enabled features. The copies

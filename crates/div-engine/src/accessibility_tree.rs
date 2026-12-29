@@ -625,8 +625,13 @@ impl Semantics<'_> {
     }
 
     fn invalid(&self, node: DomNodeId) -> Option<Invalid> {
-        // Chromium reports a required checkbox that is not checked at once,
-        // and an empty text field only after `aria-invalid` says so.
+        if self
+            .handle(node)
+            .is_some_and(|field| self.engine.reported_invalid(field))
+        {
+            return Some(Invalid::True);
+        }
+        // A required checkbox that is not checked is invalid even before a check.
         if self.native_control(node) == Some(FormControlRole::Checkbox)
             && self.attribute(node, "required").is_some()
             && self.control(node).is_some_and(|control| !control.checked)

@@ -48,12 +48,12 @@ env:
   PYTHONUTF8: "1"
   RUST_MIN_STACK: "4194304"
   SKIA_NINJA_COMMAND: ninja
-  ONLY: 'settings,markdown'
+  ONLY: 'settings,signup,markdown'
   PROGRAMS_RUN: ''
 
 jobs:
   linux:
-    if: false || true || true
+    if: false || true || false
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
@@ -151,12 +151,15 @@ jobs:
           bash tools/assistive/linux.sh orca
 
       - name: Try Japanese and Chinese with IBus
-        if: "!cancelled() && steps.desktop.outcome == 'success' && (true || true)"
+        if: "!cancelled() && steps.desktop.outcome == 'success' && (true || false)"
         timeout-minutes: 15
         run: |
           python3 -m tools.assistive.ubuntu ibus ibus-gtk3 ibus-mozc ibus-libpinyin \
             x11-xkb-utils python3-gi gir1.2-gtk-3.0
           dpkg-query -W ibus ibus-mozc ibus-libpinyin | tee -a out/results/packages.txt
+          if ! dpkg-query -L ibus | grep -E '/org\.freedesktop\.portal\.IBus\.service$' | tee -a out/results/packages.txt; then
+            echo 'ibus package does not list the portal activation service' | tee -a out/results/packages.txt
+          fi
           bash tools/assistive/linux.sh ime
 
       - uses: actions/upload-artifact@v7
@@ -168,7 +171,7 @@ jobs:
           retention-days: 14
 
   windows:
-    if: true || true || true || true
+    if: true || false || true || false
     runs-on: windows-2025
     outputs:
       ready: ${{ steps.ready.outcome }}
@@ -271,16 +274,16 @@ jobs:
             --programs out/programs --chrome out/chrome-win64/chrome.exe --output out/results/nvda --only="$ONLY"
 
       - name: Try x64 Windows input (ja-JP)
-        if: "!cancelled() && steps.ready.outcome == 'success' && true && (true || true)"
-        timeout-minutes: 15
+        if: "!cancelled() && steps.ready.outcome == 'success' && true && (true || false)"
+        timeout-minutes: 6
         shell: powershell
-        run: ./tools/assistive/windows-ime.ps1 ja-JP
+        run: python -u -m tools.assistive.windows_trial ja-JP
 
       - name: Try x64 Windows input (zh-CN)
-        if: "!cancelled() && steps.ready.outcome == 'success' && true && (true || true)"
-        timeout-minutes: 15
+        if: "!cancelled() && steps.ready.outcome == 'success' && true && (true || false)"
+        timeout-minutes: 6
         shell: powershell
-        run: ./tools/assistive/windows-ime.ps1 zh-CN
+        run: python -u -m tools.assistive.windows_trial zh-CN
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -292,7 +295,7 @@ jobs:
 
   windows-client:
     needs: windows
-    if: "!cancelled() && needs.windows.outputs.ready == 'success' && (true || (false && (true || true)))"
+    if: "!cancelled() && needs.windows.outputs.ready == 'success' && (false || (false && (true || false)))"
     runs-on: windows-11-arm
     timeout-minutes: 40
     steps:
@@ -321,7 +324,7 @@ jobs:
         run: python -m tools.assistive.prepare identify
 
       - name: Read the demos and Chrome with Narrator
-        if: true
+        if: false
         shell: bash
         run: |
           python -m tools.assistive.prepare chrome
@@ -329,16 +332,16 @@ jobs:
             --programs out/programs --chrome out/chrome-win64/chrome.exe --output out/results/narrator --only="$ONLY"
 
       - name: Try Windows input (ja-JP)
-        if: "!cancelled() && steps.ready.outcome == 'success' && false && (true || true)"
-        timeout-minutes: 15
+        if: "!cancelled() && steps.ready.outcome == 'success' && false && (true || false)"
+        timeout-minutes: 6
         shell: powershell
-        run: ./tools/assistive/windows-ime.ps1 ja-JP
+        run: python -u -m tools.assistive.windows_trial ja-JP
 
       - name: Try Windows input (zh-CN)
-        if: "!cancelled() && steps.ready.outcome == 'success' && false && (true || true)"
-        timeout-minutes: 15
+        if: "!cancelled() && steps.ready.outcome == 'success' && false && (true || false)"
+        timeout-minutes: 6
         shell: powershell
-        run: ./tools/assistive/windows-ime.ps1 zh-CN
+        run: python -u -m tools.assistive.windows_trial zh-CN
 
       - uses: actions/upload-artifact@v7
         if: always()

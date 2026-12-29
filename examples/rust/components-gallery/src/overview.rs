@@ -1,18 +1,31 @@
 //! The overview has its own sidebar button, outside the alphabetical list.
 
 use super::*;
+mod meeting;
 use div_components::primitives::{SliderOptions, SliderState};
 use div_components::{
     current_theme, Avatar, AvatarFallback, AvatarFallbackProps, AvatarGroup, AvatarGroupProps,
-    AvatarProps, Progress, ProgressProps, Slider, SliderProps, Textarea, TextareaProps,
+    AvatarProps, AvatarSize, Progress, ProgressProps, Slider, SliderProps, Textarea, TextareaProps,
 };
+use meeting::{Layout, Meeting};
 
 pub(super) const INDEX: usize = COMPONENTS.len();
 pub(super) const PAGE: Entry = Entry {
     name: "Overview",
     build: section,
     slots: &[
-        "card", "avatar", "badge", "checkbox", "progress", "button", "switch", "slider", "textarea",
+        "card",
+        "avatar",
+        "badge",
+        "checkbox",
+        "progress",
+        "button",
+        "switch",
+        "slider",
+        "textarea",
+        "table",
+        "dropdown-menu-trigger",
+        "tabs-trigger",
     ],
 };
 
@@ -39,26 +52,31 @@ pub(super) fn navigation(chosen: Signal<usize>, shown: Signal<Themes>) -> ViewNo
     view! { <div style:display="flex" style:flex-direction="column" style:padding-bottom="10px">{button}</div> }
 }
 
-const BOX: &[(&str, &str)] = &[("gap", "14px"), ("padding", "18px")];
+const BOX: &[(&str, &str)] = &[("padding", "0"), ("min-width", "0px")];
 
 fn section() -> ViewNode {
+    let layout = Layout::new();
+    let meeting = Meeting::new();
     view! {
-        <div style:display="flex" style:flex-wrap="wrap" style:gap="16px">
-            <div style:flex-grow="1" style:flex-basis="270px" style:min-width="0px">
-                {checklist()}
+        <div style:display="flex" style:flex-direction="column" style:gap={layout.gutter()}>
+            <div style:display="flex" style:flex-wrap="wrap" style:gap={layout.gutter()}>
+                <div style:flex-grow="1" style:flex-basis="270px" style:min-width="0px">
+                    {checklist(layout, meeting)}
+                </div>
+                <div style:display="flex" style:flex-direction="column" style:gap={layout.gutter()}
+                    style:flex-grow="1" style:flex-basis="270px" style:min-width="0px">
+                    {reminder(layout)}
+                    {notes(layout)}
+                </div>
             </div>
-            <div style:display="flex" style:flex-direction="column" style:gap="16px"
-                style:flex-grow="1" style:flex-basis="270px" style:min-width="0px">
-                {reminder()}
-                {notes()}
-            </div>
+            {meeting.panels(layout)}
         </div>
     }
 }
 
-fn notes() -> ViewNode {
+fn notes(layout: Layout) -> ViewNode {
     // In a single theme the notes fill the space beside the checklist.
-    const NOTES: &[(&str, &str)] = &[("gap", "14px"), ("padding", "18px"), ("flex-grow", "1")];
+    const NOTES: &[(&str, &str)] = &[("padding", "0"), ("flex-grow", "1")];
     let theme = current_theme();
     let id = if theme.dark {
         "note-dark"
@@ -73,6 +91,8 @@ fn notes() -> ViewNode {
     };
     view! {
         <Card css={NOTES}>
+          <div style:display="flex" style:flex-direction="column" style:flex-grow="1"
+              style:padding={layout.padding()} style:gap={layout.gap()}>
             <div style:display="flex" style:justify-content="space-between" style:align-items="center">
                 <Label html_for={id}>"Meeting notes"</Label>
                 <span style:color={theme.muted_foreground.color()} style:font-size="12px">
@@ -82,13 +102,14 @@ fn notes() -> ViewNode {
             <div style:display="flex" style:flex-grow="1">
                 <Textarea id={id} rows={2} placeholder={"Add a note…"} on:input={count} />
             </div>
+          </div>
         </Card>
     }
 }
 
-fn person(initials: &'static str, color: &'static str) -> ViewNode {
+fn person(initials: &'static str, color: &'static str, size: AvatarSize) -> ViewNode {
     view! {
-        <Avatar>
+        <Avatar size={size}>
             <AvatarFallback>
                 <span style:display="flex" style:align-items="center" style:justify-content="center"
                     style:width="100%" style:height="100%" style:border-radius="50%"
@@ -99,7 +120,7 @@ fn person(initials: &'static str, color: &'static str) -> ViewNode {
     }
 }
 
-fn checklist() -> ViewNode {
+fn checklist(layout: Layout, meeting: Meeting) -> ViewNode {
     let tasks = [
         ("Collect feedback", true),
         ("Update mockups", true),
@@ -141,15 +162,15 @@ fn checklist() -> ViewNode {
     };
     view! {
         <Card css={BOX}>
+          <div style:display="flex" style:flex-direction="column"
+              style:padding={layout.padding()} style:gap={layout.gap()}>
             <div style:display="flex" style:align-items="center" style:justify-content="space-between">
-                <div style:display="flex" style:flex-direction="column" style:gap="6px">
-                    <CardTitle>"Design review"</CardTitle>
-                    <CardDescription>"Today at 2:30 PM"</CardDescription>
+                <div style:display="flex" style:flex-direction="column" style:gap="6px" style:min-width="0px">
+                    <CardTitle line_clamp={Some(1)}>{meeting.title()}</CardTitle>
+                    <CardDescription>{meeting.when()}</CardDescription>
                 </div>
                 <AvatarGroup>
-                    {person("AL", "#c4b5fd")}
-                    {person("MK", "#99f6e4")}
-                    {person("JS", "#fed7aa")}
+                    {meeting.avatars()}
                 </AvatarGroup>
             </div>
             <Separator orientation={Orientation::Horizontal} />
@@ -165,11 +186,12 @@ fn checklist() -> ViewNode {
                     <LucideIcon icon={Icon::Check} />"Finish all"
                 </Button>
             </div>
+          </div>
         </Card>
     }
 }
 
-fn reminder() -> ViewNode {
+fn reminder(layout: Layout) -> ViewNode {
     let enabled = SwitchState::new(SwitchOptions {
         default_checked: true,
         ..Default::default()
@@ -186,6 +208,8 @@ fn reminder() -> ViewNode {
     let slider = minutes.clone();
     view! {
         <Card css={BOX}>
+          <div style:display="flex" style:flex-direction="column"
+              style:padding={layout.padding()} style:gap={layout.gap()}>
             <div style:display="flex" style:align-items="center" style:justify-content="space-between">
                 {labelled("Reminder", |id| view! { <Switch state={toggle} size={SwitchSize::Default} id={id} /> })}
                 <Badge variant={BadgeVariant::Outline}>
@@ -194,6 +218,7 @@ fn reminder() -> ViewNode {
             </div>
             <Slider state={slider} labels={vec!["Minutes before meeting".into()]}
                 disabled={move || !enabled.is_checked()} />
+          </div>
         </Card>
     }
 }

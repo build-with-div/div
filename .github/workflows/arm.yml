@@ -1,0 +1,156 @@
+name: ARM64
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: tests (${{ matrix.host }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04-arm
+            host: aarch64-unknown-linux-gnu
+            flag: -O2
+          - os: windows-11-arm
+            host: aarch64-pc-windows-msvc
+            flag: /clang:-ffp-contract=off
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 240
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_TERM_COLOR: never
+      FORCE_SKIA_BUILD: "1"
+      PYTHONUTF8: "1"
+      RUST_MIN_STACK: "4194304"
+      SKIA_GN_ARGS: >-
+        skia_pdf_subset_harfbuzz=true skia_use_system_harfbuzz=false
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
+        "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
+        "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
+        "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2",
+        "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing",
+        "${{ matrix.flag }}" ]
+      SKIA_NINJA_COMMAND: ninja
+      # One list for the build and the tests, so that Cargo resolves the same
+      # features for both and compiles Skia once.
+      PACKAGES: >-
+        --package div-geometry --package div-style --package div-dom
+        --package div-text --package div-layout --package div-paint
+        --package div-svg --package div-canvas --package div-compositor
+        --package div-engine --package div-macros --package div-platform
+        --package divui --package div-cli
+        --features divui/desktop,divui/dialog,divui/menu,divui/notification,divui/tray,divui/http,divui/websocket,divui/testing
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Enable long paths before checkout
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Linux build tools and fonts
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential clang libclang-18-dev libfontconfig1-dev \
+            libfreetype-dev libgl1-mesa-dev libegl-dev libx11-dev \
+            libx11-xcb-dev libxcb1-dev libxkbcommon-dev ninja-build \
+            fonts-dejavu-core fonts-dejavu-mono pkg-config
+          printf '%s\n' CC=clang CXX=clang++ CLANGCC=clang CLANGCXX=clang++ >> "$GITHUB_ENV"
+          echo "LIBCLANG_PATH=/usr/lib/llvm-18/lib" >> "$GITHUB_ENV"
+          dpkg-query -W libfreetype6 fonts-dejavu-core
+
+      - name: Configure the Windows ARM64 build tools
+        if: runner.os == 'Windows'
+        run: |
+          python -m pip install ninja==1.13.2
+          llvm="/c/Program Files/LLVM"
+          test -f "$llvm/bin/libclang.dll"
+          echo "LIBCLANG_PATH=$(cygpath -w "$llvm/bin")" >> "$GITHUB_ENV"
+          echo "LLVM_HOME=$(cygpath -m "$llvm")" >> "$GITHUB_ENV"
+          cygpath -w "$llvm/bin" >> "$GITHUB_PATH"
+
+      - name: Check the demo packer and test report
+        run: >-
+          python -m unittest tools.release.test_package_demos tools.release.test_demo_arch
+          tools.ci.test_cargo_test_report tools.framework.test_check_install_flow
+
+      - name: Select native Rust and record the toolchain
+        run: |
+          rustup toolchain install 1.94.1-${{ matrix.host }} --profile minimal
+          rustup default 1.94.1-${{ matrix.host }}
+          mkdir -p out/arm
+          { rustc -vV; clang --version; ninja --version; df -h .; } | tee out/arm/machine.txt
+          tr -d '\r' < out/arm/machine.txt | grep -Fx 'host: ${{ matrix.host }}'
+
+      - name: Build the crates and their tests
+        run: |
+          set -o pipefail
+          cargo build --locked --keep-going --tests $PACKAGES 2>&1 | tee out/arm/build.log
+
+      - name: Run the tests
+        run: |
+          set -o pipefail
+          cargo test --locked --no-fail-fast $PACKAGES 2>&1 | tee out/arm/test.log
+
+      - name: List failures by crate
+        if: always() && hashFiles('out/arm/test.log') != ''
+        run: |
+          set -o pipefail
+          python tools/ci/cargo_test_report.py out/arm/test.log \
+            | tee out/arm/failures.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build a generated app with its own Skia configuration
+        if: always() && hashFiles('out/arm/test.log') != ''
+        run: |
+          set -o pipefail
+          cargo build --locked --package div-cli
+          root=$PWD
+          div="$root/target/debug/div"
+          unset FORCE_SKIA_BUILD SKIA_GN_ARGS SKIA_NINJA_COMMAND CC CXX CLANGCC CLANGCXX
+          export CARGO_TARGET_DIR="$root/target"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            export CARGO_TARGET_DIR="$(cygpath -m "$CARGO_TARGET_DIR")"
+          fi
+          cd "$RUNNER_TEMP"
+          "$div" new first-app --framework-path "$root" | tee "$root/out/arm/new.log"
+          grep -F 'no finished Skia for ${{ matrix.host }}' "$root/out/arm/new.log"
+          cd first-app
+          "$div" doctor
+          "$div" build --debug --locked
+          DIV_RENDER_PNG="$root/out/arm/first-app.png" cargo run --locked
+          test -s "$root/out/arm/first-app.png"
+
+      - name: Exercise div dev and CSS reload without a window
+        if: always() && hashFiles('out/arm/test.log') != ''
+        run: |
+          unset FORCE_SKIA_BUILD SKIA_GN_ARGS SKIA_NINJA_COMMAND CC CXX CLANGCC CLANGCXX
+          export CARGO_TARGET_DIR="${{ github.workspace }}/target"
+          python tools/framework/check_live_css.py --work "$RUNNER_TEMP/live-css" --report out/arm/live-css.json
+
+      - name: Keep the logs and picture
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: arm-${{ matrix.host }}
+          path: out/arm
+          if-no-files-found: warn
+          retention-days: 14

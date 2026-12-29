@@ -2257,7 +2257,7 @@ fn paint_fragment_contents(
     // antialiases its edges only when the tiles are drawn, which drawing the
     // box directly reproduces, so only an axis-aligned layer gets the group.
     let layer = crate::layer_text::layer(fragment, style, doc);
-    let has_composited_layer = layer.begin_group(canvas, style, suppress_transform);
+    let has_composited_layer = layer.begin_group(canvas, style, fragment, suppress_transform);
     // cc does not raster a will-change: transform layer with LCD text, so its
     // opacity groups keep plain layers.
     let _lcd_text_layer = layer.enter(canvas, fragment, doc);
@@ -4193,18 +4193,6 @@ fn paint_native_listbox_corners(
     }
 }
 
-fn first_descendant_text(doc: &Document, node_id: NodeId) -> Option<&str> {
-    if let Some(text) = doc.node(node_id).text.as_deref() {
-        return Some(text);
-    }
-    for child in doc.children(node_id) {
-        if let Some(text) = first_descendant_text(doc, child) {
-            return Some(text);
-        }
-    }
-    None
-}
-
 fn paint_control_text_lines(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -4268,44 +4256,6 @@ fn paint_control_text_lines(
         );
     }
     canvas.restore();
-}
-
-fn paint_select_contents(
-    canvas: &Canvas,
-    fragment: &Fragment,
-    doc: &Document,
-    abs_offset: PhysicalOffset,
-    opacity_multiplier: f32,
-    list_box: bool,
-) {
-    fn first_option_text(doc: &Document, node_id: div_dom::NodeId) -> Option<&str> {
-        for child in doc.children(node_id) {
-            if matches!(
-                doc.node(child).tag,
-                ElementTag::Option | ElementTag::OptGroup
-            ) {
-                if let Some(text) = first_descendant_text(doc, child) {
-                    return Some(text);
-                }
-            }
-        }
-        None
-    }
-
-    let Some(text) = first_option_text(doc, fragment.node_id) else {
-        return;
-    };
-    paint_control_text_lines(
-        canvas,
-        fragment,
-        doc,
-        abs_offset,
-        opacity_multiplier,
-        text,
-        if list_box { 0.0 } else { doc.zoomed(4.0) },
-        !list_box,
-        None,
-    );
 }
 
 fn paint_checkable_control(
@@ -4884,7 +4834,7 @@ fn paint_file_input_control(
     );
 }
 
-fn uses_native_button_theme(fragment: &Fragment, doc: &Document) -> bool {
+pub(crate) fn uses_native_button_theme(fragment: &Fragment, doc: &Document) -> bool {
     if fragment.node_id.is_none() || browser_controls::draws(doc, fragment.node_id) {
         return false;
     }
@@ -6809,6 +6759,7 @@ fn paint_replaced_content(
         return;
     };
     if keeps_pixels(style) {
+        crate::damage::samples::pixelated(canvas, destination, &image);
         canvas.draw_image_rect_with_sampling_options(
             &image,
             None,
@@ -14173,6 +14124,7 @@ fn draw_nonrenderable_uniform_rounded_border(
     blend_with_background_at_inner_edge: bool,
     paint: &Paint,
 ) {
+    crate::damage::samples::square_joins(canvas, border_rect, inner_rect, inner_radii);
     let has_radius = |radius: Point| radius.x > 0.0 || radius.y > 0.0;
     for side in [
         BorderSide::Top,
@@ -17478,6 +17430,7 @@ fn paint_css_image_tile(
             paint.set_anti_alias(antialias_tile_edge);
             paint.set_alpha_f(opacity_multiplier);
             if keeps_pixels(style) {
+                crate::damage::samples::pixelated(canvas, tile, &image);
                 canvas.draw_image_rect_with_sampling_options(
                     &image,
                     None,
@@ -17919,6 +17872,7 @@ fn paint_css_image_tile(
                 resolve_background_position(gradient.center_y, tile.top, tile.height(), 0.0),
             );
             let device_scale = style.device_scale_factor.max(f64::EPSILON) as f32;
+            crate::damage::samples::conic(canvas, center);
             let sample_center_phase = |coordinate: f32| {
                 ((coordinate * device_scale).rem_euclid(1.0) - 0.5).abs() < 1.0e-5
             };
@@ -27370,6 +27324,10 @@ fn shade_3d_light(
 // Already derived in the style crate.
 
 #[cfg(test)]
+#[path = "border_samples.rs"]
+mod border_samples;
+
+#[cfg(test)]
 mod tests {
     #[allow(unused_imports)]
     use super::*;
@@ -29333,7 +29291,12 @@ mod tests {
                 [196, 196, 196, 255],
                 "top-right outer half diagonal",
             ),
-            (141, 8, [185, 185, 185, 255], "top-right half boundary"),
+            (
+                141,
+                8,
+                super::border_samples::GROOVE,
+                "top-right half boundary",
+            ),
             (
                 139,
                 10,
@@ -29392,7 +29355,7 @@ mod tests {
         let pixel_at = |x: usize, y: usize| &pixels[(y * 48 + x) * 4..][..4];
         for (x, y, expected, part) in [
             (30, 50, [0, 255, 0, 255], "light outer half"),
-            (31, 50, [0, 144, 0, 255], "half boundary"),
+            (31, 50, super::border_samples::RIDGE, "half boundary"),
             (32, 50, [0, 171, 0, 255], "dark inner half"),
         ] {
             assert_eq!(pixel_at(x, y), expected, "{part} at ({x}, {y})");

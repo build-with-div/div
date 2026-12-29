@@ -15,10 +15,12 @@ description = "Typed reactive Linux and headless application framework over the 
 name = "div"
 
 [features]
+drawing-bench = ["async"]
+drawing-bench-vulkan = ["drawing-bench", "div-compositor/vulkan-comparison"]
 default = []
-linux = ["dep:div-platform", "div-platform/linux"]
+linux = ["dep:div-platform", "div-platform/linux", "div-platform/vulkan"]
 macos = ["dep:div-platform", "div-platform/macos"]
-windows = ["dep:div-platform", "div-platform/windows"]
+windows = ["dep:div-platform", "div-platform/windows", "div-platform/vulkan"]
 # Include window creation and context setup in the rest_memory probe.
 startup-timing = ["windows", "div-platform/startup-timing", "div-text/startup-timing"]
 # The native runtime of the host: Win32 on Windows, AppKit on macOS, X11 on
@@ -85,6 +87,10 @@ serde_json = { version = "1.0", features = ["float_roundtrip"] }
 accesskit = "=0.25.0"
 accesskit_windows = "=0.35.0"
 windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_Xps", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_System_ProcessStatus", "Win32_System_StationsAndDesktops", "Win32_System_Threading", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"] }
+
+[[test]]
+name = "drawing_bench"
+required-features = ["drawing-bench"]
 
 # Swaps changed CSS files as `div dev` does.
 [[test]]

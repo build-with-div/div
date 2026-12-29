@@ -1422,8 +1422,8 @@ fn parse_font_shorthand(input: &str) -> Option<FontShorthand> {
     let mut line_height = inline_line_height.and_then(|value| {
         if value == "normal" {
             Some(LineHeight::Normal)
-        } else if let Ok(number) = value.parse() {
-            Some(LineHeight::Number(number))
+        } else if let Some(number) = LineHeight::numeric_literal(value) {
+            Some(number)
         } else {
             length(value).and_then(|value| match value {
                 LengthValue::Computed(value) if value.is_percent() => {
@@ -1441,8 +1441,8 @@ fn parse_font_shorthand(input: &str) -> Option<FontShorthand> {
         let token = *tokens.get(family_start)?;
         line_height = if token == "normal" {
             Some(LineHeight::Normal)
-        } else if let Ok(number) = token.parse() {
-            Some(LineHeight::Number(number))
+        } else if let Some(number) = LineHeight::numeric_literal(token) {
+            Some(number)
         } else {
             length(token).and_then(|value| match value {
                 LengthValue::Computed(value) if value.is_percent() => {
@@ -1600,8 +1600,8 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
             return function
                 .is_valid_for_line_height()
                 .then_some(StyleValue::Math(function));
-        } else if let Some(value) = crate::literals_box::number(input) {
-            LineHeight::Number(value)
+        } else if let Some(value) = LineHeight::numeric_literal(input) {
+            value
         } else {
             match length(input)? {
                 LengthValue::Computed(value) if value.is_percent() => {

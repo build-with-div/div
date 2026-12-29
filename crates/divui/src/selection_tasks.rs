@@ -9,6 +9,7 @@ pub(crate) struct SelectionTasks {
     pending: RefCell<Pending>,
     dispatching: Cell<bool>,
     active_select_remaining: Cell<usize>,
+    pub(crate) scroll_generation: Cell<u64>,
 }
 
 #[derive(Default)]
@@ -214,6 +215,8 @@ impl SelectionTasks {
                     ScrollNotification::Ended => "scrollend",
                 };
                 if notification == ScrollNotification::Moved {
+                    self.scroll_generation
+                        .set(self.scroll_generation.get().wrapping_add(1));
                     document.dismiss_field_menu()?;
                 }
                 document.dispatch_to(target, &Event::new(event_type, root, false))?;

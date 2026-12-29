@@ -13,6 +13,7 @@ png = "=0.18.1"
 toml = "=1.1.4"
 
 [features]
+drawing-bench = ["divui/drawing-bench"]
 default = []
 linux = ["divui/linux", "divui/dialog"]
 macos = ["divui/macos", "divui/dialog"]

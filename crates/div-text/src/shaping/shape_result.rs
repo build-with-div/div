@@ -151,7 +151,7 @@ fn run_raster<'a>(
         // fragmented paint.
         None => RasterFont::Resolved(source_font),
     };
-    (raster_policy, raster_font.on_layer(lcd))
+    (raster_policy, raster_font.for_run(lcd, run))
 }
 
 /// The x handed to Skia for a glyph whose origin is `local_x` from the blob

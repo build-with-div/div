@@ -4,6 +4,9 @@
 use super::*;
 use div_layout::browser_control::is_list_box;
 
+#[path = "select_label.rs"]
+mod select_label;
+
 pub(super) fn paint(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -12,7 +15,19 @@ pub(super) fn paint(
     opacity: f32,
 ) {
     let list_box = is_list_box(doc, fragment.node_id);
-    paint_select_contents(canvas, fragment, doc, offset, opacity, list_box);
+    if let Some(text) = select_label::first(doc, fragment.node_id, list_box) {
+        paint_control_text_lines(
+            canvas,
+            fragment,
+            doc,
+            offset,
+            opacity,
+            text,
+            if list_box { 0.0 } else { doc.zoomed(4.0) },
+            !list_box,
+            None,
+        );
+    }
     if !doc.node(fragment.node_id).form_control_native_appearance {
         return;
     }

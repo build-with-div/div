@@ -14,6 +14,33 @@ pub(super) fn on_layer(font: &Font, lcd: bool) -> Option<Font> {
 }
 
 impl RasterFont<'_> {
+    // The system character matcher can supply a glyph missing from the
+    // requested family. For the grey strike of that fallback, retain the
+    // requested light fitting even on a scaled Linux display (mixed-1).
+    // Advances still come from the original shaping font.
+    pub(super) fn for_run(self, lcd: bool, run: &super::ShapeResultRun) -> Self {
+        use crate::font::{FontSelectionOrigin, GlyphRasterizer};
+        use skia_safe::FontHinting;
+        let mut layer = self.on_layer(lcd);
+        if lcd || GlyphRasterizer::platform() != GlyphRasterizer::FreeTypeOrFontations {
+            return layer;
+        }
+        let source = run.font_data.source_info();
+        if let Self::Adjusted(font) = &mut layer {
+            if font.edging() == Edging::AntiAlias
+                && font.hinting() == FontHinting::None
+                && run.font_data.sk_font().edging() == Edging::SubpixelAntiAlias
+                && source.origin() == FontSelectionOrigin::InstalledCharacterFallback
+                && source.instance_description().is_some_and(|d| {
+                    d.raster_configuration.author_text.hinting == div_geometry::TextHinting::Slight
+                })
+            {
+                font.set_hinting(FontHinting::Slight);
+            }
+        }
+        layer
+    }
+
     // The platform outline builder can itself select LCD edging. Make
     // the final choice part of both the blob and its damage fingerprint.
     pub(super) fn on_layer(self, lcd: bool) -> Self {

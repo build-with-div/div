@@ -1,5 +1,11 @@
 //! Laying the open popups over a rendered frame.
 
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod window;
+
 use crate::document::Document;
 use crate::Error;
 
