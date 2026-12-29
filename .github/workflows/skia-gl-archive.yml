@@ -1,9 +1,11 @@
 name: skia-gl-archive
 
-# Compiles Skia for Windows with rust-skia's feature `gl` (its GPU backend for
-# OpenGL) and packs it as tools/skia_prebuilt.py's archive for that feature
-# set: the same commit, options and compilers as ci.yml's windows-msvc job. It
-# publishes nothing; the archive is the run's artifact.
+# Compiles Skia for Windows with rust-skia's features `d3d`, `vulkan` and `gl`
+# (its GPU backends for Direct3D 12, Vulkan and OpenGL) and packs it as
+# tools/skia_prebuilt.py's archive for that feature set: the same commit,
+# options and compilers as ci.yml's windows-msvc job. One archive with all
+# three lets the same program compare them. It publishes nothing; the archive
+# is the run's artifact.
 
 on:
   push:
@@ -80,13 +82,14 @@ jobs:
           python tools/skia_prebuilt.py --cache-dir out/skia-prebuilt id
           python tools/skia_prebuilt.py --cache-dir out/skia-prebuilt build \
             --target-dir "$RUNNER_TEMP/s" -- \
-            check --locked --package div-text --features skia-safe/gl
+            check --locked --package div-text \
+            --features skia-safe/d3d,skia-safe/vulkan,skia-safe/gl
           find out/skia-prebuilt -type f -exec ls -l {} +
           cat out/skia-prebuilt/*/*/*.json
 
       - uses: actions/upload-artifact@v7
         with:
-          name: skia-gl-windows
+          name: skia-gpu-windows
           path: out/skia-prebuilt
           if-no-files-found: error
           compression-level: 0
