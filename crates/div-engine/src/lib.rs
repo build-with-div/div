@@ -43,6 +43,7 @@ mod form_validation;
 mod forms;
 mod generated_boxes;
 mod hit_geometry;
+mod hit_map;
 mod hit_order;
 mod html_hints;
 mod image;
@@ -643,9 +644,7 @@ pub struct Engine {
     retained_scene_enabled: bool,
     paint_changes: PaintChanges,
     recording_reuse: div_paint::RecordingReuse,
-    hit_test: Vec<HitEntry>,
-    fragment_rects: NodeTable<BoxRects>,
-    fragment_box_worlds: NodeTable<WorldTransform>,
+    hits: hit_map::HitMap,
     focused: Option<NodeHandle>,
     window_focus: window_focus::WindowFocus,
     /// Active pointer capture: the node each captured pointer's events go
@@ -825,9 +824,7 @@ impl Engine {
             retained_scene_enabled: false,
             paint_changes: PaintChanges::default(),
             recording_reuse: div_paint::RecordingReuse::default(),
-            hit_test: Vec::new(),
-            fragment_rects: NodeTable::default(),
-            fragment_box_worlds: NodeTable::default(),
+            hits: Default::default(),
             focused: None,
             window_focus: Default::default(),
             pointer_capture: HashMap::new(),
@@ -3995,7 +3992,7 @@ impl Engine {
                 // The list holds the backdrops' boxes.
                 self.sync_top_layer_to_document()?;
                 synced_top_layer = true;
-                self.rebuild_hit_test(&fragment);
+                self.invalidate_hit_map(&fragment, false);
             }
             self.dirty.hit_test = false;
         }
@@ -4095,7 +4092,12 @@ impl Engine {
             // layout would have seen change, and of the top layer's order
             // and backdrops.
             if !unchanged || !self.document.top_layer().is_empty() {
-                self.rebuild_hit_test(&fragment);
+                self.invalidate_hit_map(
+                    &fragment,
+                    !hidden_details_content.is_empty()
+                        || !unboxed_svg_content.is_empty()
+                        || !image_styles.is_empty(),
+                );
             }
             self.latest_fragment = Some(fragment);
             self.release_nodes_of_replaced_layout();
@@ -4248,7 +4250,7 @@ impl Engine {
         }
         self.update()?;
         let (x, y) = self.device_point(x, y);
-        for entry in self.hit_test.iter().rev() {
+        for entry in self.hit_map().entries.iter().rev() {
             let (local_x, local_y) = entry.world_to_local.project_point(x, y);
             let hits_box = entry.takes_hits
                 && rounded_rect_contains(
@@ -4310,7 +4312,7 @@ impl Engine {
             return Ok(Vec::new());
         }
         self.update()?;
-        let rects = self.fragment_rects.get(&node).into_iter().flatten();
+        let rects = self.hit_map().rects.get(&node).into_iter().flatten();
         let shape = self.svg_descendant_rect(node);
         Ok(rects
             .copied()
@@ -4376,7 +4378,7 @@ impl Engine {
 
     /// [`Self::bounds`] in the layout's device pixels.
     fn node_bounds(&self, node: NodeId) -> Option<SceneRect> {
-        let Some(rects) = self.fragment_rects.get(&node) else {
+        let Some(rects) = self.hit_map().rects.get(&node) else {
             return self.svg_descendant_rect(node);
         };
         let bounds = rects
@@ -4468,7 +4470,7 @@ impl Engine {
             self.dirty_generations.accessibility += 1;
         }
     }
-    fn rebuild_hit_test(&mut self, fragment: &Fragment) {
+    fn collect_hit_map(&self, fragment: &Fragment, map: hit_map::Map) -> hit_map::Map {
         fn walk(
             document: &NativeDocument,
             html: &div_paint::SvgHtml,
@@ -4870,12 +4872,9 @@ impl Engine {
                 }
             }
         }
-        let svg_html_styles = self.use_svg_html_styles();
-        // The last ones' memory: a scrolled frame fills all of it again.
-        let mut entries = std::mem::take(&mut self.hit_test);
-        entries.clear();
-        let mut rects = std::mem::take(&mut self.fragment_rects).emptied();
-        let mut box_worlds = std::mem::take(&mut self.fragment_box_worlds).emptied();
+        let mut entries = map.entries;
+        let mut rects = map.rects;
+        let mut box_worlds = map.worlds;
         walk(
             &self.document,
             &self.svg_html_boxes(),
@@ -4891,20 +4890,16 @@ impl Engine {
             &mut rects,
             &mut box_worlds,
         );
-        self.restore_svg_html_styles(svg_html_styles);
         // Boxes in one layer have the same key, and most pages are in order.
         let is_above = |a: &HitEntry, b: &HitEntry| !Arc::ptr_eq(&a.key, &b.key) && a.key > b.key;
         if entries.windows(2).any(|pair| is_above(&pair[0], &pair[1])) {
             entries.sort_by(|a, b| a.key.cmp(&b.key));
         }
-        self.hit_test = self.order_top_layer_hits(entries);
-        self.fragment_rects = rects;
-        // Client quads use Chromium's source-box/container mapping, while
-        // physical hit entries and their clips keep the actual fragment matrix.
-        for (node, rects) in client_geometry::fragment_client_rects(&self.document, fragment) {
-            *self.fragment_rects.place(node) = Some(BoxRects::Any(rects));
+        hit_map::Map {
+            entries,
+            rects,
+            worlds: box_worlds,
         }
-        self.fragment_box_worlds = box_worlds;
     }
 }
 

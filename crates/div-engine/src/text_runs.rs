@@ -267,7 +267,7 @@ impl Engine {
         if layout.rtl || layout.len() != shown.len() {
             return None;
         }
-        let world = self.fragment_box_worlds.get(&node)?;
+        let world = self.hit_map().worlds.get(&node)?;
         let data = self.document.node(node);
         let caret = |offset, upstream| layout.caret_rect(offset, upstream, 0.0);
         let mut offset = range.start;

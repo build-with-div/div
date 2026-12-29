@@ -1071,7 +1071,8 @@ impl Engine {
             PhysicalOffset::zero()
         };
         let world = self
-            .fragment_box_worlds
+            .hit_map()
+            .worlds
             .get(&node)?
             .then(WorldTransform::translate(
                 -principal.left.to_f64() + anonymous_offset.left.to_f64(),
