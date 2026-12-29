@@ -89,7 +89,30 @@ The runs passed 266 framework tests, 29 demo tests and seven engine tests,
 with two existing measurement tests ignored. With `DIV_RENDER_PNG` set to a fresh
 file for each Windows debug executable, the dashboard showed all four
 charts and Motion showed the heading and the message after the fade.
-This was a visual check. The full renderer census was not run.
+This was a visual check. All three test commands also passed on Linux
+with the `linux` feature in place of `windows`. The full renderer census
+was not run.
+
+## Gallery overview
+
+The gallery opens on a design review in both themes. Overview has its own
+button above the alphabetical list. The original component pages keep
+their order and examples. Each panel tracks its own checklist, progress,
+reminder settings and notes. Leaving the page resets the example.
+
+The first test found no progress bars on the old start page. On Windows
+`cargo test --locked -p components-gallery --features windows` passed all
+18 tests. The new tests cover the checklist, navigation, the reminder
+switch and slider, word count, theme changes and control bounds.
+`cargo check --locked -p components-gallery` also passed for the
+standalone headless exporter.
+
+To render the six views, set `DIV_GALLERY_PICTURES` to an existing folder
+and run the gallery tests with the filter `overview_fits_the_window`.
+I inspected Both, Light and Dark at 900 × 640 and 1280 × 800. In the
+first single-theme renders the notes stopped short of the checklist.
+The writing area now fills that space. In the side-by-side views the
+three cards stack within each panel.
 
 ## Sources
 
@@ -101,3 +124,5 @@ file and VERSIONINFO formats. Build and test dependencies `png`, `toml`
 and `windows-sys` were already in the lockfile.
 The PNG tests use the existing `animated-image-v1` fixtures, including
 the recorded last frame of `once.gif`.
+The gallery overview uses the existing controls, icons and fonts in
+`div-components`. It adds no assets or dependencies.
