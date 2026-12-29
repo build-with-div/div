@@ -61,9 +61,14 @@ seek Shift+Tab "Tooltip" 60
 Enter
 seek Tab "Hover" 60
 wait 1500
+Escape
 
 ## A table
 seek Shift+Tab "\bTable\b" 60
 Enter
 review object
 review next object
+review window
+in chrome: t
+in chrome: Ctrl+Alt+Right
+in chrome: Ctrl+Alt+Down

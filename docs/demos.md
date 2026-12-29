@@ -166,6 +166,7 @@ These are short programs to read, with the browser's plain look.
 | `menus` | The app menu with shortcuts, a check mark and the edit commands | |
 | `tray` | An icon beside the clock with a menu; the app goes on while its window is closed | On Linux it needs a panel that shows status notifier items |
 | `clipboard` | Reading and writing the system clipboard's text | Text only |
+| `input-methods` | Compose text in a form field, a text area and an editable element. Use `--log` to print each event and value as JSON. | Use sample text only. See the [manual checks](CI.md#screen-readers-and-input-methods). |
 | `fetch` | A web request without blocking the window | Loads `https://example.com/`; set `DIV_FETCH_URL` for another address |
 | `live-chat` | A chat over a WebSocket, with its own small server | The room is inside the app; set `DIV_CHAT_URL` to the address that another copy prints to join that one |
 

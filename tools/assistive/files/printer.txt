@@ -1,0 +1,6 @@
+INFO  the printer is ready
+WARN  the paper is low
+INFO  printed a page
+ERROR the paper is out
+INFO  the paper is back
+INFO  printed a page

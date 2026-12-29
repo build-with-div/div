@@ -188,11 +188,15 @@ def picture(handle: int, path: Path) -> None:
     header = struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32, 0, 0, 0, 0, 0, 0)
     bits = ctypes.c_void_p()
     bitmap = ctypes.c_void_p(gdi32.CreateDIBSection(context, header, 0, ctypes.byref(bits), None, 0))
-    gdi32.SelectObject(context, bitmap)
-    user32.PrintWindow(handle, context, 2)  # also what the compositor draws
-    data = ctypes.string_at(bits, width * height * 4)
-    gdi32.DeleteDC(context)
-    gdi32.DeleteObject(bitmap)
+    try:
+        if not bits or not gdi32.SelectObject(context, bitmap):
+            raise OSError("could not allocate the window image")
+        if not user32.PrintWindow(handle, context, 2):
+            raise OSError("PrintWindow failed")
+        data = ctypes.string_at(bits, width * height * 4)
+    finally:
+        gdi32.DeleteDC(context)
+        gdi32.DeleteObject(bitmap)
     path.write_bytes(png(width, height, data))
 
 

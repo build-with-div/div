@@ -2,11 +2,11 @@
 program log-viewer
 page log-viewer.html
 window Log
-arguments {work}/printer.log
-file printer.log
+arguments {work}/printer.txt
+file printer.txt
 
 ## The controls
-Tab x5
+Tab x4
 
 ## The list
 Down

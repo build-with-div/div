@@ -15,7 +15,6 @@ Left
 Tab x4
 Shift+Tab
 Shift+Tab
-Shift+Tab
 Ctrl+a
 type Ada
 Tab
@@ -31,13 +30,17 @@ Tab x3
 Shift+Tab
 Down
 wait 1000
+Tab
+Down
+Down
+Enter
+wait 1000
 
 ## A switch that enables fields
 seek Shift+Tab "Appearance" 6
 Right
 Tab
 Tab
-Shift+Tab
 Space
 Tab
 Tab

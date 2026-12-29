@@ -6,7 +6,6 @@ comes from the log that it writes on request, Orca's from the speech service in
 """
 
 import ast
-import datetime
 import json
 import os
 import re
@@ -14,6 +13,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+from tools.assistive.recording import SpeechLog, reader_error
 
 HEADER = re.compile(r"^([A-Z]+) - (\S+) \((\d\d:\d\d:\d\d\.\d{3})\) - (.*)$")
 
@@ -88,6 +89,7 @@ class Nvda:
 
     def __init__(self, program: Path, work: Path):
         self.program, self.log = program, work / "nvda.log"
+        self.speech = SpeechLog(self.log)
         self.process = None
 
     def start(self) -> None:
@@ -95,9 +97,10 @@ class Nvda:
         settings.parent.mkdir(exist_ok=True)
         settings.write_text(self.SETTINGS, encoding="utf-8")
         self.process = subprocess.Popen(
-            [self.program, "--minimal", "--disable-addons", "--log-level=12", f"--log-file={self.log}"])
+            [self.program, "--minimal", "--disable-addons", "--log-level=12", f"--log-file={self.log}"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         end = time.monotonic() + 90
-        while "NVDA initialized" not in self._text():
+        while "NVDA initialized" not in self._text() and not self.said():
             if time.monotonic() > end:
                 raise TimeoutError("NVDA does not start; its log has these entries: "
                                    + "\n".join(self.problems()[-20:]))
@@ -109,18 +112,11 @@ class Nvda:
 
     def said(self) -> list[tuple[float, str]]:
         """What it would have spoken so far, with the time of each."""
-        today = datetime.date.today().isoformat()
-        found = []
-        for _, _, clock, text in log_entries(self._text()):
-            if text.startswith("Speaking ["):
-                if words := texts(text):
-                    moment = datetime.datetime.fromisoformat(f"{today}T{clock}").timestamp()
-                    found.append((moment, ", ".join(words)))
-        return found
+        return self.speech.poll(HEADER, texts)
 
     def problems(self) -> list[str]:
         """The errors in its log: where, and the last line of each."""
-        return [f"{level} {place}: {(text.strip().splitlines() or [''])[-1]}"
+        return [f"{level} {place}: {reader_error(text)}"
                 for level, place, _, text in log_entries(self._text())
                 if level in ("ERROR", "CRITICAL")]
 
@@ -132,7 +128,7 @@ class Nvda:
         """Nothing to do after a key."""
 
     def stop(self) -> None:
-        subprocess.run([self.program, "--quit"], timeout=30)
+        subprocess.run([self.program, "--quit"], timeout=30, capture_output=True, check=True)
 
 
 class Narrator:
@@ -210,7 +206,7 @@ class Orca:
 
     def start(self) -> None:
         self.process = subprocess.Popen([self.program, "--replace", f"--debug-file={self.debug}"],
-                                        env=self.environment)
+                                        env=self.environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         end = time.monotonic() + 60
         while not self.service.said:
             if time.monotonic() > end or self.process.poll() is not None:
@@ -227,7 +223,8 @@ class Orca:
         return [line.strip() for line in text.splitlines() if re.match(r"^\w*(Error|Exception)\b", line)]
 
     def version(self) -> str:
-        shown = subprocess.run([self.program, "--version"], capture_output=True, text=True).stdout.strip()
+        shown = subprocess.run([self.program, "--version"], capture_output=True, text=True,
+                               timeout=15).stdout.strip()
         return f"Orca {shown.splitlines()[-1].removeprefix('orca').strip()}" if shown else "Orca"
 
     def after(self) -> None:
