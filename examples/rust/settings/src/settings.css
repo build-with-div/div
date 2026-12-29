@@ -1,0 +1,18 @@
+/* The colors are the theme's variables; div_components::PRESET sets them. */
+:root { color-scheme: light }
+:root.dark { color-scheme: dark }
+body { font-size: 14px }
+
+.app {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 100vh;
+    padding: 24px;
+}
+.app h1 { font-size: 20px; font-weight: 600 }
+/* Not on the form: a component's own padding is stronger than a style sheet. */
+.panel { padding-top: 12px }
+.fields { display: flex; flex-direction: column; gap: 24px }
+.choice, .buttons { display: flex; align-items: center; gap: 8px }
+.status { min-height: 21px; margin-top: auto; color: var(--muted-foreground) }

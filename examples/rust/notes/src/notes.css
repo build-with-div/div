@@ -1,0 +1,53 @@
+/* The colors are the theme's variables; div_components::PRESET sets them. */
+body { font-size: 14px }
+.app { display: flex; height: 100vh }
+
+.side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 260px;
+    padding: 12px;
+    border-right: 1px solid var(--border);
+    background-color: var(--sidebar);
+}
+.list { flex: 1; min-height: 0; overflow-y: auto }
+.empty { padding: 8px; color: var(--muted-foreground) }
+
+.note {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 6px;
+    text-align: left;
+}
+.note:hover { background-color: var(--accent) }
+.note.current { background-color: var(--border) }
+.note:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px }
+.title, .preview {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.title { font-weight: 500 }
+.preview { color: var(--muted-foreground) }
+
+.page { display: flex; flex: 1; flex-direction: column; min-width: 0 }
+.editor {
+    flex: 1;
+    padding: 20px 24px;
+    outline: none;
+    resize: none;
+    font-size: 16px;
+    line-height: 1.6;
+}
+.footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0 12px 0 24px;
+    border-top: 1px solid var(--border);
+    color: var(--muted-foreground);
+}
