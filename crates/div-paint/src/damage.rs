@@ -1437,7 +1437,7 @@ pub(crate) fn observe_operation(canvas: &Canvas, operation: &ProgramOperation) {
             }
             // Its pixels depend on all that is under it, also outside a
             // damaged part.
-            ProgramOperation::SaveLayerBackdrop(_, filter, area) => {
+            ProgramOperation::SaveLayerBackdrop(_, filter, area, _) => {
                 observer.chunks.complete = false;
                 let matrix = canvas.local_to_device_as_3x3();
                 let reach = observer

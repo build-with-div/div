@@ -35,11 +35,42 @@ SCROLL = "overflow:auto;"
 TEXT = "Hamburg 0123"
 
 
-def cases():
+def cases(coverage=False):
     """Independent variables, with the layer owner and its child kept distinct."""
     def case(name, outer="", child="", setup="", animation="", fill="none"):
         return dict(name=name, outer=outer, child=child, setup=setup,
                     animation=animation, fill=fill)
+
+    if coverage:
+        # Test coverage of the glyphs separately from coverage of the
+        # positioning box. Keep the complete line visible in every case.
+        for name, size in [
+            ("full", ""), ("narrow", "width:160px;"), ("short", "height:48px;"),
+            ("under-ink", "width:160px;height:48px;"),
+            ("cuts-ink", "height:32px;"), ("above-ink", "height:12px;"),
+            ("inset", "margin-left:16px;width:160px;height:48px;"),
+        ]:
+            yield case("coverage-" + name, FIXED, WHITE + size)
+            yield case("coverage-shadow-" + name, FIXED + WHITE, WHITE + SHADOW + size)
+        for name, style in [
+            ("zero-alpha", "box-shadow:0 0 0 1px transparent;"),
+            ("negative-spread", "box-shadow:0 0 4px -8px black;"),
+            ("negative-offset", "box-shadow:-1px 0 0 black;"),
+            ("radius-auto", ROUND + SCROLL), ("radius-clip", ROUND + "overflow:clip;"),
+            ("rounded", "border-radius:36px;"),
+            ("gradient", "background:linear-gradient(white,#eee);"),
+            ("transform-hint", "will-change:transform;"),
+            ("filter-hint", "will-change:filter;"),
+            ("translate-hint", "will-change:translate;"),
+            ("opacity-hint", "will-change:opacity;"),
+        ]:
+            yield case("coverage-" + name, FIXED + WHITE + style)
+        for name, style in [("opacity", "will-change:opacity;"), ("filter", "will-change:filter;"),
+                            ("transform", "will-change:transform;"), ("scroll", SCROLL)]:
+            setup = "overflow" if name == "scroll" else ""
+            yield case("nested-" + name, FIXED + WHITE + SHADOW, WHITE + style, setup)
+            yield case("nested-clear-" + name, FIXED + WHITE, style, setup)
+        return
 
     for label, position in [("absolute", ""), ("fixed", FIXED)]:
         for name, style in [
@@ -194,7 +225,7 @@ MEASURE = """
 """
 
 
-def smoothing(frame, empty, rect, scale):
+def smoothing(frame, empty, rect, scale, *, paired=False):
     """Only pixels changed by the neutral glyphs count. Ignore icons and decorations."""
     x, y, right, bottom = rect
     box = (max(0, math.floor(x * scale)), max(0, math.floor(y * scale)),
@@ -205,14 +236,20 @@ def smoothing(frame, empty, rect, scale):
         for y in range(before.height):
             for x in range(before.width):
                 pixel = before.getpixel((x, y))
-                if pixel != after.getpixel((x, y)):
+                other = after.getpixel((x, y))
+                if pixel != other:
                     ink += 1
-                    coloured += not (pixel[0] == pixel[1] == pixel[2])
+                    if paired:
+                        # The background contribution is common to both fills.
+                        r, g, b = (pixel[i] - other[i] for i in range(3))
+                    else:
+                        r, g, b = pixel[:3]
+                    coloured += not (r == g == b)
     return dict(device_rect=box, ink=ink, coloured=coloured,
                 smoothing="lcd" if coloured else "grey" if ink else "no-ink")
 
 
-def measure(client, profile, path):
+def measure(client, profile, path, *, component=False):
     lines = harness.evaluate(client, MEASURE)
     data = pictures.stable_picture(client)
     frame = pictures.pixels(data)
@@ -223,13 +260,20 @@ def measure(client, profile, path):
     harness.evaluate(client, """(() => {
         const style = document.createElement('style');
         style.id = 'hide-ink';
-        style.textContent = '*{-webkit-text-fill-color:transparent!important}';
         document.head.append(style);
     })()""")
-    empty = pictures.pixels(pictures.stable_picture(client))
+    # Component text such as destructive actions can itself be coloured.
+    # Measure neutral glyphs without changing the page's background or
+    # layout. Keep the original frame and hash for the pixel comparison.
+    def with_fill(color):
+        harness.evaluate(client, f"""document.getElementById('hide-ink').textContent =
+            '*{{-webkit-text-fill-color:{color}!important}}'""")
+        return pictures.pixels(pictures.stable_picture(client))
+
+    ink, empty = (with_fill("black"), with_fill("white")) if component else (frame, with_fill("transparent"))
     harness.evaluate(client, "document.getElementById('hide-ink').remove()")
     for line in lines:
-        line.update(smoothing(frame, empty, line["rect"], profile.device_scale))
+        line.update(smoothing(ink, empty, line["rect"], profile.device_scale, paired=component))
     return {"rgba_sha256": harness.sha256_bytes(frame.tobytes()), "lines": lines}
 
 
@@ -288,7 +332,7 @@ def components(args, scratch, profiles):
                 fixture = row["fixture"]
                 navigate(client, pages / f"{fixture}.html", profile)
                 path = args.results_dir / "components" / profile.name / f"{fixture}.png"
-                frame = measure(client, profile, path)
+                frame = measure(client, profile, path, component=True)
                 results.append(dict(profile=profile.name, fixture=fixture, **frame,
                                     matches=frame["rgba_sha256"] == row["chromium_rgba_sha256"]))
     harness.write_json(args.results_dir / "components.json", results)
@@ -312,11 +356,40 @@ def summary(rows):
     return "\n".join(lines) + "\n"
 
 
+def compact(result):
+    """Intern identical line measurements and whole frames, including RGBA hashes."""
+    lines, frames = [], []
+    cases = []
+    for case in result["cases"]:
+        samples = {}
+        for scale, phases in case["samples"].items():
+            samples[scale] = {}
+            for phase, frame in phases.items():
+                indices = []
+                for line in frame["lines"]:
+                    if line not in lines:
+                        lines.append(line)
+                    indices.append(lines.index(line))
+                entry = {**frame, "lines": indices}
+                if entry not in frames:
+                    frames.append(entry)
+                samples[scale][phase] = frames.index(entry)
+        cases.append({**case, "samples": samples})
+    return {**result, "cases": cases, "frames": frames, "lines": lines}
+
+
+def write_fixture(path, result):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(compact(result), separators=(",", ":")) + "\n",
+                    encoding="utf-8", newline="\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chrome", type=Path, default=harness.DEFAULT_CHROME)
     parser.add_argument("--results-dir", type=Path, default=ROOT / "out/popup-text")
     parser.add_argument("--components", action="store_true")
+    parser.add_argument("--coverage", action="store_true", help="probe partial and nested coverage")
     parser.add_argument("--check", type=Path, help="compare the probes with a prior capture")
     args = parser.parse_args()
     output = args.results_dir / "chromium-linux.json"
@@ -326,7 +399,7 @@ def main():
     if version != harness.EXPECTED_CHROMIUM:
         raise SystemExit(f"expected {harness.EXPECTED_CHROMIUM}, found {version}")
     profiles = harness.census_profiles()
-    rows = list(cases())
+    rows = list(cases(args.coverage))
     with tempfile.TemporaryDirectory(prefix="div-popup-text-") as folder:
         scratch = Path(folder)
         for row in rows:
@@ -348,7 +421,7 @@ def main():
             "geist_sha256": harness.sha256_file(FONT), "viewport": VIEWPORT,
             "css": CSS, "cases": rows,
         }
-        harness.write_json(output, result)
+        write_fixture(output, result)
         (args.results_dir / "summary.txt").write_text(summary(rows), encoding="utf-8")
         if args.check and output.read_bytes() != args.check.read_bytes():
             raise SystemExit(f"recapture differs from {args.check}")

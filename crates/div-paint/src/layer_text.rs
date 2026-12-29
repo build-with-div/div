@@ -1,51 +1,182 @@
-//! A transparent layer has no page pixels to blend subpixel glyph masks
-//! against. Record the group around the entire box, including its shadow,
-//! so the shadow and the text both blend against the same backing.
+//! Text is eligible for subpixel coverage only when the raster backing
+//! already contains its background. The page has that backing by default.
+//! Independent layers have to establish it again.
 
+use crate::paint_record::{LcdTextLayerScope, PaintCanvas};
 use div_dom::Document;
 use div_layout::Fragment;
-use div_style::{ComputedStyle, Position, Visibility};
+use div_style::{ComputedStyle, Overflow, Position, Visibility};
+use skia_safe::canvas::SaveLayerFlags;
 
-/// Use the same boundary when scanning the page's opacity groups and
-/// recording the box. Only viewport-fixed boxes need a shadow check.
-#[inline]
-pub(crate) fn transparent_layer(
-    fragment: &Fragment,
-    style: &ComputedStyle,
-    doc: &Document,
-) -> bool {
-    fragment.owns_element_box()
-        && (style.will_change_transform
-            || (style.position == Position::Fixed
-                && fragment.ignores_root_scroll(doc)
-                && exposed_shadow(fragment, style, doc)))
+pub(crate) fn backdrop_flags(canvas: &dyn PaintCanvas) -> SaveLayerFlags {
+    if crate::paint_record::layer_uses_lcd_surface(canvas.raw_tracking_target()) {
+        SaveLayerFlags::PRESERVE_LCD_TEXT
+    } else {
+        SaveLayerFlags::empty()
+    }
 }
 
-// A fixed positioning wrapper can leave its entire decoration to a child.
-// Follow transparent wrappers, stopping at a background, a clip or another
-// independent layer. An inset shadow stays inside the painted box.
-fn exposed_shadow(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
-    if style.opacity <= 0.0 {
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Layer {
+    Shared,
+    Opaque,
+    Transparent,
+}
+
+impl Layer {
+    pub(crate) fn enter(
+        self,
+        canvas: &dyn PaintCanvas,
+        fragment: &Fragment,
+        doc: &Document,
+    ) -> Option<LcdTextLayerScope> {
+        match self {
+            Self::Shared => None,
+            Self::Transparent => Some(LcdTextLayerScope::without_lcd_text(
+                canvas.raw_tracking_target(),
+            )),
+            Self::Opaque => {
+                let target = canvas.raw_tracking_target();
+                let contents = crate::painter::layer_lcd_text_contents(&fragment.children, doc);
+                Some(LcdTextLayerScope::new(
+                    target,
+                    crate::paint_record::layer_uses_lcd_surface(target),
+                    contents.draws_text,
+                    contents.has_save_layer,
+                ))
+            }
+        }
+    }
+}
+
+/// Scrollbar and text painting share the preference for LCD at low scales.
+pub(crate) fn allow_transparent_scrolling(scale: f64) -> bool {
+    scale >= 1.5
+}
+
+#[inline]
+fn scrolls(fragment: &Fragment, style: &ComputedStyle) -> bool {
+    let scrollable = |o| matches!(o, Overflow::Auto | Overflow::Scroll);
+    if !scrollable(style.overflow_x) && !scrollable(style.overflow_y) {
         return false;
     }
-    if style.visibility == Visibility::Visible
-        && style.box_shadow.iter().any(|shadow| {
-            !shadow.inset && shadow.blur_radius > 0.0 && !shadow.color.is_transparent()
-        })
+    // The viewport's scrolling content already has the page backing.
+    if fragment.viewport_scrollport.is_some() || fragment.kind == div_layout::FragmentKind::Viewport
     {
-        return true;
-    }
-    if !style.background_color.is_transparent() || crate::clips_overflow(fragment, style, doc) {
         return false;
     }
-    fragment.children.iter().any(|child| {
+    fragment.scroll_area.is_some_and(|area| {
+        let ((left, right), (top, bottom)) = area.limits();
+        (scrollable(area.overflow_x) && left < right)
+            || (scrollable(area.overflow_y) && top < bottom)
+    })
+}
+
+#[inline]
+fn positioned(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
+    (style.position == Position::Fixed && fragment.ignores_root_scroll(doc))
+        || (!doc.top_layer().is_empty() && doc.is_in_top_layer(fragment.node_id))
+}
+
+fn hinted(style: &ComputedStyle) -> bool {
+    style
+        .will_change
+        .iter()
+        .any(|name| matches!(name.as_str(), "opacity" | "filter" | "backdrop-filter"))
+}
+
+/// The layer scan uses the same boundaries as the recorder. Only the latter
+/// needs to establish coverage, once the element actually paints.
+#[inline]
+pub(crate) fn independent(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
+    style.will_change_transform
+        || style.active_transform_animation
+        || style.active_opacity_animation
+        || positioned(fragment, style, doc)
+        || !style.backdrop_filter.is_empty()
+        || (!style.will_change.is_empty() && hinted(style))
+        || (scrolls(fragment, style)
+            && (style.background_color.is_opaque()
+                || allow_transparent_scrolling(doc.zoom() * doc.device_scale_factor())))
+}
+
+#[inline]
+pub(crate) fn layer(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> Layer {
+    if !fragment.owns_element_box() || !independent(fragment, style, doc) {
+        return Layer::Shared;
+    }
+    // A moving backing can be resampled between device pixels. The fixed
+    // backing in the captures retains its own raster coordinates throughout
+    // the animation. An explicit transform hint requests a movable backing.
+    if style.will_change_transform
+        || (style.active_transform_animation && !positioned(fragment, style, doc))
+    {
+        return Layer::Transparent;
+    }
+    if covered(fragment, style, doc) {
+        Layer::Opaque
+    } else {
+        Layer::Transparent
+    }
+}
+
+// Outset geometry belongs to the decoration even if the shadow's colour
+// is transparent. The outline paints separately. The scrolling contents
+// have their own backing inside the stationary decoration.
+fn covered(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
+    if style.has_filter()
+        || style.has_mask()
+        || (style.has_border_radius()
+            && crate::painter::paint_rounded_overflow_clip_eligible(fragment, style, doc))
+    {
+        return false;
+    }
+    let solid = style.visibility == Visibility::Visible
+        && !fragment.skip_box_decoration
+        && fragment
+            .paint_background_color_override
+            .unwrap_or(style.background_color)
+            .is_opaque();
+    if scrolls(fragment, style) {
+        return solid;
+    }
+    if extends_bounds(style) {
+        return false;
+    }
+    // A positioning wrapper can leave its entire backing to the box it
+    // places. Include that box's decoration even when the wrapper clips it.
+    let mut opaque = solid;
+    for child in &fragment.children {
         if !child.owns_element_box() {
-            return false;
+            continue;
         }
         let inner = &doc.node(child.node_id).style;
-        !inner.will_change_transform
-            && inner.position != Position::Fixed
-            && exposed_shadow(child, inner, doc)
+        if inner.opacity <= 0.0 || independent(child, inner, doc) {
+            continue;
+        }
+        let fills = child.offset.left <= Default::default()
+            && child.offset.top <= Default::default()
+            && child.offset.left + child.size.width >= fragment.size.width
+            && child.offset.top + child.size.height >= fragment.size.height;
+        if fills {
+            if extends_bounds(inner) {
+                return false;
+            }
+            if !opaque && inner.opacity >= 1.0 {
+                opaque = covered(child, inner, doc);
+            }
+        }
+    }
+    opaque
+}
+
+fn extends_bounds(style: &ComputedStyle) -> bool {
+    style.box_shadow.iter().any(|shadow| {
+        !shadow.inset
+            && shadow.offset_x.abs().max(shadow.offset_y.abs())
+                + shadow.spread_radius
+                + shadow.blur_radius * 1.5
+                > 0.0
     })
 }
 
@@ -127,6 +258,28 @@ mod tests {
     fn lcd(pixels: &[u8]) -> bool {
         assert!(pixels.chunks_exact(4).any(|p| p[1] < 128), "missing text");
         pixels.chunks_exact(4).any(|p| p[0] != p[1] || p[1] != p[2])
+    }
+
+    #[test]
+    fn outer_shadow_bounds_depend_on_geometry_even_if_the_color_is_transparent() {
+        let mut style = ComputedStyle::initial();
+        let mut decoration = shadow();
+        decoration.color = Color::TRANSPARENT;
+        style.update_derived(|s| s.box_shadow.push(decoration));
+        assert!(extends_bounds(&style));
+        style.update_derived(|s| s.box_shadow[0].inset = true);
+        assert!(!extends_bounds(&style));
+        style.update_derived(|s| {
+            let shadow = &mut s.box_shadow[0];
+            shadow.inset = false;
+            shadow.blur_radius = 0.0;
+            shadow.spread_radius = 0.0;
+        });
+        assert!(extends_bounds(&style));
+        style.update_derived(|s| s.box_shadow[0].offset_y = 0.0);
+        assert!(!extends_bounds(&style));
+        style.update_derived(|s| s.box_shadow[0].spread_radius = 4.0);
+        assert!(extends_bounds(&style));
     }
 
     #[test]

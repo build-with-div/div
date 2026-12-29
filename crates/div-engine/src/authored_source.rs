@@ -8,6 +8,8 @@ use div_style::{
 };
 use std::collections::{HashMap, HashSet};
 
+mod raster_effects;
+
 pub(crate) struct CascadeUpdate {
     pub(crate) node: NodeId,
     pub(crate) index: u32,
@@ -339,6 +341,7 @@ impl Engine {
                 None => Some(value),
             };
             let Some(value) = value else { continue };
+            self.note_raster_effect(index, property, &mut style);
             div_style::apply_to_computed(&mut style, property, &value, viewport)
                 .map_err(|_| EngineError::PropertyType { property })?;
         }
@@ -359,6 +362,7 @@ impl Engine {
                 &update.style,
             );
             self.invalidate_translucent_group_change(&update);
+            self.invalidate_raster_effects(&update);
             let changed_properties = self.slots[update.index as usize]
                 .animation_properties
                 .clone();

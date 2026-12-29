@@ -678,8 +678,8 @@ pub(crate) fn replay(canvas: &Canvas) {
             } => {
                 tracked.save_layer_owned(*bounds, paint.as_ref(), *flags);
             }
-            ProgramOperation::SaveLayerBackdrop(paint, backdrop, area) => {
-                tracked.save_layer_backdrop(paint, backdrop, *area);
+            ProgramOperation::SaveLayerBackdrop(paint, backdrop, area, flags) => {
+                tracked.save_layer_backdrop(paint, backdrop, *area, *flags);
             }
             ProgramOperation::Restore => {
                 tracked.restore();

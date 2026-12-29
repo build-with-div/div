@@ -6,6 +6,14 @@ impl ComputedStyle {
         &self.fields.accent_color
     }
     #[inline]
+    pub fn active_opacity_animation(&self) -> &bool {
+        &self.fields.active_opacity_animation
+    }
+    #[inline]
+    pub fn active_transform_animation(&self) -> &bool {
+        &self.fields.active_transform_animation
+    }
+    #[inline]
     pub fn align_content(&self) -> &ContentAlignment {
         &self.fields.align_content
     }

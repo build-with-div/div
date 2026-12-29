@@ -618,14 +618,16 @@ impl dyn PaintCanvas + '_ {
         paint: &Paint,
         backdrop: &skia_safe::ImageFilter,
         area: Rect,
+        flags: SaveLayerFlags,
     ) -> usize {
         let c = self.ordinary_draw_target();
         paint_program::record_operation(
             c,
-            ProgramOperation::SaveLayerBackdrop(paint.clone(), backdrop.clone(), area),
+            ProgramOperation::SaveLayerBackdrop(paint.clone(), backdrop.clone(), area, flags),
         );
         c.save_layer(
             &skia_safe::canvas::SaveLayerRec::default()
+                .flags(flags)
                 .paint(paint)
                 .backdrop(backdrop),
         )
