@@ -1,0 +1,26 @@
+# WebSockets for apps (27 December 2026)
+
+- **New:** `div::websocket`, feature `websocket` of `divui` (it includes `http`). `WebSocket` has the web's constructor, `url`, `ready_state`, `protocol`, `extensions`, `buffered_amount`, `send` for text and bytes, `close`, `close_with` and the four events. `WebSocket::builder` adds what only an app can set: headers, a time limit for connecting and the largest message.
+- **How it runs:** one background task owns the connection. Events wait in a queue and run on the UI thread between input and frames, 4 ms at a time. Reading stops while 1 MiB of messages waits for the UI thread; each message also counts for its place in the queue, so a flood of empty ones is held back too. A socket made in a component closes with it (code 1001): no listener runs from that moment, also not for events that were already waiting, and what was sent before gets a time limit if the server stops taking it.
+- **Own code** from RFC 6455, RFC 7692, the WebSockets Standard and the URL Standard: `websocket/{url,handshake,frame,deflate,connection,transport,sha1}.rs`. TLS is rustls with the system's verifier and the proxy comes from the environment, both as in the HTTP client. No crate is new to the lockfile; `divui` now names `miniz_oxide` and `rustls-platform-verifier` itself.
+- **Evidence:** `tools/qualification/capture_websocket_oracle.py` records the pinned Chrome 147 in `tests/fidelity/fixtures/websocket-v1`: 171 URLs, 27 lists of subprotocols, 24 calls of `close`, and 153 connections to a scripted server with their events and the frames the server got. Two runs were the same.
+- **What the capture changed** against the first version, which followed the RFCs alone:
+  - a lost connection has no `error` event, only `close` with 1006;
+  - every breach of the protocol is answered with 1002, text that is not UTF-8 as well, and as soon as it is seen;
+  - any code but 1005, 1006 and 1015 is taken from a server's Close frame, and the answer repeats the reason;
+  - data after a Close frame fails the connection;
+  - the answer to a Close frame may take 60 s, the end of the stream after it 2 s, also for a server that keeps sending;
+  - a URL's name and password are sent only when the server asks (401);
+  - the handshake's answer is read leniently (HTTP/1.0, line feeds alone, lines that are no header).
+- **Example:** `examples/rust/live-chat`, a chat with a server of its own. Recipe `live_feed` connects again after a loss.
+- **Verify:** `cargo test -p divui --features websocket,testing --test websocket --test websocket_oracle --test websocket_proxy --test guides`, the same with `--lib websocket::`, and `cargo test -p live-chat`.
+- **Run on Windows and Linux:** 16 tests in `websocket`, 2 in `websocket_oracle`, 1 in `websocket_proxy`, 32 unit tests, 2 in `live-chat`. Not run: the smoke run with a window that `hardening.yml` now has, and a public `wss:` server; TLS is tested against a server in the test with a certificate of its own.
+- **Differences from Chrome that remain:**
+  - Host names outside ASCII are refused; Chrome turns them into their `xn--` form. The HTTP client refuses them too.
+  - `ws://[::01.2.3.4]/` is refused, as the standard says; Chrome takes it.
+  - No `Origin`, `Accept-Encoding`, `Accept-Language` or cookies are sent. `header` adds them.
+  - A server that asks for a window smaller than 32 KiB gets uncompressed messages, and messages over 1 MiB are never compressed. Both are allowed; Chrome compresses.
+  - Chrome delays new connections after many that failed; Div does not.
+- **Not there:** SOCKS (such a proxy in the environment is ignored, as in the HTTP client) and the system's proxy settings, client certificates, certificates of one's own, digest authentication, `binaryType` (bytes are always bytes), streams (`WebSocketStream`).
+- **At the end of the program** sockets are cut without a closing handshake; the server sees a lost connection.
+- **CI:** the test steps of `ci.yml` don't turn the feature `websocket` on yet, so CI does not run these tests.

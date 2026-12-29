@@ -138,7 +138,7 @@ jobs:
       - name: Run several windows and wake the loop from tasks on X11
         run: |
           cargo build --locked --package multi-window --package tasks --package clipboard --package dialogs \
-            --package menus --package tray --package fetch --features linux
+            --package menus --package tray --package fetch --package live-chat --features linux
           for backend in software opengl; do
             for test in multi_window wake clipboard no_display; do
               xvfb-run --auto-servernum env DIV_REQUIRE_DISPLAY=1 DIV_BACKEND="$backend" \
@@ -153,6 +153,8 @@ jobs:
             xvfb-run --auto-servernum env DIV_BACKEND="$backend" DIV_SMOKE_EXIT=1 target/debug/tray
             xvfb-run --auto-servernum env DIV_BACKEND="$backend" DIV_SMOKE_EXIT=1 timeout 120 target/debug/fetch \
               | grep -F 'fetch: 200'
+            xvfb-run --auto-servernum env DIV_BACKEND="$backend" DIV_SMOKE_EXIT=1 timeout 120 target/debug/live-chat \
+              | grep -F 'live-chat: hello came back'
           done
       - name: Speak the desktop portal's file chooser protocol, with a zenity fallback
         run: |

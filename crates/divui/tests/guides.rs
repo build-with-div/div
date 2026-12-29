@@ -40,6 +40,11 @@ mod forms;
 mod image_bytes;
 #[path = "../../../examples/guides/lists.rs"]
 mod lists;
+// `websocket.rs` tests it with a server.
+#[cfg(feature = "websocket")]
+#[allow(dead_code)]
+#[path = "../../../examples/guides/cookbook/live_feed.rs"]
+mod live_feed;
 #[path = "../../../examples/guides/cookbook/modal.rs"]
 mod modal;
 #[path = "../../../examples/guides/notes.rs"]

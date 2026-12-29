@@ -258,6 +258,8 @@ pub mod testing;
 #[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
 pub mod tray;
 mod viewport;
+#[cfg(feature = "websocket")]
+pub mod websocket;
 pub mod window;
 mod window_focus;
 

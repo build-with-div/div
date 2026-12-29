@@ -738,7 +738,7 @@ export const areas = [
       { name: 'Styling', works: ['style sheets checked when you build', 'style sheets read while running', 'typed Rust styles', 'scoped styles', 'browser look or plain look'] },
       { name: 'Safety', works: ['error boundaries', 'a panic does not close the app', 'errors reported to the app'] },
       { name: 'Work in the background', works: ['async tasks', 'timers and intervals', 'blocking work on threads', 'canceling'] },
-      { name: 'Network', works: ['GET, POST, PUT, PATCH and DELETE', 'headers and JSON', 'timeouts', 'redirect limits', 'size limits'], notYet: ['WebSocket', 'download progress'] },
+      { name: 'Network', works: ['GET, POST, PUT, PATCH and DELETE', 'headers and JSON', 'timeouts', 'redirect limits', 'size limits', 'WebSocket'], notYet: ['download progress'] },
     ],
   },
 
