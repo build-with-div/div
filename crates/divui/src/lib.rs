@@ -79,7 +79,8 @@
 //! | [`current_document`] | Access the current render context document |
 
 //! Div does not embed a browser or run JavaScript. Tags such as `iframe`,
-//! `video`, `audio`, `object` and `embed` do not load pages or play media.
+//! `audio`, `object` and `embed` do not load pages or play media. A `video`
+//! shows the frames that the application gives it ([`video`]).
 //!
 //! ## Build and mount a styled component
 //!
@@ -143,6 +144,7 @@ mod error_text;
 #[cfg(feature = "testing")]
 mod lifecycle_counts;
 mod listener_store;
+mod mac_keys;
 mod panics;
 mod reported_error;
 mod resource_provider;
@@ -169,6 +171,7 @@ pub mod canvas;
 #[cfg(any(
     test,
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod caret_blink;
@@ -237,9 +240,10 @@ mod generated_style_setters;
 pub mod app;
 mod app_spec;
 pub mod clipboard;
+mod clipboard_commands;
 #[cfg(feature = "menu")]
 mod context_menu;
-#[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+#[cfg(feature = "dialog")]
 pub mod dialog;
 #[cfg(feature = "http")]
 pub mod http;
@@ -247,6 +251,11 @@ pub mod http;
 pub mod menu;
 #[cfg(feature = "menu")]
 mod menu_bar;
+#[cfg(all(
+    feature = "notification",
+    any(target_os = "linux", target_os = "macos", target_os = "windows")
+))]
+pub mod notification;
 pub mod paths;
 #[cfg(feature = "async")]
 mod resource;
@@ -255,7 +264,12 @@ pub mod shell;
 pub mod task;
 #[cfg(feature = "testing")]
 pub mod testing;
+#[cfg(feature = "tray")]
+pub mod tray;
+pub mod video;
 mod viewport;
+#[cfg(feature = "websocket")]
+pub mod websocket;
 pub mod window;
 mod window_focus;
 
@@ -363,12 +377,18 @@ pub use div_engine::{
 pub use div_engine::{StyleSheetError, StyleSheetId};
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub use div_platform::{KeyboardInput, PlatformEvent};
 pub use div_style::stylesheet::StyleSheet;
 pub use image::Image;
 pub use image_element::ImageDecode;
+#[cfg(all(
+    feature = "notification",
+    any(target_os = "linux", target_os = "macos", target_os = "windows")
+))]
+pub use notification::{Notification, NotificationOptions, NotificationPermission};
 pub use shell::system_time_zone;
 
 // ─── Re-exports: proc macros ────────────────────────────────

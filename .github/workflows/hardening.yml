@@ -120,7 +120,7 @@ jobs:
             xvfb-run --auto-servernum tools/platform/x11_window_manager.sh \
               $check --backend "$backend" --report "$RUNNER_TEMP/native-x11-active-$backend.json"
           done
-      - name: Click and type into a Rust app's page under a window manager
+      - name: Click, type and switch windows in a Rust app under a window manager
         env:
           DIV_X11_INPUT: "1"
         run: |
@@ -138,7 +138,7 @@ jobs:
       - name: Run several windows and wake the loop from tasks on X11
         run: |
           cargo build --locked --package multi-window --package tasks --package clipboard --package dialogs \
-            --package menus --package fetch --features linux
+            --package menus --package tray --package fetch --package live-chat --features linux
           for backend in software opengl; do
             for test in multi_window wake clipboard no_display; do
               xvfb-run --auto-servernum env DIV_REQUIRE_DISPLAY=1 DIV_BACKEND="$backend" \
@@ -150,8 +150,11 @@ jobs:
               | grep -F 'Ok("Div clipboard example")'
             xvfb-run --auto-servernum env DIV_BACKEND="$backend" DIV_SMOKE_EXIT=1 target/debug/dialogs
             xvfb-run --auto-servernum env DIV_BACKEND="$backend" DIV_SMOKE_EXIT=1 target/debug/menus
+            xvfb-run --auto-servernum env DIV_BACKEND="$backend" DIV_SMOKE_EXIT=1 target/debug/tray
             xvfb-run --auto-servernum env DIV_BACKEND="$backend" DIV_SMOKE_EXIT=1 timeout 120 target/debug/fetch \
               | grep -F 'fetch: 200'
+            xvfb-run --auto-servernum env DIV_BACKEND="$backend" DIV_SMOKE_EXIT=1 timeout 120 target/debug/live-chat \
+              | grep -F 'live-chat: hello came back'
           done
       - name: Speak the desktop portal's file chooser protocol, with a zenity fallback
         run: |
@@ -161,6 +164,17 @@ jobs:
       # cargo-audit skips the vendored zbus, so this is what shows its correction.
       - name: Stay on the bus after a message with an unknown header field (RUSTSEC-2026-0724)
         run: cargo test --locked --package div-platform --test zbus_unknown_header
+      - name: Speak the desktop's notification protocol, and test an app's notifications
+        run: |
+          cargo test --locked --package div-platform --features "linux notification" --lib notification
+          DIV_REQUIRE_SESSION_BUS=1 dbus-run-session -- \
+            cargo test --locked --package div-platform --features "linux notification" --test notification_service
+          cargo test --locked --package divui --features "notification testing" --lib notification
+          cargo test --locked --package divui --features "notification testing" --test notifications
+      - name: Show a tray icon to a stand-in panel, also on a session bus of its own
+        env:
+          DIV_REQUIRE_SESSION_BUS: "1"
+        run: cargo test --locked --package div-platform --features "linux tray" --lib tray
       - name: Read the appearance settings from a stand-in portal, without a session bus
         # Twenty runs, stopping at the first failure: one local incremental
         # build aborted inside zbus's handshake, unexplained (see #164).

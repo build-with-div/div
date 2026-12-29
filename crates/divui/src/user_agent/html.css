@@ -227,6 +227,10 @@ h6[align=justify i], div[align=justify i] {
   text-align: justify;
 }
 
+/* 15.4.1 Embedded content. */
+
+video { object-fit: contain; }
+
 /* 15.5.5 The details and summary elements. Div draws the disclosure
  * marker from `list-style-type`. */
 

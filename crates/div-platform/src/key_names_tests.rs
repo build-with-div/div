@@ -1,6 +1,9 @@
 //! Native keys against pinned Chromium 147
 //! (`tests/fidelity/fixtures/native-keys-v1`).
 
+// Chrome's keys are not recorded on macOS.
+#![cfg_attr(target_os = "macos", allow(dead_code, unused_imports))]
+
 use super::*;
 use serde_json::Value;
 use winit::platform::scancode::PhysicalKeyExtScancode;

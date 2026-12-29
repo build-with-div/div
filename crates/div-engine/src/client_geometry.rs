@@ -126,7 +126,7 @@ fn collect_sources(
                     parent: source_parent,
                     local_transform: {
                         let own = resolved_transform_for_reference_box(style, reference);
-                        let seen = fragment.resolved_transform;
+                        let seen = fragment.resolved_transform.as_deref();
                         match seen.and_then(|seen| seen.projection) {
                             Some(projection) => projection.concat(own.local_applied),
                             None => own.local_applied,
@@ -156,16 +156,6 @@ fn collect_sources(
     }
 }
 
-/// Whether any box in the tree can have rectangles in source coordinates:
-/// only continuations and boxes with promoted ancestors do.
-fn has_source_coordinates(fragment: &Fragment) -> bool {
-    !fragment.promoted_transform_ancestors.is_empty()
-        || fragment
-            .box_geometry
-            .is_some_and(|data| data.continuation_record)
-        || fragment.children.iter().any(has_source_coordinates)
-}
-
 /// Override only authored boxes affected by source-coordinate transforms in
 /// real continuation metadata. Ordinary geometry keeps its existing floating
 /// operation order, and no paint/hit/clip state is modified by this collection.
@@ -173,7 +163,7 @@ pub(crate) fn fragment_client_rects(
     document: &Document,
     fragment: &Fragment,
 ) -> HashMap<NodeId, Vec<SceneRect>> {
-    if !has_source_coordinates(fragment) {
+    if !div_layout::has_source_coordinates(fragment) {
         return HashMap::new();
     }
     let mut sources = HashMap::new();

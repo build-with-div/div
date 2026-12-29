@@ -30,6 +30,10 @@ const PIXELS_WITH_A_PAINT: usize = 512 * 512;
 /// frame is decoded, whatever its size.
 const FRAMES_IN_ONE_GO: usize = 8 * 1024 * 1024;
 
+/// The most pictures remembered that could not be decoded: more than one page
+/// shows, or it would decode them in every frame.
+const MOST_FAILED: usize = 16 * 1024;
+
 thread_local! {
     static PAINTED: RefCell<PaintedImages> = RefCell::default();
     static PIXELS_DECODED: Cell<usize> = const { Cell::new(0) };
@@ -176,7 +180,13 @@ pub fn keep(decoded: DecodedPicture) {
         form,
     };
     if !decoded.is_decoded() {
-        FAILED.with_borrow_mut(|failed| failed.insert(key(decoded.form)));
+        FAILED.with_borrow_mut(|failed| {
+            // Past the limit they are asked for once more.
+            if failed.len() >= MOST_FAILED {
+                failed.clear();
+            }
+            failed.insert(key(decoded.form));
+        });
     }
     for (form, image) in &decoded.images {
         cache_image(key(*form), image);
@@ -479,6 +489,43 @@ pub(crate) mod tests {
             assert_eq!(second.len(), 1);
             assert_eq!(pixels(&second[0]), pixels(&frames[1]));
         }
+    }
+
+    #[test]
+    fn pictures_that_do_not_decode_are_remembered_up_to_a_limit() {
+        for number in 0..MOST_FAILED + 10 {
+            keep(DecodedPicture {
+                sha256: number.to_string(),
+                form: DecodedForm::Intrinsic,
+                images: Vec::new(),
+            });
+            let last = DecodedImageKey {
+                sha256: number.to_string(),
+                form: DecodedForm::Intrinsic,
+            };
+            assert!(FAILED.with_borrow(|failed| failed.contains(&last)));
+        }
+        assert!(FAILED.with_borrow(|failed| failed.len() <= MOST_FAILED));
+    }
+
+    #[test]
+    fn tiny_pictures_do_not_fill_the_cache_with_entries() {
+        let file = gif_with_two_frames(1, 1);
+        let image = decode_frames(&file, 0, None).swap_remove(0);
+        for number in 0..140_000 {
+            let key = DecodedImageKey {
+                sha256: number.to_string(),
+                form: DecodedForm::Intrinsic,
+            };
+            // What the last paints used stays, whatever it takes.
+            if number % 1_000 == 0 {
+                crate::image_resource::begin_paint();
+            }
+            cache_image(key, &image);
+        }
+        // Of 128 MB, each takes a kilobyte and its pixels.
+        let (pictures, _) = crate::image_resource::decoded_image_cache_entries();
+        assert!((100_000..128 * 1024).contains(&pictures), "{pictures}");
     }
 
     #[test]

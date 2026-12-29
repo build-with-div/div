@@ -1,0 +1,18 @@
+[package]
+name = "live-chat"
+version = "0.2.0"
+edition = "2024"
+publish = false
+build = "../stack_reserve.rs"
+
+[features]
+default = []
+linux = ["divui/linux"]
+macos = ["divui/macos"]
+windows = ["divui/windows"]
+
+[dependencies]
+divui = { version = "=0.2.0", path = "../../../crates/divui", features = ["websocket"] }
+
+[dev-dependencies]
+divui = { version = "=0.2.0", path = "../../../crates/divui", features = ["testing"] }

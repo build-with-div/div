@@ -77,7 +77,7 @@ impl Document {
         let multiple = self.is_multiple(select)?;
         let mut chosen = self.with_engine(|engine| engine.selected_indices(select))??;
         let mut chooses = true;
-        if multiple && modifiers.contains(Modifiers::CTRL) {
+        if multiple && self.adds_to_choice(modifiers) {
             if chosen.contains(&at) {
                 chooses = false;
                 chosen.retain(|index| *index != at);
@@ -188,7 +188,7 @@ impl Document {
                 self.choose_as_user(select, &chosen)?;
                 return Ok(true);
             }
-            (65, _) | (_, "a" | "A") if multiple && control => {
+            (65, _) | (_, "a" | "A") if multiple && self.adds_to_choice(modifiers) => {
                 let all = self.option_range(select, 0, usize::MAX)?;
                 self.choose_as_user(select, &all)?;
                 return Ok(true);

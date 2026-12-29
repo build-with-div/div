@@ -167,6 +167,11 @@ pub(crate) struct CssAnimations {
 }
 
 impl CssAnimations {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.changed.len() + self.unrendered.len() + self.elements.len() + self.events.len()
+    }
+
     pub(crate) fn note_created(&mut self, handle: NodeHandle) {
         self.unrendered.insert(handle);
         self.changed.insert(handle, None);

@@ -332,7 +332,7 @@ fn prepare_document() {
     }
 }
 
-#[cfg(any(test, feature = "linux", feature = "windows"))]
+#[cfg(any(test, feature = "linux", feature = "macos", feature = "windows"))]
 fn application_view() -> ViewNode {
     gallery(0, Themes::Both)
 }
@@ -866,7 +866,7 @@ fn card_example() -> ViewNode {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     App::builder()
         .title("Div components gallery")
@@ -875,7 +875,7 @@ fn main() -> Result<(), Error> {
         .run(application_view)
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     if std::env::args().any(|argument| argument == "--frame-times") {
         let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
@@ -912,7 +912,7 @@ fn main() -> Result<(), Error> {
 }
 
 /// The pages pictured open, and how a user opens each.
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 mod pictures {
     use super::*;
     use div::{Modifiers, MouseButton, MouseEventType};
@@ -1075,7 +1075,7 @@ mod pictures {
 /// by phase. Each frame does what the window's frame does (begin the frame,
 /// build the scene, raster it), then copies the whole frame once, as the
 /// software present does.
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 mod frame_times {
     use super::*;
     use div::typed_style::Length;

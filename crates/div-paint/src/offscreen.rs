@@ -18,10 +18,13 @@ use div_layout::{Fragment, FragmentKind};
 use div_style::{ComputedStyle, Display, Overflow, Position, TextDecorationThickness};
 use div_text::FontPlatformData;
 
+mod memory;
+pub(crate) use memory::InkMemory;
+
 /// Lists shorter than this are left as they are.
 const SHORT: usize = 12;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct Area {
     left: f32,
     top: f32,
@@ -43,6 +46,26 @@ impl Area {
             top: self.top.max(other.top),
             right: self.right.min(other.right),
             bottom: self.bottom.min(other.bottom),
+        }
+    }
+
+    /// Both, and what is between them.
+    fn with(self, other: Self) -> Self {
+        Self {
+            left: self.left.min(other.left),
+            top: self.top.min(other.top),
+            right: self.right.max(other.right),
+            bottom: self.bottom.max(other.bottom),
+        }
+    }
+
+    fn moved(self, by: PhysicalOffset) -> Self {
+        let (x, y) = (by.left.to_f32(), by.top.to_f32());
+        Self {
+            left: self.left + x,
+            top: self.top + y,
+            right: self.right + x,
+            bottom: self.bottom + y,
         }
     }
 
@@ -70,10 +93,12 @@ pub(crate) fn without_offscreen(
     fragment: &Fragment,
     width: f32,
     height: f32,
+    memory: &mut InkMemory,
 ) -> Option<Fragment> {
     let mut walk = Walk {
         doc,
         glyphs: HashMap::new(),
+        memory,
     };
     let viewport = Area {
         left: 0.0,
@@ -89,6 +114,7 @@ struct Walk<'a> {
     doc: &'a Document,
     /// How far a glyph of a font can reach from its origin.
     glyphs: HashMap<*const FontPlatformData, Option<f32>>,
+    memory: &'a mut InkMemory,
 }
 
 fn plus(offset: PhysicalOffset, by: PhysicalOffset) -> PhysicalOffset {
@@ -212,7 +238,9 @@ impl<'a> Walk<'a> {
                 && child.kind == FragmentKind::Box
                 && child.owns_element_box()
                 && !box_area(child, place).touches(clip)
-                && self.ink(child, place).is_some_and(|ink| !ink.touches(clip));
+                && self
+                    .ink_of_row(child, place)
+                    .is_some_and(|ink| !ink.touches(clip));
             let changed = if gone {
                 None
             } else {
@@ -236,6 +264,40 @@ impl<'a> Walk<'a> {
 
     /// An area that holds everything `fragment` paints, if that is known.
     fn ink(&mut self, fragment: &Fragment, at: PhysicalOffset) -> Option<Area> {
+        let (own, clips) = self.own_ink(fragment, at)?;
+        if clips {
+            return Some(own);
+        }
+        let mut ink = own;
+        for child in &fragment.children {
+            ink = ink.with(self.ink(child, plus(at, child.offset))?);
+        }
+        Some(ink)
+    }
+
+    /// The same for the box of a node that has no other one. What is in it
+    /// is looked up. That is moved as `f32`, which the pixels around each
+    /// area and around the clip allow for.
+    fn ink_of_row(&mut self, fragment: &Fragment, at: PhysicalOffset) -> Option<Area> {
+        let (own, clips) = self.own_ink(fragment, at)?;
+        if clips || fragment.children.is_empty() {
+            return Some(own);
+        }
+        let mut memory = std::mem::take(self.memory);
+        let inside = memory.children(fragment, || {
+            let mut children = fragment.children.iter();
+            let first = children.next()?;
+            children.try_fold(self.ink(first, first.offset)?, |ink, child| {
+                Some(ink.with(self.ink(child, child.offset)?))
+            })
+        });
+        *self.memory = memory;
+        Some(own.with(inside?.moved(at)))
+    }
+
+    /// What `fragment` itself paints, without its children, and whether it
+    /// clips them to that.
+    fn own_ink(&mut self, fragment: &Fragment, at: PhysicalOffset) -> Option<(Area, bool)> {
         if !is_whole(fragment) || !fragment.decoration_clip_rects.is_empty() {
             return None;
         }
@@ -271,8 +333,14 @@ impl<'a> Walk<'a> {
                         // and over the edge.
                         spread += 16.0;
                     }
-                    if node.replaced.is_some() && style.overflow_x == Overflow::Visible {
-                        return None;
+                    if node.replaced.is_some() {
+                        // An object can be larger than its box, and each axis
+                        // cuts it off on its own.
+                        if [style.overflow_x, style.overflow_y].contains(&Overflow::Visible) {
+                            return None;
+                        }
+                        let (_, margin) = crate::replaced_clip::used_clip_margin(node.tag, style);
+                        spread = spread.max(margin + 1.0);
                     }
                     clips = fragment.owns_scroll_box()
                         && fragment.scroll_area.is_some_and(|area| {
@@ -283,20 +351,7 @@ impl<'a> Walk<'a> {
             }
             _ => return None,
         }
-        let mut ink = box_area(fragment, at).grown(spread);
-        if clips {
-            return Some(ink);
-        }
-        for child in &fragment.children {
-            let child = self.ink(child, plus(at, child.offset))?;
-            ink = Area {
-                left: ink.left.min(child.left),
-                top: ink.top.min(child.top),
-                right: ink.right.max(child.right),
-                bottom: ink.bottom.max(child.bottom),
-            };
-        }
-        Some(ink)
+        Some((box_area(fragment, at).grown(spread), clips))
     }
 
     /// How far the ink of a text reaches from its box: its glyphs, lines,

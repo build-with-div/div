@@ -27,6 +27,11 @@ pub(crate) struct GeneratedBoxes {
 }
 
 impl GeneratedBoxes {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.texts.len() + self.stale.len()
+    }
+
     /// Forget a node that is released.
     pub(crate) fn forget(&mut self, node: NodeId) {
         self.texts.remove(&node);

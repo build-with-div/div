@@ -29,7 +29,7 @@ pub use div_canvas::{
     TextBaseline, TextMetrics,
 };
 
-mod export;
+pub(crate) mod export;
 mod image;
 mod image_bitmap;
 mod offscreen;

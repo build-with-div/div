@@ -2,7 +2,7 @@
 name = "div-platform"
 version.workspace = true
 edition.workspace = true
-description = "Feature-gated Linux and Windows window and input runtime for Div"
+description = "Feature-gated Linux, macOS and Windows window and input runtime for Div"
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
@@ -22,8 +22,9 @@ linux = [
     "dep:softbuffer",
     "dep:winit",
     "dep:x11-clipboard",
-    # winit's and x11-clipboard's own, named here for two questions neither
-    # asks: where the pointer is during a file drag, and who owns a selection.
+    # winit's and x11-clipboard's own, named here for three things neither
+    # does: say where the pointer is during a file drag, say who owns a
+    # selection, and offer a selection in more than one format.
     "dep:x11rb",
     # winit's own, named here to ask whether its libraries are installed.
     "dep:xkbcommon-dl",
@@ -33,6 +34,22 @@ linux = [
     "dep:zbus_macros",
     "dep:zvariant",
     "dep:zvariant_derive",
+]
+macos = [
+    "dep:accesskit",
+    "dep:accesskit_winit",
+    "dep:block2",
+    "dep:dispatch2",
+    # The app's own menu, with Quit, is there without the `menu` feature too.
+    "dep:muda",
+    "dep:objc2",
+    "dep:objc2-app-kit",
+    "dep:objc2-core-foundation",
+    "dep:objc2-core-graphics",
+    "dep:objc2-foundation",
+    "dep:objc2-quartz-core",
+    "dep:raw-window-handle",
+    "dep:winit",
 ]
 windows = [
     "dep:accesskit",
@@ -52,14 +69,22 @@ windows = [
     "windows-sys/Win32_System_Ole",
     "windows-sys/Win32_System_Registry",
     "windows-sys/Win32_UI_Accessibility",
+    "windows-sys/Win32_UI_HiDpi",
     "windows-sys/Win32_UI_Input_KeyboardAndMouse",
     "windows-sys/Win32_UI_Shell",
     "windows-sys/Win32_UI_WindowsAndMessaging",
 ]
 # Native open, save and folder dialogs (`dialog`): the common item dialog on
-# Windows; the XDG desktop portal, or zenity, on Linux.
+# Windows; the XDG desktop portal, or zenity, on Linux; a panel on macOS, which
+# needs the `macos` feature too.
 dialog = ["dep:windows", "dep:zbus", "dep:zbus_macros", "dep:zvariant", "dep:zvariant_derive"]
 menu = ["dep:muda"]
+# Desktop notifications (`notification`), with `windows` or `linux`: toast
+# notifications on Windows, org.freedesktop.Notifications on Linux.
+notification = ["windows?/Data_Xml_Dom", "windows?/Foundation", "windows?/UI_Notifications"]
+# Tray icons (`tray`): the notification area on Windows; a status notifier
+# item on Linux, over the session bus that `linux` already uses.
+tray = ["menu", "windows-sys/Win32_UI_HiDpi"]
 
 [dependencies]
 div-geometry = { version = "=0.2.0", path = "../div-geometry" }
@@ -111,6 +136,57 @@ windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics
 # Time-zone discovery is available even without a desktop runtime feature.
 windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_LibraryLoader", "Win32_System_Time", "Win32_UI_Input_KeyboardAndMouse"] }
 
+# The macOS runtime shares the winit runtime. The `objc2` crates bind the
+# system's own frameworks; these are the versions muda and winit's AccessKit
+# adapter already use.
+[target.'cfg(target_os = "macos")'.dependencies]
+accesskit_winit = { version = "=0.34.0", default-features = false, features = ["rwh_06"], optional = true }
+block2 = { version = "=0.6.2", optional = true }
+dispatch2 = { version = "=0.3.1", default-features = false, features = ["std", "objc2"], optional = true }
+muda = { version = "=0.19.3", default-features = false, optional = true }
+objc2 = { version = "=0.6.4", optional = true }
+objc2-app-kit = { version = "=0.3.2", default-features = false, features = [
+    "std",
+    "block2",
+    "objc2-core-foundation",
+    "objc2-quartz-core",
+    "NSAccessibility",
+    "NSApplication",
+    "NSEvent",
+    "NSImage",
+    "NSOpenPanel",
+    "NSPanel",
+    "NSPasteboard",
+    "NSResponder",
+    "NSRunningApplication",
+    "NSSavePanel",
+    "NSView",
+    "NSWindow",
+    "NSWorkspace",
+], optional = true }
+objc2-core-foundation = { version = "=0.3.2", default-features = false, features = ["std", "CFCGTypes", "CFString"], optional = true }
+objc2-core-graphics = { version = "=0.3.2", default-features = false, features = ["std", "objc2", "CGColorSpace", "CGDataProvider", "CGImage"], optional = true }
+objc2-foundation = { version = "=0.3.2", default-features = false, features = [
+    "std",
+    "block2",
+    "objc2-core-foundation",
+    "NSAppleEventManager",
+    "NSArray",
+    "NSBundle",
+    "NSData",
+    "NSDate",
+    "NSEnumerator",
+    "NSGeometry",
+    "NSNotification",
+    "NSOperation",
+    "NSString",
+    "NSURL",
+    "NSUserDefaults",
+], optional = true }
+objc2-quartz-core = { version = "=0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "CALayer", "CATransaction"], optional = true }
+raw-window-handle = { version = "=0.6.2", optional = true }
+winit = { version = "=0.30.13", default-features = false, features = ["rwh_06"], optional = true }
+
 [dev-dependencies]
 accesskit = "=0.25.0"
 serde_json.workspace = true
@@ -121,7 +197,7 @@ serde_json.workspace = true
 zbus ={ version = "=5.13.0", default-features = false, features = ["async-io", "blocking-api", "p2p"] }
 
 [target.'cfg(target_os = "windows")'.dev-dependencies]
-windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_System_StationsAndDesktops", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_System_StationsAndDesktops", "Win32_System_Threading", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
 
 # winit runs only on the main thread, so this test has its own `main`.
 [[test]]
@@ -162,3 +238,9 @@ required-features = ["dialog"]
 name = "menu"
 harness = false
 required-features = ["menu"]
+
+# Serves a stand-in notification service; run it under dbus-run-session.
+[[test]]
+name = "notification_service"
+harness = false
+required-features = ["notification"]

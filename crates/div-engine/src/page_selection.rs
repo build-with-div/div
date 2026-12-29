@@ -396,7 +396,8 @@ impl Engine {
 
     /// Whether a press on the element is not the page's: Chromium starts no
     /// selection on a `<canvas>` or an image and keeps the one there is
-    /// (text-selection-v1, `canvas-*` and `image-*`). An inline `<svg>` is
+    /// (text-selection-v1, `canvas-*` and `image-*`), and so for a `<video>`,
+    /// whatever it shows (video-frames-v1, `press`). An inline `<svg>` is
     /// like any other block.
     fn is_picture(&self, node: NodeId) -> bool {
         let replaced = self.document.node(node).replaced.as_ref();
@@ -408,6 +409,8 @@ impl Engine {
                     | ReplacedResourceKind::MissingImage
                     | ReplacedResourceKind::Canvas(_)
                     | ReplacedResourceKind::TransparentCanvas
+                    | ReplacedResourceKind::MediaPoster(_)
+                    | ReplacedResourceKind::VideoFrame
             )
         })
     }

@@ -841,7 +841,7 @@ mod tests {
                 let mut matrix = TransformMatrix::IDENTITY;
                 (matrix.0[8], matrix.0[9], matrix.0[11]) = (origin.0 * w, origin.1 * w, w);
                 resolved.projection = Some(AppliedTransform::from_matrix(matrix));
-                fragment.resolved_transform = Some(resolved);
+                fragment.resolved_transform = Some(resolved.into());
             }
             fragment
         }

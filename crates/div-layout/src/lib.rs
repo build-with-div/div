@@ -26,6 +26,7 @@ pub mod flex;
 mod fragment;
 mod fragment_changes;
 mod fragment_children;
+mod fragment_facts;
 mod fragment_geometry;
 pub use authored_projection::AuthoredProjection;
 #[doc(hidden)]
@@ -96,6 +97,7 @@ pub use fragment::{
     ViewportScrollport,
 };
 pub use fragment_children::FragmentChildren;
+pub use fragment_facts::{has_projections, has_source_coordinates};
 pub use fragmentation::{
     BlockBreakToken, BreakAppeal, BreakToken, FragmentainerSpace, InlineBreakToken,
 };
@@ -119,7 +121,7 @@ pub use resolved_table_borders::{
     CollapsedBorder, CollapsedBorders, CollapsedGrid, ColumnTrack, FragmentRows, GridDimensions,
     GridSegment, PhysicalSide, RowTrack, TableBoxKind,
 };
-pub use retained::{LayoutCache, LayoutCacheStats};
+pub use retained::{LayoutCache, LayoutCacheStats, CHECKS_KEPT_RESULTS};
 pub use scroll_area::{
     overflow_pair as computed_overflow_pair, refresh_fragment_overflow, used_overflow_pair,
     RetainedOverflowUpdate, ScrollArea,
@@ -133,7 +135,7 @@ pub use sticky::{apply_sticky_offset, compute_sticky_offset, StickyPositionData}
 pub use table::table_layout;
 pub use transform::{
     finalize_fragment_transforms, promoted_ancestor_applied_transform, resolved_fragment_transform,
-    resolved_transform_for_reference_box, ResolvedFragmentTransform,
+    resolved_transform_for_reference_box, used_fragment_transform, ResolvedFragmentTransform,
 };
 
 mod fieldset;

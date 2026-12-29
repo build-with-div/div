@@ -755,14 +755,14 @@ impl PrimaryMetrics {
 /// are drawn unhinted and the ascent and descent rounding moves a pixel to
 /// the descent when the descent rounds down: measured in
 /// `canvas-traces-v1/traces/text-kerning-spacing.jsonl` (the `render-*-geometric`
-/// and `render-kern-geometric-none` canvases). Windows is not measured and
-/// keeps the platform raster. Returns the raster and whether subpixel
+/// and `render-kern-geometric-none` canvases). Other systems are not measured
+/// and keep the platform raster. Returns the raster and whether subpixel
 /// positioning is on for the ascent and descent.
 pub(crate) fn geometric_precision_raster(
     rendering: TextRendering,
     mut raster: RasterConfiguration,
 ) -> (RasterConfiguration, bool) {
-    if cfg!(target_os = "windows") || rendering != TextRendering::GeometricPrecision {
+    if cfg!(not(target_os = "linux")) || rendering != TextRendering::GeometricPrecision {
         return (raster, false);
     }
     raster.author_text.hinting = TextHinting::None;

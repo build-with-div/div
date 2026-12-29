@@ -82,6 +82,13 @@ pub(crate) fn top_layer_user_agent_sheet() -> Result<StyleSheet, EngineError> {
     )
 }
 
+impl Backdrops {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.authored.len() + self.motion.len() + self.retired.len() + self.entering.len()
+    }
+}
+
 impl Engine {
     /// The element whose font size `rem` refers to (CSS Values 4): the
     /// document element, or the viewport in a document without one.

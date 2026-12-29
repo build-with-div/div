@@ -23,6 +23,7 @@ use crate::identity::Identity;
 use crate::image_registry::ImageRegistry;
 use crate::layout_changes::NodeArena;
 use crate::namespace::{AttributeNamespace, Namespace};
+use crate::shared_styles::{same_style, set_surface, SharedStyles};
 
 /// Encoded raster or static-SVG bytes owned by a document.
 ///
@@ -56,6 +57,8 @@ pub enum ReplacedResourceKind {
     PackagedDocument(ImageResourceId),
     /// A `<canvas>` element's slot in the document's frame table.
     Canvas(CanvasSlotId),
+    /// A `video` element's own frame, [`Document::video_frame`] of the node.
+    VideoFrame,
     /// An outer `svg` element, painted from its own subtree.
     InlineSvg,
     /// An `img` element without a source: an outline.
@@ -570,6 +573,8 @@ pub struct Document {
     counter_styles: CounterStyles,
     /// Each canvas slot's current frame, indexed by [`CanvasSlotId`].
     canvas_frames: Vec<Option<CanvasFrame>>,
+    /// The frame each `video` element shows.
+    pub(crate) video_frames: std::collections::HashMap<NodeId, CanvasFrame>,
     /// Whether the root element's `color-scheme` is dark, which makes the
     /// canvas under its background dark (CSS Color Adjustment 1, 2.3).
     pub dark_canvas: bool,
@@ -588,6 +593,8 @@ pub struct Document {
     pub(crate) page_caret: Option<crate::PageCaret>,
     pub(crate) selected_text: crate::selected_text::SelectedPieces,
     pub(crate) field_selection: Option<(NodeId, crate::SelectionColors)>,
+    /// The styles of nodes, one of each.
+    styles: SharedStyles,
 }
 
 /// Chromium's default form-control accent when the platform supplies none.
@@ -623,6 +630,7 @@ impl Document {
             image_resources: ImageRegistry::default(),
             counter_styles: CounterStyles::default(),
             canvas_frames: Vec::new(),
+            video_frames: std::collections::HashMap::new(),
             dark_canvas: false,
             prefers_dark: false,
             forced_colors: None,
@@ -637,6 +645,7 @@ impl Document {
             page_caret: None,
             selected_text: Default::default(),
             field_selection: None,
+            styles: Default::default(),
         };
         let root_id = doc.create_node(ElementTag::Viewport);
         doc.root = root_id;
@@ -818,8 +827,10 @@ impl Document {
     #[doc(hidden)]
     pub fn install_copied_node(&mut self, node: NodeId, data: NodeData) {
         self.image_resources.shown(data.replaced);
+        let images = self.images_of_node(node);
         let previous = std::mem::replace(&mut self.nodes[node.index()], data);
         self.image_resources.hidden(previous.replaced);
+        self.note_style_images(&images, &self.images_of_node(node));
     }
 
     /// Accent of checked native form controls and range progress.
@@ -863,9 +874,11 @@ impl Document {
     ) {
         self.raster_configuration = raster_configuration;
         self.device_scale_factor = device_scale_factor;
-        for node in self.nodes.iter_mut() {
-            node.style
-                .set_raster_context(raster_configuration, device_scale_factor);
+        self.nodes.everything_changed();
+        for index in 0..self.nodes.len() {
+            let mut style = self.nodes[index].style.clone();
+            set_surface(&mut style, raster_configuration, device_scale_factor);
+            self.nodes[index].style = self.share_style(style);
         }
     }
 
@@ -900,14 +913,21 @@ impl Document {
     /// declarations must use `apply_style` or `apply_style_property`.
     #[doc(hidden)]
     pub fn install_resolved_style(&mut self, node: NodeId, mut style: ComputedStyle) {
-        style.set_raster_context(self.raster_configuration, self.device_scale_factor);
+        set_surface(
+            &mut style,
+            self.raster_configuration,
+            self.device_scale_factor,
+        );
         let current = &self.nodes[node.index()];
-        if current.computed.is_none() && current.style == style {
+        if current.computed.is_none() && same_style(&current.style, &style) {
             return;
         }
+        let style = self.share_style(style);
+        let (id, images) = (node, self.images_of_node(node));
         let node = &mut self.nodes[node.index()];
         node.style = style;
         node.computed = None;
+        self.note_style_images(&images, &self.images_of_node(id));
     }
 
     /// Publish a computed style, in CSS pixels, as the node's style. The used
@@ -921,15 +941,50 @@ impl Document {
         }
         // The used style is in device pixels, at scale 1; this one still says
         // which scale it is read at.
-        style.set_raster_context(self.raster_configuration.at_display_scale(1.0), self.zoom);
+        let surface = self.raster_configuration.at_display_scale(1.0);
+        set_surface(&mut style, surface, self.zoom);
         let used = style.zoomed(zoom);
         let current = &self.nodes[node.index()];
-        if current.computed.as_deref() == Some(&style) && current.style == used {
+        let computed = current.computed.as_deref();
+        if computed.is_some_and(|computed| same_style(computed, &style))
+            && same_style(&current.style, &used)
+        {
             return;
         }
+        let used = self.share_style(used);
+        let style = self.share_style(style);
+        let (id, images) = (node, self.images_of_node(node));
         let node = &mut self.nodes[node.index()];
         node.style = used;
         node.computed = Some(Box::new(style));
+        self.note_style_images(&images, &self.images_of_node(id));
+    }
+
+    /// `style`, or an equal one that a node has, so that both are one
+    /// allocation.
+    pub fn share_style(&mut self, style: ComputedStyle) -> ComputedStyle {
+        if self.styles.is_full() {
+            let nodes = self.nodes.iter();
+            let used = nodes.flat_map(|node| [Some(&node.style), node.computed.as_deref()]);
+            self.styles.keep_only(used.flatten());
+        }
+        self.styles.share(style)
+    }
+
+    /// A style of this document that equals `style`, if there is one.
+    pub fn known_style(&self, style: &ComputedStyle) -> Option<ComputedStyle> {
+        self.styles.find(style)
+    }
+
+    /// Whether a node has such a style, in the tree or not, with a box or
+    /// without one.
+    pub fn has_style(&self, is: impl Fn(&ComputedStyle) -> bool) -> bool {
+        self.nodes.iter().any(|node| is(&node.style))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn shared_styles(&self) -> &SharedStyles {
+        &self.styles
     }
 
     /// The CSS `zoom` of `node` and of the elements around it, multiplied.
@@ -1566,6 +1621,12 @@ impl Document {
     /// image `id`.
     pub fn name_image_resource(&mut self, name: ImageResourceId, id: ImageResourceId) {
         self.image_resources.name(name, id);
+    }
+
+    /// Forget `name`: the image it stands for goes, unless something else
+    /// shows it or it was registered for good.
+    pub fn unname_image_resource(&mut self, name: ImageResourceId) {
+        self.image_resources.unname(name);
     }
 
     #[inline]

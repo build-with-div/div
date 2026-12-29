@@ -28,10 +28,42 @@
 //! };
 //! # let _ = maximize;
 //! ```
+//!
+//! # The focus
+//!
+//! A window's document hears when the system activates the window, and when
+//! another window becomes the active one:
+//!
+//! ```
+//! # use div::{Document, Error};
+//! # fn follow(document: &Document) -> Result<(), Error> {
+//! document.on("focus", |_| println!("active"))?;
+//! document.on("blur", |_| println!("away"))?;
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! [`Document::has_focus`](crate::Document::has_focus) reads the state. As in
+//! Chromium:
+//!
+//! - A window opens without the focus. Until the system activates it,
+//!   `Element::focus` chooses the focused element without events.
+//! - The first activation fires `focus` on the window. If no element has ever
+//!   been focused, the window gets `focus` a second time, so a listener must
+//!   not count activations. The focused element, if there is one, gets `focus`
+//!   and `focusin` next.
+//! - When the window goes away, the focused element stays the focused element,
+//!   but it hears `blur` and matches neither `:focus` nor `:focus-within`. It
+//!   hears `focus` when the window comes back.
+//! - Moving the focus while the window is away fires nothing. The new element
+//!   then matches `:focus-within`, though not `:focus`. Its ancestors do too,
+//!   except those that also contained the element it came from and did not
+//!   match before.
 // Without a desktop runtime nothing applies queued requests.
 #![cfg_attr(
     not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )),
     allow(dead_code)
@@ -367,7 +399,8 @@ impl WindowHandle {
         with_registry(|registry| registry.windows.get(&self.key).map(|entry| entry.live))
     }
 
-    /// Ask the native runtime to focus this window if it is open.
+    /// Ask the native runtime to bring this window to the front and give it
+    /// the focus, if it is open. A minimized one is shown again.
     pub fn focus(&self) {
         with_registry(|registry| {
             if let Some(entry) = registry.windows.get(&self.key) {
@@ -631,6 +664,7 @@ pub(crate) fn key_of(id: u64) -> Option<WindowKey> {
 #[cfg_attr(
     not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )),
     allow(dead_code)
@@ -647,6 +681,7 @@ pub(crate) fn set_document(id: u64, document: &Document) {
 #[cfg_attr(
     not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )),
     allow(dead_code)

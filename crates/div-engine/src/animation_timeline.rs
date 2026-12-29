@@ -303,6 +303,7 @@ fn boxes(root: &Fragment) -> HashMap<NodeId, LayoutBox> {
     ) {
         let offset = fragment
             .sticky_timeline_geometry
+            .as_ref()
             .map_or(fragment.offset, |geometry| {
                 geometry.parent_relative_normal_offset
             });
@@ -335,7 +336,7 @@ fn boxes(root: &Fragment) -> HashMap<NodeId, LayoutBox> {
                 scroll_origin: origin,
                 rect,
                 area: fragment.scroll_area,
-                sticky: fragment.sticky_timeline_geometry,
+                sticky: fragment.sticky_timeline_geometry.as_deref().copied(),
                 scroller,
             };
             output

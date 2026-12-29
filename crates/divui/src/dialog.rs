@@ -6,8 +6,10 @@
 //! window that was current when it was built, or the one passed to
 //! [`FileDialog::parent`].
 //!
-//! On Windows this is the system's common item dialog. On Linux it is the
-//! XDG desktop portal's file chooser, or `zenity` where no portal runs.
+//! On Windows this is the system's common item dialog, on macOS an open or
+//! save panel, as a sheet of its window. On Linux it is the XDG desktop
+//! portal's file chooser, or `zenity` where no portal runs. On other systems
+//! there is no dialog yet, and the result is [`Error::PlatformUnavailable`].
 //!
 //! ```no_run
 //! use div::{dialog, task};
@@ -32,7 +34,7 @@
 use crate::style::Error;
 use crate::window::{self, WindowHandle};
 use div_platform::dialog::{DialogKind, FileFilter};
-use div_platform::NativeWindow;
+use div_platform::{NativeWindow, PlatformError};
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 use std::future::Future;
@@ -140,9 +142,10 @@ impl FileDialog {
         async move {
             match answer {
                 Answer::Prepared(chosen) => chosen,
-                Answer::Awaited(chosen) => chosen
-                    .await
-                    .map_err(|error| Error::Platform(error.to_string())),
+                Answer::Awaited(chosen) => chosen.await.map_err(|error| match error {
+                    PlatformError::Unavailable => Error::PlatformUnavailable,
+                    error => Error::Platform(error.to_string()),
+                }),
             }
         }
     }

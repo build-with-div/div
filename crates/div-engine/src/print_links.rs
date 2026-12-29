@@ -206,9 +206,7 @@ impl Walk<'_> {
                     return;
                 }
                 if data.style.has_transform() {
-                    let resolved = fragment.resolved_transform.unwrap_or_else(|| {
-                        div_layout::resolved_fragment_transform(fragment, &data.style)
-                    });
+                    let resolved = div_layout::used_fragment_transform(fragment, &data.style);
                     world = world.then(WorldTransform(resolved.local_applied));
                 }
             }

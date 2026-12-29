@@ -171,14 +171,15 @@ pub struct RecordingReuse {
     mode: RecordingReuseMode,
     kept: Option<Kept>,
     report: RecordingReuseReport,
+    /// Kept in every mode: it decides only what the picture leaves out.
+    pub(crate) ink: crate::offscreen::InkMemory,
 }
 
 impl RecordingReuse {
     pub fn new(mode: RecordingReuseMode) -> Self {
         Self {
             mode,
-            kept: None,
-            report: RecordingReuseReport::default(),
+            ..Self::default()
         }
     }
 
@@ -195,6 +196,7 @@ impl RecordingReuse {
     /// Forgets the kept recording, so the next frame records in full.
     pub fn forget(&mut self) {
         self.kept = None;
+        self.ink = Default::default();
     }
 
     pub fn report(&self) -> &RecordingReuseReport {
@@ -399,7 +401,7 @@ pub(crate) fn verify<T>(
     let mut with_reuse = RecordingReuse {
         mode: RecordingReuseMode::On,
         kept: reuse.kept.clone(),
-        report: RecordingReuseReport::default(),
+        ..RecordingReuse::default()
     };
     with_session(&mut with_reuse, doc, frame, changes.clone(), &record)?;
     reuse.mode = RecordingReuseMode::DryRun;

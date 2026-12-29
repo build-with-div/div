@@ -1,0 +1,691 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "new WebSocket(url).url on about:blank",
+ "urls": [
+  {
+   "input": "ws://example.com",
+   "url": "ws://example.com/"
+  },
+  {
+   "input": "WS://Example.COM",
+   "url": "ws://example.com/"
+  },
+  {
+   "input": "wss://example.com:443/",
+   "url": "wss://example.com/"
+  },
+  {
+   "input": "ws://example.com:80/x",
+   "url": "ws://example.com/x"
+  },
+  {
+   "input": "http://example.com:80/x",
+   "url": "ws://example.com/x"
+  },
+  {
+   "input": "https://example.com:8443/x",
+   "url": "wss://example.com:8443/x"
+  },
+  {
+   "input": "http://example.com:443/",
+   "url": "ws://example.com:443/"
+  },
+  {
+   "input": "  ws://example.com/a  ",
+   "url": "ws://example.com/a"
+  },
+  {
+   "input": "ws://exam\tple.com/a\nb",
+   "url": "ws://example.com/ab"
+  },
+  {
+   "input": "\u0001ws://example.com/\u001f",
+   "url": "ws://example.com/"
+  },
+  {
+   "input": "ws:\\\\example.com\\a\\b",
+   "url": "ws://example.com/a/b"
+  },
+  {
+   "input": "ws:example.com",
+   "url": "ws://example.com/"
+  },
+  {
+   "input": "ws:/example.com/a",
+   "url": "ws://example.com/a"
+  },
+  {
+   "input": "ws:////example.com/a",
+   "url": "ws://example.com/a"
+  },
+  {
+   "input": "ws:\\/example.com?a\\b",
+   "url": "ws://example.com/?a\\b"
+  },
+  {
+   "input": "ws://example.com/a/./b/../c/%2E%2e/d",
+   "url": "ws://example.com/a/d"
+  },
+  {
+   "input": "ws://example.com/a/..",
+   "url": "ws://example.com/"
+  },
+  {
+   "input": "ws://example.com/a/.",
+   "url": "ws://example.com/a/"
+  },
+  {
+   "input": "ws://example.com/..",
+   "url": "ws://example.com/"
+  },
+  {
+   "input": "ws://example.com/../../a",
+   "url": "ws://example.com/a"
+  },
+  {
+   "input": "ws://example.com/a//b/",
+   "url": "ws://example.com/a//b/"
+  },
+  {
+   "input": "ws://example.com/a/%2e",
+   "url": "ws://example.com/a/"
+  },
+  {
+   "input": "ws://example.com/a\\..\\b",
+   "url": "ws://example.com/b"
+  },
+  {
+   "input": "ws://example.com/%2f/..",
+   "url": "ws://example.com/"
+  },
+  {
+   "input": "ws://example.com/a b?c d",
+   "url": "ws://example.com/a%20b?c%20d"
+  },
+  {
+   "input": "ws://example.com/é?q=é",
+   "url": "ws://example.com/%C3%A9?q=%C3%A9"
+  },
+  {
+   "input": "ws://example.com/%zz%4?%zz",
+   "url": "ws://example.com/%zz%4?%zz"
+  },
+  {
+   "input": "ws://example.com/a\"<>`{}|^[]'",
+   "url": "ws://example.com/a%22%3C%3E%60%7B%7D%7C%5E[]'"
+  },
+  {
+   "input": "ws://example.com/?a\"<>`{}|^[]'\\",
+   "url": "ws://example.com/?a%22%3C%3E`{}|^[]%27\\"
+  },
+  {
+   "input": "ws://example.com/a;b=c:d@e",
+   "url": "ws://example.com/a;b=c:d@e"
+  },
+  {
+   "input": "ws://example.com?",
+   "url": "ws://example.com/?"
+  },
+  {
+   "input": "ws://example.com/?",
+   "url": "ws://example.com/?"
+  },
+  {
+   "input": "ws://example.com?a=b",
+   "url": "ws://example.com/?a=b"
+  },
+  {
+   "input": "ws://example.com/a?b?c/../d",
+   "url": "ws://example.com/a?b?c/../d"
+  },
+  {
+   "input": "ws://user:pass@example.com/",
+   "url": "ws://user:pass@example.com/"
+  },
+  {
+   "input": "ws://user@example.com/",
+   "url": "ws://user@example.com/"
+  },
+  {
+   "input": "ws://user:@example.com/",
+   "url": "ws://user@example.com/"
+  },
+  {
+   "input": "ws://:pass@example.com/",
+   "url": "ws://:pass@example.com/"
+  },
+  {
+   "input": "ws://@example.com/",
+   "url": "ws://example.com/"
+  },
+  {
+   "input": "ws://:@example.com/",
+   "url": "ws://example.com/"
+  },
+  {
+   "input": "ws://u%40:p w@example.com/",
+   "url": "ws://u%40:p%20w@example.com/"
+  },
+  {
+   "input": "ws://a@b@example.com/",
+   "url": "ws://a%40b@example.com/"
+  },
+  {
+   "input": "ws://a:b:c@example.com/",
+   "url": "ws://a:b%3Ac@example.com/"
+  },
+  {
+   "input": "ws://u/x@example.com/",
+   "url": "ws://u/x@example.com/"
+  },
+  {
+   "input": "ws://u;=[]|^:p;=[]|^@example.com/",
+   "url": "ws://u%3B%3D%5B%5D%7C%5E:p%3B%3D%5B%5D%7C%5E@example.com/"
+  },
+  {
+   "input": "ws://é:ü@example.com/",
+   "url": "ws://%C3%A9:%C3%BC@example.com/"
+  },
+  {
+   "input": "ws://user@/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws:",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws:///",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://:80/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://?a",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "",
+   "error": "SyntaxError"
+  },
+  {
+   "input": " ",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "/chat",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "chat",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "//example.com/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "example.com",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "example.com:80",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ftp://example.com/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "file:///a",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://example.com/#",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://example.com/#top",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://example.com#",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://example.com/?a#b",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "#",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "http://example.com/#a",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://example.com/%23",
+   "url": "ws://example.com/%23"
+  },
+  {
+   "input": "ws://example.com:",
+   "url": "ws://example.com/"
+  },
+  {
+   "input": "ws://example.com:/a",
+   "url": "ws://example.com/a"
+  },
+  {
+   "input": "ws://example.com:0",
+   "url": "ws://example.com:0/"
+  },
+  {
+   "input": "ws://example.com:0080",
+   "url": "ws://example.com/"
+  },
+  {
+   "input": "ws://example.com:000000000000000000000081/",
+   "url": "ws://example.com:81/"
+  },
+  {
+   "input": "ws://example.com:65535/",
+   "url": "ws://example.com:65535/"
+  },
+  {
+   "input": "ws://example.com:65536/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://example.com:8o/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://example.com:-1/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://example.com: 80/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://example.com:80:80/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "wss://example.com:80/",
+   "url": "wss://example.com:80/"
+  },
+  {
+   "input": "ws://127.0.0.1/",
+   "url": "ws://127.0.0.1/"
+  },
+  {
+   "input": "ws://127.1/",
+   "url": "ws://127.0.0.1/"
+  },
+  {
+   "input": "ws://0x7f.1/",
+   "url": "ws://127.0.0.1/"
+  },
+  {
+   "input": "ws://0x7F000001/",
+   "url": "ws://127.0.0.1/"
+  },
+  {
+   "input": "ws://2130706433/",
+   "url": "ws://127.0.0.1/"
+  },
+  {
+   "input": "ws://0177.0.0.1/",
+   "url": "ws://127.0.0.1/"
+  },
+  {
+   "input": "ws://127.0.0.1./",
+   "url": "ws://127.0.0.1/"
+  },
+  {
+   "input": "ws://127.0.0.1../",
+   "url": "ws://127.0.0.1../"
+  },
+  {
+   "input": "ws://0x/",
+   "url": "ws://0.0.0.0/"
+  },
+  {
+   "input": "ws://1.2.3.0x/",
+   "url": "ws://1.2.3.0/"
+  },
+  {
+   "input": "ws://1.2.3.256/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://256.2.3.4/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://1.2.3.4.5/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://4294967296/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://4294967295/",
+   "url": "ws://255.255.255.255/"
+  },
+  {
+   "input": "ws://1.2.65536/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://1.2.65535/",
+   "url": "ws://1.2.255.255/"
+  },
+  {
+   "input": "ws://08/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://1.2.3.08/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://a.1/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://a.0x1/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://1.a/",
+   "url": "ws://1.a/"
+  },
+  {
+   "input": "ws://1..2/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://0xg/",
+   "url": "ws://0xg/"
+  },
+  {
+   "input": "ws://a.0xg/",
+   "url": "ws://a.0xg/"
+  },
+  {
+   "input": "ws://1e2/",
+   "url": "ws://1e2/"
+  },
+  {
+   "input": "ws://a.09/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://+1/",
+   "url": "ws://+1/"
+  },
+  {
+   "input": "ws://%31%32%37.1/",
+   "url": "ws://127.0.0.1/"
+  },
+  {
+   "input": "ws://1.2.3.99999999999999999999/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://[::1]/",
+   "url": "ws://[::1]/"
+  },
+  {
+   "input": "ws://[::1]:80/",
+   "url": "ws://[::1]/"
+  },
+  {
+   "input": "ws://[::1]:9001/a",
+   "url": "ws://[::1]:9001/a"
+  },
+  {
+   "input": "ws://[::FFFF:1.2.3.4]/",
+   "url": "ws://[::ffff:102:304]/"
+  },
+  {
+   "input": "ws://[1:0:0:2:0:0:0:3]/",
+   "url": "ws://[1:0:0:2::3]/"
+  },
+  {
+   "input": "ws://[1:0:0:2:3:0:0:4]/",
+   "url": "ws://[1::2:3:0:0:4]/"
+  },
+  {
+   "input": "ws://[1:0:2:3:4:5:6:7]/",
+   "url": "ws://[1:0:2:3:4:5:6:7]/"
+  },
+  {
+   "input": "ws://[0:0:0:0:0:0:0:0]/",
+   "url": "ws://[::]/"
+  },
+  {
+   "input": "ws://[1:2:3:4:5:6:7::]/",
+   "url": "ws://[1:2:3:4:5:6:7:0]/"
+  },
+  {
+   "input": "ws://[2001:0DB8::0001]/",
+   "url": "ws://[2001:db8::1]/"
+  },
+  {
+   "input": "ws://[::1.2.3.4]/",
+   "url": "ws://[::102:304]/"
+  },
+  {
+   "input": "ws://[::1/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://::1/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://[1::2::3]/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://[::1%25eth0]/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://[::1]a/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://[::12345]/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://[1.2.3.4]/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://[]/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://[::01.2.3.4]/",
+   "url": "ws://[::102:304]/"
+  },
+  {
+   "input": "ws://u@[::1]/",
+   "url": "ws://u@[::1]/"
+  },
+  {
+   "input": "ws://u:[@example.com/",
+   "url": "ws://u:%5B@example.com/"
+  },
+  {
+   "input": "ws://a]:80/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://exam%70le.com/",
+   "url": "ws://example.com/"
+  },
+  {
+   "input": "ws://EXAMPLE.com./",
+   "url": "ws://example.com./"
+  },
+  {
+   "input": "ws://example..com/",
+   "url": "ws://example..com/"
+  },
+  {
+   "input": "ws://.example.com/",
+   "url": "ws://.example.com/"
+  },
+  {
+   "input": "ws://./",
+   "url": "ws://./"
+  },
+  {
+   "input": "ws://../",
+   "url": "ws://../"
+  },
+  {
+   "input": "ws://a_b.example/",
+   "url": "ws://a_b.example/"
+  },
+  {
+   "input": "ws://-a-.example/",
+   "url": "ws://-a-.example/"
+  },
+  {
+   "input": "ws://a+b.example/",
+   "url": "ws://a+b.example/"
+  },
+  {
+   "input": "ws://a!$&'()*,;=~b/",
+   "url": "ws://a!$&'()%2A,;=~b/"
+  },
+  {
+   "input": "ws://a\"b/",
+   "url": "ws://a\"b/"
+  },
+  {
+   "input": "ws://a`{}b/",
+   "url": "ws://a`{}b/"
+  },
+  {
+   "input": "ws://exa mple.com/",
+   "url": "ws://exa%20mple.com/"
+  },
+  {
+   "input": "ws://exa%20mple.com/",
+   "url": "ws://exa%20mple.com/"
+  },
+  {
+   "input": "ws://exa%mple.com/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://exa%25mple.com/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://exa%00mple.com/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://a<b/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://a>b/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://a^b/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://a|b/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://a%7Fb/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://a%23b/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://a%2Fb/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://a%3Ab/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://a%40b/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://a%5Bb/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://ab/",
+   "error": "SyntaxError"
+  },
+  {
+   "input": "ws://xn--exmple-cua.example/",
+   "url": "ws://xn--exmple-cua.example/"
+  },
+  {
+   "input": "ws://XN--EXMPLE-CUA.example/",
+   "url": "ws://xn--exmple-cua.example/"
+  },
+  {
+   "input": "ws://xn--/",
+   "url": "ws://xn--/"
+  },
+  {
+   "input": "ws://xn--a/",
+   "url": "ws://xn--a/"
+  },
+  {
+   "input": "ws://exämple.example/",
+   "url": "ws://xn--exmple-cua.example/"
+  },
+  {
+   "input": "ws://ex%C3%A4mple.example/",
+   "url": "ws://xn--exmple-cua.example/"
+  },
+  {
+   "input": "ws://日本.example/",
+   "url": "ws://xn--wgv71a.example/"
+  },
+  {
+   "input": "ws://a­b.example/",
+   "url": "ws://ab.example/"
+  },
+  {
+   "input": "ws://ｅxample.com/",
+   "url": "ws://example.com/"
+  },
+  {
+   "input": "ws://a%ffb/",
+   "error": "SyntaxError"
+  }
+ ]
+}

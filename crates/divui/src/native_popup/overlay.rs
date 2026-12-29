@@ -37,7 +37,8 @@ pub(crate) struct Overlaid {
 
 /// A frame's pixels: rows of RGBA with premultiplied colours.
 pub(crate) struct Pixels<'a> {
-    pub bytes: &'a mut [u8],
+    /// Copied when a popup is drawn, if the compositor still has them.
+    pub bytes: &'a mut div_compositor::PixelBuffer,
     pub width: u32,
     pub height: u32,
     pub stride: usize,
@@ -135,6 +136,7 @@ fn shade(pixels: &mut Pixels<'_>, popup: Area) -> Area {
     let (width, height) = (i64::from(pixels.width), i64::from(pixels.height));
     let columns = (left - reach).max(0)..(right + reach).min(width);
     let rows = (top - reach).max(0)..(bottom + reach).min(height);
+    let bytes: &mut [u8] = pixels.bytes;
     for y in rows.clone() {
         for x in columns.clone() {
             if (left..right).contains(&x) && (top..bottom).contains(&y) {
@@ -146,7 +148,7 @@ fn shade(pixels: &mut Pixels<'_>, popup: Area) -> Area {
             // At most a fifth of black, falling with the square of the distance.
             let kept = 255 - (near * near * 51.0).round() as u32;
             let at = y as usize * pixels.stride + x as usize * 4;
-            for channel in &mut pixels.bytes[at..at + 3] {
+            for channel in &mut bytes[at..at + 3] {
                 *channel = ((u32::from(*channel) * kept + 127) / 255) as u8;
             }
         }

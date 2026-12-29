@@ -58,9 +58,9 @@ impl Layer {
         }
     }
 
-    /// The layer of the box of `node`, a child of a box in this layer. The
-    /// second value tells whether the box starts it.
-    pub(crate) fn of_box(&self, node: NodeId, doc: &Document, ranks: &SourceRanks) -> (Self, bool) {
+    /// The layer that the box of `node` starts, a child of a box in this one,
+    /// or `None` if it stays in this one.
+    pub(crate) fn of_box(&self, node: NodeId, doc: &Document, ranks: &SourceRanks) -> Option<Self> {
         let style = &doc.node(node).style;
         let in_top_layer = doc.top_layer().iter().any(|entry| entry.node == node);
         let is_context = in_top_layer
@@ -69,7 +69,7 @@ impl Layer {
             || matches!(style.position, Position::Fixed | Position::Sticky)
             || (style.position != Position::Static && style.z_index.is_some());
         if !is_context && style.position == Position::Static {
-            return (self.clone(), false);
+            return None;
         }
         // `z-index` has no effect on a box that is neither positioned nor an
         // item of a flex container or a grid.
@@ -77,7 +77,7 @@ impl Layer {
             style.position != Position::Static || paint_order::is_item_with_z_index(node, doc);
         let z = style.z_index.filter(|_| ordered).unwrap_or(0);
         let rank = ranks.of(node);
-        (self.inside((z, true, rank), is_context), true)
+        Some(self.inside((z, true, rank), is_context))
     }
 
     /// The layer of a child in a 3D scene, whose children come by depth.

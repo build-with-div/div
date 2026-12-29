@@ -115,11 +115,15 @@ pub(crate) fn record_subslice(fragment: &mut Fragment, consumed: LayoutUnit, has
 ///   direction of the first recorded piece (CSS Writing Modes 4, §6).
 ///
 /// Nothing else changes: no fragment is resized, moved, clipped or reordered.
-/// The tree is walked twice, and only fragments whose size changes are
+/// A tree without piece records is left as it is; the lists of children
+/// remember that they have none. Another one is walked twice, and only fragments whose size changes are
 /// visited mutably. `FragmentChanges` copies and walks the path from the root
 /// to each changed fragment, so the work is linear in the size of the tree
 /// plus the lengths of the paths to the changed fragments.
 pub(crate) fn populate(root: &mut Fragment) {
+    if !crate::fragment_facts::has_pieces(root) {
+        return;
+    }
     let mut boxes: HashMap<BoxKey, Pieces> = HashMap::new();
     gather(root, &mut boxes);
     let changes = FragmentChanges::find(root, |fragment| {

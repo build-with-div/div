@@ -368,12 +368,15 @@ fn an_image_beside_a_block_has_a_line_of_its_own() {
 
 // elements/embedded.mdx
 #[test]
-fn a_video_takes_its_size_from_styles_only() {
-    let app = app(StylePreset::BROWSER);
-    let video = make(&app, "video", &[("width", "160"), ("height", "96")]);
-    assert_ne!(size(&video), Some((160.0, 96.0)));
-    let style = ("style", "width: 160px; height: 96px");
-    assert_eq!(size(&make(&app, "video", &[style])), Some((160.0, 96.0)));
+fn a_video_takes_its_size_from_attributes_and_styles() {
+    for preset in PRESETS {
+        let app = app(preset);
+        let video = make(&app, "video", &[("width", "160"), ("height", "96")]);
+        assert_eq!(size(&video), Some((160.0, 96.0)));
+        let style = ("style", "width: 160px; height: 96px");
+        assert_eq!(size(&make(&app, "video", &[style])), Some((160.0, 96.0)));
+        assert_eq!(size(&make(&app, "video", &[])), Some((300.0, 150.0)));
+    }
 }
 
 // elements/input.mdx: controls keep their size on a scaled display.

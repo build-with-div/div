@@ -122,8 +122,10 @@ These are short programs to read, with the browser's plain look.
 | `tasks` | Background work, timers and data that loads, while the window stays alive | |
 | `dialogs` | The system's open, save and folder dialogs | |
 | `menus` | The app menu with shortcuts, a check mark and the edit commands | |
+| `tray` | An icon beside the clock with a menu; the app goes on while its window is closed | On Linux it needs a panel that shows status notifier items |
 | `clipboard` | Reading and writing the system clipboard's text | Text only |
 | `fetch` | A web request without blocking the window | Loads `https://example.com/`; set `DIV_FETCH_URL` for another address |
+| `live-chat` | A chat over a WebSocket, with its own small server | The room is inside the app; set `DIV_CHAT_URL` to the address that another copy prints to join that one |
 
 ## The demos as programs
 

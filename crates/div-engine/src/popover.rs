@@ -177,6 +177,13 @@ pub(crate) struct Popovers {
     sheet_adopted: bool,
 }
 
+impl Popovers {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.showing.len() + self.previously_focused.len() + self.busy.len() + self.entered.len()
+    }
+}
+
 impl Engine {
     /// The `popover` attribute's state on an HTML element.
     pub fn popover_state(&self, handle: NodeHandle) -> Result<PopoverState, EngineError> {

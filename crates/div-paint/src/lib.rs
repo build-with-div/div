@@ -44,6 +44,7 @@ mod painter;
 mod partial_raster;
 mod recording_reuse;
 mod render;
+mod replaced_clip;
 mod rounded_sides;
 mod selection_painter;
 mod source_layer_program;
@@ -55,6 +56,7 @@ pub mod text_painter;
 mod theme_zoom;
 mod top_layer;
 mod underline_place;
+mod video_frame;
 mod visible_part;
 
 pub use canvas_frame::{canvas_frame, opaque_black_canvas_frame};
@@ -96,6 +98,7 @@ pub use svg::{presentation_transform, svg_element_at, svg_element_rect, BoxClipR
 pub use svg::{set_svg_html, svg_html_is_open_at, svg_html_transform, svg_html_viewport, SvgHtml};
 #[doc(hidden)]
 pub use svg::{svg_declared_properties, svg_presentation_declarations};
+pub use video_frame::{video_frame, video_frame_image};
 
 pub use div_text::initialize_skia;
 #[doc(hidden)]

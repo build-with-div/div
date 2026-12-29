@@ -160,7 +160,7 @@ fn dashboard() -> ViewNode {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     App::builder()
         .title("Dashboard")
@@ -170,7 +170,7 @@ fn main() -> Result<(), Error> {
         .run(dashboard)
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     for (scheme, path) in [
         (div::ColorScheme::Light, "dashboard-light.png"),

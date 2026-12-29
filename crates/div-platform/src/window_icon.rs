@@ -33,6 +33,7 @@ impl WindowIcon {
     #[cfg(any(
         test,
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn at(&self, size: f64) -> &(u32, Vec<u8>) {
@@ -40,6 +41,12 @@ impl WindowIcon {
             .iter()
             .find(|(have, _)| f64::from(*have) >= size)
             .unwrap_or_else(|| self.0.last().expect("an icon has a picture"))
+    }
+
+    /// Every picture, the smallest first.
+    #[cfg(all(feature = "tray", feature = "linux", target_os = "linux"))]
+    pub(crate) fn pictures(&self) -> &[(u32, Vec<u8>)] {
+        &self.0
     }
 }
 

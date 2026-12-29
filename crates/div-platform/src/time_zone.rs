@@ -3,14 +3,14 @@
 /// The IANA name of the system's time zone, such as `Europe/Stockholm`, or
 /// `None` when the system does not say one.
 ///
-/// Linux reads `TZ`, then the zone `/etc/localtime` links to. Windows has
-/// names of its own; its ICU maps them, with the user's region.
+/// Linux and macOS read `TZ`, then the zone `/etc/localtime` links to. Windows
+/// has names of its own; its ICU maps them, with the user's region.
 pub fn system_time_zone() -> Option<String> {
     #[cfg(target_os = "windows")]
     {
         windows::time_zone()
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     {
         let variable = std::env::var_os("TZ");
         unix_time_zone(
@@ -26,7 +26,7 @@ pub fn system_time_zone() -> Option<String> {
             },
         )
     }
-    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
     {
         None
     }
@@ -35,7 +35,7 @@ pub fn system_time_zone() -> Option<String> {
 /// The zone `TZ` names (POSIX: a leading `:` leaves the rest to the system,
 /// which reads it as a file under the zone database), or the zone file
 /// `/etc/localtime` is.
-#[cfg(any(test, target_os = "linux"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos"))]
 fn unix_time_zone(
     variable: Option<&str>,
     localtime: impl FnOnce() -> Option<std::path::PathBuf>,
@@ -56,7 +56,7 @@ fn unix_time_zone(
 }
 
 /// The part of a zone file's path below the zone database.
-#[cfg(any(test, target_os = "linux"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos"))]
 fn zone_of_path(path: &str) -> Option<&str> {
     let (_, name) = path.split_once("/zoneinfo/")?;
     // Two sets of the same zones: without and with leap seconds.
@@ -68,7 +68,7 @@ fn zone_of_path(path: &str) -> Option<&str> {
 }
 
 /// Whether `name` has the form of a zone name, and is not a path elsewhere.
-#[cfg(any(test, target_os = "linux"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos"))]
 fn is_zone_name(name: &str) -> bool {
     !name.is_empty()
         && name.split('/').all(|part| {
@@ -117,6 +117,12 @@ mod tests {
             })
         };
         assert_eq!(zone(None).as_deref(), Some("Europe/Oslo"));
+        // macOS keeps its zones in a folder of their version.
+        let on_macos = || Some("/private/var/db/timezone/tz/2026a.1.0/zoneinfo/Europe/Oslo".into());
+        assert_eq!(
+            unix_time_zone(None, on_macos, |_| true).as_deref(),
+            Some("Europe/Oslo")
+        );
         let zones = ORACLE.split_once("\"zones\"").unwrap().1;
         let mut strings = zones.split('"').skip(1).step_by(2);
         let mut compared = 0;

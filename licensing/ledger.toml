@@ -7983,7 +7983,9 @@ facts = [
     "losing it fires change for an edit, blur and focusout on the focused element, blur on the window, then compositionend, and keeps the composition's text",
     "getting it back fires focus on the window, then focus and focusin on the focused element",
     "in a visible window that was never active, moving the focus fires nothing and the window gets no blur; with an element focused, its first activation fires focus on the window, then focus and focusin on that element",
-    "while it is away the focused element stays, and nothing matches :focus, :focus-visible or :focus-within",
+    "the first activation fires focus on the window a second time if no element has ever been focused",
+    "while it is away the focused element stays, and nothing matches :focus or :focus-visible",
+    "when it goes away nothing matches :focus-within any more; if the focus then moves, the new focused element and its ancestors match :focus-within, except those that contained the old one too and did not match before",
     "a pressed button stops matching :active for good and its ancestors do not; a held Space key makes the button alone match :active, until the window loses the focus",
 ]
 basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_app_services_oracle.py)."
@@ -9078,4 +9080,103 @@ used_by = [
     "crates/divui/tests/grid_layout_oracle.rs",
     "tests/fidelity/fixtures/page-break-columns-v1/chromium-linux.json",
     "tools/qualification/capture_page_break_columns_oracle.py",
+]
+
+[[fact]]
+id = "F0061"
+kind = "observed"
+subject = "Notifications of a page in the pinned Chrome 147"
+facts = [
+    "show, click, close and error of a Notification are not cancelable and are sent to the notification; a notification the desktop's service refuses still gets show; without the permission it gets error alone (`refused_by_the_desktop`, `denied`, `nobody_asked`)",
+    "a notification with the tag of one that is still there sends close to the old one and then show to the new one (`replaced_by_tag`, `replaced_again`)",
+    "close() right after the constructor does nothing; after show it sends one close, also when it is called twice, and none when the user dismissed the notification before (`closed_by_the_page`, `click_then_dismiss`)",
+    "a click brings no window to the front, and window.focus() in its listener does (`click_raises_the_page`, `click_calls_window_focus`)",
+    "silent is false when it is not given; renotify without a tag, or with an empty one, is a TypeError (`attributes`)",
+    "requireInteraction asks org.freedesktop.Notifications for the timeout 0 and the urgency 2; renotify changes nothing in the calls (`options`, `replaced_again`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux, headless (tools/qualification/capture_notification_oracle.py): the oracle tests/fidelity/fixtures/notifications-v1/chromium-linux.json (sha256 699de795f281a85df912b80fdf4faad806c6c946a266c851138cd053cc5d3a39)."
+used_by = [
+    "crates/div-platform/src/notification/linux.rs",
+    "crates/divui/src/notification.rs",
+    "crates/divui/tests/notifications.rs",
+    "tests/fidelity/fixtures/notifications-v1/chromium-linux.json",
+    "tools/qualification/capture_notification_oracle.py",
+]
+
+[[fact]]
+id = "F0062"
+kind = "observed"
+subject = "WebSocket connections in the pinned Chrome 147"
+facts = [
+    "a connection that ends without a Close frame sends close with 1006 and no error; one that never opened, or that breaks the protocol, sends error and then close with 1006 (`end_without_close`, `end_at_once`, `status_404`, `masked`)",
+    "each breach of the protocol is answered with a Close frame of the code 1002, text that is not UTF-8 too, and that already in its first fragment (`text_not_utf8`, `text_not_utf8_in_first_fragment`)",
+    "a server's Close frame may have any code but 1005, 1006 and 1015, 0 and 65535 included, and the answer repeats its code and reason; data behind it fails the connection (`server_close_*`, `server_close_and_more`)",
+    "the answer to a Close frame may take 60 s; after the closing handshake the server may take 2 s to end the stream, and none after a failure (`seconds` of `client_close_never_answered`, `client_close_server_lingers`, `client_fails_server_lingers`)",
+    "the name and the password of a URL are sent only after the server asked for them with 401 (`credentials_challenged`)",
+    "the answer to the handshake may be HTTP/1.0, may end its lines with line feeds alone and may hold a line without a colon (`status_101_lower_version`, `line_feeds_only`, `header_no_colon`)",
+    "a compressed message without a payload is an empty message (`deflate_empty`)",
+    "a URL's host keeps a space as %20 and its path has | as %7C, while its query keeps |",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux, headless (tools/qualification/capture_websocket_oracle.py): the oracles tests/fidelity/fixtures/websocket-v1/arguments-linux.json (sha256 8031a9d63a0c896ae16a487e21f60063e7c5b95d90e092ab3e524634fc5834fc), tests/fidelity/fixtures/websocket-v1/connections-linux.json (sha256 6b82dc10afb5c1e02cf100bb7d4f693e6b157ba308051d4b1e8b6ef7fd6a2900) and tests/fidelity/fixtures/websocket-v1/urls-linux.json (sha256 fa78f06a7281c6c7d3f75e61bd8a98cab29dacfa4dca39be8a042446e46397d8)."
+used_by = [
+    "crates/divui/src/websocket/connection.rs",
+    "crates/divui/src/websocket/deflate.rs",
+    "crates/divui/src/websocket/frame.rs",
+    "crates/divui/src/websocket/handshake.rs",
+    "crates/divui/src/websocket/url.rs",
+    "crates/divui/tests/websocket_oracle.rs",
+    "tests/fidelity/fixtures/websocket-v1/arguments-linux.json",
+    "tests/fidelity/fixtures/websocket-v1/connections-linux.json",
+    "tests/fidelity/fixtures/websocket-v1/urls-linux.json",
+    "tools/qualification/capture_websocket_oracle.py",
+]
+
+[[fact]]
+id = "F0063"
+kind = "observed"
+subject = "Formatted text on the clipboard in the pinned Chrome 147"
+facts = [
+    "a copy of words writes text/plain and text/html; the HTML has the inherited style of its place in the style attribute of its outer element, in the order color, font-family, font-size, font-style, font-variant-ligatures, font-variant-caps, font-weight, letter-spacing, orphans, text-align, text-indent, text-transform, widows, word-spacing, -webkit-text-stroke-width, white-space, and a span around words alone ends it with display: inline !important and float: none (`words`)",
+    "a copy from inside of em, strong, s, strike, u, ol or dl keeps the element around it; one from inside of abbr, cite, code, del, ins, mark, q, small, sub, sup or blockquote keeps only its style (`in-*`)",
+    "the plain text of a selection has one line break between a heading or a list and a paragraph (`heading-paragraph`, `list-paragraph`)",
+    "copy, cut and paste are sent also without a selection, bubble and can be canceled; what a listener puts on the clipboard counts only when it cancels the event; a cut in an editing host is followed by beforeinput and input with deleteByCut, unless it was canceled (`nothing-*`, `button-*`, `host-text-*`)",
+    "at a caret inside a paragraph a pasted paragraph goes into it, a list, a heading or a table splits it, and the items of a list pasted into an item become items beside it; the caret goes behind the last pasted text (`paragraph/*`, `item/list`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux, headless (tools/qualification/capture_rich_clipboard_oracle.py): the oracles tests/fidelity/fixtures/rich-clipboard-v1/copy-linux.json (sha256 a1ecf0c680991913906ea4779163d55e355e52e42e0d09ebf62697c55b41a0d8), tests/fidelity/fixtures/rich-clipboard-v1/drop-linux.json (sha256 4870ec50560034171eedf4347739a925ea6a1e4b557137c9d3233ad80c0ba6e4), tests/fidelity/fixtures/rich-clipboard-v1/events-linux.json (sha256 1f57ba4e18a7a09c22f8ec9114c9437b38b1c5ee34da4eb2a778f5eee8a5bf93), tests/fidelity/fixtures/rich-clipboard-v1/parse-linux.json (sha256 a745005e167c77350664f284a33c39fe76e7ace0f879ba2adbd20696802c9389) and tests/fidelity/fixtures/rich-clipboard-v1/paste-linux.json (sha256 70339db48232787ad402be55ad4433a38310f4cf80c5fc7ae92211eeae389197)."
+used_by = [
+    "crates/div-engine/src/editing_fragment.rs",
+    "crates/div-engine/src/page_text.rs",
+    "crates/div-engine/src/selection_html.rs",
+    "crates/divui/src/clipboard_commands.rs",
+    "crates/divui/src/drag_drop.rs",
+    "crates/divui/tests/rich_clipboard_oracle.rs",
+    "tests/fidelity/fixtures/rich-clipboard-v1/copy-linux.json",
+    "tests/fidelity/fixtures/rich-clipboard-v1/drop-linux.json",
+    "tests/fidelity/fixtures/rich-clipboard-v1/events-linux.json",
+    "tests/fidelity/fixtures/rich-clipboard-v1/parse-linux.json",
+    "tests/fidelity/fixtures/rich-clipboard-v1/paste-linux.json",
+    "tools/qualification/capture_rich_clipboard_oracle.py",
+]
+
+[[fact]]
+id = "F0064"
+kind = "observed"
+subject = "Video elements that show generated frames in the pinned Chrome 147"
+facts = [
+    "without a source, a poster or a frame a video is 300 by 150 CSS px and has no ratio: width: 100px gives 100 by 150; a poster and a frame give it their size and their ratio (`boxes`)",
+    "a new source sends loadstart, and before it abort and emptied when there was one; the first frame sends durationchange, resize, loadedmetadata, loadeddata, canplay, canplaythrough, play and playing in this order, with a second resize before play; a frame of another size sends resize, one of the same size nothing (`events`)",
+    "the events of a video do not bubble and can be canceled (`events`, `flags`)",
+    "the callback of requestVideoFrameCallback runs before the one of requestAnimationFrame, with the same time (`callbacks`)",
+    "a frame past its content box is cut where overflow and overflow-clip-margin say, also on one axis alone and also with overflow: hidden and auto; a poster too (scenes `clip`, `margins`, `edges`)",
+    "a press or a drag on a video leaves the selected text alone (`press`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux, headless (tools/qualification/capture_video_frames_oracle.py): the oracle tests/fidelity/fixtures/video-frames-v1/chromium-linux.json (sha256 2c782eecb394afe0ee14edbf9e991666e48400a0bdeec0e6c250b3e95c5bc0b3)."
+used_by = [
+    "crates/div-engine/src/video_element.rs",
+    "crates/div-paint/src/replaced_clip.rs",
+    "crates/div-paint/src/video_frame.rs",
+    "crates/divui/src/video/elements.rs",
+    "crates/divui/tests/video_oracle.rs",
+    "tests/fidelity/fixtures/video-frames-v1/chromium-linux.json",
+    "tools/qualification/capture_video_frames_oracle.py",
 ]

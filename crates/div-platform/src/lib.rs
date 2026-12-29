@@ -2,26 +2,33 @@
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod desktop;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod frame_pacing;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod key_names;
+#[cfg(all(feature = "macos", target_os = "macos"))]
+mod macos;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod mouse_buttons;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod native_window_icon;
@@ -30,50 +37,78 @@ mod native_window_icon;
     all(feature = "windows", target_os = "windows")
 ))]
 mod popup_windows;
+#[cfg(all(feature = "macos", target_os = "macos"))]
+use macos::popup_windows;
+// Its tests need no Mac, only the menu crate.
+#[cfg(all(test, feature = "menu", target_os = "windows"))]
+#[path = "macos/menu_keys.rs"]
+mod macos_menu_keys;
+mod scale;
 mod window_icon;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod window_recovery;
 #[cfg(any(all(feature = "linux", target_os = "linux"), test))]
 mod x11;
+pub use scale::initial_scale_factor;
 pub use window_icon::WindowIcon;
+pub mod tray;
 
+pub mod clipboard_formats;
+pub use clipboard_formats::ClipboardContent;
 #[cfg(all(feature = "windows", target_os = "windows"))]
 mod windows_clipboard;
+#[cfg(all(feature = "linux", target_os = "linux"))]
+mod x11_selection;
 
-#[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+#[cfg(feature = "dialog")]
 pub mod dialog;
+#[cfg(all(
+    feature = "notification",
+    any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
+    )
+))]
+pub mod notification;
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub use desktop::{run, run_windows};
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 pub use accesskit::{ActionRequest, TreeUpdate};
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod local_clock;
 /// Calls to the user's desktop and account, outside any window.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub mod paths;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub mod shell;
 mod time_zone;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub use local_clock::utc_offset_seconds;
@@ -94,6 +129,7 @@ pub use preferences::{ContrastTheme, SystemPreferences};
 mod damage;
 pub use damage::DamageRect;
 
+pub use div_geometry::PixelBuffer;
 use div_geometry::ViewportMetrics;
 use std::path::PathBuf;
 
@@ -156,6 +192,7 @@ impl WindowOptions {
     /// smallest size wins, as in CSS.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn within_limits(&self, (width, height): (f64, f64)) -> (f64, f64) {
@@ -193,6 +230,8 @@ pub enum WindowCommand {
     /// earlier one; empty entries remove it. Ignored where
     /// [`NATIVE_MENU_BAR`] is false.
     SetMenu(WindowId, Vec<MenuEntry>),
+    /// Show, change or remove one of the app's tray icons.
+    Tray(tray::TrayId, tray::TrayCommand),
 }
 
 /// A change to an open window. Sizes are of the client area, in logical
@@ -225,9 +264,16 @@ pub struct WindowStatus {
     pub focused: bool,
 }
 
-/// Whether [`WindowCommand::SetMenu`] shows a native menu bar: on Windows
-/// with the `menu` feature. Elsewhere the app draws its own.
-pub const NATIVE_MENU_BAR: bool = cfg!(all(feature = "menu", target_os = "windows"));
+/// Whether [`WindowCommand::SetMenu`] shows a native menu bar: on Windows, in
+/// the window, and on macOS, at the top of the screen, both with the `menu`
+/// feature. Elsewhere the app draws its own.
+pub const NATIVE_MENU_BAR: bool = cfg!(all(
+    feature = "menu",
+    any(
+        target_os = "windows",
+        all(feature = "macos", target_os = "macos")
+    )
+));
 
 /// One entry of a native menu bar.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -243,7 +289,8 @@ pub enum MenuEntry {
         id: u32,
         label: String,
         /// Shown beside the label, such as `Ctrl+N`. The app matches its
-        /// own shortcuts; the menu only displays them.
+        /// own shortcuts; the menu only displays them. On macOS the menu bar
+        /// also takes the keys itself and selects the item.
         accelerator: Option<String>,
         enabled: bool,
         /// `Some` for a check item.
@@ -282,6 +329,11 @@ impl std::fmt::Debug for WindowCommand {
                 .field(id)
                 .field(entries)
                 .finish(),
+            Self::Tray(id, command) => formatter
+                .debug_tuple("Tray")
+                .field(id)
+                .field(command)
+                .finish(),
         }
     }
 }
@@ -318,6 +370,7 @@ pub struct NativeWindow(NativeHandle);
 enum NativeHandle {
     Win32(isize),
     X11(u64),
+    AppKit(isize),
     Other,
 }
 
@@ -325,6 +378,7 @@ enum NativeHandle {
 impl NativeWindow {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn from_raw(handle: raw_window_handle::RawWindowHandle) -> Self {
@@ -333,6 +387,10 @@ impl NativeWindow {
             RawWindowHandle::Win32(handle) => NativeHandle::Win32(handle.hwnd.get()),
             RawWindowHandle::Xlib(handle) => NativeHandle::X11(handle.window as u64),
             RawWindowHandle::Xcb(handle) => NativeHandle::X11(u64::from(handle.window.get())),
+            #[cfg(target_os = "macos")]
+            RawWindowHandle::AppKit(handle) => {
+                macos::window_number(&handle).map_or(NativeHandle::Other, NativeHandle::AppKit)
+            }
             _ => NativeHandle::Other,
         })
     }
@@ -353,13 +411,21 @@ impl NativeWindow {
         }
     }
 
+    /// The number macOS gave the window, `NSWindow.windowNumber`.
+    pub fn appkit_window_number(self) -> Option<isize> {
+        match self.0 {
+            NativeHandle::AppKit(number) => Some(number),
+            _ => None,
+        }
+    }
+
     #[cfg(all(test, target_os = "linux"))]
     pub(crate) fn x11_for_test(window: u64) -> Self {
         Self(NativeHandle::X11(window))
     }
 }
 
-/// The system clipboard's text while a native runtime runs. Use it on the
+/// The system clipboard while a native runtime runs. Use it on the
 /// event-loop thread; it is not `Send`.
 #[derive(Clone)]
 pub struct Clipboard(std::rc::Weak<dyn ClipboardBackend>);
@@ -367,12 +433,15 @@ pub struct Clipboard(std::rc::Weak<dyn ClipboardBackend>);
 pub(crate) trait ClipboardBackend {
     fn load(&self) -> Result<String, PlatformError>;
     fn store(&self, text: String) -> Result<(), PlatformError>;
+    fn load_content(&self) -> Result<ClipboardContent, PlatformError>;
+    fn store_content(&self, content: ClipboardContent) -> Result<(), PlatformError>;
 }
 
 impl Clipboard {
     #[cfg_attr(
         not(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         )),
         allow(dead_code)
@@ -394,6 +463,26 @@ impl Clipboard {
             .upgrade()
             .ok_or(PlatformError::Unavailable)?
             .store(text.into())
+    }
+
+    /// The clipboard's text and HTML. A format it does not hold is `None`.
+    /// The HTML is all that the clipboard has, with what the system's format
+    /// puts around the copied part.
+    /// Fails if another program is using it or the runtime has ended.
+    pub fn read_content(&self) -> Result<ClipboardContent, PlatformError> {
+        self.0
+            .upgrade()
+            .ok_or(PlatformError::Unavailable)?
+            .load_content()
+    }
+
+    /// Replace the clipboard's contents with all formats of `content`. Fails
+    /// if another program keeps using the clipboard, or the runtime has ended.
+    pub fn write_content(&self, content: ClipboardContent) -> Result<(), PlatformError> {
+        self.0
+            .upgrade()
+            .ok_or(PlatformError::Unavailable)?
+            .store_content(content)
     }
 }
 
@@ -434,6 +523,12 @@ pub trait WindowController: 'static {
 
     /// `id` was destroyed and its application dropped.
     fn window_closed(&mut self, _id: WindowId) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// Something happened to the tray icon `id`. An error is written to
+    /// stderr, and the loop goes on.
+    fn tray_event(&mut self, _id: tray::TrayId, _event: tray::TrayEvent) -> Result<(), String> {
         Ok(())
     }
 
@@ -644,7 +739,9 @@ pub struct SoftwareFrame {
     pub height: u32,
     pub viewport: ViewportMetrics,
     pub stride: usize,
-    pub pixels: Vec<u8>,
+    /// Rows of RGBA. The application may still share them: a presenter reads
+    /// them and drops the frame once it is shown.
+    pub pixels: PixelBuffer,
     /// The rects whose pixels can differ from the frame the application
     /// returned before this one, or `None` when any pixel can. A presenter
     /// that still shows that frame may present only these rects (RFC 0006
@@ -735,6 +832,14 @@ pub trait PlatformApplication: 'static {
         false
     }
 
+    /// Whether a frame drawn now would be the last one again and would tell
+    /// the system nothing new, such as another focused element. The window
+    /// asks after a pointer move, and then draws nothing. The default draws
+    /// a frame after every move.
+    fn is_settled(&self) -> bool {
+        false
+    }
+
     fn cursor_icon(&mut self, _x: f32, _y: f32) -> Result<CursorIcon, String> {
         Ok(CursorIcon::Default)
     }
@@ -742,22 +847,22 @@ pub trait PlatformApplication: 'static {
     /// A screen reader starts to look at the window, for the first time or
     /// again. It knows nothing yet, so the next [`Self::accessibility_update`]
     /// holds the whole tree.
-    #[cfg(any(feature = "linux", feature = "windows"))]
+    #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
     fn accessibility_requested(&mut self) -> Result<(), String> {
         Ok(())
     }
 
     /// Whether the last [`Self::accessibility_update`] is out of date. A
     /// change for a screen reader alone needs no frame.
-    #[cfg(any(feature = "linux", feature = "windows"))]
+    #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
     fn accessibility_changed(&self) -> bool {
         false
     }
 
-    #[cfg(any(feature = "linux", feature = "windows"))]
+    #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
     fn accessibility_update(&mut self) -> Result<TreeUpdate, String>;
 
-    #[cfg(any(feature = "linux", feature = "windows"))]
+    #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
     fn accessibility_action(&mut self, request: ActionRequest) -> Result<(), String>;
 }
 
@@ -847,13 +952,16 @@ mod accent_tests {
     }
 }
 
-#[cfg(all(test, not(any(feature = "linux", feature = "windows"))))]
+#[cfg(all(
+    test,
+    not(any(feature = "linux", feature = "macos", feature = "windows"))
+))]
 mod tests {
     use super::*;
 
     #[test]
     fn headless_build_has_no_native_default_feature() {
-        assert!(!cfg!(feature = "linux") && !cfg!(feature = "windows"));
+        assert!(!cfg!(feature = "linux") && !cfg!(feature = "macos") && !cfg!(feature = "windows"));
         assert_eq!(BackendPreference::default(), BackendPreference::Auto);
     }
 }

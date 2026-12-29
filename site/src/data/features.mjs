@@ -100,12 +100,12 @@ export const areas = [
       datalist: 'With the browser look, for text, url, tel and email fields; other fields ignore it',
       details: 'Its summary opens and closes it; groups by name are missing',
       picture: 'Shows its <img>, but does not choose between sources',
+      video: 'Shows the frames that your app decodes. There is no player: no play, pause, seeking or sound',
       summary: 'Opens and closes its <details>; the triangle comes with the browser look only',
       select: 'Complete with the browser look; without it the options are drawn inside the box',
     },
     notYet: {
       source: 'Recognized, but not used',
-      video: 'An empty box for now. It will show frames from your app',
       audio: 'An empty box. Playing sound is left to your app',
       iframe: 'An empty box. Opening web pages is left out on purpose',
       object: 'An empty box',
@@ -435,14 +435,14 @@ export const areas = [
       },
       {
         name: 'Typing',
-        works: ['single-line fields', 'multi-line fields', 'undo and redo', 'cut, copy and paste as text', 'input methods for Chinese, Japanese and Korean', 'number fields', ['editable areas (contenteditable)', 'Typing, line breaks, plain paste and undo; no formatting commands'], 'blinking caret'],
+        works: ['single-line fields', 'multi-line fields', 'undo and redo', 'cut, copy and paste as text', 'input methods for Chinese, Japanese and Korean', 'number fields', ['editable areas (contenteditable)', 'Typing, line breaks, paste and undo; no formatting commands'], ['pasting formatted text', 'In editable areas. Scripts, event attributes and everything that would load are taken out; a style sheet in the pasted HTML is not applied'], 'blinking caret'],
         partly: [['date and time fields', 'With the browser look; without it time, month, week and date-and-time fields are text fields']],
-        notYet: ['pasting formatted text', 'EditContext', 'spell checking'],
+        notYet: ['EditContext', 'spell checking'],
       },
       {
         name: 'Selecting',
         works: ['selecting text on a page', 'selecting in fields', 'double and triple click', 'keyboard selection', 'user-select', 'finding text in a page'],
-        partly: [['dragging selected text', 'From a page into a text field; text selected inside a field cannot be dragged yet']],
+        partly: [['dragging selected text', 'From a page into a text field or an editable area; text selected inside a field cannot be dragged yet, and a drag inside an editable area does not move its text']],
         notYet: ['Range objects'],
       },
     ],
@@ -578,12 +578,7 @@ export const areas = [
       { name: 'Keyboard and text', works: words`keydown keypress keyup beforeinput input compositionstart compositionupdate compositionend select selectstart selectionchange search` },
       {
         name: 'Clipboard and drag',
-        works: words`dragstart drag dragenter dragover dragleave drop dragend`,
-        partly: [
-          ['copy', 'For selected page text and in editable areas (contenteditable); not in text fields'],
-          ['cut', 'In editable areas (contenteditable); not in text fields'],
-          ['paste', 'In editable areas (contenteditable); not in text fields'],
-        ],
+        works: words`copy cut paste dragstart drag dragenter dragover dragleave drop dragend`,
       },
       { name: 'Forms', works: words`change submit reset invalid` },
       { name: 'Focus', works: words`focus blur focusin focusout` },
@@ -632,7 +627,7 @@ export const areas = [
         works: ['inside the app', 'files dropped from the system', 'drop effects'],
         notYet: ['dragging out to another app', 'custom drag picture'],
       },
-      { name: 'Clipboard', works: ['text'], notYet: ['pictures', 'formatted text'] },
+      { name: 'Clipboard', works: ['text', 'formatted text', ['data of your own', 'Read by apps made with Div']], notYet: ['pictures', 'files'] },
     ],
   },
 
@@ -736,7 +731,7 @@ export const areas = [
       { name: 'Styling', works: ['style sheets checked when you build', 'style sheets read while running', 'typed Rust styles', 'scoped styles', 'browser look or plain look'] },
       { name: 'Safety', works: ['error boundaries', 'a panic does not close the app', 'errors reported to the app'] },
       { name: 'Work in the background', works: ['async tasks', 'timers and intervals', 'blocking work on threads', 'canceling'] },
-      { name: 'Network', works: ['GET, POST, PUT, PATCH and DELETE', 'headers and JSON', 'timeouts', 'redirect limits', 'size limits'], notYet: ['WebSocket', 'download progress'] },
+      { name: 'Network', works: ['GET, POST, PUT, PATCH and DELETE', 'headers and JSON', 'timeouts', 'redirect limits', 'size limits', 'WebSocket'], notYet: ['download progress'] },
     ],
   },
 
@@ -760,7 +755,7 @@ export const areas = [
       'choosing a folder': 'folder picker directory file dialog',
       'context menus': 'right click',
       'opening links in the browser': 'open url',
-      'tray icon': 'system tray',
+      'tray icon': 'system tray notification area status bar',
       'global shortcuts': 'hotkeys',
     },
     groups: [
@@ -773,8 +768,12 @@ export const areas = [
       {
         name: 'System',
         works: ['opening links in the browser', 'showing a file in its folder', 'data, config and cache folders', 'time zone', 'light and dark setting', 'reduced motion setting', 'contrast themes', 'transparency effects setting', 'app identity for the taskbar', 'printing to a PDF file or pictures'],
-        partly: [['accent color', 'On Windows, read when the app starts; on Linux the controls keep the default blue']],
-        notYet: ['notifications', 'tray icon', 'global shortcuts', 'print dialog', 'camera, microphone and location'],
+        partly: [
+          ['notifications', 'Title, text, icon, tag, sound, click and close; no buttons or pictures, and a click after the app has ended does not start it'],
+          ['accent color', 'On Windows, read when the app starts; on Linux the controls keep the default blue'],
+          ['tray icon', 'With a tooltip, a menu and clicks; on Linux only in panels that show status notifier items. Tested against stand-ins, not yet tried on real desktops'],
+        ],
+        notYet: ['global shortcuts', 'print dialog', 'camera, microphone and location'],
       },
     ],
   },
@@ -878,7 +877,7 @@ export const areas = [
     name: 'Platforms',
     intro: 'Where it runs.',
     groups: [
-      { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['Linux on a Wayland desktop', 'Runs as X11 windows through XWayland, which must be installed; no test run is recorded yet']], notYet: ['Wayland windows without XWayland', 'macOS', 'iOS', 'Android', 'the browser'] },
+      { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['Linux on a Wayland desktop', 'Runs as X11 windows through XWayland, which must be installed; no test run is recorded yet']], building: [['macOS', 'Windows, menus and dialogs are written and compile; nobody has run them on a Mac yet']], notYet: ['Wayland windows without XWayland', 'iOS', 'Android', 'the browser'] },
       { name: 'Drawing', works: ['software drawing', 'OpenGL display', 'headless to PNG', 'only the changed part is redrawn'], notYet: ['Vulkan, Metal and Direct3D'] },
       { name: 'Other languages', partly: [['C interface', 'Built and tested; not packaged yet']] },
     ],
@@ -919,7 +918,7 @@ export const left = {
     ['Installers', 'A guide with existing Rust tools comes after the first alpha', 'msi setup.exe deb rpm appimage flatpak packaging'],
     ['Code signing', 'A guide with existing Rust tools comes after the first alpha'],
     ['Automatic updates', 'A guide with existing Rust tools comes after the first alpha', 'auto-update updater'],
-    ['Video player', 'Your app decodes the video; Div will take the frames', 'mp4 codec media'],
+    ['Video player', 'Your app decodes the video; Div takes the frames', 'mp4 codec media'],
     ['Sound player', 'Your app plays the sound', 'audio mp3 music media'],
   ],
 };

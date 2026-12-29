@@ -85,6 +85,20 @@ pub(crate) struct PointerStates {
     pub(crate) thumb_captures: HashMap<u64, NodeHandle>,
 }
 
+impl PointerStates {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.pending_capture.len()
+            + self.lost_to_root.len()
+            + self.buttons.len()
+            + self.pressing.len()
+            + self.hover_target_removed.len()
+            + self.touches.len()
+            + self.range_drags.len()
+            + self.thumb_captures.len()
+    }
+}
+
 impl Default for PointerStates {
     fn default() -> Self {
         Self {
@@ -740,7 +754,7 @@ impl Engine {
         };
         // `:hover` follows the hover path.
         if !left.is_empty() || !entered.is_empty() {
-            self.note_selector_state_change();
+            self.note_crossed_elements(left.iter().chain(&entered).copied());
         }
         Ok(PointerUpdate {
             target,
@@ -984,12 +998,14 @@ impl Engine {
         self.navigation_start = Some(NavigationStart::at(handle));
         let previous = self.focused;
         if previous != Some(handle) {
+            let left = self.focus_to_leave()?;
             if let Some(previous) = previous {
                 if let Ok(node) = self.resolve(previous) {
                     self.write_engine_attribute(node, "data-divui-focused", None);
                 }
             }
             self.focused = Some(handle);
+            self.note_focus_entered(&left)?;
             self.focus_visible_option = self.requested_focus_visible.take();
             self.enter_date_field(handle, false)?;
             self.note_selector_state_change();
@@ -1439,6 +1455,28 @@ impl Engine {
                 TextDirection::Forward => CaretMove::LineEnd,
             };
             if self.move_caret(handle, edge, extend)?.is_some() {
+                return Ok(TextEdit::default());
+            }
+        }
+        if let EditCommand::Delete {
+            direction,
+            unit: TextUnit::Line,
+        } = command
+        {
+            // The line is the visual one: select up to its edge, then delete.
+            let collapsed = |engine: &Self| {
+                let control = engine.controls.get(&handle.index);
+                control.is_some_and(|control| {
+                    let (start, end) = control.selection();
+                    start == end
+                })
+            };
+            let edge = match direction {
+                TextDirection::Backward => CaretMove::LineStart,
+                TextDirection::Forward => CaretMove::LineEnd,
+            };
+            if collapsed(self) && self.move_caret(handle, edge, true)?.is_some() && collapsed(self)
+            {
                 return Ok(TextEdit::default());
             }
         }

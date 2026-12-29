@@ -5,6 +5,7 @@ use crate::events::{
     Event, EventCallback, EventPhase, InputType, KeyEventType, Listener, ListenerHandle,
     ListenerOptions, Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
 };
+use crate::mac_keys::MacKey;
 use crate::pointer::{PointerInput, PointerInputKind};
 use crate::style::{Bitmap, Error};
 use crate::{AriaNotifyPriority, ColorScheme, ContrastPreference, ForcedColors, MediaQueryList};
@@ -13,9 +14,9 @@ use div_dom::{ElementTag, FormControlRole};
 use div_engine::{
     AccessibilityAction, AccessibilityTreeUpdate, AnimationEvent, AnimationEventKind, AnimationId,
     AnimationState, ControlAdjustment, EditCommand, Engine, EngineOptions,
-    EventPhase as EngineEventPhase, FocusAfterPress, FocusOrigin, NodeHandle, PointerEventKind,
-    RasterConfiguration, ScrollAnimationId, ScrollButtonDirection, ScrollGranularity,
-    TextDirection, TextUnit, ViewportMetrics,
+    EventPhase as EngineEventPhase, FocusAfterPress, FocusLeft, FocusOrigin, NodeHandle,
+    PointerEventKind, RasterConfiguration, ScrollAnimationId, ScrollButtonDirection,
+    ScrollGranularity, TextDirection, TextUnit, ViewportMetrics,
 };
 use div_style::ImageResourceId;
 use div_text::{
@@ -146,13 +147,18 @@ pub(crate) struct DocumentInner {
     body: NodeHandle,
     pub listeners: RefCell<crate::listener_store::ListenerStore>,
     pub resource_provider: RefCell<Option<Rc<ResourceProvider>>>,
-    pub clipboard: RefCell<String>,
+    pub clipboard: RefCell<crate::clipboard::ClipboardContent>,
     pub(crate) composition_target: Cell<Option<NodeHandle>>,
     pub(crate) keyboard_activation: Cell<Option<(NodeHandle, u64)>>,
     keyboard_activation_generation: Cell<u64>,
+    /// The keys of text are those of macOS (mac_keys.rs).
+    pub(crate) mac_keys: Cell<bool>,
     /// The element that heard `focus` before the document entered its
     /// window, until the first activation (window_focus.rs).
     pub(crate) focus_heard: Cell<Option<NodeHandle>>,
+    /// Whether the document is in a window that the system has not activated
+    /// yet (window_focus.rs).
+    pub(crate) window_is_new: Cell<bool>,
     composition_generation: Cell<u64>,
     /// What the composition is doing, and the generation that does it.
     composition_step: Cell<(text_editing::CompositionStep, u64)>,
@@ -176,6 +182,7 @@ pub(crate) struct DocumentInner {
     pub(crate) selection_tasks: selection_tasks::SelectionTasks,
     pub(crate) dialog_events: crate::dialog_element::DialogEvents,
     pub(crate) image_elements: crate::image_element::ImageElements,
+    pub(crate) video_elements: crate::video::VideoElements,
     pub(crate) native_popups: crate::native_popup::NativePopups,
     transaction_depth: Cell<usize>,
     /// The compositor `render_to_bitmap` keeps between frames, so a frame
@@ -185,6 +192,8 @@ pub(crate) struct DocumentInner {
     style_preset: Cell<crate::StylePreset>,
     /// The classes of the `css!` blocks this document has adopted.
     pub(crate) scoped_styles: RefCell<HashSet<&'static str>>,
+    #[cfg(feature = "testing")]
+    _counted: crate::lifecycle_counts::CountedDocument,
     pub(crate) lifetimes: crate::teardown::Lifetimes,
     #[cfg(feature = "ffi-integration")]
     foreign_event_handler: RefCell<Option<Rc<ForeignEventHandler>>>,
@@ -318,11 +327,13 @@ impl Document {
                 body,
                 listeners: RefCell::default(),
                 resource_provider: RefCell::new(None),
-                clipboard: RefCell::new(String::new()),
+                clipboard: RefCell::default(),
                 composition_target: Cell::new(None),
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
+                mac_keys: Cell::new(false),
                 focus_heard: Cell::new(None),
+                window_is_new: Cell::new(false),
                 composition_generation: Cell::new(0),
                 composition_step: Default::default(),
                 modal_generation: Cell::new(0),
@@ -343,11 +354,14 @@ impl Document {
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
                 image_elements: Default::default(),
+                video_elements: Default::default(),
                 native_popups: Default::default(),
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
                 scoped_styles: RefCell::default(),
+                #[cfg(feature = "testing")]
+                _counted: Default::default(),
                 lifetimes: Default::default(),
                 #[cfg(feature = "ffi-integration")]
                 foreign_event_handler: RefCell::new(None),
@@ -385,11 +399,13 @@ impl Document {
                 body,
                 listeners: RefCell::default(),
                 resource_provider: RefCell::new(None),
-                clipboard: RefCell::new(String::new()),
+                clipboard: RefCell::default(),
                 composition_target: Cell::new(None),
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
+                mac_keys: Cell::new(false),
                 focus_heard: Cell::new(None),
+                window_is_new: Cell::new(false),
                 composition_generation: Cell::new(0),
                 composition_step: Default::default(),
                 modal_generation: Cell::new(0),
@@ -410,11 +426,14 @@ impl Document {
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
                 image_elements: Default::default(),
+                video_elements: Default::default(),
                 native_popups: Default::default(),
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
                 scoped_styles: RefCell::default(),
+                #[cfg(feature = "testing")]
+                _counted: Default::default(),
                 lifetimes: Default::default(),
                 foreign_event_handler: RefCell::new(None),
             }),
@@ -566,14 +585,16 @@ impl Document {
     /// mutations may leave tasks for a later turn; recursive pumping does no work.
     ///
     /// The turn ends with the `<dialog>` events queued before it: `toggle`
-    /// and `close` ([`Element::show_modal`] and its siblings), and the `load`
-    /// and `error` events of `<img>`.
+    /// and `close` ([`Element::show_modal`] and its siblings), the `load`
+    /// and `error` events of `<img>`, and those of [`<video>`](crate::video).
     pub fn dispatch_pending_events(&self) -> Result<(), Error> {
         self.queue_page_selection_change()?;
         self.inner.selection_tasks.dispatch(self)?;
         self.dispatch_dialog_events()?;
         self.dispatch_image_events()?;
-        self.start_image_loads()
+        self.dispatch_video_events()?;
+        self.start_image_loads()?;
+        self.start_video_posters()
     }
     /// Return whether the document has events waiting for a later dispatch turn.
     pub fn has_pending_events(&self) -> Result<bool, Error> {
@@ -581,6 +602,10 @@ impl Document {
             || self.with_engine(Engine::page_selection_changed)?
             || self.inner.dialog_events.is_pending()?
             || self.inner.image_elements.is_pending()
+            || self
+                .inner
+                .video_elements
+                .is_pending(self.visibility_state())
             || self.with_engine(Engine::has_pending_scroll_events)?)
     }
     fn control_selection_snapshot(
@@ -1287,6 +1312,7 @@ impl Document {
     /// events.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn has_pending_media_query_report(&self) -> bool {
@@ -1354,6 +1380,7 @@ impl Document {
     /// Bring computed style and layout up to date with pending document changes.
     pub fn update_all(&self) -> Result<(), Error> {
         self.start_image_loads()?;
+        self.start_video_posters()?;
         self.with_engine_mut(|engine| engine.update().map(|_| ()))?;
         self.dispatch_animation_events()
     }
@@ -1884,7 +1911,9 @@ impl Document {
     /// "update the rendering": `resize` if the viewport's size changed, the
     /// pending scroll and selection events, the media query lists' `change`
     /// events
-    /// ([`MediaQueryList::on_change`]), the animations and their events, the animation frame callbacks
+    /// ([`MediaQueryList::on_change`]), the animations and their events, the
+    /// newest picture of each [`<video>`](crate::video) and the callbacks for
+    /// it, the animation frame callbacks
     /// ([`request_animation_frame`](Self::request_animation_frame)), then
     /// style and layout, repeated with the resize observations
     /// ([`ResizeObserver`](crate::ResizeObserver)) while they change sizes,
@@ -1904,6 +1933,7 @@ impl Document {
         })?;
         self.advance_time(time_ms)?;
         self.repeat_spin(time_ms)?;
+        self.present_video_frames(time_ms)?;
         self.run_animation_frame_callbacks(time_ms);
         self.update_all()?;
         self.broadcast_resize_observations()?;
@@ -2366,7 +2396,23 @@ impl Document {
         if self.native_control_key(target, key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);
         }
-        if modifiers.contains(Modifiers::CTRL) || modifiers.contains(Modifiers::META) {
+        let (mut key_code, mut key, mut modifiers) = (key_code, key, modifiers);
+        let mut in_text = true;
+        match self.mac_key(target, key_code, key, modifiers)? {
+            MacKey::Same => {}
+            MacKey::Like(code, name, held) => (key_code, key, modifiers) = (code, name, held),
+            MacKey::DeleteLine(direction) => {
+                return self.delete_line(direction).map(|_| KeyDefault::Handled);
+            }
+            MacKey::Paragraph(direction) => {
+                let extend = modifiers.contains(Modifiers::SHIFT);
+                if self.move_by_paragraph(target, direction, extend)? {
+                    return Ok(KeyDefault::Handled);
+                }
+            }
+            MacKey::Scroll => in_text = false,
+        }
+        if self.is_shortcut(modifiers) {
             let handled = |result: Result<(), Error>| result.map(|_| KeyDefault::Handled);
             match key.to_ascii_lowercase().as_str() {
                 "a" => return handled(self.select_all()),
@@ -2374,7 +2420,9 @@ impl Document {
                     return handled(self.edit_focused(EditCommand::Redo))
                 }
                 "z" => return handled(self.edit_focused(EditCommand::Undo)),
-                "y" => return handled(self.edit_focused(EditCommand::Redo)),
+                "y" if !self.inner.mac_keys.get() => {
+                    return handled(self.edit_focused(EditCommand::Redo))
+                }
                 "c" => return handled(self.copy_selection(false)),
                 "x" => return handled(self.copy_selection(true)),
                 "v" => return handled(self.paste_clipboard()),
@@ -2395,7 +2443,7 @@ impl Document {
         if modifiers == Modifiers::SHIFT && older(false) {
             return self.copy_selection(true).map(|_| KeyDefault::Handled);
         }
-        if self.editing_host_key(key_code, key, modifiers)? {
+        if in_text && self.editing_host_key(key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);
         }
         if self.date_field_key(target, key_code, key, modifiers)? {
@@ -2462,7 +2510,7 @@ impl Document {
             role,
             Some(FormControlRole::TextInput | FormControlRole::TextArea)
         );
-        if text_control && self.text_key(target, key_code, key, modifiers)? {
+        if text_control && in_text && self.text_key(target, key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);
         }
         if is_space {
@@ -2622,7 +2670,7 @@ impl Document {
         self.with_engine(|engine| target.downgrade().upgrade(engine).is_ok())
     }
 
-    fn is_editable_target(&self, target: NodeHandle) -> Result<bool, Error> {
+    pub(crate) fn is_editable_target(&self, target: NodeHandle) -> Result<bool, Error> {
         self.with_engine(|engine| engine.can_edit_text(target).unwrap_or(false))
     }
 
@@ -3417,10 +3465,12 @@ impl Document {
             // A composition callback chose another control. Keep that decision.
             return Ok(());
         }
+        let mut left = FocusLeft::default();
         if let Some(current) = current {
-            self.with_engine_mut(|engine| {
-                engine.blur(current)?;
-                engine.blur_text(current)
+            left = self.with_engine_mut(|engine| {
+                let left = engine.leave_focus(current)?;
+                engine.blur_text(current)?;
+                Ok(left)
             })?;
             self.commit_text_edit(current)?;
             if self.target_is_live(current)? {
@@ -3452,7 +3502,7 @@ impl Document {
             {
                 return Ok(());
             }
-            self.with_engine_mut(|engine| engine.focus_with_origin(next, origin))?;
+            self.with_engine_mut(|engine| engine.focus_after(next, origin, &left))?;
             // The Tab key selects a field's whole text.
             let select_all = matches!(origin, FocusOrigin::Keyboard);
             self.mutate_control(next, true, |engine| {

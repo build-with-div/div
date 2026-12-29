@@ -100,6 +100,7 @@ impl Engine {
         let mut pending: Vec<_> = roots.iter().rev().copied().collect();
         let mut updates: Vec<CascadeUpdate> = Vec::new();
         let mut staged: HashMap<NodeId, usize> = HashMap::new();
+        let mut shared = div_dom::SharedStyles::default();
         let mut visited = HashSet::new();
         while let Some(node) = pending.pop() {
             if visited.contains(&node) || self.backdrop_origin(node).is_some() {
@@ -221,7 +222,9 @@ impl Engine {
                     node,
                     index,
                     base: kept_base,
-                    style,
+                    // Most nodes keep the style they had.
+                    style: (self.document.known_style(&style))
+                        .unwrap_or_else(|| shared.share(style)),
                     svg_declared: if self.document.node(node).namespace == div_dom::Namespace::Svg {
                         div_paint::svg_declared_properties(&cascaded.declarations)
                     } else {
@@ -372,7 +375,7 @@ impl Engine {
                 .has_target(self.handle_for_slot(update.index));
             let changed = match &self.slots[update.index as usize].animation_base_style {
                 Some(base) => Some(base) != update.base.as_ref(),
-                None => *update.old_style(self) != update.style,
+                None => !div_dom::same_style(update.old_style(self), &update.style),
             };
             if changed {
                 self.note_css_style_change(self.handle_for_slot(update.index), update.node);
@@ -447,7 +450,9 @@ impl Engine {
         let contributions = slot.authored.contributions();
         debug_assert!(contributions.is_empty());
         debug_assert!(slot.animation_base_style.is_none());
-        slot.native_source.style_mut().update_derived(update);
+        let source = slot.native_source.style_mut();
+        source.update_derived(update);
+        *source = self.document.share_style(source.clone());
         // Native control adjustments remain derived, but must be applied
         // before a native constructor exposes the handle (for example textarea).
         self.publish_native_cascade(node)

@@ -9,7 +9,7 @@
 
 use div::prelude::*;
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn app_view() -> ViewNode {
     use div::dialog;
     use div::task::{spawn_blocking, spawn_local, time};
@@ -114,7 +114,7 @@ fn app_view() -> ViewNode {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     App::new("build.div.examples.dialogs")
         .name("Dialogs")
@@ -126,7 +126,7 @@ fn main() -> Result<(), Error> {
         .run()
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() {
     println!("dialogs: build with --features linux or --features windows");
 }

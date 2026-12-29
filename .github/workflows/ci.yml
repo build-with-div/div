@@ -199,7 +199,7 @@ jobs:
           --package div-ffi
           --package div-cli
           --package div-wpt-script
-          --features "divui/async divui/http divui/testing"
+          --features "divui/async divui/http divui/websocket divui/testing"
 
       # site/showcase renders the website's screenshots. It is its own Cargo
       # workspace, so no other step compiles it, and a divui or
@@ -446,7 +446,7 @@ jobs:
           # and the menu test, which reads and chooses a native menu bar.
           $SKIA_CARGO test --locked --no-fail-fast \
             --package div-platform --package divui --package div-ffi \
-            --features "div-platform/windows div-platform/dialog div-platform/menu divui/windows divui/async divui/dialog divui/menu divui/http divui/testing div-ffi/windows"
+            --features "div-platform/windows div-platform/dialog div-platform/menu div-platform/notification div-platform/tray divui/windows divui/async divui/dialog divui/menu divui/notification divui/tray divui/http divui/websocket divui/testing div-ffi/windows"
           DIV_BACKEND=software DIV_SMOKE_EXIT=1 "$CARGO_TARGET_DIR/debug/hello.exe"
           DIV_BACKEND=software DIV_SMOKE_EXIT=1 "$CARGO_TARGET_DIR/debug/multi-window.exe"
           # Exits only once background work and timers have woken the loop.

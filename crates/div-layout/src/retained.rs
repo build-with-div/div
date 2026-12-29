@@ -409,6 +409,10 @@ pub(crate) fn layout(
             let last = kept.passes[1];
             kept.layouts.retain(|kept| kept.used >= last);
         }
+        if kept.layouts.len() < 8 {
+            // Most boxes have two or three, and each holds a whole fragment.
+            kept.layouts.reserve_exact(1);
+        }
         kept.layouts.push(KeptLayout {
             space: key,
             fragment: fragment.clone(),
@@ -600,6 +604,10 @@ impl LayoutCache {
         self.results.stats
     }
 }
+
+/// Whether results kept from earlier frames are compared with new ones, as
+/// in the tests of this crate and of those that ask for it.
+pub const CHECKS_KEPT_RESULTS: bool = cfg!(any(test, feature = "check-retained-layout"));
 
 /// `fragment`, after tests compared it with a full layout.
 fn checked(_doc: &Document, _space: &ConstraintSpace, fragment: Fragment) -> Fragment {
