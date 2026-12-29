@@ -79,7 +79,8 @@
 //! | [`current_document`] | Access the current render context document |
 
 //! Div does not embed a browser or run JavaScript. Tags such as `iframe`,
-//! `video`, `audio`, `object` and `embed` do not load pages or play media.
+//! `audio`, `object` and `embed` do not load pages or play media. A `video`
+//! shows the frames that the application gives it ([`video`]).
 //!
 //! ## Build and mount a styled component
 //!
@@ -260,6 +261,7 @@ pub mod task;
 pub mod testing;
 #[cfg(feature = "tray")]
 pub mod tray;
+pub mod video;
 mod viewport;
 #[cfg(feature = "websocket")]
 pub mod websocket;

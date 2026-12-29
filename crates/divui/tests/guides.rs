@@ -90,3 +90,5 @@ mod theming;
 mod title_bar;
 #[path = "../../../examples/guides/cookbook/validated_field.rs"]
 mod validated_field;
+#[path = "../../../examples/guides/video.rs"]
+mod video;

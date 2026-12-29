@@ -972,6 +972,7 @@ impl div_platform::PlatformApplication for App {
             })
             || self.document.popups_need_redraw()
             || self.document.image_frame_is_due()
+            || self.document.has_new_video_frame()
             || self
                 .document
                 .with_engine(|engine| engine.has_uncommitted_canvas_frames())
@@ -1595,6 +1596,38 @@ mod tests {
         assert!(!app.needs_redraw());
         let unchanged = app.render(0.0).unwrap();
         assert_eq!(second.pixels, unchanged.pixels);
+        assert!(!app.needs_redraw());
+    }
+
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_new_video_frame_asks_for_one_redraw() {
+        use crate::video::{HtmlVideoElement, VideoFrame, VideoSource};
+        use div_platform::PlatformApplication;
+        let document = Document::new(40, 40).unwrap();
+        let video = HtmlVideoElement::create(&document).unwrap();
+        let style = "display: block; width: 10px; height: 10px";
+        video.element().set_attribute("style", style).unwrap();
+        document.body().append_child(video.element()).unwrap();
+        let source = VideoSource::new();
+        video.set_src_object(Some(&source)).unwrap();
+        let mut app = App::from_document(document, WindowOptions::default()).unwrap();
+        app.render(0.0).unwrap();
+        for shade in [10, 200] {
+            assert!(!app.needs_redraw());
+            source.push(VideoFrame::rgba(1, 1, &[shade, 0, 0, 255]).unwrap());
+            assert!(app.needs_redraw());
+            let shown = app.render(0.0).unwrap();
+            assert_eq!(shown.pixels[..4], [shade, 0, 0, 255]);
+        }
+        // A frame for an element that is gone asks for nothing.
+        video.element().remove().unwrap();
+        app.render(0.0).unwrap();
+        source.push(VideoFrame::rgba(1, 1, &[0, 0, 0, 255]).unwrap());
         assert!(!app.needs_redraw());
     }
 

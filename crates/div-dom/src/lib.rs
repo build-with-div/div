@@ -22,6 +22,7 @@ mod shared_styles;
 mod style_images;
 mod top_layer;
 mod tree;
+mod video_frames;
 
 pub use attributes::{Attribute, Attributes};
 pub use browser_control::{

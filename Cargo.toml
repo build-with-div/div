@@ -41,6 +41,7 @@ members = [
     "examples/rust/motion",
     "examples/rust/components-gallery",
     "examples/rust/signup",
+    "examples/rust/video-frames",
     "tests/fidelity/pixel-compare",
     "crates/div-components",
     "tests/fidelity/components/render",

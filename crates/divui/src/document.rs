@@ -180,6 +180,7 @@ pub(crate) struct DocumentInner {
     pub(crate) selection_tasks: selection_tasks::SelectionTasks,
     pub(crate) dialog_events: crate::dialog_element::DialogEvents,
     pub(crate) image_elements: crate::image_element::ImageElements,
+    pub(crate) video_elements: crate::video::VideoElements,
     pub(crate) native_popups: crate::native_popup::NativePopups,
     transaction_depth: Cell<usize>,
     /// The compositor `render_to_bitmap` keeps between frames, so a frame
@@ -350,6 +351,7 @@ impl Document {
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
                 image_elements: Default::default(),
+                video_elements: Default::default(),
                 native_popups: Default::default(),
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
@@ -419,6 +421,7 @@ impl Document {
                 selection_tasks: selection_tasks::SelectionTasks::default(),
                 dialog_events: Default::default(),
                 image_elements: Default::default(),
+                video_elements: Default::default(),
                 native_popups: Default::default(),
                 transaction_depth: Cell::new(0),
                 compositor: RefCell::new(None),
@@ -576,14 +579,16 @@ impl Document {
     /// mutations may leave tasks for a later turn; recursive pumping does no work.
     ///
     /// The turn ends with the `<dialog>` events queued before it: `toggle`
-    /// and `close` ([`Element::show_modal`] and its siblings), and the `load`
-    /// and `error` events of `<img>`.
+    /// and `close` ([`Element::show_modal`] and its siblings), the `load`
+    /// and `error` events of `<img>`, and those of [`<video>`](crate::video).
     pub fn dispatch_pending_events(&self) -> Result<(), Error> {
         self.queue_page_selection_change()?;
         self.inner.selection_tasks.dispatch(self)?;
         self.dispatch_dialog_events()?;
         self.dispatch_image_events()?;
-        self.start_image_loads()
+        self.dispatch_video_events()?;
+        self.start_image_loads()?;
+        self.start_video_posters()
     }
     /// Return whether the document has events waiting for a later dispatch turn.
     pub fn has_pending_events(&self) -> Result<bool, Error> {
@@ -591,6 +596,10 @@ impl Document {
             || self.with_engine(Engine::page_selection_changed)?
             || self.inner.dialog_events.is_pending()?
             || self.inner.image_elements.is_pending()
+            || self
+                .inner
+                .video_elements
+                .is_pending(self.visibility_state())
             || self.with_engine(Engine::has_pending_scroll_events)?)
     }
     fn control_selection_snapshot(
@@ -1365,6 +1374,7 @@ impl Document {
     /// Bring computed style and layout up to date with pending document changes.
     pub fn update_all(&self) -> Result<(), Error> {
         self.start_image_loads()?;
+        self.start_video_posters()?;
         self.with_engine_mut(|engine| engine.update().map(|_| ()))?;
         self.dispatch_animation_events()
     }
@@ -1832,7 +1842,9 @@ impl Document {
     /// "update the rendering": `resize` if the viewport's size changed, the
     /// pending scroll and selection events, the media query lists' `change`
     /// events
-    /// ([`MediaQueryList::on_change`]), the animations and their events, the animation frame callbacks
+    /// ([`MediaQueryList::on_change`]), the animations and their events, the
+    /// newest picture of each [`<video>`](crate::video) and the callbacks for
+    /// it, the animation frame callbacks
     /// ([`request_animation_frame`](Self::request_animation_frame)), then
     /// style and layout, repeated with the resize observations
     /// ([`ResizeObserver`](crate::ResizeObserver)) while they change sizes,
@@ -1852,6 +1864,7 @@ impl Document {
         })?;
         self.advance_time(time_ms)?;
         self.repeat_spin(time_ms)?;
+        self.present_video_frames(time_ms)?;
         self.run_animation_frame_callbacks(time_ms);
         self.update_all()?;
         self.broadcast_resize_observations()?;

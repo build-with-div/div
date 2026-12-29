@@ -14,8 +14,9 @@ use crate::{DomException, Element};
 pub enum CanvasImageSource<'a> {
     /// An image from [`CanvasImage::decode`] or [`CanvasImage::from_rgba`].
     Image(&'a CanvasImage),
-    /// An `<img>` element (its picture, an SVG image as vectors) or a
-    /// `<canvas>` element (its bitmap now).
+    /// An `<img>` element (its picture, an SVG image as vectors), a
+    /// `<canvas>` element (its bitmap now) or a [`<video>`](crate::video)
+    /// element (the picture it shows).
     Element(&'a Element),
     /// An `ImageBitmap`; a closed one is an `InvalidStateError`.
     Bitmap(&'a ImageBitmap),
@@ -40,7 +41,8 @@ impl<'a> From<&'a OffscreenCanvas> for CanvasImageSource<'a> {
 /// still loading, a lost context). An `<img>` whose `src` names no picture
 /// that decodes, a `<canvas>` or `OffscreenCanvas` with a zero width or
 /// height, or a closed `ImageBitmap`, is an `InvalidStateError`, and a node
-/// that is neither an image nor a canvas a `TypeError`.
+/// that is neither an image, a canvas nor a video a `TypeError`. A video
+/// without a picture draws nothing.
 pub(super) fn source_image(
     source: CanvasImageSource<'_>,
 ) -> Result<Option<CanvasImage>, DomException> {

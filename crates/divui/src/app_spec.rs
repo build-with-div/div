@@ -288,7 +288,10 @@ pub(crate) fn run_windows(
         all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
-    crate::clipboard::set_native(None);
+    {
+        crate::clipboard::set_native(None);
+        crate::video::set_loop_waker(None);
+    }
     #[cfg(feature = "dialog")]
     crate::dialog::reset();
     #[cfg(all(
@@ -482,9 +485,12 @@ mod desktop {
             crate::clipboard::set_native(Some(clipboard));
         }
 
-        #[cfg(feature = "async")]
         fn started(&mut self, waker: div_platform::LoopWaker) {
-            crate::task::set_loop_waker(Some(std::sync::Arc::new(move || waker.wake())));
+            let wake: std::sync::Arc<dyn Fn() + Send + Sync> =
+                std::sync::Arc::new(move || waker.wake());
+            crate::video::set_loop_waker(Some(wake.clone()));
+            #[cfg(feature = "async")]
+            crate::task::set_loop_waker(Some(wake));
         }
 
         #[cfg(feature = "async")]

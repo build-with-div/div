@@ -111,6 +111,7 @@ mod text_range;
 mod text_runs;
 mod textarea_value;
 mod top_layer;
+mod video_element;
 mod window_focus;
 mod zoom;
 use rule_cascade::SelectorChange;
@@ -129,6 +130,7 @@ pub use offset_metrics::OffsetMetrics;
 pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
+pub use video_element::{VideoPicture, VideoPoster};
 
 pub use scroll_into_view::{ScrollAlignment, ScrollIntoViewContainer, ScrollIntoViewOptions};
 pub use scroll_motion::ScrollToBehavior;
@@ -1157,6 +1159,9 @@ impl Engine {
         if tag == ElementTag::Image {
             self.show_missing_image(handle, MissingImage::NoSource)?;
         }
+        if tag == ElementTag::Video {
+            self.finish_video_creation(handle)?;
+        }
         Ok(handle)
     }
 
@@ -1674,6 +1679,7 @@ impl Engine {
                 self.document.install_computed_style(duplicate_node, base);
             }
             self.finish_canvas_clone(duplicate_node, fresh_replaced);
+            self.finish_video_clone(duplicate_node);
             if let Some(reason) = self.missing_image(original) {
                 self.show_missing_image(duplicate, reason)?;
             }
@@ -3037,6 +3043,12 @@ impl Engine {
                         // or stale id would alias another canvas.
                         ReplacedResourceKind::Canvas(slot) => {
                             if self.canvas_slot(node) != Some(slot) {
+                                return Err(EngineError::UnknownResource);
+                            }
+                            None
+                        }
+                        ReplacedResourceKind::VideoFrame => {
+                            if self.document.video_frame(node).is_none() {
                                 return Err(EngineError::UnknownResource);
                             }
                             None

@@ -64,6 +64,7 @@ export default defineConfig({
             { label: 'Async work', link: '/docs/guides/async/' },
             { label: 'Canvas', link: '/docs/guides/canvas/' },
             { label: 'SVG', link: '/docs/guides/svg/' },
+            { label: 'Video', link: '/docs/guides/video/' },
             { label: 'Dialogs', link: '/docs/guides/dialogs/' },
             { label: 'Drag and drop', link: '/docs/guides/drag-and-drop/' },
             { label: 'Theming', link: '/docs/guides/theming/' },
