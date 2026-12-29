@@ -150,9 +150,10 @@ pub fn gn_args_on(os: &str) -> &'static str {
 
 /// Whether `text` is a file as `div` writes it, for any system and archive.
 pub fn is_generated(text: &str) -> bool {
-    let address = text
-        .lines()
-        .find_map(|line| line.strip_prefix("SKIA_BINARIES_URL = '")?.strip_suffix('\''));
+    let address = text.lines().find_map(|line| {
+        line.strip_prefix("SKIA_BINARIES_URL = '")?
+            .strip_suffix('\'')
+    });
     SYSTEMS.iter().any(|os| match address {
         Some(address) => text == finished_config(os, address),
         None => text == cargo_config(os),
@@ -448,6 +449,9 @@ mod tests {
                 assert!(!is_generated(&edited), "{edited}");
             }
         }
-        assert_ne!(finished_config("linux", address), finished_config("windows", address));
+        assert_ne!(
+            finished_config("linux", address),
+            finished_config("windows", address)
+        );
     }
 }

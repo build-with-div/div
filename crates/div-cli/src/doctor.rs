@@ -97,7 +97,10 @@ fn checks() -> Vec<Check> {
         }
     }
     if cfg!(target_os = "linux") {
-        checks.push(Check::required("cc", version_of("cc", &["--version"], how_to_get("cc"))));
+        checks.push(Check::required(
+            "cc",
+            version_of("cc", &["--version"], how_to_get("cc")),
+        ));
         checks.push(Check::required("libraries", crate::host::linux_packages()));
         if let Some(window) = crate::host::window_libraries() {
             checks.push(Check::warning("window", window));

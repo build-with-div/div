@@ -270,15 +270,23 @@ fn allowed(app: &Path, from_source: bool, target: &str) -> Result<(), String> {
         return Err("the app is built with a static C library (crt-static)".into());
     }
     let another = std::env::var("CARGO_BUILD_TARGET").is_ok_and(|name| name != target)
-        || configs.iter().any(|text| {
-            text.split_once("[build]")
-                .and_then(|(_, build)| build.split("target=").nth(1))
-                .is_some_and(|name| !name[1..].starts_with(target))
-        });
+        || configs.iter().any(|text| names_other_target(text, target));
     if another {
         return Err(format!("the app is built for another target than {target}"));
     }
     Ok(())
+}
+
+/// Whether the `settings` of a configuration file have Cargo build for something
+/// else than `target`.
+fn names_other_target(settings: &str, target: &str) -> bool {
+    settings
+        .split_once("[build]")
+        .and_then(|(_, build)| build.split_once("target="))
+        .is_some_and(|(_, name)| {
+            let name = name.trim_start_matches(['[', '"', '\'']);
+            !name.starts_with(target)
+        })
 }
 
 fn fits(archive: &Archive) -> Result<(), String> {
@@ -286,7 +294,11 @@ fn fits(archive: &Archive) -> Result<(), String> {
     if std::env::var("SKIA_GN_ARGS").is_ok_and(|options| !archive.has_options(&options)) {
         return Err("the environment sets SKIA_GN_ARGS to other options".into());
     }
-    let msvc = if cfg!(windows) { host::msvc_version() } else { None };
+    let msvc = if cfg!(windows) {
+        host::msvc_version()
+    } else {
+        None
+    };
     archive.fits(host::glibc_version(), msvc)
 }
 
@@ -301,7 +313,10 @@ pub fn expected(app: &Path, from_source: bool) -> Result<String, String> {
     let lock = Lock::read()?;
     let archive = lock.first(&target)?;
     fits(archive)?;
-    Ok(format!("a finished one is downloaded once{}", archive.size()))
+    Ok(format!(
+        "a finished one is downloaded once{}",
+        archive.size()
+    ))
 }
 
 /// Say in one line why Skia is compiled.
@@ -315,7 +330,9 @@ pub fn report(route: &Route) {
 /// build, for the use of plain `cargo` commands after it.
 pub fn run(manifest: Option<&Path>) -> Result<(), String> {
     let app = cargo::app(manifest)?;
-    let route = prepare(&Plan::new(&app, true), || used_by(&app.manifest_path, false))?;
+    let route = prepare(&Plan::new(&app, true), || {
+        used_by(&app.manifest_path, false)
+    })?;
     match &route {
         Route::Finished => println!("The finished Skia is ready: `cargo` installs it."),
         Route::Source(_) => report(&route),
@@ -405,9 +422,28 @@ mod tests {
         prepare(&plan(&app, "windows"), || used(Skia::Unused)).unwrap();
         assert_eq!(read(), edited);
         // A project without a file, or with one of its own.
-        std::fs::write(&path, format!("[env]\nSKIA_GN_ARGS = '{}'\n", skia::GN_ARGS)).unwrap();
+        std::fs::write(
+            &path,
+            format!("[env]\nSKIA_GN_ARGS = '{}'\n", skia::GN_ARGS),
+        )
+        .unwrap();
         let route = prepare(&plan(&app, "windows"), || used(Skia::WithoutIcu)).unwrap();
         assert_eq!(route, Route::NotOurs);
+    }
+
+    #[test]
+    fn a_build_for_another_target_is_seen_in_the_configuration() {
+        let linux = "x86_64-unknown-linux-gnu";
+        let other = |config: &str| names_other_target(&skia::settings(config), linux);
+        assert!(other("[build]\ntarget = 'x86_64-unknown-linux-musl'\n"));
+        assert!(other(
+            "[build]\njobs = 2\ntarget = [\"aarch64-unknown-linux-gnu\"]\n"
+        ));
+        assert!(!other("[build]\ntarget = 'x86_64-unknown-linux-gnu'\n"));
+        assert!(!other("[build]\ntarget-dir = '/tmp/t'\n"));
+        assert!(!other(
+            "[target.x86_64-unknown-linux-musl]\nlinker = 'cc'\n"
+        ));
     }
 
     #[test]

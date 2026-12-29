@@ -49,7 +49,7 @@ is tried again by the next `div dev`, `div build` or `div skia`.
 **`The filename or extension is too long` while Skia compiles on Windows.** Ninja
 stops at paths of 260 characters, also where Windows' long paths are switched
 on. The path goes from the build folder up to the drive's root and down to
-Cargo's folder, so a deep project folder counts twice, and
+Cargo's folder, so every folder above the project adds its name and a `..\`.
 `C:\Users\Alice\my-app` is already too long by a few characters. Let Cargo
 compile near the root: set the environment variable `CARGO_TARGET_DIR` to
 `C:\t`, or put the project on another drive than your user folder. `div doctor`

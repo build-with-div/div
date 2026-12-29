@@ -141,7 +141,9 @@ fn parse(text: &str, replaced: bool) -> Result<Lock, String> {
                 Value::Null => None,
                 Value::String(digest)
                     if digest.len() == 64
-                        && digest.bytes().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f')) =>
+                        && digest
+                            .bytes()
+                            .all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f')) =>
                 {
                     Some(digest.clone())
                 }
@@ -203,10 +205,7 @@ fn file_name(address: &str) -> &str {
 /// The first two numbers of a version.
 pub fn version(text: &str) -> Option<Version> {
     let mut numbers = text.trim().split('.');
-    Some((
-        numbers.next()?.parse().ok()?,
-        numbers.next()?.parse().ok()?,
-    ))
+    Some((numbers.next()?.parse().ok()?, numbers.next()?.parse().ok()?))
 }
 
 impl Archive {
@@ -318,7 +317,9 @@ fn download(address: &str, file: &Path) -> Result<(), String> {
         .arg(address)
         .stdin(Stdio::null())
         .output()
-        .map_err(|error| format!("curl, which downloads the finished one, does not run: {error}"))?;
+        .map_err(|error| {
+            format!("curl, which downloads the finished one, does not run: {error}")
+        })?;
     if output.status.success() {
         return Ok(());
     }
@@ -406,7 +407,11 @@ mod tests {
                     .address
                     .starts_with("https://github.com/build-with-div/div/releases/download/skia-"));
                 // A published archive says what it needs.
-                let needs = if target == LINUX { archive.glibc } else { archive.msvc };
+                let needs = if target == LINUX {
+                    archive.glibc
+                } else {
+                    archive.msvc
+                };
                 assert_eq!(needs.is_some(), archive.sha256.is_some(), "{target}");
             }
         }
@@ -442,7 +447,10 @@ mod tests {
 
     #[test]
     fn an_archive_needs_the_library_it_was_compiled_with() {
-        let lock = parse(&lock_with("https://a/skia-binaries-a.tar.gz", &"0".repeat(64)), false);
+        let lock = parse(
+            &lock_with("https://a/skia-binaries-a.tar.gz", &"0".repeat(64)),
+            false,
+        );
         let lock = lock.unwrap();
         let linux = &lock.archives[0];
         assert_eq!(linux.fits(Some((2, 39)), None), Ok(()));
@@ -514,11 +522,17 @@ mod tests {
         fs::write(&origin, "something else").unwrap();
         let other = "1".repeat(64);
         let error = archive(&other).fetch(&store).unwrap_err();
-        assert!(error.starts_with("the downloaded one has the SHA-256 "), "{error}");
+        assert!(
+            error.starts_with("the downloaded one has the SHA-256 "),
+            "{error}"
+        );
         assert_eq!(fs::read_dir(store.join(&other[..16])).unwrap().count(), 0);
         fs::remove_file(&origin).unwrap();
         let error = archive(&other).fetch(&store).unwrap_err();
-        assert!(error.starts_with("the finished one could not be downloaded: curl: "), "{error}");
+        assert!(
+            error.starts_with("the finished one could not be downloaded: curl: "),
+            "{error}"
+        );
     }
 
     #[test]
@@ -531,7 +545,10 @@ mod tests {
         fs::write(found.join("here"), "").unwrap();
         // As the build script reads it, from its own folder.
         assert!(folder.join("../../../../../div-skia/here").is_file());
-        let lock = parse(&lock_with("https://a/skia-binaries-a.tar.gz", &"0".repeat(64)), false);
+        let lock = parse(
+            &lock_with("https://a/skia-binaries-a.tar.gz", &"0".repeat(64)),
+            false,
+        );
         let address = lock.unwrap().archives[0].local_address();
         assert_eq!(
             address,

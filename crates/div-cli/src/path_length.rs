@@ -95,7 +95,8 @@ mod tests {
     /// The names are written out as Ninja joins them.
     #[test]
     fn the_name_is_the_build_folder_and_the_way_to_the_header() {
-        let build = r"C:\Users\Alice\my-app\target\debug\build\skia-bindings-0123456789abcdef\out\skia";
+        let build =
+            r"C:\Users\Alice\my-app\target\debug\build\skia-bindings-0123456789abcdef\out\skia";
         let way = format!("../../../../../../../.cargo/{SKIA}/{HEADER}");
         assert_eq!(
             length(r"C:\Users\Alice\my-app\target", "debug"),
@@ -117,11 +118,13 @@ mod tests {
         let error = check(r"C:\Users\Alice\my-app\target").unwrap_err();
         assert!(error.contains("would have 262 characters"), "{error}");
         assert!(error.contains("3 characters shorter"), "{error}");
-        assert!(error.contains(r"CARGO_TARGET_DIR to a folder near the drive's root, such as C:\t"), "{error}");
+        assert!(
+            error.contains(r"CARGO_TARGET_DIR to a folder near the drive's root, such as C:\t"),
+            "{error}"
+        );
         // Exactly at the limit, and one more.
-        let fits = |name: usize| {
-            check(&format!(r"C:\Users\Alice\{}\target", "a".repeat(name))).is_ok()
-        };
+        let fits =
+            |name: usize| check(&format!(r"C:\Users\Alice\{}\target", "a".repeat(name))).is_ok();
         assert!(fits(3) && !fits(4));
         // With a long user name nothing on this drive is short enough.
         let long = Path::new(r"C:\Users\Alice.Longname-Example\.cargo");
