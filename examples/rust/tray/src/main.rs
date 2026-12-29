@@ -7,7 +7,7 @@
 //! Set `DIV_SMOKE_EXIT=1` to exit as soon as the window has its view, as CI
 //! does. That does not say whether the desktop shows the icon.
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 mod app {
     use div::Image;
     use div::menu::{Menu, MenuItem, Role};
@@ -119,7 +119,7 @@ mod app {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), div::Error> {
     let smoke = std::env::var_os("DIV_SMOKE_EXIT").is_some();
     let state = app::State::new();
@@ -139,7 +139,7 @@ fn main() -> Result<(), div::Error> {
         .run()
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() {
     println!("tray: build with --features linux or --features windows");
 }

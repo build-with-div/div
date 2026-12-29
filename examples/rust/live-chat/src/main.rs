@@ -183,7 +183,7 @@ fn chat_app(url: String, name: String) -> ViewNode {
 }
 
 /// The room to join, and your name in it.
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn settings() -> std::io::Result<(String, String)> {
     let url = match std::env::var("DIV_CHAT_URL") {
         Ok(url) => url,
@@ -199,7 +199,7 @@ fn settings() -> std::io::Result<(String, String)> {
 }
 
 /// Say hello in `url`'s room and exit once it came back.
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn smoke(url: &str) {
     let socket = WebSocket::new(url).expect("the room has a URL");
     let guest = socket.clone();
@@ -218,7 +218,7 @@ fn smoke(url: &str) {
     });
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     let (url, name) = settings().expect("there is a free local port");
     App::builder()
@@ -235,7 +235,7 @@ fn main() -> Result<(), Error> {
 }
 
 /// Without a window, draw the chat as it looks after one line and its answer.
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     let url = server::open().expect("there is a free local port");
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
