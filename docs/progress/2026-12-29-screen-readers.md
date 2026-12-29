@@ -613,9 +613,24 @@ In `shell.rs:382` the loopback ping returned exit code 1. Neither test
 uses the input client. The Python suite passed 38 checks and skipped
 one Unix-only check.
 
-Linux peer checks are pending. They use private socket pairs to exercise
-reply order, timeout and late commit, lock bits, concurrent editors and
-shutdown. The fifth hosted trial retains all six explicit-address runs
+On Linux at `4ce2481cb`, the first command above with `linux` in place of
+`windows` in both feature names passed 37 checks. The separate command
+`cargo test --locked -p input-methods --features linux` passed its one
+test, which injected composition into all three editors. Neither run
+used a live input method.
+
+On private Unix socket pairs a D-Bus peer delayed a commit by 35 ms.
+Div delivered the preview first, then the commit. The next key carried
+Lock and Mod2 (`0x12`) and retained its original `é` when unconsumed.
+In the timeout test the peer sent a commit but withheld the reply past
+500 ms. The resulting text was exactly `ab`, with each key delivered
+once and the pending commit discarded. Closing one simulated editor
+retired its connection while the other window and popup each received
+only their own edits. A separate test cancelled a worker during opening.
+The retry test simulated focus changes and elapsed time. A live
+`ibus restart` remains untested.
+
+The fifth hosted trial retains all six explicit-address runs
 and adds `ime/ja-JP/name-desktop` without the variable in the demo.
 Its `route.txt` must show `display-file` or `portal`. The driver records
 the route separately from the composition and picture checks.

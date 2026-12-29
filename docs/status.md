@@ -99,9 +99,10 @@ of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
   announcing controls after a gallery dialog closed. Narrator did not start.
 - **Input methods.** On Ubuntu 24.04, IBus previewed Japanese and Chinese
   through XIM in Div, but cancellation and repeated composition failed.
-  The direct IBus client now connects in the background and can discover
-  the display's address. Desktop discovery and real cancellation still
-  need hosted verification. Windows input setup failed before typing in
+  The direct IBus client passed [Linux peer tests](progress/2026-12-29-screen-readers.md#verification-before-the-fifth-trial)
+  for key ordering, timeouts and isolation between editors. Desktop
+  discovery and cancellation with real engines still need hosted
+  verification. Windows input setup failed before typing in
   the [third trial](progress/2026-12-29-screen-readers.md#input-trials).
 - **Large pages** can still spend a frame or more on layout and hit testing.
   Rows can share computed styles. The log viewer also limits how many elements
