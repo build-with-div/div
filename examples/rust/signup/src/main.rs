@@ -220,7 +220,7 @@ fn application_view() -> ViewNode {
                 <Card css={&[]}>
                     <CardHeader>
                         <CardTitle>"Create an account"</CardTitle>
-                        <CardDescription>"Every field but the news is needed."</CardDescription>
+                        <CardDescription>"All fields are required, except the news."</CardDescription>
                     </CardHeader>
                     <CardContent>{form}</CardContent>
                 </Card>

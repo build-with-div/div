@@ -75,7 +75,7 @@ DEMOS = (
     Demo("canvas-game", "Canvas game",
          "Catch the embers, dodge the cinders: arrow keys or A and D, Space starts."),
     Demo("todo", "Todo list",
-         "The usual list. It is empty again when you close the window."),
+         "The usual list, with three entries to start. Your changes are gone when you close the window."),
 )
 
 # What Windows 10 and 11 bring along. A program that asks for another library
@@ -303,8 +303,10 @@ def readme(system: str, version: str, demos: list[Demo], programs: dict[str, byt
                 line = "       "
             line += f" {package}"
         parts.append(
-            f"WHAT ELSE IT NEEDS\n\nglibc {major}.{minor} or newer, a desktop with X11 (on Wayland, with XWayland), and these\n"
-            "packages (their names on Debian and Ubuntu; most desktops have them already):\n\n" + "\n".join([*lines, line]))
+            f"WHAT ELSE IT NEEDS\n\nglibc {major}.{minor} or newer. The programs were built on Ubuntu 24.04; Ubuntu 22.04 and\n"
+            "Debian 12 are too old. They need a desktop with X11 (on Wayland, with XWayland) and\n"
+            "these packages, by their names on Debian and Ubuntu. Most desktops have most of them;\n"
+            "this installs what is missing:\n\n" + "\n".join([*lines, line]))
     built = f"\n\nBuilt from commit {commit}." if commit else ""
     parts.append(
         "LICENCES\n\nDiv is licensed under the Apache License 2.0 (LICENSE). NOTICE lists the code in\n"
