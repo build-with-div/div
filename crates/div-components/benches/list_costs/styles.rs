@@ -43,8 +43,9 @@ pub(super) fn dump(path: std::ffi::OsString) {
             parent.append_child(&child).unwrap();
             nodes.push(child);
         }
-        for class in ["row", "row alt", "row"] {
+        for (step, class) in ["row", "row alt", "row"].into_iter().enumerate() {
             parent.set_attribute("class", class).unwrap();
+            snapshot(doc, &format!("fixture-{page}-{step}"), &nodes);
             for (at, node) in nodes.iter().enumerate() {
                 writeln!(
                     out,

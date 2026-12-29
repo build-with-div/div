@@ -226,7 +226,7 @@ impl Engine {
         let (point, offset) = if is_viewport {
             ((x, y), PhysicalOffset::zero())
         } else {
-            let world = self.fragment_box_worlds.get(&scroller)?;
+            let world = self.hit_map().worlds.get(&scroller)?;
             // A box that is only moved is drawn on whole pixels.
             let offset = match world.0.axis_2d {
                 Some(axes) if axes.scale == [1.0, 1.0] => PhysicalOffset::new(

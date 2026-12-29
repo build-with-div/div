@@ -10,20 +10,16 @@ impl WindowState {
     pub(super) fn draw_application(
         &mut self,
         time: f64,
+        allow_skip: bool,
     ) -> Result<Option<SoftwareFrame>, PlatformError> {
         #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
         if self.presented_frames > 0 && self.gpu.enabled() {
-            return self.draw_direct(time);
+            return self.draw_direct(time, allow_skip);
         }
-        let frame = window_recovery::call(self.application.as_mut(), "rendering a frame", |app| {
-            app.render(time)
-        });
+        let frame = self.frame_to_present(time, allow_skip);
         #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
         if let Some(frame) = &frame {
             self.note_workload(frame);
-        }
-        if frame.is_none() {
-            self.discarded_frame = true;
         }
         Ok(frame)
     }

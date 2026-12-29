@@ -230,6 +230,15 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   no longer shows a drop-down arrow.
 - Shaping text in a static font no longer copies the whole font file to read a face index. This speeds up first layout, especially for large fallback fonts.
 - The browser style preset now builds its rules directly into one sheet, saving about 331 KB per process on Windows.
+- Frames can skip building pointer targets and client rectangles until something asks for them.
+- Repeated scrolling can skip searching the page for sticky boxes and fixed backgrounds.
+- Recording ordinary flex and grid items can skip repeated searches for stacking order.
+- Grids can skip measuring items to size rows or columns made entirely of fixed lengths.
+- Laying out large grids uses less temporary storage for item fragments.
+- Short flex rows and columns keep less memory for their child boxes.
+- Animation frame callbacks that leave a window unchanged can finish without presenting a frame.
+- Recording plain text can skip font lookups for decorations and baseline adjustments.
+- Large accessibility trees compare nodes in traversal order and sort only references to changes.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
 - Linux X11 apps can use the IBus portal on the session bus. Div connects
   in the background and falls back to XIM if the portal is unavailable.

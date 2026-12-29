@@ -53,8 +53,12 @@ use skia_safe::{
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+#[path = "in_flow.rs"]
+mod in_flow;
 #[path = "text_control_painter.rs"]
 mod text_control_painter;
+#[path = "text_fonts.rs"]
+mod text_fonts;
 
 #[cfg(test)]
 #[path = "picture_tests.rs"]
@@ -2441,7 +2445,8 @@ fn paint_fragment_contents(
     // group or clip. Otherwise the scoped child paint handles that phase.
     let _negative_flex_children = (style.visibility == Visibility::Visible
         && style.display.is_flex()
-        && !keeps_stacking_descendants(fragment, doc))
+        && !keeps_stacking_descendants(fragment, doc)
+        && !in_flow::ordinary(&fragment.children, doc))
     .then(|| paint_flex_negative_stacking_children(canvas, fragment, doc, abs_offset));
 
     // Table part visibility does not suppress its background inside an
@@ -7706,6 +7711,14 @@ fn paint_children_with_stacking_order(
         .or(source_parent_display);
     let parent_is_flex = parent_display.is_some_and(Display::is_flex);
     let parent_is_grid = parent_display.is_some_and(Display::is_grid);
+    let item_flow = parent_is_flex || parent_is_grid;
+    let ordinary = in_flow::ordinary(children, doc);
+    if ordinary
+        && !fragmented_flex_items
+        && in_flow::paint_in_sequence(canvas, children, doc, offset, table_owner, item_flow)
+    {
+        return;
+    }
     let mut order = 0usize;
 
     for (i, child) in children.iter().enumerate() {
@@ -7767,9 +7780,8 @@ fn paint_children_with_stacking_order(
     let mut negative_hoisted_ptrs: Vec<usize> = Vec::new();
     let mut hoisted_ptrs: Vec<usize> = Vec::new();
     let direct = non_negative_z.len();
-    let item_flow = parent_is_flex || parent_is_grid;
     let collects = table_owner.is_some_and(|owner| paints_positioned_descendants(owner, doc));
-    if is_stacking_context || collects || item_flow {
+    if !ordinary && (is_stacking_context || collects || item_flow) {
         for &idx in &in_flow {
             let child = &children[idx];
             if (is_stacking_context || collects)
@@ -7848,7 +7860,7 @@ fn paint_children_with_stacking_order(
         });
     }
 
-    if let Some(owner) = table_owner.filter(|owner| owner.owns_element_box()) {
+    if let Some(owner) = table_owner.filter(|owner| !ordinary && owner.owns_element_box()) {
         for &index in &in_flow {
             collect_authored_source_projection_transforms(
                 &children[index],
@@ -15331,7 +15343,7 @@ fn paint_text_glyphs(
 
     // Resolve font metrics from the styled font (CSS font-family/size), not
     // from the first shaped run which may be a fallback font (emoji, CJK).
-    let metrics = resolve_decoration_metrics(doc, style, shape_result);
+    let metrics = text_fonts::decoration_metrics(doc, style, shape_result);
 
     // Text content for CJK detection in skip-ink Auto mode.
     let text_content = fragment.text_content.as_deref();
@@ -15345,14 +15357,17 @@ fn paint_text_glyphs(
             | div_layout::TextRunOrientation::CounterClockwise
     );
     let upright = fragment.text_run_orientation == div_layout::TextRunOrientation::Upright;
-    let all_ahem_runs = !shape_result.runs.is_empty()
-        && shape_result.runs.iter().all(|run| {
-            run.font_data
-                .typeface()
-                .family_name()
-                .eq_ignore_ascii_case("Ahem")
-        });
     let deterministic_text_profile = uses_deterministic_text_profile(style);
+    let subscript = text_has_subscript_ancestor(fragment, doc);
+    let all_ahem_runs =
+        text_fonts::needs_family(style, rotated, deterministic_text_profile, subscript)
+            && !shape_result.runs.is_empty()
+            && shape_result.runs.iter().all(|run| {
+                run.font_data
+                    .typeface()
+                    .family_name()
+                    .eq_ignore_ascii_case("Ahem")
+            });
     let parent_has_visible_border =
         !fragment.node_id.is_none() && !doc.node(fragment.node_id).parent.is_none() && {
             let parent_style = &doc.node(doc.node(fragment.node_id).parent).style;
@@ -15478,12 +15493,8 @@ fn paint_text_glyphs(
             } else {
                 baseline
             };
-            let baseline = snap_aliased_ahem_keyword_baseline(
-                baseline,
-                style,
-                all_ahem_runs,
-                text_has_subscript_ancestor(fragment, doc),
-            );
+            let baseline =
+                snap_aliased_ahem_keyword_baseline(baseline, style, all_ahem_runs, subscript);
             let baseline = snap_tiny_aliased_ahem_ink_start(baseline, style, all_ahem_runs);
             let inline_origin = abs_offset.left.to_f32();
             (inline_origin, baseline)

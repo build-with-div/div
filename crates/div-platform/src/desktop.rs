@@ -1,3 +1,5 @@
+#[path = "callback_frame.rs"]
+mod callback_frame;
 #[path = "window_name.rs"]
 mod window_name;
 
@@ -57,6 +59,7 @@ use winit::window::{
 
 #[derive(Debug)]
 enum UserEvent {
+    Callback(WindowId, u64),
     Accessibility(accesskit_winit::Event),
     #[cfg(all(feature = "startup-timing", windows))]
     ProbeRedraw(WindowId),
@@ -975,6 +978,7 @@ struct WindowState {
     pacer: FramePacer,
     /// A frame was asked for before the next one was due.
     redraw_wanted: Cell<bool>,
+    pending_frame: Cell<callback_frame::Pending>,
     /// The native menu bar, kept alive while it is attached.
     #[cfg(all(feature = "menu", target_os = "windows"))]
     menu: Option<muda::Menu>,
@@ -1062,6 +1066,7 @@ impl WindowState {
                 drawn_round: 0,
                 pacer: FramePacer::default(),
                 redraw_wanted: Cell::new(false),
+                pending_frame: Cell::default(),
                 #[cfg(all(feature = "menu", target_os = "windows"))]
                 menu: None,
                 #[cfg(target_os = "macos")]
@@ -1390,6 +1395,7 @@ impl WindowState {
     /// Ask for a frame. One that is not due yet waits for
     /// [`Runtime::request_frames`], which runs before the loop sleeps.
     fn request_redraw(&self) {
+        self.pending_frame.set(callback_frame::Pending::Repaint);
         #[cfg(all(feature = "startup-timing", windows))]
         if crate::startup::hidden() {
             self.redraw_wanted.set(true);
@@ -1468,17 +1474,18 @@ impl WindowState {
         Ok(())
     }
 
-    fn redraw(
+    fn draw_frame(
         &mut self,
         display: &OwnedDisplayHandle,
         started: Instant,
+        allow_skip: bool,
     ) -> Result<(), PlatformError> {
         self.start_frame();
         if window_recovery::viewport(self.window.inner_size(), self.scale_factor).is_none() {
             return Ok(());
         }
         let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
-        let Some(mut frame) = self.draw_application(elapsed_ms)? else {
+        let Some(mut frame) = self.draw_application(elapsed_ms, allow_skip)? else {
             return Ok(());
         };
         #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
@@ -2232,7 +2239,7 @@ impl<C: WindowController> Runtime<C> {
                         .proxy
                         .send_event(UserEvent::ProbeRedraw(state.window.id()));
                 }),
-                None => state.window.request_redraw(),
+                None => state.request_frame(&self.proxy, self.frame_round),
             }
         }
         next
@@ -2289,6 +2296,7 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
         match event {
+            UserEvent::Callback(window, round) => self.callback_frame(event_loop, window, round),
             #[cfg(all(feature = "startup-timing", windows))]
             UserEvent::ProbeRedraw(id) => {
                 crate::startup::begin_redraw();

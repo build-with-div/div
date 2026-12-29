@@ -904,7 +904,8 @@ impl Engine {
         }
         self.update()?;
         let Some(inverse) = self
-            .fragment_box_worlds
+            .hit_map()
+            .worlds
             .get(&node)
             .and_then(|world| world.inverse())
         else {

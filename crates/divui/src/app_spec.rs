@@ -734,9 +734,22 @@ mod desktop {
         fn render_window(
             &mut self,
             time_ms: f64,
+            allow_skip: bool,
             draw: &mut div_platform::DrawScene<'_>,
         ) -> Result<div_platform::WindowDrawing, String> {
-            self.with(|app| app.render_window(time_ms, draw))
+            self.with(|app| app.render_window(time_ms, allow_skip, draw))
+        }
+
+        fn has_frame_callbacks(&self) -> bool {
+            self.app.has_frame_callbacks()
+        }
+
+        fn render_frame(
+            &mut self,
+            time_ms: f64,
+            allow_skip: bool,
+        ) -> Result<Option<SoftwareFrame>, String> {
+            self.with(|app| app.render_frame(time_ms, allow_skip))
         }
 
         fn exit_requested(&self) -> bool {

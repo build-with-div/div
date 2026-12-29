@@ -815,14 +815,33 @@ pub trait PlatformApplication: 'static {
     }
 
     /// Present a retained recording or rasterize it if the window cannot use it.
+    /// `allow_skip` has the meaning it has in [`Self::render_frame`].
     #[cfg(all(feature = "vulkan", any(target_os = "linux", target_os = "windows")))]
     fn render_window(
         &mut self,
         time_ms: f64,
+        _allow_skip: bool,
         _draw: &mut DrawScene<'_>,
     ) -> Result<WindowDrawing, String> {
         self.render(time_ms).map(WindowDrawing::Software)
     }
+
+    /// Whether an animation callback is waiting for a frame. The runtime
+    /// can schedule these callbacks independently of native repaint requests.
+    fn has_frame_callbacks(&self) -> bool {
+        false
+    }
+
+    /// Run a frame. Only a callback tick between native repaints may
+    /// return `None`, when the window can keep its last presentation.
+    fn render_frame(
+        &mut self,
+        time_ms: f64,
+        _allow_skip: bool,
+    ) -> Result<Option<SoftwareFrame>, String> {
+        self.render(time_ms).map(Some)
+    }
+
     fn exit_requested(&self) -> bool;
 
     /// The default preserves the legacy key notification. Implementations with
