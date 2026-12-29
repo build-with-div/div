@@ -14,11 +14,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use div::prelude::*;
-use div_components::primitives::{
-    RadioGroupOptions, RadioGroupState, SelectOptions, SelectState, SwitchOptions, SwitchState,
-    TabsOptions, TabsState,
-};
-use div_components::*;
+use div_components::prelude::*;
 
 const APP_ID: &str = "dev.example.settings";
 

@@ -55,6 +55,7 @@ mod motion;
 #[cfg(test)]
 mod nested_popup_tests;
 mod popover;
+pub mod prelude;
 mod preset;
 pub mod primitives;
 mod progress;

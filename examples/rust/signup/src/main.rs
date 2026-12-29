@@ -14,11 +14,7 @@
 use std::rc::Rc;
 
 use div::prelude::*;
-use div_components::primitives::{
-    CheckboxOptions, CheckboxState, RadioGroupOptions, RadioGroupState, SelectOptions, SelectState,
-    SwitchOptions, SwitchState,
-};
-use div_components::*;
+use div_components::prelude::*;
 
 /// The countries that the select offers.
 const COUNTRIES: [(&str, &str); 4] = [

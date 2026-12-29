@@ -8,24 +8,15 @@
 
 use std::rc::Rc;
 
-use div::prelude::*;
 use div::testing::TestApp;
 use div::ColorScheme;
-use div_components::primitives::{
-    DialogOptions, DialogState, SelectOptions, SelectState, SwitchOptions, SwitchState,
-};
-use div_components::*;
+
+use div::prelude::*;
+use div_components::prelude::*;
 
 #[path = "../../divui/tests/support/page_samples.rs"]
 #[allow(dead_code)]
 mod page_samples;
-
-/// What the page tells an app to import.
-#[allow(unused_imports)]
-mod imports {
-    use div::prelude::*;
-    use div_components::*;
-}
 
 use page_samples::{is_part_of, pages, rust_blocks};
 

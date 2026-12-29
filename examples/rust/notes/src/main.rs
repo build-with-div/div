@@ -15,8 +15,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use div::prelude::*;
 use div::task::{spawn_local, time, Task};
-use div_components::primitives::{DialogOptions, DialogState};
-use div_components::*;
+use div_components::prelude::*;
 
 const APP_ID: &str = "dev.example.notes";
 /// How long the user has to stop typing before the note is saved.

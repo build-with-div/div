@@ -107,6 +107,11 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   parameters, all optional in `view!`. `disabled` and `invalid` take a `bool`, a
   signal or a closure (`BoolProp`). Code that calls the functions without
   `view!` must pass the new arguments. `ButtonSize` has four icon sizes.
+- Import unstyled dialog tags and their props from
+  `div_components::primitives::dialog::*`. The shorter
+  `div_components::primitives::*` still provides `DialogState` and
+  `DialogOptions` and can now be used alongside `div_components::*`
+  for styled dialogs.
 - `Input`, `Textarea` and `CommandInput` take a live `value`. A
   `Signal<String>` also receives edits. Placeholders and text defaults
   accept strings, signals, memos and closures. When constructing props
@@ -135,6 +140,8 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Added
 
+- `div_components::prelude::*` brings in styled components, their props
+  and state types alongside `div::prelude::*`.
 - **Styles:** `stylesheet!`, `style!` and `css!`, which refuse at build time
   what a browser would drop without a word, such as a stray `;` between rules;
   sheets read at run time with `StyleSheet::from_css`, which reports what it

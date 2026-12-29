@@ -60,18 +60,17 @@ fn root() -> ViewNode {
 In an app, `.style_preset(div_components::PRESET)` on `App::new(…)` sets the
 preset for every window.
 
-Import everything. A tag `<Button>` also needs `ButtonProps`, so a list of
-names has two for each component:
+Import the components and their state types together. A tag such as
+`<Button>` needs both `Button` and `ButtonProps`.
 
 ```rust
 use div::prelude::*;
-use div_components::*;
+use div_components::prelude::*;
 ```
 
-Take the state types by name, for example
-`use div_components::primitives::{DialogOptions, DialogState};`.
-`primitives` also has parts without styles, called `Dialog` and so on, and two
-imports with `*` make those names ambiguous.
+The component prelude gives you the styled `<Dialog>`, `DialogOptions`
+and `DialogState`. For a dialog without styles, replace the second import with
+`use div_components::primitives::dialog::*;`.
 
 ## Properties
 
