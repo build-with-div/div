@@ -126,8 +126,13 @@ impl Document {
         }
         let extend = modifiers.contains(Modifiers::SHIFT);
         let primary = button == Some(MouseButton::Main);
-        let press = self
-            .with_engine_mut(|engine| engine.page_press(target, point, clicks, extend, primary))?;
+        let press = self.with_engine_mut(|engine| {
+            if button == Some(MouseButton::Secondary) {
+                engine.context_page_press(target, point)
+            } else {
+                engine.page_press(target, point, clicks, extend, primary)
+            }
+        })?;
         let Some(press) = press else {
             // A field takes the selection to its own text.
             return self.with_engine_mut(|engine| {

@@ -436,7 +436,7 @@ export const areas = [
       },
       {
         name: 'Typing',
-        works: ['single-line fields', 'multi-line fields', 'undo and redo', 'cut, copy and paste as text', 'input methods for Chinese, Japanese and Korean', 'number fields', ['editable areas (contenteditable)', 'Typing, line breaks, paste and undo; no formatting commands'], ['pasting formatted text', 'In editable areas. Scripts, event attributes and everything that would load are taken out; a style sheet in the pasted HTML is not applied'], 'blinking caret'],
+        works: ['single-line fields', 'multi-line fields', 'undo and redo', 'cut, copy and paste as text', ['field context menus', 'Right-click, Menu or Shift+F10 in text inputs, text areas and editable elements. Apps can change the labels and add actions.'], 'input methods for Chinese, Japanese and Korean', 'number fields', ['editable areas (contenteditable)', 'Typing, line breaks, paste and undo; no formatting commands'], ['pasting formatted text', 'In editable areas. Scripts, event attributes and everything that would load are taken out; a style sheet in the pasted HTML is not applied'], 'blinking caret'],
         partly: [['date and time fields', 'With the browser look; without it time, month, week and date-and-time fields are text fields']],
         notYet: ['EditContext', 'spell checking'],
       },

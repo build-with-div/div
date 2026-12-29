@@ -92,12 +92,11 @@ a list, radio buttons, a switch and full use from the keyboard. The address
 
 Notes with a search field, each one a text file on the disk. It saves by
 itself when you stop typing, and asks before it deletes. Ctrl+N makes a note,
-Ctrl+F goes to the search field. Add a folder to keep the notes there:
-`-- my-notes`.
+Ctrl+F goes to the search field. Right-click in a field for the editing menu.
+Pass `-- my-notes` to keep the notes in the `my-notes` folder.
 
 - Known limits: always light. Made for some hundred notes: with 1,000 it takes
   seconds to open, because long lists of styled components are slow to build.
-  The text field has no right-click menu; use the keys to copy and paste.
   Changes that another program makes to the files show up after a restart.
 
 ### Settings (`settings`)

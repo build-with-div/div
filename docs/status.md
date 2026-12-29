@@ -63,8 +63,8 @@ of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
 - **Drawing:** the processor paints every frame, with Skia. OpenGL only puts the
   finished picture on the screen, and where it is missing an app runs without
   it.
-- **Text fields** have no right-click menu with cut, copy and paste yet, and no
-  spell checking. The keys for them work.
+- **Text fields** have a [right-click editing menu](progress/2026-12-29-field-menu.md).
+  Spell checking is missing.
 - **Editable text:** a `contenteditable` element takes typing, Enter, deletion,
   plain and formatted text from the clipboard, undo and input methods
   ([keys](progress/2026-12-26-editing-host-keys.md),

@@ -1456,7 +1456,7 @@ impl Document {
 
     /// Compute an accessibility tree update to send to a platform adapter.
     pub fn accessibility_update(&self) -> Result<AccessibilityTreeUpdate, Error> {
-        self.with_engine_mut(Engine::accessibility_update)
+        self.with_field_menu_accessibility(self.with_engine_mut(Engine::accessibility_update)?)
     }
 
     /// Have a screen reader say `text`, which the page does not show, after

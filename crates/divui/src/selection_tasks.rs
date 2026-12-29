@@ -213,6 +213,9 @@ impl SelectionTasks {
                     ScrollNotification::Moved => "scroll",
                     ScrollNotification::Ended => "scrollend",
                 };
+                if notification == ScrollNotification::Moved {
+                    document.dismiss_field_menu()?;
+                }
                 document.dispatch_to(target, &Event::new(event_type, root, false))?;
             }
         }

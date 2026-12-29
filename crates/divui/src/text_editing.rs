@@ -115,7 +115,7 @@ impl Document {
     }
 
     /// Run editing keys against the page selection in a focused host.
-    pub(super) fn editing_host_key(
+    pub(crate) fn editing_host_key(
         &self,
         key_code: i32,
         key: &str,
@@ -755,7 +755,7 @@ impl Document {
 
     /// The default action of a caret or deletion key in a text control.
     /// Whether the control used the key.
-    pub(super) fn text_key(
+    pub(crate) fn text_key(
         &self,
         target: NodeHandle,
         key_code: i32,

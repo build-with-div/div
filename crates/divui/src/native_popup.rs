@@ -15,6 +15,7 @@ mod calendar;
 mod color;
 mod control_keys;
 mod datalist;
+mod field_menu;
 mod file_chooser;
 mod list_box;
 mod options;
@@ -33,6 +34,7 @@ use crate::{
     Element, Error, Event, KeyEventType, Modifiers, MouseButton, ViewportMetrics, WheelDeltaMode,
 };
 
+pub use field_menu::{FieldMenu, FieldMenuCommand};
 pub use file_chooser::FileChooserRequest;
 pub(crate) use overlay::Pixels;
 
@@ -231,6 +233,7 @@ pub(crate) struct NativePopups {
     /// The open popups, each opened from the one before it.
     open: RefCell<Vec<Rc<Popup>>>,
     next_id: Cell<u64>,
+    field_menu: field_menu::Menus,
     /// The pointer is over a popup, so the page has had its leave.
     inside: Cell<bool>,
     /// The main button went down in a popup.
@@ -485,6 +488,9 @@ impl Document {
             popups.closed_by_press.set(None);
         }
         self.refresh_popup()?;
+        if self.field_menu_dismissal(input)? {
+            return Ok(true);
+        }
         if input.kind == PointerInputKind::ReleaseMissed {
             // Whichever had the press; the other one has nothing to end.
             popups.pressed.set(false);
