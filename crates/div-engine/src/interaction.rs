@@ -275,6 +275,7 @@ pub struct ControlState {
     /// HTML's user validity: the user changed the control or submitted its
     /// form, which `:user-valid` and `:user-invalid` ask.
     pub(crate) user_validity: bool,
+    pub(crate) invalid_reported: bool,
     /// The authored `value`, which `value` returns to when its form is
     /// reset. The live value shares the `value` attribute with it.
     pub(crate) default_value: Option<String>,
@@ -345,6 +346,7 @@ impl ControlState {
             files: Vec::new(),
             default_value: None,
             user_validity: false,
+            invalid_reported: false,
             default_selected: false,
             settled_option: None,
         })

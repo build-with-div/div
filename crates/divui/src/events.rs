@@ -863,7 +863,9 @@ impl Event {
     }
 
     pub(crate) fn editing_host_composition(event_type: &str, text: &str) -> Self {
-        Self::keyboard(event_type, 0, Some(text), Modifiers::NONE)
+        let mut event = Self::keyboard(event_type, 0, Some(text), Modifiers::NONE);
+        event.is_composing = event_type != "compositionend";
+        event
     }
 
     pub(crate) fn composition(event_type: &str, text: &str) -> Self {

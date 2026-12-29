@@ -231,11 +231,17 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 - Shaping text in a static font no longer copies the whole font file to read a face index. This speeds up first layout, especially for large fallback fonts.
 - The browser style preset now builds its rules directly into one sheet, saving about 331 KB per process on Windows.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
-- Linux X11 apps can use an IBus input context directly for composition.
-  Div discovers the display's address and connects in the background.
+- Linux X11 apps can use the IBus portal on the session bus. Div connects
+  in the background and falls back to XIM if the portal is unavailable.
   A new focus can reconnect after an input service restart. Late commits
   from a previous field are discarded.
   A replayed Ctrl+A from an input method no longer inserts a control byte.
+- Editable elements report an active composition during start and update.
+  Cancelling a preview in a text field sends `beforeinput` while the
+  preview is still present. Windows and X11 coalesce a synthetic empty
+  preview with the commit that follows it.
+- Failed validation checks now mark native fields invalid in the
+  accessibility tree. The Windows adapter still omits this state.
 - Screen readers get the native window title when the window has no
   explicit accessible name. `SelectTrigger` accepts `aria_label` for
   controls without a visible label.

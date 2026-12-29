@@ -155,6 +155,9 @@ jobs:
           python3 -m tools.assistive.ubuntu ibus ibus-gtk3 ibus-mozc ibus-libpinyin \
             x11-xkb-utils python3-gi gir1.2-gtk-3.0
           dpkg-query -W ibus ibus-mozc ibus-libpinyin | tee -a out/results/packages.txt
+          if ! dpkg-query -L ibus | grep -E '/org\.freedesktop\.portal\.IBus\.service$' | tee -a out/results/packages.txt; then
+            echo 'ibus package does not list the portal activation service' | tee -a out/results/packages.txt
+          fi
           bash tools/assistive/linux.sh ime
 
       - uses: actions/upload-artifact@v7
@@ -270,15 +273,15 @@ jobs:
 
       - name: Try x64 Windows input (ja-JP)
         if: "!cancelled() && steps.ready.outcome == 'success' && inputs.windows_ime_host == 'windows-2025' && (inputs.ime == 'both' || inputs.ime == 'windows')"
-        timeout-minutes: 15
+        timeout-minutes: 6
         shell: powershell
-        run: ./tools/assistive/windows-ime.ps1 ja-JP
+        run: python -u -m tools.assistive.windows_trial ja-JP
 
       - name: Try x64 Windows input (zh-CN)
         if: "!cancelled() && steps.ready.outcome == 'success' && inputs.windows_ime_host == 'windows-2025' && (inputs.ime == 'both' || inputs.ime == 'windows')"
-        timeout-minutes: 15
+        timeout-minutes: 6
         shell: powershell
-        run: ./tools/assistive/windows-ime.ps1 zh-CN
+        run: python -u -m tools.assistive.windows_trial zh-CN
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -328,15 +331,15 @@ jobs:
 
       - name: Try Windows input (ja-JP)
         if: "!cancelled() && steps.ready.outcome == 'success' && inputs.windows_ime_host == 'windows-11-arm' && (inputs.ime == 'both' || inputs.ime == 'windows')"
-        timeout-minutes: 15
+        timeout-minutes: 6
         shell: powershell
-        run: ./tools/assistive/windows-ime.ps1 ja-JP
+        run: python -u -m tools.assistive.windows_trial ja-JP
 
       - name: Try Windows input (zh-CN)
         if: "!cancelled() && steps.ready.outcome == 'success' && inputs.windows_ime_host == 'windows-11-arm' && (inputs.ime == 'both' || inputs.ime == 'windows')"
-        timeout-minutes: 15
+        timeout-minutes: 6
         shell: powershell
-        run: ./tools/assistive/windows-ime.ps1 zh-CN
+        run: python -u -m tools.assistive.windows_trial zh-CN
 
       - uses: actions/upload-artifact@v7
         if: always()

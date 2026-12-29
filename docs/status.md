@@ -106,14 +106,14 @@ of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
   NVDA 2026.3.3 on Windows Server 2025 read the repaired dialog fields
   and Todo focus, but omitted invalid state and called switches toggle
   buttons. Orca 46.1 on Ubuntu 24.04 read window names but stopped
-  announcing controls after a gallery dialog closed. Narrator did not start.
-- **Input methods.** On Ubuntu 24.04, IBus previewed Japanese and Chinese
-  through XIM in Div, but cancellation and repeated composition failed.
-  The direct IBus client passed [Linux peer tests](progress/2026-12-29-screen-readers.md#verification-before-the-fifth-trial)
-  for key ordering, timeouts and isolation between editors. Desktop
-  discovery and cancellation with real engines still need hosted
-  verification. Windows input setup failed before typing in
-  the [third trial](progress/2026-12-29-screen-readers.md#input-trials).
+  announcing controls after a gallery dialog closed. Narrator results
+  are pending.
+- **Input methods.** [On Windows Server 2025](progress/2026-12-29-screen-readers.md#fourth-hosted-trial),
+  Microsoft Pinyin showed underlined text, cancelled with Escape and
+  committed Chinese in a single-line input. The job timed out during the
+  text area test. Windows Japanese setup also timed out. On Ubuntu 24.04
+  Japanese and Chinese input still failed after Div fell back to XIM.
+  The replacement IBus portal connection awaits a hosted trial.
 - **Large pages** can still spend a frame or more on layout and hit testing.
   Rows can share computed styles. The log viewer also limits how many elements
   it keeps ([measurements](progress/2026-12-29-style-cost.md)).

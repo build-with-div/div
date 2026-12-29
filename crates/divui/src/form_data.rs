@@ -166,6 +166,7 @@ impl Document {
 
     /// Whether a listener cancelled the control's `invalid`.
     fn fire_invalid(&self, control: NodeHandle) -> Result<bool, Error> {
+        self.with_engine_mut(|engine| engine.note_invalid_check(control))?;
         let event = Event::new("invalid", false, true);
         self.dispatch_to(control, &event)?;
         Ok(event.default_prevented())

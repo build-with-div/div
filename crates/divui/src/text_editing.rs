@@ -9,6 +9,8 @@
 use super::*;
 use div_engine::{CaretMove, HostEditKind, TextEdit, TextEntry};
 
+#[path = "composition_clear.rs"]
+mod composition_clear;
 #[path = "word_navigation.rs"]
 mod word_navigation;
 
@@ -350,11 +352,9 @@ impl Document {
             if !self.still_composing(target, generation)? {
                 return Ok(());
             }
-            if !text.is_empty() {
-                self.before_edit(target, input_type, Some(text), true)?;
-                if !self.still_composing(target, generation)? {
-                    return Ok(());
-                }
+            self.before_edit(target, input_type, Some(text), true)?;
+            if !self.still_composing(target, generation)? {
+                return Ok(());
             }
         }
         self.mutate_control(target, false, |engine| {
@@ -389,16 +389,18 @@ impl Document {
         let generation = self.inner.composition_generation.get();
         let input_type = InputType::InsertCompositionText;
         let start = self.composition_start(target)?;
+        let announced = text.is_empty() && self.clear_was_announced(target)?;
         let goes_on = {
             let _step = self.composition_step(CompositionStep::Committing);
             let mut goes_on = true;
-            if !text.is_empty() {
+            if !announced {
                 self.dispatch_to(target, &Event::composition("compositionupdate", text))?;
                 goes_on = self.still_composing(target, generation)?;
             }
             // `beforeinput` follows also when the listener above took the
             // focus away, but not when it started another composition.
-            if self.inner.composition_generation.get() == generation
+            if !announced
+                && self.inner.composition_generation.get() == generation
                 && self.target_is_live(target)?
             {
                 self.before_edit(target, input_type, Some(text), true)?;

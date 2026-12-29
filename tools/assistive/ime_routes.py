@@ -1,4 +1,4 @@
-"""Keep the normal engine probes intact. Only the extra demo loses its address."""
+"""All Linux demo launches use desktop portal discovery."""
 
 import os
 from pathlib import Path
@@ -13,9 +13,7 @@ def cases(language, controls, windows):
         yield "name", DESKTOP
 
 
-def environment(case):
-    if case != DESKTOP:
-        return None
+def environment():
     child = os.environ.copy()
     child.pop("IBUS_ADDRESS", None)
     child["DIV_TRACE_IME"] = "1"
@@ -32,6 +30,6 @@ def record(folder: Path) -> list[str]:
     report = " -> ".join(routes) or "unobserved"
     (folder / "route.txt").write_text(report + "\n", encoding="utf-8")
     print(folder.parent.name, folder.name, "input route", report, flush=True)
-    if folder.name == DESKTOP and (not routes or not set(routes) <= {"display-file", "portal"}):
-        return ["desktop launch did not demonstrate IBus discovery"]
+    if not routes or set(routes) != {"portal"}:
+        return ["the demo did not stay on the IBus portal"]
     return []

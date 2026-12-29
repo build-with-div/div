@@ -43,6 +43,8 @@ if [ "$2" = orca ]; then
 fi
 
 export XMODIFIERS=@im=ibus GTK_IM_MODULE=ibus QT_IM_MODULE=ibus
+unset IBUS_ADDRESS
+export DIV_TRACE_IME=1
 install -Dm644 tools/assistive/ibus_config.textproto "$HOME/.config/mozc/ibus_config.textproto"
 engines="['xkb:us::eng', 'mozc-jp', 'libpinyin']"
 gsettings set org.freedesktop.ibus.general preload-engines "$engines"
@@ -51,7 +53,7 @@ if gsettings list-keys org.freedesktop.ibus.general | grep -x use-global-engine;
   gsettings set org.freedesktop.ibus.general use-global-engine true
 fi
 gsettings set org.freedesktop.ibus.general.hotkey triggers "['<Control>space']"
-dbus-update-activation-environment DISPLAY XMODIFIERS GTK_IM_MODULE QT_IM_MODULE
+dbus-update-activation-environment DISPLAY XAUTHORITY XDG_RUNTIME_DIR XMODIFIERS GTK_IM_MODULE QT_IM_MODULE
 gsettings list-recursively org.freedesktop.ibus.general
 ibus-daemon --xim --replace --verbose > >(tee out/results/ibus-daemon.txt) 2>&1 &
 daemon=$!
@@ -59,8 +61,9 @@ trap 'kill "$daemon" 2>/dev/null || true' EXIT
 for _ in {1..50}; do
   if ibus list-engine >out/results/ibus-engines.txt && grep -q mozc-jp out/results/ibus-engines.txt && grep -q libpinyin out/results/ibus-engines.txt; then
     cat out/results/ibus-engines.txt
-    IBUS_ADDRESS=$(ibus address)
-    export IBUS_ADDRESS DIV_TRACE_IME=1
+    if ! timeout 35s python3 -u -m tools.assistive.portal_probe 2>&1 | tee out/results/ibus-portal.txt; then
+      echo "::warning::IBus portal probe failed. Continue to record the actual fallback."
+    fi
     python3 -u -m tools.assistive.input_methods --languages ja-JP zh-CN 2>&1 | tee out/results/ibus-trials.txt
     exit 0
   fi
