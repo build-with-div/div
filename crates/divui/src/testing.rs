@@ -46,6 +46,12 @@
 //! [`answer_file_dialog`](TestApp::answer_file_dialog) prepares what the next
 //! one returns.
 //!
+//! # Notifications
+//!
+//! Nor does it show a notification. With the `notification` feature,
+//! [`notifications`](TestApp::notifications) returns those the desktop would
+//! show, and the test clicks and dismisses them.
+//!
 //! # Input and waiting
 //!
 //! Input returns once the event is dispatched and the UI work it made
@@ -82,6 +88,12 @@ mod queries;
 pub use crate::lifecycle_counts::{live_documents, retained_sizes, LifecycleCounts};
 #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
 pub use div_platform::dialog::{DialogKind, FileDialog as FileDialogRequest, FileFilter};
+
+#[cfg(all(
+    feature = "notification",
+    any(target_os = "linux", target_os = "windows")
+))]
+use crate::notification::{Notification, NotificationPermission};
 
 use crate::app::{HeadlessApp, LogicalSize};
 use crate::element::Element;
@@ -667,6 +679,70 @@ impl TestApp {
     #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
     pub fn take_file_dialogs(&mut self) -> Vec<FileDialogRequest> {
         crate::dialog::take_asked()
+    }
+
+    /// Set whether the app may show notifications, as an earlier run or the
+    /// system's settings would. A test app starts with
+    /// [`Default`](NotificationPermission::Default).
+    #[cfg(all(
+        feature = "notification",
+        any(target_os = "linux", target_os = "windows")
+    ))]
+    pub fn set_notification_permission(&mut self, permission: NotificationPermission) {
+        crate::notification::headless::set_permission(permission);
+    }
+
+    /// Prepare what the user answers when the app asks for permission while
+    /// it is `Default`. Without this it is `Granted`.
+    #[cfg(all(
+        feature = "notification",
+        any(target_os = "linux", target_os = "windows")
+    ))]
+    pub fn answer_notification_permission(&mut self, answer: NotificationPermission) {
+        crate::notification::headless::set_answer(answer);
+    }
+
+    /// The notifications on the desktop now, oldest first.
+    ///
+    /// ```no_run
+    /// # use div::prelude::*;
+    /// # use div::testing::TestApp;
+    /// # let mut app = TestApp::new(LogicalSize::new(200.0, 100.0)).mount(|| view! { <p>"Mail"</p> });
+    /// app.click(&app.by_role("button", "Notify me"));
+    /// let shown = app.notifications();
+    /// assert_eq!(shown[0].title(), "New mail");
+    /// app.click_notification(&shown[0]);
+    /// ```
+    #[cfg(all(
+        feature = "notification",
+        any(target_os = "linux", target_os = "windows")
+    ))]
+    pub fn notifications(&self) -> Vec<Notification> {
+        crate::notification::headless::shown()
+    }
+
+    /// Click `notification` as the user: its `click` listeners run, then it
+    /// goes away and `close` follows. Panics if it is not on the desktop.
+    #[cfg(all(
+        feature = "notification",
+        any(target_os = "linux", target_os = "windows")
+    ))]
+    #[track_caller]
+    pub fn click_notification(&mut self, notification: &Notification) {
+        crate::notification::headless::click(notification);
+        self.run_ready_tasks();
+    }
+
+    /// Dismiss `notification` as the user. Panics if it is not on the
+    /// desktop.
+    #[cfg(all(
+        feature = "notification",
+        any(target_os = "linux", target_os = "windows")
+    ))]
+    #[track_caller]
+    pub fn dismiss_notification(&mut self, notification: &Notification) {
+        crate::notification::headless::dismiss(notification);
+        self.run_ready_tasks();
     }
 
     /// The current frame as PNG bytes, at the time of the last frame

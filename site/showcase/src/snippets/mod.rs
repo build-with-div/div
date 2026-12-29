@@ -13,5 +13,6 @@ pub mod fragments;
 pub mod headless;
 pub mod http;
 pub mod menus;
+pub mod notifications;
 pub mod testing;
 pub mod windows;

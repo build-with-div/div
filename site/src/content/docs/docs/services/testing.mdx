@@ -86,6 +86,13 @@ This serves the [`dialog` functions](/docs/services/dialogs/) and
 returns what the app asked for: titles, filters and suggested names. The
 [save recipe](/docs/cookbook/) has a whole test.
 
+### Notifications
+
+A test shows no notification either. With Div's `notification` feature,
+`app.notifications()` returns those the desktop would show, and the test acts as
+the user with `click_notification` and `dismiss_notification`. See
+[Notifications](/docs/services/notifications/#in-tests).
+
 ## Snapshots
 
 `div::assert_snapshot!(app, "name")` compares the frame, pixel for

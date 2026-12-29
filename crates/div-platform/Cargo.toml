@@ -60,6 +60,9 @@ windows = [
 # Windows; the XDG desktop portal, or zenity, on Linux.
 dialog = ["dep:windows", "dep:zbus", "dep:zbus_macros", "dep:zvariant", "dep:zvariant_derive"]
 menu = ["dep:muda"]
+# Desktop notifications (`notification`), with `windows` or `linux`: toast
+# notifications on Windows, org.freedesktop.Notifications on Linux.
+notification = ["windows?/Data_Xml_Dom", "windows?/Foundation", "windows?/UI_Notifications"]
 
 [dependencies]
 div-geometry = { version = "=0.2.0", path = "../div-geometry" }
@@ -162,3 +165,9 @@ required-features = ["dialog"]
 name = "menu"
 harness = false
 required-features = ["menu"]
+
+# Serves a stand-in notification service; run it under dbus-run-session.
+[[test]]
+name = "notification_service"
+harness = false
+required-features = ["notification"]

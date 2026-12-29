@@ -773,8 +773,8 @@ export const areas = [
       {
         name: 'System',
         works: ['opening links in the browser', 'showing a file in its folder', 'data, config and cache folders', 'time zone', 'light and dark setting', 'reduced motion setting', 'app identity for the taskbar'],
-        partly: [['accent color', 'On Windows, read when the app starts; on Linux the controls keep the default blue']],
-        notYet: ['notifications', 'tray icon', 'global shortcuts', 'printing', 'PDF export', 'camera, microphone and location'],
+        partly: [['notifications', 'Title, text, icon, tag, sound, click and close; no buttons or pictures, and a click after the app has ended does not start it'], ['accent color', 'On Windows, read when the app starts; on Linux the controls keep the default blue']],
+        notYet: ['tray icon', 'global shortcuts', 'printing', 'PDF export', 'camera, microphone and location'],
       },
     ],
   },

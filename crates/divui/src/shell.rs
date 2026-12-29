@@ -53,15 +53,25 @@ impl Keep {
 impl Drop for Keep {
     fn drop(&mut self) {
         // An app in a thread local can go after this one.
-        let _ = KEPT.try_with(|kept| {
+        let last = KEPT.try_with(|kept| {
             let mut kept = kept.borrow_mut();
             kept.keepers -= 1;
             if kept.keepers == 0 {
                 kept.opened.clear();
-                #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
-                crate::dialog::forget_headless();
             }
+            kept.keepers == 0
         });
+        if last == Ok(true) {
+            #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+            crate::dialog::forget_headless();
+            // Outside the borrow: this drops listeners, and what they own may
+            // ask here again.
+            #[cfg(all(
+                feature = "notification",
+                any(target_os = "linux", target_os = "windows")
+            ))]
+            crate::notification::forget_headless();
+        }
     }
 }
 
@@ -85,7 +95,7 @@ fn kept(opened: Opened) -> bool {
 }
 
 /// Whether this thread opens nothing: a headless app runs on it.
-#[cfg(all(feature = "dialog", feature = "async"))]
+#[cfg(all(any(feature = "dialog", feature = "notification"), feature = "async"))]
 pub(crate) fn keeps_opened() -> bool {
     KEPT.with_borrow(|kept| kept.keepers > 0)
 }

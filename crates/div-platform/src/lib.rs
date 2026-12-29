@@ -47,6 +47,14 @@ mod windows_clipboard;
 
 #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
 pub mod dialog;
+#[cfg(all(
+    feature = "notification",
+    any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    )
+))]
+pub mod notification;
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
