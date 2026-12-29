@@ -83,6 +83,8 @@ impl Engine {
             if !focused && is_button {
                 self.window_focus.released = Some(handle);
             }
+            // The focus ring comes or goes.
+            self.dirty_generations.paint += 1;
         }
         self.note_selector_state_change();
         self.dirty.paint = true;

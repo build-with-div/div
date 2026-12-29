@@ -1666,6 +1666,50 @@ mod tests {
         assert!(again.nodes.iter().any(|(id, _)| *id == root));
     }
 
+    /// A task or a timer moves the focus while the window is idle: only this
+    /// makes the loop draw the ring.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_focus_from_code_asks_for_one_redraw() {
+        use crate::Element;
+        use div_platform::PlatformApplication;
+        let document = Document::new(80, 60).unwrap();
+        let preset = crate::StylePreset::BROWSER;
+        document.set_style_preset(preset).unwrap();
+        let button = Element::create(&document, "button").unwrap();
+        button
+            .set_attribute("style", "width: 30px; height: 20px")
+            .unwrap();
+        document.body().append_child(&button).unwrap();
+        let mut app = App::from_document(document.clone(), WindowOptions::default()).unwrap();
+        let mut drawn = app.render(0.0).unwrap().pixels.to_vec();
+        let changes: [(&str, &dyn Fn()); 4] = [
+            ("focus", &|| button.focus().unwrap()),
+            ("the window loses it", &|| {
+                document.set_window_focus(false).unwrap()
+            }),
+            ("and has it again", &|| {
+                document.set_window_focus(true).unwrap()
+            }),
+            ("blur", &|| button.blur().unwrap()),
+        ];
+        for (name, change) in changes {
+            assert!(!app.needs_redraw(), "before {name}");
+            change();
+            assert!(app.needs_redraw(), "{name}");
+            let now = app.render(0.0).unwrap().pixels.to_vec();
+            assert!(now != drawn, "{name} shows");
+            drawn = now;
+        }
+        // Nothing has the focus: a window that loses it looks the same.
+        document.set_window_focus(false).unwrap();
+        assert!(!app.needs_redraw());
+    }
+
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
         all(feature = "macos", target_os = "macos"),
