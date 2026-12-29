@@ -32,6 +32,7 @@ mod image_memory;
 pub mod image_probe;
 pub mod image_resource;
 mod layer_blending;
+mod layer_text;
 mod layered_program;
 mod list_marker;
 mod offscreen;

@@ -2251,8 +2251,8 @@ fn paint_fragment_contents(
     // tiles are rastered in the layer's own space; a rotated or skewed layer
     // antialiases its edges only when the tiles are drawn, which drawing the
     // box directly reproduces, so only an axis-aligned layer gets the group.
-    let has_composited_layer = fragment.owns_element_box()
-        && style.will_change_transform
+    let transparent_layer = crate::layer_text::transparent_layer(fragment, style, doc);
+    let has_composited_layer = transparent_layer
         && !suppress_transform
         && canvas.local_to_device_as_3x3().rect_stays_rect();
     if has_composited_layer {
@@ -2260,7 +2260,7 @@ fn paint_fragment_contents(
     }
     // cc does not raster a will-change: transform layer with LCD text, so its
     // opacity groups keep plain layers.
-    let _lcd_text_layer = (fragment.owns_element_box() && style.will_change_transform).then(|| {
+    let _lcd_text_layer = transparent_layer.then(|| {
         crate::paint_record::LcdTextLayerScope::without_lcd_text(canvas.raw_tracking_target())
     });
     let effect_box = {
@@ -11603,7 +11603,7 @@ fn scan_layer_lcd_text_contents(
         &doc.node(fragment.node_id).style
     };
     if fragment.owns_element_box() {
-        if style.will_change_transform {
+        if crate::layer_text::transparent_layer(fragment, style, doc) {
             return;
         }
         if saves_layer(style) {
