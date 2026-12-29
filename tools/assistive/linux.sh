@@ -33,10 +33,22 @@ if [ "$2" = orca ]; then
 fi
 
 export XMODIFIERS=@im=ibus GTK_IM_MODULE=ibus QT_IM_MODULE=ibus
-gsettings set org.freedesktop.ibus.general preload-engines "['anthy', 'libpinyin']"
+mkdir -p "$HOME/.config/mozc"
+cat > "$HOME/.config/mozc/ibus_config.textproto" <<EOF
+engines {
+  name : "mozc-jp"
+  longname : "Mozc"
+  layout : "default"
+  layout_variant : ""
+  layout_option : ""
+  rank : 80
+}
+active_on_launch: True
+EOF
+gsettings set org.freedesktop.ibus.general preload-engines "['mozc-jp', 'libpinyin']"
 ibus-daemon --daemonize --xim --replace
 for _ in {1..50}; do
-  if ibus list-engine 2>/dev/null | grep -E 'anthy|libpinyin'; then break; fi
+  if ibus list-engine 2>/dev/null | grep -E 'mozc|libpinyin'; then break; fi
   sleep 0.2
 done
 exec python3 -m tools.assistive.input_methods --languages ja-JP zh-CN

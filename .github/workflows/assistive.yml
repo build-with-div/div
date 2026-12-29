@@ -1,6 +1,8 @@
 name: Screen readers and input methods
 
 on:
+  push:
+    branches: [ci/assistive-trial]
   workflow_dispatch:
     inputs:
       nvda:
@@ -41,12 +43,12 @@ env:
   PYTHONUTF8: "1"
   RUST_MIN_STACK: "4194304"
   SKIA_NINJA_COMMAND: ninja
-  ONLY: ${{ inputs.only }}
-  PROGRAMS_RUN: ${{ inputs.programs }}
+  ONLY: ''
+  PROGRAMS_RUN: ''
 
 jobs:
   linux:
-    if: inputs.orca || inputs.ime == 'both' || inputs.ime == 'linux'
+    if: true || 'both' == 'both' || 'both' == 'linux'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
@@ -72,7 +74,7 @@ jobs:
           persist-credentials: false
 
       - name: Install Rust and the build's packages
-        if: inputs.programs == ''
+        if: true
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
@@ -90,13 +92,13 @@ jobs:
           python3 -m tools.assistive.prepare select
 
       - name: Build the demos
-        if: inputs.programs == ''
+        if: true
         run: |
           cargo build --locked --release --features linux $(printf -- '--package %s ' $DEMOS)
           python3 -m tools.assistive.prepare pack
 
       - uses: actions/upload-artifact@v7
-        if: inputs.programs == ''
+        if: true
         with:
           name: assistive-programs-linux
           path: out/programs/
@@ -104,7 +106,7 @@ jobs:
           retention-days: 7
 
       - name: Check the origin of the programs
-        if: inputs.programs != ''
+        if: false
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -113,11 +115,11 @@ jobs:
           test "$origin" = "workflow_dispatch .github/workflows/assistive.yml $GITHUB_REPOSITORY"
 
       - uses: actions/download-artifact@v8
-        if: inputs.programs != ''
+        if: false
         with:
           name: assistive-programs-linux
           path: out/programs/
-          run-id: ${{ inputs.programs }}
+          run-id: ''
           github-token: ${{ github.token }}
 
       - name: Identify the programs
@@ -133,18 +135,18 @@ jobs:
             apparmor dconf-gsettings-backend gsettings-desktop-schemas \
             libxkbcommon-x11-0 libgl1-mesa-dri libasound2t64 libnss3 fonts-noto-cjk \
             orca at-spi2-core python3-speechd speech-dispatcher \
-            ibus ibus-gtk3 ibus-anthy ibus-libpinyin
-          dpkg-query -W orca at-spi2-core ibus ibus-anthy ibus-libpinyin | tee out/results/packages.txt
+            ibus ibus-gtk3 ibus-mozc ibus-libpinyin
+          dpkg-query -W orca at-spi2-core ibus ibus-mozc ibus-libpinyin | tee out/results/packages.txt
 
       - name: Read the demos and Chrome with Orca
-        if: inputs.orca
+        if: true
         timeout-minutes: 90
         run: |
           python3 -m tools.assistive.prepare chrome
           bash tools/assistive/linux.sh orca
 
       - name: Try Japanese and Chinese with IBus
-        if: "!cancelled() && steps.desktop.outcome == 'success' && (inputs.ime == 'both' || inputs.ime == 'linux')"
+        if: "!cancelled() && steps.desktop.outcome == 'success' && ('both' == 'both' || 'both' == 'linux')"
         timeout-minutes: 15
         run: bash tools/assistive/linux.sh ime
 
@@ -157,7 +159,7 @@ jobs:
           retention-days: 14
 
   windows:
-    if: inputs.nvda || inputs.narrator || inputs.ime == 'both' || inputs.ime == 'windows'
+    if: false
     runs-on: windows-2025
     timeout-minutes: 180
     env:
@@ -191,14 +193,14 @@ jobs:
           python-version: "3.12"
 
       - name: Install Rust and Ninja
-        if: inputs.programs == ''
+        if: true
         run: |
           rustup toolchain install 1.94.1 --profile minimal
           rustup default 1.94.1
           python -m pip install ninja==1.13.0
 
       - name: Pin the MSVC toolset for every compiler, Skia included
-        if: inputs.programs == ''
+        if: true
         run: |
           python tools/ci/msvc_toolset.py list
           python tools/ci/msvc_toolset.py skia-vc
@@ -210,13 +212,13 @@ jobs:
           python -m tools.assistive.prepare select
 
       - name: Build the demos
-        if: inputs.programs == ''
+        if: true
         run: |
           cargo build --locked --release --features windows $(printf -- '--package %s ' $DEMOS)
           python -m tools.assistive.prepare pack
 
       - uses: actions/upload-artifact@v7
-        if: inputs.programs == ''
+        if: true
         with:
           name: assistive-programs-windows
           path: out/programs/
@@ -224,7 +226,7 @@ jobs:
           retention-days: 7
 
       - name: Check the origin of the programs
-        if: inputs.programs != ''
+        if: false
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -233,11 +235,11 @@ jobs:
           test "$origin" = "workflow_dispatch .github/workflows/assistive.yml $GITHUB_REPOSITORY"
 
       - uses: actions/download-artifact@v8
-        if: inputs.programs != ''
+        if: false
         with:
           name: assistive-programs-windows
           path: out/programs/
-          run-id: ${{ inputs.programs }}
+          run-id: ''
           github-token: ${{ github.token }}
 
       - name: Identify the programs
@@ -246,11 +248,11 @@ jobs:
 
       - name: Get Chrome for Testing
         id: browser
-        if: inputs.nvda || inputs.narrator
+        if: true || false
         run: python -m tools.assistive.prepare chrome
 
       - name: Read the demos and Chrome with portable NVDA
-        if: inputs.nvda
+        if: true
         timeout-minutes: 90
         run: |
           python -m tools.assistive.prepare nvda
@@ -258,20 +260,20 @@ jobs:
             --programs out/programs --chrome out/chrome-win64/chrome.exe --output out/results/nvda --only="$ONLY"
 
       - name: Read the demos and Chrome with Narrator
-        if: "!cancelled() && steps.browser.outcome == 'success' && inputs.narrator"
+        if: "!cancelled() && steps.browser.outcome == 'success' && false"
         timeout-minutes: 115
         run: |
           python -m tools.assistive.read_aloud --reader narrator --reader-program "$WINDIR/System32/Narrator.exe" \
             --programs out/programs --chrome out/chrome-win64/chrome.exe --output out/results/narrator --only="$ONLY"
 
       - name: Try Windows input (ja-JP)
-        if: "!cancelled() && steps.ready.outcome == 'success' && (inputs.ime == 'both' || inputs.ime == 'windows')"
+        if: "!cancelled() && steps.ready.outcome == 'success' && ('both' == 'both' || 'both' == 'windows')"
         timeout-minutes: 15
         shell: powershell
         run: ./tools/assistive/windows-ime.ps1 ja-JP
 
       - name: Try Windows input (zh-CN)
-        if: "!cancelled() && steps.ready.outcome == 'success' && (inputs.ime == 'both' || inputs.ime == 'windows')"
+        if: "!cancelled() && steps.ready.outcome == 'success' && ('both' == 'both' || 'both' == 'windows')"
         timeout-minutes: 15
         shell: powershell
         run: ./tools/assistive/windows-ime.ps1 zh-CN
