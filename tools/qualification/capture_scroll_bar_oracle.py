@@ -24,6 +24,9 @@ At a scale other than 1 the browser runs with `--force-device-scale-factor`
 
     python tools/qualification/capture_scroll_bar_oracle.py --chrome CHROME \\
         --profile-root FOLDER
+
+Add --pointer-gaps to record only the supplementary selection and middle
+button cases in pointer-gaps-PLATFORM.json, leaving the original files alone.
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ from threading import Lock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import oracle_browser
 import oracle_browsers
+import pointer_gap_cases
 
 FIXTURES = oracle_browser.ROOT / "tests/fidelity/fixtures/scroll-bar-v1"
 WIDTH, HEIGHT = 640, 480
@@ -125,7 +129,8 @@ for (const node of PAGE) make(document.body, node);
 const box = document.getElementById('box'), inside = document.getElementById('in'),
   inner = document.getElementById('inner'), field = document.getElementById('field'),
   words = document.getElementById('words');
-const name = t => t === document ? '#document' : t === window ? 'window' : t ? t.id || t.localName : '';
+const name = t => t === document ? '#document' : t === window ? 'window' :
+  t?.nodeType === Node.TEXT_NODE ? name(t.parentElement) + '/0' : t ? t.id || t.localName : '';
 let events = [], scrolled = new Set(), frames = [];
 for (const type of ['pointerover', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel',
     'pointerout', 'gotpointercapture', 'lostpointercapture', 'mouseover', 'mousedown',
@@ -334,7 +339,8 @@ class Page:
             self.held &= ~bit
         button = {1: "left", 2: "right", 4: "middle"}[bit]
         if kind == "move":
-            button = "left" if self.held & 1 else "right" if self.held & 2 else "none"
+            button = next((name for mask, name in ((1, "left"), (2, "right"), (4, "middle"))
+                           if self.held & mask), "none")
         self.browser.command("Input.dispatchMouseEvent", {
             "type": {"down": "mousePressed", "up": "mouseReleased", "move": "mouseMoved"}[kind],
             "x": x, "y": y, "button": button, "buttons": self.held, "modifiers": modifiers,
@@ -364,14 +370,16 @@ class Page:
         self.settle()
 
 
-def scenarios(page: Page) -> dict:
+def scenarios(page: Page, extra=None) -> dict:
     result = {}
-    for name, (tree, steps) in SCENARIOS.items():
+    for name, (tree, steps) in (extra or SCENARIOS).items():
         page.load(tree)
         records = []
         for step in steps:
             page.step(step)
             records.append({"input": list(step), **page.browser.evaluate("report()")})
+            if extra is not None:
+                records[-1]["selection"] = page.browser.evaluate(pointer_gap_cases.SELECTION)
         result[name] = {"page": tree, "steps": records}
     return result
 
@@ -523,9 +531,11 @@ def differences(first, second, path: str = "") -> list[str]:
     return [] if first == second else [f"{path}: {first!r} and {second!r}"]
 
 
-def capture(chrome: Path, root, scale: float, profile: Path) -> dict:
+def capture(chrome: Path, root, scale: float, profile: Path, extra=None) -> dict:
     with oracle_browser.Browser(chrome, WIDTH, HEIGHT, scale, profile) as browser:
         page = Page(browser, root)
+        if extra is not None:
+            return {"scenarios": scenarios(page, extra)}
         return {"scenarios": scenarios(page), "places": places(page), "let_go": let_go(page),
                 "colours": colours(page)}
 
@@ -536,14 +546,25 @@ def main() -> int:
     parser.add_argument("--profile-root", type=Path, required=True,
                         help="a folder for pages and new browser profiles (run-N); kept")
     parser.add_argument("--output", type=Path, default=FIXTURES)
+    probes = parser.add_mutually_exclusive_group()
+    probes.add_argument("--pointer-gaps", action="store_true",
+                        help="capture just the extra selection and middle button cases")
+    probes.add_argument("--middle-pan", action="store_true",
+                        help="probe how middle drags depend on distance and scale")
     args = parser.parse_args()
     root = oracle_browser.ProfileRoot(args.profile_root)
     profiles = Lock()
+    extra = None
+    if args.pointer_gaps:
+        pages, extra = pointer_gap_cases.cases(div, box, drag, THUMB, TRACK, ARROW)
+        PAGES.update(pages)
+    elif args.middle_pan:
+        extra = pointer_gap_cases.middle_pan(THUMB, TRACK)
 
     def run(scale: float, number: int) -> dict:
         with profiles:
             profile = root.profile()
-        record = oracle_browser.round_trip(capture(args.chrome, root, scale, profile))
+        record = oracle_browser.round_trip(capture(args.chrome, root, scale, profile, extra))
         oracle_browser.write_json(profile / f"record-{scale:g}-{number}.json", record)
         return record
 
@@ -556,26 +577,31 @@ def main() -> int:
     if different:
         raise SystemExit("the two captures differ at\n" + "\n".join(different))
     scales = {scale: first for scale, (first, _) in scales.items()}
-    lengths = {}
-    for scale in SCALES:
-        with oracle_browser.Browser(args.chrome, WIDTH, HEIGHT, scale, root.profile()) as browser:
-            lengths[f"{scale:g}"] = steps(Page(browser, root))
-            if scale == 1:
-                measured = times(Page(browser, root))
-    measured["steps"] = lengths
+    cases = extra or SCENARIOS
+    trees = {tree for tree, _ in cases.values()} if extra else PAGES
     document = {
         "chromium": oracle_browser.CHROMIUM_VERSION,
         "chrome_sha256": oracle_browser.sha256(args.chrome.read_bytes()),
         "platform": oracle_browser.host(),
         "viewport": [WIDTH, HEIGHT],
         "event": "type, target, button and buttons",
-        "pages": {name: tree + [FIELD, WORDS] for name, tree in PAGES.items()},
+        "pages": {name: tree + [FIELD, WORDS] for name, tree in PAGES.items() if name in trees},
         "scales": scales,
-        "times": measured,
     }
-    path = args.output / f"chromium-{oracle_browser.host()}.json"
-    size = oracle_browser.write_json(path, document)
-    print(f"{path.name}: {len(SCENARIOS)} scenarios, {len(PLACES)} places, {size} bytes")
+    if not extra:
+        lengths = {}
+        for scale in SCALES:
+            with oracle_browser.Browser(args.chrome, WIDTH, HEIGHT, scale, root.profile()) as browser:
+                lengths[f"{scale:g}"] = steps(Page(browser, root))
+                if scale == 1:
+                    measured = times(Page(browser, root))
+        measured["steps"] = lengths
+        document["times"] = measured
+    prefix = "middle-pan" if args.middle_pan else "pointer-gaps" if extra else "chromium"
+    path = args.output / f"{prefix}-{oracle_browser.host()}.json"
+    write = pointer_gap_cases.write_record if extra else oracle_browser.write_json
+    size = write(path, document)
+    print(f"{path.name}: {len(cases)} scenarios, {0 if extra else len(PLACES)} places, {size} bytes")
     return 0
 
 

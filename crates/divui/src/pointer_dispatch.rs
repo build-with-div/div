@@ -728,11 +728,13 @@ impl Document {
                 }
             }
         }
-        // A held scroll bar lets go of the pointer as well. After another
-        // button than the main one, what is under it is only hovered by the
-        // next move (scroll-bar-v1, `secondary-moved`).
+        // An idle middle release and a secondary release wait for the
+        // next move. A middle drag that scrolled rehovers on release.
         let left_scroll_bar = update.scroll_bar == ScrollBarInput::Released
-            && step.changed == Some(MouseButton::Main);
+            && matches!(
+                step.changed,
+                Some(MouseButton::Main | MouseButton::Auxiliary)
+            );
         if kind == PointerInputKind::Up && !touch && (capture_ended || left_scroll_bar) {
             let (id, x, y) = (step.id.engine(), step.x, step.y);
             let update = self.with_engine_mut(|engine| {
