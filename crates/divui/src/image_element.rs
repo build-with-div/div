@@ -251,6 +251,12 @@ impl ImageElements {
         self.states.borrow().len()
     }
 
+    /// How many sources wait for their load, those of lazy images too.
+    #[cfg(feature = "testing")]
+    pub(crate) fn waiting_count(&self) -> usize {
+        self.starts.borrow().len() + self.lazy.borrow().len()
+    }
+
     pub(crate) fn is_pending(&self) -> bool {
         !self.starts.borrow().is_empty() || !self.events.borrow().is_empty()
     }
@@ -967,7 +973,9 @@ impl Document {
     /// images, each time their number has doubled.
     fn forget_dead_images(&self) -> Result<(), Error> {
         let images = &self.inner.image_elements;
-        let count = images.states.borrow().len() + images.available.borrow().len();
+        let count = images.states.borrow().len()
+            + images.available.borrow().len()
+            + images.lazy.borrow().len();
         if count < images.prune_at.get().max(64) {
             return Ok(());
         }
@@ -979,9 +987,12 @@ impl Document {
         }
         let mut available = images.available.borrow_mut();
         available.retain(|_, image| image.upgrade().is_some());
+        // A frame looks at the lazy images, and a minimized window has none.
+        let mut lazy = images.lazy.borrow_mut();
+        lazy.retain(|start| images.is_current(start.target, start.version));
         images
             .prune_at
-            .set(2 * (images.states.borrow().len() + available.len()));
+            .set(2 * (images.states.borrow().len() + available.len() + lazy.len()));
         Ok(())
     }
 

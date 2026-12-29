@@ -15,7 +15,7 @@ use std::rc::Rc;
 use div::prelude::*;
 use div::testing::{live_documents, retained_sizes};
 use div::video::{HtmlVideoElement, VideoFrame, VideoSource};
-use div::{stylesheet, Image};
+use div::{stylesheet, Image, IntersectionObserver};
 
 fn app() -> HeadlessApp {
     HeadlessApp::new(ViewportMetrics::from_physical_size(200, 120, 1.0).unwrap()).unwrap()
@@ -190,6 +190,72 @@ fn motion_goes_with_its_element() {
             body.remove_child(&gone).unwrap();
         }
     });
+}
+
+stylesheet!(floating {
+    .button { anchor-name: --button; width: 20px; height: 10px }
+    .menu { position: absolute; position-anchor: --button; inset: auto;
+        top: anchor(bottom); left: anchor(left) }
+    .fading { transition: opacity 40ms, display 40ms allow-discrete, overlay 40ms allow-discrete;
+        opacity: 0 }
+    .fading[open] { opacity: 1 }
+    @starting-style { .fading[open] { opacity: 0 } }
+});
+
+/// Menus beside their buttons, dialogs that fade, pictures that wait until
+/// they come near, observers with and without a target, and messages for
+/// screen readers.
+#[test]
+fn floating_and_observed_elements_leave_nothing() {
+    let app = app();
+    let document = app.document().clone();
+    document.adopt_stylesheet(&floating::SHEET).unwrap();
+    let seen = Rc::new(Cell::new(0));
+    let observer = |seen: &Rc<Cell<usize>>| {
+        let seen = seen.clone();
+        IntersectionObserver::new(&document, Default::default(), move |entries, _| {
+            seen.set(seen.get() + entries.len());
+        })
+        .unwrap()
+    };
+    let lasting = observer(&seen);
+    let make = |tag: &str, class: &str| {
+        let element = Element::create(&document, tag).unwrap();
+        element.set_class(class).unwrap();
+        element
+    };
+    let mut last: Option<Element> = None;
+    soak(&app, (150, 1_000), &[], |number| {
+        if let Some(page) = last.take() {
+            document.body().remove_child(&page).unwrap();
+        }
+        let page = make("div", "page");
+        let menu = make("div", "menu");
+        let dialog = make("dialog", "fading");
+        let below = make("div", "below");
+        below.set_attribute("style", "height: 9000px").unwrap();
+        let picture = make("img", "lazy");
+        picture.set_attribute("loading", "lazy").unwrap();
+        let source = format!("not-there-{number}.png 1x");
+        picture.set_attribute("srcset", &source).unwrap();
+        for child in [&make("div", "button"), &menu, &dialog, &below, &picture] {
+            page.append_child(child).unwrap();
+        }
+        document.body().append_child(&page).unwrap();
+        dialog.show_modal().unwrap();
+        document.update_all().unwrap();
+        // Leaving with its page, or closed and still fading out then.
+        if number % 2 == 0 {
+            dialog.close(None).unwrap();
+        }
+        lasting.observe(&menu);
+        observer(&seen).observe(&picture);
+        document.aria_notify("Page shown").unwrap();
+        last = Some(page);
+    });
+    assert!(size(&document, "anchored boxes") <= 1);
+    // Each menu was seen, and each picture's own observer went with its page.
+    assert_eq!(seen.get(), 1_150);
 }
 
 /// A film for each video, and one that plays in all of them.
@@ -588,6 +654,29 @@ fn changes_without_a_frame_are_limited() {
     document.update_all().unwrap();
     let color = field.computed_style().unwrap().color;
     assert_eq!((color.r, color.g, color.b), (1.0, 0.0, 0.0));
+}
+
+/// Only a frame looks whether a lazy picture has come near.
+#[test]
+fn lazy_pictures_that_go_without_a_frame_are_forgotten() {
+    let app = app();
+    let document = app.document().clone();
+    let lasting = Element::create(&document, "img").unwrap();
+    lasting.set_attribute("loading", "lazy").unwrap();
+    document.body().append_child(&lasting).unwrap();
+    let mut most = 0;
+    for number in 0..5_000 {
+        let source = format!("not-there-{number}.png");
+        lasting.set_attribute("src", &source).unwrap();
+        let picture = Element::create(&document, "img").unwrap();
+        picture.set_attribute("loading", "lazy").unwrap();
+        picture.set_attribute("src", &source).unwrap();
+        document.body().append_child(&picture).unwrap();
+        document.dispatch_pending_events().unwrap();
+        document.body().remove_child(&picture).unwrap();
+        most = most.max(size(&document, "waiting images"));
+    }
+    assert!((1..200).contains(&most), "{most}");
 }
 
 /// Pages, text and pictures come and go for hours without a frame.

@@ -53,6 +53,11 @@ pub(crate) struct AnchorTable {
 pub(crate) struct WindowPlacements(HashMap<NodeId, Placement>);
 
 impl AnchorTable {
+    /// How many boxes it has answers for, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.boxes.len()
+    }
+
     fn placement(&self, node: NodeId) -> Option<Placement> {
         match &*self.supposed.borrow() {
             Some((other, placement)) if *other == node => Some(placement.clone()),

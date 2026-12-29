@@ -350,6 +350,19 @@ impl IntersectionObservers {
             .filter_map(Weak::upgrade)
             .any(|observer| !observer.records.borrow().is_empty())
     }
+
+    /// How many observers, targets and reports it knows, for tests that look
+    /// for leaks.
+    #[cfg(feature = "testing")]
+    pub(crate) fn retained(&self) -> usize {
+        let inside: usize = (self.observers.iter())
+            .filter_map(Weak::upgrade)
+            .map(|observer| {
+                observer.observations.borrow().len() + observer.records.borrow().len()
+            })
+            .sum();
+        self.observers.len() + inside
+    }
 }
 
 impl Document {

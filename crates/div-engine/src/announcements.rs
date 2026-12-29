@@ -36,6 +36,11 @@ pub(crate) struct Announcements {
 }
 
 impl Announcements {
+    /// How many messages it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.waiting.len()
+    }
+
     pub fn nodes(&self) -> Vec<(NodeId, Node)> {
         [
             (AriaNotifyPriority::High, Live::Assertive),

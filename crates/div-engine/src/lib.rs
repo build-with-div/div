@@ -1938,6 +1938,7 @@ impl Engine {
         }
         self.note_popover_removal(handles);
         self.note_top_layer_removal(handles);
+        self.forget_leaving_elements(handles);
     }
 
     pub fn remove(&mut self, handle: NodeHandle) -> Result<(), EngineError> {

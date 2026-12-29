@@ -100,6 +100,24 @@ impl Engine {
         });
     }
 
+    /// These nodes left the document. Those that still leave the top layer
+    /// are out of it at once (HTML Standard, "remove an element from the top
+    /// layer immediately", in the removing steps of dialogs and popovers).
+    pub(crate) fn forget_leaving_elements(&mut self, handles: &[NodeHandle]) {
+        let (gone, left): (Vec<_>, Vec<_>) = std::mem::take(&mut self.top_layer_exits)
+            .into_iter()
+            .partition(|leaving| handles.contains(&leaving.element));
+        self.top_layer_exits = left;
+        for leaving in &gone {
+            if let Stage::Overlay(clock) = leaving.stage {
+                self.animations.remove(&clock);
+            }
+        }
+        if !gone.is_empty() {
+            self.note_top_layer_boxes_change();
+        }
+    }
+
     /// The elements that are drawn in the top layer after they left it.
     pub(crate) fn leaving_top_layer(&self) -> impl Iterator<Item = NodeHandle> + '_ {
         self.top_layer_exits
@@ -242,5 +260,50 @@ mod tests {
         frame(&mut engine, 500.0);
         frame(&mut engine, 510.0);
         assert_eq!(engine.animations.keys().count(), 0);
+    }
+
+    /// A menu with an anchor makes the engine place the top layer again before
+    /// it looks at what has left it.
+    #[test]
+    fn a_popover_removed_while_it_leaves_is_out_of_the_top_layer() {
+        let viewport = ViewportMetrics::from_logical_size(400.0, 400.0, 1.0).unwrap();
+        let mut engine = Engine::new(viewport).unwrap();
+        let (sheet, report) = StyleSheet::from_css(
+            "div { display: block; \
+             transition: overlay 100ms allow-discrete, display 100ms allow-discrete } \
+             #button { anchor-name: --button; height: 10px } \
+             #menu { position: absolute; position-anchor: --button; top: anchor(bottom) }",
+        );
+        assert!(report.is_empty(), "{report:?}");
+        engine.adopt_style_sheet(&sheet).unwrap();
+        let root = engine.root();
+        let mut time = 0.0;
+        let mut frame = |engine: &mut Engine| {
+            time += 10.0;
+            engine.set_animation_time(time).unwrap();
+            engine.update().unwrap();
+        };
+        for frames_between in 0..3 {
+            let page = engine.create_native_element(ElementTag::Div).unwrap();
+            for id in ["button", "menu"] {
+                let element = engine.create_native_element(ElementTag::Div).unwrap();
+                engine.set_attribute(element, "id", id).unwrap();
+                engine.append_child(page, element).unwrap();
+            }
+            let popover = engine.create_native_element(ElementTag::Div).unwrap();
+            engine.set_attribute(popover, "popover", "manual").unwrap();
+            engine.append_child(page, popover).unwrap();
+            engine.append_child(root, page).unwrap();
+            engine.enter_popover(popover, None, None).unwrap();
+            frame(&mut engine);
+            engine.leave_popover(popover);
+            for _ in 0..frames_between {
+                frame(&mut engine);
+            }
+            engine.remove(page).unwrap();
+            assert!(engine.rendering_top_layer().is_empty());
+            frame(&mut engine);
+            assert_eq!(engine.animations.keys().count(), 0);
+        }
     }
 }
