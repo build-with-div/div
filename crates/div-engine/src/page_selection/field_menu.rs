@@ -14,8 +14,8 @@ impl Engine {
             return Ok(press);
         }
         let mut word = self.page_press(target, point, 2, false, true)?;
-        if let Some(word) = &mut word {
-            word.origin.held = false;
+        if let Some((_, origin)) = word.as_mut().and_then(|word| word.change.as_mut()) {
+            origin.held = false;
         }
         Ok(word)
     }

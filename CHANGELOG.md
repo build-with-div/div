@@ -164,6 +164,7 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 - **Scroll bars:** the mouse drags the thumb and presses the track and the arrows,
   which go on while they are held
   ([record](docs/progress/2026-12-29-scroll-bars.md)).
+- Dragging an empty element leaves nearby scroll boxes still. Scroll thumbs keep the arrow cursor during a drag, and the middle button can operate scroll bars on Linux ([record](docs/progress/2026-12-29-pointer-gaps.md)).
 - **Frames and observers:** `request_animation_frame`, `ResizeObserver`,
   `IntersectionObserver`, `match_media`, `resize`, `scrollend` and
   `visibilitychange`.

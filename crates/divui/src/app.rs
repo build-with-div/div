@@ -1040,7 +1040,11 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn cursor_icon(&mut self, x: f32, y: f32) -> Result<div_platform::CursorIcon, String> {
-        if self.document.is_over_popup(x, y) {
+        if self.document.is_over_popup(x, y)
+            || self
+                .scroll_bar_has_cursor()
+                .map_err(|error| error.to_string())?
+        {
             return Ok(div_platform::CursorIcon::Default);
         }
         self.document
@@ -1480,6 +1484,13 @@ impl HeadlessApp {
         self.app.document.render_to_png(path)
     }
 }
+
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod scroll_bar_cursor;
 
 #[cfg(test)]
 mod tests {

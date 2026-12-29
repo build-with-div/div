@@ -12,6 +12,11 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
+#[path = "scroll_bar_oracle/pointer_gaps.rs"]
+mod pointer_gaps;
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 #[cfg(windows)]
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/scroll-bar-v1/chromium-windows.json");
@@ -60,13 +65,6 @@ fn gap(scenario: &str, scale: &str, step: usize, what: &str) -> bool {
         // it is pressed.
         ("text-area-disabled" | "list-disabled", 2 | 4, "events")
         | ("disabled-while-held", 5, "events") => true,
-        // A press beside all text sends no `selectstart` to `<html>`, or one
-        // to the nearest text.
-        ("inert", 2, "events") | ("no-pointer-events", 1, "events") => true,
-        // A drag from a press in a scroller without text scrolls it at its
-        // edge in Div.
-        ("no-pointer-events" | "press-content-release-on-bar", 2, "events" | "scrolled")
-        | ("no-pointer-events" | "press-content-release-on-bar", 2 | 3, "offsets") => true,
         // The element above a removed one is `:active`: `<body>` in Div.
         ("removed-while-held", 4..=6, "active") => true,
         // At this scale the thumb starts anew where the pointer is when the
@@ -208,6 +206,7 @@ impl Page {
         };
         let mut input = PointerInput::mouse(kind, x as f32, y as f32).with_button(match button {
             2 => MouseButton::Secondary,
+            4 => MouseButton::Auxiliary,
             _ => MouseButton::Main,
         });
         if shift {
