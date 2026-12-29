@@ -384,7 +384,7 @@ pub enum PseudoClass {
     /// `:in-range` and `:out-of-range`, for a field with `min` or `max`.
     InRange,
     OutOfRange,
-    /// `:autofill` and `:-webkit-autofill`: a field that the browser filled
+    /// `:autofill`, also with its older prefix: a field that the browser filled
     /// in. Div fills in none.
     Autofill,
     /// `:default`: a form's default button, or a box or option that starts
