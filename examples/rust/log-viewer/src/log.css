@@ -13,16 +13,12 @@ body { font-size: 14px }
 
 .port { flex: 1; min-height: 0; overflow: auto; outline: none }
 .port:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px }
-.all {
-    position: relative;
-}
 .row {
     font-family: var(--font-mono);
     font-size: 12px;
     line-height: 20px;
     white-space: pre;
-    position: absolute;
-    left: 0;
+    width: max-content;
     min-width: 100%;
     height: 20px;
     padding-right: 12px;

@@ -151,14 +151,6 @@ impl Log {
             self.follow.set(bottom >= end - 1.0);
         }
     }
-
-    /// The rows to build: the ones in sight and `SPARE` more on both sides.
-    fn window(&self) -> std::ops::Range<usize> {
-        let first = (self.top.get() / ROW) as usize;
-        let count = (self.height.get() / ROW).ceil() as usize + 1;
-        let rows = self.shown.with(Vec::len);
-        first.saturating_sub(SPARE).min(rows)..(first + count + SPARE).min(rows)
-    }
 }
 
 /// Ask the source for new lines, on another thread, until the window closes.
@@ -232,15 +224,15 @@ fn app(log: Log) -> ViewNode {
     });
     // A memo, so a scroll by a few pixels does not look at the rows again.
     let window = create_memo(move || log.window());
-    let rows = move || window.get().collect::<Vec<_>>();
+    let rows = move || window.get().positions();
     let view = view! {
         <main class="app">
             {controls(log)}
             <div class="port" role="list" aria-label="Log" tabindex="0" ref={log.port}
                 on:scroll={move |_| log.scrolled()}>
-                <div class="all" style:height={format!("{}px", log.shown.with(Vec::len) as f64 * ROW)}>
-                    {For(rows, |at| *at, move |at| row(log, at))}
-                </div>
+                <div aria-hidden="true" style:height={format!("{}px", window.get().above as f64 * ROW)} />
+                {For(rows, |at| *at, move |at| row(log, at))}
+                <div aria-hidden="true" style:height={format!("{}px", window.get().below as f64 * ROW)} />
             </div>
             <p class="count">{format!("{} of {} lines", log.shown.with(Vec::len), log.lines.with(Vec::len))}</p>
             <p class="problem" role="alert">{log.problem.get().unwrap_or_default()}</p>

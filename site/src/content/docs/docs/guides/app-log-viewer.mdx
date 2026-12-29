@@ -21,16 +21,17 @@ a file, and what is added to it while you look, add its path: `-- my.log`.
 
 ## How it works
 
-- **Only the rows in sight are elements.** Every row is 20 pixels high, so the
-  box in the scroller gets the height of all rows, and each row its place in
-  it. `window` says which rows are in sight, ten more on both sides included.
-  `For` builds the ones that come and removes the ones that go.
+- **Only the rows near the screen are elements.** `window` includes ten
+  extra rows on either side. Two spacers take the place of the rows above
+  and below it, at 20 pixels per row. `For` builds the rows that enter the
+  window and removes the ones that leave.
 - **The filter** keeps the places of the lines that pass in `shown`. New lines
   arrive with a lowercase copy for searching. Filtering updates the line
   number, text and level at each position that stays in the window.
-- **Follow mode** scrolls to the end after new lines, after a new filter and
-  when the window changes its height. A scroll by the user turns it off, and
-  scrolling back to the end turns it on. The app knows its own scrolls because
+- **Follow mode** counts positions from the last match, so filtering can
+  reuse the rows at the end. It scrolls to the end after new lines, after
+  a new filter and when the window changes its height. Scrolling away
+  turns it off and returning to the end turns it on. The app knows its own scrolls because
   `scroll` has already noted where they went.
 - **Reading.** `spawn_blocking` reads the file on another thread. A line counts
   once it is complete, and a file that gets shorter is read from its start.
