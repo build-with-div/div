@@ -109,8 +109,8 @@ itself when you stop typing, and asks before it deletes. Ctrl+N makes a note,
 Ctrl+F goes to the search field. Right-click in a field for the editing menu.
 Pass `-- my-notes` to keep the notes in the `my-notes` folder.
 
-- Known limits: always light. Made for some hundred notes: with 1,000 it takes
-  seconds to open, because long lists of styled components are slow to build.
+- Known limits: always light. Opening a folder reads every file and builds
+  a row for each note.
   Changes that another program makes to the files show up after a restart.
 
 ### Settings (`settings`)
@@ -127,9 +127,8 @@ the settings in a text file; add a path to choose which.
 the newest line in sight. It makes a log up, or reads the file whose path you
 add: `-- my.log`.
 
-- Known limits: always light. Fast scrolling and typing in the filter can judder:
-  every row that comes into sight is built anew, and elements with the
-  components' styles are slow to build today. Long lines do not wrap, and text
+- Known limits: always light. The filter searches a lowercase copy of every
+  line, so a large log needs extra memory. Long lines do not wrap, and text
   can be selected only in the rows in sight. It shows at most about 1.6 million
   lines.
 
