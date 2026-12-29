@@ -9412,3 +9412,23 @@ used_by = [
     "tools/qualification/capture_scroll_bar_oracle.py",
     "tools/qualification/pointer_gap_cases.py",
 ]
+
+[[fact]]
+id = "F0080"
+kind = "observed"
+subject = "The selection of an editing host after focus in the pinned Chrome 147"
+facts = [
+    "focus from a script, Tab or Shift+Tab puts the caret at the first place in the host that shows something, before the `focus` event, and into the host itself while it is empty (cases `*-script`, `*-tab`, `*-back`)",
+    "white space that does not show, elements without a box and empty paragraphs are skipped, and the caret stands before a `<br>`, a control or an element that can't be edited (cases `indent-*`, `spaced-*`, `hidden-*`, `emptyblock-*`, `line-*`, `field-*`, `fixed-*`)",
+    "a selection that begins in the host stays, and any other is replaced (cases `text-within`, `text-across-again`, `text-into`, `*-outside`)",
+    "a selection from a script that begins in a host focuses that host, and one elsewhere leaves the focus (cases `text-across`, `text-to-other`, `text-away`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_editing_host_caret_oracle.py), in tests/fidelity/fixtures/editing-host-focus-v1/caret-linux.json (sha256 d25ab55e20ae3787cb2989923c090a614b1dc893bff3dc4400cc44e98d194845)."
+used_by = [
+    "crates/div-engine/src/editing_focus.rs",
+    "crates/divui/src/document.rs",
+    "crates/divui/src/selection.rs",
+    "crates/divui/tests/editing_host_caret.rs",
+    "tests/fidelity/fixtures/editing-host-focus-v1/caret-linux.json",
+    "tools/qualification/capture_editing_host_caret_oracle.py",
+]

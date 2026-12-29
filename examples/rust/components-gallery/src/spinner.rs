@@ -20,7 +20,7 @@ pub fn section() -> ViewNode {
                 <Spinner size={32.0} />
             </div>
             <div style:display="flex" style:align-items="center" style:gap="8px">
-                <Button variant={ButtonVariant::Default} size={ButtonSize::Sm} disabled={true}>
+                <Button size={ButtonSize::Sm} disabled={true}>
                     <Spinner />
                     "Loading…"
                 </Button>

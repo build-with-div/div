@@ -18,7 +18,13 @@ impl App {
         }
     }
 
-    pub(super) fn prepare_scene(&mut self, time_ms: f64) -> Result<SceneSnapshot, String> {
+    /// Advance the document and record it. `None` if the frame may be
+    /// skipped and its callbacks left the last picture as it is.
+    pub(super) fn prepare_scene(
+        &mut self,
+        time_ms: f64,
+        allow_skip: bool,
+    ) -> Result<Option<SceneSnapshot>, String> {
         #[cfg(feature = "async")]
         self.document
             .set_background_image_decoding(true)
@@ -27,11 +33,14 @@ impl App {
         self.document
             .begin_frame(time_ms)
             .map_err(|error| error.to_string())?;
+        if allow_skip && self.unchanged_frame() {
+            return Ok(None);
+        }
         let scene = self
             .document
             .with_engine_mut(|engine| engine.scene())
             .map_err(|error| error.to_string())?;
-        Ok(scene)
+        Ok(Some(scene))
     }
 
     fn finish_scene(&self, scene: &SceneSnapshot) -> Result<(), String> {
@@ -109,10 +118,13 @@ impl App {
     pub(super) fn draw_window(
         &mut self,
         time_ms: f64,
+        allow_skip: bool,
         draw: &mut div_platform::DrawScene<'_>,
     ) -> Result<div_platform::WindowDrawing, String> {
         use div_platform::WindowDrawing;
-        let scene = self.prepare_scene(time_ms)?;
+        let Some(scene) = self.prepare_scene(time_ms, allow_skip)? else {
+            return Ok(WindowDrawing::Unchanged);
+        };
         let (popups, overlays) = self
             .document
             .window_overlays(scene.viewport().device_scale_factor())
@@ -212,7 +224,7 @@ mod tests {
         let first = app.render(0.0).unwrap();
         assert!(app.software_compositor.borrow().last_presented().is_some());
         let result = app
-            .render_window(10.0, &mut |_, overlays| {
+            .render_window(10.0, false, &mut |_, overlays| {
                 assert!(overlays.is_empty());
                 Some(WindowFrame::Presented)
             })
@@ -229,7 +241,7 @@ mod tests {
         });
         let mut generation = None;
         let result = app
-            .render_window(20.0, &mut |scene, _| {
+            .render_window(20.0, false, &mut |scene, _| {
                 generation = Some(scene.generation());
                 None
             })
@@ -243,6 +255,38 @@ mod tests {
             generation
         );
         assert!(app.is_animating());
+    }
+
+    #[test]
+    fn a_callback_without_a_change_reaches_neither_renderer() {
+        let document = Document::new(120, 80).unwrap();
+        let mut app = App::from_document(document.clone(), WindowOptions::default()).unwrap();
+        app.render(0.0).unwrap();
+        let tick = |app: &mut App, time| {
+            app.render_window(time, true, &mut |_, _| Some(WindowFrame::Presented))
+                .unwrap()
+        };
+        document.request_animation_frame(|_| {});
+        assert!(app.has_frame_callbacks());
+        assert!(matches!(tick(&mut app, 10.0), WindowDrawing::Unchanged));
+        assert!(!app.has_frame_callbacks());
+        document.request_animation_frame(|_| {});
+        assert!(app.render_frame(20.0, true).unwrap().is_none());
+
+        // A callback that changes the page is drawn, and so is a repaint
+        // the system asks for.
+        let body = document.body();
+        document.request_animation_frame(move |_| {
+            body.set_attribute("style", "background:red").unwrap();
+        });
+        assert!(matches!(
+            tick(&mut app, 30.0),
+            WindowDrawing::Direct(WindowFrame::Presented)
+        ));
+        assert!(matches!(
+            app.render_window(40.0, false, &mut |_, _| Some(WindowFrame::Presented)),
+            Ok(WindowDrawing::Direct(WindowFrame::Presented))
+        ));
     }
 
     #[test]
@@ -269,7 +313,7 @@ mod tests {
             WindowFrame::Suspended,
             WindowFrame::Presented,
         ] {
-            app.render_window(10.0, &mut |_, overlays| {
+            app.render_window(10.0, false, &mut |_, overlays| {
                 assert_eq!(overlays.len(), 1);
                 Some(outcome)
             })

@@ -43,6 +43,7 @@ pub use crate::view_node::{mount_view, IntoView, ViewNode};
 pub use crate::window::{Close, WindowHandle, WindowKey, WindowSpec};
 pub use crate::ElementTag;
 pub use crate::FocusOptions;
+pub use crate::StylePreset;
 pub use crate::{expect_context, provide_context, use_context};
 pub use crate::{
     AccessibilityAction, AccessibilityLive, AccessibilityRelation, AccessibilityRole, EditCommand,

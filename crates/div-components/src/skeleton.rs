@@ -22,7 +22,9 @@ stylesheet!(pulse {
 /// `&[("height", "20px"), ("width", "100px"), ("border-radius", "9999px")]`).
 #[allow(non_snake_case)]
 #[component]
-pub fn Skeleton(css: &'static [(&'static str, &'static str)]) -> ViewNode {
+pub fn Skeleton(
+    #[prop(builder_default = &[])] css: &'static [(&'static str, &'static str)],
+) -> ViewNode {
     let theme = look();
     // `rounded-md`: calc(var(--radius) * 0.8).
     let radius = theme.radius(0.8);

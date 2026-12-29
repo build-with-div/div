@@ -7,7 +7,8 @@ use div::testing::TestApp;
 use div::ColorScheme;
 
 use super::*;
-include!("panel_test.rs");
+
+mod panel_test;
 
 /// A folder for one test's file, deleted when it ends.
 struct Folder(PathBuf);

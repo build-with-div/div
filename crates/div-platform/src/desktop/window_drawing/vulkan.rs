@@ -115,13 +115,14 @@ impl WindowState {
     pub(super) fn draw_direct(
         &mut self,
         time: f64,
+        allow_skip: bool,
     ) -> Result<Option<SoftwareFrame>, PlatformError> {
         let mut failure = None;
         let gpu = &mut self.gpu;
         let window = &self.window;
         let scale = self.scale_factor;
         let frame = window_recovery::call(self.application.as_mut(), "rendering a frame", |app| {
-            app.render_window(time, &mut |scene, overlays| {
+            app.render_window(time, allow_skip, &mut |scene, overlays| {
                 let result = gpu.draw(window, scale, scene, overlays);
                 match gpu.attempt(result) {
                     Ok(outcome) => Some(outcome),
@@ -167,6 +168,7 @@ impl WindowState {
                 }
                 self.presented(time)?;
             }
+            Some(WindowDrawing::Unchanged) => {}
             Some(WindowDrawing::Direct(WindowFrame::Retry)) => {
                 self.discarded_frame = true;
                 self.resize(self.window.inner_size());

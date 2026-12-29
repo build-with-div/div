@@ -531,7 +531,7 @@ impl Document {
         parent: NodeHandle,
         child: NodeHandle,
     ) -> Result<(), Error> {
-        let images = self.with_engine(|engine| {
+        let images = self.read_tree(|engine| {
             if engine.local_name(parent)? != Some("picture") {
                 return Ok(Vec::new());
             }

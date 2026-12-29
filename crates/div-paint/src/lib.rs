@@ -16,6 +16,8 @@ mod blur_mask_filters;
 mod broken_image_sign;
 mod byte_lru;
 mod canvas_frame;
+#[cfg(test)]
+mod capture_pixels;
 mod collapsed_table_painter;
 mod content_layer;
 mod damage;

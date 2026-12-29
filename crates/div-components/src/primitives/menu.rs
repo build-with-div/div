@@ -208,12 +208,18 @@ impl MenuState {
     /// A new menu in the current document, aligned at the start and 4px
     /// below its trigger until [`Self::set_placement`] says otherwise.
     pub fn new(options: MenuOptions) -> Self {
-        Self::with_parent(options, None)
+        Self::with_parent("Menu", options, None)
     }
 
-    fn with_parent(options: MenuOptions, parent: Option<MenuState>) -> Self {
+    pub(super) fn with_parent(
+        component: &'static str,
+        options: MenuOptions,
+        parent: Option<MenuState>,
+    ) -> Self {
         let open = match options.open {
-            Some(signal) => Controllable::controlled(signal, options.on_open_change),
+            Some(signal) => {
+                Controllable::controlled_for(component, "open", signal, options.on_open_change)
+            }
             None => Controllable::uncontrolled(options.default_open, options.on_open_change),
         };
         let nested = parent.is_some();
@@ -250,7 +256,11 @@ impl MenuState {
     /// [`Self::sub_trigger`] among this menu's items and its content with
     /// [`Self::content`]. It opens on the trigger's right.
     pub fn sub(&self, options: MenuOptions) -> MenuState {
-        let sub = Self::with_parent(options, Some(self.clone()));
+        self.named_sub("MenuSub", options)
+    }
+
+    pub(crate) fn named_sub(&self, component: &'static str, options: MenuOptions) -> MenuState {
+        let sub = Self::with_parent(component, options, Some(self.clone()));
         self.menu.subs.borrow_mut().push(Rc::downgrade(&sub.menu));
         sub
     }

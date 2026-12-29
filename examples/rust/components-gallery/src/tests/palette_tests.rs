@@ -1,3 +1,5 @@
+use super::*;
+
 #[test]
 fn palette_trigger_and_dialog_are_named() {
     let (_app, document) = page("Command");

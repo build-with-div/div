@@ -11,8 +11,7 @@ use async_io::Timer;
 use futures_lite::future::or;
 use rustls::crypto::SecureRandom;
 use std::collections::VecDeque;
-use std::future::{poll_fn, Future};
-use std::pin::Pin;
+use std::future::poll_fn;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::task::{Context, Poll, Waker};
 use std::time::{Duration, Instant};
@@ -433,6 +432,9 @@ struct Connection {
 
 impl Connection {
     fn poll(&mut self, cx: &mut Context<'_>) -> Poll<End> {
+        if super::deadline::expired(&mut self.limit, cx) {
+            return Poll::Ready(self.ended());
+        }
         let mut moved = true;
         for _ in 0..ROUNDS {
             moved = match self.round(cx) {
@@ -450,11 +452,7 @@ impl Connection {
         }
         // A server that never stops sending has no more time than a silent
         // one.
-        let late = self
-            .limit
-            .as_mut()
-            .is_some_and(|limit| Pin::new(limit).poll(cx).is_ready());
-        if late {
+        if super::deadline::expired(&mut self.limit, cx) {
             return Poll::Ready(self.ended());
         }
         if moved {

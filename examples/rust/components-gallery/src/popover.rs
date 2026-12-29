@@ -22,7 +22,7 @@ fn field(id: &'static str, label: &'static str, value: &'static str) -> ViewNode
             // shadcn's demo puts `col-span-2` on the Input, whose own
             // `min-w-0` then applies to the grid item.
             <div style:grid-column="span 2 / span 2" style:min-width="0">
-                <Input input_type={"text"} id={id} default_value={Some(value)} />
+                <Input id={id} default_value={value} />
             </div>
         </div>
     }

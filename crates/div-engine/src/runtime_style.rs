@@ -116,6 +116,9 @@ impl Engine {
         custom: bool,
     ) -> Result<(), EngineError> {
         let previous = self.replace_inline_block(handle, candidate, attribute);
+        if self.styles_wait(node) {
+            return Ok(());
+        }
         let updates = match self.prepare_native_cascade(node) {
             Ok(updates) => updates,
             Err(error) => {

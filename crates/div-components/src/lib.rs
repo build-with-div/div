@@ -8,14 +8,13 @@
 //!
 //! ```
 //! use div::prelude::*;
-//! use div_components::{Button, ButtonProps, ButtonSize, ButtonVariant, PRESET};
+//! use div_components::{Button, ButtonProps, PRESET};
 //!
 //! # fn main() -> Result<(), Error> {
 //! let doc = Document::new(320, 160)?;
 //! doc.set_style_preset(PRESET)?;
 //! let view = div::with_document(&doc, || view! {
-//!     <Button variant={ButtonVariant::Default} size={ButtonSize::Default}
-//!             disabled={false} button_type={"button"}>"Save"</Button>
+//!     <Button button_type="button">"Save"</Button>
 //! });
 //! div::mount_view(&doc.body(), view);
 //! assert_eq!(doc.body().text_content()?, "Save");
@@ -56,6 +55,7 @@ mod motion;
 #[cfg(test)]
 mod nested_popup_tests;
 mod popover;
+pub mod prelude;
 mod preset;
 pub mod primitives;
 mod progress;
@@ -75,6 +75,7 @@ mod tabs;
 mod test_support;
 mod text_field;
 mod text_limits;
+mod text_prop;
 mod textarea;
 mod theme;
 mod toast;
@@ -195,6 +196,7 @@ pub use tabs::{
     Tabs, TabsContent, TabsContentProps, TabsList, TabsListProps, TabsProps, TabsTrigger,
     TabsTriggerProps,
 };
+pub use text_prop::TextProp;
 pub use textarea::{Textarea, TextareaProps};
 pub use theme::{Theme, Token};
 pub use toast::{toast, ToastAction, ToastOptions, Toaster, ToasterPosition, ToasterProps, Toasts};

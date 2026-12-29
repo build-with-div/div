@@ -193,6 +193,9 @@ pub fn css(input: TokenStream) -> TokenStream {
 /// `#[prop(optional)]` may be left out in `view!` and is then the type's
 /// `Default`; `#[prop(default = expr)]` is then `expr`. A given prop is its
 /// plain value. In the props struct both are `Option<T>`.
+/// Use `#[prop(builder_default = expr)]` to keep a plain `T` field for
+/// callers constructing the struct directly. The builder evaluates `expr`
+/// only for an omitted prop. It can borrow earlier fields.
 ///
 /// ```ignore
 /// #[component]

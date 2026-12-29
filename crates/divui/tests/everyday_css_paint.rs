@@ -142,6 +142,7 @@ fn everyday_effects_draw_what_chromium_draws() {
         }
     }
     let mut expected = listed(&gaps, class);
+    paint_cpu::arm_samples(&mut expected);
     expected.retain(|name, _| !missing.contains(name.as_str()));
     assert_eq!(found, expected, "on a CPU of the class {class}");
 }

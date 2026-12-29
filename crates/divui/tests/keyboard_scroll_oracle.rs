@@ -448,6 +448,14 @@ fn differences(oracle: &Value) -> Vec<(String, String, usize, String)> {
                 let mut want = step.as_object().unwrap().clone();
                 want.remove("input");
                 want["events"] = Value::Array(expected_events(&step["events"]));
+                // Only X11 sends a keypress for Delete. Keep its additional
+                // modifier scenarios and use the other capture for this key.
+                if cfg!(target_os = "macos") && name == "keypress_keys" && index == 5 {
+                    let windows: Value = serde_json::from_str(WINDOWS).unwrap();
+                    let other = &windows["scales"][scale_name][name][index];
+                    assert_eq!(other["input"], step["input"]);
+                    want["events"] = Value::Array(expected_events(&other["events"]));
+                }
                 let differing: Vec<_> = want
                     .iter()
                     .filter(|(key, want)| !same(&got[key.as_str()], want))

@@ -9,14 +9,15 @@ use crate::states::{ring_of, theme_name, StateRules, When};
 use crate::theme::look;
 use crate::Orientation;
 
-/// A slider. Supply accessible `labels` in thumb order; the number of values in `state`
+/// A slider. Supply accessible `labels` in thumb order. The default is
+/// "Value" for a single thumb or "Value 1", "Value 2", etc. The number of values in `state`
 /// at construction determines the number of thumbs. `disabled` disables it, as the state's
 /// option does.
 #[allow(non_snake_case)]
 #[component]
 pub fn Slider(
-    state: SliderState,
-    labels: Vec<String>,
+    #[prop(builder_default = SliderState::new(Default::default()))] state: SliderState,
+    #[prop(builder_default = Vec::new())] labels: Vec<String>,
     #[prop(optional, into)] disabled: BoolProp,
 ) -> ViewNode {
     state.disable_while(disabled.or(crate::form::field_disabled()));

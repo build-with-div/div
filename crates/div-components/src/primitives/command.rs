@@ -153,11 +153,15 @@ impl CommandState {
     /// Create command state using the given settings.
     pub fn new(options: CommandOptions) -> Self {
         let search = match options.search {
-            Some(signal) => Controllable::controlled(signal, options.on_search_change),
+            Some(signal) => {
+                Controllable::controlled_for("Command", "search", signal, options.on_search_change)
+            }
             None => Controllable::uncontrolled(String::new(), options.on_search_change),
         };
         let active = match options.value {
-            Some(signal) => Controllable::controlled(signal, options.on_value_change),
+            Some(signal) => {
+                Controllable::controlled_for("Command", "value", signal, options.on_value_change)
+            }
             None => Controllable::uncontrolled(String::new(), options.on_value_change),
         };
         let state = Self {

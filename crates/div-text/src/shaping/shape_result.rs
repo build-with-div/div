@@ -275,7 +275,7 @@ fn fontations_compatible_font(
     // The resolved typeface includes authored variation settings and derived
     // weight, width, slant and optical size. Reading its original font bytes
     // alone loses that instance and paints the default glyph outline.
-    let coordinates = source_font.typeface().variation_design_position()?;
+    let coordinates = super::coordinates::position(&source_font.typeface())?;
     let key = CompatibleKey {
         typeface: source_font.typeface().unique_id(),
         coordinates: coordinates

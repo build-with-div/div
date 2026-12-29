@@ -52,9 +52,9 @@ pub fn section() -> ViewNode {
                     <MenubarSeparator />
                     <MenubarItem inset={true}>"Reload"<MenubarShortcut>"⌘R"</MenubarShortcut></MenubarItem>
                     <MenubarSeparator />
-                    <MenubarRadioGroup default_value={"andy"}>
-                        <MenubarRadioItem value={"andy"}>"Andy"</MenubarRadioItem>
-                        <MenubarRadioItem value={"benoit"}>"Benoit"</MenubarRadioItem>
+                    <MenubarRadioGroup default_value="andy">
+                        <MenubarRadioItem value="andy">"Andy"</MenubarRadioItem>
+                        <MenubarRadioItem value="benoit">"Benoit"</MenubarRadioItem>
                     </MenubarRadioGroup>
                 </MenubarContent>
             </MenubarMenu>

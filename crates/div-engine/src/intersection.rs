@@ -348,7 +348,7 @@ impl Engine {
         }
         let is_shape = |node: NodeId| {
             self.document.node(node).namespace == Namespace::Svg
-                && !self.fragment_rects.contains_key(&node)
+                && !self.hit_map().rects.contains_key(&node)
         };
         let mut owner = target;
         while !owner.is_none() && is_shape(owner) {
@@ -551,7 +551,8 @@ impl Engine {
         // Several boxes, as of a wrapped inline, are measured as one.
         let one_box = own_box
             && self
-                .fragment_rects
+                .hit_map()
+                .rects
                 .get(&node)
                 .is_some_and(|rects| rects.len() == 1);
         let mut shown = if one_box {

@@ -19,20 +19,20 @@ fn theme_content(grouped: bool) -> ViewNode {
             <SelectContent>
                 <SelectGroup>
                     <SelectLabel>"Themes"</SelectLabel>
-                    <SelectItem value={"light"}>"Light"</SelectItem>
-                    <SelectItem value={"dark"}>"Dark"</SelectItem>
-                    <SelectItem value={"system"}>"System"</SelectItem>
+                    <SelectItem value="light">"Light"</SelectItem>
+                    <SelectItem value="dark">"Dark"</SelectItem>
+                    <SelectItem value="system">"System"</SelectItem>
                 </SelectGroup>
                 <SelectSeparator />
-                <SelectItem value={"custom"} disabled={true}>"Custom"</SelectItem>
+                <SelectItem value="custom" disabled={true}>"Custom"</SelectItem>
             </SelectContent>
         }
     } else {
         view! {
             <SelectContent>
-                <SelectItem value={"light"}>"Light"</SelectItem>
-                <SelectItem value={"dark"}>"Dark"</SelectItem>
-                <SelectItem value={"system"}>"System"</SelectItem>
+                <SelectItem value="light">"Light"</SelectItem>
+                <SelectItem value="dark">"Dark"</SelectItem>
+                <SelectItem value="system">"System"</SelectItem>
             </SelectContent>
         }
     }
@@ -49,8 +49,8 @@ fn theme_select(
     let state = SelectState::new(options);
     view! {
         <Select state={state}>
-            <SelectTrigger aria_label={label} size={size} invalid={invalid} width={"180px"}>
-                <SelectValue placeholder={"Theme"} />
+            <SelectTrigger aria_label={label} size={size} invalid={invalid} width="180px">
+                <SelectValue placeholder="Theme" />
             </SelectTrigger>
             {theme_content(grouped)}
         </Select>

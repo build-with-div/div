@@ -24,6 +24,13 @@ fn check(tag: &str) {
     doc.body().append_child(&field).unwrap();
     field.focus().unwrap();
     app.render(0.0).unwrap();
+    // The system's input method opens for a caret, so an empty editor needs
+    // one before the first key.
+    let empty = app.text_input_area().unwrap();
+    assert!(
+        empty.is_some_and(|area| area.height > 0.0),
+        "{tag}: {empty:?}"
+    );
     let previews = Rc::new(RefCell::new(Vec::new()));
     let received = previews.clone();
     app.on_platform_event(move |event| {

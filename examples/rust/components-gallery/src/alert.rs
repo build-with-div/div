@@ -20,18 +20,18 @@ pub fn section() -> ViewNode {
             style:align-items="start"
             style:gap="16px"
         >
-            <Alert variant={AlertVariant::Default}>
+            <Alert>
                 <LucideIcon icon={Icon::CircleCheck} />
                 <AlertTitle>"Success! Your changes have been saved"</AlertTitle>
                 <AlertDescription>
                     "This is an alert with icon, title and description."
                 </AlertDescription>
             </Alert>
-            <Alert variant={AlertVariant::Default}>
+            <Alert>
                 <LucideIcon icon={Icon::Info} />
                 <AlertTitle>"This long alert has a title and an icon, but no description. Once the title runs out of room, the rest is replaced by an ellipsis."</AlertTitle>
             </Alert>
-            <Alert variant={AlertVariant::Default}>
+            <Alert>
                 <AlertTitle>"Heads up!"</AlertTitle>
                 <AlertDescription>
                     "You can add components and dependencies to your app using the cli."

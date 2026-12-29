@@ -1698,13 +1698,18 @@ mod tests {
 
     #[test]
     fn pinned_fallback_order_shapes_latin_cjk_devanagari_and_emoji() {
+        let emoji = if cfg!(target_os = "macos") {
+            "Apple Color Emoji"
+        } else {
+            "Noto Color Emoji"
+        };
         let mut description = FontDescription::default();
         description.family = div_style::FontFamilyList {
             families: [
                 "Ahem",
                 "Droid Sans Fallback",
                 "Noto Sans Devanagari",
-                "Noto Color Emoji",
+                emoji,
                 "DejaVu Sans",
             ]
             .into_iter()
@@ -1718,7 +1723,7 @@ mod tests {
             ("\u{2026}", "Ahem"),
             ("\u{4e01}", "Droid Sans Fallback"),
             ("\u{915}\u{93f}", "Noto Sans Devanagari"),
-            ("\u{1f600}", "Noto Color Emoji"),
+            ("\u{1f600}", emoji),
         ] {
             // Production inline collection splits mixed text at script and
             // fallback boundaries before shaping. Exercise the same

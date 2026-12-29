@@ -146,13 +146,14 @@ impl PlatformApplication for Probe {
     fn render_window(
         &mut self,
         time_ms: f64,
+        allow_skip: bool,
         draw: &mut div_platform::DrawScene<'_>,
     ) -> Result<div_platform::WindowDrawing, String> {
         if !self.vulkan {
             mark("switching");
         }
         self.activity.drawing(self.presented);
-        self.app.render_window(time_ms, draw)
+        self.app.render_window(time_ms, allow_skip, draw)
     }
 
     fn exit_requested(&self) -> bool {

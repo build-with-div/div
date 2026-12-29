@@ -15,7 +15,7 @@ pub fn section() -> ViewNode {
         .map(|target: f64| {
             view! {
                 <span on:click={move |_| value.set(Some(target))}>
-                    <Button variant={ButtonVariant::Outline} size={ButtonSize::Sm} disabled={false}>
+                    <Button variant={ButtonVariant::Outline} size={ButtonSize::Sm}>
                         {format!("{target}%")}
                     </Button>
                 </span>
@@ -23,7 +23,7 @@ pub fn section() -> ViewNode {
         })
         .chain(std::iter::once(view! {
             <span on:click={move |_| value.set(Some((value.get().unwrap_or(0.0) + 10.0).min(100.0)))}>
-                <Button variant={ButtonVariant::Default} size={ButtonSize::Sm} disabled={false}>
+                <Button size={ButtonSize::Sm}>
                     "+10%"
                 </Button>
             </span>
@@ -31,11 +31,11 @@ pub fn section() -> ViewNode {
         .collect();
     view! {
         <div style:display="flex" style:flex-direction="column" style:gap="12px">
-            <Progress value={value} max={100.0} css={WIDTH} />
+            <Progress value={value} css={WIDTH} />
             <div style:display="flex" style:flex-wrap="wrap" style:align-items="center" style:gap="8px">
                 {buttons}
             </div>
-            <Progress value={create_signal(None)} max={100.0} css={WIDTH} />
+            <Progress css={WIDTH} />
         </div>
     }
 }

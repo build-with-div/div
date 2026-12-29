@@ -176,7 +176,7 @@ impl Meeting {
                 view! { <Badge variant={variant}>{reply.get()}</Badge> }
             });
             view! {
-                <TableRow selected={None}>
+                <TableRow>
                     <TableCell css={CELL}>
                         <div style:display="flex" style:gap="10px" style:align-items="center"
                              style:min-height={layout.row_height()}>
@@ -208,10 +208,10 @@ impl Meeting {
         } else {
             view! {
                 <TableHeader>
-                    <TableRow selected={None}>
+                    <TableRow>
                         <TableHead css={HEAD}>"Role"</TableHead>
                         <TableHead css={HEAD}>"Reply"</TableHead>
-                        <TableHead css={HEAD}>""</TableHead>
+                        <TableHead css={HEAD} />
                     </TableRow>
                 </TableHeader>
             }
@@ -231,15 +231,15 @@ impl Meeting {
                          else if layout.short.get() { "177px" } else { "198px" }}>
                     <Tabs state={state}>
                         <TabsList>
-                            {if compact { view! { <TabsTrigger value={"team"} disabled={false}>"Team"</TabsTrigger> } }
+                            {if compact { view! { <TabsTrigger value="team">"Team"</TabsTrigger> } }
                                 else { ViewNode::Empty }}
-                            <TabsTrigger value={"details"} disabled={false}>"Details"</TabsTrigger>
-                            <TabsTrigger value={"schedule"} disabled={false}>"Schedule"</TabsTrigger>
+                            <TabsTrigger value="details">"Details"</TabsTrigger>
+                            <TabsTrigger value="schedule">"Schedule"</TabsTrigger>
                         </TabsList>
-                        {if compact { view! { <TabsContent value={"team"}>{self.table(layout, true)}</TabsContent> } }
+                        {if compact { view! { <TabsContent value="team">{self.table(layout, true)}</TabsContent> } }
                             else { ViewNode::Empty }}
-                        <TabsContent value={"details"}>{self.details(layout)}</TabsContent>
-                        <TabsContent value={"schedule"}>{self.schedule(layout)}</TabsContent>
+                        <TabsContent value="details">{self.details(layout)}</TabsContent>
+                        <TabsContent value="schedule">{self.schedule(layout)}</TabsContent>
                     </Tabs>
                 </div>
             </Card>
@@ -257,15 +257,7 @@ impl Meeting {
         } else {
             "location-light"
         };
-        let title = view! {
-            <Input id={id} input_type={"text"} placeholder={"Meeting name"}
-                on:input={move |event: &Event| self.title.set(event.target().unwrap().control_value().unwrap().unwrap_or_default())} />
-        };
-        if let ViewNode::Element(field) = &title {
-            field
-                .set_control_value(&self.title.get_untracked())
-                .unwrap();
-        }
+        let title = view! { <Input id={id} placeholder="Meeting name" value={self.title} /> };
         let weekly = SwitchState::new(SwitchOptions {
             checked: Some(self.weekly),
             on_checked_change: Some(Rc::new(move |next| self.weekly.set(next))),
@@ -275,7 +267,7 @@ impl Meeting {
             <div style:display="flex" style:flex-direction="column" style:gap={layout.gap()} style:padding-top={layout.gap()}>
                 {field(layout, "Meeting name", id, title)}
                 {field(layout, "Location", location, choice(location, "Location", "Location", self.location, ["Video call", "Meeting room", "Phone call"]))}
-                {labelled("Repeat weekly", |id| view! { <Switch state={weekly} size={SwitchSize::Default} id={id} /> })}
+                {labelled("Repeat weekly", |id| view! { <Switch state={weekly} id={id} /> })}
             </div>
         }
     }
@@ -317,7 +309,7 @@ impl Meeting {
             <div style:display="flex" style:flex-direction="column" style:gap={layout.gap()} style:padding-top={layout.gap()}>
                 {days}
                 {if layout.both.get_untracked() { ViewNode::Empty } else { view! { <Label>"Start time"</Label> } }}
-                <ToggleGroup state={time} variant={ToggleVariant::Outline} label={"Start time"} size={ToggleSize::Sm}>
+                <ToggleGroup state={time} variant={ToggleVariant::Outline} label="Start time" size={ToggleSize::Sm}>
                     <ToggleGroupItem value="9:00 AM">"9:00 AM"</ToggleGroupItem>
                     <ToggleGroupItem value="2:30 PM">"2:30 PM"</ToggleGroupItem>
                     <ToggleGroupItem value="4:00 PM">"4:00 PM"</ToggleGroupItem>
@@ -331,7 +323,7 @@ impl Meeting {
         // The button is the visible and keyboard-accessible trigger. The
         // date input anchors the library's calendar at the same position.
         let input = view! {
-            <Input input_type={"date"} on:change={move |event: &Event| {
+            <Input input_type="date" on:change={move |event: &Event| {
                 let date = event.target().unwrap().control_value().unwrap().unwrap_or_default();
                 self.day.set(date.is_empty().then(|| "Today".to_owned()));
                 self.date.set(date);
@@ -395,7 +387,7 @@ fn choice(
     });
     view! {
         <Select state={state}>
-            <SelectTrigger id={id} aria_label={label} width={"100%"}>
+            <SelectTrigger id={id} aria_label={label} width="100%">
                 <SelectValue placeholder={placeholder} />
             </SelectTrigger>
             <SelectContent>

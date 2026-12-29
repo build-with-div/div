@@ -88,7 +88,9 @@ impl HoverCardState {
     /// until [`Self::set_placement`] says otherwise.
     pub fn new(options: HoverCardOptions) -> Self {
         let open = match options.open {
-            Some(signal) => Controllable::controlled(signal, options.on_open_change),
+            Some(signal) => {
+                Controllable::controlled_for("HoverCard", "open", signal, options.on_open_change)
+            }
             None => Controllable::uncontrolled(options.default_open, options.on_open_change),
         };
         Self {

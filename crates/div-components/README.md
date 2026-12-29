@@ -37,8 +37,9 @@ component, light and dark. The components are:
 
 The website's [components page](../../site/src/content/docs/components.mdx) shows
 how to use them, and [this guide](../../site/src/content/docs/docs/guides/shadcn.mdx)
-how to move a page from React and shadcn/ui. Import with
-`use div_components::*;`: a tag needs the component and its `Props`.
+how to move a page from React and shadcn/ui. Use `div_components::prelude::*`
+alongside `div::prelude::*` for styled components, their `Props` and state
+types. The unstyled dialog parts live in `div_components::primitives::dialog`.
 
 `disabled` and `invalid` take a `bool`, a signal or a closure. A Button or a
 Badge with `href` is a link; shadcn's `asChild` around any other element is not

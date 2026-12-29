@@ -79,7 +79,7 @@ pub fn Button(
     #[prop(optional, into)] invalid: BoolProp,
     #[prop(optional, into)] label: String,
     #[prop(optional, into)] id: String,
-    #[prop(default = "submit")] button_type: &'static str,
+    #[prop(default = String::from("submit"), into)] button_type: String,
     #[prop(optional, into)] href: Option<String>,
     children: Vec<ViewNode>,
 ) -> ViewNode {
@@ -88,7 +88,7 @@ pub fn Button(
     // HTML's default type needs no attribute.
     if href.is_none() && button_type != "submit" {
         button
-            .set_attribute("type", button_type)
+            .set_attribute("type", &button_type)
             .expect("set the button's type");
     }
     if !label.is_empty() {

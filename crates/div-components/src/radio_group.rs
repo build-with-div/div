@@ -53,7 +53,7 @@ fn part_state(state: Option<RadioGroupState>) -> RadioGroupState {
 #[allow(non_snake_case)]
 #[component]
 pub fn RadioGroup(
-    state: RadioGroupState,
+    #[prop(builder_default = RadioGroupState::new(Default::default()))] state: RadioGroupState,
     #[prop(optional, into)] disabled: BoolProp,
     children: Children,
 ) -> ViewNode {
@@ -80,14 +80,14 @@ pub fn RadioGroup(
 #[component]
 pub fn RadioGroupItem(
     #[prop(optional, into)] state: Option<RadioGroupState>,
-    value: &'static str,
+    #[prop(into)] value: String,
     #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] invalid: BoolProp,
     #[prop(optional, into)] id: String,
 ) -> ViewNode {
     let state = part_state(state);
     let theme = look();
-    let item = state.item(value, disabled.clone());
+    let item = state.item(&value, disabled.clone());
     styled(
         &item,
         "radio-group-item",
@@ -147,7 +147,7 @@ pub fn RadioGroupItem(
         );
     set_transition(&item, "color, box-shadow");
 
-    state.indicator(&item, value, |indicator| {
+    state.indicator(&item, &value, |indicator| {
         styled(
             indicator,
             "radio-group-indicator",
@@ -163,7 +163,12 @@ pub fn RadioGroupItem(
             .expect("attach the circle icon");
     });
 
-    let input = state.form_input(&item, value, disabled, crate::form::field_name().as_deref());
+    let input = state.form_input(
+        &item,
+        &value,
+        disabled,
+        crate::form::field_name().as_deref(),
+    );
     crate::form::connect(&item, input.as_ref(), invalid);
     crate::css::with_form_input(item, input)
 }

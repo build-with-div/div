@@ -1,3 +1,5 @@
+use super::*;
+
 #[test]
 fn orca_focus_returns_to_the_opener_and_back_into_the_dialog() {
     let (_app, document) = page("Dialog");

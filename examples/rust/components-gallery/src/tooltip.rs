@@ -4,15 +4,15 @@
 use div::prelude::*;
 use div_components::primitives::tooltip::Side;
 use div_components::{
-    Button, ButtonProps, ButtonSize, ButtonVariant, Tooltip, TooltipContent, TooltipContentProps,
-    TooltipProps, TooltipTrigger, TooltipTriggerProps,
+    Button, ButtonProps, ButtonVariant, Tooltip, TooltipContent, TooltipContentProps, TooltipProps,
+    TooltipTrigger, TooltipTriggerProps,
 };
 
 fn example(label: &'static str, side: Side, text: &'static str) -> ViewNode {
     view! {
         <Tooltip>
             <TooltipTrigger>
-                <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
+                <Button variant={ButtonVariant::Outline}>
                     {label}
                 </Button>
             </TooltipTrigger>

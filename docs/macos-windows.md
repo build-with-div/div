@@ -10,10 +10,11 @@ the dependency, with the version of your `div` command:
 divui = { git = "https://github.com/build-with-div/div", tag = "v0.1.0-alpha.1", features = ["desktop", "menu", "dialog"] }
 ```
 
-**This runtime is new and has not run on a Mac yet.** The
-[record](progress/2026-12-26-macos-windows.md) says what was checked and lists
-the system calls nobody has watched at work. On a Mac, begin with the tests that
-open two small windows, wake the event loop and use the clipboard:
+**The window runtime is experimental.** On a virtual Apple M1 running
+macOS 15.8.3, two windows presented frames, five wake requests led to
+three frames, and the clipboard test read its Unicode text back. See the
+[run and remaining failures](progress/2026-12-29-arm.md#second-native-runs).
+To repeat the window, wake and clipboard checks on a Mac, run
 
 ```bash
 cargo test -p div-platform --features macos,menu,dialog \

@@ -555,7 +555,10 @@ mod tests {
             .unwrap();
             let frame = pixels(&mut rasterize_picture(&picture).unwrap());
             let split = viewport.physical_width() as usize * 75 * 4;
-            assert_eq!(lcd(&frame[split..]), !transparent);
+            assert_eq!(
+                lcd(&frame[split..]),
+                !transparent && !cfg!(target_os = "macos")
+            );
             let fresh = crate::record_fragment(&doc, &fragment, viewport).unwrap();
             assert!(frame == pixels(&mut rasterize_picture(&fresh).unwrap()));
         }
@@ -572,7 +575,10 @@ mod tests {
             let (_, mut previous) = record_document(&doc, viewport).unwrap();
             let mut retained = RetainedRaster::new(&previous).unwrap();
             let split = viewport.physical_width() as usize * (60.0 * scale) as usize * 4;
-            assert!(lcd(&pixels(retained.surface())[split..]));
+            assert_eq!(
+                lcd(&pixels(retained.surface())[split..]),
+                !cfg!(target_os = "macos")
+            );
             // Switching a transparent shadow on and off leaves only the
             // glyphs to invalidate. The visible shadow also changes the ink.
             let mut invisible = shadow();
@@ -585,10 +591,10 @@ mod tests {
                 let (fragment, current) = record_document(&doc, viewport).unwrap();
                 assert!(current.uses_lcd_surface());
                 let fresh = pixels(&mut rasterize_picture(&current).unwrap());
-                assert!(lcd(&fresh[..split]));
+                assert_eq!(lcd(&fresh[..split]), !cfg!(target_os = "macos"));
                 assert_eq!(
                     lcd(&fresh[split..]),
-                    !shown || position != Position::Fixed,
+                    (!shown || position != Position::Fixed) && !cfg!(target_os = "macos"),
                     "{position:?}, wrapped {wrapped}, shadow {shown} at {scale}x"
                 );
                 let capture = record_fragment_with_program(&doc, &fragment, viewport).unwrap();

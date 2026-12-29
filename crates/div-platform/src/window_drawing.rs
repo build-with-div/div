@@ -20,6 +20,10 @@ pub enum WindowDrawing {
     Software(SoftwareFrame),
     #[cfg(all(feature = "vulkan", any(target_os = "linux", target_os = "windows")))]
     Direct(WindowFrame),
+    /// A frame callback changed nothing. Only a frame that may be skipped
+    /// returns this, and the window keeps its last presentation.
+    #[cfg(all(feature = "vulkan", any(target_os = "linux", target_os = "windows")))]
+    Unchanged,
 }
 
 /// Return None when the application should rasterize the same recording

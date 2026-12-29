@@ -1,3 +1,5 @@
+use super::*;
+
 #[test]
 fn orca_first_tab_moves_tree_focus_to_the_named_filter() {
     let (mut app, _) = open();

@@ -29,6 +29,9 @@ mod tests {
             .size(LogicalSize::new(64.0, 48.0))
             .build()
             .unwrap();
+        // These tests exercise running animations even on a host that
+        // requests reduced motion. Real apps keep their system preference.
+        app.document().set_prefers_reduced_motion(false).unwrap();
         app.mount(|| view! { <div id="box" style="width:20px;height:20px;background:red"></div> })
             .unwrap();
         app

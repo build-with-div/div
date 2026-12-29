@@ -77,7 +77,7 @@ impl MenubarState {
     /// A menu of the menubar: build its trigger with [`Self::trigger`],
     /// its content, items and submenus as a dropdown menu's.
     pub fn menu(&self, options: MenuOptions) -> MenuState {
-        let menu = MenuState::new(options);
+        let menu = MenuState::with_parent("MenubarMenu", options, None);
         menu.set_modal(false);
         // The bar keeps its menus, so a menu must not keep the bar.
         let bar = Rc::downgrade(&self.bar);

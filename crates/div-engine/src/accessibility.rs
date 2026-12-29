@@ -248,18 +248,11 @@ impl Engine {
             std::mem::take(&mut self.accessibility_nodes)
         };
         let full = !self.accessibility_initialized;
-        let mut nodes = Vec::new();
-        if full {
-            nodes.extend(current.iter().map(|(id, node)| (*id, node.clone())));
-        } else if semantic_dirty {
-            nodes.extend(
-                current
-                    .iter()
-                    .filter(|(id, node)| self.accessibility_nodes.get(id) != Some(*node))
-                    .map(|(id, node)| (*id, node.clone())),
-            );
-        }
-        nodes.sort_by_key(|(id, _)| id.0);
+        let nodes = if semantic_dirty {
+            current.replacements((!full).then_some(&self.accessibility_nodes))
+        } else {
+            Vec::new()
+        };
         self.announcements.mark_told();
         self.accessibility_nodes = current;
         self.accessibility_initialized = true;
@@ -298,16 +291,16 @@ impl Engine {
     /// AccessKit update stream. Callers can compare successive snapshots.
     pub fn accessibility_snapshot(&mut self) -> Result<Vec<(NodeId, Node)>, EngineError> {
         self.update()?;
-        let mut nodes: Vec<_> = self.build_accessibility_nodes()?.into_iter().collect();
-        nodes.sort_by_key(|(id, _)| id.0);
-        Ok(nodes)
+        Ok(self.build_accessibility_nodes()?.into_sorted())
     }
 
     /// What the tree says about one element now, or `None` for one that is
     /// not in the tree.
     pub fn accessibility_node(&mut self, handle: NodeHandle) -> Result<Option<Node>, EngineError> {
         self.update()?;
-        Ok(self.build_accessibility_nodes()?.remove(&node_id(handle)))
+        Ok(self
+            .build_accessibility_nodes()?
+            .into_node(&node_id(handle)))
     }
 
     /// Whether the engine itself does `action` on this element. The states

@@ -677,6 +677,14 @@ mod text_input_id;
     all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
+#[path = "callback_frame.rs"]
+mod callback_frame;
+
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
 impl div_platform::PlatformApplication for App {
     fn report_application_error(&mut self, operation: &str, message: &str) {
         self.document.report(&crate::ReportedError {
@@ -929,8 +937,22 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn render(&mut self, time_ms: f64) -> Result<div_platform::SoftwareFrame, String> {
-        let scene = self.prepare_scene(time_ms)?;
-        self.software_frame(&scene)
+        self.render_frame(time_ms, false)?
+            .ok_or_else(|| "a native repaint needs a frame".into())
+    }
+
+    fn has_frame_callbacks(&self) -> bool {
+        self.document.has_animation_frame_callbacks()
+    }
+
+    fn render_frame(
+        &mut self,
+        time_ms: f64,
+        allow_skip: bool,
+    ) -> Result<Option<div_platform::SoftwareFrame>, String> {
+        self.prepare_scene(time_ms, allow_skip)?
+            .map(|scene| self.software_frame(&scene))
+            .transpose()
     }
 
     #[cfg(any(
@@ -940,9 +962,10 @@ impl div_platform::PlatformApplication for App {
     fn render_window(
         &mut self,
         time_ms: f64,
+        allow_skip: bool,
         draw: &mut div_platform::DrawScene<'_>,
     ) -> Result<div_platform::WindowDrawing, String> {
-        self.draw_window(time_ms, draw)
+        self.draw_window(time_ms, allow_skip, draw)
     }
 
     fn exit_requested(&self) -> bool {
@@ -1013,18 +1036,7 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn is_settled(&self) -> bool {
-        let Some(shown) = self.shown.get() else {
-            return false;
-        };
-        !self.is_animating()
-            && !self.needs_redraw()
-            && !self.document.drag_active()
-            && self
-                .document
-                .with_engine(|engine| {
-                    engine.is_scene_current(shown.scene) && Shown::now(engine, shown.scene) == shown
-                })
-                .unwrap_or(false)
+        !self.is_animating() && self.unchanged_frame()
     }
 
     fn popup_frames(&mut self) -> Result<Option<Vec<div_platform::PopupFrame>>, String> {

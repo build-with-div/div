@@ -1,3 +1,5 @@
+use super::*;
+
 #[test]
 fn validation_messages_stay_stable_until_the_error_changes() {
     let mut app =

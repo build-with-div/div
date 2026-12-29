@@ -2,6 +2,9 @@
 use super::*;
 use div::{Node, SelectionPoint, SelectionType};
 
+#[path = "mac_middle.rs"]
+mod mac_middle;
+
 // The native monospace fonts put the end of the same drag at different
 // offsets. Replay each platform with the font it was captured with.
 #[cfg(windows)]
@@ -49,7 +52,13 @@ fn selection_drags() {
 
 #[test]
 fn middle_button() {
-    replay(RECORD, true);
+    // Middle-button track jumping is specific to X11. Replay the
+    // non-X11 mouse sequence separately from the native-font drags.
+    if cfg!(target_os = "macos") {
+        replay(mac_middle::WINDOWS, true);
+    } else {
+        replay(RECORD, true);
+    }
 }
 
 fn replay(data: &str, middle: bool) {
@@ -79,7 +88,12 @@ fn replay(data: &str, middle: bool) {
                 .body()
                 .insert_before(&script, page.find("box"))
                 .unwrap();
-            for step in scenario["steps"].as_array().unwrap() {
+            let expected_steps = if middle && cfg!(target_os = "macos") {
+                mac_middle::expectations(&oracle, scale, name)
+            } else {
+                &scenario["steps"]
+            };
+            for (index, step) in scenario["steps"].as_array().unwrap().iter().enumerate() {
                 page.step(&step["input"]);
                 let log = page.log.take();
                 let events: Vec<_> = log
@@ -110,7 +124,7 @@ fn replay(data: &str, middle: bool) {
                         "focus": point(sel.focus().unwrap())
                     },
                 });
-                let mut expected = step.clone();
+                let mut expected = expected_steps[index].clone();
                 // Like text_selection_oracle, compare the element receiving
                 // selectstart. Div dispatches events on elements only.
                 for event in expected["events"].as_array_mut().unwrap() {

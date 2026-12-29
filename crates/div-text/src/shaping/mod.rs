@@ -13,6 +13,7 @@
 mod bidi_runs;
 mod clusters;
 mod compatible_typefaces;
+mod coordinates;
 mod glyph_typefaces;
 mod harfbuzz;
 #[cfg(test)]

@@ -139,13 +139,11 @@ pub fn Command(
 pub fn CommandDialog(
     #[prop(optional, into)] state: Option<DialogState>,
     #[prop(optional, into)] command: Option<CommandState>,
-    #[prop(optional, into)] title: Option<&'static str>,
-    #[prop(optional, into)] description: Option<&'static str>,
+    #[prop(default = String::from("Command Palette"), into)] title: String,
+    #[prop(default = String::from("Search for a command to run..."), into)] description: String,
     #[prop(optional, into)] show_close_button: Option<bool>,
     children: Children,
 ) -> ViewNode {
-    let title = title.unwrap_or("Command Palette");
-    let description = description.unwrap_or("Search for a command to run...");
     let show_close_button = show_close_button.unwrap_or(true);
     let state = state.unwrap_or_else(|| DialogState::new(Default::default()));
     let command = command.unwrap_or_else(|| CommandState::new(CommandOptions::default()));
@@ -169,7 +167,7 @@ pub fn CommandDialog(
 }
 
 /// `<DialogHeader className="sr-only">` with the title and description.
-fn sr_only_header(title: &'static str, description: &'static str) -> ViewNode {
+fn sr_only_header(title: String, description: String) -> ViewNode {
     let header = view! {
         <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -202,10 +200,14 @@ fn dialog_command(command: CommandState, children: Children) -> ViewNode {
 }
 
 /// The search field, with `placeholder` while empty.
+/// `value` sets the search text and follows changes to its source. A
+/// `Signal<String>` also receives searches. Omit `value` when managing
+/// the search through `CommandOptions::search`.
 #[allow(non_snake_case)]
 #[component]
 pub fn CommandInput(
-    #[prop(optional, into)] placeholder: Option<&'static str>,
+    #[prop(optional, into)] placeholder: crate::TextProp,
+    #[prop(optional, into)] value: crate::TextProp,
     #[prop(optional, into)] disabled: BoolProp,
 ) -> ViewNode {
     let state = part_state("CommandInput");
@@ -254,11 +256,8 @@ pub fn CommandInput(
     set_border(&input, "0");
     set_color(&input, "background-color", "transparent");
     set_color(&input, "color", theme.popover_foreground);
-    if let Some(placeholder) = placeholder {
-        input
-            .set_attribute("placeholder", placeholder)
-            .expect("set the placeholder");
-    }
+    placeholder.set_placeholder(&input);
+    value.set_search(&input, state);
     disabled.attributes(&input, &[("disabled", "")]);
     StateRules::default()
         .rule(&[When::Disabled], |rule| {
@@ -316,12 +315,9 @@ pub fn CommandEmpty(children: Vec<ViewNode>) -> ViewNode {
 /// A group of items under `heading`.
 #[allow(non_snake_case)]
 #[component]
-pub fn CommandGroup(
-    #[prop(optional, into)] heading: Option<&'static str>,
-    children: Vec<ViewNode>,
-) -> ViewNode {
+pub fn CommandGroup(#[prop(optional, into)] heading: String, children: Vec<ViewNode>) -> ViewNode {
     let theme = look();
-    let group = part_state("CommandGroup").group(heading);
+    let group = part_state("CommandGroup").group((!heading.is_empty()).then_some(&heading));
     if in_dialog() {
         // As `styled`, but without `padding-top`, which comes from the
         // dialog's sheet (an inline value would win over it).
@@ -349,7 +345,7 @@ pub fn CommandGroup(
         );
     }
     set_color(&group.element, "color", theme.foreground);
-    if heading.is_some() {
+    if !heading.is_empty() {
         let heading = group
             .element
             .first_child()

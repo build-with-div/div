@@ -142,6 +142,8 @@ fn owned_listener_event_key(value: &str) -> Result<String, Error> {
 
 pub(crate) struct DocumentInner {
     pub engine: Rc<RefCell<Engine>>,
+    /// Others hold the engine too and read it without this document.
+    pub shares_engine: bool,
     /// The document's `html` element, the viewport's only child.
     document_element: NodeHandle,
     /// The document's `body` element, the `html` element's only child when
@@ -326,6 +328,7 @@ impl Document {
         let document = Self {
             inner: Rc::new(DocumentInner {
                 engine: Rc::new(RefCell::new(engine)),
+                shares_engine: false,
                 document_element,
                 body,
                 listeners: RefCell::default(),
@@ -399,6 +402,7 @@ impl Document {
         let document = Self {
             inner: Rc::new(DocumentInner {
                 engine,
+                shares_engine: true,
                 document_element,
                 body,
                 listeners: RefCell::default(),
@@ -790,7 +794,7 @@ impl Document {
     ) -> Result<(), Error> {
         let popover = self.popover_state_before(target, name)?;
         let details = self.details_open_before(target, name)?;
-        self.with_engine_mut(|engine| {
+        self.build_with_engine(|engine| {
             engine.set_attribute(target, name.to_owned(), value.to_owned())
         })?;
         self.follow_image_attribute(target, name, Some(value))?;
@@ -851,6 +855,9 @@ impl Document {
     }
 
     pub(crate) fn settle_focus_eligibility(&self) -> Result<(), Error> {
+        if self.read_tree(|engine| engine.focused().is_none())? {
+            return Ok(());
+        }
         let invalid = self.with_engine(|engine| {
             engine
                 .focused()
@@ -863,7 +870,7 @@ impl Document {
     }
 
     pub(crate) fn blur_subtree_before_move(&self, subtree: NodeHandle) -> Result<(), Error> {
-        let focused = self.with_engine(|engine| {
+        let focused = self.read_tree(|engine| {
             let Some(focused) = engine.focused() else {
                 return Ok(None);
             };
@@ -884,16 +891,33 @@ impl Document {
         Ok(())
     }
 
+    /// Append a text node that was just made.
+    pub(crate) fn append_new_text(
+        &self,
+        parent: NodeHandle,
+        text: NodeHandle,
+    ) -> Result<(), Error> {
+        if self.read_tree(|engine| engine.builds_a_tree(parent, text))? {
+            self.build_with_engine(|engine| engine.append_child(parent, text))
+        } else {
+            self.with_engine_mut(|engine| engine.append_child(parent, text))
+        }
+    }
+
     pub(crate) fn append_element_child(
         &self,
         parent: NodeHandle,
         child: NodeHandle,
     ) -> Result<(), Error> {
         self.validate_document_root_move(child)?;
-        self.with_engine(|engine| engine.validate_append_or_move_child(parent, child))??;
+        self.read_tree(|engine| engine.validate_append_or_move_child(parent, child))??;
         self.blur_subtree_before_move(child)?;
-        let from = self.with_engine(|engine| engine.parent(child))??;
-        self.with_engine_mut(|engine| engine.append_or_move_child(parent, child))?;
+        let from = self.read_tree(|engine| engine.parent(child))??;
+        if self.read_tree(|engine| engine.builds_a_tree(parent, child))? {
+            self.build_with_engine(|engine| engine.append_or_move_child(parent, child))?;
+        } else {
+            self.with_engine_mut(|engine| engine.append_or_move_child(parent, child))?;
+        }
         self.follow_insertion(from, parent, child)?;
         self.settle_focus_eligibility()
     }
@@ -951,19 +975,28 @@ impl Document {
         for (node, _) in places {
             self.validate_document_root_move(*node)?;
         }
-        if self.with_engine(|engine| engine.focused().is_some())? {
+        if self.read_tree(|engine| engine.focused().is_some())? {
             for (node, _) in places {
-                let from = self.with_engine(|engine| engine.parent(*node))??;
+                let from = self.read_tree(|engine| engine.parent(*node))??;
                 if from.is_some_and(|from| from != parent) {
                     self.blur_subtree_before_move(*node)?;
                 }
             }
         }
-        let from = self.with_engine(|engine| {
+        let from = self.read_tree(|engine| {
             let parents = places.iter().map(|(node, _)| engine.parent(*node));
             parents.collect::<Result<Vec<_>, _>>()
         })??;
-        self.with_engine_mut(|engine| engine.place_children(parent, places))?;
+        let builds = |engine: &Engine| {
+            let mut nodes = places.iter().map(|(node, _)| *node);
+            nodes.all(|node| engine.builds_a_tree(parent, node))
+        };
+        let place = |engine: &mut Engine| engine.place_children(parent, places);
+        if self.read_tree(builds)? {
+            self.build_with_engine(place)?;
+        } else {
+            self.with_engine_mut(place)?;
+        }
         for ((node, _), from) in places.iter().zip(from) {
             self.follow_insertion(from, parent, *node)?;
         }
@@ -984,7 +1017,7 @@ impl Document {
     /// Whether `handle` is the viewport, which `Element::parent` does not
     /// return: `html` has no parent element.
     pub(crate) fn is_hidden_viewport(&self, handle: NodeHandle) -> bool {
-        self.with_engine(|engine| engine.root())
+        self.read_tree(|engine| engine.root())
             .is_ok_and(|root| handle == root)
     }
 
@@ -1218,7 +1251,7 @@ impl Document {
 
     /// Create a detached text node that can be attached through an element.
     pub fn create_text_node(&self, data: &str) -> Result<crate::TextNode, Error> {
-        let handle = self.with_engine_mut(|engine| engine.create_text(data))?;
+        let handle = self.build_with_engine(|engine| engine.create_text(data))?;
         Ok(crate::TextNode::from_handle(self.clone(), handle))
     }
 
@@ -3169,7 +3202,40 @@ impl Document {
             .engine
             .try_borrow()
             .map_err(|_| Error::ReentrantMutation)?;
+        if engine.has_unplaced_styles() {
+            drop(engine);
+            self.with_engine_mut(|_| Ok(()))?;
+            return self.with_engine(f);
+        }
         Ok(f(&engine))
+    }
+
+    /// Read the tree or its attributes, but no style, layout or state. This
+    /// leaves the styles of trees that are being built for later.
+    pub(crate) fn read_tree<T>(&self, f: impl FnOnce(&Engine) -> T) -> Result<T, Error> {
+        let engine = self
+            .inner
+            .engine
+            .try_borrow()
+            .map_err(|_| Error::ReentrantMutation)?;
+        Ok(f(&engine))
+    }
+
+    /// An edit whose restyle can wait while its tree is outside the
+    /// document. It reads no styles itself.
+    pub(crate) fn build_with_engine<T>(
+        &self,
+        f: impl FnOnce(&mut Engine) -> Result<T, div_engine::EngineError>,
+    ) -> Result<T, Error> {
+        if self.inner.shares_engine {
+            return self.with_engine_mut(f);
+        }
+        let mut engine = self
+            .inner
+            .engine
+            .try_borrow_mut()
+            .map_err(|_| Error::ReentrantMutation)?;
+        Ok(engine.build(f)?)
     }
 
     pub(crate) fn with_engine_mut<T>(
@@ -3181,6 +3247,7 @@ impl Document {
             .engine
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)?;
+        engine.settle_unplaced()?;
         Ok(f(&mut engine)?)
     }
 
@@ -3664,6 +3731,7 @@ impl Document {
                     engine.focus_text_by_press(next);
                     return Ok(());
                 }
+                engine.focus_editing_host(next)?;
                 engine.focus_text(next, select_all)
             })?;
             self.dispatch_focus_event(next, "focus", previous)?;

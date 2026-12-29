@@ -1,3 +1,5 @@
+use super::*;
+
 #[test]
 fn profile_panel_is_a_named_tab_panel() {
     let folder = Folder::new("");
