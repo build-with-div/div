@@ -24,7 +24,7 @@ Enter
 wait 1500
 
 ## Radio buttons and a select in another tab
-seek Shift+Tab "Profile" 6
+seek Shift+Tab "Profile(?=(?i:[, ]+(?:page )?tab\b))" 6
 Right
 Tab x3
 Shift+Tab
@@ -37,7 +37,7 @@ Enter
 wait 1000
 
 ## A switch that enables fields
-seek Shift+Tab "Appearance" 6
+seek Shift+Tab "Appearance(?=(?i:[, ]+(?:page )?tab\b))" 6
 Right
 Tab
 Tab

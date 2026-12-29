@@ -10,6 +10,9 @@ use unicode_segmentation::{GraphemeCursor, UnicodeSegmentation};
 
 use crate::interaction::SelectionDirection;
 
+#[path = "word_navigation.rs"]
+pub(crate) mod word_navigation;
+
 /// Where text that a user enters comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextEntry {

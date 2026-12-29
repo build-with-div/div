@@ -6,7 +6,8 @@ arguments {work}/printer.txt
 file printer.txt
 
 ## The controls
-Tab x4
+seek Tab "Filter lines" 6
+Tab x3
 
 ## The list
 Down

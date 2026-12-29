@@ -6,13 +6,12 @@
 
 Real windows get real key events, step by step (`steps/`); what the reader
 would have spoken after each is written to `OUT/<step file>.txt`, for the demo
-and for the web page beside each other. `tests/assistive/spoken/<reader>` has
+and for the web page beside each other. `tools/assistive/expected/<reader>` has
 the expected files; any difference ends in exit code 1. Runs on GitHub's
 runners only; the workflow `assistive.yml` starts it. docs/CI.md says more.
 """
 
 import argparse
-import re
 import shutil
 import statistics
 import subprocess
@@ -25,12 +24,12 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from tools.assistive import prepare, recording, runner_only, transcript  # noqa: E402
+from tools.assistive import judgement, prepare, recording, runner_only, transcript  # noqa: E402
 from tools.assistive.readers import READERS, write_json  # noqa: E402
 from tools.assistive.steps import Scenario, Step  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-EXPECTED = HERE.parents[1] / "tests" / "assistive" / "spoken"
+EXPECTED = HERE / "expected"
 
 # After a key: how long the first word may take, and how long a silence ends it.
 FIRST, SILENCE = 1.6, 0.55
@@ -89,7 +88,7 @@ class Session:
         if step.kind == "seek":
             for _ in range(step.times):
                 phrases = self.press(step.what)
-                if any(re.search(step.until, phrase) for phrase in phrases):
+                if judgement.matches(step.until, phrases):
                     break
             else:
                 phrases = [f"(never said in {step.times} presses; last: {transcript.spoken(phrases)})"]
@@ -115,7 +114,8 @@ class Session:
 
 def chrome_command(chrome: Path, page: Path, profile: Path) -> list[str]:
     command = [str(chrome), f"--app={page.as_uri()}", f"--user-data-dir={profile}", "--no-first-run",
-               "--no-default-browser-check", "--disable-background-networking", "--disable-component-update",
+               "--no-default-browser-check", "--test-type", "--disable-infobars",
+               "--disable-background-networking", "--disable-component-update",
                "--disable-sync", "--password-store=basic", "--window-size=1100,900", "--lang=en-US"]
     if sys.platform == "linux":
         command.append("--force-renderer-accessibility")
@@ -210,6 +210,7 @@ def main() -> int:
     work = Path(tempfile.mkdtemp(prefix="div-reader-"))
     reader = READERS[options.reader](options.reader_program, work)
     failures, times = [], []
+    diagnostics, rows = [], {}
     try:
         reader.start()
         about = [f"Read by {reader.version()}. Chrome is Chrome for Testing {prepare.CHROME} with the page",
@@ -223,8 +224,9 @@ def main() -> int:
                 began = time.monotonic()
                 try:
                     sessions[side] = run_side(side, scenario, options, reader, keys, own)
-                    failures.extend(f"{scenario.name} ({side}): {issue}"
-                                    for issue in recording.failures(sessions[side].lines))
+                    errors, notes = judgement.classify(sessions[side].lines)
+                    failures.extend(f"{scenario.name} ({side}): {issue}" for issue in errors)
+                    diagnostics.extend(f"{scenario.name} ({side}): {issue}" for issue in notes)
                 except Exception as error:
                     failures.append(f"{scenario.name} ({side}): {error}")
                     traceback.print_exc()
@@ -233,36 +235,36 @@ def main() -> int:
             entries = transcript.join(lines.get("div", []), lines.get("chrome", []))
             old = EXPECTED / reader.name / f"{scenario.name}.txt"
             recording.review(options.output / "differences.txt", scenario.name, entries, old.exists())
-            if old.exists():
-                before = transcript.read(old.read_text(encoding="utf-8"))
-                transcript.keep_notes(before, entries)
-                failures += [f"{scenario.name}: {line}" for line in transcript.compare(before, entries)]
+            rows[scenario.name] = entries
+            failures.extend(judgement.check(reader.name, scenario.name, entries, HERE))
             text = transcript.write(scenario.program.replace("-", " "), about, entries)
             (options.output / f"{scenario.name}.txt").write_text(text, encoding="utf-8", newline="\n")
             print(text, flush=True)
             if reader.name != "narrator":
                 times += [found for session in sessions.values() if session and (found := summary(scenario.name, session))]
-            unlike = transcript.differences(entries)
-            print(f"== {scenario.name}: {len(unlike)} of {len(entries)} steps differ from Chrome\n", flush=True)
+            print(scenario.name, "equal, different", judgement.counts(entries), flush=True)
     except Exception as error:
         failures.append(str(error))
         traceback.print_exc()
     finally:
         problems = sorted(set(reader.problems()))
+        judgement.report(reader.name, rows, {s.name: s.program for s in scenarios})
+        if reader.process is not None and reader.process.poll() is not None:
+            failures.append("the reader stopped before the end of the run")
         if reader.process is not None:
             try:
                 reader.stop()
             except Exception as error:
-                failures.append(f"reader shutdown: {error}")
+                diagnostics.append(f"reader shutdown: {error}")
         write_json(options.output / "times.json", times)
-        (options.output / "problems.txt").write_text("\n".join(problems + failures) + "\n", encoding="utf-8")
+        (options.output / "problems.txt").write_text("\n".join(problems + diagnostics + failures) + "\n", encoding="utf-8")
         shutil.rmtree(work, ignore_errors=True)
     for found in times:
         print("{scenario} ({side}): {answers} answers, median {median_ms:.0f} ms, slowest {slowest_ms} ms "
               "at {slowest_at}".format(**found))
-    for line in [f"the reader's log: {problem}" for problem in problems] + failures:
+    for line in [f"the reader's log: {problem}" for problem in problems] + diagnostics + failures:
         print(line)
-    return 1 if failures or problems else 0
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

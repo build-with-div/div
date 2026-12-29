@@ -36,6 +36,7 @@ Down
 wait 500
 Down
 Down
+only nvda: in chrome: quiet Insert+F2
 Escape
 wait 500
 Enter

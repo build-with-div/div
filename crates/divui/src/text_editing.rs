@@ -9,6 +9,9 @@
 use super::*;
 use div_engine::{CaretMove, HostEditKind, TextEdit, TextEntry};
 
+#[path = "word_navigation.rs"]
+mod word_navigation;
+
 impl Document {
     /// Type `text` into the focused text control or editing host, as keys do.
     pub fn dispatch_text_input(&self, text: &str) -> Result<(), Error> {

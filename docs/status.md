@@ -87,9 +87,11 @@ of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
   stops with an error that says so. At fractional display scales a desktop may
   scale such windows itself, so they can look less sharp than on X11
   ([record](progress/2026-12-26-linux-without-plasma.md)).
-- **Screen readers:** roles, names and states are compared with Chrome's
-  accessibility tree and read through UI Automation in a test, but no run with
-  a real screen reader is recorded.
+- **Screen readers** were first tried with NVDA 2026.3.3 on Windows Server
+  2025. The [comparison with Chrome for Testing 147.0.7727.50](progress/2026-12-29-screen-readers.md#first-nvda-comparison)
+  covered six demos before the latest repairs. NVDA omitted the invalid
+  state on form fields and read switches as toggle buttons. Verification
+  of the repairs with a screen reader is pending.
 - **Speed:** long lists of styled components are slow, to build and to scroll,
   and so are pages of many thousands of elements. Show only the rows in view, as
   the editor and the log viewer do

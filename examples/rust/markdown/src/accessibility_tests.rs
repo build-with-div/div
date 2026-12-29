@@ -1,5 +1,23 @@
 use super::*;
 
+// NVDA and Chrome for Testing 147 on Windows, run 52485209963.
+#[cfg(windows)]
+#[test]
+fn control_right_reaches_the_mark_then_the_word() {
+    let (mut app, _) = app("Buy *fresh* bread");
+    let editor = app.by_id("editor");
+    editor.focus().unwrap();
+    app.press(Key::Home);
+    for (key, at) in [
+        (Key::ArrowRight, 4),
+        (Key::ArrowRight, 5),
+        (Key::ArrowLeft, 4),
+    ] {
+        app.press_with(Modifiers::CTRL, key);
+        assert_eq!(editor.selection().unwrap(), Some((at, at)));
+    }
+}
+
 #[test]
 fn escape_releases_one_tab_in_either_direction() {
     for modifiers in [Modifiers::NONE, Modifiers::SHIFT] {
@@ -37,6 +55,7 @@ fn editor_describes_the_exit_and_announces_messages() {
         .find(|(_, node)| node.label() == Some("Markdown text"))
         .unwrap();
     assert_eq!(editor.description(), Some(hint.as_str()));
+    assert_eq!(editor.role(), div::AccessibilityRole::MultilineTextInput);
     assert_eq!(
         app.by_id("message")
             .get_attribute("role")

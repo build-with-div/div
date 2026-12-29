@@ -361,8 +361,10 @@ fn gallery(first: usize, themes: Themes) -> ViewNode {
             style:line-height="1.5"
         >
             {sidebar(chosen, shown)}
-            {panel(Theme::LIGHT, Themes::Light, chosen, shown)}
-            {panel(Theme::DARK, Themes::Dark, chosen, shown)}
+            <main style:display="flex" style:flex-grow="1" style:flex-basis="0px" style:min-width="0px">
+                {panel(Theme::LIGHT, Themes::Light, chosen, shown)}
+                {panel(Theme::DARK, Themes::Dark, chosen, shown)}
+            </main>
         </div>
     }
 }
@@ -1678,6 +1680,7 @@ mod accessibility_tests;
 #[cfg(test)]
 mod tests {
     use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
+    include!("palette_tests.rs");
 
     use super::*;
 

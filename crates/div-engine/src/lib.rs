@@ -650,6 +650,7 @@ pub struct Engine {
     pointer_capture: HashMap<u64, NodeHandle>,
     pointers: interaction::PointerStates,
     text_entry: text_caret::TextPress,
+    windows_word_navigation: bool,
     page_selection: page_selection::PageSelectionState,
     /// The restyles that edits of children wait with while several run as one.
     child_edits: Option<rule_cascade::ChildEdits>,
@@ -828,6 +829,7 @@ impl Engine {
             pointer_capture: HashMap::new(),
             pointers: interaction::PointerStates::default(),
             text_entry: Default::default(),
+            windows_word_navigation: false,
             page_selection: Default::default(),
             child_edits: None,
             sibling_index: Default::default(),

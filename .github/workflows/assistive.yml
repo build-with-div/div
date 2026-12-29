@@ -162,6 +162,8 @@ jobs:
   windows:
     if: inputs.nvda || inputs.narrator || inputs.ime == 'both' || inputs.ime == 'windows'
     runs-on: windows-2025
+    outputs:
+      ready: ${{ steps.ready.outcome }}
     timeout-minutes: 180
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}\out\demos
@@ -249,7 +251,7 @@ jobs:
 
       - name: Get Chrome for Testing
         id: browser
-        if: inputs.nvda || inputs.narrator
+        if: inputs.nvda
         run: python -m tools.assistive.prepare chrome
 
       - name: Read the demos and Chrome with portable NVDA
@@ -260,10 +262,49 @@ jobs:
           python -m tools.assistive.read_aloud --reader nvda --reader-program out/nvda/nvda.exe \
             --programs out/programs --chrome out/chrome-win64/chrome.exe --output out/results/nvda --only="$ONLY"
 
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: assistive-results-windows
+          path: out/results/
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-client:
+    needs: windows
+    if: "!cancelled() && needs.windows.outputs.ready == 'success' && (inputs.narrator || inputs.ime == 'both' || inputs.ime == 'windows')"
+    runs-on: windows-11-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - uses: actions/download-artifact@v8
+        if: inputs.programs == ''
+        with:
+          name: assistive-programs-windows
+          path: out/programs/
+      # The x64 job already checked the origin of this run before identifying it.
+      - uses: actions/download-artifact@v8
+        if: inputs.programs != ''
+        with:
+          name: assistive-programs-windows
+          path: out/programs/
+          run-id: ${{ inputs.programs }}
+          github-token: ${{ github.token }}
+      - name: Identify the x64 programs
+        id: ready
+        run: python -m tools.assistive.prepare identify
+
       - name: Read the demos and Chrome with Narrator
-        if: "!cancelled() && steps.browser.outcome == 'success' && inputs.narrator"
-        timeout-minutes: 115
+        if: inputs.narrator
+        shell: bash
         run: |
+          python -m tools.assistive.prepare chrome
           python -m tools.assistive.read_aloud --reader narrator --reader-program "$WINDIR/System32/Narrator.exe" \
             --programs out/programs --chrome out/chrome-win64/chrome.exe --output out/results/narrator --only="$ONLY"
 
@@ -282,7 +323,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: assistive-results-windows
+          name: assistive-results-windows-client
           path: out/results/
           if-no-files-found: error
           retention-days: 14

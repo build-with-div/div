@@ -37,7 +37,7 @@ class Step:
 
     def words(self) -> str:
         """What a seek looks for, without the signs of a regular expression."""
-        return re.sub(r"\(\?.*?\)|\\b", "", self.until)
+        return re.sub(r"\(\?.*?\)|\\b", "", self.until.partition("(?=")[0])
 
     def title(self) -> str:
         """How the transcript names it."""

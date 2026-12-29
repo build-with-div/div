@@ -12,8 +12,11 @@ The page's text can be asked for by character, word, line and paragraph.
 
 **What is tested, and what is not.** Tests compare the roles, names and states
 with those that Chrome gives, and one test reads and uses an app through UI
-Automation. Nobody has recorded a session with a real screen reader, such as
-NVDA, Narrator or Orca, yet. So try your app with one before you count on it, and
+Automation. On Windows Server 2025 we recorded NVDA 2026.3.3 reading six
+demos and their HTML counterparts in Chrome for Testing 147.0.7727.50.
+NVDA missed the invalid state on form fields and announced switches as
+toggle buttons. Some keyboard sequences lost focus in Chrome. This first
+run predates the latest repairs. Try your app with a screen reader and
 [tell us](https://github.com/build-with-div/div/issues) what you hear.
 
 ## Messages without a place on the page

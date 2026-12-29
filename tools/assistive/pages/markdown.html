@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>Markdown</title>
+<title>notes.md - Markdown</title>
 <link rel="stylesheet" href="page.css">
 <style>.panes { display: flex; gap: 16px; } textarea { width: 480px; height: 360px; }</style>
 <main>
   <header id="tools"></header>
   <div class="panes">
     <section>
-      <textarea id="editor" aria-label="Markdown text" aria-describedby="editor-help" spellcheck="false" autofocus></textarea>
+      <textarea id="editor" aria-label="Markdown text" aria-describedby="editor-help" spellcheck="false"></textarea>
       <span hidden id="editor-help">Tab indents. Press Escape, then Tab or Shift+Tab to leave the editor.</span>
     </section>
     <section>
@@ -35,6 +35,7 @@
     <button data-close autofocus>Save</button>
   </dialog>
 </main>
+<script src="tab-cycle.js"></script>
 <script>
 "use strict";
 const tools = document.getElementById("tools");

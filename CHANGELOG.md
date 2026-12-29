@@ -192,6 +192,10 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
+- Windows apps move Ctrl+Right to the next word or punctuation in text
+  controls. Command dialogs now expose their title and description to
+  screen readers. A form `Field` can use `invalid_message` to keep the
+  same validation hint while the user types.
 - Input methods can position the caret inside composing text. The demos expose
   more labels and control states, and Escape then Tab leaves the Markdown editor.
 - Text and lines are closer to Chrome: text widths, lines beside floats, where

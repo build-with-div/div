@@ -88,13 +88,13 @@ fn sign_up_form(
                 <Input input_type={"text"} placeholder={"Ada Lovelace"} required={true} />
                 <FieldError />
             </Field>
-            <Field name="email">
+            <Field name="email" invalid_message={"Please enter an email address."}>
                 <FieldLabel>"Email"</FieldLabel>
                 <Input input_type={"email"} placeholder={"ada@example.com"} required={true} />
                 <FieldDescription>"We send a link to confirm it."</FieldDescription>
                 <FieldError />
             </Field>
-            <Field name="password">
+            <Field name="password" invalid_message={"Please use at least 8 characters."}>
                 <FieldLabel>"Password"</FieldLabel>
                 <Input input_type={"password"} required={true} min_length={8} />
                 <FieldDescription>"At least 8 characters."</FieldDescription>
@@ -278,6 +278,7 @@ fn find(root: &Element, name: &str, value: &str) -> Option<Element> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    include!("message_tests.rs");
 
     fn type_in(document: &Document, name: &str, text: &str) {
         let field = find(&document.body(), "name", name).expect("a field");
