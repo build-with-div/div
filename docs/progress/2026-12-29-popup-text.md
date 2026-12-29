@@ -513,12 +513,13 @@ two closed gaps and no new differences. At 14px and 15.75px,
 differences in 328 cases are the existing `calc(1 / 0)` layout limit
 for `1lh` (33554432px in Div, 33554428px in Chrome).
 
-At `75841db84`, Windows passed 82 tests with the commands below.
-On Linux, `cargo build --locked -p div-components-render` succeeded
-and the first seven test commands passed 81 tests. Both systems passed
-both component-state comparisons. The Linux version of `calc_oracle`
-checked all 328 declarations and the 280 explicit heights. The 48
-rejected declarations use Windows Arial's normal spacing in the capture.
+The commands below passed 82 tests on Windows and 84 on Linux for
+the change in `75841db84`. The Linux renderer also built with
+`cargo build --locked -p div-components-render`. Both systems passed
+the two component-state comparisons, the root line-height check and
+both popup picture tests. The Linux version of `calc_oracle` checked
+all 328 declarations and the 280 explicit heights. The 48 rejected
+declarations use Windows Arial's normal spacing in the capture.
 
 - `cargo test --locked -p div-style --lib line_height`
 - `cargo test --locked -p div-components --test component_states`
