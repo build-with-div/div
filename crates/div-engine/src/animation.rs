@@ -2129,7 +2129,8 @@ impl Engine {
                 progress,
                 before: sample.phase == AnimationPhase::Before,
             });
-        let changed = snapshot.last_sample != sampled;
+        let changed = snapshot.last_sample != sampled
+            || (sampled.is_some() && snapshot.last_phase != Some(sample.phase));
 
         let phase_changed = snapshot.last_phase != Some(sample.phase);
         let was_before =

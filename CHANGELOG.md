@@ -216,6 +216,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   same validation hint while the user types.
 - Input methods can position the caret inside composing text. The demos expose
   more labels and control states, and Escape then Tab leaves the Markdown editor.
+- Text in popups and other independent layers uses grayscale smoothing
+  when the layer lacks an opaque background. Text on the page can keep
+  its color smoothing in the same frame.
 - Text and lines are closer to Chrome: text widths, lines beside floats, where
   a line can end at an inline element, inside markers, `text-indent`,
   `vertical-align`, underlines, emphasis marks and balanced text. Lines can

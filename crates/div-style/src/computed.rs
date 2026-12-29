@@ -742,6 +742,10 @@ pub struct ComputedStyleFields {
     pub shape_margin: Length,
     pub shape_image_threshold: f32,
     pub animation_snapshot: Option<AnimationSnapshot>,
+    /// A transform effect is in its active interval.
+    pub active_transform_animation: bool,
+    /// An opacity effect is in its active interval.
+    pub active_opacity_animation: bool,
     pub text_align: TextAlign,
     pub white_space: WhiteSpace,
     pub font_family: FontFamilyList,
@@ -1162,6 +1166,8 @@ impl ComputedStyleFields {
             shape_margin: zero,
             shape_image_threshold: 0.0,
             animation_snapshot: None,
+            active_transform_animation: false,
+            active_opacity_animation: false,
             text_align: TextAlign::Start,
             white_space: WhiteSpace::Normal,
             font_family: FontFamilyList::default(),

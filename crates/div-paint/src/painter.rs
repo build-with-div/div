@@ -2254,18 +2254,11 @@ fn paint_fragment_contents(
     // tiles are rastered in the layer's own space; a rotated or skewed layer
     // antialiases its edges only when the tiles are drawn, which drawing the
     // box directly reproduces, so only an axis-aligned layer gets the group.
-    let has_composited_layer = fragment.owns_element_box()
-        && style.will_change_transform
-        && !suppress_transform
-        && canvas.local_to_device_as_3x3().rect_stays_rect();
-    if has_composited_layer {
-        canvas.save_layer_alpha_f(None, 1.0);
-    }
+    let layer = crate::layer_text::layer(fragment, style, doc);
+    let has_composited_layer = layer.begin_group(canvas, style, suppress_transform);
     // cc does not raster a will-change: transform layer with LCD text, so its
     // opacity groups keep plain layers.
-    let _lcd_text_layer = (fragment.owns_element_box() && style.will_change_transform).then(|| {
-        crate::paint_record::LcdTextLayerScope::without_lcd_text(canvas.raw_tracking_target())
-    });
+    let _lcd_text_layer = layer.enter(canvas, fragment, doc);
     let effect_box = {
         let border = fragment.border_box_rect();
         Rect::from_xywh(
@@ -11606,7 +11599,7 @@ fn scan_layer_lcd_text_contents(
         &doc.node(fragment.node_id).style
     };
     if fragment.owns_element_box() {
-        if style.will_change_transform {
+        if crate::layer_text::independent(fragment, style, doc) {
             return;
         }
         if saves_layer(style) {
@@ -12701,7 +12694,7 @@ pub fn has_overflow_border_radius(fragment: &Fragment, style: &ComputedStyle) ->
 /// CSS mixed Clip/Visible axes retain a rectangular paint-property clip.
 /// A separate layout-owned continuation clip keeps its existing rounded
 /// source contour; it is not evidence of an authored both-axis overflow node.
-fn paint_rounded_overflow_clip_eligible(
+pub(crate) fn paint_rounded_overflow_clip_eligible(
     fragment: &Fragment,
     style: &ComputedStyle,
     doc: &Document,
@@ -14750,7 +14743,7 @@ fn scroller_is_composited(
     ) else {
         return false;
     };
-    device_scale >= 1.5
+    crate::layer_text::allow_transparent_scrolling(device_scale)
         || (scroll_width == LayoutUnit::zero() && scroll_height == LayoutUnit::zero())
 }
 
@@ -16054,7 +16047,7 @@ pub(crate) fn background_clip_radii(
     )
 }
 
-fn gradient_stop_is_hint(position: GradientStopPosition) -> bool {
+pub(crate) fn gradient_stop_is_hint(position: GradientStopPosition) -> bool {
     matches!(
         position,
         GradientStopPosition::HintPercent(_)

@@ -150,8 +150,9 @@ pub(crate) fn paint_text_with_raster_policy_tracked(
     // and hinting from it, as Chromium's Fontations scaler does (T5, T6), and
     // the clip test below maps the blob's bounds with it.
     let device = canvas.local_to_device_as_3x3();
+    let lcd = crate::paint_record::allows_lcd_masks(canvas.raw_tracking_target());
     if let Some(logical_blob) =
-        shape_result.to_text_blob_under(lcd_origin, raster_policy, 1.0, Some(&device))
+        shape_result.to_text_blob_on_layer(lcd_origin, raster_policy, 1.0, Some(&device), lcd)
     {
         // Cull against the glyphs' logical ink bounds before Skia applies its
         // LCD coverage filter.  Skia's filter taps extend one device pixel
@@ -189,11 +190,12 @@ pub(crate) fn paint_text_with_raster_policy_tracked(
             // Drawn after `scale(1 / physical_scale)` below.
             let mut physical_device = device;
             physical_device.pre_scale((1.0 / physical_scale, 1.0 / physical_scale), None);
-            if let Some(physical_blob) = shape_result.to_text_blob_under(
+            if let Some(physical_blob) = shape_result.to_text_blob_on_layer(
                 lcd_origin,
                 raster_policy,
                 physical_scale,
                 Some(&physical_device),
+                lcd,
             ) {
                 canvas.save();
                 canvas.translate(origin);
@@ -305,6 +307,8 @@ pub(crate) fn paint_vertical_text_tracked(
         } else {
             source_font
         };
+        let grey = crate::layer_text::adjusted_font(canvas, raster_font);
+        let raster_font = grey.as_ref().unwrap_or(raster_font);
         let (glyphs_out, positions_out) = builder.alloc_run_pos(raster_font, run.num_glyphs, None);
         glyphs_out.copy_from_slice(&run.glyphs);
 
@@ -419,7 +423,7 @@ pub(crate) fn paint_text_shadows_tracked(
         return;
     }
 
-    let text_blob = match shape_result.to_text_blob() {
+    let text_blob = match crate::layer_text::blob(canvas, shape_result) {
         Some(blob) => blob,
         None => return,
     };
@@ -515,7 +519,7 @@ pub(crate) fn paint_text_combine_tracked(
     layout: &TextCombineLayout,
 ) {
     canvas.legacy_helper_boundary();
-    let text_blob = match shape_result.to_text_blob() {
+    let text_blob = match crate::layer_text::blob(canvas, shape_result) {
         Some(blob) => blob,
         None => return,
     };
