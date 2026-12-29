@@ -175,6 +175,11 @@ pub(crate) struct CanvasTable {
 }
 
 impl CanvasTable {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.entries.len() + self.decoded.len()
+    }
+
     fn allocate(&mut self, width: u32, height: u32) -> CanvasSlotId {
         let entry = CanvasEntry {
             width,

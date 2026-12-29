@@ -21,6 +21,12 @@ impl AnimationEventQueue {
         self.0.pop_front()
     }
 
+    /// How many events wait to be taken.
+    #[allow(clippy::len_without_is_empty)]
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
     /// Take all events, oldest first.
     pub fn take(&mut self) -> Vec<AnimationEvent> {
         std::mem::take(&mut self.0).into()

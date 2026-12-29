@@ -78,6 +78,7 @@ use div_style::{
 use crate::container_queries::ContainerTable;
 use crate::css_animations::CompiledKeyframes;
 use crate::ink_changes::{differ_in_ink, hover_follows};
+use crate::pending_restyles::PendingRestyles;
 use crate::selector_match::{is_html_space, SelectorMatchError};
 use crate::state_restyle::StateRestyle;
 use crate::{Engine, EngineError, NodeHandle};
@@ -288,7 +289,7 @@ enum StyleChange {
 }
 
 /// What a change to one element restyles.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum RestyleScope {
     /// The element, and its subtree only if the element's style changes.
     Element,
@@ -496,7 +497,7 @@ pub(crate) struct RuleSet {
     /// Per slot, the state bits the element's style was last resolved with.
     state_cache: Vec<Option<u32>>,
     /// Restyles queued for the next `update()`.
-    pending: Vec<(NodeId, RestyleScope)>,
+    pending: PendingRestyles,
     /// The slots selector restyles resolved, while a test records them.
     restyle_log: Option<Vec<u32>>,
     /// Each distinct stack of media query lists the rules use, and whether
@@ -874,6 +875,11 @@ impl RuleSet {
             self.state_cache.resize(index + 1, None);
         }
         self.state_cache[index].replace(bits)
+    }
+
+    /// How many restyles wait for the next update.
+    pub(crate) fn pending_count(&self) -> usize {
+        self.pending.len()
     }
 
     /// The slot's element is new, or new at its place: its state did not
@@ -1809,7 +1815,7 @@ impl Engine {
         self.add_candidates(node, positions, &mut candidates);
         candidates.retain(|candidate| *candidate != (node, RestyleScope::Element));
         if !candidates.is_empty() {
-            self.rule_set.pending.append(&mut candidates);
+            self.rule_set.pending.extend(candidates);
             self.state_restyle = StateRestyle::Any;
             self.dirty.ink = true;
         }
@@ -1819,7 +1825,7 @@ impl Engine {
         if !self.state_restyle.is_pending() {
             return Ok(());
         }
-        let mut candidates = std::mem::take(&mut self.rule_set.pending);
+        let mut candidates = self.rule_set.pending.take();
         let mut current = Vec::new();
         let mask = self.rule_set.state_mask;
         if mask != 0 {

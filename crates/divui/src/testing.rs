@@ -79,7 +79,7 @@
 
 mod queries;
 
-pub use crate::lifecycle_counts::LifecycleCounts;
+pub use crate::lifecycle_counts::{live_documents, retained_sizes, LifecycleCounts};
 #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
 pub use div_platform::dialog::{DialogKind, FileDialog as FileDialogRequest, FileFilter};
 

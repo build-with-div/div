@@ -325,7 +325,6 @@
         "crates/div-paint/src/outline.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/picture_tests.rs",
-        "crates/div-engine/src/css_images.rs",
         "crates/div-engine/src/fixed_backgrounds.rs"
       ],
       "css_name": "background-layers",
@@ -493,8 +492,7 @@
         "crates/div-paint/src/effects.rs",
         "crates/div-paint/src/offscreen.rs",
         "crates/div-paint/src/outline.rs",
-        "crates/div-paint/src/painter.rs",
-        "crates/div-engine/src/css_images.rs"
+        "crates/div-paint/src/painter.rs"
       ],
       "css_name": "border-image",
       "field": "border_image",
@@ -1036,6 +1034,7 @@
         "crates/div-paint/src/damage.rs",
         "crates/div-paint/src/date_fields.rs",
         "crates/div-paint/src/focus_ring.rs",
+        "crates/div-paint/src/image_decoding.rs",
         "crates/div-paint/src/image_resource.rs",
         "crates/div-paint/src/layer_blending.rs",
         "crates/div-paint/src/layered_program.rs",
@@ -1877,6 +1876,7 @@
         "crates/div-engine/src/container_queries.rs",
         "crates/div-engine/src/control_geometry/text_control_natural_size.rs",
         "crates/div-engine/src/css_animations.rs",
+        "crates/div-engine/src/css_images.rs",
         "crates/div-engine/src/date_fields.rs",
         "crates/div-engine/src/dialog.rs",
         "crates/div-engine/src/editing_caret.rs",
@@ -3318,7 +3318,6 @@
       "classification": "public-typed",
       "consumers": [
         "crates/div-paint/src/painter.rs",
-        "crates/div-engine/src/css_images.rs",
         "crates/div-engine/src/svg_html.rs"
       ],
       "css_name": "mask-layers",

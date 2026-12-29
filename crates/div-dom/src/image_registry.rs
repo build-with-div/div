@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 /// An image that was registered for good, for a style or a component that
 /// holds its identifier, stays. One registered for the elements that show it
-/// goes with the last of them.
+/// goes with the last of them, and one a URL in CSS names with that name.
 #[derive(Clone, Default)]
 pub(crate) struct ImageRegistry {
     images: HashMap<u32, StoredImage>,
@@ -21,13 +21,15 @@ pub(crate) struct ImageRegistry {
     frames: HashMap<u32, usize>,
     /// Large pictures are decoded in the background.
     decodes_later: bool,
+    /// See `Document::let_go_style_images`.
+    pub(crate) let_go: (usize, usize),
 }
 
 #[derive(Clone)]
 struct StoredImage {
     resource: EncodedImageResource,
     for_good: bool,
-    /// The nodes that show it.
+    /// The nodes that show it and the URLs that name it.
     shown_by: usize,
 }
 
@@ -75,9 +77,23 @@ impl ImageRegistry {
         self.images.get(id).map(|image| &image.resource)
     }
 
-    /// Let `name`, the identifier of a URL, stand for the image `id` too.
+    /// Let `name`, the identifier of a URL, stand for the image `id` too. The
+    /// name keeps the image as a node that shows it does.
     pub(crate) fn name(&mut self, name: ImageResourceId, id: ImageResourceId) {
-        self.named.insert(name.0, id.0);
+        // The new image counts first: it can be the one named now.
+        if let Some(image) = self.images.get_mut(&id.0) {
+            image.shown_by += 1;
+        }
+        if let Some(previous) = self.named.insert(name.0, id.0) {
+            self.let_go(previous);
+        }
+    }
+
+    /// `name` stands for no image any more.
+    pub(crate) fn unname(&mut self, name: ImageResourceId) {
+        if let Some(id) = self.named.remove(&name.0) {
+            self.let_go(id);
+        }
     }
 
     pub(crate) fn len(&self) -> usize {
@@ -100,17 +116,21 @@ impl ImageRegistry {
 
     /// One node less shows `content`.
     pub(crate) fn hidden(&mut self, content: Option<ReplacedContent>) {
-        let Some(id) = content.and_then(image_of) else {
-            return;
-        };
-        if let Some(image) = self.images.get_mut(&id.0) {
+        if let Some(id) = content.and_then(image_of) {
+            self.let_go(id.0);
+        }
+    }
+
+    /// One node or name less has the image `id`.
+    fn let_go(&mut self, id: u32) {
+        if let Some(image) = self.images.get_mut(&id) {
             image.shown_by = image.shown_by.saturating_sub(1);
             if image.for_good || image.shown_by > 0 {
                 return;
             }
         }
-        self.frames.remove(&id.0);
-        if let Some(StoredImage { resource, .. }) = self.images.remove(&id.0) {
+        self.frames.remove(&id);
+        if let Some(StoredImage { resource, .. }) = self.images.remove(&id) {
             self.ids.remove(&(resource.source, resource.sha256));
         }
     }
@@ -228,6 +248,31 @@ mod tests {
         assert_eq!(style, shown);
         doc.set_replaced_content(node, None);
         assert_eq!(doc.image_resource(style).unwrap().bytes, [1]);
+    }
+
+    #[test]
+    fn a_named_image_goes_with_its_last_name() {
+        let mut doc = Document::new();
+        let [first, second] = [1, 2].map(|name| ImageResourceId::new(1 << 31 | name));
+        let picture_one = doc.register_shown_image("one", "image/png", "1", [1]);
+        doc.name_image_resource(first, picture_one);
+        doc.name_image_resource(second, picture_one);
+        doc.name_image_resource(second, picture_one);
+        doc.unname_image_resource(first);
+        assert!(doc.image_resource(first).is_none());
+        assert_eq!(doc.image_resource(second).unwrap().bytes, [1]);
+        let node = doc.create_node(ElementTag::Image);
+        doc.set_replaced_content(node, picture(picture_one));
+        doc.unname_image_resource(second);
+        assert!(doc.image_resource(picture_one).is_some());
+        doc.set_replaced_content(node, None);
+        assert_eq!(doc.image_resource_count(), 0);
+
+        // One the application registered stays without a name.
+        let kept = doc.register_image_resource("two", "image/png", "2", [2]);
+        doc.name_image_resource(first, kept);
+        doc.unname_image_resource(first);
+        assert!(doc.image_resource(kept).is_some());
     }
 
     #[test]

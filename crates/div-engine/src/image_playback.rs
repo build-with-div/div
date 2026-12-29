@@ -64,6 +64,13 @@ impl Playing {
     }
 }
 
+impl ImagePlayback {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.known.len() + self.shown.len() + self.wanted.len() + self.decoding.len()
+    }
+}
+
 impl Engine {
     /// Leave large pictures out of a frame until their pixels are decoded:
     /// [`Engine::take_image_decodes`] says which, and a host decodes them on

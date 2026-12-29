@@ -10,6 +10,11 @@ pub(crate) struct ScrollNotifications {
 }
 
 impl ScrollNotifications {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.pending.len() + self.targets.len()
+    }
+
     fn enqueue(&mut self, target: NodeHandle) {
         if self.targets.insert(target) {
             self.pending.push_back(target);

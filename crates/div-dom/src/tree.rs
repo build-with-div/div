@@ -813,8 +813,10 @@ impl Document {
     #[doc(hidden)]
     pub fn install_copied_node(&mut self, node: NodeId, data: NodeData) {
         self.image_resources.shown(data.replaced);
+        let images = self.images_of_node(node);
         let previous = std::mem::replace(&mut self.nodes[node.index()], data);
         self.image_resources.hidden(previous.replaced);
+        self.note_style_images(&images, &self.images_of_node(node));
     }
 
     /// Accent of checked native form controls and range progress.
@@ -907,9 +909,11 @@ impl Document {
             return;
         }
         let style = self.share_style(style);
+        let (id, images) = (node, self.images_of_node(node));
         let node = &mut self.nodes[node.index()];
         node.style = style;
         node.computed = None;
+        self.note_style_images(&images, &self.images_of_node(id));
     }
 
     /// Publish a computed style, in CSS pixels, as the node's style. The used
@@ -935,9 +939,11 @@ impl Document {
         }
         let used = self.share_style(used);
         let style = self.share_style(style);
+        let (id, images) = (node, self.images_of_node(node));
         let node = &mut self.nodes[node.index()];
         node.style = used;
         node.computed = Some(Box::new(style));
+        self.note_style_images(&images, &self.images_of_node(id));
     }
 
     /// `style`, or an equal one that a node has, so that both are one
@@ -1607,6 +1613,12 @@ impl Document {
     /// image `id`.
     pub fn name_image_resource(&mut self, name: ImageResourceId, id: ImageResourceId) {
         self.image_resources.name(name, id);
+    }
+
+    /// Forget `name`: the image it stands for goes, unless something else
+    /// shows it or it was registered for good.
+    pub fn unname_image_resource(&mut self, name: ImageResourceId) {
+        self.image_resources.unname(name);
     }
 
     #[inline]

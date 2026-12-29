@@ -85,6 +85,20 @@ pub(crate) struct PointerStates {
     pub(crate) thumb_captures: HashMap<u64, NodeHandle>,
 }
 
+impl PointerStates {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.pending_capture.len()
+            + self.lost_to_root.len()
+            + self.buttons.len()
+            + self.pressing.len()
+            + self.hover_target_removed.len()
+            + self.touches.len()
+            + self.range_drags.len()
+            + self.thumb_captures.len()
+    }
+}
+
 impl Default for PointerStates {
     fn default() -> Self {
         Self {
