@@ -33,10 +33,35 @@ def render_states(renderer, profile, directory):
          "--viewport", f"{profile.logical_width}x{profile.logical_height}",
          "--scale", f"{profile.device_scale:g}"],
         env=harness.pixel_runner.openui_environment(use_real_font=True),
-        check=True, timeout=3600)
+        check=True, timeout=3600, stdout=subprocess.DEVNULL)
 
 
-def compare_profile(args, profile, pages, evidence):
+def popup_details(item, reference, before, after, sample):
+    """Localize differences without changing the whole-picture comparison."""
+    if sample["rgba_sha256"] != item["before"]["chromium_rgba_sha256"]:
+        raise ValueError(f"{reference}: line measurements belong to another picture")
+    boxes = [line["device_rect"] for line in sample["lines"] if line["ink"]]
+    expected = states.pixels(reference.read_bytes())
+    old = states.pixels(before.read_bytes())
+    new = states.pixels(after.read_bytes())
+    for side, image in [("before", old), ("after", new)]:
+        diff = states.difference_mask(expected, image)
+        item[side]["outside_text_pixels"] = states.outside_text(diff, boxes, 1)
+    item["changed_outside_text_pixels"] = states.outside_text(
+        states.difference_mask(old, new), boxes, 1)
+    item["lines"] = []
+    for line in sample["lines"]:
+        if not line["ink"]:
+            continue
+        box = line["device_rect"]
+        item["lines"].append({
+            "text": line["text"], "smoothing": line["smoothing"],
+            "before": states.difference_mask(expected.crop(box), old.crop(box)).histogram()[255],
+            "after": states.difference_mask(expected.crop(box), new.crop(box)).histogram()[255],
+        })
+
+
+def compare_profile(args, profile, pages, evidence, samples):
     key = profile.name
     root = args.results_dir / key
     if args.states is None:
@@ -71,6 +96,9 @@ def compare_profile(args, profile, pages, evidence):
             item[side] = comparison
         item["same_reference"] = item["before"]["chromium_rgba_sha256"] == row["chromium_rgba_sha256"]
         item["delta"] = item["after"]["mismatched_pixels"] - item["before"]["mismatched_pixels"]
+        if group != "states" and samples:
+            popup_details(item, reference, root / "div" / file, root / "after" / file,
+                          samples[key, row["fixture"]])
         results.append(item)
     return results
 
@@ -91,11 +119,16 @@ def main():
     for filename in ("popups-v1.json", "states-v1.json"):
         path = states.STATES.parent / "evidence" / filename
         evidence.extend(json.loads(path.read_text(encoding="utf-8"))["results"])
+    measurements = args.popups.parent / "components.json"
+    samples = {}
+    if measurements.exists():
+        samples = {(row["profile"], row["fixture"]): row
+                   for row in json.loads(measurements.read_text(encoding="utf-8"))}
     with tempfile.TemporaryDirectory() as scratch:
         pages = harness.stage_popup_pages(Path(scratch))
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
             rows = [row for part in pool.map(
-                lambda p: compare_profile(args, p, pages, evidence), harness.census_profiles())
+                lambda p: compare_profile(args, p, pages, evidence, samples), harness.census_profiles())
                 for row in part]
     summary = {}
     for group, expected in [("closed", 80), ("open", 80), ("states", 920)]:

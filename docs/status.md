@@ -31,8 +31,8 @@ by pixel, with no tolerance. Above scale 1 Chrome runs at real zoom
 | Census: 5,932 pages in ten CSS areas | Commit `0302d842`, 10 December 2026: 5,893 exact at 1x, 2,183 at 1.25x, 3,065 at 1.5x and 5,159 at 2x; 16,300 of 23,728 together | Commit `41718981`, 29 December 2026: 5,882, 5,590, 5,690 and 5,769 exact; **22,931 of 23,728** together ([record](progress/2026-12-29-comparison.md)) |
 | CSS Grid coverage: 1,051 pages | Same commit: 585, 185, 222 and 500 exact; 1,492 of 4,204 together | Same commit: 936, 906, 924 and 933 exact; **3,699 of 4,204** together |
 | Components at rest against shadcn/ui: 84 pages with nine simple components and the fonts | Commit `5c227193`, 26 November 2026: 61 of 336 exact ([per component](progress/tracks/components.md#results)) | Commit `245909e0`, 26 December 2026: **251 of 336** exact |
-| Components in use: the same nine and Dialog | 286 of 920 exact, before the repairs of 25 December | Commit `4a718d5d`, 25 December 2026: **654 of 920** exact ([record](progress/2026-12-25-component-state-pictures.md)) |
-| Ten components with a popup, each closed and open | 19 of 160 exact, before the same repairs | Same commit: **72 of 160** exact |
+| Components in use: the same nine and Dialog | 286 of 920 exact, before the repairs of 25 December | 29 December 2026, **654 of 920** exact, 56 pictures closer ([record](progress/2026-12-29-popup-text.md#component-comparisons)) |
+| Ten components with a popup, each closed and open | 19 of 160 exact, before the same repairs | 29 December 2026, **72 of 160** exact, 72 pictures closer |
 
 What the three rows about components cover:
 
@@ -43,10 +43,12 @@ What the three rows about components cover:
   the same pages at rest, for comparison; 195 of them are exact.
 - **Popups:** alert dialog, context menu, dialog, dropdown menu, hover card,
   menubar, popover, select, sheet and tooltip. All 72 exact pictures show the
-  popup closed, out of 80. None of the 80 open pictures was exact at
-  `4a718d5d`. The [layer text test](progress/2026-12-29-popup-text.md)
-  now matches Chrome's choice of grey or color on **1,080 of 1,080 lines**
-  at four scales. This measures smoothing separately from whole pictures.
+  popup closed, out of 80. None of the 80 open pictures is exact. The
+  [text smoothing change](progress/2026-12-29-popup-text.md) cut the
+  number of differing pixels in open pictures from 1,113,005 to 630,258.
+  All eight Tooltip pictures stayed the same. The other 72 improved.
+  The separate smoothing test matches Chrome on **1,344 of 1,344 lines**
+  at four scales on Windows.
 
 The per-area numbers on the site's support page, from
 [`support.json`](../site/src/data/support.json), are older than most of the

@@ -9,6 +9,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import capture_popup_text_oracle as probe  # noqa: E402
+import compare_popup_text as comparison  # noqa: E402
 
 
 class PopupTextTests(unittest.TestCase):
@@ -36,6 +37,26 @@ class PopupTextTests(unittest.TestCase):
         frame.putpixel((5, 4), (20, 21, 20, 255))
         self.assertEqual(probe.smoothing(frame, empty, rect, 1.5)["smoothing"], "lcd")
 
+    def test_component_details_keep_outside_ink_and_reject_stale_measurements(self):
+        directory = probe.ROOT / "tests/fidelity/fixtures/opacity-lcd-text-v1"
+        reference = directory / "on-page-1.png"
+        old = directory / "filter-elsewhere-1.png"
+        item = {"before": probe.harness.compare_images(reference, old),
+                "after": probe.harness.compare_images(reference, reference)}
+        sample = {"rgba_sha256": item["before"]["chromium_rgba_sha256"],
+                  "lines": [{"text": "line", "ink": 1, "smoothing": "lcd",
+                             "device_rect": [0, 0, 240, 40]}]}
+        comparison.popup_details(item, reference, old, reference, sample)
+        self.assertGreater(item["changed_outside_text_pixels"], 0)
+        self.assertGreater(item["lines"][0]["before"], 0)
+        self.assertEqual(item["lines"][0]["after"], 0)
+        self.assertEqual(item["after"]["outside_text_pixels"], 0)
+        self.assertEqual(item["before"]["mismatched_pixels"],
+                         item["lines"][0]["before"] + item["changed_outside_text_pixels"])
+        sample["rgba_sha256"] = "stale"
+        with self.assertRaises(ValueError):
+            comparison.popup_details(item, reference, old, reference, sample)
+
     def test_pages_are_distinct_and_include_a_control(self):
         rows = [*probe.cases(), *probe.cases(coverage=True)]
         self.assertEqual(len({r["name"] for r in rows}), len(rows))
@@ -52,12 +73,18 @@ class PopupTextTests(unittest.TestCase):
         self.assertEqual(mode(), "lcd")
 
     def test_fixture_describes_every_page_and_both_animation_phases(self):
-        path = probe.ROOT / "tests/fidelity/fixtures/popup-text-v1/chromium-linux.json"
+        self.check_pages("chromium-linux.json", probe.cases())
+
+    def test_fixture_describes_all_coverage_probes(self):
+        self.check_pages("coverage-linux.json", probe.cases(coverage=True))
+
+    def check_pages(self, name, cases):
+        path = probe.ROOT / "tests/fidelity/fixtures/popup-text-v1" / name
         data = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(data["css"], probe.CSS)
         self.assertEqual(data["geist_sha256"], probe.harness.sha256_file(probe.FONT))
         self.assertEqual(data["viewport"], list(probe.VIEWPORT))
-        for row, case in zip(data["cases"], probe.cases(), strict=True):
+        for row, case in zip(data["cases"], cases, strict=True):
             samples = row.pop("samples")
             self.assertEqual(row, case)
             self.assertEqual(set(samples), {"1", "1.25", "1.5", "2"})

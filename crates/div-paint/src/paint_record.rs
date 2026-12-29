@@ -13,6 +13,9 @@ use skia_safe::{
 };
 use std::{cell::RefCell, ops::Deref};
 
+mod layer_root;
+pub(crate) use layer_root::picture_allows_lcd;
+
 #[derive(Clone)]
 enum Operation {
     Save,

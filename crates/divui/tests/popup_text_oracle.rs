@@ -173,7 +173,19 @@ fn fixed_text_has_chromes_ink_coverage() {
 
 #[test]
 fn page_and_layer_text_match_chrome_during_and_after_motion() {
-    let data: Value = serde_json::from_str(DATA).unwrap();
+    check_samples(DATA, 1080);
+}
+
+#[test]
+fn partial_backgrounds_and_nested_layers_match_chrome() {
+    check_samples(
+        include_str!("../../../tests/fidelity/fixtures/popup-text-v1/coverage-linux.json"),
+        264,
+    );
+}
+
+fn check_samples(input: &str, expected_lines: usize) {
+    let data: Value = serde_json::from_str(input).unwrap();
     let mut failures = Vec::new();
     let mut count = 0;
     for row in data["cases"].as_array().unwrap() {
@@ -213,7 +225,7 @@ fn page_and_layer_text_match_chrome_during_and_after_motion() {
             }
         }
     }
-    assert_eq!(count, 1080);
+    assert_eq!(count, expected_lines);
     assert!(
         failures.is_empty(),
         "{} of {count} differ\n{}",

@@ -4,7 +4,8 @@
 
 use crate::paint_record::{LcdTextLayerScope, PaintCanvas};
 use div_dom::Document;
-use div_layout::Fragment;
+use div_geometry::{PhysicalOffset, PhysicalRect};
+use div_layout::{Fragment, FragmentKind};
 use div_style::{ComputedStyle, Overflow, Position, Visibility};
 use skia_safe::canvas::SaveLayerFlags;
 
@@ -69,7 +70,7 @@ impl Layer {
                 let contents = crate::painter::layer_lcd_text_contents(&fragment.children, doc);
                 Some(LcdTextLayerScope::new(
                     target,
-                    crate::paint_record::layer_uses_lcd_surface(target),
+                    crate::paint_record::picture_allows_lcd(target),
                     contents.draws_text,
                     contents.has_save_layer,
                 ))
@@ -125,7 +126,7 @@ pub(crate) fn independent(fragment: &Fragment, style: &ComputedStyle, doc: &Docu
         || !style.backdrop_filter.is_empty()
         || (!style.will_change.is_empty() && hinted(style))
         || (scrolls(fragment, style)
-            && (style.background_color.is_opaque()
+            && (opaque_background(fragment, style)
                 || allow_transparent_scrolling(doc.zoom() * doc.device_scale_factor())))
 }
 
@@ -149,63 +150,137 @@ pub(crate) fn layer(fragment: &Fragment, style: &ComputedStyle, doc: &Document) 
     }
 }
 
-// Outset geometry belongs to the decoration even if the shadow's colour
-// is transparent. The outline paints separately. The scrolling contents
-// have their own backing inside the stationary decoration.
-fn covered(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
-    if style.has_filter()
+// A repeated opaque gradient supplies the same backing as a colour.
+fn opaque_background(fragment: &Fragment, style: &ComputedStyle) -> bool {
+    use div_style::{BackgroundClip, BackgroundRepeat, CssImage};
+    if fragment.skip_box_decoration || style.visibility != Visibility::Visible {
+        return false;
+    }
+    if fragment
+        .paint_background_color_override
+        .unwrap_or(style.background_color)
+        .is_opaque()
+    {
+        return true;
+    }
+    style.background_layers.iter().any(|layer| {
+        if layer.clip != BackgroundClip::BorderBox
+            || layer.repeat_x != BackgroundRepeat::Repeat
+            || layer.repeat_y != BackgroundRepeat::Repeat
+        {
+            return false;
+        }
+        let stops = match &layer.image {
+            CssImage::LinearGradient(g) => &g.stops,
+            CssImage::RadialGradient(g) => &g.stops,
+            CssImage::ConicGradient(g) => &g.stops,
+            CssImage::Raster(_) => return false,
+        };
+        !stops.is_empty()
+            && stops.iter().all(|stop| {
+                crate::painter::gradient_stop_is_hint(stop.position)
+                    || stop.color.resolve(&style.color).is_opaque()
+            })
+    })
+}
+
+fn contains(outer: PhysicalRect, inner: PhysicalRect) -> bool {
+    outer.x() <= inner.x()
+        && outer.y() <= inner.y()
+        && outer.right() >= inner.right()
+        && outer.bottom() >= inner.bottom()
+}
+
+// An empty wrapper can be much larger than the layer's painted contents.
+// Only text still lacking a backing has to fit in an ancestor's fill.
+// Coordinates are relative to the fragment, including anonymous line boxes.
+fn uncovered_text(fragment: &Fragment, doc: &Document) -> PhysicalRect {
+    if fragment.kind == FragmentKind::Text {
+        return PhysicalRect::new(PhysicalOffset::zero(), fragment.size);
+    }
+    let mut needed = PhysicalRect::default();
+    for child in &fragment.children {
+        let mut bounds = if child.owns_element_box() {
+            let style = &doc.node(child.node_id).style;
+            if independent(child, style, doc) || style.opacity <= 0.0 {
+                continue;
+            }
+            let text = if style.native_control_text {
+                child.border_box_rect()
+            } else {
+                uncovered_text(child, doc)
+            };
+            if style.opacity >= 1.0
+                && opaque_background(child, style)
+                && !separates_background(child, style, doc)
+                && !has_outset(style)
+                && contains(child.border_box_rect(), text)
+            {
+                continue;
+            }
+            text
+        } else {
+            uncovered_text(child, doc)
+        };
+        bounds.offset += child.offset;
+        needed = needed.unite(&bounds);
+    }
+    needed
+}
+
+fn separates_background(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
+    style.has_filter()
         || style.has_mask()
         || (style.has_border_radius()
             && crate::painter::paint_rounded_overflow_clip_eligible(fragment, style, doc))
-    {
+}
+
+fn covered(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
+    if separates_background(fragment, style, doc) {
         return false;
     }
-    let solid = style.visibility == Visibility::Visible
-        && !fragment.skip_box_decoration
-        && fragment
-            .paint_background_color_override
-            .unwrap_or(style.background_color)
-            .is_opaque();
+    let solid = opaque_background(fragment, style);
     if scrolls(fragment, style) {
         return solid;
     }
-    if extends_bounds(style) {
+    if has_outset(style) {
         return false;
     }
-    // A positioning wrapper can leave its entire backing to the box it
-    // places. Include that box's decoration even when the wrapper clips it.
-    let mut opaque = solid;
+    // A decoration that spans the backing also contributes its shadow.
+    // A smaller decorated child still has the layer's own fill behind it.
     for child in &fragment.children {
         if !child.owns_element_box() {
             continue;
         }
         let inner = &doc.node(child.node_id).style;
-        if inner.opacity <= 0.0 || independent(child, inner, doc) {
-            continue;
-        }
-        let fills = child.offset.left <= Default::default()
-            && child.offset.top <= Default::default()
-            && child.offset.left + child.size.width >= fragment.size.width
-            && child.offset.top + child.size.height >= fragment.size.height;
-        if fills {
-            if extends_bounds(inner) {
-                return false;
-            }
-            if !opaque && inner.opacity >= 1.0 {
-                opaque = covered(child, inner, doc);
-            }
+        if inner.opacity > 0.0
+            && has_outset(inner)
+            && !independent(child, inner, doc)
+            && contains(
+                PhysicalRect::new(child.offset, child.size),
+                fragment.border_box_rect(),
+            )
+        {
+            return false;
         }
     }
-    opaque
+    let text = uncovered_text(fragment, doc);
+    if solid {
+        text.is_empty() || contains(fragment.border_box_rect(), text)
+    } else {
+        !style.native_control_text && text.is_empty()
+    }
 }
 
-fn extends_bounds(style: &ComputedStyle) -> bool {
+// The capture distinguishes an empty shadow from an outset decoration,
+// including transparent colours and blurs with negative spread.
+fn has_outset(style: &ComputedStyle) -> bool {
     style.box_shadow.iter().any(|shadow| {
         !shadow.inset
-            && shadow.offset_x.abs().max(shadow.offset_y.abs())
-                + shadow.spread_radius
-                + shadow.blur_radius * 1.5
-                > 0.0
+            && (shadow.offset_x != 0.0
+                || shadow.offset_y != 0.0
+                || shadow.spread_radius != 0.0
+                || shadow.blur_radius != 0.0)
     })
 }
 
@@ -295,26 +370,60 @@ mod tests {
         let mut decoration = shadow();
         decoration.color = Color::TRANSPARENT;
         style.update_derived(|s| s.box_shadow.push(decoration));
-        assert!(extends_bounds(&style));
+        assert!(has_outset(&style));
         style.update_derived(|s| s.box_shadow[0].inset = true);
-        assert!(!extends_bounds(&style));
+        assert!(!has_outset(&style));
         style.update_derived(|s| {
             let shadow = &mut s.box_shadow[0];
             shadow.inset = false;
             shadow.blur_radius = 0.0;
             shadow.spread_radius = 0.0;
         });
-        assert!(extends_bounds(&style));
+        assert!(has_outset(&style));
         style.update_derived(|s| s.box_shadow[0].offset_y = 0.0);
-        assert!(!extends_bounds(&style));
+        assert!(!has_outset(&style));
         style.update_derived(|s| s.box_shadow[0].spread_radius = 4.0);
-        assert!(extends_bounds(&style));
+        assert!(has_outset(&style));
     }
 
     #[test]
     fn fixed_shadow_changes_only_its_own_text_and_survives_replay() {
         for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
             check_recordings(scale);
+        }
+    }
+
+    #[test]
+    fn reusing_unchanged_descendants_keeps_the_current_layer_mask() {
+        use crate::{
+            record_fragment_with_reuse, RecordingChanges, RecordingReuse, RecordingReuseMode,
+        };
+        let viewport = ViewportMetrics::from_logical_size(640.0, 176.0, 1.25).unwrap();
+        let (mut doc, panel) = page(Position::Fixed, true, 1.25);
+        let (fragment, _) = record_document(&doc, viewport).unwrap();
+        let mut reuse = RecordingReuse::new(RecordingReuseMode::On);
+        for transparent in [false, true, false] {
+            doc.update_resolved_style(panel, |style| {
+                style.background_color = if transparent {
+                    Color::TRANSPARENT
+                } else {
+                    Color::WHITE
+                };
+            });
+            let picture = record_fragment_with_reuse(
+                &doc,
+                &fragment,
+                viewport,
+                &mut reuse,
+                1,
+                RecordingChanges::Nodes(vec![panel]),
+            )
+            .unwrap();
+            let frame = pixels(&mut rasterize_picture(&picture).unwrap());
+            let split = viewport.physical_width() as usize * 75 * 4;
+            assert_eq!(lcd(&frame[split..]), !transparent);
+            let fresh = crate::record_fragment(&doc, &fragment, viewport).unwrap();
+            assert!(frame == pixels(&mut rasterize_picture(&fresh).unwrap()));
         }
     }
 

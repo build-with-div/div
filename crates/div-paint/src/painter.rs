@@ -16062,7 +16062,7 @@ pub(crate) fn background_clip_radii(
     )
 }
 
-fn gradient_stop_is_hint(position: GradientStopPosition) -> bool {
+pub(crate) fn gradient_stop_is_hint(position: GradientStopPosition) -> bool {
     matches!(
         position,
         GradientStopPosition::HintPercent(_)
