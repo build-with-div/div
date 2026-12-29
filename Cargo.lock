@@ -488,6 +488,7 @@ dependencies = [
 name = "canvas-board"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "div-components",
  "divui",
 ]
 
@@ -495,6 +496,7 @@ dependencies = [
 name = "canvas-game"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "div-components",
  "divui",
 ]
 
@@ -550,6 +552,7 @@ dependencies = [
 name = "chart-dashboard"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "div-components",
  "divui",
 ]
 
@@ -1736,6 +1739,7 @@ dependencies = [
 name = "markdown"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "div-components",
  "divui",
 ]
 
@@ -1781,6 +1785,7 @@ dependencies = [
 name = "motion"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "div-components",
  "divui",
 ]
 
@@ -3054,6 +3059,7 @@ dependencies = [
 name = "todo"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "div-components",
  "divui",
 ]
 

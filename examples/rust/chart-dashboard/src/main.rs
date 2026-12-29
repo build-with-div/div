@@ -23,6 +23,7 @@ use chart::{cartesian, pie, Chart, Mark, Pie, Series};
 use data::{monthly, visitors, YEARS};
 use div::prelude::*;
 use div::stylesheet;
+use div_components::register_fonts;
 
 /// The window's size in CSS pixels.
 const SIZE: (f64, f64) = (1100.0, 900.0);
@@ -135,7 +136,9 @@ fn system_is_dark() -> Signal<bool> {
 }
 
 fn dashboard(theme: Theme) -> ViewNode {
-    current_document()
+    let document = current_document();
+    register_fonts(&document).expect("the bundled fonts are valid");
+    document
         .adopt_stylesheet(&sheet::SHEET)
         .expect("adopt the style sheet");
     let theme = create_signal(theme);

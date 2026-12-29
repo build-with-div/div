@@ -15,15 +15,16 @@ is its first version, and the API will change. Apps run on Windows and on Linux
 and [Is Div for me?](site/src/content/docs/docs/is-div-for-me.md) what you get and
 how it differs from other Rust UI frameworks.
 
-![The components gallery: a list of components on the left, an accordion in the light theme in the middle and the same in the dark theme on the right](site/src/assets/showcase/demo-components-gallery.png)
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="site/src/assets/showcase/demo-chart-dashboard.png"><img src="site/src/assets/showcase/demo-chart-dashboard.webp" alt="The chart dashboard in its dark theme, with area, bar, line and ring charts. The mouse moves over a chart and a small box shows the values of each day, the year changes from 2025 to 2026, and the bars of the sales chart go from stacked to grouped"></picture>
 
 <p>
-<img src="site/src/assets/showcase/demo-signup.png" width="49%" alt="The sign-up demo: a form with text fields, a list of countries, radio buttons, a switch, a checkbox and two buttons">
-<img src="site/src/assets/showcase/demo-settings.png" width="49%" alt="The settings demo: three tabs, two text fields and two buttons">
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="site/src/assets/showcase/demo-components-gallery.png"><img src="site/src/assets/showcase/demo-components-gallery.webp" width="49%" alt="The components gallery in its dark theme: a command palette opens and finds 'Billing' while 'bil' is typed, then a dialog with two text fields opens and closes"></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="site/src/assets/showcase/demo-signup.png"><img src="site/src/assets/showcase/demo-signup.webp" width="49%" alt="The sign-up form: 'Create account' on the empty form marks the fields in red with a message at each, the messages go away as the fields are filled in, and at the end an answer says that the account was created"></picture>
 </p>
 
-Three of the demo programs: `components-gallery`, `signup` and `settings`. Each
-drew its own first frame, with `DIV_RENDER_PNG`.
+Three of the demo programs in use: `chart-dashboard`, `components-gallery` and
+`signup`. Div drew every frame, without a window; only the mouse pointer was
+added afterwards. The figures are made up.
 
 A whole app, in one file:
 
@@ -53,6 +54,10 @@ fn main() -> Result<(), Error> {
 The [first release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
 has eleven demo programs for Windows and Linux. Unpack the archive and start one;
 nothing is installed. [Demos](docs/demos.md) says what each one shows.
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="site/src/assets/showcase/demo-markdown.png"><img src="site/src/assets/showcase/demo-markdown.webp" alt="The Markdown editor: text typed on the left shows at once on the finished page on the right, a task is ticked, the page scrolls to a table and to coloured code, and the window changes to the dark theme"></picture>
+
+This one is `markdown`, an editor with the finished page beside the text.
 
 ## Start an app
 

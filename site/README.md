@@ -81,11 +81,15 @@ site CI never builds Rust or Skia.
 | `showcase/reference/example.html` | The same card as HTML, with Geist and a small reset that matches Div's lack of default styles |
 | `showcase/capture.py` | Draws that page with the pinned Chromium through the components harness (Linux or WSL) |
 
-`src/assets/showcase/demo-*.png` are for the repository's README and the release
-text, not for the site. Each is the first frame of a demo program of
-[`examples/rust`](../examples/rust), drawn by the program itself at scale 1 with
-`DIV_RENDER_PNG=picture.png`. Only demos that bring their own fonts are pictured,
-so that no font of a PC is in the pictures.
+`src/assets/showcase/demo-*` are for the repository's README, `docs/demos.md` and
+the release text, not for the site: four demo programs of
+[`examples/rust`](../examples/rust) in use, each as a moving WebP and as a still
+PNG for readers who ask for less motion. The frames come from the demo itself,
+driven by `TestApp` without a window: the dashboard and the Markdown editor at
+scale 1.5, the gallery and the form at 1.25. A script added the mouse pointer and
+made the WebP; it is not in this repository. The demos bring their fonts, and the
+recordings were made with the system's fonts switched off, so that no font of a PC
+is in the pictures. Keep the dashboard under 700 kB and the others under 300 kB.
 
 ```powershell
 powershell -File site\showcase\render.ps1            # every scene and docs example

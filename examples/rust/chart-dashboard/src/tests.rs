@@ -333,10 +333,33 @@ fn every_word_is_drawn() {
     }
 }
 
-/// A bounded headless profile using the dashboard's installed fonts.
+/// The page looks the same on every system: it brings its fonts and names one
+/// of them for every element.
 #[test]
-#[ignore = "manual system-font frame timing"]
-fn system_font_frame_times() {
+fn every_element_asks_for_the_bundled_font() {
+    fn check(element: &Element) {
+        let style = element.computed_style().unwrap();
+        let family = format!("{:?}", style.font_family());
+        assert!(family.contains("\"Geist\""), "{family}");
+        let mut next = element.first_child().unwrap();
+        while let Some(child) = next {
+            check(&child);
+            next = child.next_sibling().unwrap();
+        }
+    }
+    let app = app(Theme::Light);
+    let fonts = app.document().font_collection_stats().unwrap();
+    assert_eq!(
+        fonts.registered_faces,
+        div_components::fonts::BUNDLED_FONTS.len()
+    );
+    check(&app.by_id("app"));
+}
+
+/// A bounded headless profile of the dashboard.
+#[test]
+#[ignore = "manual frame timing"]
+fn frame_times() {
     use std::hash::{DefaultHasher, Hash, Hasher};
     use std::time::Instant;
 
