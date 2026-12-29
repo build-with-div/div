@@ -9,6 +9,28 @@ use div_layout::{Fragment, FragmentKind};
 use div_style::{ComputedStyle, Overflow, Position, Visibility};
 use skia_safe::canvas::SaveLayerFlags;
 
+/// Snap the line in the layer's coordinate system before translating it.
+/// With a half-row baseline, even a quarter-row upward translation changes
+/// which row wins if both offsets are rounded together. The centered panel
+/// captures at 1.25x exercise that case with an integer title baseline and
+/// half-row baselines for both the description and the footer.
+pub(crate) fn translated_origin(
+    origin: (f32, f32),
+    device: &skia_safe::Matrix,
+    lcd: bool,
+    edging: div_geometry::TextEdging,
+) -> (f32, f32) {
+    if !lcd
+        && edging == div_geometry::TextEdging::SubpixelAntiAlias
+        && device.is_translate()
+        && device.translate_y().fract() != 0.0
+    {
+        (origin.0, (origin.1 + 0.5).floor())
+    } else {
+        origin
+    }
+}
+
 pub(crate) fn blob(
     canvas: &dyn PaintCanvas,
     shape: &div_text::shaping::ShapeResult,
@@ -313,6 +335,24 @@ mod tests {
     use div_geometry::{Length, RasterConfiguration, ViewportMetrics};
     use div_style::{BoxShadow, Color, Display};
     use skia_safe::{RoundOut, Surface};
+
+    #[test]
+    fn center_translation_follows_layer_baseline_rounding() {
+        use div_geometry::TextEdging::SubpixelAntiAlias as Lcd;
+        let device = skia_safe::Matrix::translate((-320., -92.25));
+        assert_eq!(
+            translated_origin((831., 500.), &device, false, Lcd),
+            (831., 500.)
+        );
+        let origin = (831.25, 532.5);
+        assert_eq!(
+            translated_origin(origin, &device, false, Lcd),
+            (831.25, 533.)
+        );
+        assert_eq!(translated_origin(origin, &device, true, Lcd), origin);
+        let scale = skia_safe::Matrix::scale((1.5, 1.5));
+        assert_eq!(translated_origin(origin, &scale, false, Lcd), origin);
+    }
 
     fn shadow() -> BoxShadow {
         BoxShadow {

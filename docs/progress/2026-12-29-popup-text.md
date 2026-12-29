@@ -146,18 +146,21 @@ both renderers against the same Chrome pictures and checks each of the
 any picture has more mismatched pixels.
 
 The baseline renderer at `ac63b571` (SHA-256 prefix `9a616348b5e7`) and
-the renderer at `182d94fd` (`fa093f3a39e2`) gave the following results.
-This comparison predates the additional coverage cases, the return of
-transparent groups and the static page focus change. All Chrome hashes agreed.
+the renderer at `771ad3b66` (`70fb4c5a6ad9`) gave the following results.
+This includes the static page focus change below. All Chrome hashes agreed.
 
-| Pictures | Exact before and after | Fewer differences | Unchanged | Worse | Different pixels before | After |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Open | 0/80 | 72 | 8 | 0 | 1,113,005 | 630,258 |
-| Closed | 72/80 | 0 | 80 | 0 | 4,125 | 4,125 |
-| Component states | 654/920 | 56 | 864 | 0 | 1,103,292 | 852,999 |
+| Pictures | Exact before | Exact after | Fewer differences | Unchanged | Worse | Different pixels before | After |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Open | 0/80 | 13/80 | 72 | 8 | 0 | 1,113,005 | 255,933 |
+| Closed | 72/80 | 72/80 | 0 | 80 | 0 | 4,125 | 4,125 |
+| Component states | 654/920 | 654/920 | 56 | 864 | 0 | 1,103,292 | 631,897 |
 
 All eight Tooltip pictures are unchanged. Every other open picture
-improved. All 56 changed state pictures show Dialog. The earlier renderer
+improved. Five Hover Cards, five Popovers, two Menubars and one Dropdown
+Menu are exact. All 56 changed state pictures show Dialog. At `182d94fd`
+(`fa093f3a39e2`), with just the glyph masks and the earlier focus state,
+open pictures differed at 630,258 pixels and state pictures at 852,999.
+The earlier renderer
 (`52cac56bd62a`) made the light Sheet worse by 23 pixels at 1.25× and
 193 at 1.5×. With run masks those two improve by 3,839 and 4,770 pixels
 against baseline.
@@ -198,42 +201,105 @@ counts also match. The separate binary unit tests in `static_page.rs`
 were not run. The Windows queue accepted named integration targets and
 filtered library tests and refused the binary test filter.
 
-Two additional checks at the same revision passed on Windows.
+Two additional checks passed on Windows at `771ad3b66` and Linux at
+`eebb7ddee` with the same code.
 
 - `cargo test --locked -p div-paint -p div-engine -p divui --features divui/testing --test source_layer_program --test source_layer_raster --test bleed_layer_fold_tests --test text_paint_layout --test text_paint_change --test svg_partial_raster` passed 16 tests.
 - `cargo test --locked -p divui --features windows --test present_damage`
+  (with `--features linux` on Linux)
   passed the test that compares a window updated only in damaged regions
   with a full frame. This target contains no tests without a platform feature.
 
-## Differences to check in the next comparison
+## Remaining differences at `771ad3b66`
+
+Of the 255,933 differing pixels in the open pictures, 232,321 differ by
+one level, 2,529 by 2 to 4, 4,648 by 5 to 20 and 16,435 by more than 20.
+The locations below come from the Linux difference boxes and the text
+ranges measured in the matching Chrome frames.
 
 - **Paint, compositing.** In the light Context Menu at 1x the transparent
   group at `4ddc5b87` matched the shadow but left 1,009 differences in
   grey lettering, up to 49 levels. At `182d94fd` explicit glyph masks
   brought lettering within two levels, while the shadow differed by one
-  level at x=100 and 101. The new recorder keeps both the transparent
-  group and the explicit masks. Opaque nested layers retain access to
-  LCD geometry. A backdrop filter already has its own group.
-- **Paint, overlay and shadow.** At `4ddc5b87` the light Dialog at 1x
-  differed by one level in 9,218 of its 13,112 differing pixels. Most
-  were in rows 360 to 393. Check the combined group's rounding.
-- **Static fixture focus.** Dialog, Alert Dialog and Sheet showed button
-  rings. In the light Select at 1x the first option had level 245 where
-  the reference had white. Check after clearing focus.
-- **Icon painting.** The close icon in Dialog and Sheet differs near
-  its strokes. At 1x in Dialog the levels were 174 in Chrome and 168 in
-  Div. Check opacity grouping and stroke antialiasing separately.
-- **Decoration painting.** Tooltip's 13 to 127 differing pixels are near
-  the arrow and rounded corners. In the 34-pixel case 33 differed by
-  one level. Tooltip uses LCD in both renderers.
-- **Text.** At `4ddc5b87` the light Dropdown Menu at 2x had 144 pixels
-  with unequal RGB channels where Chrome had grey. Check the remaining
-  differences against the line rectangles after recording explicit masks.
+  level at x=100 and 101. With both changes only 100 pixels differ by
+  one level in [104,108,166,172), which includes the disabled Forward row.
+- **Overlay and shadow.** In light Dialog at 1×, 8,912 of 8,930 pixels
+  differ by one level. Sheet has 61,750 one-level differences over the
+  eight pictures. The reference uses a separate half-black fixed element.
+  Div uses a dialog backdrop. The order of blending needs measurement.
+- **Static fixture focus.** The bright button rings and first-option
+  highlight are gone. At 1× light Select has 79 differences, all by one
+  level in [18,164,73,187), below the first two options.
+- **Text position.** At 1.25× a temporary recording trace in Windows
+  Dialog showed untransformed device baselines of 500, 532.5 and 587.5
+  with a translation of −92.25. The Linux differences above 20 occupy
+  [512,427,1068,499), covering the description and footer. Alert Dialog
+  shows the same pattern. Snapping before translation leaves the title
+  alone and moves those two baselines down one row.
+- **Select layout.** At 1.25× Chrome's Apple range starts at device
+  y=119.484375. Div's baseline is 137.5, a half-row tie. Chrome's first
+  line after the heading starts 1/64 pixel above the expected 119.5.
+  This also affects Banana and Grapes. Measure heading height and item
+  position independently before changing line layout.
+- **Menubar anchor.** The static manifest fixes the wrapper at (17,56)
+  CSS pixels. The trigger follows a 1px border and 4px padding. Div's
+  −4px alignment offset cancels that padding, leaving a snapped border.
+  At 1.25× the wrapper starts at device x=21 instead of 21.25 and at 1.5×
+  at 25 instead of 25.5. New Tab starts at 37 and 44 in Div and at 37.25
+  and 44.5 in Chrome. The fixture requires Div to position its own menu.
+- **Shortcut text.** The isolated differences at the right of the first
+  menu rows coincide with the command symbol in ⌘[, ⇧⌘P and ⌘T. There is
+  no submenu chevron in those fixtures. At 1.25× all 113 light Dropdown
+  Menu differences are in [138,129,150,141) within the shortcut range
+  [122,126,164,145). A Windows trace shows a separate fallback run between
+  two Geist runs there. Check the Linux face and its grayscale strike.
+- **Icon painting.** The Dialog and Sheet close icon uses the same two
+  stroked paths and 70% opacity on both sides. Sheet's largest difference
+  at 1.5× is 13. Stroke coverage and group opacity remain to be separated.
+- **Panel edges.** At 2× the 35 light Hover Card and 35 light Popover
+  differences are in rows 252 to 262. Their last text ranges end at 232.
+  The lower rounded edge differs by at most five levels.
+- **Tooltip decoration.** The 1.25× and 1.5× differences above 20 are
+  confined to the arrow. The saved page positions the square on the
+  edge, then translates and turns it. Div previously added the offset
+  to layout before snapping the background. The change keeps that
+  offset in the transform. The unstyled primitive keeps its placement.
+
+## Fractional placement checks
+
+In a temporary Windows run of the headless renderer at all four profiles
+on light Dialog, Alert Dialog, Select, Menubar, Dropdown Menu, Sheet and
+Tooltip, the changes affected four of 28 pictures. Only the 1.25× Dialog
+and Alert Dialog description and footer moved. Tooltip changed at 1.25×
+and 1.5×. Its 31 and 29 changes above 20 levels occupy [88,64,102,71)
+and [106,79,123,86), the same counts and boxes as the Linux differences.
+This local check does not establish exactness against Chrome.
+
+The Windows checks for this change passed 181 tests.
+
+- `cargo test --locked -p divui --features testing --test popup_text_oracle`
+  passed all three tests, including the two opposite translation directions.
+- `cargo test --locked -p div-components --lib tooltip` passed 15,
+  `cargo test --locked -p div-paint --lib layer_text` passed four and
+  `cargo test --locked -p div-components-render --test popup_pictures`
+  passed two.
+- `cargo test --locked -p div-paint -p div-text --test text_paint_tests --test paint_program_replay --test recording_reuse --test transform_tests --test transform_ownership --test positioned_text_blob_tests --test display_scale_tests` passed 114.
+- `cargo test --locked -p div-engine -p divui --features divui/testing --test text_raster_oracle --test animation_transform_ownership --test paint_damage --test partial_raster --test text_paint_change --test partial_raster_curves --test visual_effects_oracle` passed 43.
+
+Run `python3 tools/qualification/capture_panel_pixels.py --components`
+with pinned Chrome on Linux. The 52 small pages vary translations,
+line height, fallback and opacity, and compare a shadow on solid grey
+with the same shadow over a darkened page. The script records ink
+bounds, ink hashes, font identities and shadow samples in
+`out/panel-pixels/panels.json` and saves the PNGs. It also records
+geometry for all 40 light open pictures in `boxes.json` after verifying
+their original hashes.
 
 ## Open
 
-The comparison report counts differences inside each line and outside
-the union of the measured rectangles.
+The latest comparison script can count differences inside each line and
+outside the measured rectangles when supplied with `components.json`.
+The run at `771ad3b66` used the earlier script without those counts.
 
 The existing `native_opacity_lcd_text` test also
 records differences in grey glyph pixels. The text owner needs to check
