@@ -339,11 +339,12 @@ impl Semantics<'_> {
 
     fn list_marker(&self, node: DomNodeId, role: Role) -> Option<Node> {
         let style = &self.document.node(node).style;
-        if style.display != div_style::Display::ListItem || role == Role::DisclosureTriangle {
+        if !style.has_list_marker() || role == Role::DisclosureTriangle {
             return None;
         }
-        let kind = style.list_style_type.clone();
+        let kind = style.list_style_type;
         let text = match kind {
+            _ if style.marker_content().is_some() => self.document.list_marker_text(node, kind)?,
             ListStyleType::Disc => "\u{2022} ".to_owned(),
             ListStyleType::Circle => "\u{25e6} ".to_owned(),
             ListStyleType::Square => "\u{25a0} ".to_owned(),

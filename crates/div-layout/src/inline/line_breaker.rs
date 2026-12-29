@@ -332,6 +332,9 @@ impl<'a> LineBreaker<'a> {
         let mut line = LineInfo::new(available_width);
         line.text_align = self.text_align;
         let mut state = LineState::Continue;
+        // Up to here the items are known to fit, without a place to end the
+        // line. A row of empty boxes is measured once.
+        let mut fits_until = 0;
 
         while self.current_item < self.items_data.items.len() && state == LineState::Continue {
             let item = &self.items_data.items[self.current_item];
@@ -343,6 +346,7 @@ impl<'a> LineBreaker<'a> {
                     let style = &self.items_data.styles[item.style_index];
                     let pct_base = self.containing_block_width;
                     if !self.preserve_leading_inline_fragment
+                        && self.current_item >= fits_until
                         && line.has_content()
                         && allows_line_wrap(self.container_white_space)
                     {
@@ -360,15 +364,17 @@ impl<'a> LineBreaker<'a> {
                         let needed = if internal_soft_opportunity {
                             Some(self.inline_box_empty_fragment_width(self.current_item))
                         } else if external_soft_opportunity {
-                            Some(self.inline_box_min_content_width(self.current_item))
+                            let (width, end) = self.inline_box_start_width(self.current_item);
+                            fits_until = end;
+                            Some(width)
                         } else {
                             None
                         };
                         if needed.is_some_and(|needed| {
                             needed > line.remaining_width() + quantization_slack
                         }) {
-                            // External whitespace tests the full leading
-                            // min-content unit. Internal leading whitespace
+                            // External whitespace tests the box up to where
+                            // a line can end in it. Internal leading whitespace
                             // tests only the empty first decoration fragment;
                             // consume OpenTag when that fragment fits so line
                             // construction retains it before wrapping.
@@ -628,121 +634,110 @@ impl<'a> LineBreaker<'a> {
             }
     }
 
-    fn inline_box_min_content_width(&self, open_index: usize) -> LayoutUnit {
-        let mut depth = 0usize;
-        let mut edges = LayoutUnit::zero();
-        let mut widest_content = LayoutUnit::zero();
-        for (relative_index, candidate) in self.items_data.items[open_index..].iter().enumerate() {
-            let item_index = open_index + relative_index;
-            let style = &self.items_data.styles[candidate.style_index];
-            match candidate.item_type {
-                InlineItemType::OpenTag => {
-                    depth += 1;
-                    edges = edges
-                        + if style.direction == div_style::Direction::Rtl {
-                            resolve_margin_or_padding(
-                                &style.margin_right,
-                                self.containing_block_width,
-                            ) + LayoutUnit::from_i32(style.effective_border_right())
-                                + resolve_margin_or_padding(
-                                    &style.padding_right,
-                                    self.containing_block_width,
-                                )
-                        } else {
-                            resolve_margin_or_padding(
-                                &style.margin_left,
-                                self.containing_block_width,
-                            ) + LayoutUnit::from_i32(style.effective_border_left())
-                                + resolve_margin_or_padding(
-                                    &style.padding_left,
-                                    self.containing_block_width,
-                                )
-                        };
-                }
-                InlineItemType::CloseTag => {
-                    edges = edges
-                        + if style.direction == div_style::Direction::Rtl {
-                            resolve_margin_or_padding(
-                                &style.padding_left,
-                                self.containing_block_width,
-                            ) + LayoutUnit::from_i32(style.effective_border_left())
-                                + resolve_margin_or_padding(
-                                    &style.margin_left,
-                                    self.containing_block_width,
-                                )
-                        } else {
-                            resolve_margin_or_padding(
-                                &style.padding_right,
-                                self.containing_block_width,
-                            ) + LayoutUnit::from_i32(style.effective_border_right())
-                                + resolve_margin_or_padding(
-                                    &style.margin_right,
-                                    self.containing_block_width,
-                                )
-                        };
-                    depth = depth.saturating_sub(1);
-                    if depth == 0 {
-                        break;
-                    }
-                }
+    /// How much room the line needs for the start of an inline box: up to the
+    /// first place where the line can end, in it or behind it. In
+    /// `<b>word</b>, more` that is behind the comma. Also the item with that
+    /// place.
+    fn inline_box_start_width(&self, open_index: usize) -> (LayoutUnit, usize) {
+        let mut width = LayoutUnit::zero();
+        let mut has_content = false;
+        // The last character before the item, if it is on the line.
+        let mut last: Option<char> = None;
+        for (item_index, item) in self.items_data.items.iter().enumerate().skip(open_index) {
+            let style = &self.items_data.styles[item.style_index];
+            let [start, end] = self.inline_box_edges(style);
+            match item.item_type {
+                InlineItemType::OpenTag => width += start,
+                InlineItemType::CloseTag => width += end,
                 InlineItemType::Text => {
-                    let text = &self.items_data.text[candidate.text_range.clone()];
-                    if allows_line_wrap(style.white_space) {
-                        // Min-content is bounded by every soft wrap
-                        // opportunity, not just ASCII whitespace. Treating a
-                        // complete URL or hyphenated item as one word moves
-                        // the entire inline before `handle_text` can consume
-                        // its UAX #14 opportunities.
-                        let mut boundaries = find_break_opportunities(
+                    let text = &self.items_data.text[item.text_range.clone()];
+                    let wraps = allows_line_wrap(style.white_space);
+                    if let Some(last) = last.filter(|_| wraps) {
+                        // Two characters settle every rule about a break
+                        // before them.
+                        let around: String =
+                            std::iter::once(last).chain(text.chars().take(2)).collect();
+                        let breaks = find_break_opportunities(
+                            &around,
+                            style.word_break,
+                            OverflowWrap::Normal,
+                            style.line_break,
+                        );
+                        if breaks.contains(&last.len_utf8()) {
+                            return (width, item_index);
+                        }
+                    }
+                    let collapses = matches!(
+                        style.white_space,
+                        WhiteSpace::Normal | WhiteSpace::Nowrap | WhiteSpace::PreLine
+                    );
+                    let spaces = [' ', '\t', '\n', '\r'];
+                    // Spaces at the start of the box go away on a new line.
+                    let from = match collapses && !has_content {
+                        true => text.len() - text.trim_start_matches(spaces).len(),
+                        false => 0,
+                    };
+                    let to = if wraps {
+                        // Every place where a line can end, also in a long URL
+                        // and behind a hyphen.
+                        find_break_opportunities(
                             text,
                             style.word_break,
                             style.overflow_wrap,
                             style.line_break,
-                        );
-                        boundaries.push(text.len());
-                        let mut segment_start = 0usize;
-                        for segment_end in boundaries {
-                            if segment_end <= segment_start {
-                                continue;
-                            }
-                            let segment = &text[segment_start..segment_end];
-                            let measured = if matches!(
-                                style.white_space,
-                                WhiteSpace::Normal | WhiteSpace::Nowrap | WhiteSpace::PreLine
-                            ) {
-                                segment.trim_matches([' ', '\t', '\n', '\r'])
-                            } else if style.white_space == WhiteSpace::PreWrap {
-                                segment.trim_end_matches([' ', '\t', '\n', '\r'])
-                            } else {
-                                segment
-                            };
-                            if !measured.is_empty() {
-                                let leading =
-                                    measured.as_ptr() as usize - segment.as_ptr() as usize;
-                                let start = candidate.text_range.start + segment_start + leading;
-                                let end = start + measured.len();
-                                widest_content = widest_content
-                                    .max_of(self.measure_text_range(item_index, start, end));
-                            }
-                            segment_start = segment_end;
-                        }
+                        )
+                        .into_iter()
+                        .find(|place| *place > from && *place < text.len())
                     } else {
-                        widest_content = widest_content.max_of(self.measure_text_range(
-                            item_index,
-                            candidate.text_range.start,
-                            candidate.text_range.end,
-                        ));
+                        None
+                    };
+                    let first = &text[from..to.unwrap_or(text.len())];
+                    // Those at the end of a line take no room.
+                    let kept = match collapses || style.white_space == WhiteSpace::PreWrap {
+                        true => first.trim_end_matches(spaces),
+                        false => first,
+                    };
+                    let start = item.text_range.start + from;
+                    width += self.measure_text_range(item_index, start, start + kept.len());
+                    has_content |= !kept.is_empty();
+                    last = kept.chars().next_back().or(last);
+                    if to.is_some() || (wraps && has_content && kept.len() < first.len()) {
+                        return (width, item_index);
                     }
                 }
                 InlineItemType::AtomicInline => {
-                    if let Some((min, _)) = candidate.intrinsic_inline_size {
-                        widest_content = widest_content.max_of(LayoutUnit::from_f32(min));
+                    if let Some((min, _)) = item.intrinsic_inline_size {
+                        width += LayoutUnit::from_f32(min);
                     }
+                    // A line can end behind it.
+                    if allows_line_wrap(self.container_white_space) {
+                        return (width, item_index);
+                    }
+                    has_content = true;
+                    last = None;
                 }
-                InlineItemType::Control | InlineItemType::BlockInInline => {}
+                InlineItemType::Control | InlineItemType::BlockInInline => {
+                    return (width, item_index);
+                }
             }
         }
-        edges + widest_content
+        (width, self.items_data.items.len())
+    }
+
+    /// The margin, border and padding at the start and at the end of an inline
+    /// box.
+    fn inline_box_edges(&self, style: &ComputedStyle) -> [LayoutUnit; 2] {
+        let basis = self.containing_block_width;
+        let left = resolve_margin_or_padding(&style.margin_left, basis)
+            + LayoutUnit::from_i32(style.effective_border_left())
+            + resolve_margin_or_padding(&style.padding_left, basis);
+        let right = resolve_margin_or_padding(&style.margin_right, basis)
+            + LayoutUnit::from_i32(style.effective_border_right())
+            + resolve_margin_or_padding(&style.padding_right, basis);
+        match style.direction {
+            div_style::Direction::Ltr => [left, right],
+            div_style::Direction::Rtl => [right, left],
+        }
     }
 
     /// Handle a text item — measure, find break opportunities, break if needed.

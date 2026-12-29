@@ -24,8 +24,8 @@ use div_geometry::{
 use div_style::{
     BoxDecorationBreak, BoxSizing, BreakInside, BreakValue, Clear, ColumnSpan, ComputedStyle,
     ContentPosition, Direction, Display, Float, FontFamily, ItemPosition, ListStylePosition,
-    ListStyleType, MarginTrim, Overflow, Position, TextAlign, TextEmphasisMark, VerticalAlign,
-    WebkitBoxOrient, WhiteSpace,
+    MarginTrim, Overflow, Position, TextAlign, TextEmphasisMark, VerticalAlign, WebkitBoxOrient,
+    WhiteSpace,
 };
 
 use crate::block_axis::distance_from_block_start;
@@ -2256,12 +2256,7 @@ pub(crate) fn block_layout_contents(
     // that marker occupies an anonymous line before the first block child.
     // Make the line part of normal block flow (and a margin-collapse barrier),
     // rather than merely using it as an auto-height minimum below.
-    if style.display == Display::ListItem
-        && style.list_style_type != ListStyleType::None
-        && style.list_style_position == ListStylePosition::Inside
-        && has_block
-        && !has_inline
-    {
+    if has_block && crate::list_marker::is_before_block(doc.source_document(), node_id, style) {
         let marker_line = crate::list_marker::line_height(doc.source_document(), style);
         block_offset = block_offset + marker_line;
         intrinsic_block_size = intrinsic_block_size + marker_line;
@@ -5087,9 +5082,22 @@ pub(crate) fn block_layout_contents(
         MarginStrut::new()
     };
 
-    if style.display == Display::ListItem
-        && style.list_style_type != ListStyleType::None
-        && height_is_effectively_auto
+    // An outside marker that is taller than the first line of a child, such as
+    // one in larger letters, lowers that child.
+    if let Some((first, shift)) =
+        crate::list_marker::block_child_shift(doc, node_id, style, &child_fragments)
+    {
+        for child in &mut child_fragments[first..] {
+            child.offset.top += shift;
+        }
+        intrinsic_block_size += shift;
+        for baseline in [&mut first_baseline_result, &mut last_baseline_result] {
+            *baseline = baseline.map(|baseline| baseline + shift);
+        }
+    }
+
+    if height_is_effectively_auto
+        && crate::list_marker::makes_line(doc, node_id, style, &child_fragments)
     {
         intrinsic_block_size = intrinsic_block_size
             .max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));
@@ -7046,8 +7054,7 @@ fn layout_block_child(
     // the list item's marker/line participation even when every authored
     // descendant has zero block size, so the item's trailing margin must not
     // collapse through it as though the item were empty.
-    let child_has_list_marker_content = child_style.display == Display::ListItem
-        && child_style.list_style_type != div_style::ListStyleType::None;
+    let child_has_list_marker_content = child_style.has_list_marker();
     let child_is_self_collapsing = child_fragment.size.height == LayoutUnit::zero()
         && child_bp_block == LayoutUnit::zero()
         && !child_is_new_fc
@@ -35903,8 +35910,7 @@ fn layout_multicol(
             if spanner_frag.size.height == LayoutUnit::zero() {
                 spanner_frag.size.height = collapsed_spanner_content_margin_height(&spanner_frag);
                 if spanner_frag.size.height == LayoutUnit::zero()
-                    && style.display == Display::ListItem
-                    && style.list_style_type != ListStyleType::None
+                    && style.has_list_marker()
                     && style.list_style_position == ListStylePosition::Inside
                     && resolved.count == 1
                 {
@@ -36037,10 +36043,7 @@ fn layout_multicol(
     let container_block_size = explicit_block_size.unwrap_or_else(|| {
         let mut auto_block_size =
             total_block_offset.max_of(extracted_inline_block_extent) + border_padding_block;
-        if style.display == Display::ListItem
-            && style.list_style_type != ListStyleType::None
-            && style.list_style_position == ListStylePosition::Inside
-        {
+        if style.has_list_marker() && style.list_style_position == ListStylePosition::Inside {
             auto_block_size = auto_block_size.max_of(
                 crate::list_marker::line_height(doc.source_document(), style)
                     + border_padding_block,

@@ -164,6 +164,7 @@ fn build(items: Vec<SheetItem>) -> StyleSheet {
             }
             SheetItem::FontFace(face) => sheet.push_layered_font_face(face),
             SheetItem::Property(property) => sheet.push_property(property),
+            SheetItem::CounterStyle(style) => sheet.push_counter_style(style),
         }
     }
     sheet

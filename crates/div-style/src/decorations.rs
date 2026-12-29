@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use crate::{
     Color, ComputedStyle, Display, Float, Length, TextDecorationLine, TextDecorationStyle,
-    TextDecorationThickness,
+    TextDecorationThickness, TextUnderlinePosition,
 };
 
 /// One decorating element's decoration.
@@ -21,8 +21,7 @@ pub struct TextDecoration {
     pub color: Color,
     pub thickness: TextDecorationThickness,
     pub underline_offset: Length,
-    /// The decorating element's font size, which an `auto` line follows.
-    pub font_size: f32,
+    pub underline_position: TextUnderlinePosition,
 }
 
 /// The decorations drawn on an element's text, outermost first.
@@ -41,7 +40,9 @@ pub fn propagate(style: &mut ComputedStyle, parent: &ComputedStyle) {
     } else {
         parent.decorations.clone()
     };
-    let decorations = if style.text_decoration_line.is_none() {
+    // Without a box, `display: contents` has no line of its own.
+    let decorations = if style.text_decoration_line.is_none() || style.display == Display::Contents
+    {
         from_parent
     } else {
         let own = TextDecoration {
@@ -52,7 +53,7 @@ pub fn propagate(style: &mut ComputedStyle, parent: &ComputedStyle) {
                 .resolve(&style.effective_text_fill_color()),
             thickness: style.text_decoration_thickness,
             underline_offset: style.text_underline_offset.clone(),
-            font_size: style.font_size,
+            underline_position: style.text_underline_position,
         };
         Some(
             from_parent
@@ -74,7 +75,6 @@ pub(crate) fn zoomed(decorations: &TextDecorations, zoom: f32) -> TextDecoration
             .iter()
             .cloned()
             .map(|mut decoration| {
-                decoration.font_size *= zoom;
                 if let TextDecorationThickness::Length(value) = &mut decoration.thickness {
                     *value *= zoom;
                 }

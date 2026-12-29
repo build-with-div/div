@@ -340,7 +340,6 @@ impl Engine {
         let _answers = self.tree_answers.keep();
         for update in updates {
             self.note_resolved_selector_state(update.index);
-            self.note_generated_boxes(update.node);
             self.invalidate_transform_containing_block_change(
                 update.node,
                 update.old_style(self).has_transform_containing_block(),
@@ -377,6 +376,7 @@ impl Engine {
             }
             self.document
                 .install_computed_style(update.node, update.style);
+            self.note_generated_boxes(update.node);
             if self.document.node(update.node).svg_declared != update.svg_declared {
                 self.document.node_mut(update.node).svg_declared = update.svg_declared;
             }

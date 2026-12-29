@@ -19,6 +19,7 @@
 use std::ops::Range;
 
 use crate::container_query::{parse_container_condition, ContainerQuery};
+use crate::counter_names::styles::CounterStyleRule;
 use crate::declaration_block::{
     parse_declaration, strip_comments, trimmed_range, BlockDeclaration, BlockTarget,
 };
@@ -32,7 +33,7 @@ use crate::selector_parser::{
     parse_scoped_selector_list, parse_scoped_selector_list_forgiving, parse_selector_list,
     parse_selector_list_forgiving, scoping_root, SelectorError,
 };
-use crate::stylesheet::{LayeredFontFace, LayeredProperty};
+use crate::stylesheet::{LayeredCounterStyle, LayeredFontFace, LayeredProperty};
 
 /// One style rule of the sheet, with nesting already resolved: its selectors
 /// are complete, and its declarations are the ones written directly in its
@@ -67,6 +68,7 @@ pub enum SheetItem {
     Keyframes(SheetKeyframes),
     FontFace(LayeredFontFace),
     Property(LayeredProperty),
+    CounterStyle(LayeredCounterStyle),
 }
 
 /// An `@keyframes` rule.
@@ -429,13 +431,17 @@ impl SheetParser<'_> {
                 }
                 _ => self.error("`@font-face` needs a block, and nothing before it", whole),
             },
+            "counter-style" => match block {
+                Some(block) => self.counter_style_rule(whole, prelude, block, scope),
+                None => self.error("`@counter-style` needs a block", whole),
+            },
             // The encoding was settled before the text became a string.
             "charset" => {}
             "import" => self.unsupported(
                 "`@import` is not supported in a style sheet; adopt the other sheet before this one",
                 whole,
             ),
-            "namespace" | "page" | "counter-style"
+            "namespace" | "page"
             | "font-feature-values" | "font-palette-values"
             | "view-transition" | "function" | "custom-media" => self.unsupported(
                 format!("`@{name}` is not supported in a style sheet"),
@@ -715,6 +721,41 @@ impl SheetParser<'_> {
                 layer: scope.layer.clone(),
                 media: scope.media.clone(),
             })),
+            Err(message) => self.error(message, whole),
+        }
+    }
+
+    /// An `@counter-style` rule. A descriptor that is not valid is ignored,
+    /// and a rule without the symbols its system needs is dropped (CSS Counter
+    /// Styles 3, section 3).
+    fn counter_style_rule(
+        &mut self,
+        whole: Range<usize>,
+        prelude: Range<usize>,
+        block: Range<usize>,
+        scope: &Scope,
+    ) {
+        let mut rule = match CounterStyleRule::new(&self.text[prelude]) {
+            Ok(rule) => rule,
+            Err(message) => return self.error(message, whole),
+        };
+        let errors = self.errors.len();
+        for (range, name, value) in self.descriptors(block, "@counter-style") {
+            if let Err(message) = rule.set_descriptor(&name, &value) {
+                self.error(message, range);
+            }
+        }
+        if self.errors.len() > errors && !self.browser {
+            return;
+        }
+        match rule.check() {
+            Ok(()) => self
+                .items
+                .push(SheetItem::CounterStyle(LayeredCounterStyle {
+                    rule,
+                    layer: scope.layer.clone(),
+                    media: scope.media.clone(),
+                })),
             Err(message) => self.error(message, whole),
         }
     }

@@ -119,7 +119,9 @@ pub(super) fn has_uniform_text_metrics(
         })
 }
 
-/// Balance the ordinary paragraph while preserving the greedy line count.
+/// Balance the lines before the first forced break while preserving their
+/// greedy count. Those after it are left as they are, as in Chromium 147 (the
+/// group `wraps` of `tests/fidelity/fixtures/generated-lists-v1`).
 pub(super) fn balance(
     breaker: &mut LineBreaker<'_>,
     width: LayoutUnit,
@@ -130,8 +132,11 @@ pub(super) fn balance(
     let mut supported = true;
     while let Some(line) = breaker.next_line(if count == 0 { first_width } else { width }) {
         count += 1;
-        if count > MAX_BALANCE_LINES || line.has_forced_break {
+        if count > MAX_BALANCE_LINES {
             supported = false;
+            break;
+        }
+        if line.has_forced_break {
             break;
         }
     }
@@ -192,9 +197,10 @@ impl Search<'_, '_> {
             let next = self.breaker.checkpoint();
             let finished = self.breaker.is_finished();
             let used = line.used_width - line.hang_width;
-            if line.has_forced_break || next == from {
+            if (line.has_forced_break && !self.balance) || next == from {
                 break;
             }
+            let finished = finished || line.has_forced_break;
             if lines == 1 {
                 if finished
                     && used <= width

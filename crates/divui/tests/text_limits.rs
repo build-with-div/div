@@ -463,7 +463,6 @@ fn wrap_balance_and_pretty_use_the_captured_line_breaks() {
         12 | 19 => Some("ordinary wrapping fits one more word on an exact-width line"),
         52 if mode == "pretty" => Some("pretty moves a different word into the tail"),
         56 | 63 if mode == "balance" => Some("different breaks in proportional text"),
-        95 | 98 | 99 if mode == "balance" => Some("balance stops at a forced break"),
         _ => None,
     };
     let mut failures = Vec::new();

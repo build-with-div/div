@@ -35,9 +35,9 @@ use div_style::{
     BackgroundAttachment, BackgroundClip, BackgroundLayer, BackgroundPosition, BackgroundRepeat,
     BackgroundSize, BorderImage, BorderImageLength, BorderImageRepeat, BorderStyle, Color,
     ComputedStyle, ContentPosition, CssImage, Direction, Display, FontFamily, FontFamilyList,
-    GenericFontFamily, GradientColorSpace, GradientStopPosition, ListStylePosition, ListStyleType,
-    ObjectFit, Overflow, OverflowClipBox, Position, RadialGradientShape, RadialGradientSize,
-    StyleColor, Visibility,
+    GenericFontFamily, GradientColorSpace, GradientStopPosition, ListStylePosition, ObjectFit,
+    Overflow, OverflowClipBox, Position, RadialGradientShape, RadialGradientSize, StyleColor,
+    Visibility,
 };
 use div_text::{FontMetrics, TextDirection, TextShaper};
 use skia_safe::canvas::{SaveLayerFlags, SrcRectConstraint};
@@ -2495,10 +2495,7 @@ fn paint_fragment_contents(
                     == ListStylePosition::Outside
                     && (style.overflow_x != Overflow::Visible
                         || style.overflow_y != Overflow::Visible);
-                if fragment.owns_element_box()
-                    && style.display == Display::ListItem
-                    && style.list_style_type != ListStyleType::None
-                    && !outside_marker_clipped
+                if fragment.owns_element_box() && style.has_list_marker() && !outside_marker_clipped
                 {
                     crate::list_marker::paint(
                         canvas,
@@ -15509,6 +15506,15 @@ fn paint_text_glyphs(
     }
     // 1. Text shadows
     crate::text_painter::paint_text_shadows_tracked(canvas, shape_result, origin, style);
+    let decorations = crate::decoration_baseline::place(
+        doc,
+        fragment,
+        style,
+        shape_result,
+        &metrics,
+        origin,
+        (abs_offset.left.to_f32(), abs_offset.top.to_f32()),
+    );
 
     // 2. Text decorations (underline + overline, painted behind text)
     crate::decoration_painter::paint_text_decorations_tracked(
@@ -15523,7 +15529,7 @@ fn paint_text_glyphs(
     crate::applied_decorations::paint(
         canvas,
         shape_result,
-        origin,
+        &decorations,
         style,
         &metrics,
         crate::decoration_painter::DecorationPhase::BeforeText,
@@ -15687,7 +15693,7 @@ fn paint_text_glyphs(
     crate::applied_decorations::paint(
         canvas,
         shape_result,
-        origin,
+        &decorations,
         style,
         &metrics,
         crate::decoration_painter::DecorationPhase::AfterText,

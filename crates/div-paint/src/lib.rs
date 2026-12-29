@@ -20,6 +20,7 @@ mod collapsed_table_painter;
 mod content_layer;
 mod damage;
 pub mod data_url;
+mod decoration_baseline;
 pub mod decoration_painter;
 mod effects;
 pub mod emphasis_painter;
@@ -49,6 +50,7 @@ mod svg;
 pub mod text_painter;
 mod theme_zoom;
 mod top_layer;
+mod underline_place;
 mod visible_part;
 
 pub use canvas_frame::{canvas_frame, opaque_black_canvas_frame};
