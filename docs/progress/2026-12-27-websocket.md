@@ -23,4 +23,4 @@
   - Chrome delays new connections after many that failed; Div does not.
 - **Not there:** SOCKS (such a proxy in the environment is ignored, as in the HTTP client) and the system's proxy settings, client certificates, certificates of one's own, digest authentication, `binaryType` (bytes are always bytes), streams (`WebSocketStream`).
 - **At the end of the program** sockets are cut without a closing handshake; the server sees a lost connection.
-- **CI:** the test steps of `ci.yml` don't turn the feature `websocket` on yet, so CI does not run these tests.
+- **CI:** the test steps of `ci.yml` turn the feature `websocket` on, for Linux and Windows. They have not run there yet.
