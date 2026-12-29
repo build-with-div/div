@@ -48,6 +48,7 @@ pub fn retained_sizes(document: &Document) -> Result<Vec<(&'static str, usize)>,
     sizes.extend([
         ("listeners", LifecycleCounts::read(document)?.listeners),
         ("image states", document.inner.image_elements.state_count()),
+        ("video states", document.inner.video_elements.state_count()),
         ("kept animation events", kept),
         ("detached elements", document.detached_elements()),
         ("document components", document.component_scopes()),

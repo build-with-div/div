@@ -14,6 +14,7 @@ use std::rc::Rc;
 
 use div::prelude::*;
 use div::testing::{live_documents, retained_sizes};
+use div::video::{HtmlVideoElement, VideoFrame, VideoSource};
 use div::{stylesheet, Image};
 
 fn app() -> HeadlessApp {
@@ -189,6 +190,29 @@ fn motion_goes_with_its_element() {
             body.remove_child(&gone).unwrap();
         }
     });
+}
+
+/// A film for each video, and one that plays in all of them.
+#[test]
+fn videos_go_with_their_elements() {
+    let app = app();
+    let document = app.document().clone();
+    let shared = VideoSource::new();
+    let mut last: Option<Element> = None;
+    soak(&app, (70, 1_000), &[], |number| {
+        if let Some(last) = last.take() {
+            document.body().remove_child(&last).unwrap();
+        }
+        let video = HtmlVideoElement::create(&document).unwrap();
+        let own = VideoSource::new();
+        let film = if number % 2 == 0 { &own } else { &shared };
+        video.set_src_object(Some(film)).unwrap();
+        document.body().append_child(video.element()).unwrap();
+        let shade = u8::try_from(number % 256).unwrap();
+        film.push(VideoFrame::rgba(1, 1, &[shade, 0, 0, 255]).unwrap());
+        last = Some(video.element().clone());
+    });
+    assert!(size(&document, "video frames") <= 1);
 }
 
 #[test]

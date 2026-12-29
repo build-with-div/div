@@ -42,6 +42,7 @@ impl Engine {
             ("generated boxes", self.generated.retained()),
             ("image fallbacks", self.image_fallbacks.retained()),
             ("image resources", self.document.image_resource_count()),
+            ("video frames", self.document.video_frame_count()),
             ("image URLs", self.css_images.retained()),
             ("image playback", self.image_playback.retained()),
             ("animations", self.animations.len()),
