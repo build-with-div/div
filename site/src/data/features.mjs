@@ -198,7 +198,7 @@ export const areas = [
       mask: 'Pictures, gradients and boxes; luminance masks are missing',
       'mask-clip': 'All boxes; no-clip is missing',
       opacity: 'Fades; but a fixed box in a see-through box is drawn at full strength, and so is an absolutely positioned one in see-through inline text; a see-through box that clips also cuts off a box placed outside it',
-      clip: 'Cuts the element; but it also makes a stacking context, so z-index inside it no longer reaches outside',
+      clip: 'Cuts the element, but no fixed box inside; it also makes a stacking context, so z-index inside it no longer reaches outside',
       'clip-path': 'Shapes are always measured from the border box, and a fixed box inside is not cut; shape() is missing',
       'transform-box': 'On HTML boxes; SVG shapes always use the view box',
       'will-change': 'For transforms and filters; opacity and other names do not make a stacking context',
@@ -281,7 +281,7 @@ export const areas = [
         name: 'Parts of an element',
         works: words`::before ::after ::first-line ::first-letter ::placeholder ::backdrop`,
         partly: [
-          ['::marker', 'Color, font and content without pictures'],
+          ['::marker', 'Color, font and content without pictures; animations and transitions have no effect'],
           ['::selection', 'Background and text color; text-shadow and text-decoration have no effect'],
         ],
         notYet: words`::checkmark ::column ::details-content ::file-selector-button ::grammar-error ::highlight() ::picker() ::picker-icon ::scroll-button() ::scroll-marker ::scroll-marker-group ::search-text ::spelling-error ::target-text ::view-transition ::view-transition-group() ::view-transition-image-pair() ::view-transition-new() ::view-transition-old() ::-webkit-scrollbar ::-webkit-slider-thumb`,
@@ -802,7 +802,6 @@ export const areas = [
       {
         name: 'The user’s settings',
         works: ['contrast themes (forced-colors)', 'prefers-contrast', 'prefers-reduced-transparency', 'prefers-reduced-motion', 'prefers-color-scheme'],
-        notYet: ['inverted-colors'],
       },
       { name: 'ARIA attributes', from: 'ariaAttributes' },
     ],
