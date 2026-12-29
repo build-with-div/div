@@ -10,10 +10,10 @@ so a design made for the web can be carried over and checked.
 
 Div is an alpha: [0.1.0-alpha.1](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
 is its first version, and the API will change. Apps run on Windows and on Linux
-(X11; on Wayland through XWayland). There is no macOS version yet.
+(X11; on Wayland through XWayland), both on x64. macOS and ARM are next.
 [Status](docs/status.md) says what works, what is measured and what is missing,
-and [Is Div for me?](site/src/content/docs/docs/is-div-for-me.md) when to take
-it, when not, and how it differs from other Rust UI frameworks.
+and [Is Div for me?](site/src/content/docs/docs/is-div-for-me.md) what you get and
+how it differs from other Rust UI frameworks.
 
 ![The components gallery: a list of components on the left, an accordion in the light theme in the middle and the same in the dark theme on the right](site/src/assets/showcase/demo-components-gallery.png)
 
@@ -53,23 +53,6 @@ fn main() -> Result<(), Error> {
 The [first release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
 has eleven demo programs for Windows and Linux. Unpack the archive and start one;
 nothing is installed. [Demos](docs/demos.md) says what each one shows.
-
-## Good to know before you start
-
-- **The processor does the drawing.** OpenGL only puts the finished picture on
-  the screen, and Div does without it where it is missing. Div is not made for
-  very large scenes that move all the time.
-- **Long lists of styled components are slow** to build and to scroll. Give
-  elements only to the rows in view, as the log viewer demo does.
-- **Text fields have no right-click menu yet.** Ctrl+C, Ctrl+X, Ctrl+V and
-  Ctrl+Z work.
-- **The components differ from Chrome in places.** Nine simple ones at rest match
-  shadcn/ui in 251 of 336 pictures, components in use in 654 of 920, and ten with
-  a popup, such as a menu or a dialog, in 72 of 160. All 72 show the popup
-  closed; no open one matches yet
-  ([numbers](docs/status.md#measured-against-chrome)).
-- **Screen readers:** names, roles and states reach Windows and Linux and are
-  tested, but nobody has recorded a session with a real screen reader yet.
 
 ## Start an app
 

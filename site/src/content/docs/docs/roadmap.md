@@ -26,10 +26,14 @@ change. The [features page](/features/) lists everything with its state today.
 [The release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
 has eleven demo programs to try without building anything.
 
+## Next
+
+- **macOS.** The code is written and compiles; the next step is running it on Macs.
+- **ARM**, on Windows, Linux and Apple silicon.
+- Reloading markup and styles without a restart.
+
 ## Later
 
-- macOS. The code is written and compiles; it has never run on a Mac.
-- Reloading markup and styles without a restart.
 - Video frames in YUV and in graphics memory. Div will not include a decoder or
   a player.
 
