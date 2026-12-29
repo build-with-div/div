@@ -6,12 +6,13 @@ Chrome 147's `focus-options-v1` records a scrollTop of 460 for a fully hidden ta
 
 The Windows negative control (`test --locked -p div-components --test form_focus`) focused the invalid field and showed the message but left the field centered at y=310 in a scrollport centered at y=48. The regression tests cover both directions of reveal within a short scrollport and a direct `focus()` call immediately after a layout mutation.
 
-Windows passed `div-components` targets `form_focus`, `press_focus_ring`, and
+Windows and Linux both passed `div-components` targets `form_focus`, `press_focus_ring`, and
 `tabs_focus_ring` and unit filters `form` and `select` (35 tests), the
 `divui` focus, scroll and form targets including `focus_options` (64 tests),
 `div-engine --lib scroll_into_view` (29 tests), and the `div-ffi`
-`scroll_reveal_insets` target and `focus` unit filter (13 tests). Linux and
-the renderer census were not run in this round.
+`scroll_reveal_insets` target and `focus` unit filter (13 tests). The Linux
+runner verified commit `5f31f063` with no failures or ignored tests. The
+renderer census was not run.
 
 ## Sources
 
