@@ -333,6 +333,18 @@
       "first": "text-decoration-line"
     },
     {
+      "name": "page-break-before",
+      "first": "break-before"
+    },
+    {
+      "name": "page-break-after",
+      "first": "break-after"
+    },
+    {
+      "name": "page-break-inside",
+      "first": "break-inside"
+    },
+    {
       "name": "marker",
       "first": "marker-start"
     },

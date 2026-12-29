@@ -2159,6 +2159,8 @@ fn parse_renderer_author_literal(property: StyleProperty, input: &str) -> Option
             "left" => Some(BreakValue::Left),
             "right" => Some(BreakValue::Right),
             "always" => Some(BreakValue::Always),
+            "recto" => Some(BreakValue::Right),
+            "verso" => Some(BreakValue::Left),
             _ => None,
         }).map(|value| StyleValue::Renderer(RendererStyleValue::BreakAfter(value))),
         StyleProperty::BreakBefore => (match input.trim() {
@@ -2171,6 +2173,8 @@ fn parse_renderer_author_literal(property: StyleProperty, input: &str) -> Option
             "left" => Some(BreakValue::Left),
             "right" => Some(BreakValue::Right),
             "always" => Some(BreakValue::Always),
+            "recto" => Some(BreakValue::Right),
+            "verso" => Some(BreakValue::Left),
             _ => None,
         }).map(|value| StyleValue::Renderer(RendererStyleValue::BreakBefore(value))),
         StyleProperty::BreakInside => (match input.trim() {

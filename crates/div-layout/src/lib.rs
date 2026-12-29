@@ -12,6 +12,7 @@ pub mod bfc_resolution;
 pub mod block;
 mod block_axis;
 pub mod browser_control;
+mod column_breaks;
 #[cfg(test)]
 mod column_work_tests;
 mod compressible;
@@ -48,6 +49,7 @@ mod nested_boxes_tests;
 pub mod new_formatting_context;
 mod opacity_groups;
 pub mod out_of_flow;
+pub mod pages;
 mod pass_cache;
 mod perspective;
 pub mod relative;

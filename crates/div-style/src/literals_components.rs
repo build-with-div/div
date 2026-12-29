@@ -535,6 +535,23 @@ fn custom_ident(part: &Part) -> Option<String> {
     (part.is_ident() && !reserved).then(|| part.decoded())
 }
 
+/// The legacy page break shorthands (CSS Fragmentation 3, section 3.4), each
+/// of one `break-*` property: `always` is `page`, and the rest keep their name.
+pub(crate) fn page_break(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {
+    let property = shorthand.longhands()[0];
+    let text = match parts {
+        [part] if part.is("always") && property != StyleProperty::BreakInside => "page",
+        [part] if part.is("auto") || part.is("avoid") => part.text,
+        [part]
+            if (part.is("left") || part.is("right")) && property != StyleProperty::BreakInside =>
+        {
+            part.text
+        }
+        _ => return Err(format!("`{}` has another keyword", shorthand.css_name())),
+    };
+    Ok(vec![(property, parse_value(property, text)?)])
+}
+
 fn container_name(input: &str) -> Option<Vec<String>> {
     if input == "none" {
         return Some(Vec::new());

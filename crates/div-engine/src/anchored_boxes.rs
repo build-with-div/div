@@ -49,6 +49,9 @@ pub(crate) struct AnchorTable {
     settled: Option<(DirtyGenerations, u64)>,
 }
 
+/// The answers of the window's layout while the document is on paper.
+pub(crate) struct WindowPlacements(HashMap<NodeId, Placement>);
+
 impl AnchorTable {
     fn placement(&self, node: NodeId) -> Option<Placement> {
         match &*self.supposed.borrow() {
@@ -637,6 +640,26 @@ impl Engine {
         }
         self.anchors.settled = Some((self.dirty_generations, self.scroll_motion.moved));
         Ok(any && at_rest)
+    }
+
+    /// Put the answers of the window's layout aside: paper has its own.
+    pub(crate) fn put_anchored_boxes_aside(&mut self) -> WindowPlacements {
+        self.anchors.settled = None;
+        WindowPlacements(std::mem::take(&mut self.anchors.boxes))
+    }
+
+    /// Take the window's answers back, with the fallbacks its boxes use, and
+    /// style the boxes with them again.
+    pub(crate) fn return_anchored_boxes(&mut self, window: WindowPlacements) {
+        let paper = std::mem::replace(&mut self.anchors.boxes, window.0);
+        self.anchors.settled = None;
+        let nodes: HashSet<_> = paper.keys().chain(self.anchors.boxes.keys()).collect();
+        let restyled: Vec<_> = nodes
+            .into_iter()
+            .filter(|node| self.node_slots.contains_key(node))
+            .copied()
+            .collect();
+        self.restyle_elements_later(restyled);
     }
 
     /// Drop the answers of all but `boxes`, and return the elements among them

@@ -186,6 +186,11 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
                     .map_err(|message| syn::Error::new(span, message))?;
                 quote!(sheet.push_counter_style(#style);)
             }
+            SheetItem::Page(page) => {
+                let page = page_tokens(page, &root, &media_root)
+                    .map_err(|message| syn::Error::new(span, message))?;
+                quote!(sheet.push_page(#page);)
+            }
             SheetItem::Rule(rule) => {
                 let rule = rule_tokens(rule, &text, &root, &selector_root, &media_root)
                     .map_err(|message| syn::Error::new(span, message))?;
@@ -466,6 +471,28 @@ fn counter_style_tokens(
             &[#(#descriptors),*],
         )
         .expect("the rule was read when the program was compiled"),
+        layer: #layer,
+        media: #media,
+    }))
+}
+
+/// The `@page` rule is read again from its text when the sheet is built.
+fn page_tokens(
+    page: &div_style::stylesheet::LayeredPage,
+    root: &TokenStream,
+    media_root: &TokenStream,
+) -> Result<TokenStream, String> {
+    let (selectors, block) = page.rule.source();
+    let layer = match &page.layer {
+        Some(layer) => quote!(::core::option::Option::Some(#layer.into())),
+        None => quote!(::core::option::Option::None),
+    };
+    let media = page
+        .media
+        .constructor_tokens(media_root)
+        .map_err(|error| error.to_string())?;
+    Ok(quote!(#root::stylesheet::LayeredPage {
+        rule: #root::stylesheet::page_rule::PageRule::from_source(#selectors, #block),
         layer: #layer,
         media: #media,
     }))

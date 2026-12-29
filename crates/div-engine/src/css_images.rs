@@ -3,6 +3,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashSet;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use div_style::{BackgroundLayer, ComputedStyle, CssImage, ImageResourceId};
@@ -19,11 +20,11 @@ pub struct LoadedImage {
     pub bytes: Vec<u8>,
 }
 
-type Loader = dyn Fn(&str) -> Option<LoadedImage>;
+pub(crate) type Loader = Rc<dyn Fn(&str) -> Option<LoadedImage>>;
 
 #[derive(Default)]
 pub(crate) struct CssImages {
-    loader: Option<Box<Loader>>,
+    pub(crate) loader: Option<Loader>,
     /// Images some style uses and the document does not have yet.
     wanted: RefCell<Vec<ImageResourceId>>,
     /// Images there were no bytes for.
@@ -34,7 +35,7 @@ impl Engine {
     /// Where the images `url()` names in CSS come from. `loader` runs during
     /// an update and may not use the engine.
     pub fn set_css_image_loader(&mut self, loader: impl Fn(&str) -> Option<LoadedImage> + 'static) {
-        self.css_images.loader = Some(Box::new(loader));
+        self.css_images.loader = Some(Rc::new(loader));
         self.retry_css_images();
     }
 

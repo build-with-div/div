@@ -20530,16 +20530,18 @@ fn paint_table_part_background(
     }
     let positioning_rect = table_part_positioning_rect(part, offset);
     for_each_table_background_cell(canvas, part, doc, offset, &mut |cell, cell_offset| {
-        paint_table_part_background_in_cell(
-            canvas,
-            part,
-            doc,
-            style,
-            positioning_rect,
-            cell,
-            cell_offset,
-            opacity_multiplier,
-        );
+        crate::table_part_clip::for_each_part(canvas, cell, cell_offset, &|| {
+            paint_table_part_background_in_cell(
+                canvas,
+                part,
+                doc,
+                style,
+                positioning_rect,
+                cell,
+                cell_offset,
+                opacity_multiplier,
+            );
+        });
     });
     if style.visibility == Visibility::Visible {
         paint_box_shadows(canvas, style, paint_rect, true, true);

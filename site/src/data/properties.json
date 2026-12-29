@@ -850,7 +850,7 @@
       "property": "break-after",
       "group": "Multi-column and fragmentation",
       "setter": "set_break_after(BreakValue)",
-      "literal": "`auto`, `avoid`, `avoid-page`, `avoid-column`, `page`, `column`, `left`, `right`, `always`",
+      "literal": "`auto`, `avoid`, `avoid-page`, `avoid-column`, `page`, `column`, `left`, `right`, `always`, `recto`, `verso`",
       "expr": "no: `BreakValue` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": "auto"
@@ -859,7 +859,7 @@
       "property": "break-before",
       "group": "Multi-column and fragmentation",
       "setter": "set_break_before(BreakValue)",
-      "literal": "`auto`, `avoid`, `avoid-page`, `avoid-column`, `page`, `column`, `left`, `right`, `always`",
+      "literal": "`auto`, `avoid`, `avoid-page`, `avoid-column`, `page`, `column`, `left`, `right`, `always`, `recto`, `verso`",
       "expr": "no: `BreakValue` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": "auto"

@@ -6,6 +6,8 @@
 //! declarations that match an element as CSS Cascade 5 orders them: origin
 //! and importance, then layer, then specificity, then order of appearance.
 
+pub mod page_rule;
+
 use crate::container_query::ContainerQuery;
 use crate::media_query::MediaQueryListData;
 use crate::selector::{Selector, StyleScope};
@@ -187,6 +189,7 @@ pub struct StyleSheet {
     font_faces: Vec<LayeredFontFace>,
     properties: Vec<LayeredProperty>,
     counter_styles: Vec<LayeredCounterStyle>,
+    pages: Vec<LayeredPage>,
 }
 
 /// An `@property` rule of a sheet, with the layer and media queries it is in.
@@ -202,6 +205,14 @@ pub struct LayeredProperty {
 #[derive(Debug, Clone, PartialEq)]
 pub struct LayeredCounterStyle {
     pub rule: crate::counter_names::styles::CounterStyleRule,
+    pub layer: Option<String>,
+    pub media: Vec<MediaQueryListData>,
+}
+
+/// An `@page` rule of a sheet, with the layer and media queries it is in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LayeredPage {
+    pub rule: page_rule::PageRule,
     pub layer: Option<String>,
     pub media: Vec<MediaQueryListData>,
 }
@@ -233,6 +244,7 @@ impl StyleSheet {
             font_faces: Vec::new(),
             properties: Vec::new(),
             counter_styles: Vec::new(),
+            pages: Vec::new(),
         }
     }
 
@@ -346,6 +358,19 @@ impl StyleSheet {
     /// The sheet's `@counter-style` rules, in order.
     pub fn counter_styles(&self) -> &[LayeredCounterStyle] {
         &self.counter_styles
+    }
+
+    /// Append an `@page` rule, which applies when the document is printed.
+    pub fn push_page(&mut self, page: LayeredPage) {
+        if let Some(layer) = &page.layer {
+            self.declare_layers_in([layer.clone()], &page.media);
+        }
+        self.pages.push(page);
+    }
+
+    /// The sheet's `@page` rules, in order.
+    pub fn pages(&self) -> &[LayeredPage] {
+        &self.pages
     }
 
     /// The sheet's `@property` rules, in order.

@@ -72,6 +72,7 @@ use div_style::selector::{
     Combinator, Compound, PseudoClass, PseudoElement, Selector, SimpleSelector, Specificity,
     StyleScope,
 };
+use div_style::stylesheet::page_rule::PageRule;
 use div_style::stylesheet::{CascadeOrigin, StyleSheet};
 use div_style::Direction;
 use div_style::{
@@ -155,10 +156,18 @@ pub(crate) struct AdoptedSheet {
     /// Where layers are declared: `StyleSheet::layer_order`.
     layer_order: Vec<(usize, Vec<MediaQueryListData>)>,
     properties: Vec<CompiledRegistration>,
+    pages: Vec<CompiledPage>,
     rules: Vec<CompiledRule>,
     keyframes: Vec<CompiledKeyframes>,
     pub(crate) font_faces: Vec<crate::font_face_sheet::SheetFontFace>,
     pub(crate) counter_styles: Vec<crate::counter_style_sheets::SheetCounterStyle>,
+}
+
+/// An `@page` rule of an adopted sheet.
+struct CompiledPage {
+    rule: PageRule,
+    layer: Option<usize>,
+    media: Vec<MediaQueryListData>,
 }
 
 /// An `@property` rule of an adopted sheet.
@@ -879,6 +888,18 @@ impl RuleSet {
                 .map(|name| own_layer_name(name, self.next_id))
                 .collect(),
             layer_order: sheet.layer_order().to_vec(),
+            pages: sheet
+                .pages()
+                .iter()
+                .map(|page| CompiledPage {
+                    rule: page.rule.clone(),
+                    layer: page
+                        .layer
+                        .as_ref()
+                        .and_then(|name| sheet.layers().iter().position(|layer| layer == name)),
+                    media: page.media.clone(),
+                })
+                .collect(),
             properties: sheet
                 .properties()
                 .iter()
@@ -915,6 +936,26 @@ impl RuleSet {
             }
         }
         found.map(|(_, rule)| rule)
+    }
+
+    /// The `@page` rules whose media queries match, by origin, layer and
+    /// order. `media` must be the values that the layers are ranked for.
+    pub(crate) fn page_rules(&self, media: &MediaValues) -> Vec<PageRule> {
+        let mut found = Vec::new();
+        for (index, sheet) in self.sheets.iter().enumerate() {
+            for page in &sheet.pages {
+                if page.media.iter().all(|list| list.matches(media)) {
+                    let rank = (
+                        origin_index(sheet.origin),
+                        page.layer
+                            .map_or(u32::MAX, |layer| self.layer_ranks[index][layer]),
+                    );
+                    found.push((rank, page.rule.clone()));
+                }
+            }
+        }
+        found.sort_by_key(|(rank, _)| *rank);
+        found.into_iter().map(|(_, rule)| rule).collect()
     }
 
     /// Record a slot's state bits and return those recorded before.
@@ -1717,8 +1758,9 @@ impl Engine {
     /// the device scale factor, the color scheme and the reduced-motion
     /// preference, and whether the platform reports a desktop mouse.
     pub(crate) fn media_values(&self) -> MediaValues {
-        let (width, height) = self.viewport.logical_size();
+        let (width, height) = self.printing.unwrap_or(self.viewport.logical_size());
         let mut values = MediaValues::screen(width, height, self.viewport.device_scale_factor());
+        values.print = self.printing.is_some();
         values.color_scheme = self.used_color_scheme();
         values.contrast = self.contrast;
         values.reduced_transparency = self.reduced_transparency;
@@ -1983,6 +2025,13 @@ impl Engine {
         self.note_backdrop_changes()?;
         self.selector_restyle_pending = false;
         Ok(())
+    }
+
+    /// Restyle these elements at the next `update()`.
+    pub(crate) fn restyle_elements_later(&mut self, nodes: Vec<NodeId>) {
+        self.selector_restyle_pending |= !nodes.is_empty();
+        let elements = nodes.into_iter().map(|node| (node, RestyleScope::Element));
+        self.rule_set.pending.extend(elements);
     }
 
     /// Restyle each candidate element to its scope. An element-scoped

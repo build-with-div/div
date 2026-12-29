@@ -117,7 +117,7 @@ impl Engine {
 
     /// Bring the styles that read layout up to date with the layout they lead
     /// to: those of query containers' contents, and of boxes with anchors.
-    fn settle_layout_reads(&mut self) -> Result<(), EngineError> {
+    pub(crate) fn settle_layout_reads(&mut self) -> Result<(), EngineError> {
         for _ in 0..MAX_PASSES {
             self.settle_container_queries()?;
             if !self.settle_anchored_boxes()? {

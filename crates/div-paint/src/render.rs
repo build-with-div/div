@@ -723,7 +723,9 @@ fn record_fragment_impl(
         crate::offscreen::without_offscreen(doc, fragment, width as f32, height as f32)
     };
     let fragment = shown.as_ref().unwrap_or(fragment);
-    recording_canvas.clear(SkColor::WHITE);
+    if !crate::page_raster::records_page_area() {
+        recording_canvas.clear(SkColor::WHITE);
+    }
     if fragment.viewport_scrollport.is_none() {
         crate::painter::paint_canvas_background(
             recording_canvas,

@@ -246,6 +246,9 @@ shorthands! {
     TextDecoration "text-decoration" literals_misc::text_decoration => [
         TextDecorationLine, TextDecorationThickness, TextDecorationStyle, TextDecorationColor,
     ];
+    PageBreakBefore "page-break-before" literals_components::page_break => [BreakBefore];
+    PageBreakAfter "page-break-after" literals_components::page_break => [BreakAfter];
+    PageBreakInside "page-break-inside" literals_components::page_break => [BreakInside];
     Marker "marker" crate::svg_style::reference_shorthand => [MarkerStart, MarkerMid, MarkerEnd];
 }
 

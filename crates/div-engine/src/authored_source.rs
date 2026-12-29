@@ -118,7 +118,7 @@ impl Engine {
                     .and_then(|binding| self.resolve(binding.origin).ok())
                     .unwrap_or(self.document.node(node).parent);
                 let parent = if parent_node.is_none() {
-                    &initial
+                    self.root_parent.as_deref().unwrap_or(&initial)
                 } else if let Some(position) = staged.get(&parent_node) {
                     &updates[*position].style
                 } else {
