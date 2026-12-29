@@ -46,9 +46,7 @@ WORKSPACE = REPO
 EXE = ".exe" if os.name == "nt" else ""
 # Variables the app's .cargo/config.toml must supply on its own.
 SKIA_VARS = ("FORCE_SKIA_BUILD", "SKIA_GN_ARGS", "SKIA_NINJA_COMMAND")
-# This checks the route from source; tools/release/skia_archives.py tries the
-# one with a finished Skia.
-FROM_SOURCE = ("[package.metadata.div]\n", '[package.metadata.div]\nskia = "source"\n')
+METADATA = "[package.metadata.div]\n"
 UPDATE_SNAPSHOTS = "DIV_UPDATE_SNAPSHOTS"
 # Templates checked again with a freshly resolved lockfile.
 FRESH_LOCKFILE_TEMPLATES = ("default",)
@@ -67,24 +65,29 @@ def host() -> tuple[str, str]:
     return system, machine
 
 
+def from_source(manifest: str) -> str:
+    """An app's Cargo.toml that asks for a Skia from source, as the guide says it. This checks that route;
+    tools/release/skia_archives.py tries the one with a finished Skia."""
+    if METADATA not in manifest:
+        manifest += "\n" + METADATA
+    return manifest.replace(METADATA, METADATA + 'skia = "source"\n', 1)
+
+
 def check_template(template: str, cli: str, work: Path, env: dict[str, str]) -> dict:
     app = work / "demo"
     if app.exists():
         shutil.rmtree(app)
     # Apps share one target directory, so later templates reuse Skia.
     app_target = work / "app-target"
+    app_env = dict(env, CARGO_TARGET_DIR=str(app_target))
     run(
         [cli, "new", "demo", "--template", template, "--framework-path", str(REPO), "--path", str(app)],
         work,
-        dict(env, FORCE_SKIA_BUILD="1"),
+        dict(app_env, FORCE_SKIA_BUILD="1"),
     )
     manifest = app / "Cargo.toml"
-    text = manifest.read_text(encoding="utf-8")
-    if text.count(FROM_SOURCE[0]) != 1:
-        raise SystemExit(f"{template}: Cargo.toml has no [package.metadata.div]")
-    manifest.write_text(text.replace(*FROM_SOURCE), encoding="utf-8")
+    manifest.write_text(from_source(manifest.read_text(encoding="utf-8")), encoding="utf-8")
 
-    app_env = dict(env, CARGO_TARGET_DIR=str(app_target))
     release_seconds = run([cli, "build"], app, app_env)
     dev_seconds = run(["cargo", "build"], app, app_env)
 

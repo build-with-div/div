@@ -7,6 +7,7 @@ import unittest
 import zlib
 from pathlib import Path
 
+from tools.framework import check_cli_template
 from tools.framework import check_install_flow as flow
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
@@ -75,6 +76,16 @@ class GuideTest(unittest.TestCase):
             flow.linux_packages(f"```sh\nsudo apt install clang '$(id)'\n```\n{flow.SOURCE_SECTION}\n", compiles=False)
         with self.assertRaisesRegex(SystemExit, "no section"):
             flow.linux_packages("```sh\nsudo apt install clang\n```\n", compiles=False)
+
+
+class TemplateTest(unittest.TestCase):
+    def test_every_template_can_ask_for_a_skia_from_source(self) -> None:
+        templates = sorted((flow.REPO / "crates/div-cli/templates").glob("*/Cargo.toml.tmpl"))
+        self.assertEqual(len(templates), 3)
+        for template in templates:
+            manifest = check_cli_template.from_source(template.read_text(encoding="utf-8"))
+            self.assertEqual(manifest.count("[package.metadata.div]\n"), 1, template)
+            self.assertIn('\n[package.metadata.div]\nskia = "source"\n', manifest, template)
 
 
 class PinTest(unittest.TestCase):
