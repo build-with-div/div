@@ -14,7 +14,8 @@ fn main() -> Result<(), Error> {
         .run(app)
 }
 
-// The app's CSS, checked when it compiles. It can be a file, too:
+// The app's CSS, checked when it compiles. It can be a file, too, whose
+// changes `div dev` shows without a restart:
 // `stylesheet!(styles, "src/app.css");`
 stylesheet!(styles {
     /* Light or dark, as the system is set. */

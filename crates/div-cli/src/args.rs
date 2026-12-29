@@ -47,7 +47,8 @@ Create a new app in ./<name>. Then run `cd <name>` and `div dev`.
 pub const DEV_USAGE: &str = "\
 Usage: div dev [options] [-- <args>...]
 
-Build and run the app, then rebuild and restart it when a file changes.
+Build and run the app, then rebuild and restart it when a file changes. A
+changed CSS file shows in the running app without either.
 
   --release                Use the release profile
   --bin <name>             Binary to run when the package has several
