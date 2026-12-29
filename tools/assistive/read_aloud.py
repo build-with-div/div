@@ -25,6 +25,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.assistive import judgement, prepare, recording, runner_only, transcript  # noqa: E402
+from tools.assistive import orca_comparison  # noqa: E402
 from tools.assistive.readers import READERS, write_json  # noqa: E402
 from tools.assistive.steps import Scenario, Step  # noqa: E402
 
@@ -65,7 +66,10 @@ class Session:
         self.heard += len(new)
         if new:
             self.delay = max(0.0, new[0][0] - since)
-        return [text for _, text in new]
+        phrases = [text for _, text in new]
+        if self.side == "chrome" and self.reader.name == "orca":
+            return orca_comparison.page_speech(phrases)
+        return phrases
 
     def press(self, chord: str) -> list[str]:
         if not self.keys.has_focus(self.window):
@@ -75,7 +79,7 @@ class Session:
         since = time.time()
         self.keys.press(chord)
         phrases = self.listen(since)
-        self.presses.append({"key": chord, "speech": phrases})
+        self.presses.append({"time": since, "key": chord, "speech": phrases})
         return phrases
 
     def do(self, step: Step) -> None:
@@ -142,9 +146,13 @@ def run_side(side: str, scenario: Scenario, options, reader, keys, work: Path) -
         window = keys.find_window(process.pid, scenario.window, 60)
         keys.activate(window)
         session = Session(reader, keys, side, window)
+        if reader.name == "orca":
+            session.presses.append({"time": time.time(), "pid": process.pid, "key": "opened", "speech": []})
         session.heard = heard
         session.lines.append(("the window opens",
                               transcript.spoken(session.listen(time.time(), first=8, silence=1.5))))
+        if reader.name == "orca" and side == "chrome" and scenario.name != "markdown":
+            orca_comparison.focus_mode(session)
         for step in scenario.steps:
             if step.reader not in ("", reader.name) or step.side not in ("", side):
                 continue
@@ -222,6 +230,7 @@ def main() -> int:
                 own = work / f"{scenario.name}-{side}"
                 own.mkdir(exist_ok=True)
                 began = time.monotonic()
+                errors_before = len(reader.problems()) if reader.name == "orca" else 0
                 try:
                     sessions[side] = run_side(side, scenario, options, reader, keys, own)
                     errors, notes = judgement.classify(sessions[side].lines)
@@ -230,6 +239,9 @@ def main() -> int:
                 except Exception as error:
                     failures.append(f"{scenario.name} ({side}): {error}")
                     traceback.print_exc()
+                if reader.name == "orca":
+                    diagnostics.extend(f"{scenario.name} ({side}): {issue}"
+                                       for issue in reader.problems()[errors_before:])
                 print(f"{scenario.name} ({side}): {time.monotonic() - began:.0f} s", flush=True)
             lines = {side: session.lines if session else [] for side, session in sessions.items()}
             entries = transcript.join(lines.get("div", []), lines.get("chrome", []))

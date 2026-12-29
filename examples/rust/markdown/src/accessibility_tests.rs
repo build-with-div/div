@@ -1,4 +1,5 @@
 use super::*;
+include!("task_tests.rs");
 
 // NVDA and Chrome for Testing 147 on Windows, run 52485209963.
 #[cfg(windows)]

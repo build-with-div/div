@@ -1,4 +1,5 @@
 use super::*;
+include!("focus_test.rs");
 
 #[test]
 fn rows_report_the_filtered_total_even_when_virtualized() {

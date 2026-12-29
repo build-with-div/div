@@ -69,6 +69,7 @@ Enter
 review object
 review next object
 review window
+only orca: in chrome: quiet Insert+a
 in chrome: t
 in chrome: Ctrl+Alt+Right
 in chrome: Ctrl+Alt+Down

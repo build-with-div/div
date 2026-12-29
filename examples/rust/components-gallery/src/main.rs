@@ -235,7 +235,7 @@ const COMPONENTS: &[Entry] = &[
     },
     Entry {
         name: "Select",
-        build: select::section,
+        build: || select::examples("Theme"),
         slots: &["select-trigger"],
     },
     Entry {
@@ -1681,6 +1681,7 @@ mod accessibility_tests;
 mod tests {
     use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
     include!("palette_tests.rs");
+    include!("orca_tests.rs");
 
     use super::*;
 

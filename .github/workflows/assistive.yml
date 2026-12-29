@@ -138,7 +138,7 @@ jobs:
         timeout-minutes: 90
         run: |
           python3 -m tools.assistive.ubuntu apparmor libasound2t64 libnss3 \
-            orca at-spi2-core python3-speechd speech-dispatcher
+            orca at-spi2-core gir1.2-atspi-2.0 python3-gi python3-speechd speech-dispatcher
           dpkg-query -W orca at-spi2-core speech-dispatcher | tee -a out/results/packages.txt
           python3 -m tools.assistive.prepare chrome
           bash tools/assistive/linux.sh orca
@@ -147,7 +147,8 @@ jobs:
         if: "!cancelled() && steps.desktop.outcome == 'success' && (inputs.ime == 'both' || inputs.ime == 'linux')"
         timeout-minutes: 15
         run: |
-          python3 -m tools.assistive.ubuntu ibus ibus-gtk3 ibus-mozc ibus-libpinyin
+          python3 -m tools.assistive.ubuntu ibus ibus-gtk3 ibus-mozc ibus-libpinyin \
+            x11-xkb-utils python3-gi gir1.2-gtk-3.0
           dpkg-query -W ibus ibus-mozc ibus-libpinyin | tee -a out/results/packages.txt
           bash tools/assistive/linux.sh ime
 

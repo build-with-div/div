@@ -141,6 +141,115 @@ the language has none. The configured fallback profiles are
 
 The client image and both profiles still need a hosted run.
 
+## First Orca comparison
+
+Run 52490325312 used the same programs and drivers at `1c6a87e6` on
+Ubuntu 24.04 under Xvfb, with Orca 46.1-1ubuntu1, at-spi2-core
+2.52.0-1build1 and Chrome for Testing 147.0.7727.50. All six programs
+ran. The 359 paired steps include silence and keys echoed without the
+control's name. The 167 exact matches therefore do not measure usability.
+This run predates the NVDA review repairs. No baseline was approved.
+
+As above, A denotes Div, B the demos or pages, C the driver and D the
+platform, adapter or reader. Numbers include headings. When the reader
+took a key meant for the web page, the resulting drift counts as C.
+D is provisional for missing speech when Div supplied the correct tree
+but the trial did not capture bus events.
+
+| Scenario | Equal | Differ | A | B | C | D |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| gallery-choices | 25 | 22 | 1 58 | 28–31 43 45–46 | 23 56–57 | 7–10 18 35–38 49 |
+| gallery-dialogs | 27 | 18 | 1 | — | 16 23 26 28–29 31–32 36–37 39–41 | 9–10 18 20 22 |
+| gallery-menus | 25 | 20 | 1 | 9 11 33 | 12–14 16–17 19–23 27–28 47 49–50 | 8 |
+| log-viewer | 4 | 19 | 1 | — | 11–15 18 20–23 25–26 | 3–5 8–10 |
+| markdown | 38 | 30 | 1 | 29–30 32 37 43–47 57 67 | 53 59–64 69–71 | 4 25 28 33–34 56 66 72 |
+| settings | 17 | 25 | 1 | — | 4–7 16–20 25–29 31–33 37 39 43–44 | 3 9 42 |
+| signup | 16 | 38 | 1 | 43 45 50 56 | 21–22 25–28 30 41–42 44 46 48–49 51–55 57 60 | 3 7–9 16–18 20 24 34 36 38–39 |
+| todo | 15 | 20 | 1 31–32 | 27 | 16–18 24–25 29 33–37 39–40 | 3–4 12 |
+| Total | 167 | 192 | 11 | 26 | 106 | 49 |
+
+### What went wrong
+
+1. **Window identification.** All eight openings were just “frame.”
+   The two Todo review commands and gallery window review also lacked
+   titles. Div gave the title to the window manager but left the AccessKit
+   Window unnamed. The desktop adapter now supplies the native title on
+   initial presentation, root replacement and rename, preserving explicit
+   names. The regression test first saw no label for Log viewer.
+2. **Lost speech after Escape.** Orca announced Name, Username, Cancel,
+   Save changes, Close and the return to Name. At gallery-dialogs 18 it
+   stopped reporting controls. The key log still contains Tab and Shift
+   echoes. The Cancel search exhausted six presses, followed by four
+   failed 60-press searches. Chrome also entered its infobar. In two
+   headless open/close cycles Div sent focus into Name, on to another
+   control, then back to the restored Edit profile button. The trial
+   cannot establish where the native notifications stopped.
+3. **First Tab and combo boxes.** Only the key echoed at Log Viewer,
+   Settings, Signup and Todo 3. In Log Viewer, Shift+Tab later announced
+   the same Filter lines field. A headless check confirms the very first
+   Tab changes TreeUpdate.focus from the root to Filter lines. The next
+   target has ComboBox role and DEBUG value. In U 490–491 and 577–578
+   the Value interface is numeric. U does not expose the popup kind,
+   expanded state or a textual selection through that interface. The
+   gallery's four reachable theme selectors were all announced as just
+   “combo box.” All five lacked a label. The gallery now supplies Theme
+   separately from the placeholder and selection. Its placeholder-only
+   example remains covered by the pinned Chrome comparison.
+4. **Form and keyboard comparisons.** On Chrome, letters went to document
+   navigation during Signup, Settings, Todo and Log Viewer. Arrow keys
+   also traversed menu separators and page content. The driver now asks
+   Orca for sticky focus mode on those pages and the gallery. Markdown
+   already entered focus mode in its editor. The reference pages cycle
+   Tab, and only known browser banner phrases are removed. The previous
+   review corrected the mismatched sliders, toasts, radio option, Signup
+   messages and Todo focus. The Markdown question and task boxes had
+   no accessible names. Their tests failed before the new links to the
+   dialog heading and description and the labels from task text. The
+   reference textarea is wider to keep the shopping line together.
+5. **List and switch speech.** Both lists are static, focusable lists with
+   no active row or arrow selection. Chrome's Down and Up read lines as
+   a document. Div's object review read rows 1 and 2. Both sides reported
+   six items at focus. Follow reached AccessKit as Switch with Toggled.
+   U 115 and 369–372 produce ToggleButton and Pressed. The invalid state
+   is also absent as detailed above. Neither is encoded into a name.
+
+### Which events reached the reader
+
+Div forwards native window events through `div-platform/src/desktop.rs`
+and passes the tree and focus separately from the window's active state.
+In `accesskit_atspi_common 0.20.0/src/adapter.rs:324–345,541–565`, focus
+changes emit Focused on the new and old nodes. Activation emits a window
+event and Active on the frame, and ActiveDescendantChanged on the
+application pointing at the frame. That is not a list-row event. There
+is no corresponding active-descendant notification for an arbitrary
+widget in this adapter. U 599 treats focus separately from node changes.
+A stable name need not produce a name change on focus.
+
+The exception about an Accessible object came from Orca's own debug
+stream. The Div driver uses the speech socket and does not index an
+Accessible object. The old summary deduplicated errors across both sides.
+It cannot identify the triggering application or prove a connection to
+the silence. The next run records exception summaries per side and
+observes AT-SPI activation, focus, accessible names and active descendants
+independently. Compare source process, path, role and name against key
+times before assigning the unresolved silences to a particular layer.
+
+### IBus setup failure
+
+IBus 1.5.29-2 listed Mozc 2.28.4715.102+dfsg-2.2build7 and libpinyin
+1.15.7-1build2. All six engine requests returned 1 after the correct
+Div control gained focus. No composition keys were sent. Preedit,
+candidate placement, cancellation and commit were **not run**.
+
+The new probe records verbose daemon output, CLI status, stdout, stderr,
+actual selected engine and engine process IDs. It tries both before
+opening a window, repeats inside a plain GTK 3 entry immediately and
+after two seconds, then cycles from the US engine by Ctrl+Space. GTK
+logs preedit and committed changes. The Div checks still require the
+requested engine and the original composition assertions. A separate
+bounded launch checks unobserved engine processes after all trials so
+that it cannot make the earlier trials succeed.
+
 ## Ubuntu package failure
 
 Ubuntu 24.04 had no `ibus-anthy` package. Neither Orca nor IBus ran in
@@ -246,8 +355,9 @@ the content inside the modal passed both that test and the naming test.
 
 The Windows commands below passed 6 editing checks, 41 gallery and
 component checks, 59 demo checks and 23 platform and input checks, with
-overlap. Linux results for these repairs are pending. The earlier five
-Linux groups covered `504f2c79`.
+overlap. On Linux `fd82c42a` passed all four groups with 5, 41, 58
+and 21 tests respectively, replacing the Windows features with Linux.
+The earlier five Linux groups covered `504f2c79`.
 
 ```text
 cargo test --locked -p div-engine -p divui -p markdown --lib --bin markdown --test text_control_oracle --test text_entry_oracle --test reading_text --no-fail-fast -- word_navigation control_right_reaches text_controls_match_chromium text_entry_matches_chromium a_page_is_read_by_word text_editing_uses_grapheme_boundaries
@@ -264,6 +374,32 @@ scripts parsed. A simulated page wrapped Tab both ways. The local execution
 policy blocked loading the PowerShell helper for a simulated installation.
 No live Windows client, browser or reader rerun was performed locally.
 
+## Verification after the Orca review
+
+The Windows checks below passed 6 focused tests, 20 component and
+framework tests and 52 demo tests, with overlap. The exact component
+comparison initially failed when the label changed the bare select
+example. The gallery now passes the field name as an argument. The
+original Chrome cases, expectations and comparison are unchanged.
+All four missing names were reproduced before repair. The complete
+platform library run passed 84, ignored one and failed two outside
+accessibility. The clipboard rejected the write and the loopback command
+in the shell handoff test exited with 1. Neither test was retried.
+
+```text
+cargo test --locked -p div-platform -p components-gallery -p markdown -p log-viewer --features windows --lib --bins --no-fail-fast -- window_name orca_
+cargo test --locked -p div-components -p divui --features divui/windows,divui/testing --lib --test accessibility_tree --test native_focus --no-fail-fast -- select:: accessibility the_tree_of_each_component_matches_chromium a_screen_reader
+cargo test --locked -p components-gallery -p markdown -p log-viewer --features windows --no-fail-fast
+cargo test --locked -p div-platform --features windows --lib --no-fail-fast
+```
+
+`python -m unittest discover -s tools/assistive -t .` passed 33 tests on
+Windows. The Unix socket check was not run. Replaying all eight files
+verified that every differing entry occurs once in the Orca table. The
+workflow YAML parsed. Linux headless verification, the revised Bash
+script, real AT-SPI capture, GTK and IBus probes and the reader rerun
+are pending.
+
 ## Sources
 
 Original work. The reference controls follow the
@@ -271,8 +407,8 @@ Original work. The reference controls follow the
 The event checks use [UI Events, Composition Events](https://www.w3.org/TR/uievents/#events-compositionevents)
 and [Input Events Level 2, Input Method Editors](https://www.w3.org/TR/input-events-2/#input-method-editors).
 The recording service uses the Speech Synthesis Interface Protocol.
-The first review uses the paired transcripts, key logs and capability
-reports from 52485209963 and the pinned AccessKit dependency sources
+The reviews use the paired transcripts, key logs and capability
+reports from 52485209963 and 52490325312 and the pinned AccessKit dependency sources
 identified in the adapter table. No reader source or adapter code was
 copied. The input profiles are the Windows Japanese and Simplified Chinese
 Microsoft text service identifiers.

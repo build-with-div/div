@@ -507,9 +507,10 @@ fn question(state: State) -> ViewNode {
     let dialog = create_node_ref();
     let view = view! {
         <dialog class="question" role="alertdialog" id="question" ref={dialog}
+            aria-labelledby="question-title" aria-describedby="question-text"
             on:close={move |_| pending.set(None)}>
-            <h2 class="question-title">{format!("Save the changes to {}?", state.name())}</h2>
-            <p class="question-text">"They are lost if you don't."</p>
+            <h2 class="question-title" id="question-title">{format!("Save the changes to {}?", state.name())}</h2>
+            <p class="question-text" id="question-text">"They are lost if you don't."</p>
             <div class="answers">
                 <button class="answer" id="answer-cancel"
                     on:click={move |_| pending.set(None)}>"Cancel"</button>

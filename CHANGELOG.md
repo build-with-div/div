@@ -192,6 +192,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
+- Screen readers get the native window title when the window has no
+  explicit accessible name. `SelectTrigger` accepts `aria_label` for
+  controls without a visible label.
 - Windows apps move Ctrl+Right to the next word or punctuation in text
   controls. Command dialogs now expose their title and description to
   screen readers. A form `Field` can use `invalid_message` to keep the

@@ -427,6 +427,19 @@ candidate. Orca and IBus install separately after the shared X packages.
 The job saves the installed reader and input method versions in `packages.txt`.
 IBus uses Mozc (`mozc-jp`, active on launch) and `libpinyin` in a separate
 X session. Check `ibus-engines.txt` for the engines the daemon registered.
+Compare `ibus-daemon.txt` and `ibus-trials.txt` with the GTK entry's
+`ime/<language>/gtk/entry.jsonl`. The driver checks the selected engine
+before opening any client, with GTK focus, after two seconds and after
+Ctrl+Space. It reports engine processes and reads back the selection before
+typing in each demo control. A failed selection leaves composition untested.
+
+For Orca, correlate the Unix timestamps in `atspi-events.jsonl` with the
+key times and opening process ID in `orca/*-keys.json`. The observer records
+window activation, focus, name changes and active descendants independently
+of speech. The Chrome comparison requests sticky focus mode for controls
+outside Markdown and removes only exact phrases of the pinned browser's
+testing infobar. A key that reaches the browser UI still needs review.
+
 Windows Server 2025 builds the x64 programs and runs NVDA. A separate
 `windows-11-arm` job uses those programs under emulation or downloads the
 same verified `programs` artifact. It has 40 minutes for the selected

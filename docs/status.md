@@ -90,8 +90,10 @@ of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
 - **Screen readers** were first tried with NVDA 2026.3.3 on Windows Server
   2025. The [comparison with Chrome for Testing 147.0.7727.50](progress/2026-12-29-screen-readers.md#first-nvda-comparison)
   covered six demos before the latest repairs. NVDA omitted the invalid
-  state on form fields and read switches as toggle buttons. Verification
-  of the repairs with a screen reader is pending.
+  state on form fields and read switches as toggle buttons.
+  [Orca 46.1 on Ubuntu 24.04](progress/2026-12-29-screen-readers.md#first-orca-comparison)
+  read all six demos but omitted window names and went silent after
+  closing a dialog. Reader verification of the latest repairs is pending.
 - **Speed:** long lists of styled components are slow, to build and to scroll,
   and so are pages of many thousands of elements. Show only the rows in view, as
   the editor and the log viewer do
