@@ -1,7 +1,7 @@
 # Status
 
-A short snapshot of the repository on 28 December 2026: 0.1.0-alpha.1, and the work
-for the version after it. The
+A short snapshot of the repository on 29 December 2026, for the first public
+version, 0.1.0-alpha.1. The
 [alpha plan](alpha/plan.md#alpha1-definition-16-november-2026) lists every
 item of alpha.1 with the test or record behind it. Dated records of single
 changes are in [progress](progress), and
@@ -26,10 +26,10 @@ All numbers compare whole pages with Chrome for Testing 147.0.7727.50, pixel
 by pixel, with no tolerance. Above scale 1 Chrome runs at real zoom
 ([RFC 0010](alpha/rfcs/0010-real-zoom-oracle.md)).
 
-| What | Before | 0.1.0-alpha.1 |
+| What | Before | Latest |
 | --- | --- | --- |
-| Census: 5,932 pages in ten CSS areas | Commit `0302d842`, 10 December 2026: 5,893 exact at 1x, 2,183 at 1.25x, 3,065 at 1.5x and 5,159 at 2x; 16,300 of 23,728 together | Commit `64e656ec`, 28 December 2026: 5,882, 5,586, 5,690 and 5,768 exact; **22,926 of 23,728** together ([record](progress/2026-12-28-final-comparison.md)) |
-| CSS Grid coverage: 1,051 pages | Same commit: 585, 185, 222 and 500 exact; 1,492 of 4,204 together | Same commit: 930, 900, 918 and 927 exact; **3,675 of 4,204** together |
+| Census: 5,932 pages in ten CSS areas | Commit `0302d842`, 10 December 2026: 5,893 exact at 1x, 2,183 at 1.25x, 3,065 at 1.5x and 5,159 at 2x; 16,300 of 23,728 together | Commit `41718981`, 29 December 2026: 5,882, 5,590, 5,690 and 5,769 exact; **22,931 of 23,728** together ([record](progress/2026-12-29-comparison.md)) |
+| CSS Grid coverage: 1,051 pages | Same commit: 585, 185, 222 and 500 exact; 1,492 of 4,204 together | Same commit: 936, 906, 924 and 933 exact; **3,699 of 4,204** together |
 | Components against shadcn/ui: 84 pages | Commit `5c227193`, 26 November 2026: 61 of 336 exact ([per component](progress/tracks/components.md#results)) | Commit `245909e0`, 26 December 2026: **251 of 336** exact |
 
 The per-area numbers on the site's support page, from
@@ -41,8 +41,8 @@ are not now. 46 of them show Div's own sign for a broken image.
 The whole test suites last ran on 28 December 2026, at `64e656ec`: 12,200
 tests passed on Linux and 12,162 on Windows, and none failed.
 
-These numbers are for alpha.1. The version after it changes text, layout and
-paint in many places, and no measurement of whole pages exists for it yet.
+The components and the whole test suites were measured before the last features
+of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
 
 ## Known limits
 

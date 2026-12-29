@@ -36,7 +36,7 @@ export const features = [
   {
     icon: 'package-check',
     title: 'Batteries included',
-    body: 'Windows, menus, file dialogs, clipboard, HTTP and async tasks are part of the framework.',
+    body: 'Windows, menus, file dialogs, notifications, clipboard, HTTP and async tasks are part of the framework.',
   },
   {
     icon: 'flask-conical',
@@ -51,7 +51,7 @@ export const features = [
   {
     icon: 'monitor',
     title: 'Windows and Linux',
-    body: 'Both are supported by the first alpha. macOS is planned.',
+    body: 'Both are supported by the first alpha. The code for macOS is written, but has never run on a Mac.',
   },
 ];
 

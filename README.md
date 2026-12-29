@@ -38,7 +38,7 @@ fn main() -> Result<(), Error> {
 ## Look at it first
 
 The [first release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
-has eight demo programs for Windows and Linux. Unpack the archive and start one;
+has eleven demo programs for Windows and Linux. Unpack the archive and start one;
 nothing is installed. [Demos](docs/demos.md) says what each one shows.
 
 ## Start an app

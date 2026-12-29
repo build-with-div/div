@@ -40,8 +40,6 @@ macos = [
     "dep:accesskit_winit",
     "dep:block2",
     "dep:dispatch2",
-    # The app's own menu, with Quit, is there without the `menu` feature too.
-    "dep:muda",
     "dep:objc2",
     "dep:objc2-app-kit",
     "dep:objc2-core-foundation",
@@ -143,7 +141,10 @@ windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Glob
 accesskit_winit = { version = "=0.34.0", default-features = false, features = ["rwh_06"], optional = true }
 block2 = { version = "=0.6.2", optional = true }
 dispatch2 = { version = "=0.3.1", default-features = false, features = ["std", "objc2"], optional = true }
-muda = { version = "=0.19.3", default-features = false, optional = true }
+# Not optional: the app's own menu, with Quit, is there without the `menu`
+# feature too. If the `macos` feature asked for muda, a Windows app without menus
+# that turns on every system (`divui/desktop`) would link it as well.
+muda = { version = "=0.19.3", default-features = false }
 objc2 = { version = "=0.6.4", optional = true }
 objc2-app-kit = { version = "=0.3.2", default-features = false, features = [
     "std",

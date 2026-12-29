@@ -33,7 +33,7 @@ pub fn section() -> ViewNode {
                         <LucideIcon icon={Icon::ChevronsUpDown} />
                     </span>
                 </CollapsibleTrigger>
-                {line("Div 0.2.0 for Windows and Linux")}
+                {line("Div 0.1.0-alpha.1 for Windows and Linux")}
                 <CollapsibleContent>
                     {line("Desktop windows and headless pictures")}
                     {line("Fonts, icons and themes included")}
