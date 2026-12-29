@@ -32,11 +32,6 @@ const GAPS: &[(&str, f64, &str)] = &[
         "height 19.984375 (Chromium 20); 1lh 19.984375 (Chromium 20)",
     ),
     (
-        "calc(1 / 3)",
-        13.5,
-        "height 4.5 (Chromium 4.484375); 1lh 4.5 (Chromium 4.484375)",
-    ),
-    (
         "1.4285714",
         15.75,
         "height 22.484375 (Chromium 22.5); 1lh 22.484375 (Chromium 22.5)",
