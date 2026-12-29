@@ -49,7 +49,18 @@ fn selection_drags() {
 
 #[test]
 fn middle_button() {
-    replay(RECORD, true);
+    // Middle-button track jumping is specific to X11. Replay the
+    // non-X11 mouse sequence separately from the native-font drags.
+    if cfg!(target_os = "macos") {
+        replay(
+            include_str!(
+                "../../../../tests/fidelity/fixtures/scroll-bar-v1/pointer-gaps-windows.json"
+            ),
+            true,
+        );
+    } else {
+        replay(RECORD, true);
+    }
 }
 
 fn replay(data: &str, middle: bool) {

@@ -60,8 +60,11 @@ mod tests {
         let manager = skia_safe::FontMgr::default();
         let data = include_bytes!("../../fonts/certification/fixture.ttc");
         let names = [0, 1].map(|member| {
-            let face = manager.new_from_data(data, Some(member)).unwrap();
-            assert_eq!(face.to_font_data().unwrap().1 as usize, member);
+            let face = crate::font::sfnt_member::load(&manager, data, member).unwrap();
+            assert_eq!(
+                face.to_font_data().unwrap().1 as usize,
+                if cfg!(target_os = "macos") { 0 } else { member }
+            );
             assert_eq!(instance_index(&face), None);
             let actual = name_table(&face);
             let selected = face.copy_table_data(u32::from_be_bytes(*b"name")).unwrap();

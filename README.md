@@ -11,8 +11,8 @@ so a design made for the web can be carried over and checked.
 Div is an alpha: [0.1.0-alpha.1](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
 is its first version, and the API will change. Apps run on Windows and on Linux
 (X11, including XWayland on Wayland desktops), both on x64. Native ARM64
-builds on Windows and Linux are experimental. The ARM64 test runs still have
-failures, and the demo downloads are x64 only.
+builds on Windows and Linux are experimental. The [native runs](docs/progress/2026-12-29-arm.md#second-native-runs)
+still have failures. Demo downloads are x64 only. [macOS](docs/macos.md) is next.
 [Status](docs/status.md) says what works, what is measured and what is missing,
 and [Is Div for me?](site/src/content/docs/docs/is-div-for-me.md) what you get and
 how it differs from other Rust UI frameworks.

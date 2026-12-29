@@ -9,11 +9,11 @@ mod recorded;
 /// Div's default text is antialiased.
 const CASE: &str = "antialiased/text";
 
-/// Gap `windows-antialiased-text-width` (engine text): no Chromium width is
+/// Gap `windows-antialiased-text-width` (engine text): no native Chromium width is
 /// recorded on Windows for antialiased text. Where Linux's two kinds of text
 /// differ, Div has these whole-pixel widths there: (scale, step, width). They
 /// are Div's, no evidence of what Chromium does; a capture on Windows decides.
-const UNRECORDED: &[(f64, &str, f32)] = if cfg!(windows) {
+const UNRECORDED: &[(f64, &str, f32)] = if cfg!(any(windows, target_os = "macos")) {
     &[
         (1.25, "before", 20.0),
         (1.5, "after", 48.0),

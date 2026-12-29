@@ -104,6 +104,13 @@ struct Page {
 impl Page {
     fn new() -> Self {
         let document = Document::new(640, 360).unwrap();
+        // The capture resolves rlh against a 19px root line.
+        if cfg!(target_os = "macos") {
+            document
+                .document_element()
+                .set_attribute("style", "line-height:19px")
+                .unwrap();
+        }
         let parent = Element::create(&document, "div").unwrap();
         let context = json(CASES)["context"].as_str().unwrap().to_owned();
         parent.set_attribute("style", &context).unwrap();

@@ -24,7 +24,9 @@ fn make_surface(width: i32, height: i32) -> Surface {
 /// Sample average color in a rectangular region (returns BGRA averages).
 fn sample_avg_color(surface: &mut Surface, x: i32, y: i32, w: i32, h: i32) -> (f32, f32, f32) {
     let image = surface.image_snapshot();
-    let info = image.image_info();
+    let info = image
+        .image_info()
+        .with_color_type(skia_safe::ColorType::BGRA8888);
     let row_bytes = info.min_row_bytes();
     let mut pixels = vec![0u8; info.height() as usize * row_bytes];
     image.read_pixels(

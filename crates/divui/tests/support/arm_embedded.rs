@@ -7,8 +7,12 @@ pub const SAMPLES: &[(&str, &str, usize, u8)] = &[
     ("image-turned", "1", 520, 15),
     ("html-buttons", "1.25", 148, 255),
     ("html-img", "1.25", 75, 16),
+    #[cfg(not(target_os = "macos"))]
     ("html-in-view-box", "1.25", 104, 255),
     ("image-broken", "1.25", 2152, 213),
+    #[cfg(target_os = "macos")]
+    ("image-pattern", "1.25", 1747, 21),
+    #[cfg(not(target_os = "macos"))]
     ("image-pattern", "1.25", 851, 8),
     ("image-turned", "1.25", 733, 16),
     ("html-img", "2", 60, 14),

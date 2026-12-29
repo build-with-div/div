@@ -414,7 +414,12 @@ fn replayed_opacity_groups_keep_lcd_text() {
     let colored = second(&fresh)
         .chunks_exact(4)
         .any(|pixel| pixel[0] != pixel[1] || pixel[1] != pixel[2]);
-    assert!(colored, "the fresh frame has LCD text");
+    assert!(second(&fresh).chunks_exact(4).any(|pixel| pixel[1] < 255));
+    assert_eq!(
+        colored,
+        !cfg!(target_os = "macos"),
+        "CoreText draws grey text"
+    );
     assert!(replayed == fresh, "the replayed group lost its LCD text");
     assert!(reuse.take_report().reused > 0);
 }

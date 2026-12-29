@@ -748,7 +748,28 @@ fn a_float_shows_in_a_block_shorter_than_its_line() {
     app.document().update_all().unwrap();
     let frame = app.render(RenderOptions::default()).unwrap();
     let count = |color: [u8; 3]| frame.pixels().chunks(4).filter(|p| p[..3] == color).count();
-    assert_eq!(count([0, 128, 0]), 16 * 16);
+    // CoreText smooths the adjacent X into the last column of green.
+    // Check the unoccluded float separately at its full size.
+    if cfg!(target_os = "macos") {
+        assert_eq!(count([0, 128, 0]), 245);
+        block
+            .set_attribute(
+                "style",
+                "display:flow-root;width:60px;height:8px;color:transparent;font:10px/12px Ahem",
+            )
+            .unwrap();
+        app.document().update_all().unwrap();
+        let bare = app.render(RenderOptions::default()).unwrap();
+        assert_eq!(
+            bare.pixels()
+                .chunks_exact(4)
+                .filter(|p| p[..3] == [0, 128, 0])
+                .count(),
+            16 * 16
+        );
+    } else {
+        assert_eq!(count([0, 128, 0]), 16 * 16);
+    }
     assert!(count([0, 0, 255]) >= 80);
 }
 

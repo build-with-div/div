@@ -426,6 +426,14 @@ impl FontPlatformData {
 
         let (_, sk_metrics) = sk_font.metrics();
         let mut metrics = Self::convert_metrics(&sk_metrics, &typeface, &sk_font);
+        if cfg!(target_os = "macos") && source.application_face().is_some() {
+            if let Some((ascent, descent)) = super::line_design::vertical_pair(&typeface, size) {
+                metrics.ascent = ascent;
+                metrics.descent = descent;
+                metrics.line_spacing = ascent + descent + metrics.line_gap;
+                metrics.overline_offset = ascent;
+            }
+        }
         if let Some(value) = configuration.metric_overrides.ascent {
             metrics.ascent = value * size;
         }
@@ -974,7 +982,13 @@ mod tests {
             for size in [10.0, 12.5, 16.0, 18.0, 20.0, 24.0, 30.0, 32.0] {
                 assert_eq!(hinting(family, size, 1.0, false), FontHinting::Slight);
                 for scale in [1.25, 1.5, 2.0] {
-                    assert_eq!(hinting(family, size, scale, false), FontHinting::None);
+                    // Only Fontconfig switches off the request at high DPI.
+                    let system = if cfg!(target_os = "macos") {
+                        FontHinting::Slight
+                    } else {
+                        FontHinting::None
+                    };
+                    assert_eq!(hinting(family, size, scale, false), system);
                     assert_eq!(hinting(family, size, scale, true), FontHinting::Slight);
                 }
             }

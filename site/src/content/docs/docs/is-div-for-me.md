@@ -32,8 +32,10 @@ program: no browser inside, no JavaScript.
 
 This is the first alpha, made to be tried and to hear what you think.
 
-- **Platforms:** Windows and Linux on x64 now. macOS and ARM are next: the macOS code
-  is already written and is being brought up on real Macs.
+- **Platforms** now include Windows and Linux on x64. ARM64 builds remain
+  experimental. Windows 11 ARM64 passed 12,453 tests and failed one.
+  macOS is next. On a virtual M1 running macOS 15.8.3, 12,309 tests passed
+  and 84 failed. Two windows presented frames and the clipboard test passed.
 - **API:** it will still change between alphas, so a product that ships this month
   should wait for a later version.
 

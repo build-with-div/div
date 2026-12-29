@@ -21,7 +21,7 @@ fn make_font(size: f32) -> Font {
     let mut desc = FontDescription::new();
     desc.size = size;
     desc.specified_size = size;
-    Font::new(desc)
+    Font::new_in_collection(desc, div_text::FontCollection::deterministic_test())
 }
 
 fn shape_text(text: &str) -> ShapeResult {

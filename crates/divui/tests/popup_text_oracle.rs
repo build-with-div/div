@@ -235,6 +235,12 @@ fn check_samples(input: &str, expected_lines: usize) {
                     let line = &data["lines"][index.as_u64().unwrap() as usize];
                     let got = smoothing(&bitmap, line);
                     let expected = line["smoothing"].as_str().unwrap();
+                    // The same glyphs have grey coverage under CoreText,
+                    // including opaque layers eligible for LCD elsewhere.
+                    let expected = match expected {
+                        "lcd" if cfg!(target_os = "macos") => "grey",
+                        other => other,
+                    };
                     if got != expected {
                         failures.push(format!(
                             "{} {phase} {scale}x {}: {got}, expected {expected}",
