@@ -1,7 +1,7 @@
 # Contributing to Div
 
-Div is developed in the Cargo workspace at the repository root. It is before
-its first alpha: [the plan](docs/alpha/plan.md) says what alpha.1 contains and
+Div is developed in the Cargo workspace at the repository root. It is an alpha:
+[the plan](docs/alpha/plan.md) says what alpha.1 contains and
 [status](docs/status.md) what works today.
 The GN/C++ Blink backend and the SP2 experiments stay in the archived
 Open UI repository; they are not part of Div.
@@ -32,8 +32,8 @@ Chromium checkout is not required.
 - Format the Rust files you change with `rustfmt`, and run Clippy for changed
   packages. CI checks formatting with `tools/ci/check_rust_format.py`, which
   runs on Linux; `cargo fmt --all --check` misses files.
-- Keep every public crate and internal dependency on the coordinated v0.2
-  version declared by the workspace.
+- Keep every public crate and internal dependency on the one version that the
+  workspace declares.
 - Treat `div-style` as the only public source of style value definitions.
 - Implement what the web platform does, for every page, and not only the case
   at hand. Expected values come from a recorded capture of the pinned Chrome,

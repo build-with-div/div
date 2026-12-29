@@ -83,8 +83,8 @@ preset records the attribution in `NOTICE`. Where Chromium differs (form
 control metrics, `font: -webkit-small-control`, focus rings, platform
 sheets such as `linux.css`), the values come from Chromium's computed
 style, measured by the oracle below. They are facts measured from the
-running browser; no Chromium text is copied. **This needs a legal check
-before the preset ships.** A Firefox preset is out of scope. MPL-2.0 is
+running browser; no Chromium text is copied. A Firefox preset is out of
+scope. MPL-2.0 is
 file-level copyleft, so it could live in its own MPL-licensed file later,
 but there is no Firefox oracle to verify it against.
 

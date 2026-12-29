@@ -848,7 +848,7 @@ export const areas = [
       { name: 'While developing', notYet: ['changing styles without a restart', 'inspector'] },
       {
         name: 'Getting it',
-        building: [['install from GitHub', 'Works; the test on an empty machine is still to come'], ['ready-made demo programs', 'For trying Div without building it']],
+        works: ['install from GitHub', 'ready-made demo programs'],
         notYet: ['crates.io'],
       },
       { name: 'Documentation', works: ['getting started', 'tutorial', 'guide for web developers', 'element and concept pages', 'guides compiled by tests'] },

@@ -1,7 +1,7 @@
 # RFC 0023: Video is left to the app; Div takes the frames
 
 **Status:** Accepted on 26 December 2026. The API below is a sketch: its names are settled when it is
-built, after `v0.2.0-alpha.1`.
+built, after `v0.1.0-alpha.1`.
 
 ## Problem
 
@@ -58,6 +58,6 @@ Until then an app can decode a video itself and draw the frames on a
 
 ## Migration
 
-One pull request after `v0.2.0-alpha.1`, with a frame test against Chrome for
+One pull request after `v0.1.0-alpha.1`, with a frame test against Chrome for
 the box, `object-fit`, `poster` and clipping. The placeholder panel stays for a
 `<video>` that never gets a source.

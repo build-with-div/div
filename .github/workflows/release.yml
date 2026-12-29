@@ -1,9 +1,9 @@
 name: Div v0.2 Release Candidate
 
+# The SDK for C and C++ (docs/CI.md, "SDK workflow"). By hand only: a release of
+# Div is a GitHub release with the demo programs, and no tag starts this.
 on:
   workflow_dispatch:
-  push:
-    tags: ["v0.2.*"]
 
 permissions:
   contents: read

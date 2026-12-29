@@ -1,6 +1,6 @@
 # Status
 
-A short snapshot of the repository on 28 December 2026, before alpha.1. The
+A short snapshot of the repository on 28 December 2026, for 0.1.0-alpha.1. The
 [alpha plan](alpha/plan.md#alpha1-definition-16-november-2026) lists every
 item of alpha.1 with the test or record behind it. Dated records of single
 changes are in [progress](progress), and
@@ -25,7 +25,7 @@ All numbers compare whole pages with Chrome for Testing 147.0.7727.50, pixel
 by pixel, with no tolerance. Above scale 1 Chrome runs at real zoom
 ([RFC 0010](alpha/rfcs/0010-real-zoom-oracle.md)).
 
-| What | Last published measurement | For alpha.1 |
+| What | Before | 0.1.0-alpha.1 |
 | --- | --- | --- |
 | Census: 5,932 pages in ten CSS areas | Commit `0302d842`, 10 December 2026: 5,893 exact at 1x, 2,183 at 1.25x, 3,065 at 1.5x and 5,159 at 2x; 16,300 of 23,728 together | Commit `64e656ec`, 28 December 2026: 5,882, 5,586, 5,690 and 5,768 exact; **22,926 of 23,728** together ([record](progress/2026-12-28-final-comparison.md)) |
 | CSS Grid coverage: 1,051 pages | Same commit: 585, 185, 222 and 500 exact; 1,492 of 4,204 together | Same commit: 930, 900, 918 and 927 exact; **3,675 of 4,204** together |
@@ -67,7 +67,7 @@ tests passed on Linux and 12,162 on Windows, and none failed.
   a real screen reader is recorded.
 - **Speed:** nothing is published. Building lists of thousands of rows at once
   is known to be slow; show only the rows in view, as the editor example does.
-- **API:** it changes without notice before alpha.1. The
+- **API:** it changes without notice from one alpha to the next. The
   [changelog](../CHANGELOG.md) lists the breaking changes.
 
 More known differences are named in the record of each change and in

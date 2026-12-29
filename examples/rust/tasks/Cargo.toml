@@ -1,6 +1,6 @@
 [package]
 name = "tasks"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 edition = "2024"
 publish = false
 build = "../stack_reserve.rs"
@@ -11,4 +11,4 @@ linux = ["divui/linux", "divui/async"]
 windows = ["divui/windows", "divui/async"]
 
 [dependencies]
-divui = { version = "=0.2.0", path = "../../../crates/divui", features = ["async"] }
+divui = { version = "=0.1.0-alpha.1", path = "../../../crates/divui", features = ["async"] }

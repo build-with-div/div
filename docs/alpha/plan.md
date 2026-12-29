@@ -1,7 +1,7 @@
 # Alpha plan: parallel workstreams
 
 Status: written on 9 November 2026 and revised after the feasibility review
-below. D1–D5 are decided (D5: the name is Div); D6 (version line) is open.
+below. D1–D5 are decided (D5: the name is Div); D6 (version line): `0.1.0-alpha.N`.
 The states in the alpha.1 definition were last checked on 25 December 2026.
 The [alpha.1 definition](#alpha1-definition-16-november-2026) was
 rewritten on 16 November 2026 around the
@@ -188,9 +188,9 @@ On 9 November this was deferred, with these starting ideas, none checked:
 *Glaze*, *Lacquer*, *Tessera*, *Cast* and *Kiln* (avoiding Facet, Patina,
 Parity, Mica, Ember and Loom, already taken in Rust or UI).
 
-**D6. Version line.** Recommendation: publish under the new name as
-`0.1.0-alpha.N`, with `0.x` minor bumps allowed to break the API. Keep "v0.2
-qualification" as an internal engine milestone.
+**D6. Version line. Decided.** Publish under the new name as `0.1.0-alpha.N`,
+with `0.x` minor bumps allowed to break the API. "v0.2 qualification" stays an
+internal engine milestone.
 
 ## Alpha definition (alpha.1)
 
@@ -221,7 +221,7 @@ repository that Div was imported from, without a link. Test names without a path
 | App services: several windows, async runtime, clipboard, file dialogs, app menu, HTTP client | framework | Done. Since then also context menus, icons, window size and state, opening URLs and app folders. The system's own file dialog has no automatic test | open-ui#96, open-ui#98, open-ui#99, open-ui#100, open-ui#101, open-ui#103, open-ui#105; `app_services.rs`, `http.rs`, `tasks.rs`, `window_events_oracle.rs`, the tests in `crates/div-platform/tests` |
 | Docs: getting started, a tutorial, "coming from the web" and the API reference | docs | Partly: the first three, ten guides and the element pages are written, in `site/`. The Rust API has its documentation comments; no hosted API reference is published | `guides.rs`, `site_pages.rs` and `element_pages.rs` compile the code the pages show; records of the [guides](../progress/2026-12-25-app-developer-guides.md), [pages](../progress/2026-12-25-docs-pages-true.md) and [API](../progress/2026-12-25-rust-api-documentation.md) |
 | A CSS support matrix generated from the census and coverage evidence | docs, from the fidelity data | Partly: generated, from the measurement of 10 December. **Waiting** for the final numbers | `tools/site/support_matrix.py` and its test, [`support.json`](../../site/src/data/support.json) |
-| Installing with `cargo install` | release (F) | Partly: from Git (`cargo install --locked --git …`). The crates are not published, their crates.io names are not checked, and an install on a clean machine is not recorded | the `cli-template` CI job builds a generated app |
+| Installing with `cargo install` | release (F) | Partly: from Git, at the release's tag (`cargo install --locked --git … --tag …`). The crates are not published, and their crates.io names are not checked | the `install-flow` workflow follows the guide on machines without Div: on 28 December 2026 it passed on Windows and Linux; the `cli-template` CI job builds a generated app |
 
 #### 2. Web platform foundations
 

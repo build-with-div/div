@@ -5,8 +5,8 @@ edition = "2021"
 rust-version = "1.85"
 
 [dependencies]
-divui = { version = "=0.2.0", path = "@DIV_ROOT@/crates/divui" }
-div-text = { version = "=0.2.0", path = "@DIV_ROOT@/crates/div-text" }
+divui = { version = "=0.1.0-alpha.1", path = "@DIV_ROOT@/crates/divui" }
+div-text = { version = "=0.1.0-alpha.1", path = "@DIV_ROOT@/crates/div-text" }
 serde_json = "1.0"
 
 [patch.crates-io]

@@ -75,7 +75,7 @@ DEMOS = (
     Demo("canvas-game", "Canvas game",
          "Catch the embers, dodge the cinders: arrow keys or A and D, Space starts."),
     Demo("todo", "Todo list",
-         "The usual list. It is empty again when you close the window."),
+         "The usual list, with three entries to start. Your changes are gone when you close the window."),
 )
 
 # What Windows 10 and 11 bring along. A program that asks for another library
@@ -164,6 +164,17 @@ def windows_console(program: bytes) -> bool:
     return struct.unpack_from("<H", program, header + 24 + 68)[0] == 3
 
 
+def library_name(text: str) -> str:
+    """The known library that ends `text`, as `libXi.so.6` ends
+    `libControlsXkbOpenDisplaylibXi.so.6`. If none does, all of `text`, so that
+    a strange library is not missed."""
+    def known(name: str) -> bool:
+        return any(library == name or library.startswith(f"{name}.") for library in LINUX_LIBRARIES)
+
+    endings = (text[at.start():] for at in re.finditer("lib(?=[A-Za-z])", text))
+    return next(filter(known, endings), text)
+
+
 def linux_libraries(program: bytes) -> set[str]:
     """The libraries a Linux program names: those it is linked to and those it
     opens while it runs."""
@@ -171,7 +182,7 @@ def linux_libraries(program: bytes) -> set[str]:
         raise PackageError("not a 64-bit Linux program")
     # Rust stores texts end to end, so a name can have anything around it.
     found = re.findall(rb"((?:lib[A-Za-z]|ld-linux)[\w+-]*\.so(?:\.\d+)*)", program)
-    names = {name.decode("ascii") for name in found}
+    names = {library_name(name.decode("ascii")) for name in found}
     # `libX11.so` is the second choice of a program that opens `libX11.so.6`.
     first = {name.split(".so", 1)[0] for name in names if not name.endswith(".so")}
     return {name for name in names if not name.endswith(".so") or name[:-3] not in first}
@@ -292,8 +303,10 @@ def readme(system: str, version: str, demos: list[Demo], programs: dict[str, byt
                 line = "       "
             line += f" {package}"
         parts.append(
-            f"WHAT ELSE IT NEEDS\n\nglibc {major}.{minor} or newer, a desktop with X11 (on Wayland, with XWayland), and these\n"
-            "packages (their names on Debian and Ubuntu; most desktops have them already):\n\n" + "\n".join([*lines, line]))
+            f"WHAT ELSE IT NEEDS\n\nglibc {major}.{minor} or newer. The programs were built on Ubuntu 24.04; Ubuntu 22.04 and\n"
+            "Debian 12 are too old. They need a desktop with X11 (on Wayland, with XWayland) and\n"
+            "these packages, by their names on Debian and Ubuntu. Most desktops have most of them;\n"
+            "this installs what is missing:\n\n" + "\n".join([*lines, line]))
     built = f"\n\nBuilt from commit {commit}." if commit else ""
     parts.append(
         "LICENCES\n\nDiv is licensed under the Apache License 2.0 (LICENSE). NOTICE lists the code in\n"

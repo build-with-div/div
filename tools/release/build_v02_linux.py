@@ -22,7 +22,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RUST = ROOT
+# The SDK's own number. The crates have the version in Cargo.toml.
 VERSION = "0.2.0"
+CRATE_VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]["package"]["version"]
 SUPPORTED_TARGETS = {
     "x86_64-unknown-linux-gnu": ("amd64", "x86_64"),
     "aarch64-unknown-linux-gnu": ("arm64", "aarch64"),
@@ -134,18 +136,18 @@ def verify_source() -> dict:
         package = packages.get(name)
         if package is None:
             errors.append(f"missing public crate {name}")
-        elif package["version"] != VERSION:
-            errors.append(f"{name} is {package['version']}, expected {VERSION}")
+        elif package["version"] != CRATE_VERSION:
+            errors.append(f"{name} is {package['version']}, expected {CRATE_VERSION}")
         elif package.get("publish") == []:
             errors.append(f"{name} is marked publish=false")
         elif package.get("license") != "Apache-2.0":
             errors.append(f"{name} does not declare Apache-2.0")
     ffi = packages.get("div-ffi")
-    if ffi is None or ffi.get("publish") != [] or ffi.get("version") != VERSION:
-        errors.append("div-ffi must be a non-crates.io 0.2.0 native artifact")
+    if ffi is None or ffi.get("publish") != [] or ffi.get("version") != CRATE_VERSION:
+        errors.append(f"div-ffi must be a non-crates.io {CRATE_VERSION} native artifact")
     if errors:
         raise SystemExit("release source verification failed:\n- " + "\n- ".join(errors))
-    print(f"release source: {len(PUBLIC_CRATES)} public crates at {VERSION}; native ABI frozen")
+    print(f"release source: {len(PUBLIC_CRATES)} public crates at {CRATE_VERSION}; native ABI frozen")
     return metadata
 
 
@@ -563,7 +565,7 @@ default = []
 linux = ["divui/linux"]
 
 [dependencies]
-divui = "={VERSION}"
+divui = "={CRATE_VERSION}"
 """ + rust_example_backport_patches(backports),
         )
         shutil.copytree(

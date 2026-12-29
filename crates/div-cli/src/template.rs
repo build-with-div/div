@@ -146,11 +146,12 @@ pub const FRAMEWORK_GIT: &str = "https://github.com/build-with-div/div";
 /// The commit this CLI was built from (`build.rs`). New apps are pinned to
 /// it, so that they keep building with the framework they were written for.
 pub const FRAMEWORK_COMMIT: Option<&str> = option_env!("DIV_CLI_COMMIT");
-/// What new apps follow when the CLI's build knew no commit.
-pub const FRAMEWORK_GIT_BRANCH: &str = "main";
+/// The release tag of this CLI's version. New apps use it when the CLI's build
+/// knew no commit, so that they don't follow a branch that moves.
+pub const FRAMEWORK_TAG: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 
 pub enum FrameworkSource<'a> {
-    /// The public repository at this commit, or at its main branch.
+    /// The public repository at this commit, or at this version's tag.
     Git(Option<&'a str>),
     /// The root of a local Div checkout.
     Path(&'a Path),
@@ -165,7 +166,7 @@ impl FrameworkSource<'_> {
                 format!("git = \"{FRAMEWORK_GIT}\", rev = \"{commit}\"")
             }
             FrameworkSource::Git(None) => {
-                format!("git = \"{FRAMEWORK_GIT}\", branch = \"{FRAMEWORK_GIT_BRANCH}\"")
+                format!("git = \"{FRAMEWORK_GIT}\", tag = \"{FRAMEWORK_TAG}\"")
             }
             FrameworkSource::Path(workspace) => {
                 let path = workspace.join(relative);
@@ -338,7 +339,8 @@ mod tests {
         assert_eq!(
             FrameworkSource::Git(None).dependency(),
             format!(
-                "divui = {{ git = \"{FRAMEWORK_GIT}\", branch = \"main\", features = [\"desktop\"] }}"
+                "divui = {{ git = \"{FRAMEWORK_GIT}\", tag = \"v{}\", features = [\"desktop\"] }}",
+                env!("CARGO_PKG_VERSION")
             )
         );
     }
@@ -351,7 +353,9 @@ mod tests {
         let pinned = format!("git = \"{FRAMEWORK_GIT}\", rev = \"0123abc\"");
         assert_eq!(source.source(), pinned);
         assert_eq!(source.components_source(), pinned);
-        assert!(!source.patch_table().unwrap().contains("branch = \"main\""));
+        for source in [source, FrameworkSource::Git(None)] {
+            assert!(!source.patch_table().unwrap().contains("branch = "));
+        }
 
         // This checkout's commit, when Git knows it.
         if let Some(commit) = FRAMEWORK_COMMIT {

@@ -252,10 +252,11 @@ zero-tolerance four-profile matrix against the pinned Chromium oracle. The
 historical archive check and a green pull-request workflow do not establish
 that result. See the [renderer contract](renderer/contract.md).
 
-## Release workflow
+## SDK workflow
 
-`.github/workflows/release.yml` is manual/tag-only. For both supported
-architectures it:
+`.github/workflows/release.yml` builds the unpublished SDK for C and C++. It is
+started by hand only; no tag starts a workflow. For both supported architectures
+it:
 
 1. verifies source contracts and crates.io package contents;
 2. builds the SDK twice with a fixed source epoch and compares hashes;
@@ -264,8 +265,8 @@ architectures it:
    consumers also open native C/C++ windows on X11 software/GL and XWayland
    software;
 5. uploads checksums, SBOM, provenance, detached symbols, and artifacts;
-6. produces keyless signatures and GitHub attestations when running from the
-   protected release tag.
+6. produces keyless signatures and GitHub attestations when it is started on a
+   `v0.2.` tag.
 
 The workflow does not publish crates.io packages automatically. Compatible
 crates must be published in the dependency order documented in
@@ -278,7 +279,8 @@ Linux it builds the demo programs, packs them with
 `tools/release/package_demos.py`, unpacks the archive again and lets every
 program draw its first frame. The archive and its SHA-256 sum are artifacts of
 the run, kept for 14 days. It makes no release, uploads nothing elsewhere and
-can only read the repository.
+can only read the repository. For a release, the archives of a run on the
+released commit are attached to it by hand.
 
 An archive holds the programs, a README, `LICENSE`, `NOTICE` and
 `THIRD-PARTY-NOTICES.txt`: every package that Cargo's locked graph links into

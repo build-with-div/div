@@ -9,7 +9,7 @@ made with *Div*: no web view and no JavaScript.
 - Lists, also inside lists
   - with their own marks
     - at every level
-- [Links](https://build.div.example/) and <https://commonmark.org/>
+- [Links](https://github.com/build-with-div/div) and <https://commonmark.org/>
 
 1. Numbered lists
 2. count by themselves

@@ -21,10 +21,10 @@ windows = ["divui/windows", "dep:div-platform", "div-platform/windows"]
 crate-type = ["rlib", "staticlib", "cdylib"]
 
 [dependencies]
-divui = { version = "=0.2.0", path = "../divui", features = ["ffi-integration"] }
-div-compositor = { version = "=0.2.0", path = "../div-compositor" }
-div-dom = { version = "=0.2.0", path = "../div-dom" }
-div-engine = { version = "=0.2.0", path = "../div-engine" }
-div-geometry = { version = "=0.2.0", path = "../div-geometry" }
-div-platform = { version = "=0.2.0", path = "../div-platform", optional = true }
-div-style = { version = "=0.2.0", path = "../div-style" }
+divui = { version = "=0.1.0-alpha.1", path = "../divui", features = ["ffi-integration"] }
+div-compositor = { version = "=0.1.0-alpha.1", path = "../div-compositor" }
+div-dom = { version = "=0.1.0-alpha.1", path = "../div-dom" }
+div-engine = { version = "=0.1.0-alpha.1", path = "../div-engine" }
+div-geometry = { version = "=0.1.0-alpha.1", path = "../div-geometry" }
+div-platform = { version = "=0.1.0-alpha.1", path = "../div-platform", optional = true }
+div-style = { version = "=0.1.0-alpha.1", path = "../div-style" }

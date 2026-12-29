@@ -1,6 +1,6 @@
 [package]
 name = "canvas-board"
-version = "0.2.0"
+version = "0.1.0-alpha.1"
 edition = "2021"
 publish = false
 
@@ -11,7 +11,7 @@ windows = ["divui/windows", "divui/dialog"]
 
 [dependencies]
 # `toBlob` calls back in a later task.
-divui = { version = "=0.2.0", path = "../../../crates/divui", features = ["async"] }
+divui = { version = "=0.1.0-alpha.1", path = "../../../crates/divui", features = ["async"] }
 
 [dev-dependencies]
-divui = { version = "=0.2.0", path = "../../../crates/divui", features = ["testing"] }
+divui = { version = "=0.1.0-alpha.1", path = "../../../crates/divui", features = ["testing"] }

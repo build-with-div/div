@@ -6,9 +6,7 @@ description: What is in the first alpha and what comes next.
 Div is in its first alpha. Dates are not promised, and the plan can
 change. The [features page](/features/) lists everything with its state today.
 
-## alpha.1: Windows and Linux
-
-**Ready to try**
+## 0.1.0-alpha.1: Windows and Linux
 
 - The `div` CLI: `new`, `dev` (rebuild and restart on save) and `build`.
 - HTML elements with their behavior: forms, labels, links, dialogs, popovers
@@ -22,12 +20,8 @@ change. The [features page](/features/) lists everything with its state today.
 - A [component library](/components/) based on shadcn/ui designs, with dialogs,
   menus, select, tooltip and toast.
 
-**Before the release**
-
-- New measurements of how close the elements and components are to Chrome, at
-  each display scale.
-- A tested install on a clean machine.
-- Larger sample apps.
+[The release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
+has demo programs to try without building anything.
 
 ## Later
 

@@ -411,9 +411,9 @@ the file by hand, because other tracks change the lockfile too.
 
 ## Open questions
 
-1. **The framework dependency of generated apps.** A git tag pin until crates
-   are published under the final name (D5, D6); the CLI PR uses `main` until
-   the first alpha tag exists.
+1. **The framework dependency of generated apps.** Decided: until crates are
+   published, an app names the commit its `div` was built from. A `div` that
+   does not know its commit names the tag of its version.
 2. **Linux menu bar look.** The drawn menu bar needs a visual design. alpha.1
    uses a plain, system-neutral style; the components track may restyle it
    later through the public API.

@@ -11,8 +11,8 @@ keywords.workspace = true
 description = "Canonical typed style values and generated property metadata for Div"
 
 [dependencies]
-div-geometry = { version = "=0.2.0", path = "../div-geometry" }
-div-style-derive = { version = "=0.2.0", path = "../div-style-derive", optional = true }
+div-geometry = { version = "=0.1.0-alpha.1", path = "../div-geometry" }
+div-style-derive = { version = "=0.1.0-alpha.1", path = "../div-style-derive", optional = true }
 proc-macro2 = { version = "1", optional = true }
 quote = { version = "1", optional = true }
 

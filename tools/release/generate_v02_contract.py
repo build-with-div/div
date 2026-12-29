@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 import re
+import tomllib
 from pathlib import Path
 
 
@@ -171,10 +172,19 @@ def migration() -> bytes:
     return output.getvalue().encode()
 
 
+def prerelease_dependencies(lock: str, own: str) -> list[str]:
+    """The prerelease versions in a lockfile. Div's own packages may be an
+    alpha: they have the workspace's version `own` and no source. Everything
+    else there is a dependency."""
+    packages = tomllib.loads(lock)["package"]
+    versions = {package["version"] for package in packages if "source" in package or package["version"] != own}
+    return sorted(version for version in versions if "-" in version.split("+", 1)[0])
+
+
 def dependency_policy() -> bytes:
-    lock = (ROOT / "Cargo.lock").read_text()
-    versions = re.findall(r'^version = "([^"]+)"$', lock, re.MULTILINE)
-    prerelease = sorted({version for version in versions if "-" in version.split("+", 1)[0]})
+    manifest = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+    lock = (ROOT / "Cargo.lock").read_text(encoding="utf-8")
+    prerelease = prerelease_dependencies(lock, manifest["workspace"]["package"]["version"])
     if prerelease:
         raise SystemExit(f"prerelease dependencies are forbidden: {prerelease}")
     return json_bytes(

@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased: towards alpha.1
+## 0.1.0-alpha.1
 
-Nothing has been published yet. This section covers everything since the
+The first public version: a [GitHub release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
+with eight demo programs for Windows and Linux, and the `div` command to install
+from its tag. Nothing is on crates.io. This section covers everything since the
 import into this repository on 11 November 2026. Each change has a record in
 [`docs/progress`](docs/progress).
 
@@ -154,7 +156,10 @@ import into this repository on 11 November 2026. Each change has a record in
 
 See [status](docs/status.md#known-limits).
 
-## 0.2.0 — release candidate
+## 0.2.0 — internal, never published
+
+A number from before the first public version. The crates had it until
+0.1.0-alpha.1.
 
 - Converged the Rust framework, headless renderer, C ABI, and Linux runtime on
   the retained pure-Rust Div engine.
