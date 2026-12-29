@@ -8,6 +8,7 @@ mod dev;
 mod doctor;
 mod host;
 mod icon;
+mod live_css;
 mod new;
 mod notices;
 #[cfg(test)]

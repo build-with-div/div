@@ -1240,8 +1240,31 @@ impl Document {
         if self.inner.style_preset.get() == preset {
             return Ok(());
         }
+        self.apply_style_preset(preset)?;
+        #[cfg(feature = "live-css")]
+        crate::live_css::preset(self, preset.base);
+        Ok(())
+    }
+
+    /// Set the preset, also when the document has it already.
+    pub(crate) fn apply_style_preset(&self, preset: crate::StylePreset) -> Result<(), Error> {
         let mut sheets: Vec<&div_style::stylesheet::StyleSheet> = Vec::new();
         sheets.extend(preset.user_agent.sheet());
+        #[cfg(feature = "live-css")]
+        let newest: Vec<_> = preset
+            .base
+            .iter()
+            .map(|sheet| crate::live_css::newest(sheet))
+            .collect();
+        #[cfg(feature = "live-css")]
+        sheets.extend(
+            preset
+                .base
+                .iter()
+                .zip(&newest)
+                .map(|(sheet, newest)| newest.as_deref().unwrap_or(sheet)),
+        );
+        #[cfg(not(feature = "live-css"))]
         sheets.extend(preset.base.iter().map(|sheet| &***sheet));
         self.inner
             .engine
@@ -1259,6 +1282,10 @@ impl Document {
         &self,
         sheet: &div_style::stylesheet::StyleSheet,
     ) -> Result<div_engine::StyleSheetId, Error> {
+        #[cfg(feature = "live-css")]
+        let newest = crate::live_css::newest(sheet);
+        #[cfg(feature = "live-css")]
+        let (compiled, sheet) = (sheet, newest.as_deref().unwrap_or(sheet));
         let mut engine = self
             .inner
             .engine
@@ -1270,7 +1297,32 @@ impl Document {
         for problem in problems {
             self.report_error(&problem);
         }
+        #[cfg(feature = "live-css")]
+        if let Ok(id) = &adopted {
+            crate::live_css::adopted(self, compiled, *id);
+        }
         Ok(adopted?)
+    }
+
+    /// Give an adopted style sheet other rules, in the same place.
+    #[cfg(feature = "live-css")]
+    pub(crate) fn replace_stylesheet(
+        &self,
+        id: div_engine::StyleSheetId,
+        sheet: &div_style::stylesheet::StyleSheet,
+    ) -> Result<(), Error> {
+        let mut engine = self
+            .inner
+            .engine
+            .try_borrow_mut()
+            .map_err(|_| Error::ReentrantMutation)?;
+        let replaced = engine.replace_style_sheet(id, sheet);
+        let problems = engine.take_font_face_problems();
+        drop(engine);
+        for problem in problems {
+            self.report_error(&problem);
+        }
+        Ok(replaced?)
     }
 
     /// Remove an adopted style sheet. Its rules no longer apply.

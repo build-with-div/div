@@ -18,7 +18,9 @@ For each template:
    snapshot, `DIV_UPDATE_SNAPSHOTS=1 cargo test` must record it, and a
    plain `cargo test` must then pass against it. The tests must use the
    Skia that `cargo build` compiled, not compile it again.
-5. For the `default` template, which enables the most features: discard
+5. For the `default` template: `div dev` must show a changed CSS file in the
+   running app. `check_live_css.py` says what that includes.
+6. For the `default` template, which enables the most features: discard
    the seeded lockfile, resolve the dependencies afresh as an app without
    Div's lockfile (or `cargo install`) does, and `cargo check` the app.
    Pins in the framework's manifests must be enough on their own; a
@@ -41,6 +43,8 @@ import tempfile
 import time
 from pathlib import Path
 
+import check_live_css
+
 REPO = Path(__file__).resolve().parents[2]
 WORKSPACE = REPO
 EXE = ".exe" if os.name == "nt" else ""
@@ -49,6 +53,8 @@ SKIA_VARS = ("FORCE_SKIA_BUILD", "SKIA_GN_ARGS", "SKIA_NINJA_COMMAND")
 UPDATE_SNAPSHOTS = "DIV_UPDATE_SNAPSHOTS"
 # Templates checked again with a freshly resolved lockfile.
 FRESH_LOCKFILE_TEMPLATES = ("default",)
+# Templates whose CSS file is edited under `div dev`.
+LIVE_CSS_TEMPLATES = ("default",)
 
 
 def run(command: list[str], cwd: Path, env: dict[str, str]) -> float:
@@ -105,6 +111,11 @@ def check_template(template: str, cli: str, work: Path, env: dict[str, str]) -> 
     }
     if (app / "tests" / "ui.rs").exists():
         report.update(check_snapshots(app, app_env))
+    if template in LIVE_CSS_TEMPLATES:
+        if check_live_css.MARKER in executables["release"].read_bytes():
+            raise SystemExit(f"{template}: the release build has the code of `div dev`")
+        check_live_css.prepare(app)
+        report["live_css"] = check_live_css.check(cli, app, app_env)
     if template in FRESH_LOCKFILE_TEMPLATES:
         report.update(check_fresh_lockfile(app, app_env))
     return report

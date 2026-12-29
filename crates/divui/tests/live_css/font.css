@@ -1,0 +1,2 @@
+@font-face { font-family: Boxes; src: url("../../examples/data/variabletest_box.ttf") }
+.a { font: 20px Boxes }

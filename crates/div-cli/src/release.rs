@@ -33,6 +33,7 @@ pub fn run(options: &BuildOptions) -> Result<()> {
         bin: &bin,
         release: !options.debug,
         locked: options.locked,
+        features: None,
     })?;
 
     let out = options

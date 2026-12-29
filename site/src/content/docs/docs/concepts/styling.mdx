@@ -21,6 +21,10 @@ properties, cascade layers and media queries. If Rust cannot tokenize a
 value in an inline block, use a CSS file or spell the value another way,
 such as `rgb(37, 99, 235)` for a hex color.
 
+A CSS file has one more advantage: while [`div dev`](/docs/services/cli/#div-dev)
+runs, the open windows show a saved change without a build or a restart. An
+inline block is Rust code, so a change in it restarts the app.
+
 - Rules in a **layer** are useful for base and component styles. For normal
   declarations, later layers override earlier layers and unlayered rules
   override layered rules, regardless of selector specificity. Important

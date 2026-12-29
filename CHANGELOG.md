@@ -179,7 +179,8 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   Apple silicon. Nobody has run Div on a Mac yet, so macOS is not supported.
 - **Components:** more than forty shadcn/ui components, from accordion to
   tooltip. A `dark` class or a changed custom property restyles them in place.
-- **CLI:** the `shadcn` template; `div build` writes the third-party notices
+- **CLI:** `div dev` shows a changed CSS file in the running app, without a
+  build or a restart; the `shadcn` template; `div build` writes the third-party notices
   and, for Windows installers, an `.ico` file, and `--folder` chooses where the
   app goes; `div doctor` checks more of the machine.
 - **Tests:** queries by role and label, display scales, prepared answers for

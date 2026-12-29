@@ -130,7 +130,7 @@ div dev
 ```
 
 A window opens. `div dev` rebuilds and restarts the app each time you
-save. The first build compiles the Skia graphics library and takes a while:
+save a Rust file, and shows a changed CSS file in the open window. The first build compiles the Skia graphics library and takes a while:
 for the `minimal` template on CI machines it was about 8 to 11 minutes on
 Linux and 14 to 16 minutes on Windows. Later builds are much shorter.
 
@@ -210,8 +210,12 @@ web, and `light-dark()` picks a color for the system's light or dark setting:
 }
 ```
 
-Change the heading or a color and save; the app restarts with your change. It
-is a new start, so the count is 0 again. If your change does not compile, the
+Change a color in `src/app.css` and save. The open window shows it at once, and
+the count stays. A mistake in the CSS is printed in the terminal with its line,
+and the window keeps the old style.
+
+Change the heading in `src/app.rs` and save; the app restarts with your change.
+It is a new start, so the count is 0 again. If your change does not compile, the
 terminal shows the error and the old window stays open.
 
 The browser's styles come from one line in `src/main.rs`,

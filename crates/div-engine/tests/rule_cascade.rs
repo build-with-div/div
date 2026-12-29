@@ -1096,3 +1096,31 @@ fn a_state_restyle_reaches_siblings_after_the_element_was_restyled() {
     engine.update().unwrap();
     assert_eq!(opacity_of(&engine, label), 0.5);
 }
+
+// css-cascade-5, section 6.4.4: the last declaration in order of appearance
+// wins, and new rules for a sheet do not change its place.
+#[test]
+fn replaced_rules_keep_the_sheets_place_and_id() {
+    let mut engine = engine();
+    let root = engine.root();
+    let target = element(&mut engine, root, ElementTag::Div);
+    let sheet =
+        |value| StyleSheet::new(CascadeOrigin::Author).with_rule(rule("div", opacity(value)));
+    let first = engine.adopt_style_sheet(&sheet(0.1)).unwrap();
+    let second = engine.adopt_style_sheet(&sheet(0.2)).unwrap();
+
+    engine.replace_style_sheet(first, &sheet(0.3)).unwrap();
+    assert_eq!(opacity_of(&engine, target), 0.2);
+    engine.replace_style_sheet(second, &sheet(0.4)).unwrap();
+    assert_eq!(opacity_of(&engine, target), 0.4);
+    engine.remove_style_sheet(second).unwrap();
+    assert_eq!(opacity_of(&engine, target), 0.3);
+
+    assert_eq!(
+        engine.replace_style_sheet(second, &sheet(0.5)),
+        Err(StyleSheetError::UnknownSheet)
+    );
+    assert_eq!(opacity_of(&engine, target), 0.3);
+    engine.remove_style_sheet(first).unwrap();
+    assert_eq!(opacity_of(&engine, target), 1.0);
+}

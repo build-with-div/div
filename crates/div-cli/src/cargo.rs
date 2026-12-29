@@ -221,6 +221,8 @@ pub struct Build<'a> {
     pub bin: &'a str,
     pub release: bool,
     pub locked: bool,
+    /// Features to turn on beside the app's own.
+    pub features: Option<&'a str>,
 }
 
 /// What a build made.
@@ -313,6 +315,9 @@ pub fn build(build: &Build) -> Result<Built> {
     }
     if build.locked {
         command.arg("--locked");
+    }
+    if let Some(features) = build.features {
+        command.args(["--features", features]);
     }
     let mut child = command
         .stdout(Stdio::piped())

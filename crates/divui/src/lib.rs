@@ -204,6 +204,7 @@ mod image_element;
 mod image_source;
 mod image_source_set;
 mod keyboard;
+mod live_css_macro;
 pub mod native_popup;
 pub use native_popup::{FieldMenu, FieldMenuCommand, FileChooserRequest};
 mod node;
@@ -283,6 +284,13 @@ mod window_focus;
 
 /// Convenience prelude for common imports.
 pub mod prelude;
+
+#[cfg(feature = "live-css")]
+#[doc(hidden)]
+#[path = "live_css.rs"]
+pub mod __live_css;
+#[cfg(feature = "live-css")]
+use __live_css as live_css;
 
 // ─── Re-exports: reactive primitives ────────────────────────
 
