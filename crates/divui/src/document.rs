@@ -2065,6 +2065,10 @@ impl Document {
     /// last; their callbacks run in the next event turn. Painting follows, by
     /// the caller.
     pub fn begin_frame(&self, time_ms: f64) -> Result<(), Error> {
+        self.run_frame(time_ms, false)
+    }
+
+    pub(crate) fn run_frame(&self, time_ms: f64, finite_only: bool) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.autoscroll_page_selection().map(|_| ()))?;
         self.run_resize_steps()?;
         self.dispatch_pending_events()?;
@@ -2076,11 +2080,16 @@ impl Document {
             engine.set_between_frames(false);
             Ok(())
         })?;
-        self.advance_time(time_ms)?;
+        if finite_only {
+            self.with_engine_mut(|engine| engine.set_preview_time(time_ms))?;
+            self.dispatch_animation_events()?;
+        } else {
+            self.advance_time(time_ms)?;
+        }
         self.repeat_spin(time_ms)?;
         self.advance_popups(time_ms)?;
         self.present_video_frames(time_ms)?;
-        self.run_animation_frame_callbacks(time_ms);
+        self.run_animation_frame_callbacks(time_ms, finite_only);
         self.update_all()?;
         self.broadcast_resize_observations()?;
         if self.refresh_hover()? {
@@ -2292,9 +2301,7 @@ impl Document {
         repeat: bool,
         physical: &crate::keyboard::PhysicalKey,
     ) -> Result<(), Error> {
-        if event_type == KeyEventType::Down {
-            // Any key, a modifier included, makes the focused element match
-            // `:focus-visible` from now on (`focus-options-v1`).
+        if crate::focus_keys::indicates_focus(event_type, modifiers) {
             self.with_engine_mut(|engine| {
                 engine.note_keyboard_event();
                 Ok(())

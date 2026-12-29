@@ -44,9 +44,14 @@ bundled ones. The mouse pointer in them was added afterwards.
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../site/src/assets/showcase/demo-components-gallery.png"><img src="../site/src/assets/showcase/demo-components-gallery.webp" width="480" alt="The components gallery in its dark theme: a command palette opens and finds 'Billing' while 'bil' is typed, then a dialog with two text fields opens and closes"></picture>
 
-The shadcn/ui components, light and dark side by side: buttons, forms, menus,
-dialogs, a command palette, tables, toasts and more. Choose a component on the
-left; the switch above the list shows one theme or both.
+The gallery opens on a design review in light and dark side by side.
+Check off a task to move the progress bar, adjust the reminder slider or
+type a note to see the word count. Each panel has its own state. The demo
+keeps these changes until you leave Overview and sends no reminders.
+
+Choose a component on the left to try the individual shadcn/ui examples,
+including forms, menus, dialogs, a command palette, tables and toasts.
+The switch above the list shows one theme or both.
 
 - Known limits: links inside the examples (breadcrumb, pagination, navigation
   menu) lead nowhere. Shortcuts written beside menu items are labels; the

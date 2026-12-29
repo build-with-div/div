@@ -14,6 +14,8 @@ use div_style::ImageResourceId;
 
 use crate::{Engine, EngineError, InvalidationClass, NodeHandle};
 
+mod preview;
+
 #[derive(Default)]
 pub(crate) struct ImagePlayback {
     /// The GIFs that were painted, by the number of their resource. A still

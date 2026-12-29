@@ -136,8 +136,10 @@ at your next change. Press Ctrl+C in the terminal to end it.
 
 ### Without a screen
 
-On a server, in a container or over SSH no window can open. Let the app draw
-its first frame into a picture instead. No window opens then, and the app ends:
+On a server, in a container or over SSH, the app can save a picture and exit
+without opening a window. Div runs finite startup animations for up to three
+seconds on the document clock, without waiting in real time. Loops stay on
+their first frame.
 
 ```sh
 DIV_RENDER_PNG=first-frame.png cargo run

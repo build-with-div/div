@@ -10,7 +10,7 @@
 //! None of this works in a program built with `panic = "abort"`.
 
 use crate::document::Document;
-use crate::reported_error::{write_stderr, ReportedError};
+use crate::reported_error::ReportedError;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -53,7 +53,7 @@ thread_local! {
     static DEFAULT: Cell<PanicPolicy> = const { Cell::new(PanicPolicy::Propagate) };
 }
 
-fn message_of(payload: &(dyn Any + Send)) -> String {
+pub(crate) fn message_of(payload: &(dyn Any + Send)) -> String {
     if let Some(message) = payload.downcast_ref::<&'static str>() {
         (*message).to_owned()
     } else if let Some(message) = payload.downcast_ref::<String>() {
@@ -125,7 +125,7 @@ pub(crate) fn policy(document: Option<&Document>) -> PanicPolicy {
 pub(crate) fn report(document: Option<&Document>, error: &ReportedError) {
     match document {
         Some(document) => document.report(error),
-        None => write_stderr(error),
+        None => crate::startup::report(error),
     }
 }
 

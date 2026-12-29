@@ -138,9 +138,17 @@ Apps made with `div new` already have tests like these in `tests/ui.rs`.
 
 ## A picture of the whole app
 
-With the variable `DIV_RENDER_PNG` set to a file name, an app opens no window.
-It draws the first frame of its first window into that PNG file and ends, also
-on a machine without a screen:
+With `DIV_RENDER_PNG` set to a file name, an app draws its first window into
+that PNG file and exits. It needs no screen and opens no window.
+
+Div advances the document clock until finite startup animations finish or
+three seconds of document time have passed. It does this without sleeping.
+Loops and paused animations stay at their initial positions.
+
+For an animation drawn in Rust, request each step with
+`Document::request_finite_animation_frame` to include it in this advance.
+Ordinary `request_animation_frame` callbacks run on the first frame only.
+Use `HeadlessApp` below to choose the time yourself.
 
 ```bash
 DIV_RENDER_PNG=first-frame.png cargo run
