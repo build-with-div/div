@@ -14,7 +14,8 @@ and shadcn/ui, there is [a guide of its own](/docs/guides/shadcn/).
 | JSX or HTML | [`view!`](/docs/concepts/views/) |
 | `document`, `element` | `Document`, `Element`; `current_document()` |
 | `getElementById` | `Document::element_by_id`, or keep a `ref={…}` |
-| `querySelector` | none: use a `ref` or an id |
+| `querySelector`, `querySelectorAll` | `query_selector`, `query_selector_all` on `Document` and `Element` |
+| `matches`, `closest` | `Element::matches`, `Element::closest` |
 | `innerHTML` | none: build elements with `view!` or `Element::create` |
 | `appendChild`, `remove` | `append_child`, `remove` |
 | `getBoundingClientRect`, `offsetWidth` | `bounding_rect`, `offset_width` |
@@ -54,10 +55,10 @@ and shadcn/ui, there is [a guide of its own](/docs/guides/shadcn/).
 | `requestAnimationFrame` | `Document::request_animation_frame` |
 | `ResizeObserver`, `matchMedia` | the same names, in snake case |
 | `IntersectionObserver` | `IntersectionObserver::new(&document, IntersectionObserverInit { .. }, callback)` |
-| `querySelector`, `querySelectorAll` | `query_selector`, `query_selector_all` on `Document` and `Element` |
-| `matches`, `closest` | `Element::matches`, `Element::closest` |
 | `new CustomEvent(type, { detail })` | `Event::new(type, bubbles, cancelable).with_detail(value)`, read with `event.detail::<T>()` |
-| `navigator.clipboard` | `div::clipboard` |
+| `navigator.clipboard` | [`div::clipboard`](/docs/services/clipboard/) |
+| `Notification` | [`div::notification`](/docs/services/notifications/) |
+| `window.print()` | `Document::print` gives a PDF file or pictures; there is no print dialog |
 | `window.open(url)` | `div::shell::open_url`; a click on a link does nothing by itself |
 | `window.open` for your own window | `div::window::open` |
 | `localStorage`, IndexedDB | files in `div::paths`; bring a database crate if you need one |

@@ -1,6 +1,6 @@
 # Unsupported features
 
-What Div does not do today, 26 December 2026. The file ships in the native SDK
+What Div does not do today, 29 December 2026. The file ships in the native SDK
 as `UNSUPPORTED.md`. It lists what an app author would look for; the smaller
 differences from Chrome are named in the record of each change in
 [`docs/progress`](https://github.com/build-with-div/div/tree/main/docs/progress)
@@ -20,8 +20,8 @@ October and November 2026, is in this file's Git history.
 
 ## Platforms and graphics
 
-- macOS, Android, iOS and the browser. Div runs on Windows and on Linux with
-  X11.
+- Android, iOS and the browser. Div runs on Windows and on Linux with X11.
+- macOS. The window code is written and compiles, but has never run on a Mac.
 - Wayland windows of its own. On a Wayland desktop Div's windows run through
   XWayland, which must be installed; without it an app stops with an error that
   says so. At fractional display scales a desktop may scale such windows
@@ -31,24 +31,23 @@ October and November 2026, is in this file's Git history.
 
 ## Elements
 
-- Video and audio. Div will take video frames from the app but has no player of
-  its own ([RFC 0023](../alpha/rfcs/0023-video-frames.md)).
-- Commands that format text in a `contenteditable` element, such as Ctrl+B, and
-  pasting anything but plain text. Typing, Enter, deletion, cut, copy, undo and
-  input methods work there.
+- Playing video and audio. `<video>` shows the frames that the app decodes; Div
+  has no decoder and no player
+  ([RFC 0023](../alpha/rfcs/0023-video-frames.md)).
+- Commands that format text in a `contenteditable` element, such as Ctrl+B.
+  Typing, Enter, deletion, cut, copy, plain and formatted paste, undo and input
+  methods work there.
 - Images in the WebP, AVIF, BMP and ICO formats count as broken. A canvas asked
   for WebP gives PNG.
 - HTML in an SVG file that is shown as a picture is not drawn; in an SVG written
   in the page, `foreignObject` and `<image>` are. SVG text cannot be selected.
 - `appearance: base-select`. The open lists and pickers of native controls have
   a look of Div's own.
-- Enter, Space and a press on an element inside a `<summary>` do not open its `<details>`.
 
 ## Styles
 
-- `:target`, `:dir()` and the `::-webkit-` pseudo-elements of native controls
-  are not matched.
-- `text-wrap: balance` does nothing in a paragraph with a forced line break.
+- `:target` and the `::-webkit-` pseudo-elements of native controls are not
+  matched.
 - `StyleSheet::from_css` drops what it does not know, as a browser does, and
   lists it in its `DropReport`; `stylesheet!` refuses it when you build.
 
@@ -56,14 +55,14 @@ October and November 2026, is in this file's Git history.
 
 - Pinch zoom, and a context menu from a long press. One finger scrolls and
   flings, and `touch-action` decides where.
-- `MutationObserver`, `IntersectionObserver`, the Web Animations objects,
+- `MutationObserver`, the Web Animations objects,
   `requestIdleCallback` and workers.
 
 ## System
 
-- Notifications, a tray icon, global shortcuts, camera, microphone and
-  location.
-- Printing and PDF export.
+- Buttons and pictures in notifications, global shortcuts, camera, microphone
+  and location.
+- A print dialog. `Document::print` gives a PDF file or pictures.
 - Installers, signed packages and automatic updates.
 - Reloading markup or styles without a restart; `div dev` builds and restarts
   the app.

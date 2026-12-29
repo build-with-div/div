@@ -12,20 +12,23 @@ change. The [features page](/features/) lists everything with its state today.
 - HTML elements with their behavior: forms, labels, links, dialogs, popovers
   and native controls, and a browser preset for their look.
 - Stylesheets with the cascade, layers, custom properties, media queries, and
-  states such as `:hover` and `:focus-visible`; transitions and animations.
-- Inline SVG and a 2D canvas.
+  states such as `:hover` and `:focus-visible`; transitions, animations and
+  scroll timelines; anchor positioning.
+- Inline SVG, a 2D canvas, and `<video>` for frames that your app decodes.
+- Printing to a PDF file or pictures.
 - Windows, a menu bar, context menus, file dialogs, clipboard, desktop
-  notifications, async tasks and an HTTP client.
+  notifications, a tray icon, async tasks, an HTTP client and WebSockets.
+- Contrast themes, and roles, names and states for screen readers.
 - Headless UI tests with pixel snapshots.
 - A [component library](/components/) based on shadcn/ui designs, with dialogs,
   menus, select, tooltip and toast.
 
 [The release](https://github.com/build-with-div/div/releases/tag/v0.1.0-alpha.1)
-has demo programs to try without building anything.
+has eleven demo programs to try without building anything.
 
 ## Later
 
-- macOS.
+- macOS. The code is written and compiles; it has never run on a Mac.
 - Reloading markup and styles without a restart.
 - Video frames in YUV and in graphics memory. Div will not include a decoder or
   a player.
