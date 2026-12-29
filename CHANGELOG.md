@@ -182,7 +182,12 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 - **CLI:** `div dev` shows a changed CSS file in the running app, without a
   build or a restart; the `shadcn` template; `div build` writes the third-party notices
   and, for Windows installers, an `.ico` file, and `--folder` chooses where the
-  app goes; `div doctor` checks more of the machine.
+  app goes; `div doctor` checks more of the machine. New projects can install a
+  [finished Skia](docs/skia-archives.md) instead of compiling it: `div`
+  downloads the one that fits, checks its SHA-256, and compiles Skia where none
+  is published or fits, saying why. `div skia` does this for plain `cargo`. On
+  Windows `div new` and `div doctor` check that a project's folder is not too
+  deep to compile Skia in.
 - **Tests:** queries by role and label, display scales, prepared answers for
   file dialogs, window size and visibility, key presses and drags;
   `div::testing::retained_sizes` and `live_documents` find what an app keeps by

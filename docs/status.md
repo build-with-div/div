@@ -16,7 +16,7 @@ Each feature with its state is in [the website's list](../site/src/data/features
 | App framework | `view!`, `#[component]`, signals and effects, lists without wrapper elements, error boundaries, typed events, forms, text selection, editing in fields and in `contenteditable`, touch scrolling, drag and drop, input methods; several windows with state and icons, menus, file dialogs, a tray icon, notifications, a clipboard with formatted text, async tasks, an HTTP client and WebSockets. |
 | Platforms | Linux (X11, and Wayland desktops through XWayland; AT-SPI) and Windows (Win32, DirectWrite text, UI Automation). The window code for macOS is written and type-checked; nobody has run it on a Mac ([what is missing](macos-windows.md)). |
 | Components | shadcn/ui designs with Radix behavior in `div-components`, from accordion to tooltip; they follow the page's theme through custom properties. |
-| CLI | `div new` with three templates, `div dev` (rebuild and restart; a changed CSS file shows in the running app without either), `div build` (with third-party notices) and `div doctor`. |
+| CLI | `div new` with three templates, `div dev` (rebuild and restart; a changed CSS file shows in the running app without either), `div build` (with third-party notices), `div skia` (a finished Skia, or why it is compiled) and `div doctor`. |
 | Tests for apps | `TestApp`: input, queries by text, role and label, display scales, prepared file dialogs, and pixel snapshots. |
 | C ABI | 165 `divui_*` exports in `include/divui.h`; C and C++ consumers in `examples/c`. |
 

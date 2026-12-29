@@ -281,6 +281,9 @@ Linux and WSL keep compiling Skia from source. CI's Linux jobs reuse Skia
 through another tool, which reads the optimisation level from the build files
 (see [Compiled Skia](CI.md#compiled-skia)).
 
+New projects of `div new` install other archives, of which there is one for all
+profiles on Linux too: see [The finished Skia](skia-archives.md).
+
 The archive saves the Skia compile only (about 3 minutes on 24 cores, and
 about 140 MB per feature set). Most of a target directory is Rust: the
 shared `out\cargo-win-a8` holds about 35 GB in `debug\deps`. Each worktree

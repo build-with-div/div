@@ -1,0 +1,148 @@
+"""Tests of the finished Skia archives: what is packed, and which lock comes of it."""
+
+import json
+import tarfile
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools.release import skia_archives as archives
+
+LIBRARIES = {archives.LINUX: "lib{}.a", archives.WINDOWS: "{}.lib"}
+OPTIONS = 'extra_cflags += [ "-USK_ENABLE_AVX512_OPTS", "-msse3", "-O2" ]'
+
+
+class ArchiveTest(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def about(self, target: str, **more: str) -> dict:
+        library = {"glibc": "2.39"} if target == archives.LINUX else {"msvc": "14.44"}
+        return {"target": target, "rust_skia": archives.rust_skia(), "features": ["pdf"], "gn_args": OPTIONS, "compiler": "clang version 18",
+                **library, **more}
+
+    def compiled(self, target: str, *more: str) -> Path:
+        skia = self.folder / f"skia-{target}-{len(more)}"
+        skia.mkdir(exist_ok=True)
+        for name in ("skia", "skia-bindings", "zlib", *more):
+            (skia / LIBRARIES[target].format(name)).write_text(name, encoding="utf-8")
+        for name in ("bindings.rs", "build.ninja"):
+            (skia / name).write_text(name, encoding="utf-8")
+        return skia
+
+    def run_of_both(self) -> Path:
+        out = self.folder / "artifacts"
+        for target in archives.KEYS:
+            archives.pack(self.compiled(target), "MIT License", self.about(target), out / target)
+        return out
+
+    def test_an_archive_has_the_libraries_and_their_licences(self) -> None:
+        skia = self.compiled(archives.LINUX)
+        first = archives.pack(skia, "The licence of rust-skia", self.about(archives.LINUX), self.folder / "a")
+        with tarfile.open(first) as tar:
+            names = [member.name for member in tar]
+            notices = tar.extractfile(f"skia-binaries/{archives.NOTICES}").read().decode()
+        self.assertEqual(names, [f"skia-binaries/{name}" for name in
+                                 ("THIRD-PARTY-NOTICES.txt", "bindings.rs", "libskia-bindings.a", "libskia.a", "libzlib.a")])
+        for text in ("The licence of rust-skia", "zlib", "Skia", "Copyright"):
+            self.assertIn(text, notices)
+        self.assertNotIn("These programs contain", notices)
+        self.assertNotIn("LICENCE TEXT IS MISSING", notices)
+        again = archives.pack(skia, "The licence of rust-skia", self.about(archives.LINUX), self.folder / "b")
+        self.assertEqual(first.read_bytes(), again.read_bytes())
+
+    def test_what_has_no_licence_text_or_is_not_divs_skia_is_not_packed(self) -> None:
+        about = self.about(archives.LINUX)
+        with self.assertRaisesRegex(archives.demo_notices.NoticeError, "libother.a"):
+            archives.pack(self.compiled(archives.LINUX, "other"), "", about, self.folder)
+        with self.assertRaisesRegex(archives.ArchiveError, "ICU"):
+            archives.pack(self.compiled(archives.LINUX, "skparagraph", "icu"), "", about, self.folder)
+        skia = self.compiled(archives.LINUX)
+        (skia / "bindings.rs").unlink()
+        with self.assertRaisesRegex(archives.ArchiveError, "not the output"):
+            archives.pack(skia, "", about, self.folder)
+
+    def test_the_options_that_reached_the_compiler(self) -> None:
+        command = "clang++ -DSKIA_IMPLEMENTATION=1 -O{0} -I../x -O{0} -USK_ENABLE_AVX512_OPTS -msse3 -O2 -c a.cpp\n"
+        others = "clang -O0 -c zlib.c\nar rcs libskia.a a.o\n"
+        self.assertEqual(archives.check_options(command.format(3) * 2 + others, OPTIONS, archives.LINUX), 2)
+        for wrong, why in (
+            (command.format(3) + command.format(0), "-O0"),
+            (command.format(3) + command.format(3).replace("-msse3 ", ""), "-msse3"),
+            (command.format(3).replace("-O2 ", "") + " -O2 -O3", "-O3"),
+            (others, "no compiler command"),
+        ):
+            with self.assertRaisesRegex(archives.ArchiveError, why):
+                archives.check_options(wrong, OPTIONS, archives.LINUX)
+
+    def test_the_lock_has_what_the_files_are(self) -> None:
+        run = self.run_of_both()
+        lock = json.loads(archives.locked_run(run, "https://example.org/r"))
+        self.assertEqual(lock["rust_skia"], archives.rust_skia())
+        self.assertEqual([entry["target"] for entry in lock["archives"]], [archives.WINDOWS, archives.LINUX])
+        windows, linux = lock["archives"]
+        self.assertEqual((windows["msvc"], linux["glibc"]), ("14.44", "2.39"))
+        file = next((run / archives.LINUX).glob("*.gz"))
+        self.assertEqual(linux["url"], f"https://example.org/r/{file.name}")
+        self.assertEqual(linux["bytes"], file.stat().st_size)
+        self.assertEqual(linux["sha256"], archives.skia_prebuilt.sha256_file(file))
+
+    def test_a_run_that_is_not_whole_gives_no_lock(self) -> None:
+        run = self.run_of_both()
+        linux = next((run / archives.LINUX).glob("*.gz"))
+        whole = linux.read_bytes()
+        # Another file under the same name.
+        about = self.about(archives.LINUX)
+        other = archives.pack(self.compiled(archives.LINUX, "png"), "MIT License", about, self.folder / "other")
+        linux.write_bytes(other.read_bytes())
+        with self.assertRaisesRegex(archives.ArchiveError, "does not hold the files"):
+            archives.locked_run(run, "https://example.org")
+        linux.write_bytes(whole)
+        archives.locked_run(run, "https://example.org")
+        # The archive for one system is missing.
+        manifest = linux.with_name(linux.name + ".json")
+        text = manifest.read_text(encoding="utf-8")
+        manifest.unlink()
+        with self.assertRaisesRegex(archives.ArchiveError, "needed are"):
+            archives.locked_run(run, "https://example.org")
+        # It is of another Skia.
+        changed = json.loads(text)
+        changed["rust_skia"] = "b" * 40
+        manifest.write_text(json.dumps(changed), encoding="utf-8")
+        with self.assertRaisesRegex(archives.ArchiveError, "not the name of the archive"):
+            archives.locked_run(run, "https://example.org")
+
+    def test_a_file_outside_the_folder_is_refused(self) -> None:
+        run = self.run_of_both()
+        linux = next((run / archives.LINUX).glob("*.gz"))
+        with tarfile.open(linux, "w:gz") as tar:
+            info = tarfile.TarInfo("skia-binaries/../../elsewhere")
+            tar.addfile(info)
+        with self.assertRaisesRegex(archives.ArchiveError, "something else"):
+            archives.read_run(run)
+
+    def test_a_lock_without_hashes_asks_for_the_same_skia(self) -> None:
+        path = self.folder / "lock"
+        path.write_text(archives.LOCK.read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertEqual(archives.main(["unlock", "--number", "7", "--lock", str(path)]), 0)
+        lock, committed = json.loads(path.read_text(encoding="utf-8")), json.loads(archives.LOCK.read_text(encoding="utf-8"))
+        self.assertEqual(lock["rust_skia"], committed["rust_skia"])
+        for entry, now in zip(lock["archives"], committed["archives"]):
+            self.assertIsNone(entry["sha256"])
+            self.assertIn(f"/{archives.release_tag(lock['rust_skia'], 7)}/", entry["url"])
+            for name in ("target", "features", "gn_args_sha256"):
+                self.assertEqual(entry[name], now[name])
+            self.assertEqual(entry["url"].rsplit("/", 1)[1], now["url"].rsplit("/", 1)[1])
+
+    def test_the_longest_header_is_found_in_ninjas_words(self) -> None:
+        deps = ("obj/a.obj: #deps 3, deps mtime 1 (VALID)\n"
+                "    ../../../.cargo/git/checkouts/r/a31b86b/skia-bindings/skia/src/a.h\n"
+                "    C:\\c\\r\\a31b86b\\skia-bindings\\skia\\one\\two\\b.h\n"
+                "    /usr/include/a-long-name-that-does-not-count/and/more/of/it.h\n\n")
+        self.assertEqual(archives.longest_header(deps), "one/two/b.h")
+
+
+if __name__ == "__main__":
+    unittest.main()

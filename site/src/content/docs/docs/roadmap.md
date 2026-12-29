@@ -31,7 +31,7 @@ has eleven demo programs to try without building anything.
 
 - **macOS.** The code is written and compiles; the next step is running it on Macs.
 - **ARM**, on Windows, Linux and Apple silicon.
-- Reloading markup and styles without a restart.
+- Reloading markup without a restart.
 
 ## Later
 

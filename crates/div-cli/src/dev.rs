@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use crate::args::DevOptions;
 use crate::cargo::{self, App, Build};
 use crate::live_css::{self, Answer, Need, Talk};
+use crate::skia_route::{self, Plan};
 use crate::watch::Watcher;
 use crate::Result;
 
@@ -24,9 +25,10 @@ const MAX_COPIES: u32 = 32;
 
 pub fn run(options: &DevOptions) -> Result<()> {
     let app = cargo::app(options.manifest_path.as_deref())?;
-    crate::skia::adapt_config(app.directory(), std::env::consts::OS, || {
-        crate::skia::used_by(&app.manifest_path, false)
+    let route = skia_route::prepare(&Plan::new(&app, options.release), || {
+        skia_route::used_by(&app.manifest_path, false)
     })?;
+    skia_route::report(&route);
     let bin = app.bin(options.bin.as_deref())?;
     let watcher = Watcher::new(watched_paths(app.directory(), &app.assets, &app.watch));
     let mut manifest = None;

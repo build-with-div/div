@@ -65,9 +65,9 @@ Nothing of Div is on crates.io yet, so `cargo add` cannot fetch it. The `div`
 command, built from this repository, makes a project with the right
 dependencies.
 
-You need a PC with a 64-bit x86 processor, about 15 GB of free disk space, Rust
-1.85 or newer, Git, Python 3, Ninja and clang, and on Windows the Visual Studio
-C++ build tools.
+You need a PC with a 64-bit x86 processor, about 8 GB of free disk space, Rust
+1.85 or newer, Git, and C++ build tools: on Windows Visual Studio's, on Linux
+some packages.
 [Getting started](site/src/content/docs/docs/getting-started.md) says how to
 install them on each system.
 
@@ -82,9 +82,11 @@ div dev         # opens the app; shows a saved CSS file, builds again for a Rust
 The app keeps the version of Div that your `div` command has, whatever changes
 here later. Installing downloads about 850 MB (2 GB on disk), mostly the sources
 of the Skia graphics library, and warns about patches `not used in the crate
-graph`; that is expected. The first `div dev` compiles Skia. For the smallest template
-that took 8 to 16 minutes on CI machines. In your code the package `divui` is
-called `div`: `use div::prelude::*`.
+graph`; that is expected. `div` then downloads a finished Skia if one fits your
+system. If none does, `div doctor` says why, and the first `div dev` compiles Skia:
+that takes Python 3, Ninja, clang and 15 GB of disk space, and for the smallest
+template it took 8 to 16 minutes on CI machines. In your code the package `divui`
+is called `div`: `use div::prelude::*`.
 
 No screen, as over SSH or in a container? `DIV_RENDER_PNG=first-frame.png cargo run`
 draws the app's first frame into a picture instead of opening a window.
@@ -93,8 +95,8 @@ has the line for PowerShell.
 
 ## Run the examples
 
-They need the same tools, and a copy of this repository. The first one compiles
-Skia again, for this copy:
+They need a copy of this repository. The first one compiles Skia from source, so
+they also need [the tools for that](site/src/content/docs/docs/getting-started.md#compiling-skia-yourself):
 
 ```bash
 git clone --branch v0.1.0-alpha.1 https://github.com/build-with-div/div

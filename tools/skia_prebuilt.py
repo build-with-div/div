@@ -190,11 +190,13 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def run_cargo(cargo_args: list[str], env: dict[str, str]) -> subprocess.CompletedProcess:
+def run_cargo(
+    cargo_args: list[str], env: dict[str, str], folder: Path = WORKSPACE
+) -> subprocess.CompletedProcess:
     """Run cargo with JSON messages; echo stderr; return the captured result."""
     result = subprocess.run(
         ["cargo", cargo_args[0], "--message-format=json", *cargo_args[1:]],
-        cwd=WORKSPACE,
+        cwd=folder,
         env=env,
         capture_output=True,
         text=True,

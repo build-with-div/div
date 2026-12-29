@@ -25,6 +25,17 @@ both ways.
 The home page shows one of these pairs: the card from the code example,
 drawn by Chromium from HTML and by Div from Rust.
 
+## A finished Skia
+
+Pixels depend on how Skia is compiled, so Div fixes its options. Where a finished
+Skia fits your system, a new project installs one that was compiled on GitHub's
+machines with these options, and `div` checks its SHA-256 first. There is one for each system, for debug and
+release builds alike: Skia is compiled at the optimization level Chromium uses,
+`-O2`, whatever level your project has, and so is a Skia that
+[you compile yourself](/docs/getting-started/#compiling-skia-yourself). What can
+differ there is the compiler: another version of clang may round a color or an
+edge differently. We have not measured how often that happens.
+
 ## Where it still differs
 
 - **Components.** Nine simple ones at rest match shadcn/ui in 251 of 336 pictures,
