@@ -72,7 +72,10 @@ form.addEventListener("submit", (event) => {
   sent = true;
   const wrong = Object.keys(checks).filter(check);
   if (wrong.length) return one(wrong[0]).focus();
-  one("account").textContent = `Account created. name: ${one("name").value}, email: ${one("email").value}`;
+  const plan = document.querySelector('[role=radio][aria-checked=true]').value;
+  const news = one("news").getAttribute("aria-checked") === "true" ? ", news: on" : "";
+  one("account").textContent = `Account created. name: ${one("name").value}, email: ${one("email").value}, ` +
+    `country: ${country.dataset.value}, plan: ${plan}${news}, terms: on`;
 });
 for (const type of ["input", "change", "choice"]) {
   form.addEventListener(type, () => { if (sent) Object.keys(checks).forEach(check); }, true);

@@ -119,6 +119,8 @@ class SpeechSocket:
                 else:
                     settings[name] = value
                 answer(f"{ACCEPTED.get(name, 200)} OK {name} SET")
+            elif line.upper() == "HISTORY GET CLIENT_ID":
+                answer(f"245-{client}", "245 OK CLIENT ID SENT")
             elif command == "GET" and len(words) > 1:
                 answer(f"251-{settings.get(words[1].upper(), '')}", "251 OK GET RETURNED")
             elif command == "LIST" and len(words) > 1 and words[1].upper() == "OUTPUT_MODULES":

@@ -49,6 +49,7 @@ Tab
 
 ## The answer of a valid form
 Shift+Tab
+Ctrl+a
 type analytical
 Tab
 type analytical

@@ -387,6 +387,45 @@ This covers all libraries that Skia's build can have included.
 The input `test-package` packs all the same. The archive's name and its README
 then say that it is not for sharing, and the README lists what is wrong.
 
+## Screen readers and input methods
+
+Start `.github/workflows/assistive.yml` by hand before a release. It runs
+only on GitHub-hosted Windows 2025 and Ubuntu 24.04 images. The drivers send
+real keystrokes and change input settings. Keep them off personal desktops.
+
+| Input | Default | Effect |
+|---|---|---|
+| `nvda` | true | Windows, portable NVDA 2026.3.3 with the silent synthesizer |
+| `orca` | true | Ubuntu's Orca under Xvfb and Openbox with a private session bus and a speech service that records text |
+| `narrator` | false | Windows Narrator, last phrase only, without timings |
+| `ime` | both | Try Japanese and Chinese on `linux`, `windows`, `both` or `none` |
+| `only` | empty | All eight reader scenarios, or names from `tools/assistive/steps` without the extension, e.g. `signup,todo` |
+| `programs` | empty | Build all seven programs, or supply the ID of a trusted earlier run of this workflow to reuse its builds for a driver change |
+
+Use a fresh build for release evidence. The program artifacts last seven
+days. Each `assistive-results-*` artifact lasts fourteen days and identifies
+the program and driver commits separately. The browser, reader, raw reader
+logs and browser profile stay on the disposable runner. The downloads are
+checked by `tools/assistive/prepare.py`. Ubuntu packages come from the image's
+signed repositories and the job records their versions.
+
+The same reader tries each demo and its small HTML counterpart in Chrome
+for Testing 147.0.7727.50. Each text file pairs what the reader said after
+each step. Use `differences.txt` to find the steps to review and
+`*-keys.json` to see intervening keys during a search. A silent run, missed
+target, program failure, reader error or change from a reviewed transcript
+fails the job. Before the first review the run records speech. Success alone
+does not establish that the announcements are useful. See the
+[review instructions](../tests/assistive/spoken/README.md).
+
+IBus uses Anthy and libpinyin in a separate X session. The Windows job tries
+each system language capability separately and records a setup failure if it
+cannot enable one. Check `ime/<language>/<control>/result.txt` against the
+event log. Compare the demo's pictures at preview, conversion, Escape and
+commit. Check the composing underline and compare the candidate window's
+position in `positions.json` with the caret in the demo. The automated checks
+cover events and values. They cannot certify those visual details.
+
 ## Local source checks
 
 ```bash

@@ -17,6 +17,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 import traceback
 from pathlib import Path
@@ -24,9 +25,9 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from tools.assistive import runner_only, transcript  # noqa: E402
+from tools.assistive import prepare, recording, runner_only, transcript  # noqa: E402
 from tools.assistive.readers import READERS, write_json  # noqa: E402
-from tools.assistive.steps import Scenario, Step, load  # noqa: E402
+from tools.assistive.steps import Scenario, Step  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 EXPECTED = HERE.parents[1] / "tests" / "assistive" / "spoken"
@@ -43,6 +44,7 @@ class Session:
         self.heard = len(reader.said())
         self.lines: list[tuple[str, str | None]] = []
         self.delays: list[tuple[str, float]] = []
+        self.presses = []
         self.delay = 0.0
 
     def listen(self, since: float, first: float = FIRST, silence: float = SILENCE) -> list[str]:
@@ -52,6 +54,8 @@ class Session:
         count, last = self.heard, time.time()
         while True:
             said = self.reader.said()
+            if time.time() - since > 45:
+                raise TimeoutError("the reader did not fall silent")
             if len(said) > count:
                 count, last = len(said), time.time()
             now = time.time()
@@ -71,7 +75,9 @@ class Session:
             self.lines.append(("(another window had taken the focus)", transcript.spoken(self.listen(time.time()))))
         since = time.time()
         self.keys.press(chord)
-        return self.listen(since)
+        phrases = self.listen(since)
+        self.presses.append({"key": chord, "speech": phrases})
+        return phrases
 
     def do(self, step: Step) -> None:
         if step.kind == "heading":
@@ -93,6 +99,8 @@ class Session:
                 return
             phrases = self.press(chord)
         elif step.kind == "type":
+            if not self.keys.has_focus(self.window):
+                self.keys.activate(self.window)
             since = time.time()
             self.keys.write(step.what)
             phrases = self.listen(since)
@@ -126,6 +134,7 @@ def run_side(side: str, scenario: Scenario, options, reader, keys, work: Path) -
         command = [str(program), *arguments]
     else:
         command = chrome_command(options.chrome, HERE / "pages" / scenario.page, work / "profile")
+    session = None
     with open(work / f"{side}.log", "w") as output:
         process = subprocess.Popen(command, cwd=work, stdout=output, stderr=output)
     try:
@@ -150,6 +159,8 @@ def run_side(side: str, scenario: Scenario, options, reader, keys, work: Path) -
         return session
     finally:
         end_program(process)
+        if session:
+            write_json(options.output / f"{scenario.name}-{side}-keys.json", session.presses)
         shutil.copy(work / f"{side}.log", options.output / f"{scenario.name}-{side}.log")
 
 
@@ -194,18 +205,16 @@ def main() -> int:
     for name in ("reader_program", "programs", "chrome", "output"):
         setattr(options, name, getattr(options, name).absolute())
     options.output.mkdir(parents=True, exist_ok=True)
-    wanted = [name.strip() for name in options.only.split(",") if name.strip()]
-    scenarios = [load(path) for path in sorted((HERE / "steps").glob("*.txt"))
-                 if not wanted or path.stem in wanted]
-    work = options.output / "work"
-    work.mkdir(exist_ok=True)
+    scenarios = prepare.selected(options.only)
+    # A timeout or failed start must never put a reader log in an artifact.
+    work = Path(tempfile.mkdtemp(prefix="div-reader-"))
     reader = READERS[options.reader](options.reader_program, work)
-    reader.start()
-    about = [f"Read by {reader.version()}. Chrome is Chrome for Testing 147.0.7727.50 with the page",
-             "in tools/assistive/pages."]
-    print(about[0], flush=True)
     failures, times = [], []
     try:
+        reader.start()
+        about = [f"Read by {reader.version()}. Chrome is Chrome for Testing {prepare.CHROME} with the page",
+                 "in tools/assistive/pages."]
+        print(about[0], flush=True)
         for scenario in scenarios:
             sessions = {}
             for side in ("div", "chrome"):
@@ -214,6 +223,8 @@ def main() -> int:
                 began = time.monotonic()
                 try:
                     sessions[side] = run_side(side, scenario, options, reader, keys, own)
+                    failures.extend(f"{scenario.name} ({side}): {issue}"
+                                    for issue in recording.failures(sessions[side].lines))
                 except Exception as error:
                     failures.append(f"{scenario.name} ({side}): {error}")
                     traceback.print_exc()
@@ -221,6 +232,7 @@ def main() -> int:
             lines = {side: session.lines if session else [] for side, session in sessions.items()}
             entries = transcript.join(lines.get("div", []), lines.get("chrome", []))
             old = EXPECTED / reader.name / f"{scenario.name}.txt"
+            recording.review(options.output / "differences.txt", scenario.name, entries, old.exists())
             if old.exists():
                 before = transcript.read(old.read_text(encoding="utf-8"))
                 transcript.keep_notes(before, entries)
@@ -228,12 +240,20 @@ def main() -> int:
             text = transcript.write(scenario.program.replace("-", " "), about, entries)
             (options.output / f"{scenario.name}.txt").write_text(text, encoding="utf-8", newline="\n")
             print(text, flush=True)
-            times += [found for session in sessions.values() if session and (found := summary(scenario.name, session))]
+            if reader.name != "narrator":
+                times += [found for session in sessions.values() if session and (found := summary(scenario.name, session))]
             unlike = transcript.differences(entries)
             print(f"== {scenario.name}: {len(unlike)} of {len(entries)} steps differ from Chrome\n", flush=True)
+    except Exception as error:
+        failures.append(str(error))
+        traceback.print_exc()
     finally:
         problems = sorted(set(reader.problems()))
-        reader.stop()
+        if reader.process is not None:
+            try:
+                reader.stop()
+            except Exception as error:
+                failures.append(f"reader shutdown: {error}")
         write_json(options.output / "times.json", times)
         (options.output / "problems.txt").write_text("\n".join(problems + failures) + "\n", encoding="utf-8")
         shutil.rmtree(work, ignore_errors=True)
@@ -242,7 +262,7 @@ def main() -> int:
               "at {slowest_at}".format(**found))
     for line in [f"the reader's log: {problem}" for problem in problems] + failures:
         print(line)
-    return 1 if failures else 0
+    return 1 if failures or problems else 0
 
 
 if __name__ == "__main__":

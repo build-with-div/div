@@ -15,7 +15,7 @@ Space
 seek Shift+Tab "New item" 9
 type Rest
 Enter
-Tab x9
+Tab x8
 
 ## Removing
 Enter

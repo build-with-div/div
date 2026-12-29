@@ -13,7 +13,7 @@ Enter
 seek Tab "\bOpen\b" 60
 Enter
 wait 500
-Down x4
+Down x3
 Right
 wait 500
 Down
