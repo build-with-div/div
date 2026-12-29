@@ -348,7 +348,7 @@ pub fn expected_in(app: &App) -> Result<String, String> {
             return Ok("the app's own settings name a finished one".into());
         }
         return Err(format!(
-            "`div` chooses it only in a {} that it wrote",
+            "{} is not the file that `div` writes, so no finished one is used",
             path.display()
         ));
     }
