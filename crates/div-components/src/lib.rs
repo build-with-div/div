@@ -74,6 +74,7 @@ mod tabs;
 mod test_support;
 mod text_field;
 mod text_limits;
+mod text_prop;
 mod textarea;
 mod theme;
 mod toast;
@@ -194,6 +195,7 @@ pub use tabs::{
     Tabs, TabsContent, TabsContentProps, TabsList, TabsListProps, TabsProps, TabsTrigger,
     TabsTriggerProps,
 };
+pub use text_prop::TextProp;
 pub use textarea::{Textarea, TextareaProps};
 pub use theme::{Theme, Token};
 pub use toast::{toast, ToastAction, ToastOptions, Toaster, ToasterPosition, ToasterProps, Toasts};

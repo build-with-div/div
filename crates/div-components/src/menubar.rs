@@ -212,14 +212,14 @@ pub fn MenubarCheckboxItem(
 #[allow(non_snake_case)]
 #[component]
 pub fn MenubarRadioGroup(
-    #[prop(optional, into)] default_value: String,
+    #[prop(optional, into)] default_value: crate::TextProp,
     #[prop(optional, into)] value: Option<Signal<String>>,
     #[prop(optional, into)] on_value_change: Option<OnChange<String>>,
     children: Children,
 ) -> ViewNode {
     let value = match value {
         Some(signal) => Controllable::controlled(signal, on_value_change),
-        None => Controllable::uncontrolled(default_value, on_value_change),
+        None => Controllable::uncontrolled(default_value.initial(), on_value_change),
     };
     menu_radio_group(FAMILY, value, children)
 }

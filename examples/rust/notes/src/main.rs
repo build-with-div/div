@@ -219,10 +219,6 @@ fn app(notes: Notes) -> ViewNode {
     };
     let add = move || {
         notes.add();
-        // `Input` has no prop for a value that follows a signal.
-        if let Some(field) = search.get() {
-            field.set_control_value("").expect("a text field");
-        }
         focus(editor);
     };
     let found = results::matching(notes);
@@ -246,11 +242,10 @@ fn app(notes: Notes) -> ViewNode {
     view! {
         <main class="app">
             <div class="side">
-                <Input input_type={"search"} placeholder={"Search notes"} ref={move |field: &Element| {
+                <Input input_type={"search"} placeholder="Search notes" value={notes.query} ref={move |field: &Element| {
                     search.set(field);
                     field.set_attribute("aria-label", "Search notes").unwrap();
-                }}
-                    on:input={move |event: &Event| notes.query.set(typed(event))} />
+                }} />
                 <ul class="list" aria-label="Notes">
                     {For(move || found.get(), |note| note.id, move |note| row(notes, note))}
                 </ul>

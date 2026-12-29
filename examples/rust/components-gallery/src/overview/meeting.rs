@@ -257,15 +257,7 @@ impl Meeting {
         } else {
             "location-light"
         };
-        let title = view! {
-            <Input id={id} placeholder={"Meeting name"}
-                on:input={move |event: &Event| self.title.set(event.target().unwrap().control_value().unwrap().unwrap_or_default())} />
-        };
-        if let ViewNode::Element(field) = &title {
-            field
-                .set_control_value(&self.title.get_untracked())
-                .unwrap();
-        }
+        let title = view! { <Input id={id} placeholder="Meeting name" value={self.title} /> };
         let weekly = SwitchState::new(SwitchOptions {
             checked: Some(self.weekly),
             on_checked_change: Some(Rc::new(move |next| self.weekly.set(next))),

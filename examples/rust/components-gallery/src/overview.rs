@@ -83,12 +83,8 @@ fn notes(layout: Layout) -> ViewNode {
     } else {
         "note-light"
     };
-    let words = create_signal(0);
-    let count = move |event: &Event| {
-        let field = event.target().expect("the notes field");
-        let text = field.control_value().unwrap().unwrap_or_default();
-        words.set(text.split_whitespace().count());
-    };
+    let text = create_signal(String::new());
+    let words = create_memo(move || text.with(|note| note.split_whitespace().count()));
     view! {
         <Card css={NOTES}>
           <div style:display="flex" style:flex-direction="column" style:flex-grow="1"
@@ -100,7 +96,7 @@ fn notes(layout: Layout) -> ViewNode {
                 </span>
             </div>
             <div style:display="flex" style:flex-grow="1">
-                <Textarea id={id} rows={2} placeholder={"Add a note…"} on:input={count} />
+                <Textarea id={id} rows={2} placeholder={"Add a note…"} value=text />
             </div>
           </div>
         </Card>

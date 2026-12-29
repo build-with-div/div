@@ -90,20 +90,7 @@ fn wide_button() -> ViewNode {
 }
 
 fn name_field(name: Signal<String>) -> ViewNode {
-    let field = create_node_ref();
-    create_effect(move || {
-        if let Some(input) = field.get() {
-            input
-                .set_control_value(&name.get())
-                .expect("a text field takes a value");
-        }
-    });
-    view! {
-        <Input ref={field} on:input={move |event: &Event| {
-            let input = event.target().expect("an input event has a target");
-            name.set(input.control_value().ok().flatten().unwrap_or_default());
-        }} />
-    }
+    view! { <Input placeholder="Your name" value=name /> }
 }
 
 fn notify_switch(notify: Signal<bool>) -> ViewNode {

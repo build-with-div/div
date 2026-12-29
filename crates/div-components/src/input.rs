@@ -31,6 +31,10 @@ use crate::theme::look;
 /// sets `aria-invalid="true"`, which shadcn styles with the destructive
 /// color. `disabled` and `invalid` can follow a signal: see [`BoolProp`].
 ///
+/// `placeholder`, `default_value` and `value` take [`TextProp`](crate::TextProp).
+/// The default is restored on reset. `value` sets the live text and, for a
+/// `Signal<String>`, writes edits and resets back to the signal.
+///
 /// For a form: `name` is the name the value is sent under, or the name of the
 /// [`Field`](crate::Field) around it; `required` and `min_length` are
 /// checked when the form is submitted; `id` lets a `<label for>` name it.
@@ -38,8 +42,9 @@ use crate::theme::look;
 #[component]
 pub fn Input(
     #[prop(builder_default = "text")] input_type: &'static str,
-    #[prop(optional, into)] placeholder: Option<&'static str>,
-    #[prop(optional, into)] default_value: Option<&'static str>,
+    #[prop(optional, into)] placeholder: crate::TextProp,
+    #[prop(optional, into)] default_value: crate::TextProp,
+    #[prop(optional, into)] value: crate::TextProp,
     #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] invalid: BoolProp,
     #[prop(optional, into)] id: String,
@@ -73,8 +78,6 @@ pub fn Input(
     let min_length = min_length.map(|length| length.to_string());
     for (name, value) in [
         ("type", Some(input_type)),
-        ("placeholder", placeholder),
-        ("value", default_value),
         ("id", Some(id.as_str()).filter(|id| !id.is_empty())),
         ("name", name.as_deref()),
         ("required", required.then_some("")),
@@ -86,6 +89,9 @@ pub fn Input(
                 .unwrap_or_else(|error| panic!("set {name}: {error}"));
         }
     }
+    placeholder.set_placeholder(&input);
+    default_value.set_default(&input);
+    value.set_value(&input);
     disabled
         .or(crate::form::field_disabled())
         .attributes(&input, &[("disabled", "")]);

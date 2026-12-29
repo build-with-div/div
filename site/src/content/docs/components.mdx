@@ -80,8 +80,8 @@ imports with `*` make those names ambiguous.
   `Separator` is horizontal. `Progress` defaults to an indeterminate bar with a
   maximum of 100.
 - `label="Search"` passes a `String`. A few properties take a text that is
-  fixed in the program, a `&'static str`, and need braces: `input_type` and
-  `placeholder` of `Input`, `button_type`, and `value` of `TabsTrigger`,
+  fixed in the program, a `&'static str`, and need braces: `input_type` of
+  `Input`, `button_type`, and `value` of `TabsTrigger`,
   `TabsContent` and `RadioGroupItem`. Write `input_type={"email"}`.
 - `disabled` and `invalid` take a `bool`, a signal or a closure:
   `disabled=saving` follows the signal `saving`, and `disabled={saving.get()}`
@@ -181,28 +181,28 @@ fn role_select(role: Signal<Option<String>>) -> ViewNode {
 }
 ```
 
-`Input` and `Textarea` have no state object. `default_value` is a fixed text
-for the start. For a value from your data, set it through `ref`, and listen to
-`on:input`:
+`Input` and `Textarea` take text, a `String`, a signal, a memo or a closure
+for `placeholder`, `default_value` and `value`. Pass a `Signal<String>` as
+`value` to keep the field and the signal in sync. Typing updates the signal
+and changing the signal updates the field.
 
 ```rust
 fn name_field(name: Signal<String>) -> ViewNode {
-    let field = create_node_ref();
-    create_effect(move || {
-        if let Some(input) = field.get() {
-            input
-                .set_control_value(&name.get())
-                .expect("a text field takes a value");
-        }
-    });
-    view! {
-        <Input ref={field} on:input={move |event: &Event| {
-            let input = event.target().expect("an input event has a target");
-            name.set(input.control_value().ok().flatten().unwrap_or_default());
-        }} />
-    }
+    view! { <Input placeholder="Your name" value=name /> }
 }
 ```
+
+Use `value={move || name.get()}` to send changes to the field in one
+direction. Edits then stay in the field until the source changes. Use
+`on:input` if you want to handle them yourself.
+
+`default_value` sets the initial text and the text restored by a form
+reset. For example, `default_value={move || saved.get()}` keeps the reset
+value up to date while the user edits a draft. If you give both properties,
+`value` sets the live text. Resetting the form updates a bound signal too.
+
+`CommandInput` accepts a search `value` and a `placeholder`. The placeholders
+of `SelectValue` and `ComboboxTrigger` can also follow signals.
 
 ## Button
 

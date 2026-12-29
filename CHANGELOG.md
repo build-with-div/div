@@ -107,6 +107,12 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   parameters, all optional in `view!`. `disabled` and `invalid` take a `bool`, a
   signal or a closure (`BoolProp`). Code that calls the functions without
   `view!` must pass the new arguments. `ButtonSize` has four icon sizes.
+- `Input`, `Textarea` and `CommandInput` take a live `value`. A
+  `Signal<String>` also receives edits. Placeholders and text defaults
+  accept strings, signals, memos and closures. When constructing props
+  structs directly, use `Option<TextProp>` for these fields, for example
+  `placeholder: Some("Name".into())`, and set unused fields to `None`.
+  This includes choice placeholders and menu radio group defaults.
 - C ABI: `divui_document_root` gives the `body` element. The page's overflow,
   scroll position and scroll sizes belong to `html`, which the new
   `divui_document_element` gives.

@@ -223,8 +223,8 @@ pub fn SelectTrigger(
 /// The chosen option's text, else `placeholder`.
 #[allow(non_snake_case)]
 #[component]
-pub fn SelectValue(#[prop(optional, into)] placeholder: String) -> ViewNode {
-    let value = part_state("SelectValue").value_text(&placeholder);
+pub fn SelectValue(#[prop(optional, into)] placeholder: crate::TextProp) -> ViewNode {
+    let value = part_state("SelectValue").value_text_prop(placeholder);
     styled(
         &value,
         "select-value",

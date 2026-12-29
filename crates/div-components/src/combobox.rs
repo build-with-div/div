@@ -69,7 +69,7 @@ pub fn Combobox(
 #[allow(non_snake_case)]
 #[component]
 pub fn ComboboxTrigger(
-    #[prop(builder_default = "", into)] placeholder: &'static str,
+    #[prop(optional, into)] placeholder: crate::TextProp,
     #[prop(default = "200px")] width: &'static str,
 ) -> ViewNode {
     let (state, labels) = part_state("ComboboxTrigger");
@@ -98,7 +98,7 @@ pub fn ComboboxTrigger(
             .borrow()
             .get(&value)
             .cloned()
-            .unwrap_or_else(|| placeholder.to_owned());
+            .unwrap_or_else(|| placeholder.get());
         if let Some(label) = weak.upgrade() {
             let _ = label.set_text(&text);
         }
