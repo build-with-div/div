@@ -27,6 +27,7 @@
 
 mod fixtures;
 mod states;
+mod static_page;
 mod trace;
 
 use div::prelude::*;
@@ -76,7 +77,7 @@ fn render(
     scale: f64,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let app = mount_fixture(id, width, height, scale)?;
-    let time = settle_popup(&app, id)?;
+    let time = static_page::settle(&app, id)?;
     app.render_png_to(time, output)?;
     Ok(())
 }
@@ -120,7 +121,7 @@ fn geometry(
     scale: f64,
 ) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
     let app = mount_fixture(id, width, height, scale)?;
-    let time = settle_popup(&app, id)?;
+    let time = static_page::settle(&app, id)?;
     app.document().begin_frame(time)?;
     app.document().update_all()?;
     // The fixture root and, after it, what the popups mounted on the body.

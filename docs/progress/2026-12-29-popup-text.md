@@ -109,7 +109,9 @@ command. The renderer built with `cargo build --locked -p div-components-render`
 The ink pixel and coloured pixel counts matched Chrome on all 24 lines
 over white in `fixed-solid`, `fixed-shadow` and `fixed-clear`.
 
-The following checks ran on the working branch on Windows.
+At `e2bf22bd` the same Linux commands passed 1,179 tests and the
+renderer built. Both operating systems matched all 1,344 smoothing
+decisions. The following checks ran at that revision on Windows.
 
 - `cargo test --locked -p div-paint -p div-text --lib` passed 842 tests,
   with one existing Linux-only glyph test ignored. The expanded
@@ -147,16 +149,68 @@ predates the additional coverage cases. All Chrome hashes agreed.
 
 All eight Tooltip pictures are unchanged. Every other open picture
 improved. All 56 changed state pictures show Dialog. The earlier renderer
-(`52cac56bd62a`) made the light Sheet worse by 23 pixels at 1.25? and
-193 at 1.5?. With run masks those two improve by 3,839 and 4,770 pixels
+(`52cac56bd62a`) made the light Sheet worse by 23 pixels at 1.25× and
+193 at 1.5×. With run masks those two improve by 3,839 and 4,770 pixels
 against baseline.
+
+## Static reference state
+
+The [manifest](../../tests/fidelity/components/reference/popup-pages/provenance.json)
+identifies run 51830139086. The hashes of both the
+[entry point](../../tests/fidelity/components/reference/popups/entry.tsx)
+and the [page builder](../../tests/fidelity/components/reference/popups/build-popups.mjs)
+match. The builder dumps the opened DOM, removes scripts, sets anchors
+and disables transitions and animations. Loading that markup afresh
+loses the active element. None of the 40 saved pages contains a script
+or an autofocus attribute. The first Select option retains a highlight
+attribute but its colour depends on `:focus`.
+
+The static renderer now blurs the active element after opening the
+popup, then waits for transitions to finish. Static geometry follows the
+same path. The components, traces and `states` keep their original focus
+behaviour. In particular, `states.json` explicitly focuses Cancel at rest.
+
+With grouped panels and explicit glyph masks the Windows rerun passed
+the three integration commands above (228, 52 and 50 tests), and
+`cargo test --locked -p div-paint --lib FILTER` for `layer_text`,
+`will_change` and `opacity` (3, 2 and 13, with overlap).
+`cargo test --locked -p div-components-render --test popup_pictures`
+passed both tests. All ten panels remained visible. At 800 by 600 in
+the light theme, the static Dialog and its focused state pictures differ
+only around the buttons. Cancel changes 956 pixels in [417,310,503,352)
+and Save changes 1,008 in [505,310,634,352). The separate renderer
+binary unit tests are pending.
+
+## Differences to check in the next comparison
+
+- **Paint, compositing.** In the light Context Menu at 1x the transparent
+  group at `4ddc5b87` matched the shadow but left 1,009 differences in
+  grey lettering, up to 49 levels. At `182d94fd` explicit glyph masks
+  brought lettering within two levels, while the shadow differed by one
+  level at x=100 and 101. The new recorder keeps both the transparent
+  group and the explicit masks. Opaque nested layers retain access to
+  LCD geometry. A backdrop filter already has its own group.
+- **Paint, overlay and shadow.** At `4ddc5b87` the light Dialog at 1x
+  differed by one level in 9,218 of its 13,112 differing pixels. Most
+  were in rows 360 to 393. Check the combined group's rounding.
+- **Static fixture focus.** Dialog, Alert Dialog and Sheet showed button
+  rings. In the light Select at 1x the first option had level 245 where
+  the reference had white. Check after clearing focus.
+- **Icon painting.** The close icon in Dialog and Sheet differs near
+  its strokes. At 1x in Dialog the levels were 174 in Chrome and 168 in
+  Div. Check opacity grouping and stroke antialiasing separately.
+- **Decoration painting.** Tooltip's 13 to 127 differing pixels are near
+  the arrow and rounded corners. In the 34-pixel case 33 differed by
+  one level. Tooltip uses LCD in both renderers.
+- **Text.** At `4ddc5b87` the light Dropdown Menu at 2x had 144 pixels
+  with unequal RGB channels where Chrome had grey. Check the remaining
+  differences against the line rectangles after recording explicit masks.
 
 ## Open
 
-The paint owner needs to repeat the Linux comparison after the
-additional coverage changes. Whole-picture differences remain in all
-ten open components. The new comparison report counts differences
-inside each line and outside the union of the measured rectangles.
+The comparison report counts differences inside each line and outside
+the union of the measured rectangles.
+
 The existing `native_opacity_lcd_text` test also
 records differences in grey glyph pixels. The text owner needs to check
 that separately from the choice of smoothing. Recheck positioning,

@@ -54,6 +54,27 @@ pub(crate) enum Layer {
 }
 
 impl Layer {
+    // Composite the decoration and contents once. A backdrop filter needs
+    // access to the parent pixels and already opens its own group. Keep
+    // the surface geometry for opaque descendants, without copying the
+    // parent pixels. The run masks decide which text can use that geometry.
+    pub(crate) fn begin_group(
+        self,
+        canvas: &dyn PaintCanvas,
+        style: &ComputedStyle,
+        suppress_transform: bool,
+    ) -> bool {
+        if self != Self::Transparent
+            || !style.backdrop_filter.is_empty()
+            || suppress_transform
+            || !canvas.local_to_device_as_3x3().rect_stays_rect()
+        {
+            return false;
+        }
+        canvas.save_layer_owned(None, None, SaveLayerFlags::PRESERVE_LCD_TEXT);
+        true
+    }
+
     pub(crate) fn enter(
         self,
         canvas: &dyn PaintCanvas,
