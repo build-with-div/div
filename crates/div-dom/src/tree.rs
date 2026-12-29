@@ -585,6 +585,8 @@ pub struct Document {
     /// The colour under everything where it is not the one of the root
     /// element's colour scheme: a sheet of paper has the user's own.
     pub paper_color: Option<Color>,
+    /// The part of a scroll bar that is drawn as used.
+    pub scroll_bar_highlight: Option<crate::ScrollBarHighlight>,
     legacy_canvas_body: Option<NodeId>,
     font_collection: std::sync::Arc<div_text::FontCollection>,
     raster_configuration: RasterConfiguration,
@@ -638,6 +640,7 @@ impl Document {
             prefers_dark: false,
             forced_colors: None,
             paper_color: None,
+            scroll_bar_highlight: None,
             legacy_canvas_body: None,
             font_collection,
             raster_configuration,
