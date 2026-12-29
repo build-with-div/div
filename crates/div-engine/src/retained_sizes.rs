@@ -15,8 +15,8 @@ impl Engine {
             ("node slots", self.node_slots.len()),
             ("removed nodes", self.removed_nodes.retained()),
             ("scene identities", self.scene_registry.retained()),
-            ("fragment rectangles", self.fragment_rects.len()),
-            ("fragment transforms", self.fragment_box_worlds.len()),
+            ("fragment rectangles", self.fragment_rects.retained()),
+            ("fragment transforms", self.fragment_box_worlds.retained()),
             ("controls", self.controls.len()),
             ("radio groups", self.radio_associations.len()),
             ("semantics", self.semantics.len()),
@@ -51,6 +51,7 @@ impl Engine {
             ("scroll notifications", self.scroll_notifications.retained()),
             ("style sheets", self.rule_set.sheets.len()),
             ("pending restyles", self.rule_set.pending_count()),
+            ("crossed elements", self.state_restyle.retained()),
             ("font problems", self.font_face_problems.len()),
         ]
     }

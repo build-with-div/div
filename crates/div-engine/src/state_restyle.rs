@@ -11,6 +11,10 @@ use div_dom::NodeId;
 
 use crate::{Engine, EngineError, NodeHandle};
 
+/// So many crossed elements are kept at most. Pointers can move on for long
+/// without an update; after that, comparing all elements costs less.
+const MOST_CROSSED: usize = 4096;
+
 /// Whether elements may need other styles at the next update, and which.
 #[derive(Debug, Default)]
 pub(crate) enum StateRestyle {
@@ -32,6 +36,17 @@ impl StateRestyle {
             Self::Settled => *self = Self::Crossed(elements.collect()),
             Self::Crossed(crossed) => crossed.extend(elements),
             Self::Any => {}
+        }
+        if self.retained() > MOST_CROSSED {
+            *self = Self::Any;
+        }
+    }
+
+    /// How many elements it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        match self {
+            Self::Crossed(crossed) => crossed.len(),
+            Self::Settled | Self::Any => 0,
         }
     }
 }
@@ -99,5 +114,28 @@ impl Engine {
             stack.extend(self.document.children(node));
         }
         nodes
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use div_dom::ElementTag;
+
+    #[test]
+    fn pointers_that_move_without_an_update_are_not_remembered_for_ever() {
+        let viewport = crate::ViewportMetrics::from_logical_size(200.0, 100.0, 1.0).unwrap();
+        let mut engine = Engine::new(viewport).unwrap();
+        let element = engine.create_element(ElementTag::Div).unwrap();
+        let mut restyle = StateRestyle::default();
+        for _ in 0..MOST_CROSSED {
+            restyle.cross([element].into_iter());
+            assert!(matches!(&restyle, StateRestyle::Crossed(_)));
+        }
+        for _ in 0..3 {
+            restyle.cross([element].into_iter());
+            assert!(matches!(&restyle, StateRestyle::Any));
+        }
+        assert_eq!(restyle.retained(), 0);
     }
 }

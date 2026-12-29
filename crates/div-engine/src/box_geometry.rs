@@ -34,6 +34,11 @@ impl<T> NodeTable<T> {
         self.get(node).is_some()
     }
 
+    /// How many nodes have a value, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.0.iter().flatten().count()
+    }
+
     /// The place of `node`'s value. `node` is one of the document's.
     pub(crate) fn place(&mut self, node: NodeId) -> &mut Option<T> {
         debug_assert!(!node.is_none());
@@ -113,6 +118,7 @@ mod tests {
         assert!(table.contains_key(&b) && !table.contains_key(&c));
         *table.place(c) = Some("c");
         assert_eq!(table.get(&b), Some(&"b"));
+        assert_eq!(table.retained(), 2);
         assert!(!table.emptied().contains_key(&b));
     }
 
