@@ -785,10 +785,10 @@ export const areas = [
   {
     id: 'access',
     name: 'Accessibility',
-    intro: 'For screen readers and keyboard users. Compared with Chrome’s accessibility tree, but not yet tried with a real screen reader.',
+    intro: 'For screen readers and keyboard users. Compared with Chrome’s accessibility tree, and tried with NVDA on Windows and Orca on Linux.',
     ariaGroup: 'ARIA attributes',
     groups: [
-      { name: 'System bridges', works: ['Windows (UI Automation)', 'Linux (AT-SPI)'], notYet: ['tests with a real screen reader'] },
+      { name: 'System bridges', works: ['Windows (UI Automation)', 'Linux (AT-SPI)'], partly: [['the words real screen readers say', 'NVDA and Orca read the demo apps; some words differ from Chrome’s, and a switch is announced as a button']] },
       {
         name: 'What is passed on',
         works: ['roles', 'names and descriptions', 'live regions', 'messages from code (ariaNotify)', 'text by line, word and character', 'press, expand and increase', 'the place of focus rings drawn on a canvas'],
@@ -881,7 +881,7 @@ export const areas = [
     name: 'Platforms',
     intro: 'Where it runs.',
     groups: [
-      { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['Linux on a Wayland desktop', 'Runs as X11 windows through XWayland, which must be installed; no test run is recorded yet']], building: [['macOS', 'Windows, menus and dialogs are written and compile; nobody has run them on a Mac yet']], notYet: ['Wayland windows without XWayland', 'iOS', 'Android', 'the browser'] },
+      { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['Linux on a Wayland desktop', 'Runs as X11 windows through XWayland, which must be installed; no test run is recorded yet']], building: [['macOS', 'Windows open and draw on a Mac, and nearly all tests pass; nobody has used the apps there by hand yet'], ['Windows and Linux on ARM64', 'Builds from source, and nearly all tests pass; no ready-made downloads yet']], notYet: ['Wayland windows without XWayland', 'iOS', 'Android', 'the browser'] },
       { name: 'Drawing', works: ['Vulkan drawing on Windows and Linux', 'automatic software fallback', 'software drawing', 'OpenGL display', 'headless to PNG', 'only the changed part is redrawn'], notYet: ['Metal and Direct3D'] },
       { name: 'Other languages', partly: [['C interface', 'Built and tested; not packaged yet']] },
     ],
