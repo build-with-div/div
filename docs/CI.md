@@ -294,10 +294,12 @@ crates must be published in the dependency order documented in
 `.github/workflows/demo-package.yml` is started by hand only. On Windows and on
 Linux it builds the demo programs, packs them with
 `tools/release/package_demos.py`, unpacks the archive again and lets every
-program draw its first frame. The archive and its SHA-256 sum are artifacts of
-the run, kept for 14 days. It makes no release, uploads nothing elsewhere and
-can only read the repository. For a release, the archives of a run on the
-released commit are attached to it by hand.
+program draw its first frame. A program that keeps files gets a folder beside
+the pictures for them, not the user's. On Linux the names of functions are
+stripped from the programs first; Windows programs hold none. The archive and
+its SHA-256 sum are artifacts of the run, kept for 14 days. It makes no release,
+uploads nothing elsewhere and can only read the repository. For a release, the
+archives of a run on the released commit are attached to it by hand.
 
 An archive holds the programs, a README, `LICENSE`, `NOTICE` and
 `THIRD-PARTY-NOTICES.txt`: every package that Cargo's locked graph links into
@@ -345,10 +347,10 @@ behind for messages about errors. So it finds a package from crates.io, and only
 if such a path is still in the program. It does not see a package that left no
 path, nor one from a git repository or a local folder. On 26 December 2026
 Cargo's graph linked 113 packages on Windows and 167 on Linux, the demos
-included. The search saw 33 of them in eight Windows programs, and 74 in two
-Linux programs that were built before Div dropped its Wayland packages. It is a
-second look, for a program that was built together with something else; the list
-itself comes from Cargo's graph.
+included. The search saw 33 of them in the eight Windows programs of that day,
+and 74 in two Linux programs that were built before Div dropped its Wayland
+packages. It is a second look, for a program that was built together with
+something else; the list itself comes from Cargo's graph.
 
 **What the look at the source files can find.** It reads each file of a package
 that is source code by its suffix, also those for other systems, and finds two

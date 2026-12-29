@@ -687,6 +687,33 @@ class Packages(unittest.TestCase):
                 self.assertIn(package_demos.program_name(demo.name, system), text)
             self.assertLessEqual(max(map(len, text.splitlines())), 90)
 
+    def test_the_readme_names_the_folders_that_programs_make(self) -> None:
+        for system, wanted in (("windows", ["%APPDATA%\\dev.example.notes", "%APPDATA%\\dev.example.settings"]),
+                               ("linux", ["~/.local/share/dev.example.notes", "~/.config/dev.example.settings"])):
+            archive = self.pack(system)
+            self.assertEqual(self.check(archive, system), [])
+            text = next((self.folder / system).glob("*/README.txt")).read_text(encoding="utf-8")
+            for folder in wanted:
+                self.assertIn(f"    {folder}\n", text)
+        self.assertEqual(package_demos.kept("linux", [demo for demo in package_demos.DEMOS if not demo.keeps]), "")
+
+    def test_drawing_leaves_the_users_folders_alone(self) -> None:
+        def run(command: list[str], cwd: Path, env: dict[str, str], **_: object) -> mock.Mock:
+            Path(env["DIV_RENDER_PNG"]).write_bytes(b"\x89PNG\r\n\x1a\n")
+            started[Path(command[0]).stem] = command[1:]
+            return mock.Mock(returncode=0)
+
+        started: dict[str, list[str]] = {}
+        archive = self.pack("windows")
+        with mock.patch.object(package_demos.subprocess, "run", side_effect=run), \
+                contextlib.redirect_stdout(io.StringIO()):
+            options = argparse.Namespace(archive=archive, unpack=self.folder / "drawn", render=True)
+            self.assertEqual(package_demos.check(options), [])
+        self.assertEqual(started.keys(), {demo.name for demo in package_demos.DEMOS})
+        for demo in package_demos.DEMOS:
+            wanted = [str(self.folder / "drawn" / "kept" / demo.keeps)] if demo.keeps else []
+            self.assertEqual(started[demo.name], wanted)
+
     def test_the_skia_of_the_build_is_found(self) -> None:
         with self.assertRaisesRegex(PackageError, "0 different Skias"):
             package_demos.built_skia(self.folder)
@@ -761,6 +788,14 @@ class Repository(unittest.TestCase):
             self.assertEqual(manifest["package"]["name"], demo.name)
             self.assertLessEqual({"windows", "linux"}, manifest["features"].keys())
             self.assertIn(f"(`{demo.name}`)", guide)
+
+    def test_a_demo_that_keeps_files_says_so(self) -> None:
+        for demo in package_demos.DEMOS:
+            source = (ROOT / f"examples/rust/{demo.name}/src/main.rs").read_text(encoding="utf-8")
+            self.assertEqual("paths::" in source, bool(demo.keeps), demo.name)
+            if demo.keeps:
+                self.assertIn(f'"{demo.folder}"', source)
+                self.assertIn(f'.join("{demo.keeps}")', source)
 
     def test_the_workflow_builds_each_demo(self) -> None:
         workflow = (ROOT / ".github/workflows/demo-package.yml").read_text(encoding="utf-8")
