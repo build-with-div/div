@@ -418,7 +418,12 @@ fails the job. Before the first review the run records speech. Success alone
 does not establish that the announcements are useful. See the
 [review instructions](../tests/assistive/spoken/README.md).
 
-IBus uses Anthy and libpinyin in a separate X session. The Windows job tries
+On Ubuntu, each install prints `apt-cache policy` and names packages with no
+candidate. Orca and IBus install separately after the shared X packages.
+The job saves the installed reader and input method versions in `packages.txt`.
+IBus uses Mozc (`mozc-jp`, active on launch) and `libpinyin` in a separate
+X session. Check `ibus-engines.txt` for the engines the daemon registered.
+The Windows job tries
 each system language capability separately and records a setup failure if it
 cannot enable one. Check `ime/<language>/<control>/result.txt` against the
 event log. Compare the demo's pictures at preview, conversion, Escape and

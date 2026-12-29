@@ -1,7 +1,8 @@
 # Screen readers and input methods, 29 December 2026
 
 Run 52485209963 of [Screen readers and input methods](../../.github/workflows/assistive.yml)
-started before the repairs below. Its recordings are pending review.
+started before the repairs below. The Ubuntu job stopped during installation.
+The Windows recordings are pending review.
 [CI](../CI.md#screen-readers-and-input-methods) describes the inputs and artifacts.
 
 - The eight scenarios in `tools/assistive/steps` pair six desktop demos with
@@ -16,10 +17,26 @@ started before the repairs below. Its recordings are pending review.
   and `cargo test --locked -p input-methods` (one headless test).
   `python -m unittest discover -s tools/assistive -t .` passed 20 tests on
   Windows. The Unix socket test was not run. The workflow YAML and Windows
-  input script parsed. A separate Bash syntax check of `linux.sh` passed.
+  input script parsed. A separate Bash syntax check of the original `linux.sh` passed.
 - No spoken expectations are approved. Review the first
   recordings against Chrome and the ARIA Authoring Practices before recording
   differences or attributing failures to the drivers, platform or demos.
+
+## Ubuntu package failure
+
+Ubuntu 24.04 had no `ibus-anthy` package. Neither Orca nor IBus ran in
+52485209963. The repository offered `ibus-mozc` 2.28.4715.102+dfsg-2.2build7.
+The driver now selects `mozc-jp` for Japanese and `libpinyin` for Chinese.
+It installs the Mozc engine configuration with `active_on_launch: True`
+before starting IBus and saves the engine list in `ibus-engines.txt`.
+Each install prints package policy and lists missing candidates. Orca and
+IBus install separately so either driver can run if the other install fails.
+The second Linux trial is pending review.
+
+After the switch, `python -m unittest discover -s tools/assistive -t .`
+passed 24 tests on Windows. The Unix socket test was not run. The new tests
+use simulated package and IBus commands. The workflow YAML parsed. The
+updated Bash script and the engines were not run locally.
 
 ## Headless reproductions and repairs
 
@@ -81,7 +98,15 @@ Both divui notification tests passed. The reference menu script produced
 two notifications for two identical actions in a JavaScript mock. Browser
 execution of that change is pending.
 The disconnected live-chat view passed its accessibility test. Its two
-socket tests were not run. Linux results are pending.
+socket tests were not run.
+
+All five Linux test commands on `504f2c79` passed. They used the commands
+below with the Linux features, combining the notification checks and
+`reading_text` target with the first command. That run passed 41 tests,
+including the Linux-only Chrome caret pixel comparison and all four
+`preedit_cursor` tests. The component filter passed 27, the additional menu
+and component checks passed six, the demo run passed 74 and the disconnected
+live-chat test passed. These counts overlap. The two socket tests were not run.
 
 ```text
 cargo test --locked -p div-platform -p div-engine -p divui --features div-platform/windows,divui/windows,divui/testing --lib --test text_entry_oracle --test preedit_cursor --test input_events_app --test v02_conformance --test native_focus --test editing_host_keys_oracle --test form_controls_under_change --no-fail-fast -- preedit ime_ composition editing_host_caret the_window_loops_application_passes_on_every_method text_editing_uses_grapheme_boundaries_and_supports_undo platform_observer_can_mutate a_window_without_the_focus text_entry_matches_chromium editing_host_keys_match_chromium

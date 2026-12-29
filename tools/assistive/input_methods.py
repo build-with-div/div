@@ -19,7 +19,7 @@ from tools.assistive.read_aloud import end_program
 from tools.assistive.readers import write_json
 
 WINDOWS = sys.platform == "win32"
-ENGINES = {"ja-JP": "anthy", "zh-CN": "libpinyin"}
+ENGINES = {"ja-JP": "mozc-jp", "zh-CN": "libpinyin"}
 CONTROLS = {"name": 0, "notes": 2, "message": 3}
 
 

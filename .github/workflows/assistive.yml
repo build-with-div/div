@@ -75,7 +75,7 @@ jobs:
         if: inputs.programs == ''
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends \
+          python3 -m tools.assistive.ubuntu \
             build-essential clang libclang-18-dev libfontconfig1-dev \
             libfreetype-dev libgl1-mesa-dev libx11-dev \
             libx11-xcb-dev libxcb1-dev libxkbcommon-dev ninja-build \
@@ -124,29 +124,32 @@ jobs:
         id: ready
         run: python3 -m tools.assistive.prepare identify
 
-      - name: Install the X session and Ubuntu packages
+      - name: Install the X session
         id: desktop
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends \
+          python3 -m tools.assistive.ubuntu \
             dbus-x11 xvfb xauth xdotool x11-utils x11-apps xclip openbox \
-            apparmor dconf-gsettings-backend gsettings-desktop-schemas \
-            libxkbcommon-x11-0 libgl1-mesa-dri libasound2t64 libnss3 fonts-noto-cjk \
-            orca at-spi2-core python3-speechd speech-dispatcher \
-            ibus ibus-gtk3 ibus-anthy ibus-libpinyin
-          dpkg-query -W orca at-spi2-core ibus ibus-anthy ibus-libpinyin | tee out/results/packages.txt
+            dconf-gsettings-backend gsettings-desktop-schemas \
+            libxkbcommon-x11-0 libgl1-mesa-dri fonts-noto-cjk
 
       - name: Read the demos and Chrome with Orca
         if: inputs.orca
         timeout-minutes: 90
         run: |
+          python3 -m tools.assistive.ubuntu apparmor libasound2t64 libnss3 \
+            orca at-spi2-core python3-speechd speech-dispatcher
+          dpkg-query -W orca at-spi2-core speech-dispatcher | tee -a out/results/packages.txt
           python3 -m tools.assistive.prepare chrome
           bash tools/assistive/linux.sh orca
 
       - name: Try Japanese and Chinese with IBus
         if: "!cancelled() && steps.desktop.outcome == 'success' && (inputs.ime == 'both' || inputs.ime == 'linux')"
         timeout-minutes: 15
-        run: bash tools/assistive/linux.sh ime
+        run: |
+          python3 -m tools.assistive.ubuntu ibus ibus-gtk3 ibus-mozc ibus-libpinyin
+          dpkg-query -W ibus ibus-mozc ibus-libpinyin | tee -a out/results/packages.txt
+          bash tools/assistive/linux.sh ime
 
       - uses: actions/upload-artifact@v7
         if: always()
