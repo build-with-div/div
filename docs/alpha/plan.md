@@ -408,6 +408,10 @@ installers, auto-update.
 
 ## Workstreams
 
+As planned in November 2026, kept as history: some of what is listed for alpha.2
+here is in alpha.1. The
+[definition above](#alpha1-definition-16-november-2026) says what alpha.1 has.
+
 Each track is split into the independent units listed. "Owns" means no other track edits those paths
 without an RFC.
 
