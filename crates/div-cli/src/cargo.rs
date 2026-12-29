@@ -74,6 +74,29 @@ pub fn enclosing_root(folder: &Path) -> Option<PathBuf> {
     output.status.success().then(|| path.trim().into())
 }
 
+/// Cargo's home folder.
+pub fn home() -> Option<PathBuf> {
+    std::env::var_os("CARGO_HOME")
+        .map(PathBuf::from)
+        .or_else(|| {
+            let user = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+            Some(PathBuf::from(std::env::var_os(user)?).join(".cargo"))
+        })
+}
+
+/// The target that Cargo compiles for unless told otherwise.
+pub fn host() -> Result<String> {
+    let version = command()
+        .arg("-vV")
+        .output()
+        .map_err(|error| format!("cannot run cargo: {error}"))?;
+    String::from_utf8_lossy(&version.stdout)
+        .lines()
+        .find_map(|line| line.strip_prefix("host: "))
+        .map(str::to_owned)
+        .ok_or_else(|| "cargo -vV names no host".into())
+}
+
 /// The app package the CLI operates on.
 #[derive(Debug)]
 pub struct App {
@@ -91,6 +114,11 @@ pub struct App {
     pub id: Option<String>,
     /// `[package.metadata.div] name`, the name people see.
     pub title: Option<String>,
+    /// `[package.metadata.div] skia = "source"`: compile Skia also where a
+    /// finished one fits.
+    pub skia_from_source: bool,
+    /// Where Cargo compiles.
+    pub target_folder: PathBuf,
 }
 
 impl App {
@@ -203,7 +231,21 @@ fn parse_app(metadata: &Value, manifest: &Path) -> Result<App> {
         Value::Null => Ok(None),
         value => text(value, &format!("text for [package.metadata.div] {key}")).map(Some),
     };
+    let skia_from_source = match optional("skia")?.as_deref() {
+        None => false,
+        Some("source") => true,
+        Some(other) => {
+            return Err(format!(
+                "[package.metadata.div] skia is \"{other}\"; it can only be \"source\""
+            ))
+        }
+    };
     Ok(App {
+        skia_from_source,
+        target_folder: metadata["target_directory"]
+            .as_str()
+            .unwrap_or_default()
+            .into(),
         icon: optional("icon")?.map(PathBuf::from),
         id: optional("id")?,
         title: optional("name")?,
@@ -259,15 +301,7 @@ impl Built {
 /// `cargo metadata` for the app and every package it depends on here, with
 /// more `arguments` for Cargo.
 pub fn metadata(manifest: &Path, arguments: &[&str]) -> Result<Value> {
-    let version = command()
-        .arg("-vV")
-        .output()
-        .map_err(|error| format!("cannot run cargo: {error}"))?;
-    let version = String::from_utf8_lossy(&version.stdout).into_owned();
-    let host = version
-        .lines()
-        .find_map(|line| line.strip_prefix("host: "))
-        .ok_or("cargo -vV names no host")?;
+    let host = host()?;
     let mut command = command();
     command
         .args([
@@ -275,7 +309,7 @@ pub fn metadata(manifest: &Path, arguments: &[&str]) -> Result<Value> {
             "--format-version",
             "1",
             "--filter-platform",
-            host,
+            &host,
         ])
         .arg("--manifest-path")
         .arg(manifest)

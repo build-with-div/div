@@ -56,10 +56,66 @@ pub fn run() -> Result<()> {
 }
 
 fn checks() -> Vec<Check> {
+    // In an app's folder, its own settings count.
+    let app = app_here();
+    let from_source = app.as_ref().is_some_and(|app| app.skia_from_source);
+    let here = std::env::current_dir().unwrap_or_default();
+    let skia = crate::skia_route::expected(&here, from_source);
+    let compiled = skia.is_err();
+
     let mut checks = vec![
         Check::required("system", crate::host::system()),
         Check::required("rustc", rustc()),
         Check::required("git", version_of("git", &["--version"], how_to_get("git"))),
+        // Either way an app gets its Skia.
+        Check::required(
+            "skia",
+            Ok(match &skia {
+                Ok(found) => found.clone(),
+                Err(reason) => format!("compiled from source: {reason}"),
+            }),
+        ),
+    ];
+    if compiled {
+        checks.extend(skia_tools());
+    }
+    if cfg!(windows) {
+        let studio = msvc();
+        if compiled {
+            let reads = crate::host::clang_reads_msvc(studio.as_deref().ok());
+            checks.push(Check::required("msvc-stl", reads));
+        }
+        checks.push(Check::required("msvc", studio));
+        checks.push(Check::warning("long paths", crate::host::long_paths()));
+        if compiled {
+            if let Some(length) = path_length(app.as_ref(), &here) {
+                checks.push(length);
+            }
+        }
+        if let Some(stack) = crate::host::stack_reserve() {
+            checks.push(Check::warning("stack", stack));
+        }
+    }
+    if cfg!(target_os = "linux") {
+        checks.push(Check::required("cc", version_of("cc", &["--version"], how_to_get("cc"))));
+        checks.push(Check::required("libraries", crate::host::linux_packages()));
+        if let Some(window) = crate::host::window_libraries() {
+            checks.push(Check::warning("window", window));
+        }
+    }
+    if cfg!(target_os = "macos") {
+        checks.push(Check::required("xcode", crate::xcode::developer_folder()));
+        checks.push(Check::warning("windows", crate::xcode::windows()));
+    }
+    if let Some(disk) = crate::host::free_disk(compiled) {
+        checks.push(Check::warning("disk", disk));
+    }
+    checks
+}
+
+/// What only compiling Skia needs.
+fn skia_tools() -> Vec<Check> {
+    vec![
         Check::required(
             "python",
             version_of("python3", &["--version"], "")
@@ -79,31 +135,34 @@ fn checks() -> Vec<Check> {
             ),
         ),
         Check::required("libclang", libclang()),
-    ];
-    if cfg!(windows) {
-        let studio = msvc();
-        let reads = crate::host::clang_reads_msvc(studio.as_deref().ok());
-        checks.push(Check::required("msvc", studio));
-        checks.push(Check::required("msvc-stl", reads));
-        checks.push(Check::warning("long paths", crate::host::long_paths()));
-        if let Some(stack) = crate::host::stack_reserve() {
-            checks.push(Check::warning("stack", stack));
-        }
+    ]
+}
+
+/// The app in the current folder, if it uses Div.
+fn app_here() -> Option<crate::cargo::App> {
+    let manifest = std::fs::read_to_string("Cargo.toml").ok()?;
+    if !manifest.contains("divui") {
+        return None;
     }
-    if cfg!(target_os = "linux") {
-        checks.push(Check::required("libraries", crate::host::linux_packages()));
-        if let Some(window) = crate::host::window_libraries() {
-            checks.push(Check::warning("window", window));
-        }
-    }
-    if cfg!(target_os = "macos") {
-        checks.push(Check::required("xcode", crate::xcode::developer_folder()));
-        checks.push(Check::warning("windows", crate::xcode::windows()));
-    }
-    if let Some(disk) = crate::host::free_disk() {
-        checks.push(Check::warning("disk", disk));
-    }
-    checks
+    crate::cargo::app(None).ok()
+}
+
+/// Whether Skia can be compiled as deep as this: a missing thing for the app
+/// here, and a warning for a folder where a project may never be.
+fn path_length(app: Option<&crate::cargo::App>, here: &Path) -> Option<Check> {
+    let home = crate::cargo::home()?;
+    let target = std::env::var_os("CARGO_TARGET_DIR").map(PathBuf::from);
+    let result = |folder: PathBuf| crate::path_length::check(&folder, "release", &home);
+    Some(match app {
+        Some(app) => Check::required(
+            "path",
+            result(target.unwrap_or_else(|| app.target_folder.clone())),
+        ),
+        None => Check::warning(
+            "path",
+            result(target.unwrap_or_else(|| here.join("my-app").join("target"))),
+        ),
+    })
 }
 
 /// What the getting-started guide says to do for a missing tool on this
@@ -124,6 +183,9 @@ fn how_to_get_on(tool: &str, os: &str) -> &'static str {
              `brew install ninja`; Skia builds with it"
         }
         ("git", "windows") => "install Git from https://git-scm.com",
+        ("cc", _) => {
+            "run `sudo apt install build-essential` (Fedora: `sudo dnf install gcc-c++`); Rust links programs with it"
+        }
         ("git", _) => "run `sudo apt install git` (Fedora: `sudo dnf install git`)",
         ("python", "windows") => {
             "install Python 3 from https://www.python.org/downloads/ with \"Add python.exe to PATH\"; \
@@ -249,7 +311,7 @@ fn has_libclang(directory: &Path, file: &str) -> bool {
 }
 
 /// The MSVC C++ build tools, found through Visual Studio's installer.
-fn msvc() -> std::result::Result<String, String> {
+pub fn msvc() -> std::result::Result<String, String> {
     let fix = "install the Visual Studio C++ build tools (Desktop development with C++)";
     let vswhere =
         Path::new(r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe");

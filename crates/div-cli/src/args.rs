@@ -27,7 +27,9 @@ Commands:
       --manifest-path <file>   Cargo.toml of the app (default: ./Cargo.toml)
       --allow-incomplete-notices
                                Warn instead of failing when a licence text is missing
-  doctor       Check the tools needed to build Skia and apps
+  skia         Get the app's Skia ready for plain `cargo` commands
+      --manifest-path <file>   Cargo.toml of the app (default: ./Cargo.toml)
+  doctor       Check the tools and settings a first build needs
 
   -h, --help     Print this help
   -V, --version  Print the version
@@ -72,6 +74,16 @@ THIRD-PARTY-NOTICES.txt beside it holds the licences of the code in the app.
                            Warn instead of failing when a licence text is
                            missing from THIRD-PARTY-NOTICES.txt";
 
+pub const SKIA_USAGE: &str = "\
+Usage: div skia [options]
+
+Get the app's Skia ready, as `div dev` and `div build` do before they build:
+download and check the finished one that fits this system, or set the app's
+.cargo/config.toml to compile Skia from source, and say why. Run it once after
+you cloned a project, if you then use plain `cargo` commands.
+
+  --manifest-path <file>   Cargo.toml of the app (default: ./Cargo.toml)";
+
 pub const DOCTOR_USAGE: &str = "\
 Usage: div doctor
 
@@ -87,6 +99,7 @@ pub enum Command {
     New(NewOptions),
     Dev(DevOptions),
     Build(BuildOptions),
+    Skia(SkiaOptions),
     Doctor,
 }
 
@@ -117,6 +130,11 @@ pub struct BuildOptions {
     pub allow_incomplete_notices: bool,
 }
 
+#[derive(Debug, PartialEq, Default)]
+pub struct SkiaOptions {
+    pub manifest_path: Option<PathBuf>,
+}
+
 pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String> {
     let mut args = args.into_iter();
     let Some(command) = args.next() else {
@@ -128,6 +146,7 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String
         "new" => parse_new(args),
         "dev" => parse_dev(args),
         "build" => parse_build(args),
+        "skia" => parse_skia(args),
         "doctor" => match args.next() {
             None => Ok(Command::Doctor),
             Some(help) if help == "-h" || help == "--help" => {
@@ -230,6 +249,20 @@ fn parse_build(mut args: impl Iterator<Item = OsString>) -> Result<Command, Stri
         }
     }
     Ok(Command::Build(options))
+}
+
+fn parse_skia(mut args: impl Iterator<Item = OsString>) -> Result<Command, String> {
+    let mut options = SkiaOptions::default();
+    while let Some(arg) = args.next() {
+        match text(&arg)? {
+            "--manifest-path" => {
+                options.manifest_path = Some(PathBuf::from(os_value(&mut args, "--manifest-path")?))
+            }
+            "-h" | "--help" => return Ok(Command::CommandHelp(SKIA_USAGE)),
+            other => return Err(format!("unexpected argument `{other}` for skia")),
+        }
+    }
+    Ok(Command::Skia(options))
 }
 
 fn text(arg: &OsStr) -> Result<&str, String> {

@@ -1,0 +1,418 @@
+//! Whether an app installs a finished Skia or compiles it from source.
+//!
+//! The answer is in the app's `.cargo/config.toml`, so that a plain
+//! `cargo run` does the same as `div dev`. `div` works it out again before
+//! each of its own builds. The archive wins wherever it fits; every doubt
+//! means the source, and the reason is said in one line.
+
+use std::path::{Path, PathBuf};
+
+use serde_json::Value;
+
+use crate::archive::{self, Archive, Lock, Wanted};
+use crate::cargo::App;
+use crate::{cargo, host, path_length, skia};
+
+/// How an app uses Skia.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Skia {
+    #[default]
+    Unused,
+    /// As in versions of Div from before Skia was built without ICU. The
+    /// feature `textlayout` brings ICU, and HarfBuzz without further options.
+    WithIcu,
+    WithoutIcu,
+}
+
+/// What Cargo's metadata say about an app's Skia.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Used {
+    pub kind: Skia,
+    wanted: Wanted,
+    /// The folder of `skia-bindings`.
+    folder: PathBuf,
+    /// Where Cargo compiles.
+    target_folder: PathBuf,
+}
+
+/// Where the app's Skia comes from.
+#[derive(Debug, PartialEq)]
+pub enum Route {
+    /// Nothing for `div` to decide: the app uses no Skia, the environment
+    /// names another finished one, or the file is the user's own.
+    NotOurs,
+    Finished,
+    /// Compiled, and why.
+    Source(String),
+}
+
+/// How the app at `manifest` uses Skia, by its resolved dependencies.
+pub fn used_by(manifest: &Path, locked: bool) -> Result<Used, String> {
+    let arguments: &[&str] = if locked { &["--locked"] } else { &[] };
+    Ok(used_in(&cargo::metadata(manifest, arguments)?))
+}
+
+fn used_in(metadata: &Value) -> Used {
+    let list = |value: &Value| value.as_array().cloned().unwrap_or_default();
+    let packages = list(&metadata["packages"]);
+    let nodes = list(&metadata["resolve"]["nodes"]);
+    let found = packages
+        .iter()
+        .filter(|package| package["name"] == "skia-bindings")
+        .find_map(|package| {
+            let node = nodes.iter().find(|node| node["id"] == package["id"])?;
+            Some((package, node))
+        });
+    let Some((package, node)) = found else {
+        return Used::default();
+    };
+    let mut features: Vec<String> = list(&node["features"])
+        .iter()
+        .filter_map(|feature| feature.as_str().map(str::to_owned))
+        .collect();
+    features.sort();
+    let path = |value: &Value| PathBuf::from(value.as_str().unwrap_or_default());
+    // Newer versions of Cargo can keep what they compile elsewhere.
+    let compiled = match &metadata["build_directory"] {
+        Value::Null => &metadata["target_directory"],
+        folder => folder,
+    };
+    Used {
+        kind: if features.iter().any(|feature| feature == "textlayout") {
+            Skia::WithIcu
+        } else {
+            Skia::WithoutIcu
+        },
+        wanted: Wanted {
+            features,
+            revision: package["source"]
+                .as_str()
+                .filter(|source| source.starts_with("git+"))
+                .and_then(|source| Some(source.rsplit_once('#')?.1.to_owned())),
+        },
+        folder: path(&package["manifest_path"])
+            .parent()
+            .unwrap_or(Path::new(""))
+            .to_path_buf(),
+        target_folder: path(compiled),
+    }
+}
+
+/// A build that `div` is about to start.
+pub struct Plan<'a> {
+    pub app: &'a Path,
+    /// `skia = "source"` in the app's Cargo.toml.
+    pub from_source: bool,
+    pub release: bool,
+    /// `std::env::consts::OS`.
+    pub os: &'a str,
+}
+
+impl<'a> Plan<'a> {
+    pub fn new(app: &'a App, release: bool) -> Self {
+        Self {
+            app: app.directory(),
+            from_source: app.skia_from_source,
+            release,
+            os: std::env::consts::OS,
+        }
+    }
+}
+
+/// Variables that make rust-skia compile, or install something else.
+const OWN_BUILD: &[&str] = &[
+    "FORCE_SKIA_BUILD",
+    "SKIA_SOURCE_DIR",
+    "SKIA_DEBUG",
+    "SKIA_USE_SYSTEM_LIBRARIES",
+];
+
+/// Make the app's `.cargo/config.toml` fit this system and get its Skia.
+///
+/// Cargo's `[env]` has no per-system form, so a project created on another
+/// system carries that system's flags. Only a file still exactly as `div`
+/// wrote it is replaced; an edited one is left alone, with a warning.
+///
+/// Before that, this stops a build that cannot link, because Skia's options
+/// do not bring HarfBuzz, or one whose folder is too long to compile Skia in.
+pub fn prepare(plan: &Plan, used: impl Fn() -> Result<Used, String>) -> Result<Route, String> {
+    // Cargo is asked at most once.
+    let cell = std::cell::OnceCell::new();
+    let used = || -> Result<&Used, String> {
+        if cell.get().is_none() {
+            // It was empty, so this cannot fail.
+            let _ = cell.set(used()?);
+        }
+        Ok(cell.get().expect("it was just set"))
+    };
+    let elsewhere = elsewhere();
+    // Another Skia was not built with these options.
+    if !elsewhere {
+        let options = std::env::var_os("SKIA_GN_ARGS");
+        let options = options.as_ref().map(|value| value.to_string_lossy());
+        skia::require_harfbuzz(&skia::configs(plan.app), options.as_deref(), || {
+            Ok(used()?.kind)
+        })?;
+    }
+
+    let path = plan.app.join(".cargo/config.toml");
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text.replace("\r\n", "\n"),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Route::NotOurs),
+        Err(error) => return Err(format!("cannot read {}: {error}", path.display())),
+    };
+    if !text.starts_with(skia::MARKER) {
+        return Ok(Route::NotOurs);
+    }
+    let edited = !skia::is_generated(&text);
+    if edited && !text.contains(archive::STORE_IN_ADDRESS) {
+        eprintln!(
+            "div: {} was edited; check its Skia flags fit this system",
+            path.display()
+        );
+        return Ok(Route::NotOurs);
+    }
+    let write = |config: String| {
+        if config == text {
+            return Ok(());
+        }
+        std::fs::write(&path, config)
+            .map_err(|error| format!("cannot write {}: {error}", path.display()))
+    };
+    if elsewhere || used()?.kind == Skia::Unused {
+        // The file only has to be one for this system.
+        if !edited && !text.contains(skia::gn_args_on(plan.os)) {
+            write(skia::cargo_config(plan.os))?;
+            println!(
+                "div: rewrote {} with this system's Skia flags",
+                path.display()
+            );
+        }
+        return Ok(Route::NotOurs);
+    }
+
+    let used = used()?;
+    match finished(plan, used) {
+        Ok(address) if edited && text.contains(&address) => Ok(Route::Finished),
+        Ok(address) if edited => Err(format!(
+            "{} was edited and names another finished Skia than this `div` uses; set SKIA_BINARIES_URL in it to '{address}'",
+            path.display()
+        )),
+        Ok(address) => {
+            write(skia::finished_config(plan.os, &address))?;
+            Ok(Route::Finished)
+        }
+        Err(reason) if edited => Err(format!(
+            "{} was edited and names a finished Skia, which cannot be used: {reason}. \
+             Copy the file from a new project, and make your change in it again",
+            path.display()
+        )),
+        Err(reason) => {
+            // Also if the build cannot start: then the next one is told the same.
+            write(skia::cargo_config(plan.os))?;
+            if cfg!(windows) {
+                if let Some(home) = cargo::home() {
+                    let profile = if plan.release { "release" } else { "debug" };
+                    path_length::check(&used.target_folder, profile, &home)
+                        .map_err(|error| format!("no finished Skia is used: {reason}. {error}"))?;
+                }
+            }
+            Ok(Route::Source(reason))
+        }
+    }
+}
+
+/// Whether the environment names a finished Skia of the user's own.
+fn elsewhere() -> bool {
+    ["FORCE_SKIA_BINARIES_DOWNLOAD", "SKIA_LIBRARY_SEARCH_PATH"]
+        .iter()
+        .any(|name| std::env::var_os(name).is_some())
+}
+
+/// Have the archive that fits the app here, and give its address for
+/// rust-skia; or say why Skia is compiled instead.
+fn finished(plan: &Plan, used: &Used) -> Result<String, String> {
+    let target = cargo::host()?;
+    allowed(plan.app, plan.from_source, &target)?;
+    let lock = Lock::read()?;
+    let archive = lock.find(&target, &used.wanted)?;
+    fits(archive)?;
+    archive.fetch(&archive::store(&used.folder)?)?;
+    Ok(archive.local_address())
+}
+
+/// Whether a finished Skia may be used, as far as the app's and the user's
+/// own settings go.
+fn allowed(app: &Path, from_source: bool, target: &str) -> Result<(), String> {
+    if from_source {
+        return Err("Cargo.toml has `skia = \"source\"`".into());
+    }
+    if let Some(name) = OWN_BUILD
+        .iter()
+        .find(|name| std::env::var_os(name).is_some())
+    {
+        return Err(format!("the environment sets {name}"));
+    }
+    let variables = ["RUSTFLAGS", "CARGO_BUILD_RUSTFLAGS", "CARGO_BUILD_TARGET"]
+        .iter()
+        .filter_map(std::env::var_os)
+        .map(|value| value.to_string_lossy().into_owned())
+        .collect::<Vec<_>>();
+    let configs = skia::configs(app)
+        .iter()
+        .map(|(_, text)| skia::settings(text))
+        .collect::<Vec<_>>();
+    if variables
+        .iter()
+        .chain(&configs)
+        .any(|text| text.contains("+crt-static"))
+    {
+        return Err("the app is built with a static C library (crt-static)".into());
+    }
+    let another = std::env::var("CARGO_BUILD_TARGET").is_ok_and(|name| name != target)
+        || configs.iter().any(|text| {
+            text.split_once("[build]")
+                .and_then(|(_, build)| build.split("target=").nth(1))
+                .is_some_and(|name| !name[1..].starts_with(target))
+        });
+    if another {
+        return Err(format!("the app is built for another target than {target}"));
+    }
+    Ok(())
+}
+
+fn fits(archive: &Archive) -> Result<(), String> {
+    // Options from the environment win over the project's, so they are wanted.
+    if std::env::var("SKIA_GN_ARGS").is_ok_and(|options| !archive.has_options(&options)) {
+        return Err("the environment sets SKIA_GN_ARGS to other options".into());
+    }
+    let msvc = if cfg!(windows) { host::msvc_version() } else { None };
+    archive.fits(host::glibc_version(), msvc)
+}
+
+/// What a new app's Skia will be, as far as that can be told without the
+/// network: a description of the archive, or why it is compiled.
+pub fn expected(app: &Path, from_source: bool) -> Result<String, String> {
+    if elsewhere() {
+        return Ok("the environment names a finished one".into());
+    }
+    let target = cargo::host()?;
+    allowed(app, from_source, &target)?;
+    let lock = Lock::read()?;
+    let archive = lock.first(&target)?;
+    fits(archive)?;
+    Ok(format!("a finished one is downloaded once{}", archive.size()))
+}
+
+/// Say in one line why Skia is compiled.
+pub fn report(route: &Route) {
+    if let Route::Source(reason) = route {
+        eprintln!("div: Skia is compiled from source: {reason}");
+    }
+}
+
+/// `div skia`: what `div dev` and `div build` do about Skia before they
+/// build, for the use of plain `cargo` commands after it.
+pub fn run(manifest: Option<&Path>) -> Result<(), String> {
+    let app = cargo::app(manifest)?;
+    let route = prepare(&Plan::new(&app, true), || used_by(&app.manifest_path, false))?;
+    match &route {
+        Route::Finished => println!("The finished Skia is ready: `cargo` installs it."),
+        Route::Source(_) => report(&route),
+        Route::NotOurs => println!("Nothing was changed: `div` does not choose this app's Skia."),
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn used(kind: Skia) -> Result<Used, String> {
+        Ok(Used {
+            kind,
+            ..Used::default()
+        })
+    }
+
+    fn plan<'a>(app: &'a Path, os: &'a str) -> Plan<'a> {
+        Plan {
+            app,
+            from_source: true,
+            release: false,
+            os,
+        }
+    }
+
+    fn metadata(features: &[&str]) -> Value {
+        serde_json::json!({
+            "packages": [
+                { "name": "skia-bindings", "id": "skia",
+                  "manifest_path": "/home/a/.cargo/git/checkouts/rust-skia-1/abc/skia-bindings/Cargo.toml",
+                  "source": "git+https://github.com/rust-skia/rust-skia.git?rev=0123#0123456789" },
+                { "name": "app", "id": "app" },
+            ],
+            "resolve": { "nodes": [
+                { "id": "app", "features": ["textlayout"] },
+                { "id": "skia", "features": features },
+            ] },
+            "target_directory": "/srv/app/target",
+        })
+    }
+
+    #[test]
+    fn skias_features_say_whether_it_has_icu() {
+        let kind = |features: &[&str]| used_in(&metadata(features)).kind;
+        assert_eq!(kind(&["pdf", "textlayout"]), Skia::WithIcu);
+        assert_eq!(kind(&["pdf"]), Skia::WithoutIcu);
+        let other = serde_json::json!({
+            "packages": [{ "name": "app", "id": "app" }],
+            "resolve": { "nodes": [{ "id": "app", "features": [] }] },
+        });
+        assert_eq!(used_in(&other), Used::default());
+    }
+
+    #[test]
+    fn the_metadata_name_the_skia_an_app_wants() {
+        let used = used_in(&metadata(&["pdf", "jpeg"]));
+        assert_eq!(used.wanted.features, ["jpeg", "pdf"]);
+        assert_eq!(used.wanted.revision.as_deref(), Some("0123456789"));
+        assert!(used.folder.ends_with("abc/skia-bindings"));
+        assert_eq!(used.target_folder, Path::new("/srv/app/target"));
+        let mut newer = metadata(&["pdf"]);
+        newer["build_directory"] = "/tmp/b".into();
+        assert_eq!(used_in(&newer).target_folder, Path::new("/tmp/b"));
+    }
+
+    #[test]
+    fn another_systems_generated_config_is_rewritten_and_an_edited_one_kept() {
+        let app = std::env::temp_dir().join(format!("div-cli-config-{}", std::process::id()));
+        let path = app.join(".cargo/config.toml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let read = || std::fs::read_to_string(&path).unwrap();
+        let address = "file://../../../../../div-skia/0123/skia-binaries-{key}.tar.gz";
+        for linux in [
+            skia::cargo_config("linux"),
+            skia::finished_config("linux", address),
+        ] {
+            std::fs::write(&path, linux.replace('\n', "\r\n")).unwrap();
+            let route = prepare(&plan(&app, "windows"), || used(Skia::Unused)).unwrap();
+            assert_eq!(route, Route::NotOurs);
+            assert_eq!(read(), skia::cargo_config("windows"));
+        }
+        let edited = skia::cargo_config("linux") + "EXTRA = '1'\n";
+        std::fs::write(&path, &edited).unwrap();
+        prepare(&plan(&app, "windows"), || used(Skia::Unused)).unwrap();
+        assert_eq!(read(), edited);
+        // A project without a file, or with one of its own.
+        std::fs::write(&path, format!("[env]\nSKIA_GN_ARGS = '{}'\n", skia::GN_ARGS)).unwrap();
+        let route = prepare(&plan(&app, "windows"), || used(Skia::WithoutIcu)).unwrap();
+        assert_eq!(route, Route::NotOurs);
+    }
+
+    #[test]
+    fn an_app_can_ask_for_the_source_in_its_manifest() {
+        let reason = allowed(Path::new("/"), true, "x86_64-unknown-linux-gnu").unwrap_err();
+        assert_eq!(reason, "Cargo.toml has `skia = \"source\"`");
+    }
+}
