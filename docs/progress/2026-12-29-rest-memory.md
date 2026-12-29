@@ -178,6 +178,19 @@ cargo test --locked --release -p divui --features startup-timing --test rest_pag
 cargo test --locked --release -p divui --features startup-timing,testing --test native_webfont_fontations --test rest_pages -- --nocapture
 ```
 
+Linux passed 1,200 text tests and 18 integration tests, with none ignored. These included the Linux fallback angle check, both face-index tests, the web-font pixel oracle and the 93-page test. Linux compared two independent documents in the same build. Windows also compared against the saved pre-change output.
+
+```sh
+RUST_MIN_STACK=8388608 cargo test --locked -p div-text --lib --tests --no-fail-fast
+RUST_MIN_STACK=8388608 cargo test --locked -p divui --features testing --test rest_pages --test native_webfont_fontations --test font_face_rule --test native_font_source_metadata --test font_relative_units --test native_font_units --test ua_text_sections_oracle --test ua_form_controls_oracle --test ua_defaults_oracle --no-fail-fast
+```
+
+## Where to continue
+
+Five percent of the default headless private working set is about 421 KB. Even the entire measured gap between allocated and committed process heap bytes was smaller, and part of that gap is allocator metadata. The measured text caches were only tens of KB. Evicting them would impose work on the next redraw. The remaining large allocation under Div's control is the pair of frame buffers.
+
+The private desktop run is needed to locate the remaining native cost. Check the frame dimensions and active backend, then compare `presented` and `idle` across seven launches each with automatic and software presentation. A jump between `window` and `presenter` points to context setup. A jump between `picture` and `presented` points to first presentation, which can include deferred driver work. The automatic path can attempt more than one backend. Check for `fallback_window` before attributing that interval to the selected backend. The headless timings cannot establish a native first-frame time or an idle window's CPU usage.
+
 ## Sources
 
 Original work. Existing Div user-agent sheets, page fixtures and test fonts, the Windows process and memory counters, and measurements of these release builds.
