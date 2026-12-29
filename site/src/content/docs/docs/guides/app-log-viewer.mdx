@@ -17,6 +17,7 @@ Without a file the app makes up 100,000 lines and adds twelve a second. To read
 a file, and what is added to it while you look, add its path: `-- my.log`.
 
 <AppSource app="log-viewer" file="main.rs" />
+<AppSource app="log-viewer" file="rows.rs" />
 
 ## How it works
 
@@ -25,7 +26,8 @@ a file, and what is added to it while you look, add its path: `-- my.log`.
   it. `window` says which rows are in sight, ten more on both sides included.
   `For` builds the ones that come and removes the ones that go.
 - **The filter** keeps the places of the lines that pass in `shown`. New lines
-  are looked at once; the ones before them are not filtered again.
+  arrive with a lowercase copy for searching. Filtering updates the line
+  number, text and level at each position that stays in the window.
 - **Follow mode** scrolls to the end after new lines, after a new filter and
   when the window changes its height. A scroll by the user turns it off, and
   scrolling back to the end turns it on. The app knows its own scrolls because
@@ -36,9 +38,8 @@ a file, and what is added to it while you look, add its path: `-- my.log`.
 
 ## Styles
 
-The `height` of `.row` is the same 20 pixels as `ROW`. The font is set once, on
-the box around the rows: rows come and go with every scroll, and each rule that
-fits them is work for every new one.
+The `height` of `.row` is the same 20 pixels as `ROW`. Each row sets its
+font and line height and gets its background from the line's level.
 
 <AppSource app="log-viewer" file="log.css" />
 

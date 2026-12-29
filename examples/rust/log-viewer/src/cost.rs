@@ -8,18 +8,36 @@ use crate::tests::{frame, open_made_up};
 
 /// Times `step` and the frame after it, and prints the median.
 fn measure(name: &str, app: &mut div::testing::TestApp, count: usize, step: impl Fn(usize)) {
+    app.document().set_phase_timing(true).unwrap();
+    let mut phases = Vec::new();
+    let mut steps = Vec::new();
     let mut times: Vec<f64> = (0..count)
         .map(|at| {
+            app.document().take_phase_times().unwrap();
             let start = Instant::now();
             step(at);
+            steps.push(start.elapsed());
             app.advance_frames(1, 16.0);
             let time = start.elapsed().as_secs_f64() * 1e3;
+            phases.push(app.document().take_phase_times().unwrap());
             frame(app);
             time
         })
         .collect();
     times.sort_by(f64::total_cmp);
-    println!("{name:<40} {:>8.2} ms", times[count / 2]);
+    steps.sort();
+    let mut median = |time: fn(&div::PhaseTimes) -> Duration| {
+        phases.sort_by_key(time);
+        time(&phases[count / 2]).as_secs_f64() * 1e3
+    };
+    println!(
+        "{name:<40} {:>8.2} ms (step {:.2?}, style {:.2}, layout {:.2}, record {:.2})",
+        times[count / 2],
+        steps[count / 2],
+        median(|p| p.style),
+        median(|p| p.layout),
+        median(|p| p.paint_recording)
+    );
 }
 
 #[test]

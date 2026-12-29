@@ -141,26 +141,30 @@ fn rows() {
         measure(&format!("rows: 50 rows made, {name}"), &app, 20, |_| {
             let _ = kept.replace((0..50).map(|at| manual_row(document, at)).collect());
         });
-        measure(&format!("rows: 50 rows appended, {name}"), &app, 20, |_| {
-            for row in kept.replace(
-                (0..50)
-                    .map(|at| manual_row(document, at))
-                    .collect::<Vec<_>>(),
-            ) {
-                body.append_child(&row).unwrap();
-            }
-        });
-        measure(
-            &format!("rows: a frame after 50 more, {name}"),
-            &app,
-            5,
-            |_| {
-                for row in kept.borrow().iter() {
-                    body.append_child(row).unwrap();
-                }
-                app.advance_frame(16.0).unwrap();
-            },
-        );
+        for frame in [false, true] {
+            let count = if frame { 5 } else { 20 };
+            let mut batches: Vec<_> = (0..count)
+                .map(|_| {
+                    (0..50)
+                        .map(|at| manual_row(document, at))
+                        .collect::<Vec<_>>()
+                })
+                .collect();
+            let step = if frame { "append and frame" } else { "append" };
+            measure(
+                &format!("rows: 50 rows {step}, {name}"),
+                &app,
+                count,
+                |_| {
+                    for row in batches.pop().unwrap() {
+                        body.append_child(&row).unwrap();
+                    }
+                    if frame {
+                        app.advance_frame(16.0).unwrap();
+                    }
+                },
+            );
+        }
     }
 }
 
@@ -225,6 +229,7 @@ fn class() {
 fn page() {
     for (name, preset) in [("browser", None), ("components", Some(PRESET))] {
         let mut app = app(preset);
+        app.document().take_phase_times().unwrap();
         let start = Instant::now();
         app.mount(|| {
             adopt(&current_document());
@@ -236,15 +241,12 @@ fn page() {
         })
         .unwrap();
         let made = start.elapsed();
-        app.document().take_phase_times().unwrap();
         app.advance_frame(16.0).unwrap();
         let phases = app.document().take_phase_times().unwrap();
-        let laid_out = start.elapsed();
         app.document().render_to_bitmap().unwrap();
         println!(
-            "page: 2000 rows, {name}: made {made:.1?}, first frame {:.1?} (style {:.1?}, layout \
-             {:.1?}, record {:.1?}), with the picture {:.1?} in all",
-            laid_out - made,
+            "page: 2000 rows, {name}: mount {made:.3?} (style {:.1?}, layout \
+             {:.1?}, record {:.1?}), with the picture {:.3?} in all",
             phases.style,
             phases.layout,
             phases.paint_recording,
@@ -340,7 +342,14 @@ fn board() {
     });
 }
 
+#[path = "list_costs/styles.rs"]
+mod styles;
+
 fn main() {
+    if let Some(path) = std::env::var_os("DIV_STYLE_DUMP") {
+        styles::dump(path);
+        return;
+    }
     let chosen: Vec<String> = std::env::args()
         .skip(1)
         .filter(|name| !name.starts_with('-'))

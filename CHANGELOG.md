@@ -192,6 +192,7 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
+- Rows with the same style inputs share cascade results, making long lists faster to build.
 - Text and lines are closer to Chrome: text widths, lines beside floats, where
   a line can end at an inline element, inside markers, `text-indent`,
   `vertical-align`, underlines, emphasis marks and balanced text. Lines can

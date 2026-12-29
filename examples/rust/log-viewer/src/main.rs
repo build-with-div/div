@@ -32,15 +32,8 @@ stylesheet!(sheet, "src/log.css");
 
 const LEVELS: [&str; 4] = ["DEBUG", "INFO", "WARN", "ERROR"];
 
-/// A line's text and level: the first one of `LEVELS` it names, or `INFO`.
-struct Line(String, usize);
-
-fn line(text: &str) -> Line {
-    let upper = text.to_uppercase();
-    let mut words = upper.split(|letter: char| !letter.is_alphanumeric());
-    let level = |word: &str| LEVELS.iter().position(|name| word.starts_with(name));
-    Line(text.to_owned(), words.find_map(level).unwrap_or(1))
-}
+mod rows;
+use rows::{line, row, Line};
 
 enum Source {
     /// A file, how much of it is read, and the start of its unfinished line.
@@ -110,18 +103,6 @@ impl Log {
             top: create_signal(0.0),
             height: create_signal(0.0),
         }
-    }
-
-    /// The places from `start` on of the lines that pass the filter.
-    fn passing(&self, start: usize) -> Vec<usize> {
-        let words = self.words.get_untracked().to_lowercase();
-        let least = self.level.get_untracked();
-        let passes =
-            |Line(text, level): &Line| *level >= least && text.to_lowercase().contains(&words);
-        self.lines.with_untracked(|lines| {
-            let places = start..lines.len();
-            places.filter(|place| passes(&lines[*place])).collect()
-        })
     }
 
     /// Add lines at the end. The ones before them are not filtered again.
@@ -199,18 +180,6 @@ fn watch(log: Log, mut source: Source) {
     .detach();
 }
 
-fn row(log: Log, row: usize, place: usize) -> ViewNode {
-    let line = |lines: &Vec<Line>| (lines[place].0.clone(), LEVELS[lines[place].1]);
-    let (text, level) = log.lines.with_untracked(line);
-    view! {
-        <div class={format!("row {level}")} style:top={format!("{}px", row as f64 * ROW)}
-            role="listitem" aria-posinset={row + 1} aria-setsize="-1">
-            <span class="number">{place + 1}</span>
-            <span class="text">{text}</span>
-        </div>
-    }
-}
-
 /// The filter's fields and the switch of follow mode.
 fn controls(log: Log) -> ViewNode {
     let level = SelectState::new(SelectOptions {
@@ -263,17 +232,14 @@ fn app(log: Log) -> ViewNode {
     });
     // A memo, so a scroll by a few pixels does not look at the rows again.
     let window = create_memo(move || log.window());
-    let rows = move || {
-        let place = |at| log.shown.with(|shown| Some((at, *shown.get(at)?)));
-        window.get().filter_map(place).collect::<Vec<_>>()
-    };
+    let rows = move || window.get().collect::<Vec<_>>();
     let view = view! {
         <main class="app">
             {controls(log)}
             <div class="port" role="list" aria-label="Log" tabindex="0" ref={log.port}
                 on:scroll={move |_| log.scrolled()}>
                 <div class="all" style:height={format!("{}px", log.shown.with(Vec::len) as f64 * ROW)}>
-                    {For(rows, |at| *at, move |(at, place)| row(log, at, place))}
+                    {For(rows, |at| *at, move |at| row(log, at))}
                 </div>
             </div>
             <p class="count">{format!("{} of {} lines", log.shown.with(Vec::len), log.lines.with(Vec::len))}</p>

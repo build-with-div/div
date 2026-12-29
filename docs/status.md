@@ -90,10 +90,9 @@ of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
 - **Screen readers:** roles, names and states are compared with Chrome's
   accessibility tree and read through UI Automation in a test, but no run with
   a real screen reader is recorded.
-- **Speed:** long lists of styled components are slow, to build and to scroll,
-  and so are pages of many thousands of elements. Show only the rows in view, as
-  the editor and the log viewer do
-  ([what a row costs](progress/2026-12-27-examples-tour.md#cost-of-a-row)).
+- **Large pages** can still spend a frame or more on layout and hit testing.
+  Rows can share computed styles. The log viewer also limits how many elements
+  it keeps ([measurements](progress/2026-12-29-style-cost.md)).
 - **API:** it changes without notice from one alpha to the next. The
   [changelog](../CHANGELOG.md) lists the breaking changes.
 

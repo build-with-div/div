@@ -51,7 +51,7 @@ const BOXES: [(PseudoElement, PseudoElementKind); 2] = [
 ];
 
 /// The pseudo-elements an element carries, as [`PseudoStyleTarget`] counts.
-const CARRIED: [PseudoElement; 4] = [
+pub(crate) const CARRIED: [PseudoElement; 4] = [
     PseudoElement::FirstLine,
     PseudoElement::FirstLetter,
     PseudoElement::Marker,
