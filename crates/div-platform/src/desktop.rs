@@ -875,6 +875,11 @@ struct ImeState {
     composing: bool,
 }
 
+#[cfg(target_os = "linux")]
+#[path = "ibus.rs"]
+mod ibus;
+#[path = "ibus_events.rs"]
+mod ibus_events;
 #[path = "preedit.rs"]
 mod preedit;
 
@@ -914,6 +919,9 @@ impl ImeState {
                 events
             }
             Ime::Commit(text) if self.enabled && self.focused => {
+                if ibus_events::shortcut(&text) {
+                    return self.cancel_preview();
+                }
                 vec![if std::mem::take(&mut self.composing) {
                     PlatformEvent::CompositionEnd(text)
                 } else {
@@ -954,6 +962,8 @@ struct WindowState {
     /// The state last sent as [`PlatformEvent::StatusChanged`].
     status: Option<WindowStatus>,
     ime: ImeState,
+    #[cfg(target_os = "linux")]
+    ibus: ibus::Input,
     /// Where the focused text field's caret was at the last frame.
     text_input: Option<crate::TextInputArea>,
     presented_frames: u64,
@@ -1038,6 +1048,8 @@ impl WindowState {
                 held_modifiers: Default::default(),
                 status: None,
                 ime: ImeState::default(),
+                #[cfg(target_os = "linux")]
+                ibus: Default::default(),
                 text_input: None,
                 presented_frames: 0,
                 presentation_failures: PresentationFailures::default(),
@@ -1564,6 +1576,11 @@ impl WindowState {
         }) else {
             return Ok(());
         };
+        #[cfg(target_os = "linux")]
+        if self.update_ibus(area) {
+            self.text_input = area;
+            return Ok(());
+        }
         if area == self.text_input {
             return Ok(());
         }
@@ -1582,6 +1599,10 @@ impl WindowState {
     }
 
     fn handle_key(&mut self, event: winit::event::KeyEvent) -> Result<(), PlatformError> {
+        #[cfg(target_os = "linux")]
+        if self.ibus_key(&event) {
+            return Ok(());
+        }
         let pressed = event.state == ElementState::Pressed;
         let key_text = crate::key_names::event_key_text(&event, self.modifiers.shift);
         let physical = crate::key_names::physical(&event.physical_key, event.location);
@@ -1741,6 +1762,8 @@ impl WindowState {
                 self.send_status();
             }
             WindowEvent::Moved(_) => {
+                #[cfg(target_os = "linux")]
+                self.update_ibus(self.text_input);
                 self.send_screen_area();
                 self.send_status();
             }
@@ -1848,12 +1871,18 @@ impl WindowState {
                 };
             }
             WindowEvent::Ime(ime) => {
+                #[cfg(target_os = "linux")]
+                if self.ibus.active() {
+                    return Ok(());
+                }
                 if self.ime.deliver(ime, self.application.as_mut()) {
                     self.request_redraw();
                 }
             }
             WindowEvent::Focused(focused) => {
                 self.ime.focus_changed(focused);
+                #[cfg(target_os = "linux")]
+                self.update_ibus(self.text_input);
                 self.held_modifiers.clear();
                 self.send(PlatformEvent::Focused(focused))?;
                 self.send_status();
@@ -2429,6 +2458,8 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
             return;
         }
         for window in &mut self.windows {
+            #[cfg(target_os = "linux")]
+            window.ibus_pending();
             pending |= window_recovery::call(
                 window.application.as_mut(),
                 "pending document events",

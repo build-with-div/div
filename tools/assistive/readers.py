@@ -149,14 +149,15 @@ class Narrator:
 
     def start(self) -> None:
         for key, name, value in [("NarratorHome", "AutoStart", "0"), ("NarratorHome", "MinimizeType", "1"),
-                                 ("NoRoam", "WinEnterLaunchEnabled", "0"), ("NoRoam", "EchoChars", "0"),
+                                 ("NoRoam", "WinEnterLaunchEnabled", "1"), ("NoRoam", "EchoChars", "0"),
                                  ("NoRoam", "OnlineServicesEnabled", "0")]:
             subprocess.run(["reg", "add", rf"HKCU\Software\Microsoft\Narrator\{key}", "/v", name,
                             "/t", "REG_DWORD", "/d", value, "/f"], check=True, stdout=subprocess.DEVNULL)
-        self.process = subprocess.Popen([self.program])
+        from tools.assistive import keys_windows, narrator_session
+        self.process = narrator_session.Session(keys_windows)
         time.sleep(12)
         if self.process.poll() is not None:
-            raise RuntimeError(f"Narrator ended with {self.process.returncode}")
+            raise RuntimeError("Narrator ended during startup")
 
     def after(self) -> None:
         from tools.assistive import keys_windows
@@ -179,7 +180,7 @@ class Narrator:
         return f"Narrator of Windows {sys.getwindowsversion().build}"
 
     def stop(self) -> None:
-        subprocess.run(["taskkill", "/f", "/im", "Narrator.exe"], stdout=subprocess.DEVNULL)
+        self.process.stop()
 
 
 class Orca:

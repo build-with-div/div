@@ -111,7 +111,7 @@ def trial(language: str, control: str, keys, folder: Path) -> list[str]:
             "escape": ["Escape"],
             "clear": ["Ctrl+a", "Backspace"],
             "convert": list(spelling),
-            "candidates": ["Space", "Space"] if language == "ja-JP" else [],
+            "candidates": (["Space", "Space"] if WINDOWS else ["Space"]) if language == "ja-JP" else [],
             "choose": ["Enter" if language == "ja-JP" else "Space"],
             "reset": ["Ctrl+a", "Backspace"],
             "retype": list(spelling),

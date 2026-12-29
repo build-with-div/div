@@ -20,6 +20,11 @@ on:
         type: choice
         options: [both, linux, windows, none]
         default: both
+      windows_ime_host:
+        description: Windows input method host
+        type: choice
+        options: [windows-2025, windows-11-arm]
+        default: windows-2025
       only:
         description: Reader step files without .txt, separated by commas (empty for all)
         type: string
@@ -263,6 +268,18 @@ jobs:
           python -m tools.assistive.read_aloud --reader nvda --reader-program out/nvda/nvda.exe \
             --programs out/programs --chrome out/chrome-win64/chrome.exe --output out/results/nvda --only="$ONLY"
 
+      - name: Try x64 Windows input (ja-JP)
+        if: "!cancelled() && steps.ready.outcome == 'success' && inputs.windows_ime_host == 'windows-2025' && (inputs.ime == 'both' || inputs.ime == 'windows')"
+        timeout-minutes: 15
+        shell: powershell
+        run: ./tools/assistive/windows-ime.ps1 ja-JP
+
+      - name: Try x64 Windows input (zh-CN)
+        if: "!cancelled() && steps.ready.outcome == 'success' && inputs.windows_ime_host == 'windows-2025' && (inputs.ime == 'both' || inputs.ime == 'windows')"
+        timeout-minutes: 15
+        shell: powershell
+        run: ./tools/assistive/windows-ime.ps1 zh-CN
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -273,7 +290,7 @@ jobs:
 
   windows-client:
     needs: windows
-    if: "!cancelled() && needs.windows.outputs.ready == 'success' && (inputs.narrator || inputs.ime == 'both' || inputs.ime == 'windows')"
+    if: "!cancelled() && needs.windows.outputs.ready == 'success' && (inputs.narrator || (inputs.windows_ime_host == 'windows-11-arm' && (inputs.ime == 'both' || inputs.ime == 'windows')))"
     runs-on: windows-11-arm
     timeout-minutes: 40
     steps:
@@ -310,13 +327,13 @@ jobs:
             --programs out/programs --chrome out/chrome-win64/chrome.exe --output out/results/narrator --only="$ONLY"
 
       - name: Try Windows input (ja-JP)
-        if: "!cancelled() && steps.ready.outcome == 'success' && (inputs.ime == 'both' || inputs.ime == 'windows')"
+        if: "!cancelled() && steps.ready.outcome == 'success' && inputs.windows_ime_host == 'windows-11-arm' && (inputs.ime == 'both' || inputs.ime == 'windows')"
         timeout-minutes: 15
         shell: powershell
         run: ./tools/assistive/windows-ime.ps1 ja-JP
 
       - name: Try Windows input (zh-CN)
-        if: "!cancelled() && steps.ready.outcome == 'success' && (inputs.ime == 'both' || inputs.ime == 'windows')"
+        if: "!cancelled() && steps.ready.outcome == 'success' && inputs.windows_ime_host == 'windows-11-arm' && (inputs.ime == 'both' || inputs.ime == 'windows')"
         timeout-minutes: 15
         shell: powershell
         run: ./tools/assistive/windows-ime.ps1 zh-CN
