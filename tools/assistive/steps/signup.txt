@@ -1,0 +1,62 @@
+# The form of the sign-up demo: labels, descriptions, errors, a select, radio
+# buttons, a switch, a check box, and the answer.
+program signup
+page signup.html
+window Sign up
+
+## Through the form
+Tab x9
+
+## Back, and the switch and the check box
+Shift+Tab
+Space
+Space
+Shift+Tab
+Space
+Space
+
+## The radio buttons
+Shift+Tab
+Down
+Up
+
+## The select
+Shift+Tab
+Down
+Down
+Down
+Escape
+Enter
+Down
+Enter
+
+## Sending the empty form
+seek Tab "Create account" 8
+Enter
+wait 1500
+Tab
+Tab
+Shift+Tab
+Shift+Tab
+
+## Filling it in
+type Ada
+Tab
+type ada@example
+Tab
+type short
+Tab
+
+## The answer of a valid form
+Shift+Tab
+type analytical
+Tab
+type analytical
+Shift+Tab x2
+Ctrl+a
+type ada@example.com
+seek Tab "I agree" 8
+Space
+Tab
+Enter
+wait 1500

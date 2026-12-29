@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Todo</title>
+<link rel="stylesheet" href="page.css">
+<main>
+  <h1>Todo</h1>
+  <form>
+    <input id="title" aria-label="New item" placeholder="What needs doing?">
+    <button id="add" disabled>Add</button>
+  </form>
+  <ul></ul>
+  <p id="left"></p>
+</main>
+<script>
+"use strict";
+const title = document.getElementById("title");
+const add = document.getElementById("add");
+const list = document.querySelector("ul");
+function count() {
+  const open = [...list.querySelectorAll("input")].filter((box) => !box.checked).length;
+  document.getElementById("left").textContent =
+    open === 0 ? "All done" : open === 1 ? "1 item left" : `${open} items left`;
+}
+function item(text, done) {
+  const row = document.createElement("li");
+  row.innerHTML = '<label><input type="checkbox"> <span></span></label> <button>Remove</button>';
+  row.querySelector("span").textContent = text;
+  row.querySelector("input").checked = done;
+  row.querySelector("input").addEventListener("change", count);
+  row.querySelector("button").setAttribute("aria-label", `Remove ${text}`);
+  row.querySelector("button").addEventListener("click", () => {
+    // Where the focus goes when its row is gone: the next row, or the field.
+    const next = row.nextElementSibling ?? row.previousElementSibling;
+    row.remove();
+    (next?.querySelector("button") ?? title).focus();
+    count();
+  });
+  list.append(row);
+}
+item("Learn Rust", true);
+item("Build with Div", false);
+item("Ship to production", false);
+count();
+title.addEventListener("input", () => { add.disabled = !title.value.trim(); });
+document.querySelector("form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!title.value.trim()) return;
+  item(title.value.trim(), false);
+  title.value = "";
+  add.disabled = true;
+  count();
+});
+</script>
+</html>
