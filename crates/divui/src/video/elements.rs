@@ -115,6 +115,7 @@ impl State {
 
 impl VideoElements {
     /// How many elements have a state, for tests that look for leaks.
+    #[cfg(feature = "testing")]
     pub(crate) fn state_count(&self) -> usize {
         self.states.borrow().len()
     }
