@@ -1,5 +1,8 @@
 use super::*;
 
+#[cfg(all(feature = "vulkan-comparison", target_os = "linux", target_env = "gnu"))]
+mod memory;
+
 #[cfg(all(windows, feature = "vulkan-win32-test"))]
 pub(super) mod private_desktop;
 
@@ -71,6 +74,8 @@ fn headless_swapchains_share_and_resize() {
             return;
         }
     }
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    memory::measure_release(open);
     let mut a = open();
     let mut b = open();
     eprintln!("Vulkan headless swapchains on {}", a.device_name());

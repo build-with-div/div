@@ -11,14 +11,23 @@ app. Where it does not yet, the differences are listed below.
 ## Window drawing
 
 On Windows and Linux, `Auto` shows the first picture with a software copy.
-A still window needs no Vulkan device. Div starts preparing Vulkan in the
-background when an animation runs or the user scrolls. A later repaint can
-also start it if the window exceeds 1.5 million physical pixels, or if
-rasterizing at least a quarter of the window takes more than 2 ms.
+Div measures how long the processor spends drawing each window after that.
+A hover, a blinking caret or a small spinner usually costs so little that
+the app can keep its small memory footprint. Scrolling a long page on a
+high-resolution display can start Vulkan on the first expensive repaint.
+
+Div starts preparing Vulkan in the background if drawing at least a quarter
+of the window takes over 8 ms. It also starts if four or more repaints
+together take at least 25 ms within a quarter second. Each must take at
+least 1 ms and cover at least 1% of the window to count. These times exclude
+layout, recording and copying the picture to the display. A hidden or
+minimized window pauses drawing and cancels setup.
 During setup, Div paces software animation using the display's refresh rate.
 Once the device is ready, Div switches at the next draw. Creating the
 window's swapchain can delay that frame. Div releases the software buffers
-after Vulkan presents.
+after Vulkan presents. An idle window stops drawing and keeps its device
+until the window closes. In Windows tests, releasing the device returned
+only a small part of the memory used by the driver.
 
 The card must support Vulkan 1.1 and presentation to the window.
 On Windows, Div first tries the card driving the current monitor when it

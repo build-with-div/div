@@ -491,14 +491,10 @@ copy and 200 ms with OpenGL. Private memory at that point was 13 and
 41 MB respectively. At two seconds it was 15 and 50 MB, with 17 and
 93 MB committed. Only an explicit OpenGL preference creates that presenter.
 
-Auto disregards the cost and size of the initial raster. On subsequent
-frames a changed window over 1,500,000 physical pixels qualifies, as does
-a repaint covering at least a quarter of the viewport that takes over
-2 ms to rasterize. The area condition avoids promoting a caret or a
-small hover repaint because the scheduler interrupted it. The timer
-excludes layout, recording and presentation. Animation or scrolling
-also qualifies. Explicit Vulkan preferences request setup immediately
-after the first successful software presentation.
+The first policy treated animation, scrolling and window size as reasons
+to prepare a device. The measured raster budget below replaces it. Explicit
+Vulkan preferences still request setup immediately after the first
+successful software presentation.
 
 A worker loads Vulkan, creates the instance and enumerates adapters.
 The window thread creates the native surface and checks presentation
@@ -686,16 +682,178 @@ At `09682a7e4` the Linux rerun passed 25 compositor tests with
 `DIV_TEST_VULKAN_DEVICE=llvmpipe cargo test --locked -p div-compositor --features vulkan-comparison --lib -- --nocapture --test-threads=1`,
 including headless swapchains. The same 56 platform and app tests passed.
 
+## Choosing Vulkan from measured drawing cost
+
+The first picture always uses software. In Auto, each window counts CPU
+raster time for the last 250 ms. A repaint counts if it takes at least
+1 ms and covers at least 1% of the physical window. Four or more such
+repaints totaling 25 ms start preparation. A repaint over 8 ms covering
+at least a quarter starts it immediately. These are wall times around
+the software compositor, excluding the application, layout, recording
+and presentation. An explicit Vulkan choice bypasses the budget.
+
+Ten percent of a quarter second catches both scrolling scenes at 60 Hz.
+Fifteen percent would miss the unscaled long page at 1000 by 800. Four
+samples let the larger board qualify even at 15 frames a second. The
+1 ms floor keeps cheap frames from accumulating on a 240 Hz monitor.
+The area floor protects small controls against timing noise. The size
+of the window and the type of event never trigger setup by themselves.
+
+### Paired Windows replay
+
+Run with `DIV_DRAWING_COST=1 cargo test --locked --release --no-fail-fast -p divui -p motion -p canvas-board --features drawing-bench,divui/drawing-bench-vulkan --test drawing_bench --bins -- drawing_bench --nocapture --test-threads=1`.
+The Windows release build on the RTX 3090 measured both renderers on
+each recording. Each column gives median CPU raster and Vulkan replay
+in microseconds, the repaint number that starts preparation, and estimated
+microseconds saved per frame after takeover. Stay means no switch and zero
+savings. Replay includes waiting for GPU completion. Neither time includes
+the window copy or presentation. Use these differences to compare drawing
+work only. A window still shows software frames while the device starts.
+
+The medians use 32 updates after the initial picture, ten for the 150 ms
+hover. The animation clock advances 16 ms per update. The decision test
+feeds each measured median cost and damage fraction at 60 Hz. The frame
+numbers predict when preparation starts under those conditions.
+Host load and individual frames can move a real decision in either
+direction. Dimensions are logical pixels before the indicated scale.
+
+| Scene | 1000 x 800 at 1 | 1000 x 800 at 2 | 2560 x 1440 at 1 | 2560 x 1440 at 2 |
+| --- | --- | --- | --- | --- |
+| List scroll | 2292 / 722 / 11 / 1570 | 8491 / 890 / 1 / 7601 | 11032 / 1079 / 1 / 9953 | 37007 / 1385 / 1 / 35622 |
+| Long page scroll | 1809 / 571 / 14 / 1238 | 7190 / 748 / 4 / 6442 | 8288 / 770 / 1 / 7518 | 28687 / 914 / 1 / 27773 |
+| Board | 12465 / 5754 / 1 / 6711 | 26729 / 6058 / 1 / 20671 | 12409 / 6575 / 4 / 5834 | 28641 / 7775 / 4 / 20866 |
+| Canvas | 2805 / 1170 / 9 / 1635 | 10088 / 2699 / 1 / 7389 | 11663 / 3605 / 1 / 8058 | 47654 / 24411 / 1 / 23243 |
+| Motion | 846 / 516 / stay / 0 | 289 / 471 / stay / 0 | 598 / 560 / stay / 0 | 377 / 3258 / stay / 0 |
+| Spinner | 177 / 363 / stay / 0 | 206 / 321 / stay / 0 | 176 / 334 / stay / 0 | 241 / 453 / stay / 0 |
+| Hover | 47 / 206 / stay / 0 | 77 / 212 / stay / 0 | 53 / 235 / stay / 0 | 90 / 325 / stay / 0 |
+| Caret | 27 / 145 / stay / 0 | 27 / 166 / stay / 0 | 29 / 175 / stay / 0 | 31 / 237 / stay / 0 |
+| Progress | 36 / 179 / stay / 0 | 55 / 211 / stay / 0 | 39 / 208 / stay / 0 | 51 / 262 / stay / 0 |
+
+The virtual list has 10,000 rows. The long page has 300 ordinary rows.
+Both scroll 12 CSS pixels per update. The other small cases rotate an
+18 px spinner, change a button background on hover, blink an input caret
+and grow an 8 px high progress bar. The board updates 50 of 1,000 cells.
+Its median time in application updates and `begin_frame` alone was
+37.89 ms at 1000 by 800 and scale 1. The following scene lookup took
+5 microseconds. This measurement includes earlier work to produce that
+scene in the first interval.
+
+### Windows handoff and memory at rest
+
+The following are individual hidden Win32 release probes. Run
+`cargo test --locked --release -p divui --features startup-timing --test rest_memory -- --hidden-window`
+with the flags in each row. Private working set and commit are decimal MB.
+The release probe exits the loop, closes the window and waits one second
+in the same process. Closing releases more than just Vulkan, so this gives
+an upper bound on what an idle teardown could save.
+
+| Flags | Presentations in two seconds | Private and commit at first software frame | At two seconds | After release |
+| --- | --- | --- | --- | --- |
+| `--hover` | 39 | 12.50 / 13.62 | 13.18 / 14.06 | unmeasured |
+| `--animate` | 482 | 12.46 / 13.59 | 12.46 / 13.59 | unmeasured |
+| `--vulkan --release-driver` | 2 | 12.41 / 13.53 | 102.30 / 208.71 | 85.34 / 147.03 |
+| `--animate --vulkan --release-driver` | 481 | 12.39 / 13.50 | 103.69 / 210.03 | 86.36 / 148.96 |
+| `--scroll --release-driver` | 339 | 18.24 / 19.44 | 111.15 / 218.12 | 93.49 / 156.78 |
+
+The hover probe moves the pointer onto the button after first presentation,
+checks the CSS transition ran, and fails if preparation started. The
+animation-only probe requests frames with unchanged content. Neither
+triggered the driver. With forced Vulkan, closing the still window returned
+only 19% of the added private working set and 32% of added commit. There
+is no idle teardown timer. Explicit preferences remain effective, and
+idle windows do no frame work.
+
+Before warming text, the 240 Hz probe with forced Vulkan and animation
+measured 26.407 ms from the last software present to the first Vulkan
+present. Swapchain setup took 8.411 ms, surface allocation 0.010 ms and
+the document replay 0.087 ms. Acquire and copy took 0.310 ms together.
+The Skia flush took 13.745 ms, submit 0.173 ms and present 0.228 ms.
+The remaining time includes pacing and application work. The flush
+includes deferred work and does not isolate individual driver operations.
+Warming only the glyph pipelines helped the small probe, but the scrolling
+page still spent 36 to 43 ms in its first flush. The Win32 worker now draws
+the immutable recording from the last software picture into a temporary
+offscreen surface. It flushes that surface before handing over the device.
+Software continues presenting. The first Vulkan present uses the current
+recording, even if scrolling or resizing continued during preparation.
+The worker releases its temporary surface before handoff. Compatible
+windows reusing an active device skip this cold start.
+
+With this change the animation probe spent 0.108 ms in its first flush
+and the gap was 13.622 ms, including 9.263 ms for swapchain setup.
+The 300-row scrolling window started preparation 77 ms after first
+presentation. The driver became ready 809 ms later. After 108 software
+frames the gap was 16.220 ms, with 9.243 ms for the swapchain, 0.282 ms
+for content replay and 0.137 ms for the flush. A busy redraw loop could
+previously postpone preparation indefinitely by never going to sleep.
+Div now advances pending setup after a redraw as well as on worker
+notifications and before sleeping. A second run after the visibility
+checks measured gaps of 12.468 ms for scrolling and 13.612 ms for forced
+Vulkan with animation. The hover stayed on software for all 39 frames.
+
+### Visibility
+
+A hidden, minimized, occluded or zero-sized owner skips redraws and
+cancels pending handoff. An in-flight driver call can finish. The worker
+checks cancellation before continuing setup. Showing the window again
+requests a fresh picture. Auto measures new work and explicit Vulkan
+restarts after software presentation. The private desktop probe uses
+`--window --vulkan --minimize` to minimize during setup, restore after
+250 ms and check that drawing stopped and Vulkan eventually presented.
+The separate `--hidden-window` probe deliberately simulates a mapped
+window while keeping the real HWND hidden.
+
+### Focused verification of the cost rule
+
+The Windows filters passed 23 platform and 37 app tests, including the 36
+scene and viewport combinations above and expiry between isolated repaints.
+
+`cargo test --locked --no-fail-fast -p divui -p div-platform --features divui/startup-timing,divui/async --lib -- window_drawing:: visibility:: app::tests:: app_spec::desktop::tests:: desktop::tests:: window_recovery:: frame_pacing:: scroll_notification_tests::`
+
+The hidden Win32 handoff and compositor filters passed 12 tests on the
+RTX 3090. One test canceled preparation during loading, after the native
+surface was created and after the worker signaled completion. Each time
+the window owner was released. New setup and presentation on the same
+hidden window succeeded. Testing cancellation directly leaves the actual
+minimize and restore events for the private desktop probe.
+
+`cargo test --locked -p div-compositor --features vulkan-win32-test --lib -- hidden_cancel_and_restart_on_the_same_window hidden_gdi_to_vulkan gpu::tests:: --nocapture --test-threads=1`
+
+All five tests passed with
+`cargo test --locked -p divui --features windows,async --test native_raster_options`.
+
+### Linux verification at `cbf462651`
+
+The same 23 platform and 37 app tests passed with `divui/linux,divui/async`.
+All five native raster tests passed with `linux,async`. The headless
+compositor passed 25 tests and all five picture comparisons passed.
+All 398 transitions between 399 style inputs at each scale matched full
+Vulkan redraws exactly. The effects comparison against the CPU
+gave 48 of 161 exact pictures at scale 1 and 43 of 161 at scale 1.5.
+
+- `DIV_TEST_VULKAN_DEVICE=llvmpipe cargo test --locked -p div-compositor --features vulkan-comparison --lib -- --nocapture --test-threads=1`
+- `DIV_TEST_VULKAN_DEVICE=llvmpipe cargo test --locked -p divui --features drawing-bench-vulkan --lib -- compare_vulkan_ --nocapture --test-threads=1`
+
+For the 1000 by 800 headless text window on llvmpipe, glibc reported
+1.95 MB live before opening, 33.76 MB after device creation, 38.25 MB
+after five presentations and 2.15 MB one second after closing. The last
+window released the context and instance, as checked with weak references.
+The allocator recovered over 99% of the added live bytes for reuse but
+kept 66.44 MB reserved at all four samples. The counters exclude direct
+driver mappings and cannot establish private working set or commit.
+Auto rejects llvmpipe. This diagnostic gives no evidence that releasing
+an idle hardware device on Linux would return most memory to the system.
+
 ## Sources
 
 - Original work from Vulkan 1.1, KHR surface and swapchain semantics and
   the Win32, Xlib, XCB and headless surface extensions. Window handles use
   the existing `raw-window-handle` 0.6.2 dependency.
-- New optional Rust dependency `ash` 0.38.0+1.3.281 (MIT or Apache-2.0),
+- New optional Rust dependency `ash` 0.38.0+1.3.281 (M0025, MIT or Apache-2.0),
   with `loaded` only. It uses the existing `libloading` 0.8.9.
-- Skia's Vulkan build includes Vulkan Memory Allocator (MIT) and uses
-  Vulkan headers. Ledger entries M0025 through M0027 cover ash and these
-  native materials. The CLI and demo generators include the Skia notices
+- Skia's Vulkan build includes Vulkan Memory Allocator (M0026, MIT) and uses
+  Vulkan headers (M0027, Apache-2.0 and BSD-3-Clause).
+  The CLI and demo generators include the Skia notices
   when ash is linked. The allocator notice is the pinned commit's LICENSE.txt.
 - The Div benchmark's list and board scenes and shared scene data, and
   Div's canvas-board and motion examples. The timing harness is original.

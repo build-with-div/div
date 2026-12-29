@@ -230,12 +230,16 @@ impl Swapchain {
             surfaces::BackendSurfaceAccess::Present,
             &gpu::FlushInfo::default(),
         );
+        #[cfg(all(windows, feature = "startup-timing"))]
+        crate::gpu::startup::mark("flush");
         if !ctx.skia.submit(gpu::SyncCpu::No) || ctx.skia.is_device_lost() {
             return Err(vk::Result::ERROR_DEVICE_LOST);
         }
         if ctx.skia.oomed() {
             return Err(vk::Result::ERROR_OUT_OF_DEVICE_MEMORY);
         }
+        #[cfg(all(windows, feature = "startup-timing"))]
+        crate::gpu::startup::mark("submit");
         let ready = [image.ready];
         let chains = [self.handle];
         let indices = [index];

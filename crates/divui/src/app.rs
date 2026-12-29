@@ -919,6 +919,11 @@ impl div_platform::PlatformApplication for App {
         Ok(())
     }
 
+    #[cfg(all(feature = "windows", windows))]
+    fn window_recording(&self) -> Option<div_compositor::SceneSnapshot> {
+        self.software_compositor.borrow().last_window_recording()
+    }
+
     fn window_workload(&self) -> Option<div_platform::WindowWorkload> {
         Some(self.drawing_workload())
     }

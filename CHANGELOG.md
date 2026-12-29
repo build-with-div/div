@@ -208,8 +208,8 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 ### Changed
 
 - Windows and Linux windows show the first frame with a software copy and
-  prepare Vulkan in the background for animation, scrolling and expensive
-  redraws. Processor drawing remains available if the device fails.
+  prepare Vulkan in the background when processor drawing is expensive.
+  Small updates stay on the processor, which also takes over if the device fails.
 - Windows apps without a console show one message box per run for the
   first startup error or unhandled panic. A callback failure leaves
   the window responsive. Later reports go to standard error. Apps

@@ -714,6 +714,11 @@ mod desktop {
             Ok(())
         }
 
+        #[cfg(all(feature = "windows", windows))]
+        fn window_recording(&self) -> Option<div_compositor::SceneSnapshot> {
+            self.app.window_recording()
+        }
+
         fn window_workload(&self) -> Option<div_platform::WindowWorkload> {
             self.app.window_workload()
         }

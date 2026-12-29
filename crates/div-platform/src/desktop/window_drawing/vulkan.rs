@@ -1,3 +1,4 @@
+mod cost;
 mod recovery;
 mod startup;
 use super::*;
@@ -5,7 +6,7 @@ use crate::WindowDrawing;
 use div_compositor::{GpuPreference, SceneSnapshot, VulkanWindow, WindowFrame, WindowOverlay};
 
 pub(in crate::desktop) struct Drawing {
-    scroll_generation: u64,
+    cost: cost::Cost,
     requested: bool,
     preparing: Option<div_compositor::VulkanPreparation>,
     preference: Option<GpuPreference>,
@@ -23,7 +24,7 @@ impl Drawing {
             _ => None,
         };
         Self {
-            scroll_generation: 0,
+            cost: Default::default(),
             requested: false,
             preparing: None,
             preference,

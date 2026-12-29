@@ -14,7 +14,7 @@ keywords.workspace = true
 vulkan = ["dep:div-compositor"]
 default = []
 # Stage boundaries for the Windows startup probe.
-startup-timing = []
+startup-timing = ["div-compositor?/startup-timing"]
 linux = [
     # Already used by the desktop stack. Run cancellable IBus requests
     # outside the event loop and open only the display's address file.

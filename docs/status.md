@@ -67,16 +67,18 @@ of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
 ## Known limits
 
 - **Drawing.** Windows and Linux windows open on the processor. Auto prepares
-  Vulkan 1.1 in the background for animation, scrolling and large or costly
-  redraws. Separate native popup windows and the comparisons above stay on
+  Vulkan 1.1 in the background when drawing takes a sustained share of
+  frame time or one large repaint takes over 8 ms. Small animations can
+  stay on the processor. Separate native popups and the comparisons stay on
   the processor. The [drawing checks](progress/2026-12-29-gpu-drawing.md)
   found small text differences and different coverage on rounded edges.
   Scrollbar samples matched. In seven hidden Windows launches per mode,
   Auto and forced software both reached first presentation in about 46 ms
-  and used about 12.4 MB of private memory at rest. In one animation run
-  on an RTX 3090, the switch to Vulkan left 27 ms between frames and
-  private memory reached 104 MB. Linux tests used a software Vulkan driver.
-  Visible continuity and moving between graphics cards remain unverified.
+  and used about 12.4 MB of private memory at rest. A 150 ms button hover
+  stayed on software at 13.2 MB. On an RTX 3090, replaying a picture on the worker
+  reduced one measured switch from 26.4 to 13.6 ms between frames. The
+  driver retained most of its memory after release. Linux tests used a
+  software Vulkan driver. Moving between graphics cards remains unverified.
 - **Text fields** have a [right-click editing menu](progress/2026-12-29-field-menu.md).
   Spell checking is missing.
 - **Editable text:** a `contenteditable` element takes typing, Enter, deletion,

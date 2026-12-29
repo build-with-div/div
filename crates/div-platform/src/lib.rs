@@ -808,6 +808,12 @@ pub trait PlatformApplication: 'static {
         None
     }
 
+    /// Last completed software recording for asynchronous pipeline setup.
+    #[cfg(all(feature = "vulkan", windows))]
+    fn window_recording(&self) -> Option<div_compositor::SceneSnapshot> {
+        None
+    }
+
     /// Present a retained recording or rasterize it if the window cannot use it.
     #[cfg(all(feature = "vulkan", any(target_os = "linux", target_os = "windows")))]
     fn render_window(

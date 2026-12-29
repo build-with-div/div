@@ -922,6 +922,7 @@ impl ImeState {
     }
 }
 
+mod visibility;
 mod window_drawing;
 
 /// One native window and the application object that draws it.
@@ -957,6 +958,8 @@ struct WindowState {
     /// Where the focused text field's caret was at the last frame.
     text_input: Option<crate::TextInputArea>,
     presented_frames: u64,
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
+    occluded: bool,
     presentation_failures: PresentationFailures,
     /// Damage after a discarded frame is not relative to the visible frame.
     discarded_frame: bool,
@@ -1047,6 +1050,7 @@ impl WindowState {
                 ibus: Default::default(),
                 text_input: None,
                 presented_frames: 0,
+                occluded: false,
                 presentation_failures: PresentationFailures::default(),
                 discarded_frame: false,
                 retry_viewport: None,
@@ -1222,6 +1226,7 @@ impl WindowState {
         started: Instant,
     ) -> Result<(), PlatformError> {
         match event {
+            WindowEvent::RedrawRequested if !self.drawable() => return Ok(()),
             WindowEvent::RedrawRequested => self.popups[index].present(),
             WindowEvent::CursorMoved { position, .. } => {
                 let popup = &mut self.popups[index];
@@ -1428,7 +1433,7 @@ impl WindowState {
     /// Whether this window takes part in frame rounds. A minimized window
     /// may never be asked to paint, so it would stall the others.
     fn in_frame_round(&self) -> bool {
-        self.wants_frame() && self.window.is_minimized() != Some(true)
+        self.wants_frame() && self.drawable()
     }
 
     fn update_accessibility(&mut self) -> Result<(), PlatformError> {
@@ -1747,10 +1752,13 @@ impl WindowState {
         match event {
             WindowEvent::Resized(physical) => {
                 self.resize(physical);
+                if !self.drawable() {
+                    self.pause_drawing();
+                }
                 // The Win32 modal sizing loop can prevent a timer wake.
                 // Let the system request paint at the new extent directly.
                 #[cfg(windows)]
-                if self.is_paced() && physical.width != 0 && physical.height != 0 {
+                if self.is_paced() && self.drawable() {
                     self.window.request_redraw();
                 }
                 self.send_screen_area();
@@ -1767,7 +1775,7 @@ impl WindowState {
                 self.send_status();
             }
             // On X11 a minimized window keeps its size, but stops showing.
-            WindowEvent::Occluded(_) => self.send_status(),
+            WindowEvent::Occluded(hidden) => self.occlusion_changed(hidden),
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 self.scale_factor = scale_factor;
                 self.resize(self.window.inner_size());
@@ -2204,7 +2212,7 @@ impl<C: WindowController> Runtime<C> {
         for state in &self.windows {
             let wanted = state.redraw_wanted.get()
                 || state.in_frame_round() && state.drawn_round < self.frame_round;
-            if !wanted {
+            if !wanted || (state.redraw_wanted.get() && !state.drawable()) {
                 continue;
             }
             match state.frame_wait(now) {
@@ -2428,6 +2436,10 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
             event => {
                 let redraw = matches!(event, WindowEvent::RedrawRequested);
                 let state = &mut self.windows[index];
+                if redraw && !state.drawable() {
+                    state.pause_drawing();
+                    return;
+                }
                 let result = state.handle_event(event, &self.display, self.started);
                 if redraw {
                     state.drawn_round = self.frame_round;
@@ -2437,6 +2449,15 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
                     return;
                 }
                 if redraw {
+                    // A busy redraw loop can go straight to the next frame
+                    // without ever reaching about_to_wait.
+                    #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
+                    if self.windows[index].gpu.pending() {
+                        let result = self.prepare_windows();
+                        if !self.check(event_loop, result) {
+                            return;
+                        }
+                    }
                     // Request the next frame now, as the single-window
                     // runtime did, so animation continues where the loop
                     // does not reach `about_to_wait`, such as a modal resize.

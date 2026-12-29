@@ -23,6 +23,8 @@ impl Renderer {
 use std::time::Instant;
 
 #[cfg(feature = "drawing-bench-vulkan")]
+mod cost;
+#[cfg(feature = "drawing-bench-vulkan")]
 mod pictures;
 #[cfg(test)]
 mod style_changes;
@@ -45,8 +47,13 @@ fn median(mut values: [f64; 5]) -> f64 {
 pub fn run<F: FnMut(&Document, u32)>(
     name: &str,
     size: (f64, f64),
-    mount: impl FnOnce(&mut App) -> F,
+    mount: impl FnMut(&mut App) -> F,
 ) {
+    #[cfg(feature = "drawing-bench-vulkan")]
+    if std::env::var_os("DIV_DRAWING_COST").is_some() {
+        return cost::measure(name, mount);
+    }
+    let mut mount = mount;
     #[cfg(feature = "drawing-bench-vulkan")]
     if let Ok(scale) = std::env::var("DIV_COMPARE_PICTURES") {
         return pictures::compare(name, size, scale.parse().unwrap(), mount);

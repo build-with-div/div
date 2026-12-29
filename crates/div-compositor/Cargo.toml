@@ -15,6 +15,7 @@ default = []
 ganesh-gl = ["dep:gl", "dep:glutin", "skia-safe/gl"]
 vulkan = ["dep:ash", "dep:raw-window-handle", "dep:windows-sys", "skia-safe/vulkan"]
 vulkan-comparison = ["vulkan"]
+startup-timing = []
 vulkan-win32-test = ["vulkan-comparison"]
 
 [dependencies]

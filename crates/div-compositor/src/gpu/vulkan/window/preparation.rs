@@ -55,10 +55,14 @@ fn prepare_device(
     adapter: vk::PhysicalDevice,
     family: u32,
     name: &str,
+    live: std::sync::Weak<()>,
+    #[cfg(windows)] recording: Option<SceneSnapshot>,
 ) -> Result<Prepared, String> {
+    live.upgrade().ok_or("window suspended")?;
     let context = Context::create(instance, adapter, family, name, &[khr::swapchain::NAME])?;
+    live.upgrade().ok_or("window suspended")?;
     #[cfg(windows)]
-    let context = swapchain::prepare_presentation(context)?;
+    let context = swapchain::prepare_presentation(context, recording.as_ref(), live)?;
     // rust-skia permits moving an exclusively owned context. If Ganesh
     // holds other references, release it on this thread before handoff.
     Ok(context.map_skia(|skia| skia.wrap_send().ok()))
@@ -139,6 +143,9 @@ enum Stage {
 pub struct VulkanPreparation {
     selection: Selection,
     stage: Stage,
+    live: Arc<()>,
+    #[cfg(windows)]
+    recording: Option<SceneSnapshot>,
     wake: Wake,
 }
 
@@ -156,11 +163,15 @@ impl VulkanPreparation {
             _ => return Err("unsupported Vulkan window".into()),
         };
         let shared = shared_instance(extension);
+        let live = Arc::new(());
+        let pending = Arc::downgrade(&live);
         let job = spawn(wake.clone(), move || {
+            pending.upgrade().ok_or("window suspended")?;
             if let Some(instance) = shared {
                 return Ok(instance);
             }
             let instance = Instance::new(&[khr::surface::NAME, extension])?;
+            pending.upgrade().ok_or("window suspended")?;
             // Some loaders defer driver startup to first enumeration.
             // SAFETY: this worker exclusively owns the instance.
             unsafe { instance.raw.enumerate_physical_devices() }
@@ -170,8 +181,18 @@ impl VulkanPreparation {
         Ok(Self {
             selection: Selection::Hardware(preference),
             stage: Stage::Loader(job),
+            #[cfg(windows)]
+            recording: None,
+            live,
             wake,
         })
+    }
+
+    /// Prime the worker with the recording behind a presented software frame.
+    #[cfg(windows)]
+    pub fn with_recording(mut self, recording: Option<SceneSnapshot>) -> Self {
+        self.recording = recording;
+        self
     }
 
     /// Advance one stage without waiting. A completed window has no
@@ -232,8 +253,19 @@ impl VulkanPreparation {
             return Ok(Some(self.ready(surface, device)));
         }
         let instance = surface.instance.clone();
+        let live = Arc::downgrade(&self.live);
+        #[cfg(windows)]
+        let recording = self.recording.take();
         let job = spawn(self.wake.clone(), move || {
-            prepare_device(instance, adapter, family, &name)
+            prepare_device(
+                instance,
+                adapter,
+                family,
+                &name,
+                live,
+                #[cfg(windows)]
+                recording,
+            )
         })?;
         self.stage = Stage::Device {
             surface,

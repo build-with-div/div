@@ -15,18 +15,12 @@ impl WindowState {
         if self.presented_frames > 0 && self.gpu.enabled() {
             return self.draw_direct(time);
         }
-        #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
-        let animation = self.options.backend == BackendPreference::Auto
-            && self
-                .application
-                .window_workload()
-                .is_some_and(|work| work.animation);
         let frame = window_recovery::call(self.application.as_mut(), "rendering a frame", |app| {
             app.render(time)
         });
         #[cfg(all(feature = "vulkan", not(target_os = "macos")))]
         if let Some(frame) = &frame {
-            self.note_workload(frame, animation);
+            self.note_workload(frame);
         }
         if frame.is_none() {
             self.discarded_frame = true;

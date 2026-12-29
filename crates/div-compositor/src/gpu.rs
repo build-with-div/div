@@ -8,6 +8,8 @@ use skia_safe::{
 };
 
 mod overlay;
+#[cfg(all(windows, feature = "startup-timing"))]
+mod startup;
 pub use overlay::WindowOverlay;
 
 #[cfg(feature = "vulkan")]
@@ -107,6 +109,8 @@ impl<D: Device> Compositor<D> {
         scene: &SceneSnapshot,
         overlays: &[WindowOverlay],
     ) -> Result<Option<IRect>, String> {
+        #[cfg(all(windows, feature = "startup-timing"))]
+        startup::mark("start");
         if self.device.lost() {
             self.content = None;
             return Err(format!("device lost: {}", self.device.name()));
@@ -126,15 +130,23 @@ impl<D: Device> Compositor<D> {
             }
             _ => {
                 self.device.resize(target)?;
+                #[cfg(all(windows, feature = "startup-timing"))]
+                startup::mark("swapchain");
                 let surface = self.device.document_surface(target)?;
                 (surface, vec![IRect::from_wh(target.size.0, target.size.1)])
             }
         };
+        #[cfg(all(windows, feature = "startup-timing"))]
+        startup::mark("allocate");
         let painted = scene.picture.replay_gpu_content(&mut surface, &damage)?;
+        #[cfg(all(windows, feature = "startup-timing"))]
+        startup::mark("replay");
         let frame = self.device.begin_frame()?;
         if (frame.width(), frame.height()) != target.size {
             return Err("acquired frame and recording sizes differ".into());
         }
+        #[cfg(all(windows, feature = "startup-timing"))]
+        startup::mark("acquire");
         let mut copy = Paint::default();
         copy.set_blend_mode(BlendMode::Src);
         surface.draw(frame.canvas(), (0.0, 0.0), FilterMode::Nearest, Some(&copy));
@@ -146,7 +158,11 @@ impl<D: Device> Compositor<D> {
         for overlay in overlays {
             overlay.draw(frame);
         }
+        #[cfg(all(windows, feature = "startup-timing"))]
+        startup::mark("copy");
         self.device.present()?;
+        #[cfg(all(windows, feature = "startup-timing"))]
+        startup::mark("present");
         self.content = Some(Content {
             surface,
             scene: scene.clone(),

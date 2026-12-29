@@ -1,6 +1,7 @@
-//! Explicit Win32 driver test. Never switch the input desktop, show any
-//! window, or capture pixels. A private desktop is a hard precondition.
+//! Explicit Win32 driver tests. Never switch the input desktop, show any
+//! window, or capture pixels. Only the multi-window test needs a private desktop.
 use super::*;
+mod cancellation;
 pub(in crate::gpu::vulkan::window) mod handoff;
 use crate::gpu::tests::{scene, Sample};
 use raw_window_handle::{DisplayHandle, HandleError, Win32WindowHandle, WindowHandle};

@@ -3,6 +3,9 @@
 use div::prelude::*;
 use std::rc::Rc;
 
+#[cfg(feature = "drawing-bench-vulkan")]
+#[path = "drawing_bench/changes.rs"]
+mod changes;
 #[path = "drawing_bench/media.rs"]
 mod media;
 #[path = "drawing_bench/scene.rs"]

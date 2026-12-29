@@ -91,6 +91,9 @@ fn initialize_swapchain(ctx: &Context) -> Result<(), String> {
 
 // Ganesh and the driver can defer shader setup to the first submission.
 // Exercise the document-to-frame copy on two tiny offscreen surfaces.
+#[path = "recording.rs"]
+mod recording;
+
 fn prepare_copy(ctx: &mut Context) -> Option<()> {
     use skia_safe::{gpu, BlendMode, Color, ColorSpace, FilterMode, ImageInfo, Paint};
     let info = ImageInfo::new_n32_premul((SIZE as i32, SIZE as i32), Some(ColorSpace::new_srgb()));
@@ -119,8 +122,15 @@ fn prepare_copy(ctx: &mut Context) -> Option<()> {
 
 pub(in crate::gpu::vulkan::window) fn prepare_presentation(
     mut ctx: Context,
+    scene: Option<&crate::SceneSnapshot>,
+    live: std::sync::Weak<()>,
 ) -> Result<Context, String> {
     initialize_swapchain(&ctx)?;
+    live.upgrade().ok_or("window suspended")?;
+    if let Some(scene) = scene {
+        let _ = recording::prime(&mut ctx, scene);
+    }
+    live.upgrade().ok_or("window suspended")?;
     let _ = prepare_copy(&mut ctx);
     if ctx.lost() || ctx.skia.oomed() {
         return Err(format!("Vulkan initialization failed on {}", ctx.name));
