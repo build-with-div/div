@@ -26,6 +26,9 @@ pub mod emphasis_units;
 pub mod font;
 pub mod hyphenation;
 pub mod shaping;
+#[cfg(feature = "startup-timing")]
+#[doc(hidden)]
+pub mod startup;
 pub mod transform;
 
 pub use bidi::{BidiParagraph, BidiRun};

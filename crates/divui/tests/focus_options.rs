@@ -139,15 +139,17 @@ fn focus_options_equal_chromium() {
                 "watch" => {}
                 "down" if step[1].is_number() => mouse(PointerInputKind::Down),
                 key @ ("key" | "control" | "letter" | "down") => {
-                    let (code, modifiers) = match key {
-                        "key" => (16, Modifiers::SHIFT),
-                        "control" => (17, Modifiers::CTRL),
-                        "letter" => (65, Modifiers::NONE),
-                        _ => (40, Modifiers::NONE),
+                    // capture_focus_options_oracle.py sends no modifier bits,
+                    // even for Control. focus_visible_keys covers held modifiers.
+                    let code = match key {
+                        "key" => 16,
+                        "control" => 17,
+                        "letter" => 65,
+                        _ => 40,
                     };
                     for event in [KeyEventType::Down, KeyEventType::Up] {
                         document
-                            .dispatch_key_event(event, code, None, modifiers)
+                            .dispatch_key_event(event, code, None, Modifiers::NONE)
                             .unwrap();
                     }
                 }

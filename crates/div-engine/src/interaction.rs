@@ -700,7 +700,7 @@ impl Engine {
             }
             PointerEventKind::Up => {
                 update.pressed = self.active_pointers.remove(&pointer_id);
-                self.active_chains.remove(&pointer_id);
+                self.finish_bar_active_chain(pointer_id, scroll_bar);
                 update
                     .pressed
                     .filter(|pressed| Some(*pressed) == target && !self.is_disabled(*pressed))
@@ -712,7 +712,10 @@ impl Engine {
             }
             PointerEventKind::Move => None,
         };
-        if scroll_bar == ScrollBarInput::Released {
+        if matches!(
+            scroll_bar,
+            ScrollBarInput::Released | ScrollBarInput::IdleMiddleRelease
+        ) {
             // A press that ends on its scroll bar clicks nothing.
             (update.activation, update.pressed) = (None, None);
         }
@@ -927,6 +930,7 @@ impl Engine {
     /// the mouse left the window during a drag; the caller reports it again
     /// after a release outside. The pointer-leave-v1 capture records both.
     pub fn pointer_leave(&mut self, pointer_id: u64) -> PointerUpdate {
+        self.clear_idle_middle(pointer_id);
         let (mut left, mut previous_target) = (Vec::new(), None);
         if !self.pointer_stays(pointer_id) {
             self.highlight_scroll_bar(None);

@@ -11,9 +11,9 @@
 //!   scrollport towards the pointer. Held, both go on after a quarter of a
 //!   second with twenty such steps a second (`times`), while the pointer is on
 //!   the same arrow, or on the track on the same side of the thumb.
-//! - With Shift, a press on the track brings the thumb to the pointer and
-//!   holds it.
-//! - The bar keeps the pointer until the main button comes up. The element
+//! - Shift or the Linux middle button brings the thumb to a track press
+//!   and holds it.
+//! - The bar keeps the pointer until the pressed button comes up. The element
 //!   gets the press and the release and nothing between them, and no click.
 
 use div_dom::{NodeId, ScrollBarHighlight, ScrollBarPart};
@@ -23,6 +23,10 @@ use div_style::{Easing, InvalidationClass, ScrollSnapAxis};
 
 use crate::interaction::PointerEventKind;
 use crate::{Engine, EngineError, NodeHandle, PointerUpdate};
+
+mod candidates;
+mod middle;
+mod thumb_drag;
 
 /// The buttons among the DOM's `buttons` bits.
 const MAIN_BUTTON: u16 = 1;
@@ -69,24 +73,21 @@ pub enum ScrollBarInput {
     /// The release ends a press on a scroll bar. The element that was pressed
     /// gets it, and there is no click.
     Released,
+    /// An auxiliary button released without scrolling. The next move
+    /// updates hover and clears the bar's active state.
+    IdleMiddleRelease,
 }
 
 /// What a pointer holds.
 #[derive(Debug, Clone, Copy)]
 enum Hold {
+    /// A middle-button pan, in viewport coordinates.
+    Pan { origin: (f32, f32), moving: bool },
     /// The thumb.
-    Thumb {
-        /// Where it was pressed, along the bar.
-        pressed_at: f64,
-        /// The offset at the press.
-        from: f64,
-        /// How far the content goes for each pixel of the pointer.
-        per_pixel: f64,
-    },
+    Thumb(thumb_drag::ThumbDrag),
     /// An arrow or the track.
     Step(Step),
-    /// A bar that can't scroll, a part that does nothing, or any part with
-    /// another button than the main one.
+    /// A bar that can't scroll, or a part or button that does nothing.
     Nothing,
     /// The bar went away, or the button doesn't hold it. The pointer moves as
     /// if it held none.
@@ -138,6 +139,7 @@ struct Held {
 /// A pressed scroll bar and how the next press is to be taken.
 #[derive(Debug, Default)]
 pub(crate) struct ScrollBars {
+    idle_middle: Option<u64>,
     held: Option<Held>,
     /// The element of a bar that a pointer just let go of, for the release.
     released: Option<(u64, NodeHandle)>,
@@ -181,26 +183,26 @@ impl Engine {
 
     /// Whether a pointer holds a scroll bar.
     pub fn holds_scroll_bar(&self) -> bool {
-        self.scroll_bars.held.is_some()
+        self.scroll_bars
+            .held
+            .is_some_and(|held| !matches!(held.hold, Hold::Free))
     }
 
     /// The scroll bar of `target`, or of the page, at a point in CSS pixels of
     /// the viewport, as of the latest layout.
     fn scroll_bar_at(&self, target: NodeId, x: f32, y: f32) -> Option<BarAt> {
-        [self.document.root(), target]
-            .into_iter()
-            .find_map(|scroller| {
-                let (bars, point) = self.scroll_bars_near(scroller, self.device_point(x, y))?;
-                bars.into_iter().flatten().find_map(|bar| {
-                    let part = bar.part_at(point.0, point.1)?;
-                    Some(BarAt {
-                        scroller,
-                        bar,
-                        part,
-                        point,
-                    })
+        self.scroll_bar_candidates(target).find_map(|scroller| {
+            let (bars, point) = self.scroll_bars_near(scroller, self.device_point(x, y))?;
+            bars.into_iter().flatten().find_map(|bar| {
+                let part = bar.part_at(point.0, point.1)?;
+                Some(BarAt {
+                    scroller,
+                    bar,
+                    part,
+                    point,
                 })
             })
+        })
     }
 
     /// Whether a point, in CSS pixels of the viewport, is on a scroll bar of
@@ -259,8 +261,7 @@ impl Engine {
     }
 
     /// Follow a pointer event before it is routed. `before` and `now` are the
-    /// pressed buttons before and after it. Only the main button takes hold
-    /// of a scroll bar.
+    /// pressed buttons before and after it.
     pub(crate) fn follow_scroll_bar(
         &mut self,
         pointer_id: u64,
@@ -269,6 +270,7 @@ impl Engine {
         (before, now): (u16, u16),
     ) -> Result<ScrollBarInput, EngineError> {
         self.scroll_bars.released = None;
+        self.clear_idle_middle(pointer_id);
         // Only a move moves the thumb (`uneven` at 1.5).
         let to = (kind == PointerEventKind::Move).then_some((x, y));
         let holds = self.scroll_bars.held.map(|held| held.pointer_id) == Some(pointer_id)
@@ -319,7 +321,7 @@ impl Engine {
                     self.release_scroll_bar()?;
                 }
                 Ok(if ends {
-                    ScrollBarInput::Released
+                    held.release_input()
                 } else {
                     ScrollBarInput::None
                 })
@@ -366,10 +368,7 @@ impl Engine {
         target: Option<NodeHandle>,
     ) {
         self.scroll_bars.released = None;
-        let held = self.scroll_bars.held;
-        if held.is_some_and(|held| !matches!(held.hold, Hold::Free))
-            || self.pointers.touches.contains(&pointer_id)
-        {
+        if self.holds_scroll_bar() || self.pointers.touches.contains(&pointer_id) {
             return;
         }
         let on = target
@@ -422,7 +421,11 @@ impl Engine {
             moved: false,
             heard: false,
         };
-        if button & MAIN_BUTTON == 0 {
+        let middle_drag = held.middle_drag();
+        if button & MAIN_BUTTON == 0 && !middle_drag {
+            if at.bar.scrolls() {
+                held.start_middle_pan(at.part, self.document.zoom());
+            }
             if button & SECONDARY_BUTTON != 0 && !SECONDARY_HOLDS {
                 held.hold = Hold::Free;
             }
@@ -434,20 +437,20 @@ impl Engine {
         let jumps = std::mem::take(&mut self.scroll_bars.jumps);
         if at.bar.scrolls() {
             let on_track = matches!(part, ScrollBarPart::TrackBefore | ScrollBarPart::TrackAfter);
-            // Then it is held at its middle (`shift`).
             let mut pressed_at = along(held.horizontal, at.point);
-            if on_track && jumps {
+            if on_track && (jumps || middle_drag) {
                 pressed_at = self.bring_thumb(&mut held)?.unwrap_or(pressed_at);
                 part = ScrollBarPart::Thumb;
             }
             held.hold = match part {
                 ScrollBarPart::Thumb => {
                     held.moved |= self.stop_scroll_animation(scroller);
-                    Hold::Thumb {
+                    Hold::Thumb(thumb_drag::ThumbDrag {
+                        middle_track: middle_drag && on_track,
                         pressed_at,
                         from: along_axis(held.horizontal, self.device_scroll_offset(scroller)?),
                         per_pixel: at.bar.scroll_per_pixel(),
-                    }
+                    })
                 }
                 _ => self.first_step(&mut held, part)?,
             };
@@ -596,17 +599,13 @@ impl Engine {
         };
         match &mut held.hold {
             _ if pointer.is_none() => {}
-            Hold::Thumb {
-                pressed_at,
-                from,
-                per_pixel,
-            } => {
+            Hold::Thumb(drag) => {
                 let far = SNAPS_BACK && bar.distance_beside(point.0, point.1) > SNAP_BACK;
-                let way = along(held.horizontal, point) - *pressed_at;
-                let to = if far { *from } else { *from + way * *per_pixel };
+                let to = drag.offset(along(held.horizontal, point), far);
                 self.move_held(&mut held, to)?;
             }
             Hold::Step(step) => step.rests = false,
+            Hold::Pan { moving, .. } => *moving = true,
             Hold::Nothing | Hold::Free => {}
         }
         self.scroll_bars.held = Some(held);
@@ -679,12 +678,12 @@ impl Engine {
         }
     }
 
-    /// Whether a held arrow or track needs the next frame.
+    /// Whether a held part or a middle-button pan needs the next frame.
     pub(crate) fn scroll_bar_repeats(&self) -> bool {
         matches!(
             self.scroll_bars.held,
             Some(Held {
-                hold: Hold::Step(Step { rests: false, .. }),
+                hold: Hold::Step(Step { rests: false, .. }) | Hold::Pan { moving: true, .. },
                 ..
             })
         )
@@ -696,7 +695,7 @@ impl Engine {
             return Ok(());
         };
         let Hold::Step(mut step) = held.hold else {
-            return Ok(());
+            return self.sample_middle_pan(held);
         };
         if step.rests {
             return Ok(());

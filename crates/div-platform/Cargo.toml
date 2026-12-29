@@ -12,6 +12,8 @@ keywords.workspace = true
 
 [features]
 default = []
+# Stage boundaries for the Windows startup probe.
+startup-timing = []
 linux = [
     "dep:accesskit",
     "dep:accesskit_winit",
@@ -62,6 +64,8 @@ windows = [
     # (RFC 0012, `system_raster_configuration`).
     "dep:windows",
     "windows-sys/Win32_Graphics_Gdi",
+    "windows-sys/Win32_Storage_FileSystem",
+    "windows-sys/Win32_System_Console",
     "windows-sys/Win32_System_DataExchange",
     "windows-sys/Win32_System_Memory",
     "windows-sys/Win32_System_Ole",

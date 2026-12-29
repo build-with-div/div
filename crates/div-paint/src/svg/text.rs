@@ -57,11 +57,12 @@ impl<'a> Painter<'a> {
                 canvas.save();
                 canvas.concat(&to_sk_matrix(&transform));
                 let style = self.paint_style(&piece.owner, space);
-                if let Some(blob) = piece.shape.to_text_blob_under(
+                if let Some(blob) = piece.shape.to_text_blob_on_layer(
                     None,
                     div_text::shaping::TextRasterPolicy::Skia,
                     1.0,
                     Some(&device_matrix()),
+                    crate::paint_record::allows_lcd_masks(canvas.raw_tracking_target()),
                 ) {
                     for layer in style.paint_order.0 {
                         if let Some(paint) = glyph_paint(&style, layer, bounds, &transform, scale) {

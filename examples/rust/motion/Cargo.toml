@@ -3,7 +3,15 @@ name = "motion"
 version = "0.1.0-alpha.1"
 edition = "2024"
 publish = false
-build = "../stack_reserve.rs"
+build = "../demo_build.rs"
+
+[package.metadata.div]
+name = "Motion"
+icon = "../../../brand/icon/app-icon-512.png"
+
+[target.'cfg(windows)'.build-dependencies]
+png = "=0.18.1"
+toml = "=1.1.4"
 
 [features]
 default = []

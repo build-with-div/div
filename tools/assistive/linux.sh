@@ -59,6 +59,8 @@ trap 'kill "$daemon" 2>/dev/null || true' EXIT
 for _ in {1..50}; do
   if ibus list-engine >out/results/ibus-engines.txt && grep -q mozc-jp out/results/ibus-engines.txt && grep -q libpinyin out/results/ibus-engines.txt; then
     cat out/results/ibus-engines.txt
+    IBUS_ADDRESS=$(ibus address)
+    export IBUS_ADDRESS DIV_TRACE_IME=1
     python3 -u -m tools.assistive.input_methods --languages ja-JP zh-CN 2>&1 | tee out/results/ibus-trials.txt
     exit 0
   fi

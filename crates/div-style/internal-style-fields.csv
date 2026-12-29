@@ -10,6 +10,8 @@ native_transform,"The transform list as authored, kept so that percentages resol
 own_transform,"The value of transform alone, while native_transform also holds translate, rotate and scale."
 transform_matrix,Resolved three-dimensional matrix for a caller that supplies one instead of a transform list.
 animation_snapshot,Document time and progress of the sampled animation frame.
+active_transform_animation,An active transform effect can move the rasterized text between device pixels.
+active_opacity_animation,An active fade can give the element an independent backing.
 native_control_text,Selects the text raster policy of native form controls.
 embedded_document_text,Selects the text raster policy of text inside an embedded document.
 native_button_text_metrics,Selects the text metrics of native buttons.

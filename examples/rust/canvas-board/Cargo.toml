@@ -4,6 +4,14 @@ version = "0.1.0-alpha.1"
 edition = "2021"
 publish = false
 
+[package.metadata.div]
+name = "Canvas board"
+icon = "../../../brand/icon/app-icon-512.png"
+
+[target.'cfg(windows)'.build-dependencies]
+png = "=0.18.1"
+toml = "=1.1.4"
+
 [features]
 default = []
 linux = ["divui/linux", "divui/dialog"]

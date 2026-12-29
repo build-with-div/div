@@ -6,6 +6,9 @@
     all(feature = "windows", target_os = "windows")
 ))]
 mod desktop;
+#[cfg(all(feature = "startup-timing", feature = "windows", target_os = "windows"))]
+#[doc(hidden)]
+pub mod startup;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "macos", target_os = "macos"),
@@ -61,6 +64,8 @@ pub mod clipboard_formats;
 pub use clipboard_formats::ClipboardContent;
 #[cfg(all(feature = "windows", target_os = "windows"))]
 mod windows_clipboard;
+#[cfg(all(feature = "windows", target_os = "windows"))]
+pub mod windows_diagnostics;
 #[cfg(all(feature = "linux", target_os = "linux"))]
 mod x11_selection;
 

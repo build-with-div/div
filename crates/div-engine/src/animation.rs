@@ -7,6 +7,8 @@ use div_style::{
 };
 use std::collections::HashSet;
 
+mod preview;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]
 pub struct AnimationId(pub u64);
 
@@ -2129,7 +2131,8 @@ impl Engine {
                 progress,
                 before: sample.phase == AnimationPhase::Before,
             });
-        let changed = snapshot.last_sample != sampled;
+        let changed = snapshot.last_sample != sampled
+            || (sampled.is_some() && snapshot.last_phase != Some(sample.phase));
 
         let phase_changed = snapshot.last_phase != Some(sample.phase);
         let was_before =

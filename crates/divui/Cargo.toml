@@ -19,6 +19,8 @@ default = []
 linux = ["dep:div-platform", "div-platform/linux"]
 macos = ["dep:div-platform", "div-platform/macos"]
 windows = ["dep:div-platform", "div-platform/windows"]
+# Include window creation and context setup in the rest_memory probe.
+startup-timing = ["windows", "div-platform/startup-timing", "div-text/startup-timing"]
 # The native runtime of the host: Win32 on Windows, AppKit on macOS, X11 on
 # Linux. Platform code is gated on both the feature and the target, so
 # enabling every platform feature selects the host's.
@@ -76,7 +78,7 @@ accesskit_consumer = "=0.39.0"
 png = "=0.18.1"
 # The tests parse selectors at run time.
 div-style = { version = "=0.1.0-alpha.1", path = "../div-style", features = ["constructor-tokens"] }
-serde_json = "1.0"
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
 
 # Reads an app through UI Automation, as a Windows screen reader does.
 [target.'cfg(target_os = "windows")'.dev-dependencies]
@@ -100,3 +102,9 @@ required-features = ["linux"]
 [[test]]
 name = "popup_windows"
 harness = false
+
+# Measure in the process's main thread, as in a desktop application.
+[[test]]
+name = "rest_memory"
+harness = false
+required-features = ["windows"]

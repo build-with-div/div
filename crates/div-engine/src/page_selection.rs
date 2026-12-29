@@ -15,6 +15,8 @@ mod editing_caret;
 #[path = "editing_host.rs"]
 mod editing_host;
 mod field_menu;
+mod press_site;
+mod selection_hit;
 pub(crate) use editing_host::editable_attribute;
 pub use editing_host::{HostEditKind, HostMove, HostMovePlan};
 
@@ -74,6 +76,7 @@ enum Unit {
 /// What a press selected, which a drag and a Shift+click extend.
 #[derive(Debug, Clone, Copy)]
 struct Origin {
+    scroll_from: Option<NodeHandle>,
     start: PagePoint,
     end: PagePoint,
     unit: Unit,
@@ -90,8 +93,7 @@ struct Origin {
 /// a `selectstart` listener refuses.
 #[derive(Debug, Clone, Copy)]
 pub struct PagePress {
-    selection: PageSelection,
-    origin: Origin,
+    change: Option<(PageSelection, Origin)>,
     /// Where `selectstart` goes, or `None` if the press falls on the
     /// selection.
     pub select_start: Option<NodeHandle>,
@@ -334,6 +336,7 @@ impl Engine {
         };
         Ok(self
             .selected_gaps(&page)
+            .filter(|&(from, to)| !selection_hit::empty_range(&page, from, to))
             .map(|(from, to)| page.text(&self.document, from, to, copied))
             .unwrap_or_default())
     }
@@ -453,12 +456,15 @@ impl Engine {
         extend: bool,
         primary: bool,
     ) -> Option<PagePress> {
-        let (gap, item) = page.gap_at(Some(target), x, y)?;
+        let (gap, item) = self.selection_hit(page, Some(target), x, y)?;
         let on = page.items.get(item)?;
         if !on.selectable {
-            return None;
+            return self.press_beside_unselectable(on, self.node_handle(target)?);
         }
-        let on_text = page.is_on_line(item, x, y);
+        let scroll_from = self
+            .selection_scroll_origin(target, on)
+            .filter(|_| page.is_on_line(item, x, y));
+        let on_text = scroll_from.is_some();
         // Beside the text, `selectstart` goes to the element there.
         let mut started = target;
         if on_text && !on.node.is_none() {
@@ -471,9 +477,11 @@ impl Engine {
         let current = self.page_selection();
         if let Some(current) = current.filter(|_| extend) {
             let origin = Origin {
+                scroll_from,
                 held: true,
                 on_selection: false,
                 ..self.page_selection.origin.unwrap_or(Origin {
+                    scroll_from,
                     start: current.anchor,
                     end: current.anchor,
                     unit: Unit::Character,
@@ -482,11 +490,11 @@ impl Engine {
                     whole: false,
                 })
             };
-            return Some(PagePress {
-                selection: self.extended(page, &origin, gap, item)?,
+            return Some(PagePress::new(
+                self.extended(page, &origin, gap, item)?,
                 origin,
                 select_start,
-            });
+            ));
         }
         let unit = match clicks {
             0 | 1 => Unit::Character,
@@ -500,9 +508,10 @@ impl Engine {
                 .is_some_and(|(from, to)| (from..to).contains(&item));
         if over_selection {
             let selection = current?;
-            return primary.then_some(PagePress {
+            return primary.then_some(PagePress::new(
                 selection,
-                origin: Origin {
+                Origin {
+                    scroll_from,
                     start: selection.anchor,
                     end: selection.focus,
                     unit,
@@ -510,8 +519,8 @@ impl Engine {
                     on_selection: true,
                     whole: false,
                 },
-                select_start: None,
-            });
+                None,
+            ));
         }
         let whole = self.whole_element(page, item);
         let (from, to) = whole.unwrap_or_else(|| self.unit_at(page, unit, gap));
@@ -527,9 +536,10 @@ impl Engine {
         };
         let selection = self.page_selection_between(page, start, end)?;
         let again = whole.is_some() && unit != Unit::Paragraph && current == Some(selection);
-        Some(PagePress {
+        Some(PagePress::new(
             selection,
-            origin: Origin {
+            Origin {
+                scroll_from,
                 start: self.page_point(start.1)?,
                 end: self.page_point(end.1)?,
                 unit,
@@ -537,8 +547,8 @@ impl Engine {
                 on_selection: false,
                 whole: whole.is_some(),
             },
-            select_start: select_start.filter(|_| !again),
-        })
+            select_start.filter(|_| !again),
+        ))
     }
 
     fn unit_at(&self, page: &PageText, unit: Unit, gap: usize) -> (usize, usize) {
@@ -600,11 +610,14 @@ impl Engine {
     /// Do what [`Self::page_press`] found. Returns whether the selection
     /// changed.
     pub fn commit_page_press(&mut self, press: &PagePress) -> bool {
-        self.page_selection.origin = Some(press.origin);
+        let Some((selection, origin)) = press.change else {
+            return false;
+        };
+        self.page_selection.origin = Some(origin);
         self.page_selection.column = None;
         self.page_selection.pointer = None;
         self.page_selection.scrolling = false;
-        self.replace_page_selection(Some(press.selection))
+        self.replace_page_selection(Some(selection))
     }
 
     /// Whether the button that began a selection is still down.
@@ -654,7 +667,7 @@ impl Engine {
         let selection = island
             .and_then(|island| self.extended_to_island(&page, origin, island))
             .or_else(|| {
-                let (gap, item) = page.gap_at(target, x, y)?;
+                let (gap, item) = self.selection_hit(&page, target, x, y)?;
                 self.extended(&page, origin, gap, item)
             })
             .filter(|selection| {
@@ -727,7 +740,9 @@ impl Engine {
         (x, y): (f32, f32),
     ) -> Result<Option<(NodeHandle, f64, f64)>, EngineError> {
         self.update()?;
-        let mut current = self.resolve(origin.start.node).ok();
+        let mut current = origin
+            .scroll_from
+            .and_then(|target| self.resolve(target).ok());
         while let Some(node) = current.filter(|node| !node.is_none()) {
             let data = self.document.node(node);
             current = Some(data.parent);
@@ -806,7 +821,7 @@ impl Engine {
         let Some((scroller, dx, dy)) = self.autoscroll(&origin, pointer)? else {
             return Ok(false);
         };
-        self.scroll_by(scroller, dx, dy)?;
+        self.move_for_selection(scroller, dx, dy)?;
         self.drag_page_selection(pointer.0, pointer.1)
     }
 

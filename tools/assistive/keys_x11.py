@@ -4,12 +4,11 @@
 """
 
 import re
-import struct
 import subprocess
 import time
 from pathlib import Path
 
-from tools.assistive.png import png
+from tools.assistive import xwd
 
 NAMES = {
     "Enter": "Return", "Space": "space", "Backspace": "BackSpace",
@@ -121,14 +120,7 @@ def close(handle: int) -> None:
 def picture(handle: int, path: Path) -> None:
     """The window's own pixels, as a PNG."""
     data = subprocess.run(["xwd", "-silent", "-id", str(handle)], check=True, capture_output=True).stdout
-    header = struct.unpack(">25I", data[:100])
-    size, width, height, bits, stride, colors = (header[0], header[4], header[5], header[11],
-                                                 header[12], header[19])
-    if bits != 32:
-        raise ValueError(f"the X server draws with {bits} bits for a pixel, not 32")
-    pixels = data[size + colors * 12:]
-    rows = b"".join(pixels[y * stride:y * stride + width * 4] for y in range(height))
-    path.write_bytes(png(width, height, rows))
+    path.write_bytes(xwd.picture(data))
 
 
 def clipboard() -> str:

@@ -16,7 +16,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 /// Environment variable naming a PNG file: when set, [`App::run`] renders
-/// the first frame there instead of opening a window.
+/// a still there after up to three seconds of simulated startup animation.
 pub const RENDER_PNG_ENV: &str = "DIV_RENDER_PNG";
 
 /// A size in logical CSS pixels, independent of the display scale.
@@ -138,6 +138,10 @@ impl AppBuilder {
     /// Build the app and its document without opening a window. Invalid viewport dimensions are
     /// an error.
     pub fn build(self) -> Result<App, Error> {
+        crate::run_main(|| self.build_app())
+    }
+
+    fn build_app(self) -> Result<App, Error> {
         let viewport = ViewportMetrics::from_logical_size(
             self.options.size.width,
             self.options.size.height,
@@ -540,16 +544,20 @@ impl App {
     /// A panic in the view, a listener or an effect does not end the app: see
     /// [`PanicPolicy::Report`](crate::PanicPolicy::Report).
     pub fn run<V: IntoView>(mut self, view: impl FnOnce() -> V) -> Result<(), Error> {
-        let _report = crate::app_spec::report_panics();
-        self.mount_in_window(view)?;
-        self.run_document()
+        crate::run_main(|| {
+            let _report = crate::app_spec::report_panics();
+            self.mount_in_window(view)?;
+            self.run_mounted()
+        })
     }
 
     /// Block in the native event loop using the document already attached.
     ///
-    /// When `DIV_RENDER_PNG` names a file, render the first frame there
-    /// without opening a window and return. Smoke tests and the CLI use this
-    /// to check an app's output on machines without a display. It uses the
+    /// When `DIV_RENDER_PNG` names a file, render a still there without
+    /// opening a window and return. Finite animations advance by up to
+    /// three seconds of document time. Loops stay on the first frame.
+    /// Smoke tests and the CLI use this to check an app's output on
+    /// machines without a display. It uses the
     /// default form-control accent, so the image does not depend on the
     /// system theme.
     ///
@@ -558,6 +566,10 @@ impl App {
     /// as in a browser window behind another one. An element focused before
     /// this call has had its `focus` event and gets no second one.
     pub fn run_document(self) -> Result<(), Error> {
+        crate::run_main(|| self.run_mounted())
+    }
+
+    fn run_mounted(self) -> Result<(), Error> {
         self.document.enter_window()?;
         self.document.update_all()?;
         if let Some(path) = std::env::var_os(RENDER_PNG_ENV) {
@@ -600,7 +612,7 @@ impl App {
     ) -> Result<(), Error> {
         // The image shows the window as the active one.
         self.document.set_window_focus(true)?;
-        self.document.begin_frame(0.0)?;
+        self.document.prepare_png_frame()?;
         self.document.render_to_png(path)
     }
 
@@ -1048,7 +1060,11 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn cursor_icon(&mut self, x: f32, y: f32) -> Result<div_platform::CursorIcon, String> {
-        if self.document.is_over_popup(x, y) {
+        if self.document.is_over_popup(x, y)
+            || self
+                .scroll_bar_has_cursor()
+                .map_err(|error| error.to_string())?
+        {
             return Ok(div_platform::CursorIcon::Default);
         }
         self.document
@@ -1490,6 +1506,13 @@ impl HeadlessApp {
         self.app.document.render_to_png(path)
     }
 }
+
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod scroll_bar_cursor;
 
 #[cfg(test)]
 mod tests {

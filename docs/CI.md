@@ -308,8 +308,10 @@ crates must be published in the dependency order documented in
 Linux it builds the demo programs, packs them with
 `tools/release/package_demos.py`, unpacks the archive again and lets every
 program draw its first frame. A program that keeps files gets a folder beside
-the pictures for them, not the user's. On Linux the names of functions are
-stripped from the programs first; Windows programs hold none. The archive and
+the pictures for them, not the user's. For Linux the packer runs `strip`
+from binutils on temporary copies. It checks the programs before and after
+stripping. The workflow uses `readelf` to check the unpacked programs for
+remaining static symbol tables. The archive and
 its SHA-256 sum are artifacts of the run, kept for 14 days. It makes no release,
 uploads nothing elsewhere and can only read the repository. For a release, the
 archives of a run on the released commit are attached to it by hand.
@@ -412,6 +414,7 @@ real keystrokes and change input settings. Keep them off personal desktops.
 | `orca` | true | Ubuntu's Orca under Xvfb and Openbox with a private session bus and a speech service that records text |
 | `narrator` | false | Windows 11 ARM Narrator, last phrase only, without timings |
 | `ime` | both | Try Japanese and Chinese on `linux`, `windows`, `both` or `none` |
+| `windows_ime_host` | windows-2025 | Run Windows input trials on x64 or select `windows-11-arm` to try the client image |
 | `only` | empty | All eight reader scenarios, or names from `tools/assistive/steps` without the extension, e.g. `signup,todo` |
 | `programs` | empty | Build all seven programs, or supply the ID of a trusted earlier run of this workflow to reuse its builds for a driver change |
 
@@ -453,13 +456,21 @@ of speech. The Chrome comparison requests sticky focus mode for controls
 outside Markdown and removes only exact phrases of the pinned browser's
 testing infobar. A key that reaches the browser UI still needs review.
 
-Windows Server 2025 builds the x64 programs and runs NVDA. A separate
+The Linux input run passes the daemon's address to its clients. Check
+`ime/<language>/<control>/errors.txt` for the selected Div backend and
+whether the context consumed keys. The GTK log records the same spelling
+and conversion keys. A successful composition still needs visual review.
+
+Windows Server 2025 builds the x64 programs and runs NVDA and, by
+default, the Windows input trials. A separate
 `windows-11-arm` job uses those programs under emulation or downloads the
 same verified `programs` artifact. It has 40 minutes for the selected
-Narrator and IME checks. Its artifact is `assistive-results-windows-client`.
+Narrator and optional ARM IME checks. Narrator starts and stops through
+Ctrl+Windows+Enter. Its artifact is `assistive-results-windows-client`.
 For each language it logs capabilities before and after setup, installs
-Basic only if absent and supplies the Microsoft input profile if the user
-list has none. A setup failure is recorded separately from composition
+Basic only if absent and supplies the Microsoft input profile before
+applying the language list. The trial checks the focused thread's layout.
+A setup failure is recorded separately from composition
 results. Check `ime/<language>/<control>/result.txt` against the
 event log. Compare the demo's pictures at preview, conversion, Escape and
 commit. Check the composing underline and compare the candidate window's

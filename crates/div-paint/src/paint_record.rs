@@ -13,6 +13,9 @@ use skia_safe::{
 };
 use std::{cell::RefCell, ops::Deref};
 
+mod layer_root;
+pub(crate) use layer_root::picture_allows_lcd;
+
 #[derive(Clone)]
 enum Operation {
     Save,
@@ -128,6 +131,10 @@ fn lcd_text_layer(canvas: &SkiaCanvas) -> Option<LcdTextLayer> {
 /// Whether the layer that records on `canvas` rasters with LCD text.
 pub(crate) fn layer_uses_lcd_surface(canvas: &SkiaCanvas) -> bool {
     lcd_text_layer(canvas).is_some_and(|layer| layer.lcd_surface)
+}
+
+pub(crate) fn allows_lcd_masks(canvas: &SkiaCanvas) -> bool {
+    lcd_text_layer(canvas).is_none_or(|layer| layer.lcd_surface)
 }
 
 /// The opacity and LCD text state of a canvas that decides how a fragment
@@ -618,14 +625,16 @@ impl dyn PaintCanvas + '_ {
         paint: &Paint,
         backdrop: &skia_safe::ImageFilter,
         area: Rect,
+        flags: SaveLayerFlags,
     ) -> usize {
         let c = self.ordinary_draw_target();
         paint_program::record_operation(
             c,
-            ProgramOperation::SaveLayerBackdrop(paint.clone(), backdrop.clone(), area),
+            ProgramOperation::SaveLayerBackdrop(paint.clone(), backdrop.clone(), area, flags),
         );
         c.save_layer(
             &skia_safe::canvas::SaveLayerRec::default()
+                .flags(flags)
                 .paint(paint)
                 .backdrop(backdrop),
         )
@@ -797,6 +806,8 @@ impl dyn PaintCanvas + '_ {
         paint: &Paint,
     ) -> &Self {
         let text = text.as_ref();
+        let grey = crate::layer_text::adjusted_font(self, font);
+        let font = grey.as_ref().unwrap_or(font);
         let origin = origin.into();
         let c = self.ordinary_draw_target();
         paint_program::record_draw(c, || {

@@ -261,7 +261,7 @@ pub(crate) enum ProgramOperation {
     },
     /// A layer that starts with the filtered pixels under it, for the box
     /// whose backdrop they are.
-    SaveLayerBackdrop(Paint, skia_safe::ImageFilter, Rect),
+    SaveLayerBackdrop(Paint, skia_safe::ImageFilter, Rect, SaveLayerFlags),
     Restore,
     RestoreTo(usize),
     Translate(Vector),
@@ -461,8 +461,8 @@ pub(crate) fn replay_operations_with<'a, E>(
             } => {
                 tracked.save_layer_owned(*bounds, paint.as_ref(), *flags);
             }
-            ProgramOperation::SaveLayerBackdrop(paint, backdrop, area) => {
-                tracked.save_layer_backdrop(paint, backdrop, *area);
+            ProgramOperation::SaveLayerBackdrop(paint, backdrop, area, flags) => {
+                tracked.save_layer_backdrop(paint, backdrop, *area, *flags);
             }
             ProgramOperation::Restore => {
                 tracked.restore();

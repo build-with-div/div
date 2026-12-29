@@ -167,6 +167,7 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 - **Scroll bars:** the mouse drags the thumb and presses the track and the arrows,
   which go on while they are held
   ([record](docs/progress/2026-12-29-scroll-bars.md)).
+- Dragging an empty element leaves nearby scroll boxes still. Scroll thumbs keep the arrow cursor during a drag, and the middle button can operate scroll bars on Linux ([record](docs/progress/2026-12-29-pointer-gaps.md)).
 - **Frames and observers:** `request_animation_frame`, `ResizeObserver`,
   `IntersectionObserver`, `match_media`, `resize`, `scrollend` and
   `visibilitychange`.
@@ -205,7 +206,25 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
+- Windows apps without a console show startup errors and panics in a
+  message box. Apps started in a terminal keep printing there.
+- The eleven Windows demos have the Div icon. File properties show the
+  demo name, its version and “Div contributors” as the company.
+- The Linux demo packer strips symbols from copies of the programs.
+  The build folder keeps the original binaries.
+- `DIV_RENDER_PNG` lets finite startup animations finish, up to three
+  seconds of document time. Loops stay on their first frame.
+- The components gallery opens with a checklist, reminder controls and
+  notes with a live word count. Try them in light and dark side by side.
+- After a click, pressing Ctrl, Alt or Meta keeps the focus ring hidden
+  on buttons, links, checkboxes and focusable divs. Shift still shows it.
+- A select that displays several rows, such as `<select size="4">`,
+  no longer shows a drop-down arrow.
+- Shaping text in a static font no longer copies the whole font file to read a face index. This speeds up first layout, especially for large fallback fonts.
+- The browser style preset now builds its rules directly into one sheet, saving about 331 KB per process on Windows.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
+- Linux X11 apps can use an IBus input context directly for composition.
+  A replayed Ctrl+A from an input method no longer inserts a control byte.
 - Screen readers get the native window title when the window has no
   explicit accessible name. `SelectTrigger` accepts `aria_label` for
   controls without a visible label.
@@ -215,6 +234,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   same validation hint while the user types.
 - Input methods can position the caret inside composing text. The demos expose
   more labels and control states, and Escape then Tab leaves the Markdown editor.
+- Text in popups and other independent layers uses grayscale smoothing
+  when the layer lacks an opaque background. Text on the page can keep
+  its color smoothing in the same frame.
 - Text and lines are closer to Chrome: text widths, lines beside floats, where
   a line can end at an inline element, inside markers, `text-indent`,
   `vertical-align`, underlines, emphasis marks and balanced text. Lines can
