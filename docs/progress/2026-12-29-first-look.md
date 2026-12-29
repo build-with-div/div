@@ -42,6 +42,25 @@ python -m unittest tools.release.test_package_demos.Repository tools.release.tes
 All eleven debug builds linked. Three Todo tests passed, including a Windows
 read of the icon group and the file details. Six CLI icon tests and 20
 packaging tests passed. Release archives were not built in this check.
+The Linux runner passed the same eleven-package build with
+`--features linux` and all five Linux tests of
+`cargo test --locked -p div-cli --bin div icon::`.
+
+## Linux archive
+
+The workflow used to run `strip` on the build outputs. Now
+`tools/release/package_demos.py pack --system linux` checks those outputs,
+strips temporary copies and checks the copies before archiving them.
+The workflow checks the unpacked programs with `readelf` for a remaining
+static symbol table. Licence collection and the archive contents list
+are unchanged.
+
+The three new tests failed before the change.
+`python -m unittest tools.release.test_package_demos` passed 66 tests on
+Windows using small program headers and a stand-in for `strip`. These cover
+the original files, the packed copies, notices, errors from `strip` and
+checks before and after stripping. The Linux release pack, real symbol
+table check and archive size measurement were not run here.
 
 ## Sources
 

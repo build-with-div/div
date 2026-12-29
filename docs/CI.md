@@ -308,8 +308,10 @@ crates must be published in the dependency order documented in
 Linux it builds the demo programs, packs them with
 `tools/release/package_demos.py`, unpacks the archive again and lets every
 program draw its first frame. A program that keeps files gets a folder beside
-the pictures for them, not the user's. On Linux the names of functions are
-stripped from the programs first; Windows programs hold none. The archive and
+the pictures for them, not the user's. For Linux the packer runs `strip`
+from binutils on temporary copies. It checks the programs before and after
+stripping. The workflow uses `readelf` to check the unpacked programs for
+remaining static symbol tables. The archive and
 its SHA-256 sum are artifacts of the run, kept for 14 days. It makes no release,
 uploads nothing elsewhere and can only read the repository. For a release, the
 archives of a run on the released commit are attached to it by hand.

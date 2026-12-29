@@ -10,7 +10,8 @@
 licence decisions are open (`licensing/package-texts.toml` and
 `licensing/dependencies.toml`), also for the libraries that Skia's build can
 have included. `pack` writes `div-demos-VERSION-SYSTEM-x86_64.zip` (Windows) or
-`.tar.gz` (Linux) and its SHA-256 sum. `check` unpacks an archive into a new
+`.tar.gz` (Linux) and its SHA-256 sum. Linux packing uses `strip` from binutils
+on copies of the programs. `check` unpacks an archive into a new
 folder, compares what is in it with what must be, and with `--render` lets each
 program draw its first frame into a picture, without a window.
 
@@ -45,6 +46,7 @@ if __package__ in (None, ""):
 
 from tools.release import demo_notices  # noqa: E402
 from tools.release.demo_notices import ROOT, NoticeError  # noqa: E402
+from tools.release.demo_programs import PackageError, strip_linux  # noqa: E402
 
 NOTICES = "THIRD-PARTY-NOTICES.txt"
 TEXTS = ("LICENSE", "NOTICE", "README.txt", NOTICES)
@@ -128,10 +130,6 @@ LINUX_LIBRARIES = {
 
 # The accounts that GitHub's runners build under.
 BUILD_ACCOUNTS = frozenset({"runner", "runneradmin"})
-
-
-class PackageError(RuntimeError):
-    """The package cannot be made or is wrong."""
 
 
 # --------------------------------------------------------------------------
@@ -396,6 +394,12 @@ def pack(options: argparse.Namespace, root: Path = ROOT) -> Path:
     if not programs:
         raise PackageError("there are no built demo programs in the folder given with --programs")
     problems += program_problems(programs, options.system, notices)
+    if options.system == "linux":
+        strip_linux(programs)
+        # Check what ships as well as what the build produced.
+        for problem in program_problems(programs, options.system, notices):
+            if problem not in problems:
+                problems.append(problem)
 
     release = version(root)
     folder = f"div-demos-{release}-{options.system}-x86_64" + ("-TEST" if options.test_package else "")
