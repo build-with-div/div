@@ -47,10 +47,10 @@
     <dialog id="palette" aria-labelledby="palette-title" aria-describedby="palette-text">
       <h2 id="palette-title" class="spoken">Command Palette</h2>
       <p id="palette-text" class="spoken">Search for a command to run...</p>
-      <input type="text" role="combobox" aria-expanded="true" aria-controls="commands" aria-autocomplete="list"
+      <input type="text" role="combobox" aria-label="Suggestions" aria-expanded="true" aria-controls="commands" aria-autocomplete="list"
         aria-activedescendant="calendar" data-empty="no-command" placeholder="Type a command or search...">
       <div id="commands" role="listbox" aria-label="Suggestions">
-        <div id="no-command" role="presentation" hidden>No results found.</div>
+        <div id="no-command" role="status" hidden>No results found.</div>
         <div role="presentation"><div id="suggested" aria-hidden="true">Suggestions</div><div role="group" aria-labelledby="suggested">
           <div id="calendar" role="option" aria-selected="true">Calendar</div>
           <div id="emoji" role="option" aria-selected="false">Search Emoji</div>
@@ -161,5 +161,6 @@
 <section aria-label="Notifications alt+T" aria-live="polite" aria-relevant="additions text" aria-atomic="false"
   tabindex="-1"><ol id="toasts" tabindex="-1"></ol></section>
 <script src="behave.js"></script>
+<script src="menu-feedback.js"></script>
 <script src="tooltip.js"></script>
 </html>

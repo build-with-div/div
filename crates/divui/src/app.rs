@@ -618,6 +618,14 @@ impl App {
     all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
+#[path = "platform_observer.rs"]
+mod platform_observer;
+
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
 impl div_platform::PlatformApplication for App {
     fn report_application_error(&mut self, operation: &str, message: &str) {
         self.document.report(&crate::ReportedError {
@@ -813,14 +821,12 @@ impl div_platform::PlatformApplication for App {
             PlatformEvent::Presented { .. } | PlatformEvent::CloseRequested => Ok(()),
         };
         result.map_err(|error| error.to_string())?;
-        if let Some(handler) = self.platform_event_handler.as_mut() {
-            crate::context::run_callback(
-                &self.document,
-                || "a platform event handler".into(),
-                || handler(&event),
-            );
-        }
+        self.observe_platform_event(event);
         Ok(())
+    }
+
+    fn preedit(&mut self, text: String, cursor: Option<(usize, usize)>) -> Result<(), String> {
+        self.deliver_preedit(text, cursor)
     }
 
     fn key_input(&mut self, input: div_platform::KeyboardInput) -> Result<(), String> {

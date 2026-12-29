@@ -34,6 +34,7 @@ mod command;
 mod context_menu;
 mod dialog;
 mod dropdown_menu;
+mod field_label;
 mod form;
 mod hover_card;
 mod kbd;
@@ -461,6 +462,7 @@ fn nav_button(
     view! {
         <button
             data-slot={slot}
+            aria-current={active()}
             on:click={move |_| choose()}
             style:display="flex"
             style:padding="6px 8px"
@@ -664,9 +666,10 @@ fn badges() -> ViewNode {
 
 /// A label above a field, as shadcn's examples lay them out.
 pub(crate) fn field(label: &'static str, input: ViewNode) -> ViewNode {
+    let label = field_label::for_control(label, &input);
     view! {
         <div style:display="flex" style:flex-direction="column" style:gap="6px" style:width="256px">
-            <Label>{label}</Label>
+            {label}
             {input}
         </div>
     }
@@ -675,9 +678,10 @@ pub(crate) fn field(label: &'static str, input: ViewNode) -> ViewNode {
 /// A field that fills its container's width, as in shadcn's Dialog and
 /// Sheet examples.
 pub(crate) fn wide_field(label: &'static str, input: ViewNode) -> ViewNode {
+    let label = field_label::for_control(label, &input);
     view! {
         <div style:display="flex" style:flex-direction="column" style:gap="6px">
-            <Label>{label}</Label>
+            {label}
             {input}
         </div>
     }
@@ -1670,6 +1674,8 @@ mod frame_times {
 }
 
 #[cfg(test)]
+mod accessibility_tests;
+#[cfg(test)]
 mod tests {
     use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
 
@@ -2017,6 +2023,7 @@ mod tests {
     #[test]
     fn the_dropdown_menu_opens_and_chooses() {
         let (_app, document) = page("Dropdown Menu");
+        document.accessibility_update().unwrap();
         assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
         let trigger =
             first_slot(&document.body(), "dropdown-menu-trigger").expect("a menu trigger");
@@ -2028,6 +2035,12 @@ mod tests {
         assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
         let text = document.body().text_content().unwrap();
         assert!(text.contains("Chosen: Profile"), "{text:?}");
+        assert!(document
+            .accessibility_update()
+            .unwrap()
+            .nodes
+            .iter()
+            .any(|(_, node)| node.value() == Some("Profile chosen")));
     }
 
     /// The submenu opens from its trigger and its item chooses.

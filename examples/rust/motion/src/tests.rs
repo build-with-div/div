@@ -1,4 +1,6 @@
 use super::*;
+#[path = "accessibility_tests.rs"]
+mod accessibility;
 
 fn app() -> HeadlessApp {
     let mut app =

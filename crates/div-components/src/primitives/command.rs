@@ -76,7 +76,7 @@ pub struct CommandOptions {
     /// Whether Ctrl+N and Ctrl+J move down and Ctrl+P and Ctrl+K up, as
     /// cmdk's `vimBindings` (on by default).
     pub vim_bindings: bool,
-    /// The list's accessible name.
+    /// The accessible name of the command field and its list.
     pub label: String,
 }
 
@@ -224,6 +224,7 @@ impl CommandState {
         set_attribute(&input, "cmdk-input", "");
         set_attribute(&input, "type", "text");
         set_attribute(&input, "role", "combobox");
+        set_attribute(&input, "aria-label", &self.command.label);
         set_attribute(&input, "aria-expanded", "true");
         set_attribute(&input, "aria-controls", &self.command.list_id);
         set_attribute(&input, "aria-autocomplete", "list");
@@ -366,7 +367,7 @@ impl CommandState {
     pub fn empty(&self) -> Element {
         let empty = create("div");
         set_attribute(&empty, "cmdk-empty", "");
-        set_attribute(&empty, "role", "presentation");
+        set_attribute(&empty, "role", "status");
         self.command.empties.borrow_mut().push(empty.downgrade());
         self.schedule();
         empty
@@ -1015,6 +1016,10 @@ mod tests {
         let page = page(CommandOptions::default());
         let attr = |element: &Element, name: &str| element.get_attribute(name).unwrap();
         assert_eq!(attr(&page.input, "role").as_deref(), Some("combobox"));
+        assert_eq!(
+            attr(&page.input, "aria-label"),
+            attr(&page.list, "aria-label")
+        );
         assert_eq!(attr(&page.input, "aria-expanded").as_deref(), Some("true"));
         assert_eq!(attr(&page.input, "aria-controls"), attr(&page.list, "id"));
         assert_eq!(attr(&page.list, "role").as_deref(), Some("listbox"));

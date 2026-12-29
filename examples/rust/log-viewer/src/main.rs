@@ -202,7 +202,7 @@ fn row(log: Log, row: usize, place: usize) -> ViewNode {
     let (text, level) = log.lines.with_untracked(line);
     view! {
         <div class={format!("row {level}")} style:top={format!("{}px", row as f64 * ROW)}
-            role="listitem" aria-posinset={row + 1} aria-setsize="-1">
+            role="listitem" aria-posinset={row + 1} aria-setsize={log.shown.with(Vec::len)}>
             <span class="number">{place + 1}</span>
             <span class="text">{text}</span>
         </div>
@@ -235,7 +235,8 @@ fn controls(log: Log) -> ViewNode {
     };
     view! {
         <div class="controls">
-            <Input input_type={"search"} placeholder={"Filter lines"} on:input={typed} />
+            <Input input_type={"search"} placeholder={"Filter lines"} on:input={typed}
+                ref={|field: &Element| field.set_attribute("aria-label", "Filter lines").unwrap()} />
             <Label html_for={"level"}>"At least"</Label>
             <Select state={level}>
                 <SelectTrigger width={"110px"} id={"level"}><SelectValue /></SelectTrigger>

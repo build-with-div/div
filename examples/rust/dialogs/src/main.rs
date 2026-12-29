@@ -107,7 +107,7 @@ fn app_view() -> ViewNode {
             <button style:padding="6px 14px" style:margin="4px" on:click={open}>"Open..."</button>
             <button style:padding="6px 14px" style:margin="4px" on:click={save}>"Save as..."</button>
             <button style:padding="6px 14px" style:margin="4px" on:click={folders}>"Choose folders..."</button>
-            <p style:white-space="pre-wrap">{status.get()}</p>
+            <p role="status" style:white-space="pre-wrap">{status.get()}</p>
             <p style:color="#666">{format!("Running for {} s", seconds.get())}</p>
             <p style:white-space="pre-wrap" style:font-family="monospace" style:border="1px solid #ccc" style:padding="8px">{note.get()}</p>
         </div>

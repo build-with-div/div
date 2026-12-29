@@ -103,7 +103,7 @@ mod app {
     pub fn view(state: State) -> ViewNode {
         view! {
             <div style:font-family="sans-serif" style:padding="16px">
-                <p>{format!("Unread messages: {}", state.unread.get())}</p>
+                <p role="status">{format!("Unread messages: {}", state.unread.get())}</p>
                 <button on:click={move |_| state.unread.update(|unread| *unread += 1)}>
                     "Receive a message"
                 </button>

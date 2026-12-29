@@ -70,11 +70,11 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
     let line_tool = tool_button(Tool::Line, &board, shown);
     let pen_tool = tool_button(Tool::Pen, &board, shown);
     let text_tool = tool_button(Tool::Text, &board, shown);
-    let color_0 = color_button(COLORS[0], &board, shown);
-    let color_1 = color_button(COLORS[1], &board, shown);
-    let color_2 = color_button(COLORS[2], &board, shown);
-    let color_3 = color_button(COLORS[3], &board, shown);
-    let color_4 = color_button(COLORS[4], &board, shown);
+    let color_0 = color_button("Black", COLORS[0], &board, shown);
+    let color_1 = color_button("Red", COLORS[1], &board, shown);
+    let color_2 = color_button("Green", COLORS[2], &board, shown);
+    let color_3 = color_button("Blue", COLORS[3], &board, shown);
+    let color_4 = color_button("Orange", COLORS[4], &board, shown);
     let act = {
         let board = board.clone();
         move |f: fn(&mut Board)| {
@@ -130,6 +130,7 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
                 {canvas}
                 <div
                     id="status"
+                    role="status"
                     style:position="absolute"
                     style:right="12px"
                     style:bottom="12px"
@@ -165,6 +166,7 @@ fn tool_button(tool: Tool, board: &Rc<RefCell<Board>>, shown: Shown) -> ViewNode
     view! {
         <button
             id={tool.id()}
+            aria-pressed={shown.tool.get() == tool}
             style:padding="6px 8px"
             style:white-space="nowrap"
             style:flex-shrink="0"
@@ -182,10 +184,17 @@ fn tool_button(tool: Tool, board: &Rc<RefCell<Board>>, shown: Shown) -> ViewNode
     }
 }
 
-fn color_button(color: &'static str, board: &Rc<RefCell<Board>>, shown: Shown) -> ViewNode {
+fn color_button(
+    name: &'static str,
+    color: &'static str,
+    board: &Rc<RefCell<Board>>,
+    shown: Shown,
+) -> ViewNode {
     let board = board.clone();
     view! {
         <button
+            aria-label={name}
+            aria-pressed={shown.color.get() == color}
             style:width="24px"
             style:height="24px"
             style:flex-shrink="0"
@@ -585,6 +594,8 @@ fn main() -> Result<(), Error> {
     Ok(())
 }
 
+#[cfg(test)]
+mod accessibility_tests;
 #[cfg(test)]
 mod tests {
     use div::testing::TestApp;

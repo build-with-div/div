@@ -73,7 +73,7 @@ fn todo_app() -> ViewNode {
                 <button id="add" disabled={draft.with(|text| text.trim().is_empty())}>"Add"</button>
             </form>
             <ul>{rows}</ul>
-            <p id="left">{left(&items.get())}</p>
+            <p id="left" role="status">{left(&items.get())}</p>
         </main>
     }
 }

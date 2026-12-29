@@ -60,6 +60,9 @@ An editor with the finished page beside it. It has a toolbar, tasks that you
 can tick in the page, highlighted code, light and dark, and HTML export. Give
 a file's path to open it: append `-- README.md` to the command.
 
+Tab indents the text and Shift+Tab removes indentation. To leave the text,
+press Escape and then Tab to go forward or Shift+Tab to go back.
+
 - Known limits: scrolling the text moves the page along, but scrolling the page
   leaves the text where it is. The text itself is not coloured.
 
