@@ -112,11 +112,15 @@ impl SelectState {
     /// A new select in the current document.
     pub fn new(options: SelectOptions) -> Self {
         let value = match options.value {
-            Some(signal) => Controllable::controlled(signal, options.on_value_change),
+            Some(signal) => {
+                Controllable::controlled_for("Select", "value", signal, options.on_value_change)
+            }
             None => Controllable::uncontrolled(options.default_value, options.on_value_change),
         };
         let open = match options.open {
-            Some(signal) => Controllable::controlled(signal, options.on_open_change),
+            Some(signal) => {
+                Controllable::controlled_for("Select", "open", signal, options.on_open_change)
+            }
             None => Controllable::uncontrolled(options.default_open, options.on_open_change),
         };
         let initial = value.get_untracked();

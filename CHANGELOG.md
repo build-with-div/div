@@ -216,6 +216,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
+- In debug builds, `div-components` warns when a controlled property
+  has a signal without its change callback. For example, `Switch` names
+  `on_checked_change` when you supply only `checked`.
 - Windows and Linux windows show the first frame with a software copy and
   prepare Vulkan in the background when processor drawing is expensive.
   Small updates stay on the processor, which also takes over if the device fails.

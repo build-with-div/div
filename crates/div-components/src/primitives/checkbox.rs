@@ -139,7 +139,12 @@ impl CheckboxState {
     #[track_caller]
     pub fn new(options: CheckboxOptions) -> Self {
         let checked = match options.checked {
-            Some(signal) => Controllable::controlled(signal, options.on_checked_change),
+            Some(signal) => Controllable::controlled_for(
+                "Checkbox",
+                "checked",
+                signal,
+                options.on_checked_change,
+            ),
             // Radix: `defaultProp: defaultChecked ?? false`.
             None => Controllable::uncontrolled(options.default_checked, options.on_checked_change),
         };

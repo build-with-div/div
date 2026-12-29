@@ -46,7 +46,9 @@ impl ToggleState {
     #[track_caller]
     pub fn new(options: ToggleOptions) -> Self {
         let pressed = match options.pressed {
-            Some(signal) => Controllable::controlled(signal, options.on_pressed_change),
+            Some(signal) => {
+                Controllable::controlled_for("Toggle", "pressed", signal, options.on_pressed_change)
+            }
             None => Controllable::uncontrolled(options.default_pressed, options.on_pressed_change),
         };
         Self {
@@ -146,7 +148,12 @@ impl ToggleGroupState {
     #[track_caller]
     pub fn new(options: ToggleGroupOptions) -> Self {
         let value = match options.value {
-            Some(signal) => Controllable::controlled(signal, options.on_value_change),
+            Some(signal) => Controllable::controlled_for(
+                "ToggleGroup",
+                "value",
+                signal,
+                options.on_value_change,
+            ),
             None => Controllable::uncontrolled(options.default_value, options.on_value_change),
         };
         Self {

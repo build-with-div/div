@@ -104,7 +104,9 @@ impl TooltipState {
     /// A new tooltip.
     pub fn new(options: TooltipOptions) -> Self {
         let open = match options.open {
-            Some(signal) => Controllable::controlled(signal, options.on_open_change),
+            Some(signal) => {
+                Controllable::controlled_for("Tooltip", "open", signal, options.on_open_change)
+            }
             None => Controllable::uncontrolled(options.default_open, options.on_open_change),
         };
         Self {

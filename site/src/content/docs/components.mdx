@@ -139,10 +139,13 @@ Omit `state` to give each control its own state. For example,
 read and change the state from your code. A `Form` without a state checks
 its fields. Pass a `FormState` to receive the data on a valid submission.
 
-By default the component keeps the value. To keep it in a signal of yours,
-give the signal **and** a callback that writes it. As in React, a component
-with a value from outside only reports a change; without the callback the
-switch doesn't move. (`Rc` is `std::rc::Rc`.)
+To control a switch, give `SwitchOptions` a `checked` signal **and** an
+`on_checked_change` callback. The switch requests a change and your
+callback decides whether to write the signal. Without the callback,
+clicking the switch leaves it where it is. Debug builds warn once when
+you create the state and name the missing callback.
+
+This example accepts every change. `Rc` is `std::rc::Rc`.
 
 ```rust
 fn notify_switch(notify: Signal<bool>) -> ViewNode {
