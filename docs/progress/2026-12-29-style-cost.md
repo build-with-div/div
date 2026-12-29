@@ -42,7 +42,7 @@ Windows, headless release builds. The baseline is the benchmark at
 `afa70c07` and its log viewer timing test. The runs shared the machine
 with other work. Times for repeated operations are medians in ms.
 The page, list, board, class and construction results are from
-`a0dd01e0`. The last four rows are from the follow-up change.
+`a0dd01e0`. The last four rows are from `11704a10`.
 Mount includes layout. The page with no components preset uses the
 benchmark's own sheet. The benchmark now times appending separately
 from construction.
@@ -92,7 +92,7 @@ The second test uses key events in the search field and includes the
 next frame. Typing `w` takes the log from 100,000 lines to 2,000 and
 Backspace restores it. Each median includes 21 samples.
 
-| Key | Follow | Median at `a0dd01e0` | Median after | First after |
+| Key | Follow | Median at `a0dd01e0` | Median at `11704a10` | First at `11704a10` |
 | --- | --- | ---: | ---: | ---: |
 | w | Off | 7.36 | 11.06 | 21.61 |
 | Backspace | Off | 6.87 | 10.04 | 10.94 |
@@ -141,16 +141,21 @@ the engine must read the live fields of each shorthand directly. Folding
 the declarations again restored fields that had been removed. The cache
 now uses the original declaration block in that case.
 
-On Windows in release mode and Linux in debug mode (`a0dd01e0`),
-218 focused tests passed on each system. The first command passed
-145 tests and ignored two timing tests, run separately on Windows.
-The four library filters passed 5, 13, 32 and 23 tests respectively.
-The Linux commands omitted `--release`. The full suites and the census
-were not run.
+Windows used release mode and Linux used debug mode (omit `--release`).
+The focused results were the same on both systems.
 
-After changing the inline lookup and the log viewer, the first command
-passed 146 tests on Windows. The additional engine test passed with
-`cargo test --locked --release -p div-engine --lib rule_cascade::reuse`.
+| Revision | Integration and example tests | Library tests | Total passed per system |
+| --- | ---: | ---: | ---: |
+| `a0dd01e0` | 145 | 73 in div-dom and div-style | 218 |
+| `11704a10` | 146 | 1 in div-engine | 147 |
+
+Both revisions passed the first command below. The follow-up added
+the test that the last row keeps its identity and updates its accessible
+position when filtering in Follow mode. The engine test checks that
+different offsets after a common first declaration use different cache
+entries. Both revisions excluded two ignored timing tests from these
+counts. Timings were collected separately on Windows. The full suites
+and the census were not run.
 
 ```sh
 cargo test --locked --release --no-fail-fast -p div-engine -p divui -p div-layout \
@@ -162,6 +167,7 @@ cargo test --locked --release --no-fail-fast -p div-engine -p divui -p div-layou
   --test custom_properties_cascade --test list_rows --test pseudo_elements \
   --test generated_lists --test native_text_style_inheritance --test runtime_style \
   --test style_sheets --test sp18_generated_text_tests --test preset_oracle
+cargo test --locked --release -p div-engine --lib rule_cascade::reuse
 cargo test --locked --release -p div-dom --lib shared_styles
 cargo test --locked --release -p div-style --lib authored_style
 cargo test --locked --release -p div-style --lib property::
