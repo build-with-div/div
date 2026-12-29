@@ -212,6 +212,7 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 - Grids can skip measuring items to size rows or columns made entirely of fixed lengths.
 - Laying out large grids uses less temporary storage for item fragments.
 - Short flex rows and columns keep less memory for their child boxes.
+- Animation frame callbacks that leave a window unchanged can finish without presenting a frame.
 - Recording plain text can skip font lookups for decorations and baseline adjustments.
 - Large accessibility trees compare nodes in traversal order and sort only references to changes.
 - Rows with the same style inputs share cascade results, making long lists faster to build.

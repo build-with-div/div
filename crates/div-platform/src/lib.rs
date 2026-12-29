@@ -789,6 +789,22 @@ pub trait PlatformApplication: 'static {
         Ok(())
     }
     fn render(&mut self, time_ms: f64) -> Result<SoftwareFrame, String>;
+    /// Whether an animation callback is waiting for a frame. The runtime
+    /// can schedule these callbacks independently of native repaint requests.
+    fn has_frame_callbacks(&self) -> bool {
+        false
+    }
+
+    /// Run a frame. Only a callback tick between native repaints may
+    /// return `None`, when the window can keep its last presentation.
+    fn render_frame(
+        &mut self,
+        time_ms: f64,
+        _allow_skip: bool,
+    ) -> Result<Option<SoftwareFrame>, String> {
+        self.render(time_ms).map(Some)
+    }
+
     fn exit_requested(&self) -> bool;
 
     /// The default preserves the legacy key notification. Implementations with

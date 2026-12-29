@@ -628,6 +628,14 @@ mod platform_observer;
     all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
+#[path = "callback_frame.rs"]
+mod callback_frame;
+
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
 impl div_platform::PlatformApplication for App {
     fn report_application_error(&mut self, operation: &str, message: &str) {
         self.document.report(&crate::ReportedError {
@@ -871,6 +879,19 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn render(&mut self, time_ms: f64) -> Result<div_platform::SoftwareFrame, String> {
+        self.render_frame(time_ms, false)?
+            .ok_or_else(|| "a native repaint needs a frame".into())
+    }
+
+    fn has_frame_callbacks(&self) -> bool {
+        self.document.has_animation_frame_callbacks()
+    }
+
+    fn render_frame(
+        &mut self,
+        time_ms: f64,
+        allow_skip: bool,
+    ) -> Result<Option<div_platform::SoftwareFrame>, String> {
         #[cfg(feature = "async")]
         self.document
             .set_background_image_decoding(true)
@@ -879,6 +900,9 @@ impl div_platform::PlatformApplication for App {
         self.document
             .begin_frame(time_ms)
             .map_err(|error| error.to_string())?;
+        if allow_skip && self.unchanged_frame() {
+            return Ok(None);
+        }
         let scene = self
             .document
             .with_engine_mut(|engine| engine.scene())
@@ -931,14 +955,14 @@ impl div_platform::PlatformApplication for App {
                 .with_engine(|engine| Shown::now(engine, scene.generation()))
                 .map_err(|error| error.to_string())?,
         ));
-        Ok(div_platform::SoftwareFrame {
+        Ok(Some(div_platform::SoftwareFrame {
             width: frame.width,
             height: frame.height,
             viewport: frame.viewport,
             stride: frame.stride,
             pixels: frame.pixels,
             damage,
-        })
+        }))
     }
 
     fn exit_requested(&self) -> bool {
@@ -1005,18 +1029,7 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn is_settled(&self) -> bool {
-        let Some(shown) = self.shown.get() else {
-            return false;
-        };
-        !self.is_animating()
-            && !self.needs_redraw()
-            && !self.document.drag_active()
-            && self
-                .document
-                .with_engine(|engine| {
-                    engine.is_scene_current(shown.scene) && Shown::now(engine, shown.scene) == shown
-                })
-                .unwrap_or(false)
+        !self.is_animating() && self.unchanged_frame()
     }
 
     fn popup_frames(&mut self) -> Result<Option<Vec<div_platform::PopupFrame>>, String> {

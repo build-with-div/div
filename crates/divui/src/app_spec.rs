@@ -713,6 +713,18 @@ mod desktop {
             self.with(|app| app.render(time_ms))
         }
 
+        fn has_frame_callbacks(&self) -> bool {
+            self.app.has_frame_callbacks()
+        }
+
+        fn render_frame(
+            &mut self,
+            time_ms: f64,
+            allow_skip: bool,
+        ) -> Result<Option<SoftwareFrame>, String> {
+            self.with(|app| app.render_frame(time_ms, allow_skip))
+        }
+
         fn exit_requested(&self) -> bool {
             PlatformApplication::exit_requested(&self.app)
         }

@@ -18,7 +18,7 @@ includes mounting, an update and one software bitmap. Memory is process
 working set after that bitmap. Frame batches use `advance_frame` and
 exclude raster, presentation and an active accessibility adapter. The
 callback case measures only scheduling and running an empty callback.
-A window can still present the unchanged scene.
+The window path is measured separately below.
 
 For exact comparisons, set `DIV_FRAME_DUMP` to a fresh directory on each
 revision for the first process. This adds a PNG and client rectangles
@@ -718,7 +718,9 @@ All 930 pictures, 930 files of client rectangles and 238,935,875 bytes
 of computed styles matched byte for byte. The new test grows a wrapping
 row with collapsed and visible items and checks the capacity and order
 of its children. Windows release passed 82 unit tests and 482
-integration tests. The fractional baseline target is Linux only.
+integration tests. Linux debug at `90c1a1916` passed 82 and 483
+with the same commands without `--release`, including the Linux-only
+fractional baseline test.
 No demos changed. Full suites, census and coverage were not run.
 
 ```sh
@@ -737,6 +739,100 @@ cargo test --locked --release --no-fail-fast -p div-layout -p div-engine -p \
   --test item_paint_order_oracle
 ```
 
+## Empty animation frame callbacks
+
+The original window path called the compositor and returned a frame
+for every callback, including when the compositor had no work.
+The initial headless measurement did not include this path. The
+window benchmark now counts frames returned for presentation.
+It uses `PlatformApplication` on an already drawn window document
+with a text label. It requests one callback per tick and delivers
+`Presented` for each frame returned.
+
+Run the release measurement below in five fresh processes. For the
+baseline at `90c1a1916`, use the same `empty_callback_cost` benchmark
+with `tick` calling `Some(app.render(time).unwrap())` and expect one
+frame per callback. In each process take the median time per callback
+over five batches of 500, then take the median and range across the
+five processes. With `DIV_FRAME_DUMP`, the separate picture test writes
+the displayed bytes after each of eight updates.
+
+| Window application | Before | Separate callback ticks |
+| --- | ---: | ---: |
+| Callbacks per run | 2,500 | 2,500 |
+| Frames returned after startup | 2,500 | 0 |
+| Elapsed microseconds per callback | 0.528 [0.518, 1.074] | 0.365 [0.363, 0.409] |
+
+This measures the application through the handoff to the presenter.
+It excludes event loop overhead and actual presentation. A separate
+attempt to measure a native software window stopped at creation of
+the private test desktop with access denied. Native presentation
+timing and event delivery on a live display remain unverified.
+
+### Scheduling
+
+A native repaint can also be a request to restore lost window
+contents. The desktop runtime schedules a separate event for callbacks
+when it has a successful frame, no pending repaint and no visual
+change. It coalesces these events per window and uses the existing
+frame rounds and pacing. A native repaint takes precedence and
+invalidates the queued event. First draws, resize and recovery still
+go through the normal window path.
+
+The callback path runs the same document frame steps. The app checks
+the last scene generation, visual changes, focus, accessibility,
+drag state and popup state again after the callbacks. When nothing
+changed, it returns no frame and the runtime skips the compositor
+handoff, presentation and `Presented` event. The callback can still
+queue its successor. A callback that changes the page draws in the
+same tick. Applications implementing only the existing platform trait
+methods continue to receive native repaint requests.
+
+### Verification of callbacks
+
+All eight 1,000 by 800 buffers matched the previous build byte for
+byte across empty callbacks, text edits and a style change. The
+picture test also compares each buffer against a forced render.
+Tests cover a callback scheduling its successor, repaint priority,
+coalescing, resizing and accessibility changes.
+
+The separate headless comparison matched 930 pictures, 930 client
+rectangle files and 238,935,875 bytes of computed styles exactly.
+These frames do not go through desktop scheduling. They show the
+remaining costs with the same release procedure as before.
+
+| Case | Before | After |
+| --- | ---: | ---: |
+| Page first bitmap, elapsed ms | 434.812 [426.787, 445.058] | 433.372 [402.372, 439.686] |
+| Page working set, MB | 150.3 [150.0, 150.4] | 150.4 [150.1, 150.7] |
+| Page step, CPU ms | 0.977 [0.977, 0.977] | 0.977 [0.977, 0.977] |
+| Board, CPU ms | 9.766 [9.766, 10.417] | 9.766 [9.766, 10.417] |
+| List, CPU ms | 1.116 [1.116, 1.228] | 1.116 [1.004, 1.228] |
+| Typing, CPU ms | 0.234 [0.156, 0.234] | 0.234 [0.156, 0.234] |
+
+Windows release passed 25 platform and 32 UI unit tests, plus 64
+integration tests. The ignored measurement passed separately in
+each of the five runs. No demos changed. Full suites, census and
+coverage were not run.
+
+```sh
+cargo test --locked --release -p divui --features windows,testing \
+  --test animation_frame_cost -- --include-ignored --nocapture \
+  --test-threads=1
+cargo test --locked --release -p div-platform --features windows --lib \
+  callback_frame:: -- desktop::tests:: window_recovery:: frame_pacing:: \
+  damage::
+cargo test --locked --release -p divui --features windows,testing --lib \
+  app::tests:: -- app_spec:: animation_frame::
+cargo test --locked --release --no-fail-fast -p divui \
+  --features windows,testing --test animation_frame_cost \
+  --test animation_frames --test native_animation_clock \
+  --test native_animation_easing --test present_damage --test scrolled_frames \
+  --test native_popups_draw --test native_popup_windows \
+  --test window_events_oracle --test window_focus --test resize_observer \
+  --test intersection_observer --test app_resilience
+```
+
 ## Sources
 
 Original work. The test shares Div's row benchmark and styled-page
@@ -747,3 +843,5 @@ change uses CSS Grid Layout Level 2 section 12 and Div's sizing rules.
 The font checks follow Div's existing decoration and placement code.
 The accessibility change uses Div's existing AccessKit update format.
 The flex storage change follows Div's existing rules for emitting items.
+The callback scheduling change uses Div's frame rounds, scene generations
+and existing window repaint checks.
