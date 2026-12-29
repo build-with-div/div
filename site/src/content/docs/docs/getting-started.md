@@ -125,8 +125,8 @@ div dev
 
 A window opens. `div dev` rebuilds and restarts the app each time you
 save. The first build compiles Div and takes a while. With a finished Skia it
-took 2 to 4 minutes for the smallest template, in two runs on Windows and two on
-Linux with eight build jobs and every package already downloaded. Packages that
+took 2 to 5 minutes for the smallest template, in three runs on Windows and three
+on Linux with eight build jobs and every package already downloaded. Packages that
 the `div` command itself does not need are downloaded first. Later builds are
 much shorter.
 

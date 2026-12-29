@@ -18,8 +18,9 @@ Owner: framework (`crates/div-cli`, `tools/release/skia_archives.py`). How it wo
 | --- | --- | --- |
 | 1 | 230 s | 145 s |
 | 2 | 179 s | 206 s |
+| 3, after the review | 235 s | 263 s |
 
-Other builds ran on the machine during all four, so these are not clean measurements, and the systems cannot be compared by them. They are no comparison with the 8 to 16 minutes from source either, which are from CI machines.
+Other builds ran on the machine during all six, so these are not clean measurements, and the systems cannot be compared by them. They are no comparison with the 8 to 16 minutes from source either, which are from CI machines.
 
 **After review.** Repaired, each with a test or a run that failed before:
 
