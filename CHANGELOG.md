@@ -180,8 +180,12 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   can read by line, word and character; `Document::aria_notify`; contrast
   themes.
 - On **macOS** the default app passed its tests and drew a frame on Apple
-  silicon. The window runtime remains experimental. The `window_costs` example
-  now reads current resident memory on macOS.
+  silicon. The window, wake and clipboard checks passed. The runtime
+  remains experimental. Div now extracts individual faces from font
+  collections for CoreText. The `window_costs` example reads current
+  resident memory on macOS.
+- A WebSocket checks the close timeout before writing more data, so a late
+  write cannot restart an expired timer.
 - **Components:** more than forty shadcn/ui components, from accordion to
   tooltip. A `dark` class or a changed custom property restyles them in place.
 - **CLI:** `div dev` shows a changed CSS file in the running app, without a

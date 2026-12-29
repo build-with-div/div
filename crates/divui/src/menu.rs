@@ -509,7 +509,8 @@ mod tests {
 
     fn platform(control: bool, shift: bool) -> div_platform::Modifiers {
         div_platform::Modifiers {
-            control,
+            control: control && !cfg!(target_os = "macos"),
+            meta: control && cfg!(target_os = "macos"),
             shift,
             ..Default::default()
         }
@@ -518,7 +519,14 @@ mod tests {
     #[test]
     fn accelerators_read_as_menus_show_them() {
         let accelerator = Accelerator::new(Modifiers::PRIMARY | Modifiers::SHIFT, Key::N);
-        assert_eq!(accelerator.text(), "Ctrl+Shift+N");
+        assert_eq!(
+            accelerator.text(),
+            if cfg!(target_os = "macos") {
+                "Shift+Cmd+N"
+            } else {
+                "Ctrl+Shift+N"
+            }
+        );
         assert_eq!(
             Accelerator::new(Modifiers::NONE, Key::Function(5)).text(),
             "F5"
@@ -553,7 +561,14 @@ mod tests {
             MenuEntry::Item {
                 id: 0,
                 label: "&Save".into(),
-                accelerator: Some("Ctrl+S".into()),
+                accelerator: Some(
+                    if cfg!(target_os = "macos") {
+                        "Cmd+S"
+                    } else {
+                        "Ctrl+S"
+                    }
+                    .into()
+                ),
                 enabled: false,
                 checked: None,
             }
@@ -589,7 +604,7 @@ mod tests {
         let Some(Action::Run(find)) =
             resolved.accelerator_action(platform(true, false), 'F' as i32, Some("f"))
         else {
-            panic!("Ctrl+F chooses Find");
+            panic!("The primary modifier with F chooses Find");
         };
         find();
         assert_eq!(ran.get(), 1);
@@ -630,6 +645,9 @@ mod tests {
         if cfg!(target_os = "windows") {
             assert_eq!(labels[0], ("E&xit".into(), None));
             assert_eq!(labels[1], ("&Redo".into(), Some("Ctrl+Y".into())));
+        } else if cfg!(target_os = "macos") {
+            assert_eq!(labels[0], ("&Quit".into(), Some("Cmd+Q".into())));
+            assert_eq!(labels[1], ("&Redo".into(), Some("Shift+Cmd+Z".into())));
         } else {
             assert_eq!(labels[0], ("&Quit".into(), Some("Ctrl+Q".into())));
             assert_eq!(labels[1], ("&Redo".into(), Some("Ctrl+Shift+Z".into())));

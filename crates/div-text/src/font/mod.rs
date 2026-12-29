@@ -15,11 +15,14 @@
 
 pub mod cache;
 mod collection;
+#[cfg(test)]
+pub(crate) use collection::sfnt_member;
 mod description;
 mod fallback;
 pub mod features;
 mod font;
 pub(crate) mod instance_key;
+mod line_design;
 #[cfg(any(test, target_os = "macos"))]
 mod macos_generics;
 mod metrics;

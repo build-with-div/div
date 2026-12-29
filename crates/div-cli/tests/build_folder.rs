@@ -116,6 +116,7 @@ fn a_packager_finds_each_release_in_the_same_folder() {
     ];
     expected.extend(match cfg!(windows) {
         true => ["notes.exe", "dev.example.notes.ico"].as_slice(),
+        false if cfg!(target_os = "macos") => &["notes"],
         false => &[
             "notes",
             "dev.example.notes.desktop",

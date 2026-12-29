@@ -38211,7 +38211,11 @@ mod tests {
     // docs/progress/evidence/windows-text-oracle-v1.json.
     #[test]
     fn consecutive_clearing_break_without_intervening_float_keeps_line_strut() {
-        let mut doc = Document::new();
+        let mut doc = if cfg!(target_os = "macos") {
+            Document::new_with_font_collection(div_text::FontCollection::deterministic_test())
+        } else {
+            Document::new()
+        };
         let vp = doc.root();
         let parent = doc.create_node(ElementTag::Div);
         doc.update_resolved_style(parent, |style| style.display = Display::Block);

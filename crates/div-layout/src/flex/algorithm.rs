@@ -7072,7 +7072,11 @@ mod tests {
     #[test]
     fn vertical_column_cross_margin_reduces_fit_content_before_wrapping() {
         fn content_base(cross_margin: i32) -> LayoutUnit {
-            let mut doc = Document::new();
+            let mut doc = if cfg!(target_os = "macos") {
+                Document::new_with_font_collection(div_text::FontCollection::deterministic_test())
+            } else {
+                Document::new()
+            };
             let item = doc.create_node(ElementTag::Div);
             {
                 doc.update_resolved_style(item, |style| {

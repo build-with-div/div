@@ -27415,13 +27415,7 @@ mod tests {
     }
 
     fn surface_bytes(surface: &mut skia_safe::Surface) -> Vec<u8> {
-        surface
-            .image_snapshot()
-            .peek_pixels()
-            .expect("raster pixels")
-            .bytes()
-            .expect("pixel bytes")
-            .to_vec()
+        crate::capture_pixels::bgra(surface)
     }
 
     fn table_background_guard_document(
@@ -30967,7 +30961,7 @@ mod tests {
 
         let pixels = surface_bytes(&mut surface);
         let pixel = |x: usize, y: usize| &pixels[(y * 200 + x) * 4..][..4];
-        // raster_n32_premul exposes the native BGRA byte order.
+        // surface_bytes requests BGRA explicitly.
         assert_eq!(pixel(87, 89), [230, 232, 236, 255]);
         assert_ne!(pixel(50, 151), [238, 238, 238, 255]);
     }

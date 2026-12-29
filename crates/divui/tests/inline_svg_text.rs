@@ -86,7 +86,15 @@ fn svg_text_positions_and_paints_styled_spans_and_text_on_a_path() {
     };
     assert_eq!(rgb(35, 14), [0, 0, 0]);
     assert_eq!(rgb(45, 20), [0, 0, 255]);
-    assert_eq!(rgb(45, 11), [255, 255, 255]);
+    // CoreText covers part of the first pixel above the blue em.
+    assert_eq!(
+        rgb(45, 11),
+        if cfg!(target_os = "macos") {
+            [208, 208, 255]
+        } else {
+            [255, 255, 255]
+        }
+    );
     assert_eq!(rgb(25, 14), [255, 255, 255]);
     assert_eq!(rgb(15, 33), [255, 0, 0]);
     assert_eq!(rgb(15, 24), [255, 255, 255]);

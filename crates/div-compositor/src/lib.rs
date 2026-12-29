@@ -853,6 +853,7 @@ impl SceneMailbox {
 
 #[cfg(test)]
 mod tests {
+    mod channel_order;
     use super::*;
 
     // `embedded_scene_replays_preserve_host_composition_at_each_device_scale`

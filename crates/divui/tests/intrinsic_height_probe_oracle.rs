@@ -125,7 +125,17 @@ fn intrinsic_heights_match_chromium() {
         assert_eq!(spec[1].as_str().unwrap(), "fixed", "{id}");
         assert_eq!(spec[2].as_str().unwrap(), open, "{id}");
 
-        let document = Document::new(800, 600).unwrap();
+        let document = if cfg!(target_os = "macos") {
+            // Use the recording's sans-serif advances and descent for the
+            // inline-block baseline, independent of installed Helvetica.
+            Document::with_font_collection(
+                ViewportMetrics::from_logical_size(800., 600., 1.).unwrap(),
+                FontCollection::deterministic_test(),
+            )
+            .unwrap()
+        } else {
+            Document::new(800, 600).unwrap()
+        };
         let body = document.body();
         set(&body, "margin: 0px");
         let stage = child(&document, &body, "div");
