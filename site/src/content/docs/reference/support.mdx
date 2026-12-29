@@ -14,8 +14,11 @@ that are not in the suites.
   no comparison writes it.
 - A page that writes a property may differ from Chrome for another reason,
   and may be exact although the property has no visible effect on it.
-- At the fractional scales, 1.25x and 1.5x, many more comparisons differ
-  than at 1x. That is a known large gap.
+- These counts are older than the first version. On 10 December many more
+  comparisons differed at the scales above 1x than at 1x. On 29 December, over
+  the same pages and all four scales, 22,931 of 23,728 were exact, and 3,699 of
+  4,204 for CSS grid
+  ([record](https://github.com/build-with-div/div/blob/main/docs/progress/2026-12-29-comparison.md)).
 - The test pages give Chrome the same fonts as Div, and are built from the
   engine directly: they do not measure `view!` or `stylesheet!`.
 
