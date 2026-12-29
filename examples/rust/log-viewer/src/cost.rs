@@ -6,6 +6,9 @@ use std::time::Instant;
 use super::*;
 use crate::tests::{frame, open_made_up};
 
+#[path = "filter_key.rs"]
+mod filter_key;
+
 /// Times `step` and the frame after it, and prints the median.
 fn measure(name: &str, app: &mut div::testing::TestApp, count: usize, step: impl Fn(usize)) {
     app.document().set_phase_timing(true).unwrap();
@@ -77,4 +80,5 @@ fn record_what_a_key_and_a_scroll_cost() {
     measure("three lines added in follow mode", &mut app, 20, |_| {
         log.append(source.borrow_mut().read().unwrap());
     });
+    filter_key::measure();
 }

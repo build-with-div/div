@@ -7,6 +7,8 @@ use div_geometry::RasterConfiguration;
 use div_style::{AuthoredStyleDeclarations, CanonicalStyleFields, ComputedStyle};
 use std::{borrow::Cow, cell::RefCell, collections::HashMap, sync::Arc};
 
+mod inline;
+
 const LIMIT: usize = 512;
 
 // Addresses only index the maps. Each entry keeps the corresponding
@@ -38,7 +40,7 @@ struct Key {
     rules: Vec<Matched>,
     // Distinguish common inline colors and lengths such as row offsets.
     // Full declaration equality below decides whether a bucket can be used.
-    inline: Option<[u32; 4]>,
+    inline: Option<u64>,
 }
 
 #[derive(PartialEq)]
@@ -152,26 +154,7 @@ impl Engine {
             parent: address(parent),
             source: address(source),
             control: self.controls.contains_key(&index),
-            inline: (!slot.authored.is_empty() || slot.style_attribute.is_some()).then(|| {
-                slot.authored
-                    .contributions()
-                    .iter()
-                    .find_map(|one| match one.value() {
-                        div_style::StyleValue::Color(c) => {
-                            Some([c.r, c.g, c.b, c.a].map(f32::to_bits))
-                        }
-                        div_style::StyleValue::Length(div_style::LengthValue::Computed(length)) => {
-                            Some([
-                                one.property() as u32,
-                                length.value().to_bits(),
-                                length.calc_offset().to_bits(),
-                                0,
-                            ])
-                        }
-                        _ => None,
-                    })
-                    .unwrap_or_default()
-            }),
+            inline: inline::bucket(&slot.authored, slot.style_attribute.as_deref()),
             rules: if self.rule_set.is_empty() {
                 Vec::new()
             } else {

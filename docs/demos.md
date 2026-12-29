@@ -119,8 +119,7 @@ add: `-- my.log`.
   can be selected only in the rows in sight. It shows at most about 1.6 million
   lines.
 
-These three are under 300 lines of Rust each, without their tests, and the
-website's guides go through them.
+The website's guides walk through all three examples.
 
 ## More demos
 

@@ -28,26 +28,115 @@ impl Log {
     }
 }
 
-pub(super) fn row(log: Log, row: usize) -> ViewNode {
+/// While following, count from the last line so that even a large change
+/// in the number of matching lines keeps the same rows in the same places.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) enum Position {
+    FromTop(usize),
+    FromBottom(usize),
+}
+
+/// The two spacers take up the height of the lines outside this window.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) struct Window {
+    pub(super) above: usize,
+    pub(super) below: usize,
+    count: usize,
+    follow: bool,
+}
+
+impl Window {
+    pub(super) fn positions(self) -> Vec<Position> {
+        if self.follow {
+            (0..self.count).rev().map(Position::FromBottom).collect()
+        } else {
+            (self.above..self.above + self.count)
+                .map(Position::FromTop)
+                .collect()
+        }
+    }
+}
+
+impl Log {
+    pub(super) fn window(&self) -> Window {
+        let rows = self.shown.with(Vec::len);
+        let count = (self.height.get() / ROW).ceil() as usize;
+        let follow = self.follow.get();
+        let (above, end) = if follow {
+            (rows.saturating_sub(count + SPARE), rows)
+        } else {
+            let first = (self.top.get() / ROW) as usize;
+            (
+                first.saturating_sub(SPARE).min(rows),
+                (first + count + 1 + SPARE).min(rows),
+            )
+        };
+        Window {
+            above,
+            below: rows - end,
+            count: end - above,
+            follow,
+        }
+    }
+}
+
+pub(super) fn row(log: Log, position: Position) -> ViewNode {
     // A row leaving the window can still be subscribed during a filter.
-    let place = create_memo(move || log.shown.with(|shown| shown.get(row).copied()));
+    let entry = create_memo(move || {
+        log.shown.with(|shown| {
+            let row = match position {
+                Position::FromTop(offset) => offset,
+                Position::FromBottom(offset) => shown.len().checked_sub(offset + 1)?,
+            };
+            Some((row, *shown.get(row)?))
+        })
+    });
+    let place = move || entry.get().map(|(_, at)| at);
     let level = move || {
-        place.get().map_or("", |at| {
+        place().map_or("", |at| {
             log.lines.with_untracked(|lines| LEVELS[lines[at].1])
         })
     };
     let text = move || {
-        place.get().map_or_else(String::new, |at| {
+        place().map_or_else(String::new, |at| {
             log.lines.with_untracked(|lines| lines[at].0.clone())
         })
     };
     view! {
-        <div class={format!("row {}", level())} style:top={format!("{}px", row as f64 * ROW)}
-            role="listitem" aria-posinset={row + 1} aria-setsize="-1">
-            <span class="number">{place.get().map(|at| at + 1).unwrap_or_default()}</span>
+        <div class={format!("row {}", level())}
+            role="listitem" aria-posinset={entry.get().map_or(1, |(row, _)| row + 1)} aria-setsize="-1">
+            <span class="number">{place().map(|at| at + 1).unwrap_or_default()}</span>
             <span class="text">{text()}</span>
         </div>
     }
+}
+
+#[test]
+fn following_keeps_the_last_row_and_updates_its_position() {
+    let (mut app, log, _) = tests::open_made_up();
+    let last = |app: &div::testing::TestApp| {
+        app.document()
+            .elements_with_class("row")
+            .unwrap()
+            .pop()
+            .unwrap()
+    };
+    let before = last(&app);
+    assert_eq!(
+        before.get_attribute("aria-posinset").unwrap().as_deref(),
+        Some("100000")
+    );
+    app.click(&app.by_role("searchbox", "Filter lines"));
+    app.type_text("w");
+    tests::frame(&mut app);
+    let after = last(&app);
+    assert!(before.is_same_node(&after).unwrap());
+    assert!(after.text_content().unwrap().starts_with("99967WARN"));
+    assert_eq!(
+        after.get_attribute("aria-posinset").unwrap().as_deref(),
+        Some("2000")
+    );
+    assert!(log.follow.get_untracked());
 }
 
 #[test]
