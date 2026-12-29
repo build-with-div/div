@@ -123,10 +123,9 @@ equivalence with the earlier engine. Renderer qualification needs the
 separate census.
 
 On Windows the dumps at `afa70c07` and `a0dd01e0` matched byte for byte
-across 9,000 style snapshots (238,935,875 bytes). The build queue
-refused the follow-up dump via `test --bench list_costs` in fast mode.
-The measurements above use the release profile with debug information
-enabled.
+across 9,000 style snapshots (238,935,875 bytes). The dump was not
+repeated after the last change. The measurements above use the release
+profile with debug information enabled.
 
 Set `DIV_ROW_PICTURES` to a file prefix for the log timing test.
 The six PNGs matched byte for byte on Windows before and after moving
