@@ -845,7 +845,8 @@ export const areas = [
     more: { label: 'The CLI', href: '/docs/services/cli/' },
     find: {
       'div dev (rebuild and restart on save)': 'hot reload live reload watch',
-      'changing styles without a restart': 'hot reload live reload hmr css',
+      'changed CSS files without a restart': 'hot reload live reload hmr css',
+      'changing markup without a restart': 'hot reload live reload hmr',
       inspector: 'devtools debugger',
       'crates.io': 'cargo add',
       'div new': 'create scaffold starter',
@@ -854,7 +855,7 @@ export const areas = [
       { name: 'Command line', works: ['div new', 'div dev (rebuild and restart on save)', 'div build', 'div doctor'] },
       { name: 'Templates', works: ['default: a menu, state and tests', 'minimal: one window', 'shadcn: components, light and dark'] },
       { name: 'Release build', works: ['program icon', 'assets folder', 'third-party notices'] },
-      { name: 'While developing', notYet: ['changing styles without a restart', 'inspector'] },
+      { name: 'While developing', works: ['changed CSS files without a restart'], notYet: ['changing markup without a restart', 'inspector'] },
       {
         name: 'Getting it',
         works: ['install from GitHub', 'ready-made demo programs'],

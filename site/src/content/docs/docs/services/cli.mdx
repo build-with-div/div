@@ -69,6 +69,23 @@ the assets folder. When you save, it rebuilds; if the build succeeds, it
 closes the running app and starts the new one, and if the build fails, the
 old app keeps running.
 
+When you save only CSS files, there is no build and no restart: the running
+app reads them, and every open window shows the new style with its state,
+scroll positions and animations. This works for files that the app uses with
+`stylesheet!(name, "src/app.css")`. A mistake is printed as a build prints it,
+and the app keeps the old style until you save the file without it.
+
+These changes still need a build, which `div dev` starts by itself:
+
+- CSS inside a Rust file, in `stylesheet!(name { … })` or `css!`;
+- a CSS file that no open or earlier window has used yet, or one that the app
+  reads in another way, such as `include_str!`;
+- a CSS file saved together with a Rust file.
+
+`div dev` tells the app which files changed. The code for that is only in the
+debug programs `div dev` builds: `cargo build`, `div build` and
+`div dev --release` leave it out.
+
 Windows locks the file of a running program. There the app runs from a copy
 next to Cargo's own file, such as `target/debug/my_app.dev-1.exe`, so that
 Cargo can build while the app is open.
@@ -107,8 +124,8 @@ On Windows `build` reminds you that your users need Microsoft's Visual C++
 runtime: see [What your users need](/docs/guides/packaging/#what-your-users-need).
 
 <Aside type="note">
-`dev` and `build` pass no `--features`, so the app's `Cargo.toml` must
-enable a desktop runtime by default. All three templates do.
+`dev` and `build` turn on none of the app's own features, so its `Cargo.toml`
+must enable a desktop runtime by default. All three templates do.
 </Aside>
 
 ## App settings

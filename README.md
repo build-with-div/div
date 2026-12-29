@@ -58,7 +58,7 @@ cargo install --locked --git https://github.com/build-with-div/div --tag v0.1.0-
 div doctor      # names what is missing and how to get it
 div new my-app
 cd my-app
-div dev         # opens the app; builds it again when you save a file
+div dev         # opens the app; shows a saved CSS file, builds again for a Rust file
 ```
 
 The app keeps the version of Div that your `div` command has, whatever changes
