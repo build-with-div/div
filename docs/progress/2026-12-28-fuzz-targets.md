@@ -6,10 +6,21 @@ Owner: hardening (`fuzz/`).
 
 Three targets paint every page twice, once from what the document keeps between frames and once from nothing, and the two pictures must be the same.
 
-**Found and repaired.** Each has a test in `crates/divui/tests/found_by_fuzzing.rs`.
-FOUND
+**Found and repaired.** The first three have tests in `crates/divui/tests/found_by_fuzzing.rs`, the others the test named with them.
 
-**Evidence.** The tables are compared with `tests/fidelity/fixtures/table-collapsed-columns-v1`, 112 tables recorded in Chrome 147.0.7727.50. NUMBERS
+- A blend mode beside a group with anonymous boxes panicked in paint.
+- Collapsed tables with more columns than cells panicked or lost their borders (`table_columns_oracle`).
+- A debug check for animated styles failed for elements outside the document.
+- An element moved by `append_child` or `insert_before` during a transition kept the value of that frame, and `move_before` ended its effects (`moved_effects_oracle`).
+- `stylesheet!` and the strict reader accepted a stray `;` between rules, a string broken off at its line's end and an unclosed bracket before a `{`, all of which make a browser drop a rule (`sheet_semicolons_oracle`).
+- `outer_html` showed typed values, passwords among them, instead of the authored attributes, and a range's first `value` could lie beyond its limits (`crates/div-engine/tests/outer_html_controls.rs`).
+
+**Evidence.** The tables are compared with `tests/fidelity/fixtures/table-collapsed-columns-v1`, 112 tables recorded in Chrome 147.0.7727.50. `sheet-semicolons-v1` has 25 sheets and `moved-effects-v1` 12 moves from the same Chrome. On Windows all 18 targets ran with coverage feedback; after the last repair nine of them ran for 200 seconds each (1,867 to 327,578 inputs) without a failure. On Linux the seeds replay without a failure.
 
 **Gaps.**
-GAPS
+
+- No run under AddressSanitizer yet: the first one is the hardening job's.
+- Div has no HTML parser, so the target for markup reads it itself and builds the elements.
+- 18 cases of `table-collapsed-columns-v1` differ from Chrome and are named in its test.
+- `Element::attribute` and attribute selectors still see the live `value` of a control.
+- The five old targets have no seeds and no replay as ordinary tests.
