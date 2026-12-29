@@ -163,6 +163,52 @@ fn link() -> ViewNode {
     }
 }
 
+fn events_into_view(load_more: impl Fn() + 'static) -> ViewNode {
+    let observer = IntersectionObserver::new(
+        &current_document(),
+        IntersectionObserverInit {
+            root_margin: "200px".into(),
+            ..Default::default()
+        },
+        move |entries, _| {
+            if entries.iter().any(|entry| entry.is_intersecting) {
+                load_more();
+            }
+        },
+    )
+    .unwrap();
+    let watched = observer.clone();
+    on_cleanup(move || observer.disconnect());
+
+    view! {
+        <main>
+            // the rows
+            <div ref={move |end: &Element| watched.observe(end)} style="height:1px"></div>
+        </main>
+    }
+}
+
+struct Picked {
+    color: u32,
+}
+
+fn events_of_your_own(
+    document: &Document,
+    swatch: Element,
+    panel: Element,
+    color: u32,
+) -> Result<(), Error> {
+    let event = Event::new("picked", true, false).with_detail(Picked { color });
+    document.dispatch_event(&swatch, &event)?;
+
+    panel.on("picked", |event| {
+        if let Some(picked) = event.detail::<Picked>() {
+            println!("{:x}", picked.color);
+        }
+    })?;
+    Ok(())
+}
+
 fn events_window(document: &Document, paused: Signal<bool>) -> Result<(), Error> {
     document.on("blur", move |_| paused.set(true))?;
     document.on("focus", move |_| paused.set(false))?;
@@ -245,6 +291,21 @@ fn button_click(count: Signal<i32>) -> ViewNode {
 }
 
 // elements/details.mdx
+fn details_group() -> ViewNode {
+    view! {
+        <main>
+            <details name="settings" open=true>
+                <summary>"General"</summary>
+                "Language and theme."
+            </details>
+            <details name="settings">
+                <summary>"Network"</summary>
+                "Proxy and limits."
+            </details>
+        </main>
+    }
+}
+
 fn details_toggle(expanded: Signal<bool>) -> ViewNode {
     view! {
         <details on:toggle={move |event: &Event| {
@@ -338,6 +399,44 @@ mod clipboard_events {
             event.prevent_default();
         })?;
         Ok(())
+    }
+}
+
+// elements/form.mdx
+fn form_output(percent: Signal<String>) -> ViewNode {
+    view! {
+        <form>
+            <input type="range" on:input={move |event: &Event| {
+                let field = event.target().expect("the field");
+                percent.set(field.control_value().ok().flatten().unwrap_or_default());
+            }} />
+            <output>{percent.get()}</output>
+        </form>
+    }
+}
+
+// elements/img.mdx
+fn image_density() -> ViewNode {
+    view! { <img src="logo.png" srcset="logo@2x.png 2x" alt="Div" /> }
+}
+
+fn image_widths() -> ViewNode {
+    view! {
+        <img
+            srcset="lake-480.jpg 480w, lake-960.jpg 960w, lake-1920.jpg 1920w"
+            sizes="(max-width: 700px) 100vw, 640px"
+            src="lake-960.jpg"
+            alt="A lake"
+        />
+    }
+}
+
+fn image_picture() -> ViewNode {
+    view! {
+        <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="chart-dark.png" />
+            <img src="chart.png" alt="Sales by month" />
+        </picture>
     }
 }
 

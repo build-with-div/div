@@ -48,7 +48,10 @@ pub fn retained_sizes(document: &Document) -> Result<Vec<(&'static str, usize)>,
     sizes.extend([
         ("listeners", LifecycleCounts::read(document)?.listeners),
         ("image states", document.inner.image_elements.state_count()),
-        ("waiting images", document.inner.image_elements.waiting_count()),
+        (
+            "waiting images",
+            document.inner.image_elements.waiting_count(),
+        ),
         (
             "intersection observers",
             document.inner.intersection_observers.borrow().retained(),

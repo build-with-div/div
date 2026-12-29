@@ -357,9 +357,7 @@ impl IntersectionObservers {
     pub(crate) fn retained(&self) -> usize {
         let inside: usize = (self.observers.iter())
             .filter_map(Weak::upgrade)
-            .map(|observer| {
-                observer.observations.borrow().len() + observer.records.borrow().len()
-            })
+            .map(|observer| observer.observations.borrow().len() + observer.records.borrow().len())
             .sum();
         self.observers.len() + inside
     }
