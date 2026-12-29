@@ -139,53 +139,33 @@ fn a_base_sheet_of_the_preset_changes_too() {
     assert_eq!(document.style_preset(), preset);
 }
 
-/// The width of four letters in class `a`.
-fn line(document: &Document) -> Element {
-    let a = child(document, &document.body(), "a");
-    a.set_text("aaaa").unwrap();
-    a.set_display(Display::InlineBlock).unwrap();
-    a
-}
-
-fn advance(line: &Element) -> f32 {
-    line.bounding_rect().unwrap().unwrap().width
-}
-
-/// The same line in a document that never had another sheet than this one.
-fn fresh_advance(text: &str) -> f32 {
-    let document = document();
-    let mut sheet = StyleSheet::parse(text).unwrap();
-    let folder = file("font.css");
-    assert!(sheet.read_font_files(folder.parent().unwrap()).is_empty());
-    document.adopt_stylesheet(&sheet).unwrap();
-    advance(&line(&document))
-}
-
 #[test]
 fn a_font_file_of_the_sheet_stays_and_a_missing_one_is_a_mistake() {
     let document = document();
     document.adopt_stylesheet(&font::SHEET).unwrap();
-    let a = line(&document);
-    let text = std::fs::read_to_string(file("font.css")).unwrap();
-    assert_eq!(advance(&a), fresh_advance(&text));
+    let a = child(&document, &document.body(), "a");
+    a.set_text("AAAA").unwrap();
+    a.set_display(Display::InlineBlock).unwrap();
+    let advance = || a.bounding_rect().unwrap().unwrap().width;
+    // The font's `hmtx` table gives an A 0.6 of the font size.
+    assert_eq!(advance(), 48.0);
 
+    let text = std::fs::read_to_string(file("font.css")).unwrap();
     let larger = text.replace("20px", "40px");
     assert_eq!(save("font.css", &larger), Outcome::Shown);
-    let wide = fresh_advance(&larger);
-    assert_eq!(advance(&a), wide);
-    // The fallback font does not have the advance of the sheet's font.
+    assert_eq!(advance(), 96.0);
     let other = larger.replace("font: 40px Boxes", "font: 40px sans-serif");
     assert_eq!(save("font.css", &other), Outcome::Shown);
-    assert_ne!(advance(&a), wide);
+    assert_ne!(advance(), 96.0);
     assert_eq!(save("font.css", &larger), Outcome::Shown);
-    assert_eq!(advance(&a), wide);
+    assert_eq!(advance(), 96.0);
 
     let missing = larger.replace("variabletest_box", "no_such_font");
     let Outcome::Kept(mistakes) = save("font.css", &missing) else {
         panic!("a missing font was accepted");
     };
     assert!(mistakes[0].contains("there is no file"), "{mistakes:?}");
-    assert_eq!(advance(&a), wide);
+    assert_eq!(advance(), 96.0);
 }
 
 #[test]
