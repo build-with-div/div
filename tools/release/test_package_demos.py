@@ -605,6 +605,10 @@ class Programs(unittest.TestCase):
         program = linux_program("libc.so.6", "is_empty()libX11.so.6libX11.so/usr/lib", "libstdc++.so.6", "libodd.so")
         self.assertEqual(package_demos.linux_libraries(program), {"libc.so.6", "libX11.so.6", "libstdc++.so.6", "libodd.so"})
         self.assertEqual(package_demos.glibc_version(program), (2, 39))
+        for texts, wanted in (("libControlsXkbOpenDisplayXSetOMValueslibXi.so.6libXi.so", "libXi.so.6"),
+                              ("libControlsXkbOpenDisplaylibXi.so", "libXi.so"),
+                              ("libControlslibodd.so.6", "libControlslibodd.so.6"), ("libXi.so.7", "libXi.so.7")):
+            self.assertEqual(package_demos.linux_libraries(linux_program(texts)), {wanted}, texts)
 
     def problems(self, data: bytes, system: str = "windows") -> list[str]:
         notices = demo_notices.Notices([Component("itoa", "1.0.18")], [], COMMIT)
