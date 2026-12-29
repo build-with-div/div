@@ -5,7 +5,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use div::prelude::*;
-use div::{PrintOptions, StyleSheet};
+use div::{LinkTarget, PrintOptions, StyleSheet};
 
 fn document(css: &str, parts: &[(&str, &str)]) -> (Document, Vec<Element>) {
     let viewport = ViewportMetrics::from_logical_size(800.0, 600.0, 1.0).unwrap();
@@ -92,6 +92,87 @@ fn paper_without_a_size_is_an_error() {
     options = PrintOptions::default();
     options.resolution = f64::NAN;
     assert!(document.print(&options).is_err());
+}
+
+/// The images of `@page` rules are loaded like those of other rules.
+#[test]
+fn page_boxes_show_their_images() {
+    let red = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' \
+        height='10'%3E%3Crect width='10' height='10' fill='red'/%3E%3C/svg%3E";
+    let css = format!(
+        "@page {{ size: 400px 300px; margin: 50px;
+            @top-left {{ content: ''; background: url(\"{red}\"); width: 100px }} }}
+        @page named {{ background: url(\"{red}\") }} .named {{ page: named }}"
+    );
+    let (document, _) = document(&css, &[("", "One"), ("named", "Two")]);
+    let printed = document.print(&PrintOptions::default()).unwrap();
+    let pages: Vec<_> = printed
+        .pages
+        .iter()
+        .map(|page| page.rasterize().unwrap())
+        .collect();
+    let (red, white) = ([255, 0, 0, 255], [255; 4]);
+    // In the margin box of the first page, beside it, and on the second page.
+    assert_eq!(pages[0].pixel(60, 25), red);
+    assert_eq!(pages[0].pixel(10, 290), white);
+    assert_eq!(pages[1].pixel(10, 290), red);
+}
+
+/// Boxes in boxes, each with padding that ends up at the end of a page: the
+/// work must not double with every box around another.
+#[test]
+fn many_boxes_around_each_other_are_printed_in_time() {
+    let css = "@page { size: 400px 61px; margin: 0 } body { margin: 0 }
+        .around { padding-bottom: 17px } .in { height: 10px; font: 8px/10px sans-serif }";
+    let (document, _) = document(css, &[]);
+    let mut outer = document.body();
+    let mut boxes = Vec::new();
+    for _ in 0..40 {
+        let inner = Element::create(&document, "div").unwrap();
+        inner.set_attribute("class", "around").unwrap();
+        outer.append_child(&inner).unwrap();
+        boxes.push(inner.clone());
+        outer = inner;
+    }
+    let texts: Vec<String> = (0..120).map(|index| index.to_string()).collect();
+    for (index, text) in texts.iter().enumerate() {
+        let part = Element::create(&document, "div").unwrap();
+        part.set_attribute("class", "in").unwrap();
+        part.set_text(text).unwrap();
+        boxes[39 - index / 3].append_child(&part).unwrap();
+    }
+    let printed = document.print(&PrintOptions::default()).unwrap();
+    let pages: Vec<String> = printed.pages.iter().map(|page| page.text()).collect();
+    let shown: Vec<&str> = pages.iter().flat_map(|page| page.lines()).collect();
+    assert_eq!(shown, texts);
+}
+
+/// An app can write some of the pages: a link goes to the page with its
+/// number, wherever that is in the file, or nowhere.
+#[test]
+fn pages_can_be_taken_out_of_the_file() {
+    let css = ".part { break-before: page }";
+    let (document, parts) = document(css, &[("", ""), ("part", "Two"), ("part", "Three")]);
+    let link = Element::create(&document, "a").unwrap();
+    link.set_attribute("href", "#three").unwrap();
+    link.set_text("Go").unwrap();
+    parts[0].append_child(&link).unwrap();
+    parts[2].set_attribute("id", "three").unwrap();
+    let mut printed = document.print(&PrintOptions::default()).unwrap();
+    let target = LinkTarget::Page {
+        number: 3,
+        top: 0.0,
+    };
+    assert_eq!(printed.pages[0].links[0].target, target);
+
+    printed.pages.remove(1);
+    let file = printed.to_pdf("Two of three").unwrap();
+    assert_eq!(count(&file, "/Subtype /Link"), 1);
+    assert_eq!(count(&file, "/Dest /page-2-0"), 1);
+    assert_eq!(count(&file, "<</page-2-0 ["), 1);
+    printed.pages.remove(1);
+    let file = printed.to_pdf("One of three").unwrap();
+    assert_eq!(count(&file, "/Subtype /Link"), 0);
 }
 
 stylesheet!(named { .named { page: letter } });

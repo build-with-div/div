@@ -49,8 +49,9 @@ The document is laid out once, as long as it gets. A second step goes over the
 finished boxes and moves what must not be cut to the next page, with everything
 after it (`crates/div-layout/src/pages.rs`). A box that goes over a break is
 one box still, cut by the edges of the pages. A table's header and footer are
-repeated on each page (`pages/repeated.rs`), and a page takes out of the flow
-what it shows (`pages/window.rs`).
+repeated on each page (`pages/repeated.rs`), a cell over several rows is broken
+for itself (`pages/row_spans.rs`), and a page takes out of the flow what it
+shows (`pages/window.rs`).
 
 The first version laid pages out as columns, with the code of multi-column
 layout. Against Chrome's pages it got 103 of 461 cases wrong: breaks deep in
@@ -117,6 +118,8 @@ Each gap that a recording shows is a case in
 - The media features `color`, `update` and `overflow-block`, on a screen too.
 - A float that reaches over the block after it is painted under that block's
   background, as on the screen.
+- An outline that reaches over a page's end is not on the other page, where
+  Chrome shows it.
 - `print-color-adjust`: backgrounds are always printed.
 - `page-orientation`, `marks` and `bleed` in `@page`.
 

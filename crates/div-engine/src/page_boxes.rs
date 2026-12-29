@@ -16,9 +16,7 @@ use div_geometry::{LayoutUnit, Length, RasterConfiguration, ViewportMetrics};
 use div_paint::RecordedPicture;
 use div_style::selector::Selector;
 use div_style::selector_parser::parse_selector_list;
-use div_style::stylesheet::page_rule::{
-    MarginBox, PageKind, PagePseudoClass, PageRule, PageSize,
-};
+use div_style::stylesheet::page_rule::{MarginBox, PageKind, PagePseudoClass, PageRule, PageSize};
 use div_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
 use div_style::{
     BoxSizing, ComputedStyle, CounterOperation, RendererStyleValue, Style, StyleProperty,

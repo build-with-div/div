@@ -524,6 +524,19 @@ for lead in (55, 70, 90, 110, 130):
                          ["td", "padding: 0; background: #c0a000", "ab"]] for color in ("#00a0c0", "#00a000"))]],
         box(1, 20))
 
+add("span-forced-break", SMALL, ["table", TABLE + "; width: 100%", ["tbody", "",
+    ["tr", "", ["td", {"rowspan": "3", "style": "padding: 5px; background: #a000c0"}, text(3)], *row("0", 30)[2:]],
+    row("1", 30, "break-before: page"), row("2", 30), row("34", 30)]], box(1, 20))
+add("span-in-the-header", SMALL, ["table", TABLE + "; width: 100%", ["thead", "",
+    ["tr", "", ["td", {"rowspan": "2", "style": "padding: 0; background: #a000c0"}, "ab"], *row("0", 20)[2:]], row("1", 20)],
+    ["tbody", "", *(row("23", 30) for _ in range(6))]], box(1, 20))
+# Pages after the first with little room between the header and the footer, or none.
+for height, foot in ((40, False), (70, False), (60, True), (70, True), (90, True)):
+    pages = f"@page {{ size: 320px {height + 40}px; margin: 20px }}\n@page :first {{ size: 320px 220px }}\n"
+    add(f"short-pages-{'footer' if foot else 'header'}-{height}", pages,
+        ["table", TABLE, ["thead", "", row("23", 30)], *([["tfoot", "", row("45", 30)]] if foot else []),
+         ["tbody", "", *(row("01", 20) for _ in range(12))]], box(3, 20))
+
 # What a box paints outside of itself stays on its own page.
 OUTLINED = "outline: 6px solid #101010; width: 100px; "
 add("around-next-page", SMALL, box(5, 130), box(0, 50, OUTLINED + "break-inside: avoid"), box(1, 20))
