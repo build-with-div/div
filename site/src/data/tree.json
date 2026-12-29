@@ -213,6 +213,10 @@
       "first": "container-name"
     },
     {
+      "name": "position-try",
+      "first": "position-try-order"
+    },
+    {
       "name": "contain-intrinsic-size",
       "first": "contain-intrinsic-width"
     },

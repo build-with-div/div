@@ -62,7 +62,11 @@ fn scopes_and_starting_styles_are_as_read_at_run_time() {
         .map(|rule| rule.scopes().len())
         .collect();
     assert_eq!(depths, [1, 1, 1, 0, 0, 1]);
-    let starting: Vec<_> = read.rules().iter().map(|rule| rule.is_starting_style()).collect();
+    let starting: Vec<_> = read
+        .rules()
+        .iter()
+        .map(|rule| rule.is_starting_style())
+        .collect();
     assert_eq!(starting, [false, false, false, false, true, false]);
     assert_eq!(scopes::classes::content.as_str(), "content");
 }

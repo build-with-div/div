@@ -411,3 +411,11 @@ ViewTimelineName,ViewTimelineName,view_timeline_name
 ViewTimelineAxis,ViewTimelineAxis,view_timeline_axis
 ViewTimelineInset,ViewTimelineInset,view_timeline_inset
 TimelineScope,TimelineScope,timeline_scope
+PositionTryFallbacks,PositionTryFallbacks,position_try_fallbacks
+PositionTryOrder,PositionTryOrder,position_try_order
+PositionVisibility,PositionVisibility,position_visibility
+AnchorScope,AnchorScope,anchor_scope
+OverflowInline,OverflowInline,-
+OverflowBlock,OverflowBlock,-
+ContainIntrinsicInlineSize,ContainIntrinsicInlineSize,-
+ContainIntrinsicBlockSize,ContainIntrinsicBlockSize,-

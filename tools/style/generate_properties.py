@@ -85,6 +85,8 @@ FLOW_RELATIVE = re.compile(
     r"|(Min|Max)?(Inline|Block)Size"
     r"|Scroll(Margin|Padding)(Block|Inline)(Start|End)"
     r"|OverscrollBehavior(Block|Inline)"
+    r"|Overflow(Block|Inline)"
+    r"|ContainIntrinsic(Block|Inline)Size"
 )
 
 # One line of a grid placement: `grid-row` and `grid-column` hold both.
@@ -323,6 +325,10 @@ def renderer_variant(name: str) -> str:
     if FLOW_RELATIVE.fullmatch(name):
         if name.startswith("Overscroll"):
             return "OverscrollBehavior" + ("X" if name.endswith("Inline") else "Y")
+        if name.startswith("Overflow"):
+            return "OverflowX" if name.endswith("Inline") else "OverflowY"
+        if name.startswith("ContainIntrinsic"):
+            return "ContainIntrinsicWidth" if "Inline" in name else "ContainIntrinsicHeight"
         for flow, side in (("BlockStart", "Top"), ("BlockEnd", "Bottom"), ("InlineStart", "Left"), ("InlineEnd", "Right")):
             name = name.replace(flow, side)
     return name

@@ -391,3 +391,11 @@ id,canonical_group
 389,ViewTimelineAxis
 390,ViewTimelineInset
 391,TimelineScope
+392,PositionTryFallbacks
+393,PositionTryOrder
+394,PositionVisibility
+395,AnchorScope
+396,OverflowInline
+397,OverflowBlock
+398,ContainIntrinsicInlineSize
+399,ContainIntrinsicBlockSize

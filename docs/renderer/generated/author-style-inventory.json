@@ -5,9 +5,9 @@
     "crates/div-engine/src"
   ],
   "counts": {
-    "consumed": 327,
-    "internal": 25,
-    "public_typed": 302,
+    "consumed": 334,
+    "internal": 27,
+    "public_typed": 307,
     "unclassified": 0
   },
   "fields": [
@@ -64,13 +64,52 @@
         "crates/div-layout/src/flex/algorithm.rs",
         "crates/div-layout/src/grid/self_alignment.rs",
         "crates/div-layout/src/grid.rs",
-        "crates/div-layout/src/intrinsic_sizing.rs"
+        "crates/div-layout/src/intrinsic_sizing.rs",
+        "crates/div-engine/src/anchored_boxes.rs"
       ],
       "css_name": "align-self",
       "field": "align_self",
       "internal_rationale": null,
       "property_id": 127,
       "rust_type": "ItemAlignment"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/anchored_boxes.rs"
+      ],
+      "css_name": "anchor-name",
+      "field": "anchor_name",
+      "internal_rationale": null,
+      "property_id": 224,
+      "rust_type": "Option<String>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/anchored_boxes.rs"
+      ],
+      "css_name": "anchor-scope",
+      "field": "anchor_scope",
+      "internal_rationale": null,
+      "property_id": 416,
+      "rust_type": "crate::AnchorScope"
+    },
+    {
+      "canonical_schema_entry": false,
+      "classification": "internal",
+      "consumers": [
+        "crates/div-layout/src/abspos_alignment.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
+        "crates/div-engine/src/lib.rs"
+      ],
+      "css_name": null,
+      "field": "anchored",
+      "internal_rationale": "What the engine worked out from the box's anchor: its anchor functions, its area and the anchor's centre.",
+      "property_id": null,
+      "rust_type": "Option<std::sync::Arc<crate::AnchoredBox>>"
     },
     {
       "canonical_schema_entry": true,
@@ -886,6 +925,7 @@
         "crates/div-paint/src/text_painter.rs",
         "crates/div-paint/src/textarea_resize.rs",
         "crates/div-paint/src/visible_part.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/client_geometry/source_quads.rs",
         "crates/div-engine/src/element_dimensions/overflow_extent.rs",
@@ -1464,6 +1504,19 @@
       "rust_type": "ContainIntrinsicLength"
     },
     {
+      "canonical_schema_entry": false,
+      "classification": "internal",
+      "consumers": [
+        "crates/div-engine/src/container_queries.rs",
+        "crates/div-engine/src/contextual_values.rs"
+      ],
+      "css_name": null,
+      "field": "container_axes",
+      "internal_rationale": "The query container sizes that container query lengths of the box's children refer to, by physical axis.",
+      "property_id": null,
+      "rust_type": "[Option<f32>; 2]"
+    },
+    {
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
@@ -1608,6 +1661,7 @@
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/render.rs",
         "crates/div-paint/src/svg/text/layout.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/container_queries.rs",
         "crates/div-engine/src/css_animations.rs",
@@ -1692,6 +1746,7 @@
         "crates/div-engine/src/accessibility_editing_value.rs",
         "crates/div-engine/src/accessibility_tree.rs",
         "crates/div-engine/src/active_chain.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/aria.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/blockify.rs",
@@ -1924,6 +1979,7 @@
         "crates/div-engine/src/accessibility_tree.rs",
         "crates/div-engine/src/accessible_name.rs",
         "crates/div-engine/src/active_chain.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/animation.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/aria.rs",
@@ -2747,6 +2803,7 @@
         "crates/div-paint/src/top_layer.rs",
         "crates/div-paint/src/visible_part.rs",
         "crates/div-engine/src/accessibility.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/canvas_element.rs",
         "crates/div-engine/src/client_geometry/source_quads.rs",
@@ -2902,7 +2959,8 @@
         "crates/div-layout/src/abspos_alignment.rs",
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/grid/self_alignment.rs",
-        "crates/div-layout/src/grid.rs"
+        "crates/div-layout/src/grid.rs",
+        "crates/div-engine/src/anchored_boxes.rs"
       ],
       "css_name": "justify-self",
       "field": "justify_self",
@@ -2986,6 +3044,7 @@
         "crates/div-paint/src/theme_zoom.rs",
         "crates/div-paint/src/top_layer.rs",
         "crates/div-paint/src/visible_part.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/client_geometry.rs",
         "crates/div-engine/src/compositor_scene.rs",
@@ -3199,6 +3258,7 @@
         "crates/div-layout/src/out_of_flow.rs",
         "crates/div-layout/src/retained_tests.rs",
         "crates/div-layout/src/sticky_layout.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/svg_html.rs"
       ],
       "css_name": "margin-bottom",
@@ -3227,6 +3287,7 @@
         "crates/div-layout/src/out_of_flow.rs",
         "crates/div-layout/src/retained_tests.rs",
         "crates/div-layout/src/sticky_layout.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/svg_html.rs"
       ],
       "css_name": "margin-left",
@@ -3253,6 +3314,7 @@
         "crates/div-layout/src/new_formatting_context.rs",
         "crates/div-layout/src/out_of_flow.rs",
         "crates/div-layout/src/sticky_layout.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/svg_html.rs"
       ],
       "css_name": "margin-right",
@@ -3281,6 +3343,7 @@
         "crates/div-layout/src/out_of_flow.rs",
         "crates/div-layout/src/retained_tests.rs",
         "crates/div-layout/src/sticky_layout.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/svg_html.rs"
       ],
       "css_name": "margin-top",
@@ -3419,6 +3482,7 @@
         "crates/div-layout/src/table.rs",
         "crates/div-layout/src/vertical_out_of_flow.rs",
         "crates/div-paint/src/painter.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/svg_html.rs"
       ],
       "css_name": "max-height",
@@ -3446,6 +3510,7 @@
         "crates/div-layout/src/out_of_flow.rs",
         "crates/div-layout/src/retained_tests.rs",
         "crates/div-layout/src/table.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/svg_html.rs"
       ],
       "css_name": "max-width",
@@ -3477,6 +3542,7 @@
         "crates/div-layout/src/scrollbars.rs",
         "crates/div-layout/src/table.rs",
         "crates/div-layout/src/vertical_out_of_flow.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/svg_html.rs"
       ],
       "css_name": "min-height",
@@ -3505,6 +3571,7 @@
         "crates/div-layout/src/retained_tests.rs",
         "crates/div-layout/src/scrollbars.rs",
         "crates/div-layout/src/table.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/svg_html.rs"
       ],
       "css_name": "min-width",
@@ -4158,6 +4225,7 @@
         "crates/div-paint/src/svg/sheet.rs",
         "crates/div-paint/src/svg/text/layout.rs",
         "crates/div-engine/src/active_chain.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/animation.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/blockify.rs",
@@ -4202,7 +4270,7 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/block.rs"
+        "crates/div-engine/src/anchored_boxes.rs"
       ],
       "css_name": "position-anchor",
       "field": "position_anchor",
@@ -4214,13 +4282,49 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/block.rs"
+        "crates/div-engine/src/anchored_boxes.rs"
       ],
       "css_name": "position-area",
       "field": "position_area",
       "internal_rationale": null,
       "property_id": 207,
-      "rust_type": "PositionArea"
+      "rust_type": "crate::PositionArea"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/anchored_boxes.rs"
+      ],
+      "css_name": "position-try-fallbacks",
+      "field": "position_try_fallbacks",
+      "internal_rationale": null,
+      "property_id": 413,
+      "rust_type": "Vec<crate::PositionTry>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/anchored_boxes.rs"
+      ],
+      "css_name": "position-try-order",
+      "field": "position_try_order",
+      "internal_rationale": null,
+      "property_id": 414,
+      "rust_type": "crate::PositionTryOrder"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/anchored_boxes.rs"
+      ],
+      "css_name": "position-visibility",
+      "field": "position_visibility",
+      "internal_rationale": null,
+      "property_id": 415,
+      "rust_type": "crate::PositionVisibility"
     },
     {
       "canonical_schema_entry": false,
@@ -4254,6 +4358,7 @@
         "crates/div-paint/src/image_resource/patch.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/textarea_resize.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/rule_cascade.rs"
       ],
       "css_name": "resize",
@@ -4321,6 +4426,7 @@
         "crates/div-paint/src/text_painter.rs",
         "crates/div-paint/src/textarea_resize.rs",
         "crates/div-paint/src/visible_part.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/editing_caret.rs",
         "crates/div-engine/src/element_dimensions/overflow_extent.rs",
@@ -5530,6 +5636,7 @@
         "crates/div-paint/src/theme_zoom.rs",
         "crates/div-paint/src/top_layer.rs",
         "crates/div-paint/src/visible_part.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/client_geometry/source_quads.rs",
         "crates/div-engine/src/client_geometry.rs",
@@ -5856,6 +5963,7 @@
         "crates/div-paint/src/svg/text.rs",
         "crates/div-paint/src/top_layer.rs",
         "crates/div-engine/src/accessibility_editing_value.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/aria.rs",
         "crates/div-engine/src/editing_caret.rs",
         "crates/div-engine/src/interaction.rs",
@@ -6054,6 +6162,7 @@
         "crates/div-paint/src/top_layer.rs",
         "crates/div-paint/src/visible_part.rs",
         "crates/div-engine/src/accessibility.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/browser_controls.rs",
         "crates/div-engine/src/canvas_element.rs",
@@ -6190,8 +6299,10 @@
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/render.rs",
         "crates/div-paint/src/text_control_overflow.rs",
+        "crates/div-engine/src/anchored_boxes.rs",
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/container_queries.rs",
+        "crates/div-engine/src/contextual_values.rs",
         "crates/div-engine/src/control_geometry/text_control_natural_size.rs",
         "crates/div-engine/src/css_animations.rs",
         "crates/div-engine/src/element_dimensions/overflow_extent.rs",

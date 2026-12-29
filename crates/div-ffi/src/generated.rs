@@ -416,6 +416,14 @@ pub(crate) fn property_from_raw(value: i32) -> Option<StyleProperty> {
         410 => Some(StyleProperty::ViewTimelineAxis),
         411 => Some(StyleProperty::ViewTimelineInset),
         412 => Some(StyleProperty::TimelineScope),
+        413 => Some(StyleProperty::PositionTryFallbacks),
+        414 => Some(StyleProperty::PositionTryOrder),
+        415 => Some(StyleProperty::PositionVisibility),
+        416 => Some(StyleProperty::AnchorScope),
+        417 => Some(StyleProperty::OverflowInline),
+        418 => Some(StyleProperty::OverflowBlock),
+        419 => Some(StyleProperty::ContainIntrinsicInlineSize),
+        420 => Some(StyleProperty::ContainIntrinsicBlockSize),
         _ => None,
     }
 }
@@ -834,6 +842,14 @@ pub(crate) fn expected_value_tag(property: StyleProperty) -> u32 {
         StyleProperty::ViewTimelineAxis => 6,
         StyleProperty::ViewTimelineInset => 6,
         StyleProperty::TimelineScope => 6,
+        StyleProperty::PositionTryFallbacks => 6,
+        StyleProperty::PositionTryOrder => 6,
+        StyleProperty::PositionVisibility => 6,
+        StyleProperty::AnchorScope => 6,
+        StyleProperty::OverflowInline => 5,
+        StyleProperty::OverflowBlock => 5,
+        StyleProperty::ContainIntrinsicInlineSize => 6,
+        StyleProperty::ContainIntrinsicBlockSize => 6,
     }
 }
 

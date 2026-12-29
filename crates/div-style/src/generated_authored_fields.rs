@@ -399,6 +399,14 @@ pub enum CanonicalStyleField {
     ViewTimelineAxis = 389,
     ViewTimelineInset = 390,
     TimelineScope = 391,
+    PositionTryFallbacks = 392,
+    PositionTryOrder = 393,
+    PositionVisibility = 394,
+    AnchorScope = 395,
+    OverflowInline = 396,
+    OverflowBlock = 397,
+    ContainIntrinsicInlineSize = 398,
+    ContainIntrinsicBlockSize = 399,
 }
 
 const CANONICAL_STYLE_FIELDS: &[CanonicalStyleField] = &[
@@ -794,6 +802,14 @@ const CANONICAL_STYLE_FIELDS: &[CanonicalStyleField] = &[
     CanonicalStyleField::ViewTimelineAxis,
     CanonicalStyleField::ViewTimelineInset,
     CanonicalStyleField::TimelineScope,
+    CanonicalStyleField::PositionTryFallbacks,
+    CanonicalStyleField::PositionTryOrder,
+    CanonicalStyleField::PositionVisibility,
+    CanonicalStyleField::AnchorScope,
+    CanonicalStyleField::OverflowInline,
+    CanonicalStyleField::OverflowBlock,
+    CanonicalStyleField::ContainIntrinsicInlineSize,
+    CanonicalStyleField::ContainIntrinsicBlockSize,
 ];
 
 #[rustfmt::skip]
@@ -1193,6 +1209,14 @@ impl CanonicalStyleField {
             Self::ViewTimelineAxis => { target.fields.view_timeline_axis = source.fields.view_timeline_axis.clone(); },
             Self::ViewTimelineInset => { target.fields.view_timeline_inset = source.fields.view_timeline_inset.clone(); },
             Self::TimelineScope => { target.fields.timeline_scope = source.fields.timeline_scope.clone(); },
+            Self::PositionTryFallbacks => { target.fields.position_try_fallbacks = source.fields.position_try_fallbacks.clone(); },
+            Self::PositionTryOrder => { target.fields.position_try_order = source.fields.position_try_order.clone(); },
+            Self::PositionVisibility => { target.fields.position_visibility = source.fields.position_visibility.clone(); },
+            Self::AnchorScope => { target.fields.anchor_scope = source.fields.anchor_scope.clone(); },
+            Self::OverflowInline => {  },
+            Self::OverflowBlock => {  },
+            Self::ContainIntrinsicInlineSize => {  },
+            Self::ContainIntrinsicBlockSize => {  },
         }
     }
     fn dependent_mutation_groups(self) -> CanonicalStyleFields {
@@ -1589,6 +1613,14 @@ impl CanonicalStyleField {
             Self::ViewTimelineAxis => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 32]),
             Self::ViewTimelineInset => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 64]),
             Self::TimelineScope => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 128]),
+            Self::PositionTryFallbacks => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 256]),
+            Self::PositionTryOrder => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 512]),
+            Self::PositionVisibility => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 1024]),
+            Self::AnchorScope => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 2048]),
+            Self::OverflowInline => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 0]),
+            Self::OverflowBlock => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 0]),
+            Self::ContainIntrinsicInlineSize => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 0]),
+            Self::ContainIntrinsicBlockSize => CanonicalStyleFields([0, 0, 0, 0, 0, 0, 0]),
         }
     }
 }
@@ -2010,6 +2042,14 @@ impl StyleProperty {
             Self::ViewTimelineAxis => &[CanonicalStyleField::ViewTimelineAxis],
             Self::ViewTimelineInset => &[CanonicalStyleField::ViewTimelineInset],
             Self::TimelineScope => &[CanonicalStyleField::TimelineScope],
+            Self::PositionTryFallbacks => &[CanonicalStyleField::PositionTryFallbacks],
+            Self::PositionTryOrder => &[CanonicalStyleField::PositionTryOrder],
+            Self::PositionVisibility => &[CanonicalStyleField::PositionVisibility],
+            Self::AnchorScope => &[CanonicalStyleField::AnchorScope],
+            Self::OverflowInline => &[CanonicalStyleField::OverflowInline],
+            Self::OverflowBlock => &[CanonicalStyleField::OverflowBlock],
+            Self::ContainIntrinsicInlineSize => &[CanonicalStyleField::ContainIntrinsicInlineSize],
+            Self::ContainIntrinsicBlockSize => &[CanonicalStyleField::ContainIntrinsicBlockSize],
         }
     }
 }

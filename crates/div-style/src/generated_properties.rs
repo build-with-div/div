@@ -416,6 +416,14 @@ pub enum StyleProperty {
     ViewTimelineAxis = 410,
     ViewTimelineInset = 411,
     TimelineScope = 412,
+    PositionTryFallbacks = 413,
+    PositionTryOrder = 414,
+    PositionVisibility = 415,
+    AnchorScope = 416,
+    OverflowInline = 417,
+    OverflowBlock = 418,
+    ContainIntrinsicInlineSize = 419,
+    ContainIntrinsicBlockSize = 420,
 }
 
 /// Schema-generated values for renderer longhands appended after the stable
@@ -612,7 +620,7 @@ pub enum RendererStyleValue {
     OverflowX(Overflow),
     OverflowY(Overflow),
     PositionAnchor(Option<String>),
-    PositionArea(PositionArea),
+    PositionArea(crate::PositionArea),
     Resize(Resize),
     Right(Length),
     ScrollMarkerGroup(ScrollMarkerGroup),
@@ -758,6 +766,10 @@ pub enum RendererStyleValue {
     ViewTimelineAxis(crate::AnimationList<crate::TimelineAxis>),
     ViewTimelineInset(crate::AnimationList<crate::ViewTimelineInset>),
     TimelineScope(crate::TimelineScope),
+    PositionTryFallbacks(Vec<crate::PositionTry>),
+    PositionTryOrder(crate::PositionTryOrder),
+    PositionVisibility(crate::PositionVisibility),
+    AnchorScope(crate::AnchorScope),
 }
 
 impl PartialEq for RendererStyleValue {
@@ -1107,6 +1119,10 @@ impl RendererStyleValue {
             Self::ViewTimelineAxis(..) => StyleProperty::ViewTimelineAxis,
             Self::ViewTimelineInset(..) => StyleProperty::ViewTimelineInset,
             Self::TimelineScope(..) => StyleProperty::TimelineScope,
+            Self::PositionTryFallbacks(..) => StyleProperty::PositionTryFallbacks,
+            Self::PositionTryOrder(..) => StyleProperty::PositionTryOrder,
+            Self::PositionVisibility(..) => StyleProperty::PositionVisibility,
+            Self::AnchorScope(..) => StyleProperty::AnchorScope,
         }
     }
 
@@ -1451,6 +1467,10 @@ impl RendererStyleValue {
             (StyleProperty::ViewTimelineAxis, Self::ViewTimelineAxis(value)) => { style.fields.view_timeline_axis = value.clone(); true },
             (StyleProperty::ViewTimelineInset, Self::ViewTimelineInset(value)) => { style.fields.view_timeline_inset = value.clone(); true },
             (StyleProperty::TimelineScope, Self::TimelineScope(value)) => { style.fields.timeline_scope = value.clone(); true },
+            (StyleProperty::PositionTryFallbacks, Self::PositionTryFallbacks(value)) => { style.fields.position_try_fallbacks = value.clone(); true },
+            (StyleProperty::PositionTryOrder, Self::PositionTryOrder(value)) => { style.fields.position_try_order = value.clone(); true },
+            (StyleProperty::PositionVisibility, Self::PositionVisibility(value)) => { style.fields.position_visibility = value.clone(); true },
+            (StyleProperty::AnchorScope, Self::AnchorScope(value)) => { style.fields.anchor_scope = value.clone(); true },
             _ => false,
         }
     }
@@ -2040,6 +2060,10 @@ impl RendererStyleValue {
             StyleProperty::ViewTimelineAxis => Some(Self::ViewTimelineAxis(style.fields.view_timeline_axis.clone())),
             StyleProperty::ViewTimelineInset => Some(Self::ViewTimelineInset(style.fields.view_timeline_inset.clone())),
             StyleProperty::TimelineScope => Some(Self::TimelineScope(style.fields.timeline_scope.clone())),
+            StyleProperty::PositionTryFallbacks => Some(Self::PositionTryFallbacks(style.fields.position_try_fallbacks.clone())),
+            StyleProperty::PositionTryOrder => Some(Self::PositionTryOrder(style.fields.position_try_order.clone())),
+            StyleProperty::PositionVisibility => Some(Self::PositionVisibility(style.fields.position_visibility.clone())),
+            StyleProperty::AnchorScope => Some(Self::AnchorScope(style.fields.anchor_scope.clone())),
             _ => None,
         }
     }
@@ -2339,6 +2363,8 @@ pub enum RendererInternalStyleValue {
     OutlineAuto(bool),
     NativeFrame(bool),
     LineWidthFractions([Option<f32>; 6]),
+    ContainerAxes([Option<f32>; 2]),
+    Anchored(Option<std::sync::Arc<crate::AnchoredBox>>),
 }
 
 impl RendererInternalStyleValue {
@@ -2373,6 +2399,8 @@ impl RendererInternalStyleValue {
             Self::OutlineAuto(value) => style.outline_auto = value,
             Self::NativeFrame(value) => style.native_frame = value,
             Self::LineWidthFractions(value) => style.line_width_fractions = value,
+            Self::ContainerAxes(value) => style.container_axes = value,
+            Self::Anchored(value) => style.anchored = value,
         });
     }
 }
@@ -2914,6 +2942,14 @@ impl StyleProperty {
             Self::ViewTimelineAxis => &["view_timeline_axis"],
             Self::ViewTimelineInset => &["view_timeline_inset"],
             Self::TimelineScope => &["timeline_scope"],
+            Self::PositionTryFallbacks => &["position_try_fallbacks"],
+            Self::PositionTryOrder => &["position_try_order"],
+            Self::PositionVisibility => &["position_visibility"],
+            Self::AnchorScope => &["anchor_scope"],
+            Self::OverflowInline => &[],
+            Self::OverflowBlock => &[],
+            Self::ContainIntrinsicInlineSize => &[],
+            Self::ContainIntrinsicBlockSize => &[],
         }
     }
 
@@ -3307,6 +3343,14 @@ impl StyleProperty {
             "view-timeline-axis" => Some(Self::ViewTimelineAxis),
             "view-timeline-inset" => Some(Self::ViewTimelineInset),
             "timeline-scope" => Some(Self::TimelineScope),
+            "position-try-fallbacks" => Some(Self::PositionTryFallbacks),
+            "position-try-order" => Some(Self::PositionTryOrder),
+            "position-visibility" => Some(Self::PositionVisibility),
+            "anchor-scope" => Some(Self::AnchorScope),
+            "overflow-inline" => Some(Self::OverflowInline),
+            "overflow-block" => Some(Self::OverflowBlock),
+            "contain-intrinsic-inline-size" => Some(Self::ContainIntrinsicInlineSize),
+            "contain-intrinsic-block-size" => Some(Self::ContainIntrinsicBlockSize),
             _ => None,
         }
     }
@@ -7437,6 +7481,86 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         invalidation: InvalidationClass::Composite,
         interpolation: InterpolationKind::Discrete,
     },
+    PropertyMetadata {
+        property: StyleProperty::PositionTryFallbacks,
+        css_name: "position-try-fallbacks",
+        rust_type: "Vec<PositionTry>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PositionTryOrder,
+        css_name: "position-try-order",
+        rust_type: "PositionTryOrder",
+        value_kind: ValueKind::Enum,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PositionVisibility,
+        css_name: "position-visibility",
+        rust_type: "PositionVisibility",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnchorScope,
+        css_name: "anchor-scope",
+        rust_type: "AnchorScope",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::OverflowInline,
+        css_name: "overflow-inline",
+        rust_type: "Overflow",
+        value_kind: ValueKind::Overflow,
+        initial: "visible",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::OverflowBlock,
+        css_name: "overflow-block",
+        rust_type: "Overflow",
+        value_kind: ValueKind::Overflow,
+        initial: "visible",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ContainIntrinsicInlineSize,
+        css_name: "contain-intrinsic-inline-size",
+        rust_type: "ContainIntrinsicLength",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ContainIntrinsicBlockSize,
+        css_name: "contain-intrinsic-block-size",
+        rust_type: "ContainIntrinsicLength",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
 ];
 
 /// Schema names that are not CSS properties. [`StyleProperty::from_css_name`]
@@ -7893,6 +8017,14 @@ pub const INTERNAL_CSS_NAMES: &[&str] = &[
 ///     let _ = Style::default().view_timeline_axis(());
 ///     let _ = Style::default().view_timeline_inset(());
 ///     let _ = Style::default().timeline_scope(());
+///     let _ = Style::default().position_try_fallbacks(());
+///     let _ = Style::default().position_try_order(());
+///     let _ = Style::default().position_visibility(());
+///     let _ = Style::default().anchor_scope(());
+///     let _ = Style::default().overflow_inline(());
+///     let _ = Style::default().overflow_block(());
+///     let _ = Style::default().contain_intrinsic_inline_size(());
+///     let _ = Style::default().contain_intrinsic_block_size(());
 /// }
 /// ```
 #[doc(hidden)]
@@ -8316,6 +8448,14 @@ mod generated_property_compile_pass {
         let _ = Style::default().view_timeline_axis(unimplemented!());
         let _ = Style::default().view_timeline_inset(unimplemented!());
         let _ = Style::default().timeline_scope(unimplemented!());
+        let _ = Style::default().position_try_fallbacks(unimplemented!());
+        let _ = Style::default().position_try_order(unimplemented!());
+        let _ = Style::default().position_visibility(unimplemented!());
+        let _ = Style::default().anchor_scope(unimplemented!());
+        let _ = Style::default().overflow_inline(unimplemented!());
+        let _ = Style::default().overflow_block(unimplemented!());
+        let _ = Style::default().contain_intrinsic_inline_size(unimplemented!());
+        let _ = Style::default().contain_intrinsic_block_size(unimplemented!());
     }
 }
 
@@ -9556,5 +9696,29 @@ impl Style {
     }
     pub fn timeline_scope(self, value: TimelineScope) -> Self {
         self.with_renderer(StyleProperty::TimelineScope, RendererStyleValue::TimelineScope(value))
+    }
+    pub fn position_try_fallbacks(self, value: Vec<PositionTry>) -> Self {
+        self.with_renderer(StyleProperty::PositionTryFallbacks, RendererStyleValue::PositionTryFallbacks(value))
+    }
+    pub fn position_try_order(self, value: PositionTryOrder) -> Self {
+        self.with_renderer(StyleProperty::PositionTryOrder, RendererStyleValue::PositionTryOrder(value))
+    }
+    pub fn position_visibility(self, value: PositionVisibility) -> Self {
+        self.with_renderer(StyleProperty::PositionVisibility, RendererStyleValue::PositionVisibility(value))
+    }
+    pub fn anchor_scope(self, value: AnchorScope) -> Self {
+        self.with_renderer(StyleProperty::AnchorScope, RendererStyleValue::AnchorScope(value))
+    }
+    pub fn overflow_inline(self, value: Overflow) -> Self {
+        self.with_renderer(StyleProperty::OverflowInline, RendererStyleValue::OverflowX(value))
+    }
+    pub fn overflow_block(self, value: Overflow) -> Self {
+        self.with_renderer(StyleProperty::OverflowBlock, RendererStyleValue::OverflowY(value))
+    }
+    pub fn contain_intrinsic_inline_size(self, value: ContainIntrinsicLength) -> Self {
+        self.with_renderer(StyleProperty::ContainIntrinsicInlineSize, RendererStyleValue::ContainIntrinsicWidth(value))
+    }
+    pub fn contain_intrinsic_block_size(self, value: ContainIntrinsicLength) -> Self {
+        self.with_renderer(StyleProperty::ContainIntrinsicBlockSize, RendererStyleValue::ContainIntrinsicHeight(value))
     }
 }

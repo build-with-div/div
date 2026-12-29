@@ -139,7 +139,28 @@ impl Engine {
                     self.raster_configuration,
                     self.viewport.device_scale_factor(),
                 );
-                let cascaded = self.cascaded_declarations(index)?;
+                let mut cascaded = self.cascaded_declarations(index)?;
+                if let Some(rule) = self.position_try_rule(node) {
+                    // A fallback's rule goes over the author's declarations
+                    // and under the important ones (CSS Anchor Positioning 1,
+                    // section 5.2).
+                    let important: Vec<_> = cascaded
+                        .declarations
+                        .contributions()
+                        .iter()
+                        .filter(|one| one.fields().intersects(cascaded.important))
+                        .cloned()
+                        .collect();
+                    let declarations = cascaded.declarations.to_mut();
+                    for contribution in rule.contributions().iter().chain(&important) {
+                        declarations
+                            .try_set_validated(
+                                contribution.property(),
+                                contribution.value().clone(),
+                            )
+                            .map_err(|_| EngineError::AllocationFailure)?;
+                    }
+                }
                 let inherited;
                 let mut parent = parent;
                 if !slot.native_source.is_snapshot() {
@@ -170,6 +191,8 @@ impl Engine {
                     None => self.document.node(ancestor).computed_style().display,
                 });
                 div_style::decorations::propagate(&mut style, parent);
+                self.set_container_axes(node, &mut style, parent);
+                self.place_against_anchor(node, &mut style)?;
                 // CSS Overflow 3: `visible` or `clip` beside a scrolling value
                 // computes to `auto` or `hidden`, so `getComputedStyle` reports
                 // the pair layout uses.

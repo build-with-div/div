@@ -174,26 +174,6 @@ pub enum WebkitBoxOrient {
     Vertical,
 }
 
-/// The cell of the anchor grid that an anchored box is placed in
-/// (`position-area`, CSS Anchor Positioning Level 1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(
-    feature = "constructor-tokens",
-    derive(crate::constructor_tokens::ConstructorTokens)
-)]
-pub enum PositionArea {
-    None,
-    TopLeft,
-    TopCenter,
-    TopRight,
-    LeftCenter,
-    Center,
-    RightCenter,
-    BottomLeft,
-    BottomCenter,
-    BottomRight,
-}
-
 /// Where a colour stop or a transition hint lies on a gradient line
 /// (CSS Images Level 3, §3.4 "Defining Gradient Color").
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -574,7 +554,7 @@ pub struct ComputedStyleFields {
     pub position: Position,
     pub anchor_name: Option<String>,
     pub position_anchor: Option<String>,
-    pub position_area: PositionArea,
+    pub position_area: crate::PositionArea,
     pub establishes_transform_containing_block: bool,
     pub will_change_transform: bool,
     pub float: Float,
@@ -941,6 +921,15 @@ pub struct ComputedStyleFields {
     pub native_frame: bool,
     /// The decorations ancestors and this element draw on its text.
     pub decorations: crate::TextDecorations,
+    /// The width and height of the nearest query containers for lengths in
+    /// the children's styles, in CSS pixels; `None` without a container.
+    pub container_axes: [Option<f32>; 2],
+    /// The box's place against its anchor (CSS Anchor Positioning 1).
+    pub anchored: Option<std::sync::Arc<crate::AnchoredBox>>,
+    pub position_try_fallbacks: Vec<crate::PositionTry>,
+    pub position_try_order: crate::PositionTryOrder,
+    pub position_visibility: crate::PositionVisibility,
+    pub anchor_scope: crate::AnchorScope,
     pub transition_property: crate::AnimationList<crate::TransitionTarget>,
     pub transition_duration: crate::AnimationList<crate::AnimationTime>,
     pub transition_timing_function: crate::AnimationList<crate::Easing>,
@@ -986,7 +975,7 @@ impl ComputedStyleFields {
             position: Position::Static,
             anchor_name: None,
             position_anchor: None,
-            position_area: PositionArea::None,
+            position_area: crate::PositionArea::None,
             establishes_transform_containing_block: false,
             will_change_transform: false,
             float: Float::None,
@@ -1314,6 +1303,12 @@ impl ComputedStyleFields {
             outline_auto: false,
             native_frame: false,
             decorations: None,
+            container_axes: [None; 2],
+            anchored: None,
+            position_try_fallbacks: Vec::new(),
+            position_try_order: crate::PositionTryOrder::Normal,
+            position_visibility: crate::PositionVisibility::INITIAL,
+            anchor_scope: crate::AnchorScope::None,
             transition_property: Default::default(),
             transition_duration: Default::default(),
             transition_timing_function: Default::default(),

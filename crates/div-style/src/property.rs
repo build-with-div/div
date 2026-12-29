@@ -4,16 +4,10 @@
 mod grid_literal;
 
 use crate::{
-    AnimationDuration, AnimationList, AnimationName, AnimationRangeEdge, AnimationTime,
-    AnimationTimelineValue, ClipRect, CompositeOperation, Easing, FillMode, IterationCount,
-    PlayState, PlaybackDirection, TimelineAxis, TimelineScope, TransitionBehavior,
-    TransitionTarget, ViewTimelineInset,
-};
-use crate::{
-    AnimationSnapshot, AspectRatio, BackgroundAttachment, BackgroundClip, BackgroundLayer,
-    BlockEllipsis, BorderCollapse, BorderImage, BorderStyle, BoxDecorationBreak, BoxShadow,
-    BoxSizing, BreakInside, BreakValue, CaptionSide, Clear, Color, ColumnFill, ColumnSpan,
-    ColumnWrap, ComputedStyle, ContainIntrinsicLength, ContainerType, Containment,
+    AnchorScope, AnimationSnapshot, AspectRatio, BackgroundAttachment, BackgroundClip,
+    BackgroundLayer, BlockEllipsis, BorderCollapse, BorderImage, BorderStyle, BoxDecorationBreak,
+    BoxShadow, BoxSizing, BreakInside, BreakValue, CaptionSide, Clear, Color, ColumnFill,
+    ColumnSpan, ColumnWrap, ComputedStyle, ContainIntrinsicLength, ContainerType, Containment,
     ContentAlignment, ContentDistribution, ContentPosition, ContentVisibility, CounterOperation,
     Direction, Display, EmptyCells, FlexDirection, FlexWrap, Float, FontFamilyList, FontFeature,
     FontKerning, FontLanguageOverride, FontOpticalSizing, FontPalette, FontShorthand,
@@ -26,19 +20,26 @@ use crate::{
     InitialLetterValue, ItemAlignment, ItemPosition, LineBreak, LineClamp, LineHeight,
     LinearGradient, ListStylePosition, ListStyleType, MarginTrim, ObjectFit, ObjectPosition,
     OpenTypeFeatureList, Overflow, OverflowAlignment, OverflowClipBox, OverflowWrap, Position,
-    PositionArea, QuotePair, Resize, RubyAlign, RubyOverhang, RubyPosition, ScrollMarkerGroup,
-    ScrollSnapAlign, ScrollSnapAxis, ScrollSnapStop, ScrollSnapStrictness, ScrollTargetGroup,
-    ScrollbarGutter, ScrollbarWidth, ShapeOutside, StyleColor, SvgDashArray, SvgDominantBaseline,
-    SvgFillRule, SvgLineCap, SvgLineJoin, SvgMaskType, SvgPaintOrder, SvgPaintValue, SvgReference,
-    SvgShapeRendering, SvgTextAnchor, SvgVectorEffect, TabSize, TableLayout, TextAlign,
-    TextAlignLast, TextAutospace, TextBoxEdge, TextBoxShorthand, TextBoxTrim, TextCombineUpright,
-    TextDecorationLine, TextDecorationShorthand, TextDecorationSkipInk, TextDecorationStyle,
-    TextDecorationThickness, TextEmphasisFill, TextEmphasisMark, TextEmphasisPosition,
-    TextEmphasisShorthand, TextEmphasisStyle, TextJustify, TextOrientation, TextOverflow,
-    TextRendering, TextShadow, TextShadowList, TextSizeAdjust, TextSpacingTrim, TextTransform,
-    TextUnderlinePosition, TextWrap, TextWrapMode, TextWrapShorthand, TextWrapStyle, Transform2D,
-    TypographyValue, UnicodeBidi, VerticalAlign, Visibility, WebkitBoxOrient, WhiteSpace,
-    WhiteSpaceCollapse, WhiteSpaceShorthand, WordBreak, WritingMode,
+    PositionArea, PositionTry, PositionTryOrder, PositionVisibility, QuotePair, Resize, RubyAlign,
+    RubyOverhang, RubyPosition, ScrollMarkerGroup, ScrollSnapAlign, ScrollSnapAxis, ScrollSnapStop,
+    ScrollSnapStrictness, ScrollTargetGroup, ScrollbarGutter, ScrollbarWidth, ShapeOutside,
+    StyleColor, SvgDashArray, SvgDominantBaseline, SvgFillRule, SvgLineCap, SvgLineJoin,
+    SvgMaskType, SvgPaintOrder, SvgPaintValue, SvgReference, SvgShapeRendering, SvgTextAnchor,
+    SvgVectorEffect, TabSize, TableLayout, TextAlign, TextAlignLast, TextAutospace, TextBoxEdge,
+    TextBoxShorthand, TextBoxTrim, TextCombineUpright, TextDecorationLine, TextDecorationShorthand,
+    TextDecorationSkipInk, TextDecorationStyle, TextDecorationThickness, TextEmphasisFill,
+    TextEmphasisMark, TextEmphasisPosition, TextEmphasisShorthand, TextEmphasisStyle, TextJustify,
+    TextOrientation, TextOverflow, TextRendering, TextShadow, TextShadowList, TextSizeAdjust,
+    TextSpacingTrim, TextTransform, TextUnderlinePosition, TextWrap, TextWrapMode,
+    TextWrapShorthand, TextWrapStyle, Transform2D, TypographyValue, UnicodeBidi, VerticalAlign,
+    Visibility, WebkitBoxOrient, WhiteSpace, WhiteSpaceCollapse, WhiteSpaceShorthand, WordBreak,
+    WritingMode,
+};
+use crate::{
+    AnimationDuration, AnimationList, AnimationName, AnimationRangeEdge, AnimationTime,
+    AnimationTimelineValue, ClipRect, CompositeOperation, Easing, FillMode, IterationCount,
+    PlayState, PlaybackDirection, TimelineAxis, TimelineScope, TransitionBehavior,
+    TransitionTarget, ViewTimelineInset,
 };
 use crate::{
     Appearance, BackfaceVisibility, BackgroundPosition, BackgroundRepeat, BackgroundSize,
@@ -3812,10 +3813,10 @@ mod tests {
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
         assert_eq!(StyleProperty::BorderBottomLeftRadiusY as u16, 258);
-        assert_eq!(PROPERTY_METADATA.len(), 402);
+        assert_eq!(PROPERTY_METADATA.len(), 420);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
-            StyleProperty::OverscrollBehaviorBlock
+            StyleProperty::ContainIntrinsicBlockSize
         );
         for (index, metadata) in PROPERTY_METADATA.iter().enumerate() {
             let id = u16::try_from(index + 1).unwrap();

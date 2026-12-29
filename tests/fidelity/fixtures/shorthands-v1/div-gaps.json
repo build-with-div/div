@@ -19,7 +19,18 @@
       }
     },
     {
-      "reason": "Div has no `anchor-center`.",
+      "reason": "Div's `justify-items` takes `legacy` alone, not with a side.",
+      "cases": {
+        "place-items": [
+          "center legacy left",
+          "center left legacy"
+        ]
+      }
+    }
+  ],
+  "computed": [
+    {
+      "reason": "Div keeps `anchor-center` with the box's anchor, so the computed value reads `center`.",
       "cases": {
         "place-items": [
           "anchor-center"
@@ -29,25 +40,6 @@
         ]
       }
     },
-    {
-      "reason": "Div's `justify-items` takes `legacy` alone, not with a side.",
-      "cases": {
-        "place-items": [
-          "center legacy left",
-          "center left legacy"
-        ]
-      }
-    },
-    {
-      "reason": "Div has no `dvw`, `dvh`, `svw`, `svh`, `lvw`, `lvh`, `vi`, `vb` (and their `d`, `s` and `l` forms), `cap`, `ic`, `rcap`, `rch`, `rex`, `ric`, `rlh` or container units.",
-      "cases": {
-        "margin": [
-          "1cqw 1vi"
-        ]
-      }
-    }
-  ],
-  "computed": [
     {
       "reason": "Chrome's initial font is Times New Roman, Div's is the generic sans-serif.",
       "cases": {

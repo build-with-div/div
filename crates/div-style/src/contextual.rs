@@ -13,6 +13,7 @@
 use std::cell::Cell;
 use std::sync::Arc;
 
+use crate::anchor_functions;
 use crate::css_math::{evaluate, is_math_function};
 use crate::css_tokens::{component_values, tokenize_spans, ComponentValue, Token};
 use crate::custom_property::matching_close;
@@ -26,6 +27,10 @@ const IMAGES: u8 = 1 << 5;
 const COLORS: u8 = 2;
 const LENGTHS: u8 = 4;
 const ROOT_METRICS: u8 = 8;
+/// The value uses a container query length.
+const CONTAINER: u8 = 1 << 4;
+/// The value uses `anchor()` or `anchor-size()`, or is `anchor-center`.
+const ANCHORS: u8 = 1 << 7;
 
 /// A checked value whose lengths or colours depend on the element.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -82,6 +87,12 @@ impl LengthContext {
             "vh" | "vb" => height / 100.0,
             "vmin" => width.min(height) / 100.0,
             "vmax" => width.max(height) / 100.0,
+            // `bind_container` has written these for an element. What is left
+            // is without a container, where the small viewport counts.
+            "cqw" | "cqi" => width / 100.0,
+            "cqh" | "cqb" => height / 100.0,
+            "cqmin" => width.min(height) / 100.0,
+            "cqmax" => width.max(height) / 100.0,
             _ => return None,
         }))
     }
@@ -127,6 +138,31 @@ pub(crate) fn parse(property: StyleProperty, text: &str) -> Option<StyleValue> {
     if needs == 0 && !math {
         return None;
     }
+    if needs & ANCHORS != 0 {
+        // Any length in place of a function has to give a value, and so has
+        // every fallback.
+        for found in [Some(1.0), None] {
+            let probe = anchor_functions::substitute(property, text, &|_, _| found).ok()?;
+            let Some(probe) = probe else { continue };
+            let is_value = |text: &str| {
+                let value = ContextualValue {
+                    text: Arc::from(text),
+                    needs: needs & !ANCHORS,
+                    shorthand: None,
+                };
+                let sample = LengthContext::without_font(16.0, 16.0, (800.0, 600.0));
+                value.resolve(property, &sample).is_some()
+            };
+            if !is_value(&probe) {
+                return None;
+            }
+        }
+        return Some(StyleValue::Contextual(ContextualValue {
+            text: Arc::from(text),
+            needs,
+            shorthand: None,
+        }));
+    }
     let value = ContextualValue {
         text: Arc::from(text),
         needs,
@@ -163,7 +199,9 @@ pub(crate) fn parse_shorthand(shorthand: Shorthand, text: &str) -> Option<Longha
     ) {
         needs &= !IMAGES;
     }
-    if needs == 0 && !math {
+    // The shorthands of insets and margins give each part to a longhand, and
+    // no other takes a value from an anchor.
+    if (needs == 0 && !math) || needs & ANCHORS != 0 {
         return None;
     }
     let value = ContextualValue {
@@ -187,6 +225,8 @@ pub(crate) fn parse_shorthand(shorthand: Shorthand, text: &str) -> Option<Longha
 fn needs(text: &str) -> (u8, bool) {
     let mut needs = if crate::image_url::names_image(text) {
         IMAGES
+    } else if anchor_functions::is_anchor_center(text) {
+        ANCHORS
     } else {
         0
     };
@@ -197,6 +237,7 @@ fn needs(text: &str) -> (u8, bool) {
                 needs |= match unit.to_ascii_lowercase().as_str() {
                     "ch" | "ex" | "lh" => FONT_METRICS | LENGTHS,
                     "rch" | "rex" | "rlh" => ROOT_METRICS | LENGTHS,
+                    "cqw" | "cqh" | "cqi" | "cqb" | "cqmin" | "cqmax" => CONTAINER | LENGTHS,
                     unit if LengthContext::without_font(1.0, 1.0, (1.0, 1.0))
                         .pixels(unit)
                         .is_some() =>
@@ -207,6 +248,9 @@ fn needs(text: &str) -> (u8, bool) {
                 };
             }
             Token::Function(name) if is_math_function(&name) => math = true,
+            Token::Function(name) if anchor_functions::is_anchor_function(&name) => {
+                needs |= ANCHORS;
+            }
             Token::Function(name) if name.eq_ignore_ascii_case("light-dark") => needs |= COLORS,
             Token::Ident(name)
                 if name.eq_ignore_ascii_case("currentcolor")
@@ -343,10 +387,85 @@ impl ContextualValue {
         }
     }
 
+    /// Whether the value uses a container query length.
+    #[doc(hidden)]
+    pub fn depends_on_container(&self) -> bool {
+        self.needs & CONTAINER != 0
+    }
+
+    /// The value with its container query lengths in pixels. `size` is that of
+    /// the nearest container in each axis, and `cqi` is a width unless
+    /// `vertical` (CSS Conditional Rules 5, section 7).
+    #[doc(hidden)]
+    pub fn bind_container(&self, (width, height): (f32, f32), vertical: bool) -> Self {
+        let (width, height) = (f64::from(width), f64::from(height));
+        let pixels = |unit: &str| {
+            Some(match unit {
+                "cqw" => width / 100.0,
+                "cqh" => height / 100.0,
+                "cqi" => (if vertical { height } else { width }) / 100.0,
+                "cqb" => (if vertical { width } else { height }) / 100.0,
+                "cqmin" => width.min(height) / 100.0,
+                "cqmax" => width.max(height) / 100.0,
+                _ => return None,
+            })
+        };
+        Self {
+            text: Arc::from(write_lengths(&self.text, &pixels)),
+            needs: self.needs & !CONTAINER,
+            shorthand: self.shorthand,
+        }
+    }
+
+    /// Whether the value uses `anchor()` or `anchor-size()`, or is
+    /// `anchor-center`.
+    #[doc(hidden)]
+    pub fn depends_on_anchors(&self) -> bool {
+        self.needs & ANCHORS != 0
+    }
+
+    /// The value's text with its relative lengths in pixels. Its anchor
+    /// functions stay.
+    #[doc(hidden)]
+    pub fn with_pixel_lengths(&self, context: &LengthContext) -> Arc<str> {
+        Arc::from(write_lengths(&self.text, &|unit| context.pixels(unit)))
+    }
+
+    /// The typed value of `property` for `text`, whose lengths are in pixels,
+    /// with what `find` gives for each anchor function; `None` when it is
+    /// invalid at computed-value time.
+    #[doc(hidden)]
+    pub fn resolve_anchored(
+        property: StyleProperty,
+        text: &str,
+        find: &dyn Fn(Option<&str>, crate::anchor_functions::AnchorQuery) -> Option<f64>,
+    ) -> Option<StyleValue> {
+        let text = anchor_functions::substitute(property, text, find).ok()??;
+        Self {
+            text: Arc::from(text),
+            needs: 0,
+            shorthand: None,
+        }
+        .resolve(
+            property,
+            &LengthContext::without_font(16.0, 16.0, (0.0, 0.0)),
+        )
+    }
+
     /// The typed value for an element. Colours still in the text count as
     /// black on a light scheme.
     #[doc(hidden)]
     pub fn resolve(&self, property: StyleProperty, context: &LengthContext) -> Option<StyleValue> {
+        if self.depends_on_anchors() {
+            // Without an anchor the fallbacks count, and a value without one
+            // is invalid at computed-value time.
+            let text = self.with_pixel_lengths(context);
+            return Some(
+                Self::resolve_anchored(property, &text, &|_, _| None).unwrap_or_else(|| {
+                    crate::value_from_computed(&crate::ComputedStyle::initial(), property)
+                }),
+            );
+        }
         let bound;
         let text = if self.depends_on_colors() {
             bound = self.bind_colors(Color::BLACK, false);

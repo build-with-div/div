@@ -415,3 +415,11 @@
 | 410 | `view-timeline-axis` | `view_timeline_axis` | `AnimationList<TimelineAxis>` | `renderer-initial` | false | composite | discrete |
 | 411 | `view-timeline-inset` | `view_timeline_inset` | `AnimationList<ViewTimelineInset>` | `renderer-initial` | false | composite | discrete |
 | 412 | `timeline-scope` | `timeline_scope` | `TimelineScope` | `renderer-initial` | false | composite | discrete |
+| 413 | `position-try-fallbacks` | `position_try_fallbacks` | `Vec<PositionTry>` | `renderer-initial` | false | layout | discrete |
+| 414 | `position-try-order` | `position_try_order` | `PositionTryOrder` | `renderer-initial` | false | layout | discrete |
+| 415 | `position-visibility` | `position_visibility` | `PositionVisibility` | `renderer-initial` | false | layout | discrete |
+| 416 | `anchor-scope` | `anchor_scope` | `AnchorScope` | `renderer-initial` | false | layout | discrete |
+| 417 | `overflow-inline` | `-` | `Overflow` | `visible` | false | intrinsic | discrete |
+| 418 | `overflow-block` | `-` | `Overflow` | `visible` | false | intrinsic | discrete |
+| 419 | `contain-intrinsic-inline-size` | `-` | `ContainIntrinsicLength` | `renderer-initial` | false | intrinsic | discrete |
+| 420 | `contain-intrinsic-block-size` | `-` | `ContainIntrinsicLength` | `renderer-initial` | false | intrinsic | discrete |

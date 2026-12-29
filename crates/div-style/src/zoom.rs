@@ -438,6 +438,12 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         anchor_name: _,
         position_anchor: _,
         position_area: _,
+        position_try_fallbacks: _,
+        position_try_order: _,
+        position_visibility: _,
+        anchor_scope: _,
+        container_axes: _,
+        anchored,
         establishes_transform_containing_block: _,
         will_change_transform: _,
         transition_property: _,
@@ -859,6 +865,14 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
 
     if let LineHeight::Length(value) = line_height {
         *value = px(*value, zoom);
+    }
+    if let Some(anchored) = anchored {
+        let anchored = std::sync::Arc::make_mut(anchored);
+        anchored.area = anchored.area.map(|inset| inset * zoom as f32);
+        anchored.shift = anchored.shift.map(|by| by * zoom as f32);
+        anchored.center = anchored
+            .center
+            .map(|center| center.map(|center| center * zoom as f32));
     }
     *decorations = crate::decorations::zoomed(decorations, zoom as f32);
     if let TextDecorationThickness::Length(value) = text_decoration_thickness {

@@ -170,13 +170,26 @@ impl Engine {
     pub(crate) fn resize_observation_in(&self, root: &Fragment, node: NodeId) -> ResizeObservation {
         let mut boxes = Vec::new();
         collect_boxes(root, node, &mut boxes);
+        let origin = first_box_origin(root, node, PhysicalOffset::zero())
+            .unwrap_or_else(PhysicalOffset::zero);
+        self.resize_observation_of(node, &boxes, origin)
+    }
+
+    /// The same for `node`'s boxes, the first of which lies at `origin`. Only
+    /// the size in device pixels depends on that.
+    pub(crate) fn resize_observation_of(
+        &self,
+        node: NodeId,
+        boxes: &[&Fragment],
+        origin: PhysicalOffset,
+    ) -> ResizeObservation {
         let Some(&first) = boxes.first() else {
             return ResizeObservation::default();
         };
         let style = &self.document.node(node).style;
         let mode = style.writing_mode;
         let horizontal = mode == WritingMode::HorizontalTb;
-        let parts = source_parts(&boxes, horizontal);
+        let parts = source_parts(boxes, horizontal);
         let mut border_box = stitched_size(&parts, mode);
         // A native document's root is both the viewport and the root element.
         // Its scrollbars are the viewport's, outside the element's box: the
@@ -219,8 +232,6 @@ impl Engine {
                 .map_or(BoxStrut::zero(), |bars| bars.insets)
         };
         let content = content_box_size(border_box, border, padding, gutters);
-        let origin = first_box_origin(root, node, PhysicalOffset::zero())
-            .unwrap_or_else(PhysicalOffset::zero);
         let device_size = (
             f64::from(snap_size_to_pixel(content.width, origin.left)),
             f64::from(snap_size_to_pixel(content.height, origin.top)),

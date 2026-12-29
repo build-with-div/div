@@ -3,8 +3,6 @@
     "kind": "rejected",
     "reason": "not read yet",
     "cases": [
-      "position-area: none",
-      "position-area: top",
       "speak: none",
       "text-align: -webkit-center"
     ]

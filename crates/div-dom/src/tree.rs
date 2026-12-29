@@ -1452,35 +1452,6 @@ impl Document {
         })
     }
 
-    /// Find the first element exposing a given CSS anchor name.
-    ///
-    /// Generated documents retain computed anchor names directly in style.
-    /// The search follows the tree, so detached nodes never match and the
-    /// first match in tree order wins, whichever arena entries nodes use.
-    pub fn find_anchor_named(&self, name: &str) -> Option<NodeId> {
-        self.tree_order()
-            .find(|node| self.node(*node).style.anchor_name.as_deref() == Some(name))
-    }
-
-    /// Every node attached to the root, in tree order, starting at the root.
-    fn tree_order(&self) -> impl Iterator<Item = NodeId> + '_ {
-        std::iter::successors(Some(self.root), |node| {
-            let data = self.node(*node);
-            if !data.first_child.is_none() {
-                return Some(data.first_child);
-            }
-            let mut current = *node;
-            while current != self.root {
-                let data = self.node(current);
-                if !data.next_sibling.is_none() {
-                    return Some(data.next_sibling);
-                }
-                current = data.parent;
-            }
-            None
-        })
-    }
-
     /// Compare two nodes of one tree in tree order: an ancestor precedes its
     /// descendants, and siblings follow their parent's child order. Arena
     /// indices say nothing about it, because insertion and reuse of released
@@ -2023,10 +1994,6 @@ mod tests {
         let root = document.root();
         let inside = document.create_node(ElementTag::Span);
         document.append_child(late, inside);
-        assert_eq!(
-            document.tree_order().collect::<Vec<_>>(),
-            [root, late, inside, early]
-        );
         let order = [root, late, inside, early];
         for (left_index, left) in order.iter().enumerate() {
             for (right_index, right) in order.iter().enumerate() {
@@ -2037,22 +2004,6 @@ mod tests {
             }
         }
         assert_eq!(document.compare_tree_order(late, early), Ordering::Less);
-    }
-
-    #[test]
-    fn anchors_are_found_in_tree_order_and_only_when_attached() {
-        let (mut document, late, early) = reused_document();
-        for node in [late, early] {
-            document
-                .node_mut(node)
-                .style
-                .update_derived(|style| style.anchor_name = Some("--a".into()));
-        }
-        assert_eq!(document.find_anchor_named("--a"), Some(late));
-        assert!(document.detach(late));
-        assert_eq!(document.find_anchor_named("--a"), Some(early));
-        assert!(document.detach(early));
-        assert_eq!(document.find_anchor_named("--a"), None);
     }
 
     #[test]

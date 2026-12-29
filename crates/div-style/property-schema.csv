@@ -411,3 +411,11 @@ id,rust_name,css_name,rust_type,value_kind,initial,inherited,invalidation,interp
 410,ViewTimelineAxis,view-timeline-axis,AnimationList<TimelineAxis>,compound,renderer-initial,false,composite,discrete,view_timeline_axis
 411,ViewTimelineInset,view-timeline-inset,AnimationList<ViewTimelineInset>,compound,renderer-initial,false,composite,discrete,view_timeline_inset
 412,TimelineScope,timeline-scope,TimelineScope,compound,renderer-initial,false,composite,discrete,timeline_scope
+413,PositionTryFallbacks,position-try-fallbacks,Vec<PositionTry>,compound,renderer-initial,false,layout,discrete,position_try_fallbacks
+414,PositionTryOrder,position-try-order,PositionTryOrder,enum,renderer-initial,false,layout,discrete,position_try_order
+415,PositionVisibility,position-visibility,PositionVisibility,compound,renderer-initial,false,layout,discrete,position_visibility
+416,AnchorScope,anchor-scope,AnchorScope,compound,renderer-initial,false,layout,discrete,anchor_scope
+417,OverflowInline,overflow-inline,Overflow,overflow,visible,false,intrinsic,discrete,-
+418,OverflowBlock,overflow-block,Overflow,overflow,visible,false,intrinsic,discrete,-
+419,ContainIntrinsicInlineSize,contain-intrinsic-inline-size,ContainIntrinsicLength,compound,renderer-initial,false,intrinsic,discrete,-
+420,ContainIntrinsicBlockSize,contain-intrinsic-block-size,ContainIntrinsicLength,compound,renderer-initial,false,intrinsic,discrete,-
