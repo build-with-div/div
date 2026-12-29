@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Markdown</title>
+<link rel="stylesheet" href="page.css">
+<style>.panes { display: flex; gap: 16px; } textarea { width: 480px; height: 360px; }</style>
+<main>
+  <header id="tools"></header>
+  <div class="panes">
+    <section>
+      <textarea id="editor" aria-label="Markdown text" spellcheck="false" autofocus></textarea>
+    </section>
+    <section>
+      <article>
+        <h1 id="shopping">Shopping</h1>
+        <p>Buy <em>fresh</em> bread and <a href="https://example.com/cheese">good cheese</a>.</p>
+        <ul>
+          <li><input type="checkbox" id="bread">Bread</li>
+          <li><input type="checkbox" checked>Cheese</li>
+        </ul>
+        <table>
+          <thead><tr><th>Shop</th><th>Opens</th></tr></thead>
+          <tbody><tr><td>Baker</td><td>7:00</td></tr><tr><td>Market</td><td>9:00</td></tr></tbody>
+        </table>
+        <blockquote><p>Closed on Sunday.</p></blockquote>
+      </article>
+    </section>
+  </div>
+  <footer><span>notes.md</span> <span role="status" id="message"></span> <span>20 words, 14 lines</span></footer>
+  <dialog role="alertdialog" id="question" aria-labelledby="question-title" aria-describedby="question-text">
+    <h2 id="question-title">Save the changes to notes.md?</h2>
+    <p id="question-text">They are lost if you don't.</p>
+    <button data-close>Cancel</button> <button data-close>Don't save</button>
+    <button data-close autofocus>Save</button>
+  </dialog>
+</main>
+<script>
+"use strict";
+const tools = document.getElementById("tools");
+const editor = document.getElementById("editor");
+const question = document.getElementById("question");
+function button(name, run) {
+  const made = Object.assign(document.createElement("button"), { textContent: name });
+  if (run) made.addEventListener("click", run);
+  tools.append(made, " ");
+  return made;
+}
+button("New", () => question.showModal());
+["Open", "Save", "Export HTML"].forEach((name) => button(name));
+for (const name of ["Heading", "Bold (Ctrl+B)", "Italic (Ctrl+I)", "Strikethrough", "Code (Ctrl+E)", "Link (Ctrl+K)",
+  "List", "Numbered list", "Task list", "Quote", "Code block"]) {
+  const made = button("");
+  made.setAttribute("aria-label", name);
+  made.title = name;
+}
+for (const group of [["Write", "Split", "Read"], ["System", "Light", "Dark"]]) {
+  const chosen = { Split: true, System: true };
+  const made = group.map((name) => button(name, (event) => {
+    made.forEach((other) => other.setAttribute("aria-pressed", String(other === event.target)));
+  }));
+  made.forEach((one) => one.setAttribute("aria-pressed", String(!!chosen[one.textContent])));
+}
+question.querySelectorAll("button").forEach((one) => one.addEventListener("click", () => question.close()));
+editor.value = `# Shopping
+
+Buy *fresh* bread and [good cheese](https://example.com/cheese).
+
+- [ ] Bread
+- [x] Cheese
+
+| Shop | Opens |
+| --- | --- |
+| Baker | 7:00 |
+| Market | 9:00 |
+
+> Closed on Sunday.
+`;
+// The Tab key indents. After Escape it moves the focus, so nobody is caught.
+let leave = false;
+editor.addEventListener("keydown", (event) => {
+  if (event.key === "Tab" && !leave) {
+    event.preventDefault();
+    if (!event.shiftKey) document.execCommand("insertText", false, "  ");
+  }
+  if (event.key !== "Shift") leave = event.key === "Escape";
+});
+editor.setSelectionRange(0, 0);
+</script>
+</html>

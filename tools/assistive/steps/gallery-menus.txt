@@ -1,0 +1,53 @@
+# The gallery: a menu with a menu inside, a list to choose from, and tabs.
+program components-gallery
+page gallery.html
+window omponents
+
+## One theme
+in div: seek Tab "\bLight\b" 5
+in div: Enter
+
+## A menu
+seek Tab "Dropdown Menu" 60
+Enter
+seek Tab "\bOpen\b" 60
+Enter
+wait 500
+Down x4
+Right
+wait 500
+Down
+Left
+wait 500
+Down x4
+Escape
+wait 500
+Enter
+wait 500
+Up
+Enter
+wait 500
+
+## A list to choose from
+seek Shift+Tab "\bSelect\b" 60
+Enter
+seek Tab "Theme" 60
+Down
+wait 500
+Down
+Down
+Escape
+wait 500
+Enter
+wait 500
+Down
+Enter
+wait 500
+
+## Tabs
+seek Shift+Tab "Tabs" 60
+Enter
+seek Tab "Account" 60
+Right
+Right
+Tab

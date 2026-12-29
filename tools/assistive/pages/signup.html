@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Sign up</title>
+<link rel="stylesheet" href="page.css">
+<main>
+  <p id="account" role="status"></p>
+  <h2>Create an account</h2>
+  <p>All fields are required, except the news.</p>
+  <form novalidate>
+    <div role="group"><label for="name">Name</label>
+      <input id="name" type="text" placeholder="Ada Lovelace" required aria-describedby="name-error">
+      <p id="name-error" role="alert"></p></div>
+    <div role="group"><label for="email">Email</label>
+      <input id="email" type="email" placeholder="ada@example.com" required aria-describedby="email-about email-error">
+      <p id="email-about">We send a link to confirm it.</p><p id="email-error" role="alert"></p></div>
+    <div role="group"><label for="password">Password</label>
+      <input id="password" type="password" minlength="8" required aria-describedby="password-about password-error">
+      <p id="password-about">At least 8 characters.</p><p id="password-error" role="alert"></p></div>
+    <div role="group"><label for="repeat">Repeat the password</label>
+      <input id="repeat" type="password" required aria-describedby="repeat-error">
+      <p id="repeat-error" role="alert"></p></div>
+    <div role="group"><label for="country">Country</label>
+      <button id="country" type="button" role="combobox" aria-controls="countries" aria-autocomplete="none"
+        aria-required="true" aria-expanded="false" aria-describedby="country-error"><span>Choose a country</span></button>
+      <div id="countries" role="listbox" hidden>
+        <div role="option" tabindex="-1" aria-selected="false" data-value="br">Brazil</div>
+        <div role="option" tabindex="-1" aria-selected="false" data-value="fr">France</div>
+        <div role="option" tabindex="-1" aria-selected="false" data-value="jp">Japan</div>
+        <div role="option" tabindex="-1" aria-selected="false" data-value="us">United States</div>
+      </div>
+      <p id="country-error" role="alert"></p></div>
+    <div role="group"><span id="plan-label" class="label">Plan</span>
+      <div role="radiogroup" aria-labelledby="plan-label">
+        <button type="button" role="radio" id="free" value="free" aria-checked="true" tabindex="0"></button><label for="free">Free</label>
+        <button type="button" role="radio" id="team" value="team" aria-checked="false" tabindex="-1"></button><label for="team">Team</label>
+      </div></div>
+    <div role="group">
+      <button type="button" role="switch" id="news" aria-checked="false" aria-describedby="news-about"></button>
+      <label for="news">Send me news</label><p id="news-about">Once a month.</p></div>
+    <div role="group">
+      <button type="button" role="checkbox" id="terms" aria-checked="false" aria-required="true" aria-describedby="terms-error"></button>
+      <label for="terms">I agree to the terms</label><p id="terms-error" role="alert"></p></div>
+    <button>Create account</button> <button type="reset">Reset</button>
+  </form>
+</main>
+<script src="behave.js"></script>
+<script>
+"use strict";
+const country = one("country");
+country.addEventListener("choice", (event) => { country.dataset.value = event.detail; });
+const empty = "Please fill out this field.";
+const checks = {
+  name: (field) => field.value ? "" : empty,
+  email: (field) => !field.value ? empty : field.validity.valid ? "" : "Please enter an email address.",
+  password: (field) => !field.value ? empty : field.value.length < 8 ? "Please use at least 8 characters." : "",
+  repeat: (field) => !field.value ? empty : field.value === one("password").value ? "" : "The passwords are not the same.",
+  country: (field) => field.dataset.value ? "" : "Please select an item in the list.",
+  terms: (field) => field.getAttribute("aria-checked") === "true" ? "" : "Please check this box if you want to proceed.",
+};
+let sent = false;
+function check(name) {
+  const error = checks[name](one(name));
+  if (one(`${name}-error`).textContent !== error) one(`${name}-error`).textContent = error;
+  if (error) one(name).setAttribute("aria-invalid", "true");
+  else one(name).removeAttribute("aria-invalid");
+  return error;
+}
+const form = document.querySelector("form");
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  sent = true;
+  const wrong = Object.keys(checks).filter(check);
+  if (wrong.length) return one(wrong[0]).focus();
+  one("account").textContent = `Account created. name: ${one("name").value}, email: ${one("email").value}`;
+});
+for (const type of ["input", "change", "choice"]) {
+  form.addEventListener(type, () => { if (sent) Object.keys(checks).forEach(check); }, true);
+}
+</script>
+</html>

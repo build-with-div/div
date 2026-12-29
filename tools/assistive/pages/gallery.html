@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Components</title>
+<link rel="stylesheet" href="page.css">
+<nav>
+  <button data-shows="Accordion" aria-current="true">Accordion</button>
+  <button data-shows="Alert Dialog">Alert Dialog</button>
+  <button data-shows="Checkbox">Checkbox</button>
+  <button data-shows="Command">Command</button>
+  <button data-shows="Dialog">Dialog</button>
+  <button data-shows="Dropdown Menu">Dropdown Menu</button>
+  <button data-shows="Radio Group">Radio Group</button>
+  <button data-shows="Select">Select</button>
+  <button data-shows="Slider">Slider</button>
+  <button data-shows="Switch">Switch</button>
+  <button data-shows="Table">Table</button>
+  <button data-shows="Tabs">Tabs</button>
+  <button data-shows="Toast">Toast</button>
+  <button data-shows="Tooltip">Tooltip</button>
+</nav>
+<main>
+  <h1 id="page-title">Accordion</h1>
+  <div data-page="Accordion">
+    <h3><button data-opens aria-controls="answer-1" aria-expanded="true" id="question-1">How is it delivered?</button></h3>
+    <div id="answer-1" role="region" aria-labelledby="question-1">A download link arrives by email.</div>
+    <h3><button data-opens aria-controls="answer-2" aria-expanded="false" id="question-2">How do returns work?</button></h3>
+    <div id="answer-2" role="region" aria-labelledby="question-2" hidden>Contact support with your order number.</div>
+  </div>
+  <div data-page="Alert Dialog" hidden>
+    <button aria-haspopup="dialog" aria-controls="alert" aria-expanded="false">Show Dialog</button>
+    <dialog id="alert" role="alertdialog" aria-labelledby="alert-title" aria-describedby="alert-text">
+      <h2 id="alert-title">Are you absolutely sure?</h2>
+      <p id="alert-text">This action cannot be undone. This will permanently delete your account from our servers.</p>
+      <button data-close>Cancel</button> <button data-close>Continue</button>
+    </dialog>
+  </div>
+  <div data-page="Checkbox" hidden>
+    <button type="button" role="checkbox" id="c1" aria-checked="false"></button><label for="c1">Unchecked</label>
+    <button type="button" role="checkbox" id="c2" aria-checked="true"></button><label for="c2">Checked</label>
+    <button type="button" role="checkbox" id="c3" aria-checked="false" disabled></button><label for="c3">Disabled</label>
+    <button type="button" role="checkbox" id="c4" aria-checked="true" disabled></button><label for="c4">Disabled checked</label>
+    <button type="button" role="checkbox" id="c5" aria-checked="false" aria-invalid="true"></button><label for="c5">Invalid</label>
+  </div>
+  <div data-page="Command" hidden>
+    <button aria-haspopup="dialog" aria-controls="palette" aria-expanded="false">Open the command palette</button>
+    <dialog id="palette" aria-labelledby="palette-title" aria-describedby="palette-text">
+      <h2 id="palette-title" class="spoken">Command Palette</h2>
+      <p id="palette-text" class="spoken">Search for a command to run...</p>
+      <input type="text" role="combobox" aria-expanded="true" aria-controls="commands" aria-autocomplete="list"
+        aria-activedescendant="calendar" data-empty="no-command" placeholder="Type a command or search...">
+      <div id="commands" role="listbox" aria-label="Suggestions">
+        <div id="no-command" role="presentation" hidden>No results found.</div>
+        <div role="presentation"><div id="suggested" aria-hidden="true">Suggestions</div><div role="group" aria-labelledby="suggested">
+          <div id="calendar" role="option" aria-selected="true">Calendar</div>
+          <div id="emoji" role="option" aria-selected="false">Search Emoji</div>
+          <div id="calculator" role="option" aria-selected="false">Calculator</div></div></div>
+        <div role="presentation"><div id="set" aria-hidden="true">Settings</div><div role="group" aria-labelledby="set">
+          <div id="person" role="option" aria-selected="false">Profile<span>⌘P</span></div>
+          <div id="billing" role="option" aria-selected="false">Billing<span>⌘B</span></div>
+          <div id="settings" role="option" aria-selected="false">Settings<span>⌘S</span></div></div></div>
+      </div>
+    </dialog>
+  </div>
+  <div data-page="Dialog" hidden>
+    <button aria-haspopup="dialog" aria-controls="edit" aria-expanded="false">Edit profile</button>
+    <dialog id="edit" aria-labelledby="edit-title" aria-describedby="edit-text">
+      <h2 id="edit-title">Edit profile</h2>
+      <p id="edit-text">Make changes to your profile here. Click save when you're done.</p>
+      <label for="edit-name">Name</label> <input id="edit-name" type="text" value="Ada Lovelace">
+      <label for="edit-user">Username</label> <input id="edit-user" type="text" value="@ada">
+      <button data-close>Cancel</button> <button data-close>Save changes</button>
+      <button data-close><span class="spoken">Close</span></button>
+    </dialog>
+  </div>
+  <div data-page="Dropdown Menu" hidden>
+    <button aria-haspopup="menu" aria-controls="menu" aria-expanded="false" id="menu-button">Open</button>
+    <div id="menu" role="menu" aria-labelledby="menu-button" aria-orientation="vertical" hidden>
+      <div role="group"><div>My Account</div>
+        <div role="menuitem" tabindex="-1">Profile<span>⇧⌘P</span></div>
+        <div role="menuitem" tabindex="-1">Billing<span>⌘B</span></div></div>
+      <div role="separator" aria-orientation="horizontal"></div>
+      <div role="group">
+        <div role="menuitem" tabindex="-1">Team</div>
+        <div role="menuitem" tabindex="-1" id="invite" aria-haspopup="menu" aria-expanded="false" aria-controls="invitation">Invite users</div>
+        <div role="menuitem" tabindex="-1" aria-disabled="true">Subscription</div></div>
+      <div role="separator" aria-orientation="horizontal"></div>
+      <div role="menuitemcheckbox" tabindex="-1" aria-checked="true">Status Bar</div>
+      <div role="separator" aria-orientation="horizontal"></div>
+      <div>Panel Position</div>
+      <div role="group">
+        <div role="menuitemradio" tabindex="-1" aria-checked="false">Top</div>
+        <div role="menuitemradio" tabindex="-1" aria-checked="true">Bottom</div>
+        <div role="menuitemradio" tabindex="-1" aria-checked="false" aria-disabled="true">Right</div></div>
+      <div role="separator" aria-orientation="horizontal"></div>
+      <div role="menuitem" tabindex="-1">Log out<span>⇧⌘Q</span></div>
+    </div>
+    <div id="invitation" role="menu" aria-labelledby="invite" aria-orientation="vertical" hidden>
+      <div role="menuitem" tabindex="-1">Email</div>
+      <div role="menuitem" tabindex="-1">Message</div>
+      <div role="separator" aria-orientation="horizontal"></div>
+      <div role="menuitem" tabindex="-1">More...</div>
+    </div>
+  </div>
+  <div data-page="Radio Group" hidden>
+    <div role="radiogroup">
+      <button type="button" role="radio" id="r1" aria-checked="false" tabindex="-1"></button><label for="r1">Default</label>
+      <button type="button" role="radio" id="r2" aria-checked="true" tabindex="0"></button><label for="r2">Comfortable</label>
+      <button type="button" role="radio" id="r3" aria-checked="false" tabindex="-1"></button><label for="r3">Compact</label>
+    </div>
+  </div>
+  <div data-page="Select" hidden>
+    <button type="button" role="combobox" aria-controls="themes" aria-autocomplete="none" aria-expanded="false"><span>Theme</span></button>
+    <div id="themes" role="listbox" hidden>
+      <div role="group" aria-labelledby="themes-label"><div id="themes-label">Themes</div>
+        <div role="option" tabindex="-1" aria-selected="false">Light</div>
+        <div role="option" tabindex="-1" aria-selected="false">Dark</div>
+        <div role="option" tabindex="-1" aria-selected="false">System</div></div>
+      <div role="option" tabindex="-1" aria-selected="false" aria-disabled="true">Custom</div>
+    </div>
+  </div>
+  <div data-page="Slider" hidden>
+    <span role="slider" tabindex="0" aria-label="Minimum price" aria-orientation="horizontal"
+      aria-valuemin="0" aria-valuemax="100" aria-valuenow="25">&nbsp;&nbsp;</span>
+    <span role="slider" tabindex="0" aria-label="Maximum price" aria-orientation="horizontal"
+      aria-valuemin="0" aria-valuemax="100" aria-valuenow="75">&nbsp;&nbsp;</span>
+  </div>
+  <div data-page="Switch" hidden>
+    <button type="button" role="switch" id="s1" aria-checked="false"></button><label for="s1">Off</label>
+    <button type="button" role="switch" id="s2" aria-checked="true"></button><label for="s2">On</label>
+  </div>
+  <div data-page="Table" hidden><table>
+    <caption>A list of your recent invoices.</caption>
+    <thead><tr><th>Invoice</th><th>Status</th><th>Method</th><th>Amount</th></tr></thead>
+    <tbody>
+      <tr><td>INV001</td><td>Paid</td><td>Credit Card</td><td>$250.00</td></tr>
+      <tr><td>INV002</td><td>Pending</td><td>PayPal</td><td>$150.00</td></tr>
+      <tr><td>INV003</td><td>Unpaid</td><td>Bank Transfer</td><td>$350.00</td></tr>
+    </tbody>
+    <tfoot><tr><td colspan="3">Total</td><td>$2,500.00</td></tr></tfoot>
+  </table></div>
+  <div data-page="Tabs" hidden>
+    <div role="tablist" aria-orientation="horizontal">
+      <button type="button" role="tab" id="t1" aria-controls="p1" aria-selected="true" tabindex="0">Account</button>
+      <button type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Password</button>
+      <button type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1" disabled>Billing</button>
+    </div>
+    <div role="tabpanel" id="p1" aria-labelledby="t1" tabindex="0"><p>Make changes to your account here.</p></div>
+    <div role="tabpanel" id="p2" aria-labelledby="t2" tabindex="0" hidden><p>Change your password here.</p></div>
+    <div role="tabpanel" id="p3" aria-labelledby="t3" tabindex="0" hidden><p>Billing is disabled.</p></div>
+  </div>
+  <div data-page="Toast" hidden>
+    <button data-toast="Event has been created.|Sunday, December 03, 2023 at 9:00 AM">Default</button>
+    <button data-toast="Event has been created.|Sunday, December 03, 2023 at 9:00 AM">Success</button>
+  </div>
+  <div data-page="Tooltip" hidden>
+    <button aria-describedby="tip" data-tip>Hover</button>
+    <div id="tip" role="tooltip" hidden>Add to library</div>
+  </div>
+</main>
+<section aria-label="Notifications alt+T" aria-live="polite" aria-relevant="additions text" aria-atomic="false"
+  tabindex="-1"><ol id="toasts" tabindex="-1"></ol></section>
+<script src="behave.js"></script>
+</html>

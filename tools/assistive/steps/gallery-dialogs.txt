@@ -1,0 +1,54 @@
+# The gallery: a dialog, an alert dialog and the command palette.
+program components-gallery
+page gallery.html
+window omponents
+
+## One theme
+in div: seek Tab "\bLight\b" 5
+in div: Enter
+
+## A dialog
+seek Tab "(?<!Alert )\bDialog\b" 60
+Enter
+wait 500
+seek Tab "Edit profile" 60
+Enter
+wait 1000
+Tab x5
+Shift+Tab
+Escape
+wait 1000
+Space
+wait 1000
+seek Tab "Cancel" 6
+Enter
+wait 1000
+
+## An alert dialog
+seek Shift+Tab "Alert Dialog" 60
+Enter
+seek Tab "Show Dialog" 60
+Enter
+wait 1000
+Tab
+Tab
+Escape
+wait 1000
+
+## The command palette
+seek Shift+Tab "Command\b" 60
+Enter
+seek Tab "Open the command palette" 60
+Enter
+wait 1000
+Down
+Down
+Up
+type bil
+wait 700
+type x
+wait 700
+Backspace
+wait 700
+Escape
+wait 1000

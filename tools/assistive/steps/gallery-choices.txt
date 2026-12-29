@@ -1,0 +1,69 @@
+# The gallery: check boxes, switches, radio buttons, sliders, parts that open,
+# a tooltip, messages in a corner, and a table.
+program components-gallery
+page gallery.html
+window omponents
+
+## One theme
+in div: seek Tab "\bLight\b" 5
+in div: Enter
+
+## Parts that open
+seek Tab "Accordion" 60
+seek Tab "delivered" 60
+Tab
+Enter
+Enter
+
+## Check boxes
+seek Shift+Tab "Checkbox" 60
+Enter
+seek Tab "Unchecked" 60
+Space
+Space
+Tab
+Tab
+
+## Radio buttons
+seek Shift+Tab "Radio Group" 60
+Enter
+seek Tab "Comfortable" 60
+Down
+Up
+
+## Sliders
+seek Shift+Tab "Slider" 60
+Enter
+seek Tab "Minimum" 60
+Right
+Left
+Tab
+
+## Switches
+seek Shift+Tab "Switch" 60
+Enter
+seek Tab "\bOff\b" 60
+Space
+Tab
+Space
+
+## Messages in a corner
+seek Shift+Tab "Toast" 60
+Enter
+seek Tab "Default" 60
+Enter
+wait 2000
+Enter
+wait 6000
+
+## A tooltip
+seek Shift+Tab "Tooltip" 60
+Enter
+seek Tab "Hover" 60
+wait 1500
+
+## A table
+seek Shift+Tab "\bTable\b" 60
+Enter
+review object
+review next object

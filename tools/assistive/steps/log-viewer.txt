@@ -1,0 +1,32 @@
+# The log viewer: a search field that filters, a select, a switch and a list.
+program log-viewer
+page log-viewer.html
+window Log
+arguments {work}/printer.log
+file printer.log
+
+## The controls
+Tab x5
+
+## The list
+Down
+Down
+Up
+review object
+review inside
+review next object
+review next object
+review line
+review next line
+
+## The filter
+seek Shift+Tab "Filter" 6
+type paper
+wait 1000
+Tab
+Down
+Down
+Enter
+wait 1000
+Tab
+Space

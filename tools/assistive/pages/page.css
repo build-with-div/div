@@ -1,0 +1,9 @@
+body { margin: 16px; font: 16px/1.5 sans-serif; }
+[role="group"], [role="radiogroup"], p { margin: 8px 0; }
+label, .label { margin-right: 8px; }
+[role="switch"], [role="checkbox"], [role="radio"] { width: 24px; height: 24px; }
+[role="listbox"], [role="menu"] { border: 1px solid gray; max-width: 280px; }
+[role="option"], [role^="menuitem"] { padding: 4px 8px; }
+[aria-selected="true"], [role^="menuitem"]:focus { background: lightblue; }
+.port { height: 200px; overflow: auto; border: 1px solid gray; }
+.spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
