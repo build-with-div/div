@@ -62,6 +62,8 @@ mod search;
 #[cfg(feature = "desktop")]
 #[path = "../../../examples/guides/cookbook/second_window.rs"]
 mod second_window;
+#[path = "../../../examples/guides/ship_your_app.rs"]
+mod ship_your_app;
 #[path = "../../../examples/guides/cookbook/shipped_file.rs"]
 mod shipped_file;
 #[path = "../../../examples/guides/cookbook/shortcuts.rs"]

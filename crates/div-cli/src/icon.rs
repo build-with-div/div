@@ -1,8 +1,9 @@
 //! The icon of the app `div build` packages: `[package.metadata.div] icon`.
 //!
 //! On Windows it goes into the executable, where Explorer and the task bar
-//! find it. On Linux, where an executable has none, a `.desktop` file names
-//! it (freedesktop.org Desktop Entry Specification).
+//! find it, and into an `.ico` file for the app's installer. On Linux, where
+//! an executable has none, a `.desktop` file names it (freedesktop.org Desktop
+//! Entry Specification).
 
 use crate::cargo::App;
 use crate::Result;
@@ -38,7 +39,10 @@ pub fn apply(app: &App, folder: &Path, executable: &Path) -> Result<()> {
     let named = |reason: String| format!("{}: {reason}", path.display());
     if cfg!(target_os = "windows") {
         let images = images(&bytes).map_err(named)?;
-        write_to_executable(executable, &images).map_err(named)
+        write_to_executable(executable, &images).map_err(named)?;
+        let file = folder.join(format!("{}.ico", app.id.as_deref().unwrap_or(&app.name)));
+        fs::write(&file, ico_file(&images))
+            .map_err(|error| format!("cannot write {}: {error}", file.display()))
     } else {
         write_desktop_entry(app, folder, executable, &bytes).map_err(named)
     }
@@ -247,6 +251,24 @@ fn group(images: &[IconImage]) -> Vec<u8> {
     bytes
 }
 
+/// An `.ico` file: the same directory, whose entries end with the place of the
+/// picture in the file instead of its number, and then the pictures.
+fn ico_file(images: &[IconImage]) -> Vec<u8> {
+    let directory = group(images);
+    let (header, entries) = directory.split_at(6);
+    let mut file = header.to_vec();
+    let mut offset = header.len() + images.len() * 16;
+    for (entry, image) in entries.chunks_exact(14).zip(images) {
+        file.extend(&entry[..12]);
+        file.extend((offset as u32).to_le_bytes());
+        offset += image.bytes.len();
+    }
+    for image in images {
+        file.extend(&image.bytes);
+    }
+    file
+}
+
 #[cfg(not(target_os = "windows"))]
 fn write_to_executable(_: &Path, _: &[IconImage]) -> Result<()> {
     Err("only Windows executables have an icon".into())
@@ -410,6 +432,23 @@ mod tests {
     }
 
     #[test]
+    fn a_png_becomes_an_ico_file() {
+        let pictures = images(PNG).unwrap();
+        let file = ico_file(&pictures);
+        // Reserved, type 1 (an icon), 7 pictures. The first is 16 by 16 with
+        // 32 bits per pixel, after the 7 entries of 16 bytes.
+        assert_eq!(file[..6], [0, 0, 1, 0, 7, 0]);
+        assert_eq!(file[6..14], [16, 16, 0, 0, 1, 0, 32, 0]);
+        assert_eq!(file[18..22], (6_u32 + 7 * 16).to_le_bytes());
+        let read = images(&file).unwrap();
+        assert_eq!(read.len(), pictures.len());
+        for (read, picture) in read.iter().zip(&pictures) {
+            assert_eq!(read.size, picture.size);
+            assert!(read.bytes == picture.bytes);
+        }
+    }
+
+    #[test]
     fn a_desktop_entry_names_the_icon_and_the_window_class() {
         assert_eq!(
             desktop_entry("dev.example.notes", "Notes", "notes"),
@@ -449,9 +488,17 @@ mod tests {
         let before = count();
         write_to_executable(&copy, &images(PNG).unwrap()).unwrap();
         let after = count();
+        let ico = folder.join("app.ico");
+        fs::write(&ico, ico_file(&images(PNG).unwrap())).unwrap();
+        let wide_ico: Vec<u16> = ico.as_os_str().encode_wide().chain([0]).collect();
+        // SAFETY: as above.
+        let in_file = unsafe {
+            let none = std::ptr::null_mut();
+            ExtractIconExW(wide_ico.as_ptr(), -1, none, none, 0)
+        };
         let runs = std::process::Command::new(&copy).arg("--list").output();
         fs::remove_dir_all(&folder).unwrap();
-        assert_eq!((before, after), (0, 1));
+        assert_eq!((before, after, in_file), (0, 1, 1));
         assert!(runs.unwrap().status.success());
     }
 }

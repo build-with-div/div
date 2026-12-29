@@ -916,9 +916,9 @@ export const left = {
   name: 'Left to your app or to other tools',
   intro: 'Not counted above. Rust has crates and tools for these.',
   names: [
-    ['Installers', 'A guide with existing Rust tools comes after the first alpha', 'msi setup.exe deb rpm appimage flatpak packaging'],
-    ['Code signing', 'A guide with existing Rust tools comes after the first alpha'],
-    ['Automatic updates', 'A guide with existing Rust tools comes after the first alpha', 'auto-update updater'],
+    ['Installers', 'The guide “Ship your app” shows how, with cargo-packager: setup.exe, msi, deb and AppImage', 'msi setup.exe deb rpm appimage flatpak packaging'],
+    ['Code signing', 'With your own certificate; see the guide “Ship your app”'],
+    ['Automatic updates', 'The guide “Ship your app” names the choices', 'auto-update updater'],
     ['Video player', 'Your app decodes the video; Div will take the frames', 'mp4 codec media'],
     ['Sound player', 'Your app plays the sound', 'audio mp3 music media'],
   ],

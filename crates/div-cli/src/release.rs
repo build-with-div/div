@@ -25,6 +25,9 @@ pub fn run(options: &BuildOptions) -> Result<()> {
     }
     skia::adapt_config(app.directory(), std::env::consts::OS, || Ok(skia))?;
     let bin = app.bin(options.bin.as_deref())?;
+    if let Some(name) = &options.folder {
+        check_folder_name(name)?;
+    }
     let built = cargo::build(&Build {
         app: &app,
         bin: &bin,
@@ -36,19 +39,31 @@ pub fn run(options: &BuildOptions) -> Result<()> {
         .out
         .clone()
         .unwrap_or_else(|| app.directory().join("dist"));
-    let folder = out.join(dist_name(
-        &app.name,
-        &app.version,
-        std::env::consts::OS,
-        std::env::consts::ARCH,
-    ));
+    let folder = out.join(options.folder.clone().unwrap_or_else(|| {
+        dist_name(
+            &app.name,
+            &app.version,
+            std::env::consts::OS,
+            std::env::consts::ARCH,
+        )
+    }));
     let file_name = built
         .executable
         .file_name()
         .ok_or_else(|| format!("{} has no file name", built.executable.display()))?;
+    if options.folder.is_some() && !replaceable(&folder, file_name)? {
+        return Err(format!(
+            "{} has files in it and is not an earlier `div build` of this app, so it is not \
+             replaced; choose another --folder or empty it yourself",
+            folder.display()
+        ));
+    }
     remove_old(&folder, file_name)?;
     fs::create_dir_all(&folder)
         .map_err(|error| format!("cannot create {}: {error}", folder.display()))?;
+    // The notices go first: with them and the program, `replaceable` knows the
+    // folder again, also when a later step fails.
+    let missing = crate::notices::write(&app, &built, options.locked, &folder)?;
     let packaged = folder.join(file_name);
     copy_file(&built.executable, &packaged)?;
     crate::icon::apply(&app, &folder, &packaged)?;
@@ -57,7 +72,6 @@ pub fn run(options: &BuildOptions) -> Result<()> {
         copy_tree(&assets, &folder.join(&app.assets))?;
     }
     let file = crate::notices::FILE;
-    let missing = crate::notices::write(&app, &built, options.locked, &folder)?;
     if !missing.is_empty() {
         let names = missing.join(", ");
         if !options.allow_incomplete_notices {
@@ -99,6 +113,38 @@ fn remove_old(folder: &Path, program: &OsStr) -> Result<()> {
 
 fn dist_name(name: &str, version: &str, os: &str, arch: &str) -> String {
     format!("{name}-{version}-{os}-{arch}")
+}
+
+/// The value of `--folder` is the name of one folder, so that it cannot lead
+/// out of the output directory or name the directory itself.
+fn check_folder_name(name: &str) -> Result<()> {
+    let valid = name.starts_with(|first: char| first.is_ascii_alphanumeric())
+        && !name.ends_with('.')
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'));
+    if valid {
+        Ok(())
+    } else {
+        Err(format!(
+            "`{name}` is not a folder name for --folder: use ASCII letters, digits, `-`, `_` and `.`, \
+             starting with a letter or digit; --out chooses where the folder is"
+        ))
+    }
+}
+
+/// Whether `folder`, which the author named, can be deleted and made again:
+/// it is missing or empty, or an earlier build made it and so put `program`
+/// and the notices into it. The program alone does not say that: Cargo's own
+/// output folder and a folder of installed programs have it too.
+fn replaceable(folder: &Path, program: &OsStr) -> Result<bool> {
+    let has = |name: &OsStr| folder.join(name).is_file();
+    if !folder.exists() || (has(program) && has(OsStr::new(crate::notices::FILE))) {
+        return Ok(true);
+    }
+    let mut entries = fs::read_dir(folder)
+        .map_err(|error| format!("cannot read {}: {error}", folder.display()))?;
+    Ok(entries.next().is_none())
 }
 
 fn copy_file(from: &Path, to: &Path) -> Result<()> {
@@ -172,6 +218,36 @@ mod tests {
         remove_old(&folder, name).unwrap();
         assert!(!folder.exists());
         remove_old(&folder, name).unwrap();
+    }
+
+    #[test]
+    fn a_folder_option_is_one_name() {
+        for name in ["app", "notes-beta_2", "1.0"] {
+            assert!(check_folder_name(name).is_ok(), "{name}");
+        }
+        for name in [
+            "", ".", "..", "app.", "../app", "a/b", "a\\b", "/app", "C:", "my app",
+        ] {
+            assert!(check_folder_name(name).is_err(), "{name}");
+        }
+    }
+
+    #[test]
+    fn only_a_folder_of_an_earlier_build_is_replaced() {
+        let root = std::env::temp_dir().join(format!("div-folder-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let (program, folder) = (OsStr::new("notes.exe"), root.join("app"));
+        assert!(replaceable(&folder, program).unwrap());
+        fs::create_dir_all(&folder).unwrap();
+        assert!(replaceable(&folder, program).unwrap());
+        // Neither file alone says that `div build` made the folder.
+        fs::write(folder.join(program), "program").unwrap();
+        assert!(!replaceable(&folder, program).unwrap());
+        fs::write(folder.join(crate::notices::FILE), "notices").unwrap();
+        assert!(replaceable(&folder, program).unwrap());
+        fs::remove_file(folder.join(program)).unwrap();
+        assert!(!replaceable(&folder, program).unwrap());
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
