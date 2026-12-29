@@ -33,8 +33,8 @@ level to Skia's compiler and leaves it out of an archive's name
 (`tools/skia_prebuilt.py` is Windows-only for that reason). Div's options end with
 `-O2`, which wins, and every template sets `opt-level = 3` for `skia-bindings` in
 both profiles, so all profiles compile the same Skia. The workflow compiles in a
-project of `div new` and stops if the levels it finds in `args.gn` are not
-exactly `-O3 -O2`.
+project of `div new` and stops if a compiler command of Skia's lacks one of Div's
+options or does not end up at `-O2` after Cargo's `-O3`.
 
 **The C++ library.** An archive needs the glibc it was compiled against or a
 later one, and on Windows the MSVC toolset or a later one. The lock file has both

@@ -28,7 +28,7 @@ class ArchiveTest(unittest.TestCase):
         skia.mkdir(exist_ok=True)
         for name in ("skia", "skia-bindings", "zlib", *more):
             (skia / LIBRARIES[target].format(name)).write_text(name, encoding="utf-8")
-        for name in ("bindings.rs", "args.gn", "build.ninja"):
+        for name in ("bindings.rs", "build.ninja"):
             (skia / name).write_text(name, encoding="utf-8")
         return skia
 
@@ -65,12 +65,17 @@ class ArchiveTest(unittest.TestCase):
             archives.pack(skia, "", about, self.folder)
 
     def test_the_options_that_reached_the_compiler(self) -> None:
-        args = 'extra_cflags = [ "-O{}" ]\nextra_cflags += [ "-USK_ENABLE_AVX512_OPTS", "-msse3", "-O2" ]'
-        archives.check_options(args.format(3), OPTIONS, archives.LINUX)
-        with self.assertRaisesRegex(archives.ArchiveError, "-O0"):
-            archives.check_options(args.format(0), OPTIONS, archives.LINUX)
-        with self.assertRaisesRegex(archives.ArchiveError, "-msse3"):
-            archives.check_options(args.format(3).replace('"-msse3", ', ""), OPTIONS, archives.LINUX)
+        command = "clang++ -DSKIA_IMPLEMENTATION=1 -O{0} -I../x -O{0} -USK_ENABLE_AVX512_OPTS -msse3 -O2 -c a.cpp\n"
+        others = "clang -O0 -c zlib.c\nar rcs libskia.a a.o\n"
+        self.assertEqual(archives.check_options(command.format(3) * 2 + others, OPTIONS, archives.LINUX), 2)
+        for wrong, why in (
+            (command.format(3) + command.format(0), "-O0"),
+            (command.format(3) + command.format(3).replace("-msse3 ", ""), "-msse3"),
+            (command.format(3).replace("-O2 ", "") + " -O2 -O3", "-O3"),
+            (others, "no compiler command"),
+        ):
+            with self.assertRaisesRegex(archives.ArchiveError, why):
+                archives.check_options(wrong, OPTIONS, archives.LINUX)
 
     def test_the_lock_has_what_the_files_are(self) -> None:
         run = self.run_of_both()
@@ -134,9 +139,9 @@ class ArchiveTest(unittest.TestCase):
     def test_the_longest_header_is_found_in_ninjas_words(self) -> None:
         deps = ("obj/a.obj: #deps 3, deps mtime 1 (VALID)\n"
                 "    ../../../.cargo/git/checkouts/r/a31b86b/skia-bindings/skia/src/a.h\n"
-                "    C:\\c\\r\\a31b86b\\skia-bindings\\skia\\src\\core\\b.h\n"
+                "    C:\\c\\r\\a31b86b\\skia-bindings\\skia\\one\\two\\b.h\n"
                 "    /usr/include/a-long-name-that-does-not-count/and/more/of/it.h\n\n")
-        self.assertEqual(archives.longest_header(deps), "src/core/b.h")
+        self.assertEqual(archives.longest_header(deps), "one/two/b.h")
 
 
 if __name__ == "__main__":

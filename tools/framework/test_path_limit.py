@@ -15,7 +15,9 @@ from pathlib import Path
 
 SOURCE = (Path(__file__).resolve().parents[2] / "crates/div-cli/src/path_length.rs").read_text(encoding="utf-8")
 LIMIT = int(re.search(r"pub const LIMIT: usize = (\d+);", SOURCE).group(1))
-HEADER = re.search(r'const HEADER: &str =\s*"([^"]+)"', SOURCE).group(1)
+LONGEST = int(re.search(r"const HEADER: usize = (\d+);", SOURCE).group(1))
+# A name as long as the longest one in Skia's folder, in folders as there.
+HEADER = "one/two/three/".ljust(LONGEST - 2, "a") + ".h"
 # Ninja reads the compiler's own words for a header, as `/showIncludes` has them.
 RULES = """rule c
   command = cmd /c type headers.txt& echo done> $out

@@ -11,7 +11,7 @@ libraries, `bindings.rs` and the licence texts of all of it.
          options, the features and the optimization level are a user's. It packs
          the result with a manifest. This is for `.github/workflows/skia-archives.yml`.
 `lock`   writes `skia-archives.lock` from the archives of a run. The files are
-         hashed here, not taken from the manifests.
+         hashed here; the hashes in the manifests must agree.
 `unlock` writes a lock without hashes, for the time between a change of Skia or
          its options and the next archives: `div` then compiles Skia.
 `try`    makes a project with the archives of a run and draws its first frame,
@@ -127,15 +127,31 @@ def flags_in(options: str) -> list[str]:
     return re.findall(r'"([^"]*)"', options)
 
 
-def check_options(args_gn: str, options: str, target: str) -> None:
-    """Skia was compiled with the project's options, and on Linux at the level its Cargo.toml gives in every profile."""
-    used = flags_in(args_gn)
-    missing = [flag for flag in flags_in(options) if flag not in used]
-    if missing:
-        raise ArchiveError(f"Skia was compiled without {missing}")
-    levels = [flag for flag in used if re.fullmatch(r"-O\w", flag)]
-    if target == LINUX and levels != ["-O3", "-O2"]:
-        raise ArchiveError(f"Skia's optimization flags are {levels}, not Cargo's -O3 and Div's -O2 after it")
+def ninja_says(skia: Path, *tool: str) -> str:
+    return subprocess.run(["ninja", "-C", str(skia), "-t", *tool], capture_output=True, text=True, encoding="utf-8", check=True).stdout
+
+
+def check_options(commands: str, options: str, target: str) -> int:
+    """Every compiler command of Skia itself in `ninja -t commands` has the project's options.
+
+    On Linux the optimization level is the one that its Cargo.toml gives in
+    every profile, and Div's after it. Returns how many commands there are.
+    """
+    wanted, count = flags_in(options), 0
+    for command in commands.splitlines():
+        words = command.replace('"', " ").split()
+        if "-DSKIA_IMPLEMENTATION=1" not in words:
+            continue
+        count += 1
+        missing = [flag for flag in wanted if flag not in words]
+        if missing:
+            raise ArchiveError(f"Skia was compiled without {missing}: {command}")
+        levels = [word for word in words if re.fullmatch(r"-O\w", word)]
+        if target == LINUX and (set(levels[:-1]), levels[-1:]) != ({"-O3"}, ["-O2"]):
+            raise ArchiveError(f"Skia's optimization flags are {levels}, not Cargo's -O3 and Div's -O2 after it: {command}")
+    if not count:
+        raise ArchiveError("Ninja names no compiler command of Skia")
+    return count
 
 
 def longest_header(deps: str) -> str:
@@ -146,12 +162,11 @@ def longest_header(deps: str) -> str:
 
 def check_path_length(skia: Path, source: Path) -> None:
     """`div` refuses a folder on Windows by the longest path in this build (crates/div-cli/src/path_length.rs)."""
-    deps = subprocess.run(["ninja", "-C", str(skia), "-t", "deps"], capture_output=True, text=True, encoding="utf-8", check=True).stdout
-    known = re.search(r'const HEADER: &str =\s*"([^"]+)"', source.read_text(encoding="utf-8")).group(1)
-    longest = longest_header(deps)
-    if not longest or len(longest) > len(known):
+    known = int(re.search(r"const HEADER: usize = (\d+);", source.read_text(encoding="utf-8")).group(1))
+    longest = longest_header(ninja_says(skia, "deps"))
+    if not longest or len(longest) > known:
         raise ArchiveError(f"the longest path in Skia's build is {longest or 'unknown'}; correct HEADER in {source.name}")
-    print(f"the longest path in Skia's folder: {longest}", flush=True)
+    print(f"the longest path in Skia's folder: {longest} ({len(longest)} characters)", flush=True)
 
 
 def compiled_files(skia: Path) -> list[Path]:
@@ -231,7 +246,7 @@ def build(args: argparse.Namespace) -> None:
     if result.returncode:
         raise ArchiveError("Skia did not compile; see above")
     skia = skia_prebuilt.skia_out_dir(result.stdout)
-    check_options((skia / "args.gn").read_text(encoding="utf-8"), options, target)
+    print(f"{check_options(ninja_says(skia, 'commands', 'skia'), options, target)} compiler commands have Div's options", flush=True)
     check_path_length(skia, ROOT / "crates/div-cli/src/path_length.rs")
     licence = (skia_package(project, env)[1].parent / "LICENSE").read_text(encoding="utf-8")
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()

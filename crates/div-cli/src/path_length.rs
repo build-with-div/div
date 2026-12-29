@@ -15,10 +15,10 @@ use std::path::{Component, Path, PathBuf};
 /// The longest name Ninja 1.13 takes.
 pub const LIMIT: usize = 259;
 
-/// The header with the longest path in Skia's folder, of all those that a
-/// build with Div's settings reads.
-const HEADER: &str =
-    "third_party/externals/harfbuzz/src/OT/Layout/GSUB/ReverseChainSingleSubstFormat1.hh";
+/// The length of the longest path below Skia's folder, of all the headers that
+/// a build with Div's settings reads. `tools/release/skia_archives.py` compares
+/// it with each build that it packs.
+const HEADER: usize = 83;
 
 /// Where Cargo keeps Skia below its home folder.
 const SKIA: &str = "git/checkouts/rust-skia-b4d79b6a888cdb4c/a31b86b/skia-bindings/skia";
@@ -34,10 +34,10 @@ fn longest(target: &Path, profile: &str, cargo_home: &Path) -> usize {
     let length = |parts: &[String]| parts.iter().map(|part| part.len() + 1).sum::<usize>();
     if build.first() != skia.first() {
         // On another drive the compiler gets, and reports, whole names.
-        return length(&skia) + HEADER.len();
+        return length(&skia) + HEADER;
     }
     let shared = build.iter().zip(&skia).take_while(|(a, b)| a == b).count();
-    length(&build) + "../".len() * (build.len() - shared) + length(&skia[shared..]) + HEADER.len()
+    length(&build) + "../".len() * (build.len() - shared) + length(&skia[shared..]) + HEADER
 }
 
 /// The drive and the folders of a path.
@@ -97,14 +97,15 @@ mod tests {
     fn the_name_is_the_build_folder_and_the_way_to_the_header() {
         let build =
             r"C:\Users\Alice\my-app\target\debug\build\skia-bindings-0123456789abcdef\out\skia";
-        let way = format!("../../../../../../../.cargo/{SKIA}/{HEADER}");
+        let header = "h".repeat(HEADER);
+        let way = format!("../../../../../../../.cargo/{SKIA}/{header}");
         assert_eq!(
             length(r"C:\Users\Alice\my-app\target", "debug"),
             format!(r"{build}\{way}").len()
         );
         assert_eq!(
             length(r"D:\my-app\target", "release"),
-            format!(r"{HOME}\{SKIA}\{HEADER}").len()
+            format!(r"{HOME}\{SKIA}\{header}").len()
         );
         assert_eq!(length(r"c:\t", "debug"), length(r"C:\t", "debug"));
     }
