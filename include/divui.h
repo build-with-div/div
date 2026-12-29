@@ -1216,6 +1216,9 @@ DivUiStatus divui_element_smooth_scroll_to_v1(DivUiElement* element, double x, d
 DivUiStatus divui_element_smooth_scroll_into_view_v2(DivUiElement* element, uint32_t block_alignment, uint32_t inline_alignment, uint32_t container, double duration_ms, const DivUiEasingCurveV1* easing);
 /* Resolve pending layout before reading the retained logical scroll offsets. */
 DivUiStatus divui_element_get_scroll_offset(DivUiElement* element, double* out_x, double* out_y);
+/* Request focus and scroll the element into view if it retains focus after
+ * callbacks. Fully hidden targets are centered, partly visible targets
+ * scroll to the nearest edge. */
 DivUiStatus divui_element_focus(DivUiElement* element);
 DivUiStatus divui_element_blur(DivUiElement* element);
 DivUiStatus divui_element_set_pointer_capture(DivUiElement* element, uint32_t pointer_id);

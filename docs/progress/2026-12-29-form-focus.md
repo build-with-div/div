@@ -14,6 +14,46 @@ Windows and Linux both passed `div-components` targets `form_focus`, `press_focu
 runner verified commit `5f31f063` with no failures or ignored tests. The
 renderer census was not run.
 
+## Focus callers after the repair
+
+- Pointer moves in menus and selects, focus on their containers, popover
+  entry and Tab wrapping, and popup focus return use `prevent_scroll`.
+  Navigation panel and sidebar close also preserve the page when returning
+  focus. Dialog uses native modal entry, traversal and restoration.
+- Keyboard navigation reveals menu items (including submenus and typeahead),
+  menubar triggers, navigation links, tabs, radio buttons, accordion headers
+  and roving groups. Select reveals only within its list. Slider presses
+  already preserve scroll. Form validation and its hidden control's handoff
+  reveal the visible control.
+- The editor's keyboard input tracks the caret, so taking focus preserves
+  the text viewport. The find field, Markdown edits, Notes creation and
+  search, and the guide's focus-on-open field use ordinary focus. Markdown's
+  link scrolling targets a separate preview. Divui's C facade, scroll button
+  and native element examples use ordinary focus. Window activation and the
+  internal document transitions for clipboard, drop and validation are
+  separate operations.
+
+No recording under `tests/fidelity` covers these popup or editor scroll
+positions. On Windows before the caller changes, hovering the half-visible
+menu item moved its list from 10 to 0 and focusing the editor moved its
+viewport from 800 to 0. The dialog already preserved the page position.
+
+After the caller changes Windows passed 229 tests. Reproduce with
+`cargo test --locked` and each of these argument lists.
+
+```text
+-p div-components --test popup_focus --test pinned_select --test form_focus
+-p div-components --test navigation_components --test disclosure_controls --test component_states
+-p div-components --lib menu -- select popover dialog popup roving_focus combobox tabs radio accordion sidebar form
+-p divui --features testing,ffi-integration --test focus_options --test native_focus
+-p editor --bin editor tests::
+-p markdown --bin markdown tests::
+-p notes --bin notes tests::
+```
+
 ## Sources
 
-Original work. [HTML Standard, focus management APIs](https://html.spec.whatwg.org/multipage/interaction.html#focus-management-apis). [Pinned Chrome 147 focus options recording](../../tests/fidelity/fixtures/focus-options-v1/chromium-linux.json).
+Original work. The caller choices follow the supplied interaction requirements
+and the existing Div primitives (Radix UI ledger entry M0005 for roving focus).
+[HTML Standard, focus management APIs](https://html.spec.whatwg.org/multipage/interaction.html#focus-management-apis).
+[Pinned Chrome 147 focus options recording](../../tests/fidelity/fixtures/focus-options-v1/chromium-linux.json).

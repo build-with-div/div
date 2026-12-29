@@ -1315,7 +1315,9 @@ impl Element {
     }
 
     /// Request focus for this element and scroll it into view, like DOM
-    /// `focus()`. While its window does not have the system's focus
+    /// `focus()`. To preserve ancestor scroll positions, use
+    /// [`Self::focus_with`] with [`FocusOptions::prevent_scroll`] set to `true`.
+    /// While its window does not have the system's focus
     /// ([`Document::has_focus`]) no event fires. The `focus` event follows
     /// when the window gets it.
     pub fn focus(&self) -> Result<(), Error> {
