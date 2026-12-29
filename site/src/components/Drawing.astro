@@ -1,0 +1,139 @@
+---
+// A picture drawn by Div (Shot) with dimension lines, as in a technical
+// drawing. The numbers are the pixels of the view, not of the page: the
+// picture is shown at any size and the lines keep to it.
+// scripts/home.test.mjs compares the labels with the source of the scene.
+import type { ComponentProps } from 'astro/types';
+import Shot from './Shot.astro';
+interface Dimension {
+  side: 'top' | 'left' | 'bottom';
+  from: number;
+  to: number;
+  label: string;
+}
+interface Props extends ComponentProps<typeof Shot> {
+  /** The size of the view. */
+  width: number;
+  height: number;
+  dimensions: readonly Dimension[];
+  /** On a phone, show the left part at a size that can be read, not all of it. */
+  crop?: boolean;
+}
+const { width, height, dimensions, crop, ...shot } = Astro.props;
+const room = (side: Dimension['side']) => `var(--room) * ${dimensions.some((line) => line.side === side) ? 1 : 0}`;
+---
+
+<div
+  class:list={['drawing', { crop }]}
+  style={`--w:${width};--h:${height};--top:calc(${room('top')});--left:calc(${room('left')});--bottom:calc(${room('bottom')})`}
+>
+  {
+    dimensions.map(({ side, from, to, label }) => (
+      <span class:list={['line', side, { rest: from > 0 }]} style={`--from:${from};--to:${to}`} aria-hidden="true">
+        <span>{label}</span>
+      </span>
+    ))
+  }
+  <Shot {...shot} />
+</div>
+
+<style>
+  .drawing {
+    --room: 30px;
+    position: relative;
+    container-type: inline-size;
+    padding: var(--top) 0 var(--bottom) var(--left);
+  }
+  /* One pixel of the view on the page. 100cqw is the picture's width. */
+  .drawing > * {
+    --s: calc(100cqw / var(--w));
+  }
+  .drawing :global(img) {
+    width: 100%;
+  }
+  /* Two lines away from the picture's edge, and between them the line with
+     the label. Drawn for the top; the left one is turned. */
+  .line {
+    --length: calc((var(--to) - var(--from)) * var(--s));
+    position: absolute;
+    left: calc(var(--left) + var(--from) * var(--s));
+    width: calc(var(--length) + 1px);
+    height: 22px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border: solid;
+    border-width: 0 1px;
+    font: 500 13px/1 var(--sl-font-mono);
+    white-space: nowrap;
+  }
+  .top {
+    top: calc(var(--top) - 26px);
+  }
+  .bottom {
+    bottom: calc(var(--bottom) - 26px);
+  }
+  .left {
+    top: calc(var(--top) + var(--to) * var(--s));
+    left: calc(var(--left) - 26px);
+    transform: rotate(-90deg);
+    transform-origin: 0 0;
+  }
+  .line::before,
+  .line::after {
+    --slash: linear-gradient(135deg, transparent 43%, currentcolor 43% 57%, transparent 57%);
+    content: '';
+    flex: 1;
+    height: 9px;
+    animation: draw 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .line::before {
+    margin-left: -5px;
+    background:
+      var(--slash) 0 50% / 9px 9px no-repeat,
+      linear-gradient(currentcolor 0 0) 5px 50% / 100% 1px no-repeat;
+  }
+  .line::after {
+    margin-right: -5px;
+    background:
+      var(--slash) 100% 50% / 9px 9px no-repeat,
+      linear-gradient(currentcolor 0 0) right 5px top 50% / 100% 1px no-repeat;
+  }
+  @keyframes draw {
+    from {
+      background-size: 9px 9px, 0 1px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .crop {
+      --bottom: 0px !important;
+    }
+    .crop > * {
+      --s: calc(115cqw / var(--h));
+    }
+    .crop :global(img) {
+      height: 115cqw;
+      object-fit: cover;
+      object-position: 0 0;
+    }
+    /* The lines of what is cut off. */
+    .crop .rest {
+      display: none;
+    }
+  }
+  @media (max-width: 380px) {
+    .line {
+      gap: 5px;
+      font-size: 11px;
+    }
+  }
+  /* High contrast themes remove gradients, which draw the lines. */
+  @media (forced-colors: active) {
+    .line::before,
+    .line::after {
+      forced-color-adjust: none;
+      color: CanvasText;
+    }
+  }
+</style>
