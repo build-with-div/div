@@ -57,6 +57,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 mod in_flow;
 #[path = "text_control_painter.rs"]
 mod text_control_painter;
+#[path = "text_fonts.rs"]
+mod text_fonts;
 
 #[cfg(test)]
 #[path = "picture_tests.rs"]
@@ -15412,7 +15414,7 @@ fn paint_text_glyphs(
 
     // Resolve font metrics from the styled font (CSS font-family/size), not
     // from the first shaped run which may be a fallback font (emoji, CJK).
-    let metrics = resolve_decoration_metrics(doc, style, shape_result);
+    let metrics = text_fonts::decoration_metrics(doc, style, shape_result);
 
     // Text content for CJK detection in skip-ink Auto mode.
     let text_content = fragment.text_content.as_deref();
@@ -15426,14 +15428,17 @@ fn paint_text_glyphs(
             | div_layout::TextRunOrientation::CounterClockwise
     );
     let upright = fragment.text_run_orientation == div_layout::TextRunOrientation::Upright;
-    let all_ahem_runs = !shape_result.runs.is_empty()
-        && shape_result.runs.iter().all(|run| {
-            run.font_data
-                .typeface()
-                .family_name()
-                .eq_ignore_ascii_case("Ahem")
-        });
     let deterministic_text_profile = uses_deterministic_text_profile(style);
+    let subscript = text_has_subscript_ancestor(fragment, doc);
+    let all_ahem_runs =
+        text_fonts::needs_family(style, rotated, deterministic_text_profile, subscript)
+            && !shape_result.runs.is_empty()
+            && shape_result.runs.iter().all(|run| {
+                run.font_data
+                    .typeface()
+                    .family_name()
+                    .eq_ignore_ascii_case("Ahem")
+            });
     let parent_has_visible_border =
         !fragment.node_id.is_none() && !doc.node(fragment.node_id).parent.is_none() && {
             let parent_style = &doc.node(doc.node(fragment.node_id).parent).style;
@@ -15559,12 +15564,8 @@ fn paint_text_glyphs(
             } else {
                 baseline
             };
-            let baseline = snap_aliased_ahem_keyword_baseline(
-                baseline,
-                style,
-                all_ahem_runs,
-                text_has_subscript_ancestor(fragment, doc),
-            );
+            let baseline =
+                snap_aliased_ahem_keyword_baseline(baseline, style, all_ahem_runs, subscript);
             let baseline = snap_tiny_aliased_ahem_ink_start(baseline, style, all_ahem_runs);
             let inline_origin = abs_offset.left.to_f32();
             (inline_origin, baseline)

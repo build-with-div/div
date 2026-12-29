@@ -333,8 +333,9 @@ with a full layout using equivalent `minmax()` tracks that still measure
 the items. The counters check that the ordinary case lays out changed
 boxes only once. Across builds all 930 PNGs, all 930 client rectangle
 files and all 238,935,875 bytes of computed styles matched exactly.
-Windows release passed 11 unit tests and 83 integration tests. No
-demos changed. Full suites, census and coverage were not run.
+Windows release and Linux debug at `897532b85` each passed 11 unit
+tests and 83 integration tests. The Linux commands omit `--release`.
+No demos changed. Full suites, census and coverage were not run.
 
 ```sh
 cargo test --locked --release -p div-layout --lib grid:: -- \
@@ -350,6 +351,86 @@ cargo test --locked --release --no-fail-fast -p div-layout -p div-engine -p divu
   --test item_paint_order_oracle
 ```
 
+## Font lookups while recording text
+
+Recording still took 7.701 ms on the board after the grid change.
+In a separate release run at `897532b85`, I timed parts of the painter.
+Each board recording painted 1,000 text fragments. Median elapsed times
+for those fragments together were 3.011 ms in glyph painting, including
+0.537 ms resolving the styled font for decorations, 0.428 ms checking
+the actual run families for placement adjustments and 0.499 ms building
+the logical text blobs. These timings include the probe overhead.
+Observing draws for damage cost 1.886 ms across the whole recording,
+overlapping the 3.011 ms for text and 2.061 ms for box decorations.
+
+`crates/div-paint/src/text_fonts.rs` skips resolving the decoration font
+when neither the text nor its ancestors supply a decoration. Both
+decoration phases still run to maintain opacity barriers. Run family
+names need checking for turned text, subscripts, aliased text and the
+deterministic profile. Other runs can use their existing placement.
+The checks use current inputs and keep no state across paints. They
+save the most work for many short, undecorated labels. They do not
+reduce the number of glyphs recorded or damage checks made.
+
+### Measurements
+
+As a control for changing load I also alternated five pairs of runs
+on one binary with both dumps off. A temporary switch forced the
+decoration and family lookups in one member of each pair, starting
+with forced lookups in odd pairs. The list saved work in recording.
+Board recording improved less and the board CPU medians were equal.
+Times are milliseconds.
+
+| Paired control | Always look up | Check first |
+| --- | ---: | ---: |
+| Board CPU | 12.370 [10.417, 13.021] | 12.370 [9.766, 13.672] |
+| Board recording, elapsed | 8.034 [6.881, 8.341] | 7.582 [6.006, 8.730] |
+| List CPU | 1.339 [1.116, 1.451] | 1.116 [1.004, 1.339] |
+| List recording, elapsed | 1.096 [1.010, 1.183] | 0.890 [0.846, 1.068] |
+| Page recording, elapsed | 0.827 [0.661, 0.886] | 0.666 [0.606, 0.856] |
+
+The usual five-process comparison below uses separate release builds
+without the timers or switch. Unchanged layout code also ran faster
+in the second series. The paired control gives less evidence for a
+board CPU gain than these separate builds do.
+
+| Case | Before | With the checks |
+| --- | ---: | ---: |
+| Board, CPU ms | 11.719 [11.068, 15.625] | 11.068 [10.417, 12.370] |
+| Board recording, elapsed ms | 7.701 [7.190, 10.405] | 6.657 [6.439, 7.846] |
+| Board layout, elapsed ms | 4.175 [3.515, 4.915] | 3.671 [3.603, 3.988] |
+| List, CPU ms | 1.228 [1.228, 1.451] | 1.116 [1.004, 1.451] |
+| List recording, elapsed ms | 1.035 [0.985, 1.213] | 0.933 [0.863, 1.167] |
+| Page step, CPU ms | 1.465 [0.488, 1.465] | 0.977 [0.488, 0.977] |
+| Page first bitmap, elapsed ms | 497.041 [404.434, 547.664] | 421.677 [404.723, 440.117] |
+| Page working set, MB | 158.9 [158.7, 159.3] | 159.0 [158.6, 159.2] |
+| Typing, CPU ms | 0.234 [0.234, 0.234] | 0.234 [0.156, 0.234] |
+| Empty callback, elapsed ms | 0.000 [0, 0.001] | 0.000 [0, 0] |
+
+### Verification of font lookups
+
+All 930 images, 930 client rectangle files and 238,935,875 bytes of
+computed styles matched byte for byte. The new tests cover both sources
+of decorations, removal of an inherited line and changes to the inputs
+that affect font-specific placement. Windows release passed 94 unit
+tests and 230 integration tests. Three Linux-only cases for emphasis
+and forced colors were ignored. No demos changed. Full suites, census
+and coverage were not run.
+
+```sh
+cargo test --locked --release -p div-paint --lib text_fonts:: -- \
+  decoration_ applied_decorations:: subscript ahem emphasis_ text_painter:: \
+  text_control_painter:: ruby_ text_shadow opacity_
+cargo test --locked --release --no-fail-fast -p div-paint -p divui \
+  --features divui/testing --test text_paint_tests --test paint_program_replay \
+  --test sp11_decoration_phase_tests --test source_layer_program \
+  --test emphasis_marks_oracle --test ruby_clamp --test text_details_oracle \
+  --test text_raster_oracle --test text_selection_oracle --test text_spacing_oracle \
+  --test ua_text_sections_oracle --test forced_colors_oracle --test paint_only_changes \
+  --test decoration_tests --test wpt_decoration_tests --test sp11_round12_decoration_tests \
+  --test sp11_round27_decoration_tests --test sp11_round30_decoration_tests
+```
+
 ## Sources
 
 Original work. The test shares Div's row benchmark and styled-page
@@ -357,3 +438,4 @@ fixtures and uses the workspace's existing Windows bindings for timing
 and memory. The painting change follows the phase ordering in CSS 2.2
 Appendix E and the existing Div stacking and decoration rules. The grid
 change uses CSS Grid Layout Level 2 section 12 and Div's sizing rules.
+The font checks follow Div's existing decoration and placement code.
