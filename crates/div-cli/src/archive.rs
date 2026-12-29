@@ -309,9 +309,12 @@ fn download(address: &str, file: &Path) -> Result<(), String> {
     let output = Command::new("curl")
         .args(["--fail", "--location", "--silent", "--show-error"])
         .args(["--proto", protocols, "--proto-redir", redirects])
+        // Without the file `div` compiles Skia, and it asks again at each start.
+        // So a server that never answers costs 20 seconds once, not at each
+        // retry; those are for an error that comes at once.
         .args(["--connect-timeout", "20", "--retry", "2"])
-        // Give up on a connection that has died.
-        .args(["--speed-limit", "1000", "--speed-time", "60"])
+        .args(["--retry-max-time", "20"])
+        .args(["--speed-limit", "1000", "--speed-time", "20"])
         .arg("--output")
         .arg(file)
         .arg(address)
