@@ -4,10 +4,12 @@ interface Props {
   command: string;
 }
 const { command } = Astro.props;
+// Words wrap whole on a narrow screen: not after the hyphens in them.
+const words = command.split(' ');
 ---
 
 <div class="copy">
-  <code><span class="prompt" aria-hidden="true">$</span> {command}</code>
+  <code><span class="prompt" aria-hidden="true">$</span>{words.map((word) => <> <span class="word">{word}</span></>)}</code>
   <button type="button" aria-label="Copy the command" data-command={command}>
     <Icon name="copy" size={16} class="icon-copy" />
     <Icon name="check" size={16} class="icon-done" />
@@ -33,7 +35,8 @@ const { command } = Astro.props;
 <style>
   .copy {
     margin-top: 28px;
-    width: min(100%, 720px);
+    width: fit-content;
+    max-width: 100%;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -46,12 +49,15 @@ const { command } = Astro.props;
   code {
     flex: 1;
     min-width: 0;
-    overflow-x: auto;
-    white-space: nowrap;
     font-family: var(--sl-font-mono);
     font-size: 13px;
+    line-height: 1.4;
     padding: 8px 0;
-    scrollbar-width: none;
+  }
+  .word {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   .prompt {
     color: var(--ou-muted);
