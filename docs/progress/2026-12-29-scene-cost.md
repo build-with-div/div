@@ -414,8 +414,10 @@ computed styles matched byte for byte. The new tests cover both sources
 of decorations, removal of an inherited line and changes to the inputs
 that affect font-specific placement. Windows release passed 94 unit
 tests and 230 integration tests. Three Linux-only cases for emphasis
-and forced colors were ignored. No demos changed. Full suites, census
-and coverage were not run.
+and forced colors were ignored. Linux debug at `d47df9ba7` passed 94
+unit tests and 234 integration tests with the commands below omitting
+`--release`. No demos changed. Full suites, census and coverage were
+not run.
 
 ```sh
 cargo test --locked --release -p div-paint --lib text_fonts:: -- \
@@ -429,6 +431,103 @@ cargo test --locked --release --no-fail-fast -p div-paint -p divui \
   --test ua_text_sections_oracle --test forced_colors_oracle --test paint_only_changes \
   --test decoration_tests --test wpt_decoration_tests --test sp11_round12_decoration_tests \
   --test sp11_round27_decoration_tests --test sp11_round30_decoration_tests
+```
+
+## Assembling grid item fragments
+
+I first checked the duplicate work inside damage observation. In a
+separate release probe I repeated a device matrix read and one local
+bounds calculation ten times per draw, adding a second bounds calculation
+for non-text draws. Dividing the elapsed time by ten gave a median
+0.102 ms per board recording over 121 recordings with 2,003 draws each.
+This estimates the cost of repeating those operations with warm data.
+It is under 1% of frame time. Damage observation stayed unchanged.
+
+The earlier fixed-track probe timed another 1.214 ms per update at the
+median from the end of item layout and baseline grouping through the
+assembly of the grid's in-flow children. That includes 0.533 ms setting
+up the node map and container, 0.400 ms positioning items and 0.232 ms
+finding container baselines and transferring the children. The medians
+of the parts need not sum to the median total.
+
+On that build a fragment occupied 1,008 bytes. For 1,000 ordinary items
+the grid moved the fragments from a vector into a hash map, then into
+a vector of pairs with cloned placement data, then into the final
+child list. `crates/div-layout/src/grid/item_fragments.rs` instead keeps
+the first vector as the child list. The baseline passes read the item
+indices and margins separately. Positioning changes each fragment in
+place. The board avoids three transfers of 1,000 fragments on every
+layout, even though 950 of those fragments already came from retained
+layout results.
+
+This helps large grids regardless of their track sizing functions.
+Subgrids still need their parent's final baseline groups before layout,
+so a grid containing subgrids merges them into a second vector in grid
+item order. Other formatting contexts are unchanged.
+
+### Measurements
+
+The separate release builds had very different loads. Even board
+recording and typing, whose code was unchanged, took about twice as
+long in the second series. These are the five-process results, with
+the same procedure as the previous steps.
+
+| Case | Before | In grid order |
+| --- | ---: | ---: |
+| Board, CPU ms | 11.068 [10.417, 12.370] | 20.833 [18.880, 20.833] |
+| Board layout, elapsed ms | 3.671 [3.603, 3.988] | 5.537 [5.479, 6.006] |
+| Board recording, elapsed ms | 6.657 [6.439, 7.846] | 14.755 [14.180, 15.393] |
+| List, CPU ms | 1.116 [1.004, 1.451] | 2.567 [2.232, 2.790] |
+| Page step, CPU ms | 0.977 [0.488, 0.977] | 2.930 [2.441, 3.418] |
+| Page first bitmap, elapsed ms | 421.677 [404.723, 440.117] | 913.840 [833.083, 963.790] |
+| Page working set, MB | 159.0 [158.6, 159.2] | 158.7 [158.6, 159.1] |
+| Typing, CPU ms | 0.234 [0.156, 0.234] | 0.391 [0.391, 0.469] |
+| Empty callback, elapsed ms | 0.000 [0, 0] | 0.001 [0.001, 0.001] |
+
+To compare under similar load I built both versions of the three
+changed grid functions in one release binary. A temporary switch at
+grid layout entry selected the functions from `d47df9ba7` or the new
+ones. I ran five pairs of fresh processes with the same test and both
+dumps off, starting with the older version in odd pairs. The slowest
+new layout median beat the fastest old one. Median board layout time
+fell by 30% and board CPU by 5%. The ranges for total CPU overlap.
+The other cases do not exercise this grid change.
+
+| Paired runs | Before | In grid order |
+| --- | ---: | ---: |
+| Board, CPU ms | 12.370 [11.068, 16.276] | 11.719 [9.766, 13.672] |
+| Board layout, elapsed ms | 4.190 [3.909, 5.224] | 2.925 [2.519, 3.349] |
+| Board recording, elapsed ms | 7.751 [6.995, 9.727] | 7.836 [6.602, 9.380] |
+| List, CPU ms | 1.228 [1.116, 1.674] | 1.339 [1.116, 1.674] |
+| Page step, CPU ms | 1.465 [0.977, 1.465] | 0.977 [0.977, 1.953] |
+| Page first bitmap, elapsed ms | 465.830 [448.601, 634.897] | 559.784 [434.597, 616.078] |
+| Page working set, MB | 159.0 [158.6, 159.0] | 159.0 [158.6, 159.3] |
+| Typing, CPU ms | 0.234 [0.234, 0.312] | 0.234 [0.234, 0.312] |
+
+### Verification of grid item assembly
+
+All 930 pictures and 930 files of client rectangles matched byte for
+byte. So did all 238,935,875 bytes of computed styles. The new unit
+test covers every subset of five items deferred to the second pass,
+in a grid order different from source order. It checks the baseline
+inputs, which items were laid out late, the final order and preservation
+of the vector allocation when no items were deferred.
+Windows release passed 13 unit and 83 integration tests. No demos
+changed. Full suites, census and coverage were not run.
+
+```sh
+cargo test --locked --release -p div-layout --lib grid:: -- \
+  retained_tests::a_change_lays_out_only_the_boxes_around_it \
+  retained_tests::changed_pages_lay_out_like_new_ones \
+  retained_tests::more_changed_pages_lay_out_like_new_ones
+cargo test --locked --release --no-fail-fast -p div-layout -p div-engine -p divui \
+  --features divui/testing --test grid_area_name_tests \
+  --test grid_auto_placement_cursor_tests --test grid_auto_track_max_tests \
+  --test grid_reversed_lines_tests --test grid_text_run_tests \
+  --test sp13_e_baseline_tests --test sp13_f_fragmentation_tests \
+  --test fragmented_grid_positioned_ownership --test grid_z_order_hit_testing \
+  --test grid_layout_oracle --test grid_tracks_oracle --test grid_text_run \
+  --test item_paint_order_oracle
 ```
 
 ## Sources

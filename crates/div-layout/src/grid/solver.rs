@@ -856,13 +856,10 @@ impl<'a> Grid<'a> {
         &self,
         measured: &TrackBaselines,
         columns: bool,
-        items: &[(
-            &GridItem,
-            crate::fragment::Fragment,
-            div_geometry::LogicalBoxStrut,
-        )],
+        items: &super::item_fragments::ItemFragments,
     ) -> TrackBaselines {
-        measured.with_items(items.iter().filter_map(|(item, child, margins)| {
+        let items = items.measured(&self.items);
+        measured.with_items(items.filter_map(|(item, child, margins)| {
             let baseline = self.item_baseline(item, columns)?;
             let horizontal = columns == self.direction.is_horizontal();
             let forward = runs_forward(self.direction, columns);

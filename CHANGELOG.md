@@ -210,6 +210,7 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 - Repeated scrolling can skip searching the page for sticky boxes and fixed backgrounds.
 - Recording ordinary flex and grid items can skip repeated searches for stacking order.
 - Grids can skip measuring items to size rows or columns made entirely of fixed lengths.
+- Laying out large grids uses less temporary storage for item fragments.
 - Recording plain text can skip font lookups for decorations and baseline adjustments.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
 - Screen readers get the native window title when the window has no
