@@ -393,12 +393,22 @@ cargo test --locked -p components-gallery -p markdown -p log-viewer --features w
 cargo test --locked -p div-platform --features windows --lib --no-fail-fast
 ```
 
+On Linux, `bd1e764e` passed the first three commands above with `linux`
+in place of `windows` in the features. The six focused checks covered
+window names, the first Tab in Log Viewer, gallery focus restoration
+and select names, and Markdown task and dialog names. All 20 component
+and framework checks passed, including the recorded Chrome tree
+comparison. The demo run passed 51 tests. These groups overlap. The
+Windows-only Ctrl+Right check accounts for the extra Markdown test on
+Windows. The full platform library suite was not run on Linux.
+
 `python -m unittest discover -s tools/assistive -t .` passed 33 tests on
 Windows. The Unix socket check was not run. Replaying all eight files
 verified that every differing entry occurs once in the Orca table. The
-workflow YAML parsed. Linux headless verification, the revised Bash
-script, real AT-SPI capture, GTK and IBus probes and the reader rerun
-are pending.
+workflow YAML parsed. The revised Bash driver, native AT-SPI capture,
+GTK and IBus probes and the reader rerun still need hosted verification.
+Reusing the programs from 52490325312 tests the diagnostics against
+`1c6a87e6`. Verifying the new names with Orca requires a fresh build.
 
 ## Sources
 
