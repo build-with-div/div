@@ -125,7 +125,7 @@ pub fn TooltipContent(
     for child in children {
         mount_view(&content, child);
     }
-    let arrow = state.arrow();
+    let arrow = state.square_arrow();
     set(
         &arrow,
         &[
@@ -135,7 +135,6 @@ pub fn TooltipContent(
             // `size-2.5`
             ("width", "10px"),
             ("height", "10px"),
-            ("transform", "rotate(45deg)"),
             ("border-radius", "2px"),
             ("background-color", theme.foreground.css()),
         ],

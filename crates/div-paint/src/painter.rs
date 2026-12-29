@@ -2257,7 +2257,7 @@ fn paint_fragment_contents(
     // antialiases its edges only when the tiles are drawn, which drawing the
     // box directly reproduces, so only an axis-aligned layer gets the group.
     let layer = crate::layer_text::layer(fragment, style, doc);
-    let has_composited_layer = layer.begin_group(canvas, style, suppress_transform);
+    let has_composited_layer = layer.begin_group(canvas, style, fragment, suppress_transform);
     // cc does not raster a will-change: transform layer with LCD text, so its
     // opacity groups keep plain layers.
     let _lcd_text_layer = layer.enter(canvas, fragment, doc);
@@ -4884,7 +4884,7 @@ fn paint_file_input_control(
     );
 }
 
-fn uses_native_button_theme(fragment: &Fragment, doc: &Document) -> bool {
+pub(crate) fn uses_native_button_theme(fragment: &Fragment, doc: &Document) -> bool {
     if fragment.node_id.is_none() || browser_controls::draws(doc, fragment.node_id) {
         return false;
     }

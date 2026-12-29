@@ -45,7 +45,8 @@ pub fn used_line_height(metrics: &FontMetrics, line_height: &LineHeight, font_si
         LineHeight::Normal => value,
         LineHeight::Number(number) => {
             let font_size = div_geometry::LayoutUnit::from_f32_round(font_size).to_f32();
-            div_geometry::LayoutUnit::from_f32(font_size * number).to_f32()
+            // Keep the same intermediate percentage as the lh unit.
+            div_geometry::LayoutUnit::from_f32(font_size * (number * 100.0) / 100.0).to_f32()
         }
         LineHeight::Length(_) | LineHeight::Percentage(_) => {
             div_geometry::LayoutUnit::from_f32_round(value).to_f32()

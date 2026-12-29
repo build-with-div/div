@@ -9,6 +9,30 @@ use div_layout::{Fragment, FragmentKind};
 use div_style::{ComputedStyle, Overflow, Position, Visibility};
 use skia_safe::canvas::SaveLayerFlags;
 
+mod scrolling;
+
+/// Snap the line in the layer's coordinate system before translating it.
+/// With a half-row baseline, even a quarter-row upward translation changes
+/// which row wins if both offsets are rounded together. The centered panel
+/// captures at 1.25x exercise that case with an integer title baseline and
+/// half-row baselines for both the description and the footer.
+pub(crate) fn translated_origin(
+    origin: (f32, f32),
+    device: &skia_safe::Matrix,
+    lcd: bool,
+    edging: div_geometry::TextEdging,
+) -> (f32, f32) {
+    if !lcd
+        && edging == div_geometry::TextEdging::SubpixelAntiAlias
+        && device.is_translate()
+        && device.translate_y().fract() != 0.0
+    {
+        (origin.0, (origin.1 + 0.5).floor())
+    } else {
+        origin
+    }
+}
+
 pub(crate) fn blob(
     canvas: &dyn PaintCanvas,
     shape: &div_text::shaping::ShapeResult,
@@ -51,6 +75,7 @@ pub(crate) enum Layer {
     Shared,
     Opaque,
     Transparent,
+    TransparentContents,
 }
 
 impl Layer {
@@ -62,11 +87,13 @@ impl Layer {
         self,
         canvas: &dyn PaintCanvas,
         style: &ComputedStyle,
+        fragment: &Fragment,
         suppress_transform: bool,
     ) -> bool {
         if self != Self::Transparent
             || !style.backdrop_filter.is_empty()
             || suppress_transform
+            || crate::top_layer::shared_backdrop::includes(fragment)
             || !canvas.local_to_device_as_3x3().rect_stays_rect()
         {
             return false;
@@ -83,9 +110,9 @@ impl Layer {
     ) -> Option<LcdTextLayerScope> {
         match self {
             Self::Shared => None,
-            Self::Transparent => Some(LcdTextLayerScope::without_lcd_text(
-                canvas.raw_tracking_target(),
-            )),
+            Self::Transparent | Self::TransparentContents => Some(
+                LcdTextLayerScope::without_lcd_text(canvas.raw_tracking_target()),
+            ),
             Self::Opaque => {
                 let target = canvas.raw_tracking_target();
                 let contents = crate::painter::layer_lcd_text_contents(&fragment.children, doc);
@@ -136,25 +163,29 @@ fn hinted(style: &ComputedStyle) -> bool {
         .any(|name| matches!(name.as_str(), "opacity" | "filter" | "backdrop-filter"))
 }
 
-/// The layer scan uses the same boundaries as the recorder. Only the latter
-/// needs to establish coverage, once the element actually paints.
+/// Both a separate box and a separate scroll backing stop the parent text scan.
 #[inline]
 pub(crate) fn independent(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
+    independent_box(fragment, style, doc) || scrolling::layer(fragment, style, doc) != Layer::Shared
+}
+
+#[inline]
+fn independent_box(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
     style.will_change_transform
         || style.active_transform_animation
         || style.active_opacity_animation
         || positioned(fragment, style, doc)
         || !style.backdrop_filter.is_empty()
         || (!style.will_change.is_empty() && hinted(style))
-        || (scrolls(fragment, style)
-            && (opaque_background(fragment, style)
-                || allow_transparent_scrolling(doc.zoom() * doc.device_scale_factor())))
 }
 
 #[inline]
 pub(crate) fn layer(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> Layer {
-    if !fragment.owns_element_box() || !independent(fragment, style, doc) {
+    if !fragment.owns_element_box() {
         return Layer::Shared;
+    }
+    if !independent_box(fragment, style, doc) {
+        return scrolling::layer(fragment, style, doc);
     }
     // A moving backing can be resampled between device pixels. The fixed
     // backing in the captures retains its own raster coordinates throughout
@@ -253,7 +284,11 @@ fn separates_background(fragment: &Fragment, style: &ComputedStyle, doc: &Docume
     style.has_filter()
         || style.has_mask()
         || (style.has_border_radius()
-            && crate::painter::paint_rounded_overflow_clip_eligible(fragment, style, doc))
+            && crate::painter::paint_rounded_overflow_clip_eligible(fragment, style, doc)
+            // The native theme draws an opaque face under the label. Its
+            // clip trims the contents without isolating the frame. A second
+            // group rounds the antialiased corner pixels twice.
+            && !crate::painter::uses_native_button_theme(fragment, doc))
 }
 
 fn covered(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
@@ -295,7 +330,7 @@ fn covered(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
 
 // The capture distinguishes an empty shadow from an outset decoration,
 // including transparent colours and blurs with negative spread.
-fn has_outset(style: &ComputedStyle) -> bool {
+pub(crate) fn has_outset(style: &ComputedStyle) -> bool {
     style.box_shadow.iter().any(|shadow| {
         !shadow.inset
             && (shadow.offset_x != 0.0
@@ -313,6 +348,24 @@ mod tests {
     use div_geometry::{Length, RasterConfiguration, ViewportMetrics};
     use div_style::{BoxShadow, Color, Display};
     use skia_safe::{RoundOut, Surface};
+
+    #[test]
+    fn center_translation_follows_layer_baseline_rounding() {
+        use div_geometry::TextEdging::SubpixelAntiAlias as Lcd;
+        let device = skia_safe::Matrix::translate((-320., -92.25));
+        assert_eq!(
+            translated_origin((831., 500.), &device, false, Lcd),
+            (831., 500.)
+        );
+        let origin = (831.25, 532.5);
+        assert_eq!(
+            translated_origin(origin, &device, false, Lcd),
+            (831.25, 533.)
+        );
+        assert_eq!(translated_origin(origin, &device, true, Lcd), origin);
+        let scale = skia_safe::Matrix::scale((1.5, 1.5));
+        assert_eq!(translated_origin(origin, &scale, false, Lcd), origin);
+    }
 
     fn shadow() -> BoxShadow {
         BoxShadow {
@@ -383,6 +436,66 @@ mod tests {
     fn lcd(pixels: &[u8]) -> bool {
         assert!(pixels.chunks_exact(4).any(|p| p[1] < 128), "missing text");
         pixels.chunks_exact(4).any(|p| p[0] != p[1] || p[1] != p[2])
+    }
+
+    #[test]
+    fn a_fixed_native_frame_supplies_its_own_backing() {
+        use div_geometry::{LayoutUnit, PhysicalSize};
+        use div_style::{BorderStyle, StyleColor};
+        // The fixed button in position-sticky-fixed-ancestor-iframe-child.
+        for (zoom, expected) in [(1.25, 162), (1.5, 221)] {
+            let mut doc = Document::new();
+            doc.update_resolved_style(doc.root(), |s| s.display = Display::Block);
+            let button = doc.create_node(ElementTag::Button);
+            doc.append_child(doc.root(), button);
+            doc.node_mut(button).form_control = Some(div_dom::FormControlRole::Button);
+            doc.update_resolved_style(button, |s| {
+                s.position = Position::Fixed;
+                s.left = Length::px(20.);
+                s.top = Length::px(20.);
+                s.width = Length::px(160.);
+                s.height = Length::px(24.);
+                s.display = Display::InlineBlock;
+                s.overflow_x = Overflow::Clip;
+                s.overflow_y = Overflow::Clip;
+                s.background_color = Color::from_rgba8(239, 239, 239, 255);
+                s.border_top_width = 2;
+                s.border_right_width = 2;
+                s.border_bottom_width = 2;
+                s.border_left_width = 2;
+                s.border_top_style = BorderStyle::Solid;
+                s.border_right_style = BorderStyle::Solid;
+                s.border_bottom_style = BorderStyle::Solid;
+                s.border_left_style = BorderStyle::Solid;
+                let edge = StyleColor::Resolved(Color::from_rgba8(118, 118, 118, 255));
+                s.border_top_color = edge;
+                s.border_right_color = edge;
+                s.border_bottom_color = edge;
+                s.border_left_color = edge;
+                s.border_top_left_radius = (2., 2.);
+                s.border_bottom_left_radius = (2., 2.);
+                s.border_top_right_radius = (2., 2.);
+                s.border_bottom_right_radius = (2., 2.);
+            });
+            doc.set_zoom(RasterConfiguration::chromium_linux_lcd(), zoom);
+            let mut frame = Fragment::new_box(
+                button,
+                PhysicalSize::new(LayoutUnit::from_i32(160), LayoutUnit::from_i32(24)),
+            );
+            frame.has_overflow_clip = true;
+            let style = &doc.node(button).style;
+            assert!(crate::painter::paint_rounded_overflow_clip_eligible(
+                &frame, style, &doc
+            ));
+            assert!(covered(&frame, style, &doc));
+            let viewport = ViewportMetrics::from_logical_size(320., 120., 1.).unwrap();
+            let (_, picture) = record_document(&doc, viewport).unwrap();
+            let image = pixels(&mut rasterize_picture(&picture).unwrap());
+            let edge = (20. * zoom) as usize;
+            assert_eq!(image[4 * (edge * 320 + edge + 1)], expected, "{zoom}x");
+            doc.node_mut(button).form_control_native_appearance = false;
+            assert!(!covered(&frame, &doc.node(button).style, &doc));
+        }
     }
 
     #[test]

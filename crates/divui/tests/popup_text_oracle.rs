@@ -177,6 +177,27 @@ fn page_and_layer_text_match_chrome_during_and_after_motion() {
 }
 
 #[test]
+fn panel_translation_preserves_the_layer_baseline() {
+    let data: Value = serde_json::from_str(DATA).unwrap();
+    let render = |placement: &str| {
+        let case = serde_json::json!({
+            "outer": format!("position:fixed;box-shadow:0 1px transparent;{placement}"),
+            "setup": "", "child": "",
+        });
+        page(&data, &case, 1., "Baseline")
+            .render_to_bitmap()
+            .unwrap()
+            .pixels()
+            .to_vec()
+    };
+    let previous = render("top:72px");
+    let next = render("top:73px");
+    assert!(previous != next);
+    assert!(render("top:72.5px;translate:0 -0.25px") == next);
+    assert!(render("top:72.25px;translate:0 0.375px") == previous);
+}
+
+#[test]
 fn partial_backgrounds_and_nested_layers_match_chrome() {
     check_samples(
         include_str!("../../../tests/fidelity/fixtures/popup-text-v1/coverage-linux.json"),
