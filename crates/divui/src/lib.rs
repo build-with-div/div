@@ -148,6 +148,8 @@ mod listener_store;
 mod mac_keys;
 mod panics;
 mod reported_error;
+mod startup;
+pub use startup::run_main;
 mod resource_provider;
 mod teardown;
 mod text_replacement;

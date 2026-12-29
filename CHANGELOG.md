@@ -205,6 +205,8 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
+- Windows apps without a console show startup errors and panics in a
+  message box. Apps started in a terminal keep printing there.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
 - Text and lines are closer to Chrome: text widths, lines beside floats, where
   a line can end at an inline element, inside markers, `text-indent`,

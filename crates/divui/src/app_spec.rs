@@ -155,6 +155,10 @@ impl AppSpec {
     /// A panic in a view, a listener or an effect does not end the app: see
     /// [`PanicPolicy::Report`](crate::PanicPolicy::Report).
     pub fn run(self) -> Result<(), Error> {
+        crate::run_main(|| self.run_app())
+    }
+
+    fn run_app(self) -> Result<(), Error> {
         let _report = report_panics();
         crate::paths::set_current(&self.id);
         let defaults = Defaults {

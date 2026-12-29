@@ -61,6 +61,8 @@ pub mod clipboard_formats;
 pub use clipboard_formats::ClipboardContent;
 #[cfg(all(feature = "windows", target_os = "windows"))]
 mod windows_clipboard;
+#[cfg(all(feature = "windows", target_os = "windows"))]
+pub mod windows_diagnostics;
 #[cfg(all(feature = "linux", target_os = "linux"))]
 mod x11_selection;
 

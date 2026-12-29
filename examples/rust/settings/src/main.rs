@@ -285,6 +285,10 @@ fn app(settings: Settings) -> ViewNode {
 }
 
 fn main() -> Result<(), Error> {
+    div::run_main(start)
+}
+
+fn start() -> Result<(), Error> {
     let file = match std::env::args_os().nth(1) {
         Some(file) => PathBuf::from(file),
         None => div::paths::of(APP_ID)?.config.join("settings.txt"),
