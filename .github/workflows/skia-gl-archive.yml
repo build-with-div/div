@@ -71,7 +71,11 @@ jobs:
               if len(line) - len(line.lstrip()) <= indent:
                   break
               block.append(line.strip())
-          print("SKIA_GN_ARGS=" + " ".join(block))
+          # Skia compiles its Vulkan memory allocator, but uses it only with this.
+          options = " ".join(block)
+          assert options.count("extra_cflags += [ ") == 1
+          options = options.replace("extra_cflags += [ ", 'extra_cflags += [ "-DSK_USE_VMA", ')
+          print("SKIA_GN_ARGS=" + options)
           PY
 
       - name: Compile Skia and pack it
