@@ -16,7 +16,7 @@ fn open() -> (TestApp, Log) {
 }
 
 /// The viewer with 100,000 lines, and the log they come from.
-fn open_made_up() -> (TestApp, Log, Source) {
+pub(crate) fn open_made_up() -> (TestApp, Log, Source) {
     let (mut app, log) = open();
     let mut source = Source::MadeUp(0);
     log.append(source.read().unwrap());
@@ -25,7 +25,7 @@ fn open_made_up() -> (TestApp, Log, Source) {
 }
 
 /// One frame for the scroll and one for what it changes.
-fn frame(app: &mut TestApp) {
+pub(crate) fn frame(app: &mut TestApp) {
     app.advance_frames(2, 16.0);
 }
 
