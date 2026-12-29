@@ -199,7 +199,7 @@ jobs:
           --package div-ffi
           --package div-cli
           --package div-wpt-script
-          --features "divui/async divui/http divui/websocket divui/testing"
+          --features "divui/async divui/http divui/websocket divui/testing divui/live-css"
 
       # site/showcase renders the website's screenshots. It is its own Cargo
       # workspace, so no other step compiles it, and a divui or
@@ -508,7 +508,7 @@ jobs:
           --package div-ffi
           --package div-cli
           --package div-wpt-script
-          --features divui/async
+          --features "divui/async divui/live-css"
 
       - name: Confirm LF checkout bytes are unchanged
         if: steps.scope.outputs.scope != 'skip'
