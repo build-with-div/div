@@ -1,5 +1,35 @@
 # Frame costs outside raster, 29 December 2026
 
+## Outcome
+
+Windows release medians and ranges across five processes at each end
+of the series. Frame CPU excludes raster, presentation and an active
+accessibility adapter. Other builds ran during these measurements.
+The sections below give the individual comparisons and work counts.
+
+| Case | Initial `c5f3538d1` | Final `fd6d39774` | Goal |
+| --- | ---: | ---: | ---: |
+| Board, CPU ms | 14.323 [13.672, 15.625] | 9.766 [9.766, 10.417] | <4 |
+| Page first bitmap, elapsed ms | 421.604 [397.540, 449.438] | 433.372 [402.372, 439.686] | <600 |
+| Page working set, MB | 166.1 [165.7, 166.3] | 150.4 [150.1, 150.7] | 108.5 |
+| Page scroll, CPU ms | 10.254 [9.766, 12.207] | 0.977 [0.977, 0.977] | <3 |
+| List scroll, CPU ms | 1.339 [1.339, 1.451] | 1.116 [1.004, 1.228] | <1.5 |
+| Typing, CPU ms | 0.234 [0.234, 0.234] | 0.234 [0.156, 0.234] | <1.5 |
+
+Startup, list scrolling and typing already met their time goals in
+this benchmark. Startup and typing showed no measurable speedup.
+In a separate window application test, 2,500 empty callbacks returned
+2,500 frames for presentation at `90c1a1916` and zero at `fd6d39774`.
+
+The board reuses 950 item layouts per update, but recording still
+walks the entire grid. Recording alone took 6.722 ms elapsed
+[6.611, 6.997] in the final series. Reaching 4 ms needs paint records
+that survive layout, with placement and clipping checked on reuse.
+Reducing page memory further calls for smaller fragment records.
+With accessibility active, scrolling still changes 28,001 node bounds
+per step. Moving those bounds into scroll container coordinates would
+require changes to the tree and tests against the platform adapters.
+
 ## Method
 
 `cargo test --locked --release -p div-components --test scene_cost -- --ignored --nocapture`
@@ -812,8 +842,12 @@ remaining costs with the same release procedure as before.
 
 Windows release passed 25 platform and 32 UI unit tests, plus 64
 integration tests. The ignored measurement passed separately in
-each of the five runs. No demos changed. Full suites, census and
-coverage were not run.
+each of the five runs. Linux debug at `fd6d39774` passed the same
+25, 32 and 64 tests using `linux` in place of `windows` and omitting
+`--release`. The timing test was ignored on Linux. The separate
+`no_display` check passed. Both `multi_window` and `wake` reported
+skips without an X11 display. No demos changed. Full suites, census
+and coverage were not run.
 
 ```sh
 cargo test --locked --release -p divui --features windows,testing \
@@ -831,6 +865,8 @@ cargo test --locked --release --no-fail-fast -p divui \
   --test native_popups_draw --test native_popup_windows \
   --test window_events_oracle --test window_focus --test resize_observer \
   --test intersection_observer --test app_resilience
+cargo test --locked --no-fail-fast -p div-platform --features linux \
+  --test multi_window --test wake --test no_display
 ```
 
 ## Sources
