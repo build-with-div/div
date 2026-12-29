@@ -83,12 +83,8 @@ fn notes(layout: Layout) -> ViewNode {
     } else {
         "note-light"
     };
-    let words = create_signal(0);
-    let count = move |event: &Event| {
-        let field = event.target().expect("the notes field");
-        let text = field.control_value().unwrap().unwrap_or_default();
-        words.set(text.split_whitespace().count());
-    };
+    let text = create_signal(String::new());
+    let words = create_memo(move || text.with(|note| note.split_whitespace().count()));
     view! {
         <Card css={NOTES}>
           <div style:display="flex" style:flex-direction="column" style:flex-grow="1"
@@ -100,7 +96,7 @@ fn notes(layout: Layout) -> ViewNode {
                 </span>
             </div>
             <div style:display="flex" style:flex-grow="1">
-                <Textarea id={id} rows={2} placeholder={"Add a note…"} on:input={count} />
+                <Textarea id={id} rows={2} placeholder={"Add a note…"} value=text />
             </div>
           </div>
         </Card>
@@ -136,10 +132,7 @@ fn checklist(layout: Layout, meeting: Meeting) -> ViewNode {
                 on_checked_change: Some(std::rc::Rc::new(move |next| value.set(next))),
                 ..Default::default()
             });
-            labelled(
-                name,
-                |id| view! { <Checkbox state={state} invalid={false} id={id} /> },
-            )
+            labelled(name, |id| view! { <Checkbox state={state} id={id} /> })
         })
         .collect();
     let done = create_memo(move || {
@@ -173,12 +166,12 @@ fn checklist(layout: Layout, meeting: Meeting) -> ViewNode {
                     {meeting.avatars()}
                 </AvatarGroup>
             </div>
-            <Separator orientation={Orientation::Horizontal} />
+            <Separator />
             <div style:display="flex" style:align-items="center" style:justify-content="space-between">
                 <span style:font-size="14px" style:font-weight="500">"Checklist"</span>
                 <Badge variant={BadgeVariant::Secondary}>{format!("{} of {}", done.get(), tasks.len())}</Badge>
             </div>
-            <Progress value={progress} max={100.0} css={&[]} />
+            <Progress value={progress} />
             {rows}
             <div style:display="flex" style:justify-content="flex-end" style:gap="8px" style:padding-top="4px">
                 <Button variant={ButtonVariant::Outline} size={ButtonSize::Sm} on:click={reset}>"Reset"</Button>
@@ -211,7 +204,7 @@ fn reminder(layout: Layout) -> ViewNode {
           <div style:display="flex" style:flex-direction="column"
               style:padding={layout.padding()} style:gap={layout.gap()}>
             <div style:display="flex" style:align-items="center" style:justify-content="space-between">
-                {labelled("Reminder", |id| view! { <Switch state={toggle} size={SwitchSize::Default} id={id} /> })}
+                {labelled("Reminder", |id| view! { <Switch state={toggle} id={id} /> })}
                 <Badge variant={BadgeVariant::Outline}>
                     {if status.is_checked() { format!("{} min before", minutes.value()[0]) } else { "Off".to_owned() }}
                 </Badge>

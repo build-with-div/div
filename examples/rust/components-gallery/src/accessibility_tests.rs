@@ -35,8 +35,8 @@ fn gallery_labels_target_their_own_control() {
         with_theme(Theme::LIGHT, || {
             view! {
                 <div>
-                    {field("Name", view! { <Input input_type={"text"} /> })}
-                    {wide_field("Name", view! { <Input input_type={"text"} /> })}
+                    {field("Name", view! { <Input /> })}
+                    {wide_field("Name", view! { <Input /> })}
                 </div>
             }
         })

@@ -40,7 +40,7 @@ pub fn section() -> ViewNode {
             <Form state={form}>
                 <Field name="username" validate={short}>
                     <FieldLabel>"Username"</FieldLabel>
-                    <Input input_type={"text"} placeholder={"ada"} />
+                    <Input placeholder={"ada"} />
                     <FieldDescription>"Your public name."</FieldDescription>
                     <FieldError />
                 </Field>
@@ -59,11 +59,11 @@ pub fn section() -> ViewNode {
                     <FieldLabel>"Notify me about"</FieldLabel>
                     <RadioGroup state={notify}>
                         <div style:display="flex" style:align-items="center" style:gap="8px">
-                            <RadioGroupItem value={"all"} disabled={false} id={all.clone()} />
+                            <RadioGroupItem value={"all"} id={all.clone()} />
                             <Label html_for={all}>"Everything"</Label>
                         </div>
                         <div style:display="flex" style:align-items="center" style:gap="8px">
-                            <RadioGroupItem value={"none"} disabled={false} id={none.clone()} />
+                            <RadioGroupItem value={"none"} id={none.clone()} />
                             <Label html_for={none}>"Nothing"</Label>
                         </div>
                     </RadioGroup>
@@ -76,7 +76,7 @@ pub fn section() -> ViewNode {
                         <FieldError />
                     </FieldContent>
                 </Field>
-                <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
+                <Button>
                     "Save"
                 </Button>
             </Form>

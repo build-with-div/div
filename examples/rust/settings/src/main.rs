@@ -14,11 +14,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use div::prelude::*;
-use div_components::primitives::{
-    RadioGroupOptions, RadioGroupState, SelectOptions, SelectState, SwitchOptions, SwitchState,
-    TabsOptions, TabsState,
-};
-use div_components::*;
+use div_components::prelude::*;
 
 const APP_ID: &str = "dev.example.settings";
 
@@ -126,20 +122,6 @@ fn follow_look(settings: Settings) {
     });
 }
 
-/// For `ref=` on a text field: its `value` attribute, which a reset of the
-/// form returns to, follows a setting. `default_value` takes a constant.
-fn saved(settings: Settings, name: &'static str) -> impl FnOnce(&Element) {
-    move |field| {
-        let field = field.downgrade();
-        create_effect(move || {
-            if let Some(field) = field.upgrade() {
-                let value = settings.get(name);
-                field.set_attribute("value", &value).expect("a text field");
-            }
-        });
-    }
-}
-
 fn profile(settings: Settings) -> ViewNode {
     let form = FormState::new(move |data| settings.set(data.iter()));
     // `Input` has no `max_length`, and `required` takes spaces, as in HTML.
@@ -151,12 +133,12 @@ fn profile(settings: Settings) -> ViewNode {
         <Form state={form}>
             <Field name="name" validate={short}>
                 <FieldLabel>"Name"</FieldLabel>
-                <Input input_type={"text"} required={true} ref={saved(settings, "name")} />
+                <Input required={true} default_value={move || settings.get("name")} />
                 <FieldError />
             </Field>
             <Field name="email">
                 <FieldLabel>"Email"</FieldLabel>
-                <Input input_type={"email"} required={true} ref={saved(settings, "email")} />
+                <Input input_type={"email"} required={true} default_value={move || settings.get("email")} />
                 <FieldDescription>"For messages about your account."</FieldDescription>
                 <FieldError />
             </Field>
@@ -242,12 +224,12 @@ fn network(settings: Settings) -> ViewNode {
             </Field>
             <Field name="host" disabled={move || !on.get()} validate={host}>
                 <FieldLabel>"Address"</FieldLabel>
-                <Input input_type={"text"} required={true} ref={saved(settings, "host")} />
+                <Input required={true} default_value={move || settings.get("host")} />
                 <FieldError />
             </Field>
             <Field name="port" disabled={move || !on.get()} validate={port}>
                 <FieldLabel>"Port"</FieldLabel>
-                <Input input_type={"text"} ref={saved(settings, "port")} />
+                <Input default_value={move || settings.get("port")} />
                 <FieldError />
             </Field>
             <div class="buttons"><Button>"Save"</Button></div>

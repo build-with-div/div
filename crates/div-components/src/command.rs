@@ -202,10 +202,14 @@ fn dialog_command(command: CommandState, children: Children) -> ViewNode {
 }
 
 /// The search field, with `placeholder` while empty.
+/// `value` sets the search text and follows changes to its source. A
+/// `Signal<String>` also receives searches. Omit `value` when managing
+/// the search through `CommandOptions::search`.
 #[allow(non_snake_case)]
 #[component]
 pub fn CommandInput(
-    #[prop(optional, into)] placeholder: Option<&'static str>,
+    #[prop(optional, into)] placeholder: crate::TextProp,
+    #[prop(optional, into)] value: crate::TextProp,
     #[prop(optional, into)] disabled: BoolProp,
 ) -> ViewNode {
     let state = part_state("CommandInput");
@@ -254,11 +258,8 @@ pub fn CommandInput(
     set_border(&input, "0");
     set_color(&input, "background-color", "transparent");
     set_color(&input, "color", theme.popover_foreground);
-    if let Some(placeholder) = placeholder {
-        input
-            .set_attribute("placeholder", placeholder)
-            .expect("set the placeholder");
-    }
+    placeholder.set_placeholder(&input);
+    value.set_search(&input, state);
     disabled.attributes(&input, &[("disabled", "")]);
     StateRules::default()
         .rule(&[When::Disabled], |rule| {

@@ -33,10 +33,10 @@ The file is in the app's config folder. To use another one, add its path:
   through `match_media`.
 - **A switch that is off sends nothing**, as in HTML, and neither do disabled
   fields. The form's handler adds `proxy = off` itself.
-- **Undo changes** is a reset button. A reset goes back to the `value`
-  attribute of a text field, and `saved` keeps that at the setting. The network
-  form has no such button: a reset returns a switch to what it was when it was
-  made, not to what was saved last.
+- **Undo changes** resets the fields to the last saved settings. Each
+  `default_value` closure reads a setting and updates the field's reset
+  value when it changes. The network form has no reset button because a
+  switch resets to its state at creation.
 
 - **The file** is written anew with each change. Settings the app does not know
   stay in it; comments and the order of the lines don't.

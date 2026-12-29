@@ -6,7 +6,9 @@
 //! The props struct is public and unchanged in shape: a required prop is a
 //! field of its own type, and an optional prop (`#[prop(optional)]` or
 //! `#[prop(default = expr)]`) is an `Option` of it, which the component
-//! resolves to `Default::default()` or the expression.
+//! resolves to `Default::default()` or the expression. A prop with
+//! `#[prop(builder_default = expr)]` keeps its plain field type and
+//! the builder fills it before calling the component.
 //!
 //! The builder (`TagProps::__builder()`, hidden from the docs) has one type
 //! parameter per required prop, `div::__props::Unset` until its setter is
@@ -20,6 +22,8 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
 use syn::{Expr, Ident, ItemFn, Type};
+
+mod builder_defaults;
 
 /// Entry point for the `#[component]` attribute macro.
 pub(crate) fn component_macro(_attr: TokenStream, input: TokenStream) -> TokenStream {
@@ -42,6 +46,8 @@ enum Fill {
     Optional,
     /// The expression of `#[prop(default = expr)]`.
     Default(Box<Expr>),
+    /// Filled by the builder so the public field keeps its original type.
+    BuilderDefault(Box<Expr>),
 }
 
 /// One component parameter.
@@ -152,9 +158,11 @@ fn transform_component(func: ItemFn) -> syn::Result<TokenStream> {
     for prop in &props {
         let Prop { ident, ty, .. } = prop;
         match &prop.fill {
-            Fill::Required => {
+            Fill::Required | Fill::BuilderDefault(_) => {
                 let doc = if prop.children {
                     "Auto-generated children prop."
+                } else if matches!(prop.fill, Fill::BuilderDefault(_)) {
+                    "Optional in `view!`. The builder supplies the default."
                 } else {
                     "Auto-generated required prop."
                 };
@@ -351,16 +359,7 @@ fn builder_items(
         let ty = &prop.ty;
         quote! { #param: #name<#ty> }
     });
-    let finish = props.iter().map(|prop| {
-        let ident = prop.ident;
-        match prop.fill {
-            Fill::Required => {
-                let name = trait_of(prop);
-                quote! { #ident: #name::__take(self.#ident) }
-            }
-            _ => quote! { #ident: self.#ident },
-        }
-    });
+    let finish = builder_defaults::finish(props_name, props, trait_of);
     let prop_names = props.iter().map(|prop| prop.ident.unraw().to_string());
     let unset_params = params.iter().map(|_| &unset);
     let generics = if params.is_empty() && lifetime.is_none() {
@@ -407,7 +406,7 @@ fn builder_items(
             where
                 #(#bounds),*
             {
-                #props_name { #(#finish),* }
+                #finish
             }
         }
     }
@@ -422,19 +421,11 @@ fn prop_options(attrs: &[syn::Attribute]) -> syn::Result<(Fill, bool, bool)> {
     let mut into = false;
     for attr in attrs.iter().filter(|attr| attr.path().is_ident("prop")) {
         attr.parse_nested_meta(|meta| {
-            let fills_already = !matches!(fill, Fill::Required);
-            if meta.path.is_ident("optional") {
-                if fills_already {
-                    return Err(meta.error("a prop takes one of `optional` and `default`"));
-                }
-                fill = Fill::Optional;
-                Ok(())
-            } else if meta.path.is_ident("default") {
-                if fills_already {
-                    return Err(meta.error("a prop takes one of `optional` and `default`"));
-                }
-                let expr: Expr = meta.value()?.parse()?;
-                fill = Fill::Default(Box::new(expr));
+            if meta.path.is_ident("optional")
+                || meta.path.is_ident("default")
+                || meta.path.is_ident("builder_default")
+            {
+                fill = builder_defaults::parse(&fill, meta)?;
                 Ok(())
             } else if meta.path.is_ident("children") {
                 children = true;
@@ -444,7 +435,7 @@ fn prop_options(attrs: &[syn::Attribute]) -> syn::Result<(Fill, bool, bool)> {
                 Ok(())
             } else {
                 Err(meta.error(
-                    "unknown prop option; expected `optional`, `default = expr`, `into` or \
+                    "unknown prop option; expected `optional`, `default = expr`, `builder_default = expr`, `into` or \
                      `children`",
                 ))
             }
@@ -453,7 +444,7 @@ fn prop_options(attrs: &[syn::Attribute]) -> syn::Result<(Fill, bool, bool)> {
     Ok((fill, children, into))
 }
 
-// ─── Tests ──────────────────────────────────────────────────────────
+// â”€â”€â”€ Tests â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 #[cfg(test)]
 mod tests {

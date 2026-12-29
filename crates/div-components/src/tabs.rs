@@ -61,7 +61,10 @@ fn mount(parent: &Element, children: Vec<ViewNode>) {
 /// parts in `children`.
 #[allow(non_snake_case)]
 #[component]
-pub fn Tabs(state: TabsState, children: Children) -> ViewNode {
+pub fn Tabs(
+    #[prop(builder_default = TabsState::new(Default::default()))] state: TabsState,
+    children: Children,
+) -> ViewNode {
     let root = state.root();
     styled(&root, "tabs", &[("display", "flex"), ("gap", "8px")]);
     if state.orientation() == Orientation::Horizontal {

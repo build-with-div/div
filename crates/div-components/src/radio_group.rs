@@ -53,7 +53,7 @@ fn part_state(state: Option<RadioGroupState>) -> RadioGroupState {
 #[allow(non_snake_case)]
 #[component]
 pub fn RadioGroup(
-    state: RadioGroupState,
+    #[prop(builder_default = RadioGroupState::new(Default::default()))] state: RadioGroupState,
     #[prop(optional, into)] disabled: BoolProp,
     children: Children,
 ) -> ViewNode {

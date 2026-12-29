@@ -137,11 +137,12 @@ impl FormState {
 }
 
 /// A `form` element that checks its [`Field`]s before it submits. `gap` is
-/// the space between its children (24px by default).
+/// the space between its children (24px by default). Without a state it
+/// validates the fields. Pass a FormState to handle a valid submission.
 #[allow(non_snake_case)]
 #[component]
 pub fn Form(
-    state: FormState,
+    #[prop(builder_default = FormState::new(|_| {}))] state: FormState,
     #[prop(default = "24px")] gap: &'static str,
     children: Children,
 ) -> ViewNode {

@@ -45,7 +45,6 @@ pub fn section() -> ViewNode {
         default_value: Some("comfortable".into()),
         ..RadioGroupOptions::default()
     });
-    let invalid = RadioGroupState::new(RadioGroupOptions::default());
     let groups = vec![
         view! {
             <RadioGroup state={plan}>
@@ -55,7 +54,7 @@ pub fn section() -> ViewNode {
             </RadioGroup>
         },
         view! {
-            <RadioGroup state={invalid}>
+            <RadioGroup>
                 {option("terms", "accept", "Accept", false, true)}
                 {option("terms", "decline", "Decline", false, true)}
             </RadioGroup>

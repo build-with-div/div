@@ -77,7 +77,7 @@ fn team_page() -> ViewNode {
     }]);
     let remove = move |email: &str| members.update(|all| all.retain(|one| one.email != email));
     view! {
-        <Card css={&[]}>
+        <Card>
             <CardHeader>
                 <CardTitle>"Team"</CardTitle>
                 <CardDescription>{format!("People: {}", members.with(Vec::len))}</CardDescription>
@@ -117,7 +117,7 @@ Line by line:
 
 | React | Div |
 | --- | --- |
-| `import { Button } from "@/components/ui/button"` | `use div_components::*;`, because a tag needs `Button` and `ButtonProps` |
+| `import { Button } from "@/components/ui/button"` | `use div_components::prelude::*;` brings in both `Button` and `ButtonProps` |
 | `useState([…])` | `create_signal(vec![…])`; read with `get()` or `with(…)`, change with `set` or `update` |
 | The function runs again after a change | It runs once. Only the `{…}` that read the signal run again |
 | `members.map(…)` with `key` | `For(items, key, row)`. A row is built once for its key, so a value that changes in it has to be a signal |

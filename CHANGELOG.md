@@ -107,6 +107,17 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   parameters, all optional in `view!`. `disabled` and `invalid` take a `bool`, a
   signal or a closure (`BoolProp`). Code that calls the functions without
   `view!` must pass the new arguments. `ButtonSize` has four icon sizes.
+- Import unstyled dialog tags and their props from
+  `div_components::primitives::dialog::*`. The shorter
+  `div_components::primitives::*` still provides `DialogState` and
+  `DialogOptions` and can now be used alongside `div_components::*`
+  for styled dialogs.
+- `Input`, `Textarea` and `CommandInput` take a live `value`. A
+  `Signal<String>` also receives edits. Placeholders and text defaults
+  accept strings, signals, memos and closures. When constructing props
+  structs directly, use `Option<TextProp>` for these fields, for example
+  `placeholder: Some("Name".into())`, and set unused fields to `None`.
+  This includes choice placeholders and menu radio group defaults.
 - C ABI: `divui_document_root` gives the `body` element. The page's overflow,
   scroll position and scroll sizes belong to `html`, which the new
   `divui_document_element` gives.
@@ -129,6 +140,8 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Added
 
+- `div_components::prelude::*` brings in styled components, their props
+  and state types alongside `div::prelude::*`.
 - **Styles:** `stylesheet!`, `style!` and `css!`, which refuse at build time
   what a browser would drop without a word, such as a stray `;` between rules;
   sheets read at run time with `StyleSheet::from_css`, which reports what it
@@ -188,6 +201,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   write cannot restart an expired timer.
 - **Components:** more than forty shadcn/ui components, from accordion to
   tooltip. A `dark` class or a changed custom property restyles them in place.
+  [Component defaults](docs/progress/2026-12-29-everyday.md) let a control
+  keep its own state. A text input needs only `<Input />`. Cards and table
+  cells can omit `css`, and rows start unselected.
 - **CLI:** `div dev` shows a changed CSS file in the running app, without a
   build or a restart; the `shadcn` template; `div build` writes the third-party notices
   and, for Windows installers, an `.ico` file, and `--folder` chooses where the
@@ -211,6 +227,9 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
 
 ### Changed
 
+- In debug builds, `div-components` warns when a controlled property
+  has a signal without its change callback. For example, `Switch` names
+  `on_checked_change` when you supply only `checked`.
 - Windows and Linux windows show the first frame with a software copy and
   prepare Vulkan in the background when processor drawing is expensive.
   Small updates stay on the processor, which also takes over if the device fails.

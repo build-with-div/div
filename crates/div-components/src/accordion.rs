@@ -22,7 +22,7 @@ fn mount(parent: &Element, children: Vec<ViewNode>) {
 #[allow(non_snake_case)]
 #[component]
 pub fn Accordion(
-    state: AccordionState,
+    #[prop(builder_default = AccordionState::new(Default::default()))] state: AccordionState,
     #[prop(optional, into)] disabled: BoolProp,
     children: Children,
 ) -> ViewNode {

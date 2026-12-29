@@ -14,11 +14,7 @@
 use std::rc::Rc;
 
 use div::prelude::*;
-use div_components::primitives::{
-    CheckboxOptions, CheckboxState, RadioGroupOptions, RadioGroupState, SelectOptions, SelectState,
-    SwitchOptions, SwitchState,
-};
-use div_components::*;
+use div_components::prelude::*;
 
 /// The countries that the select offers.
 const COUNTRIES: [(&str, &str); 4] = [
@@ -85,7 +81,7 @@ fn sign_up_form(
         <Form state={form}>
             <Field name="name">
                 <FieldLabel>"Name"</FieldLabel>
-                <Input input_type={"text"} placeholder={"Ada Lovelace"} required={true} />
+                <Input placeholder={"Ada Lovelace"} required={true} />
                 <FieldError />
             </Field>
             <Field name="email" invalid_message={"Please enter an email address."}>
@@ -121,11 +117,11 @@ fn sign_up_form(
                 <FieldLabel>"Plan"</FieldLabel>
                 <RadioGroup state={plan}>
                     <div style:display="flex" style:align-items="center" style:gap="8px">
-                        <RadioGroupItem value={"free"} disabled={false} id={"plan-free"} />
+                        <RadioGroupItem value={"free"} id={"plan-free"} />
                         <Label html_for={"plan-free"}>"Free"</Label>
                     </div>
                     <div style:display="flex" style:align-items="center" style:gap="8px">
-                        <RadioGroupItem value={"team"} disabled={false} id={"plan-team"} />
+                        <RadioGroupItem value={"team"} id={"plan-team"} />
                         <Label html_for={"plan-team"}>"Team"</Label>
                     </div>
                 </RadioGroup>
@@ -146,10 +142,10 @@ fn sign_up_form(
                 </FieldContent>
             </Field>
             <div style:display="flex" style:gap="8px">
-                <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
+                <Button>
                     "Create account"
                 </Button>
-                <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}
+                <Button variant={ButtonVariant::Outline}
                     button_type={"reset"}>
                     "Reset"
                 </Button>
@@ -206,7 +202,7 @@ fn application_view() -> ViewNode {
                 >
                     {account.get()}
                 </p>
-                <Card css={&[]}>
+                <Card>
                     <CardHeader>
                         <CardTitle>"Create an account"</CardTitle>
                         <CardDescription>"All fields are required, except the news."</CardDescription>

@@ -1,6 +1,5 @@
 //! Collapsible gallery section.
 use div::prelude::*;
-use div_components::primitives::CollapsibleState;
 use div_components::*;
 
 /// One bordered line of the list.
@@ -23,10 +22,9 @@ fn line(text: &'static str) -> ViewNode {
 /// A list whose first line always shows and whose other lines open and
 /// close.
 pub fn section() -> ViewNode {
-    let state = CollapsibleState::new(Default::default());
     view! {
         <div style:width="350px" style:max-width="100%" style:font-size="14px" style:line-height="20px">
-            <Collapsible state={state}>
+            <Collapsible>
                 <CollapsibleTrigger>
                     <span style:display="flex" style:align-items="center" style:gap="8px" style:padding="6px 0px">
                         <span style:font-size="14px" style:font-weight="600">"Release details"</span>

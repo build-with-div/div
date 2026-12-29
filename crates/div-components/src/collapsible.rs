@@ -19,7 +19,7 @@ fn part(element: Element, slot: &str, children: Vec<ViewNode>) -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn Collapsible(
-    state: CollapsibleState,
+    #[prop(builder_default = CollapsibleState::new(Default::default()))] state: CollapsibleState,
     #[prop(optional, into)] disabled: BoolProp,
     children: Children,
 ) -> ViewNode {

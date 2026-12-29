@@ -8,24 +8,15 @@
 
 use std::rc::Rc;
 
-use div::prelude::*;
 use div::testing::TestApp;
 use div::ColorScheme;
-use div_components::primitives::{
-    DialogOptions, DialogState, SelectOptions, SelectState, SwitchOptions, SwitchState,
-};
-use div_components::*;
+
+use div::prelude::*;
+use div_components::prelude::*;
 
 #[path = "../../divui/tests/support/page_samples.rs"]
 #[allow(dead_code)]
 mod page_samples;
-
-/// What the page tells an app to import.
-#[allow(unused_imports)]
-mod imports {
-    use div::prelude::*;
-    use div_components::*;
-}
 
 use page_samples::{is_part_of, pages, rust_blocks};
 
@@ -75,7 +66,7 @@ fn card() -> ViewNode {
 fn label_and_separator() -> ViewNode {
     view! {
         <Label>"Div"</Label>
-        <Separator orientation={Orientation::Horizontal} />
+        <Separator />
     }
 }
 
@@ -90,20 +81,7 @@ fn wide_button() -> ViewNode {
 }
 
 fn name_field(name: Signal<String>) -> ViewNode {
-    let field = create_node_ref();
-    create_effect(move || {
-        if let Some(input) = field.get() {
-            input
-                .set_control_value(&name.get())
-                .expect("a text field takes a value");
-        }
-    });
-    view! {
-        <Input input_type={"text"} ref={field} on:input={move |event: &Event| {
-            let input = event.target().expect("an input event has a target");
-            name.set(input.control_value().ok().flatten().unwrap_or_default());
-        }} />
-    }
+    view! { <Input placeholder="Your name" value=name /> }
 }
 
 fn notify_switch(notify: Signal<bool>) -> ViewNode {
@@ -173,7 +151,7 @@ fn rename_dialog(name: Signal<String>) -> ViewNode {
                 <Form state={form}>
                     <Field name="name">
                         <FieldLabel>"New name"</FieldLabel>
-                        <Input input_type={"text"} required=true />
+                        <Input required=true />
                         <FieldError />
                     </Field>
                     <DialogFooter>
@@ -199,9 +177,9 @@ fn invoice_table(invoices: Signal<Vec<Invoice>>) -> ViewNode {
     view! {
         <Table>
             <TableHeader>
-                <TableRow selected={None}>
-                    <TableHead css={&[]}>"Invoice"</TableHead>
-                    <TableHead css={&[]}>"Status"</TableHead>
+                <TableRow>
+                    <TableHead>"Invoice"</TableHead>
+                    <TableHead>"Status"</TableHead>
                     <TableHead css={RIGHT}>"Amount"</TableHead>
                 </TableRow>
             </TableHeader>
@@ -210,9 +188,9 @@ fn invoice_table(invoices: Signal<Vec<Invoice>>) -> ViewNode {
                     move || invoices.get(),
                     |invoice| invoice.id,
                     |Invoice { id, status, amount }| view! {
-                        <TableRow selected={None}>
-                            <TableCell css={&[]}>{format!("INV-{id}")}</TableCell>
-                            <TableCell css={&[]}>{status}</TableCell>
+                        <TableRow>
+                            <TableCell>{format!("INV-{id}")}</TableCell>
+                            <TableCell>{status}</TableCell>
                             <TableCell css={RIGHT}>{amount}</TableCell>
                         </TableRow>
                     },
@@ -312,7 +290,7 @@ fn team_page() -> ViewNode {
     }]);
     let remove = move |email: &str| members.update(|all| all.retain(|one| one.email != email));
     view! {
-        <Card css={&[]}>
+        <Card>
             <CardHeader>
                 <CardTitle>"Team"</CardTitle>
                 <CardDescription>{format!("People: {}", members.with(Vec::len))}</CardDescription>
