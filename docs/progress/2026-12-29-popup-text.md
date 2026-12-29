@@ -464,10 +464,17 @@ matched afterwards.
 
 ## Checks after the scroll correction
 
-Windows passed 225 tests. The popup oracle still matched all 1,344
-lines. The component and twelve-area counts above are measurements
-of `2cdf2a113`, before the scroll correction. The repeat Linux run
-and the full census have not run on this revision.
+At `bbf779465`, 225 tests passed on Windows and 228 on Linux. Both
+systems matched all 24 dotted borders and all 1,344 text smoothing
+decisions. The Linux renderer built with
+`cargo build --locked -p div-components-render`. The first command
+below passed 81 tests on Windows and 84 on Linux with
+`--test native_opacity_lcd_text` added. The other counts were the
+same on both systems.
+
+The component and twelve-area picture counts above are measurements
+of `2cdf2a113`, before the scroll correction. There are no repeat
+picture comparison or full census results here for `bbf779465`.
 
 - `cargo test --locked -p div-engine -p divui --features divui/testing --test scroll_border_pixels --test popup_text_oracle --test panel_raster --test scroll_over_svg --test svg_partial_raster --test inline_svg_text --test table_background_overflow_phases --test table_cell_contents --test native_control_scales --test native_fieldset_scroll_owner --test form_controls_under_change --test transform_scroll_overflow --test animation_transform_ownership --test native_transform_composition --test fixed_in_scrolled_page --test partial_raster --test paint_damage --test text_raster_oracle` passed 81.
 - `cargo test --locked -p div-paint -p div-text --test sp11_round22_border_tests --test sp11_round23_border_tests --test sp11_round24_border_tests --test paint_program_replay --test recording_reuse --test text_paint_tests --test panel_glyph --test backdrop_tiles --test transform_ownership --test positioned_text_blob_tests` passed 109.

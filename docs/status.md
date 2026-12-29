@@ -50,7 +50,7 @@ What the three rows about components cover:
   and 2× improved. No picture got worse in either component comparison.
   Only Menubar at 1.25× and 1.5× still differs by more than 20 levels.
   The separate smoothing test matches Chrome on **1,344 of 1,344 lines**
-  at four scales on Windows and Linux at `2cdf2a113`.
+  at four scales on Windows and Linux at `bbf779465`.
 
 The per-area numbers on the site's support page, from
 [`support.json`](../site/src/data/support.json), are older than most of the
