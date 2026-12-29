@@ -215,6 +215,10 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   seconds of document time. Loops stay on their first frame.
 - The components gallery opens with a checklist, reminder controls and
   notes with a live word count. Try them in light and dark side by side.
+- After a click, pressing Ctrl, Alt or Meta keeps the focus ring hidden
+  on buttons, links, checkboxes and focusable divs. Shift still shows it.
+- A select that displays several rows, such as `<select size="4">`,
+  no longer shows a drop-down arrow.
 - Rows with the same style inputs share cascade results, making long lists faster to build.
 - Text and lines are closer to Chrome: text widths, lines beside floats, where
   a line can end at an inline element, inside markers, `text-indent`,

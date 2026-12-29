@@ -82,6 +82,8 @@ pub use scroll_bar_parts::{scroll_bars, ScrollBar};
 mod canvas_background_layer;
 #[path = "select_arrow.rs"]
 mod select_arrow;
+#[path = "select_control.rs"]
+mod select_control;
 #[path = "textarea_resize.rs"]
 mod textarea_resize;
 use textarea_resize::native_textarea_can_resize;
@@ -3277,25 +3279,7 @@ fn paint_form_control(
             text_control_painter::paint(canvas, fragment, doc, abs_offset, opacity_multiplier)
         }
         Some(FormControlRole::Select) => {
-            paint_select_contents(canvas, fragment, doc, abs_offset, opacity_multiplier);
-            if doc.attribute(fragment.node_id, "multiple").is_some()
-                && doc.node(fragment.node_id).form_control_native_appearance
-                && doc.zoom() == 1.0
-            {
-                paint_native_listbox_corners(canvas, fragment, abs_offset, opacity_multiplier);
-            }
-            if doc.node(fragment.node_id).form_control_native_appearance
-                && doc.attribute(fragment.node_id, "multiple").is_none()
-            {
-                select_arrow::paint_select_arrow(
-                    canvas,
-                    abs_offset,
-                    fragment.size,
-                    fragment.border.right,
-                    doc.zoom(),
-                    opacity_multiplier,
-                );
-            }
+            select_control::paint(canvas, fragment, doc, abs_offset, opacity_multiplier);
         }
         Some(FormControlRole::Checkbox | FormControlRole::Radio)
             if doc.node(fragment.node_id).form_control_native_appearance =>
@@ -4299,6 +4283,7 @@ fn paint_select_contents(
     doc: &Document,
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
+    list_box: bool,
 ) {
     fn first_option_text(doc: &Document, node_id: div_dom::NodeId) -> Option<&str> {
         for child in doc.children(node_id) {
@@ -4317,7 +4302,6 @@ fn paint_select_contents(
     let Some(text) = first_option_text(doc, fragment.node_id) else {
         return;
     };
-    let multiple = doc.attribute(fragment.node_id, "multiple").is_some();
     paint_control_text_lines(
         canvas,
         fragment,
@@ -4325,8 +4309,8 @@ fn paint_select_contents(
         abs_offset,
         opacity_multiplier,
         text,
-        if multiple { 0.0 } else { doc.zoomed(4.0) },
-        !multiple,
+        if list_box { 0.0 } else { doc.zoomed(4.0) },
+        !list_box,
         None,
     );
 }

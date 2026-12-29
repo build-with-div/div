@@ -2301,9 +2301,7 @@ impl Document {
         repeat: bool,
         physical: &crate::keyboard::PhysicalKey,
     ) -> Result<(), Error> {
-        if event_type == KeyEventType::Down {
-            // Any key, a modifier included, makes the focused element match
-            // `:focus-visible` from now on (`focus-options-v1`).
+        if crate::focus_keys::indicates_focus(event_type, modifiers) {
             self.with_engine_mut(|engine| {
                 engine.note_keyboard_event();
                 Ok(())

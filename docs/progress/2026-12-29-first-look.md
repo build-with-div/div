@@ -105,7 +105,8 @@ The first test found no progress bars on the old start page. On Windows
 18 tests. The new tests cover the checklist, navigation, the reminder
 switch and slider, word count, theme changes and control bounds.
 `cargo check --locked -p components-gallery` also passed for the
-standalone headless exporter.
+standalone headless exporter. Both commands passed on Linux too, using
+`--features linux` for the tests.
 
 To render the six views, set `DIV_GALLERY_PICTURES` to an existing folder
 and run the gallery tests with the filter `overview_fits_the_window`.
@@ -113,6 +114,35 @@ I inspected Both, Light and Dark at 900 × 640 and 1280 × 800. In the
 first single-theme renders the notes stopped short of the checklist.
 The writing area now fills that space. In the side-by-side views the
 three cards stack within each panel.
+
+## Focus and select controls
+
+After a click on a button, link, focusable div or checkbox, a keydown
+with Ctrl, Alt or Meta held leaves the focus indication alone. Shift or
+an ordinary letter shows it. The new `divui` test reproduced all 12
+differences in `focus-visible-matrix-v1` before the fix. The engine
+test now compares all 156 cases with no exceptions.
+
+The two focus recordings send different inputs. The matrix sets each
+modifier's own flag. The `focus-options-v1` capture sends no modifier
+flags, even for Control. The latter test now sends the recorded flags.
+Both tests use the original expected states.
+
+The paint test detected an arrow inside an empty native select with
+`size="4"`. The painter now uses the layout engine's list box decision
+for the arrow, corners and placement of the first label. The test also
+checks the drop-down arrow at sizes zero and one, a multiple select and
+a control with native appearance disabled.
+
+Windows passed 52 framework integration tests, 15 keyboard and popup
+unit tests, 20 focus and arrow unit tests and 34 engine integration tests.
+
+```
+cargo test --locked -p divui --features windows,async,testing --test focus_visible_keys --test focus_options --test select_list_box_paint --test select_oracle --test link_focus --test native_focus --test focus_navigation_oracle --test forms_activation_oracle --test native_control_geometry --test native_control_scales --test native_controls_oracle --test form_controls_under_change --test window_focus --test editing_host_focus --test access_key_oracle --no-fail-fast
+cargo test --locked -p divui --features windows,async --lib -- keyboard:: select_keys:: native_popup::
+cargo test --locked -p div-engine -p div-paint --lib -- focus_visible:: select_arrow::
+cargo test --locked -p div-engine --test state_pseudo_classes --test rule_cascade --test focus_navigation
+```
 
 ## Sources
 
@@ -126,3 +156,7 @@ The PNG tests use the existing `animated-image-v1` fixtures, including
 the recorded last frame of `once.gif`.
 The gallery overview uses the existing controls, icons and fonts in
 `div-components`. It adds no assets or dependencies.
+The focus tests use the pinned Chrome 147 recordings
+`focus-visible-matrix-v1` and `focus-options-v1` and their capture
+scripts. The select follows the HTML Standard's rendering rules for
+the select element and the existing `div_layout::browser_control::is_list_box`.
