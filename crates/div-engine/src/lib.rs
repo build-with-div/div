@@ -11,6 +11,7 @@ mod animation_store;
 mod animation_timeline;
 mod announcements;
 mod aria;
+mod authored_attributes;
 mod authored_source;
 mod base_sheets;
 mod blockify;
@@ -78,6 +79,7 @@ pub use datalist::Suggestion;
 pub use html_clean::{clean_html, html_of, parse_clean_html, parse_html, HtmlNode};
 pub use html_paste::{arrange_for_paste, PasteContent};
 pub use html_serialize::escape_html;
+mod intersection;
 mod links;
 mod match_media;
 mod node_tree;
@@ -112,6 +114,7 @@ mod select_keys;
 mod selected_paint;
 mod selection_html;
 mod selector_match;
+mod selector_search;
 mod sibling_index;
 mod sibling_rules;
 mod starting_style;
@@ -140,6 +143,9 @@ pub use div_paint::PageBitmap;
 pub use focus_navigation::FocusAfterPress;
 pub use form_validation::Validity;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
+pub use intersection::{
+    IntersectionGeometry, IntersectionMargin, IntersectionMargins, IntersectionQuery,
+};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
@@ -148,6 +154,7 @@ pub use print::{PageMargins, PrintOptions, PrintedDocument, PrintedPage, Printed
 pub use print_links::{LinkTarget, PrintedLink};
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
+pub use scroll_notifications::ScrollNotification;
 pub use video_element::{VideoPicture, VideoPoster};
 
 pub use scroll_into_view::{ScrollAlignment, ScrollIntoViewContainer, ScrollIntoViewOptions};
@@ -1521,7 +1528,7 @@ impl Engine {
         let parent_node = self.resolve(parent)?;
         let child_node = self.resolve(child)?;
         self.forget_moved_state(child, child_node);
-        self.place_child(parent_node, child_node, NodeId::NONE)
+        self.place_child(parent_node, child_node, NodeId::NONE, false)
     }
 
     /// Take removed elements out of the hover paths, without events for them.
@@ -1547,14 +1554,17 @@ impl Engine {
     }
 
     /// Put a validated child before `before`, or last when that is
-    /// [`NodeId::NONE`].
+    /// [`NodeId::NONE`]. With `keeps_effects` its transitions and animations
+    /// run on, as `moveBefore` leaves them (`moved-effects-v1`).
     fn place_child(
         &mut self,
         parent_node: NodeId,
         child_node: NodeId,
         before: NodeId,
+        keeps_effects: bool,
     ) -> Result<(), EngineError> {
         let former_parent = self.document.node(child_node).parent;
+        let mut canceled = false;
         if !former_parent.is_none() {
             let mut moved = Vec::new();
             self.collect_subtree(child_node, &mut moved);
@@ -1563,7 +1573,9 @@ impl Engine {
                 .filter_map(|node| self.node_slots.get(node))
                 .map(|index| self.handle_for_slot(*index))
                 .collect();
-            self.forget_css_effects(&moved);
+            if !keeps_effects {
+                canceled = self.forget_css_effects(&moved);
+            }
             // A press and a hover don't survive the removal that a move is.
             self.active_pointers
                 .retain(|_, active| !moved.contains(active));
@@ -1593,7 +1605,7 @@ impl Engine {
         // Among its siblings a child inherits what it did, and matches what
         // it did unless a selector reads its place.
         let new_parent = former_parent != parent_node;
-        if new_parent && self.rule_set.is_empty() {
+        if canceled || new_parent && self.rule_set.is_empty() {
             self.refresh_inherited_styles(child_node)?;
         }
         self.reconcile_radio_subtree(child_node)?;
@@ -1649,7 +1661,7 @@ impl Engine {
             before_node
         };
         self.forget_moved_state(child, child_node);
-        self.place_child(parent_node, child_node, insertion_point)
+        self.place_child(parent_node, child_node, insertion_point, false)
     }
 
     pub fn parent(&self, handle: NodeHandle) -> Result<Option<NodeHandle>, EngineError> {
@@ -2167,11 +2179,18 @@ impl Engine {
         value: String,
     ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
+        let mut engine_value = None;
         if namespace == AttributeNamespace::None {
+            let first_value = name == "value" && self.has_no_authored_value(handle);
             self.note_control_default(handle, name, Some(&value));
             // The engine keeps the live value in this attribute's place.
             if name == "value" && self.value_attribute_is_default(handle) {
                 return Ok(());
+            }
+            if first_value {
+                // The author's attribute comes after those set before it.
+                let attributes = &mut self.document.node_mut(node).attributes;
+                engine_value = attributes.remove(name);
             }
         }
         self.note_generated_attribute(node, name);
@@ -2186,7 +2205,9 @@ impl Engine {
             }
             return Ok(());
         }
-        let previous = attributes.insert_ns(namespace, prefix, name, value.clone());
+        let previous = attributes
+            .insert_ns(namespace, prefix, name, value.clone())
+            .or(engine_value);
         if namespace != AttributeNamespace::None {
             return self.namespaced_attribute_changed(handle, namespace, name);
         }
@@ -2203,6 +2224,9 @@ impl Engine {
         }
         self.svg_attribute_changed(handle, name, Some(&value))?;
         self.sync_control_attribute(handle, name, &value);
+        if name == "type" {
+            self.input_type_changed(node)?;
+        }
         if name == "popover" {
             self.note_popover_attribute()?;
         }
@@ -2316,6 +2340,9 @@ impl Engine {
             }
             self.svg_attribute_changed(handle, name, None)?;
             self.remove_control_attribute(handle, name);
+            if name == "type" {
+                self.input_type_changed(node)?;
+            }
             let table_span = self.sync_table_span_attribute(node, name, None);
             self.restyle_for_selectors(SelectorChange::Attribute {
                 node,
@@ -3196,6 +3223,7 @@ impl Engine {
                 if self.document.node(node).scroll_left != value {
                     self.queue_snap_end_axis(handle, 0);
                     self.enqueue_scroll_notification(node);
+                    self.end_scroll(handle);
                 }
                 self.document.node_mut(node).scroll_left = value;
             }
@@ -3207,6 +3235,7 @@ impl Engine {
                 if self.document.node(node).scroll_top != value {
                     self.queue_snap_end_axis(handle, 1);
                     self.enqueue_scroll_notification(node);
+                    self.end_scroll(handle);
                 }
                 self.document.node_mut(node).scroll_top = value;
             }
@@ -3479,16 +3508,34 @@ impl Engine {
         x: f32,
         y: f32,
     ) -> Result<(), EngineError> {
+        // An animated scroll that is stopped reports its end before the new
+        // scroll reports its offset.
+        if self.stop_scroll_animation(handle) {
+            self.end_scroll(handle);
+        }
+        if self.move_scroller(handle, x, y)? {
+            self.end_scroll(handle);
+        }
+        Ok(())
+    }
+
+    /// Publish a legal offset, in device pixels, of a scroll that goes on.
+    /// Whether it moved anything.
+    pub(crate) fn move_scroller(
+        &mut self,
+        handle: NodeHandle,
+        x: f32,
+        y: f32,
+    ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
         self.scroll_buttons.pending_end_axes.remove(&handle);
-        self.scroll_animations
-            .retain(|_, animation| animation.target != handle);
+        self.stop_scroll_animation(handle);
         if (
             self.document.node(node).scroll_left,
             self.document.node(node).scroll_top,
         ) == (x, y)
         {
-            return Ok(());
+            return Ok(false);
         }
         let data = self.document.node_mut(node);
         data.scroll_left = x;
@@ -3497,7 +3544,7 @@ impl Engine {
         // Programmatic scrolling samples the same retained timeline without
         // advancing the document clock or calling application callbacks.
         self.sample_progress_animations_after_layout()?;
-        Ok(())
+        Ok(true)
     }
 
     fn invalidate_scroll(&mut self, node: NodeId) {

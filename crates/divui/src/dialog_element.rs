@@ -74,6 +74,12 @@ pub(crate) struct DialogEvents {
     running_cancel: Cell<bool>,
     /// The window's close watchers (`popover_element.rs`).
     pub(crate) close_watchers: RefCell<crate::popover_element::CloseWatchers>,
+    /// Whether some `details` element has had a `name`, so that insertions
+    /// have groups to look at (`details_element.rs`).
+    pub(crate) named_details: Cell<bool>,
+    /// The `details` elements that were open with a name, by that name. One
+    /// can be closed, renamed or gone since.
+    pub(crate) open_details: RefCell<std::collections::HashMap<String, Vec<NodeHandle>>>,
     /// Light dismiss's pointerdown target: `Some(None)` is a press outside
     /// every popover.
     pub(crate) popover_pointerdown_target: RefCell<Option<Option<NodeHandle>>>,

@@ -51,6 +51,8 @@ struct Fling {
     fraction: (f64, f64),
     applied: (f64, f64),
     easing: Easing,
+    /// Whether the pan before it or the fling itself moved anything.
+    moved: bool,
 }
 
 /// The scroller a finger drags. Its offset is kept with its fraction; the
@@ -60,6 +62,8 @@ struct Panned {
     scroller: NodeHandle,
     offset: (f64, f64),
     published: (f64, f64),
+    /// Whether the finger moved it, so that its scroll has an end.
+    moved: bool,
 }
 
 #[derive(Debug, Default)]
@@ -271,7 +275,9 @@ impl Engine {
     /// with it to its end. `overscroll-behavior` ends the search.
     pub fn begin_pan(&mut self, target: NodeHandle, dx: f64, dy: f64) -> Result<(), EngineError> {
         self.update()?;
-        self.scroll_motion.panned = None;
+        if let Some(before) = self.scroll_motion.panned.take() {
+            self.end_moved_scroll(before.scroller, before.moved);
+        }
         let target_node = self.resolve(target)?;
         let (mut dx, mut dy) = (dx, dy);
         let mut current = Some(target);
@@ -280,12 +286,12 @@ impl Engine {
             let in_scroll_box = self.scrolls_with(node, target_node);
             if in_scroll_box && self.has_room(handle, node, (dx, dy))? {
                 let offset = self.device_scroll_offset(handle)?;
-                self.scroll_animations
-                    .retain(|_, animation| animation.target != handle);
+                let moved = self.stop_scroll_animation(handle);
                 self.scroll_motion.panned = Some(Panned {
                     scroller: handle,
                     offset,
                     published: offset,
+                    moved,
                 });
                 return Ok(());
             }
@@ -371,7 +377,7 @@ impl Engine {
         let most = self.clamp_scroll_offset(panned.scroller, 1e9, 1e9)?;
         panned.offset.0 = panned.offset.0.clamp(least.0.into(), most.0.into());
         panned.offset.1 = panned.offset.1.clamp(least.1.into(), most.1.into());
-        self.scroll_to_resolved(
+        panned.moved |= self.move_scroller(
             panned.scroller,
             panned.offset.0.round() as f32,
             panned.offset.1.round() as f32,
@@ -394,6 +400,7 @@ impl Engine {
         };
         self.update()?;
         let Some(area) = self.layout_scroll_area(node) else {
+            self.end_moved_scroll(scroller, panned.moved);
             return Ok(());
         };
         let speed = vx.abs().max(vy.abs());
@@ -434,6 +441,7 @@ impl Engine {
         }
         let longer = distance.0.abs().max(distance.1.abs());
         if longer < 0.5 {
+            self.end_moved_scroll(scroller, panned.moved);
             return Ok(());
         }
         // Approximate the flung frame traces in `curves.json`. The curve
@@ -448,6 +456,7 @@ impl Engine {
             distance,
             fraction,
             applied: (0.0, 0.0),
+            moved: panned.moved,
             easing: Easing::CubicBezier {
                 x1: 0.2,
                 y1: (0.2 * slope).min(1.0),
@@ -458,9 +467,20 @@ impl Engine {
         Ok(())
     }
 
+    /// Report the end of a scroll by hand, if it moved anything.
+    fn end_moved_scroll(&mut self, scroller: NodeHandle, moved: bool) {
+        if moved {
+            self.end_scroll(scroller);
+        }
+    }
+
     /// Stop a running fling. Whether there was one.
     pub fn stop_fling(&mut self) -> bool {
-        self.scroll_motion.fling.take().is_some()
+        let Some(fling) = self.scroll_motion.fling.take() else {
+            return false;
+        };
+        self.end_moved_scroll(fling.scroller, fling.moved);
+        true
     }
 
     pub(crate) fn is_flinging(&self) -> bool {
@@ -502,14 +522,18 @@ impl Engine {
         if whole != (0.0, 0.0) {
             let (x, y) =
                 self.clamp_scroll_offset(fling.scroller, before.0 + whole.0, before.1 + whole.1)?;
-            self.scroll_to_resolved(fling.scroller, x, y)?;
+            fling.moved |= self.move_scroller(fling.scroller, x, y)?;
             fling.applied = target;
             if self.device_scroll_offset(fling.scroller)? == before {
-                return Ok(()); // At the limit.
+                // At the limit.
+                self.end_moved_scroll(fling.scroller, fling.moved);
+                return Ok(());
             }
         }
         if progress < 1.0 {
             self.scroll_motion.fling = Some(fling);
+        } else {
+            self.end_moved_scroll(fling.scroller, fling.moved);
         }
         Ok(())
     }

@@ -446,6 +446,9 @@ mod tests {
             );
         }
         assert_eq!(fill(&read("fill='none'><path id='t'/>")), None);
+        // Selectors 4, section 6.4: `:scope` is the root element here.
+        let scoped = "><style>:scope > path { fill: blue }</style><path id='t'/>";
+        assert_eq!(fill(&read(scoped)), Some(Color::BLUE));
     }
 
     /// CSS Images 3, section 5.2, with the default object size.

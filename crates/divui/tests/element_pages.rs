@@ -125,12 +125,12 @@ fn unstyled_color_and_range_inputs_have_no_intrinsic_chrome() {
 
 // elements/index.mdx, input.mdx
 #[test]
-fn hidden_inputs_and_dir_need_the_preset() {
+fn hidden_and_dir_need_the_preset_and_hidden_inputs_do_not() {
     for preset in PRESETS {
         let app = app(preset);
         let browser = preset == StylePreset::BROWSER;
         let hidden = make(&app, "input", &[("type", "hidden")]);
-        assert_eq!(display(&hidden) == Display::None, browser);
+        assert_eq!(display(&hidden), Display::None);
         let hidden = make(&app, "p", &[("hidden", "")]);
         assert_eq!(display(&hidden) == Display::None, browser);
         let rtl = make(&app, "p", &[("dir", "rtl")]);
@@ -520,9 +520,10 @@ fn a_press_or_a_key_on_the_summary_opens_its_details() {
             assert_eq!(details.is_open().unwrap(), open);
             assert_eq!(log.take(), ["toggle"]);
         }
-        // From code there is no event.
+        // The same event from code.
         details.set_open(false).unwrap();
         app.advance_frame(16.0);
-        assert!(!details.is_open().unwrap() && log.borrow().is_empty());
+        assert!(!details.is_open().unwrap());
+        assert_eq!(log.take(), ["toggle"]);
     }
 }

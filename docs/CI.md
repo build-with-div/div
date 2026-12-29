@@ -260,7 +260,7 @@ Weekly/manual jobs use pinned `nightly-2026-09-01` for:
 - Miri checks for C opaque-handle kind, thread, destruction, and token reuse;
 - Rust address and leak sanitizers at the C ABI boundary;
 - C/C++ undefined-behavior sanitizer consumers;
-- all five libFuzzer targets.
+- every libFuzzer target of `fuzz/targets.txt`, 30 seconds each.
 
 Failures block release even when they do not run on every pull request.
 

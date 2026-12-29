@@ -14,6 +14,14 @@ pub(crate) fn containing_blocks(
     std::iter::successors(Some(node), move |&inner| containing_block(doc, inner)).skip(1)
 }
 
+/// The containing blocks of a node of `doc`, from the inside out.
+pub fn containing_blocks_in(
+    doc: &div_dom::Document,
+    node: NodeId,
+) -> impl Iterator<Item = NodeId> + '_ {
+    containing_blocks(doc, node)
+}
+
 fn containing_block(doc: &dyn LayoutDocument, node: NodeId) -> Option<NodeId> {
     let position = doc.node(node).style.position;
     let mut outer = node;

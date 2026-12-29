@@ -984,7 +984,7 @@ pub fn replaced_image_patch_draws_as_skia_rect_fill(
 /// `SkFixedToFDot8(SkScalarToFixed(value))`: Skia's analytic rect fill rounds
 /// each device edge to 1/256 of a pixel.
 fn skia_fdot8(value: f32) -> i32 {
-    ((value * 65536.0) as i32 + 0x80) >> 8
+    ((value * 65536.0) as i32).saturating_add(0x80) >> 8
 }
 
 /// Whether `antifilldot8` (`SkScan_Antihair.cpp`) gives the pixel nonzero
@@ -1504,6 +1504,12 @@ mod tests {
         let mut pixels = vec![0; row * image.height() as usize];
         assert!(image.read_pixels(&info, &mut pixels, row, (0, 0), CachingHint::Disallow));
         pixels
+    }
+
+    #[test]
+    fn an_edge_beyond_the_fixed_point_numbers_is_the_last_one() {
+        assert!(skia_rect_axis_touches(5, 0.0, 33_554_432.0));
+        assert!(!skia_rect_axis_touches(5, 40_000.0, 33_554_432.0));
     }
 
     #[test]

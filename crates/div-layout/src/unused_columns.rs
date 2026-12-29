@@ -13,7 +13,9 @@ use div_style::BorderCollapse;
 /// A `colspan` larger than the table makes such columns. They are empty tracks
 /// (CSS Tables 3, "Track merging"): no width and no border spacing goes to
 /// them (`tests/fidelity/fixtures/table-empty-columns-v1`). A fixed layout
-/// keeps every column, and collapsed borders have no spacing.
+/// keeps every column. With collapsed borders, those before the last used
+/// column stay: the border of their `<col>` still shows
+/// (`tests/fidelity/fixtures/table-collapsed-columns-v1`).
 pub(crate) fn drop_unused_columns(
     doc: &dyn LayoutDocument,
     table: NodeId,
@@ -23,9 +25,7 @@ pub(crate) fn drop_unused_columns(
     writing_direction: WritingDirectionMode,
 ) -> usize {
     let style = &doc.node(table).style;
-    if style.border_collapse == BorderCollapse::Collapse
-        || uses_fixed_layout(style, writing_direction)
-    {
+    if uses_fixed_layout(style, writing_direction) {
         return column_count;
     }
     let mut used: Vec<bool> = (0..column_count)
@@ -36,6 +36,11 @@ pub(crate) fn drop_unused_columns(
         .collect();
     for slot in slots.iter() {
         used[slot.column] = true;
+    }
+    if style.border_collapse == BorderCollapse::Collapse {
+        if let Some(last) = used.iter().rposition(|&used| used) {
+            used[..last].fill(true);
+        }
     }
     if used.iter().all(|&used| used) {
         return column_count;

@@ -3,7 +3,9 @@
 #![cfg(feature = "testing")]
 
 use div::testing::TestApp;
-use div::{Document, Element, Key, LogicalSize, Modifiers, MouseButton, Point};
+use div::{
+    AccessibilityAction, Document, Element, Key, LogicalSize, Modifiers, MouseButton, Point,
+};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -319,4 +321,58 @@ fn a_second_summary_opens_nothing() {
     app.advance_frame(16.0);
     app.click(&second);
     assert!(details.is_open().unwrap());
+}
+
+// HTML Standard, "The details element": an insertion closes the element when
+// its group has an open one, and "details name group" is about one tree.
+#[test]
+fn a_replacement_joins_the_group_of_its_tree() {
+    let mut app = app();
+    let (first, _, _) = details(&mut app, &[]);
+    first.set_attribute("name", "group").unwrap();
+    first.set_open(true).unwrap();
+    let place = Element::create(app.document(), "div").unwrap();
+    let body = app.document().body();
+    body.append_child(&place).unwrap();
+    let second = Element::create(app.document(), "details").unwrap();
+    second.set_attribute("open", "").unwrap();
+    second.set_attribute("name", "group").unwrap();
+    // Outside the document it is in another tree.
+    assert!(first.is_open().unwrap() && second.is_open().unwrap());
+    body.replace_child(&second, &place.into()).unwrap();
+    assert!(first.is_open().unwrap() && !second.is_open().unwrap());
+    // An element that has left its group does not close another one, and it
+    // counts again under a new name.
+    first.set_attribute("name", "other").unwrap();
+    second.set_open(true).unwrap();
+    assert!(first.is_open().unwrap() && second.is_open().unwrap());
+    first.set_attribute("name", "group").unwrap();
+    assert!(!first.is_open().unwrap() && second.is_open().unwrap());
+    second.remove().unwrap();
+    first.set_open(true).unwrap();
+    assert!(first.is_open().unwrap());
+}
+
+// HTML Standard, "The details element": every change of `open` queues
+// `toggle`, and one element of a name group is open.
+#[test]
+fn expand_and_collapse_fire_toggle_and_close_the_rest_of_the_group() {
+    let mut app = app();
+    let (first, _, _) = details(&mut app, &[]);
+    let (second, _, _) = details(&mut app, &[]);
+    for element in [&first, &second] {
+        element.set_attribute("name", "group").unwrap();
+    }
+    let logs = [&first, &second].map(|element| listen(element, &["toggle", "input", "change"]));
+    let mut act = |element: &Element, action| {
+        element.perform_accessibility_action(action).unwrap();
+        app.advance_frame(16.0);
+        let open = [&first, &second].map(|element| element.is_open().unwrap());
+        (open, logs.each_ref().map(|log| log.take().len()))
+    };
+    use AccessibilityAction::{Collapse, Expand};
+    assert_eq!(act(&first, Expand), ([true, false], [1, 0]));
+    assert_eq!(act(&second, Expand), ([false, true], [1, 1]));
+    assert_eq!(act(&second, Expand), ([false, true], [0, 0]));
+    assert_eq!(act(&second, Collapse), ([false, false], [0, 1]));
 }

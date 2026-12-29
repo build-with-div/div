@@ -977,6 +977,7 @@ impl div_platform::PlatformApplication for App {
             || self.document.is_spinning()
             || self.document.has_animation_frame_callbacks()
             || self.document.has_pending_resize_observations()
+            || self.document.has_pending_intersection_observations()
             || self.document.has_pending_media_query_report()
     }
 

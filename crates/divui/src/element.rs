@@ -1133,7 +1133,11 @@ impl Element {
     }
 
     /// Read the live value of a native control, or `None` when there is no value.
+    /// The value of an `output` is its text.
     pub fn control_value(&self) -> Result<Option<String>, Error> {
+        if self.document.is_output(self.handle)? {
+            return self.text_content().map(Some);
+        }
         self.document
             .with_engine(|engine| engine.control_value(self.handle))?
             .map_err(Into::into)
@@ -1159,7 +1163,12 @@ impl Element {
     }
 
     /// Set a native control's live value without changing its initial `value` attribute.
+    /// An `output` shows the value as its text, and gets the text it had
+    /// before back when its form is reset ([`Self::default_value`]).
     pub fn set_control_value(&self, value: &str) -> Result<(), Error> {
+        if self.document.is_output(self.handle)? {
+            return self.document.set_output_value(self.handle, value);
+        }
         self.document.set_control_value(self.handle, value)
     }
 
@@ -1254,7 +1263,9 @@ impl Element {
         self.control_flag(|state| state.open)
     }
 
-    /// Set whether a native details element is expanded.
+    /// Set whether a native details element is expanded. A change fires
+    /// `toggle` later, and opening it closes another open one with its
+    /// `name`.
     pub fn set_open(&self, open: bool) -> Result<(), Error> {
         if self
             .document
@@ -1549,9 +1560,8 @@ pub(crate) fn tag_definition(name: &str) -> Result<(ElementTag, Option<Display>)
         "li" => (T::Div, Some(Display::ListItem)),
         "span" | "a" | "label" | "strong" | "em" | "small" | "b" | "i" | "u" | "s" | "strike"
         | "tt" | "code" | "kbd" | "samp" | "var" | "sub" | "sup" | "q" | "del" | "ins" | "mark"
-        | "abbr" | "cite" | "dfn" | "time" | "data" | "bdi" | "bdo" | "picture" | "source" => {
-            (T::Span, None)
-        }
+        | "abbr" | "cite" | "dfn" | "time" | "data" | "bdi" | "bdo" | "picture" | "source"
+        | "output" => (T::Span, None),
         // Hidden by default (15.3.1 "Hidden elements"), with no behavior to
         // keep: Chromium 147's computed `display` for each is `none`.
         "rp" | "basefont" | "noembed" | "noframes" | "param" => (T::Span, Some(Display::None)),

@@ -99,7 +99,7 @@ impl Engine {
     }
 
     /// The nearest `foreignObject` with a box around `node`, or `node`.
-    fn svg_html_around(&self, node: NodeId) -> Option<NodeId> {
+    pub(crate) fn svg_html_around(&self, node: NodeId) -> Option<NodeId> {
         if self.svg_html.boxes.is_empty() {
             return None;
         }

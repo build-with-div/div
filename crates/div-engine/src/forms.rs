@@ -18,8 +18,9 @@ pub(crate) struct RadioAssociation {
     name: String,
 }
 
-/// What a click that no listener cancelled does through a label or a form
-/// button: the target itself, or the nearest ancestor that acts on it.
+/// What a click that no listener cancelled does through a label, a form
+/// button or a summary: the target itself, or the nearest ancestor that acts
+/// on it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClickActivation {
     /// A label clicks its control.
@@ -31,6 +32,8 @@ pub enum ClickActivation {
     },
     /// A reset button resets its form.
     Reset { form: NodeHandle },
+    /// A summary opens or closes its details.
+    Details { details: NodeHandle },
 }
 
 /// What Enter does in the focused element, once no listener cancelled its
@@ -43,6 +46,9 @@ pub enum EnterKeyAction {
     LineBreak,
     /// A button, and an input that opens a chooser, is clicked.
     Click,
+    /// The summary that has the focus, or that is around the element that has
+    /// it, is clicked, or the `details` that shows a summary line of its own.
+    OpenDetails { summary: NodeHandle },
     /// Any other input submits its form implicitly. A text field commits its
     /// edit first.
     Submit { text_field: bool },
@@ -174,7 +180,9 @@ impl Engine {
             }
             in_interactive_content |= self.is_interactive_content(node)?;
         }
-        Ok(None)
+        Ok(self
+            .details_clicked_from(target)?
+            .map(|details| ClickActivation::Details { details }))
     }
 }
 
@@ -201,6 +209,25 @@ impl Engine {
     /// Whether the element is one of HTML's submit buttons, disabled or not.
     pub fn is_submit_button(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         Ok(self.form_button(handle)? == Some(FormButton::Submit))
+    }
+
+    /// Whether the element is an `output`, which has a form owner but is not
+    /// a control: it takes no input and submits nothing.
+    pub fn is_output(&self, handle: NodeHandle) -> Result<bool, EngineError> {
+        Ok(self.local_name(handle)? == Some("output"))
+    }
+
+    /// The `output` elements that `form` owns, in tree order.
+    pub fn form_outputs(&self, form: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
+        let mut outputs = Vec::new();
+        let mut pending = vec![self.tree_root(form)?];
+        while let Some(node) = pending.pop() {
+            if self.is_output(node)? && self.form_owner(node)? == Some(form) {
+                outputs.push(node);
+            }
+            pending.extend(self.children(node)?.into_iter().rev());
+        }
+        Ok(outputs)
     }
 
     /// The controls that `form` owns, in tree order.
@@ -237,9 +264,10 @@ impl Engine {
                 },
             },
             _ if self.is_link(handle) => EnterKeyAction::Click,
-            // A summary, or the line a `details` without one shows.
-            _ if self.opens_details(handle) => EnterKeyAction::Click,
-            _ => EnterKeyAction::None,
+            _ => match self.details_key_target(handle)? {
+                Some(summary) => EnterKeyAction::OpenDetails { summary },
+                None => EnterKeyAction::None,
+            },
         })
     }
 
@@ -298,7 +326,7 @@ impl Engine {
                     control.role,
                     Role::TextInput | Role::Range | Role::ColorInput | Role::DateInput
                 )
-        }) && self.input_type(handle) != Ok(Some("hidden"))
+        }) && !matches!(self.input_type(handle), Ok(Some("hidden" | "image")))
     }
 
     /// Give every control that `form` owns, disabled ones included, its
@@ -367,6 +395,9 @@ impl Engine {
     /// their nearest form ancestor; connected explicit associations use the
     /// first ID match, which must itself be a form. Invalid handles fail.
     pub fn associated_form(&self, handle: NodeHandle) -> Result<Option<NodeHandle>, EngineError> {
+        if self.is_output(handle)? {
+            return self.form_owner(handle);
+        }
         let tag = self.element_tag(handle)?;
         if !matches!(
             tag,

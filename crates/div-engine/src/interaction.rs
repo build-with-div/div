@@ -2061,7 +2061,7 @@ impl Engine {
             self.document.node_mut(node).form_control_disabled = control.disabled;
         }
         let clean_checked = name == "checked" && !control.checked_dirty;
-        if matches!(name, "type" | "min" | "max" | "step") {
+        if matches!(name, "type" | "min" | "max" | "step" | "value") {
             self.sanitize_range(handle);
         }
         self.sync_live_checkable_paint_state(handle);

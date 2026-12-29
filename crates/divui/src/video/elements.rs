@@ -208,7 +208,7 @@ impl Document {
             "src" if value.is_none() => Ok(()),
             "src" => self.load_video(target),
             "poster" => self.follow_video_poster(target, value),
-            "width" | "height" => self.follow_dimension_attribute(target, name, value),
+            "width" | "height" => self.sync_image_dimensions(target),
             _ => Ok(()),
         }
     }

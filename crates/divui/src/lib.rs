@@ -160,7 +160,12 @@ mod resize_observer;
 pub use resize_observer::{
     ResizeObserver, ResizeObserverBox, ResizeObserverEntry, ResizeObserverSize,
 };
+mod intersection_observer;
+pub use intersection_observer::{
+    IntersectionObserver, IntersectionObserverEntry, IntersectionObserverInit,
+};
 mod animation_timeline;
+mod selector_search;
 pub use animation_timeline::AnimationTimelineBinding;
 mod media_query_list;
 pub use media_query_list::{MediaQueryList, MediaQueryListEvent};
@@ -177,6 +182,7 @@ pub mod canvas;
 mod caret_blink;
 pub mod click_count;
 mod date_fields;
+mod details_element;
 mod dialog_element;
 mod dom_exception;
 mod drag_drop;
@@ -195,6 +201,7 @@ mod image;
 mod image_decoding;
 mod image_element;
 mod image_source;
+mod image_source_set;
 mod keyboard;
 pub mod native_popup;
 pub use native_popup::FileChooserRequest;

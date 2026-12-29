@@ -374,8 +374,8 @@ pub enum PseudoClass {
     Valid,
     /// `:lang()` with its language ranges.
     Lang(Vec<String>),
-    /// `:scope`: the root of the `@scope` rule around the selector, or the
-    /// root element outside one.
+    /// `:scope`: the root of the `@scope` rule around the selector, the
+    /// element a search starts from, or the root element without either.
     Scope,
     /// `:user-valid` and `:user-invalid`: like `:valid` and `:invalid`, once
     /// the user has changed the control or tried to submit its form.

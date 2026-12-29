@@ -1,0 +1,1 @@
+li:nth-last-of-type(-n+3):only-child, :root :empty

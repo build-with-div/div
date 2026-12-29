@@ -46,8 +46,9 @@ type MatchResult = Result<bool, SelectorMatchError>;
 #[derive(Default)]
 struct Known {
     /// What `:scope` matches: the root of the `@scope` rule around the
-    /// selector, or the root element when there is none.
-    root: Option<NodeHandle>,
+    /// selector, the element a search starts from, or the root element when
+    /// there is neither.
+    scope: Option<NodeHandle>,
     /// Whether an element matches a list that holds other lists. Nested
     /// lists ask the same question from many places: without the answers,
     /// `& &` in each of thirty nested rules asks 2^30 times.
@@ -59,7 +60,7 @@ type Answers = HashMap<(*const Selector, NodeHandle), bool>;
 impl Known {
     fn in_scope(root: NodeHandle) -> Self {
         Self {
-            root: Some(root),
+            scope: Some(root),
             ..Self::default()
         }
     }
@@ -172,8 +173,26 @@ impl Engine {
 
     /// Whether `element` matches any selector of `list`.
     pub fn matches_selector_list(&self, element: NodeHandle, list: &[Selector]) -> MatchResult {
+        self.matches_scoped_selector_list(element, list, None)
+    }
+
+    /// Whether `element` matches any selector of `list`, where `:scope` means
+    /// the element `scope`, or the root element without one.
+    pub fn matches_scoped_selector_list(
+        &self,
+        element: NodeHandle,
+        list: &[Selector],
+        scope: Option<NodeHandle>,
+    ) -> MatchResult {
+        if !self.is_selector_element(element)? {
+            return Ok(false);
+        }
         for selector in list {
-            if self.matches_selector(element, selector)? {
+            let known = Known {
+                scope,
+                ..Known::default()
+            };
+            if self.match_complex(element, selector, &known)? {
                 return Ok(true);
             }
         }
@@ -406,8 +425,8 @@ impl Engine {
             },
             PseudoClass::Empty => self.is_empty_element(element)?,
             PseudoClass::Root => self.is_root_element(element)?,
-            PseudoClass::Scope => match known.root {
-                Some(root) => root == element,
+            PseudoClass::Scope => match known.scope {
+                Some(scope) => scope == element,
                 None => self.is_root_element(element)?,
             },
             PseudoClass::Dir(direction) => match direction {

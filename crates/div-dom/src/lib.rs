@@ -13,6 +13,7 @@ mod browser_control;
 mod date_field;
 mod generated_text;
 mod identity;
+mod image_density;
 mod image_registry;
 mod layout_changes;
 mod list_ordinals;

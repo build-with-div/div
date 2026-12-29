@@ -10,8 +10,8 @@ mod text_control_natural_size;
 use crate::{Engine, EngineError, NodeHandle};
 use div_dom::{ElementTag, FormControlRole, NodeId, ReplacedContent, ReplacedResourceKind};
 use div_style::{
-    CanonicalStyleField, ComputedStyle, Display, Overflow, RendererStyleValue, ScrollbarWidth,
-    StyleProperty, StyleValue,
+    CanonicalStyleField, ComputedStyle, Display, InvalidationClass, Overflow, RendererStyleValue,
+    ScrollbarWidth, StyleProperty, StyleValue,
 };
 use div_text::FontDescription;
 
@@ -144,12 +144,45 @@ impl Engine {
         }
     }
 
+    /// Whether `node` is an `<input type="hidden">`, which has no box.
+    fn is_hidden_input(&self, node: NodeId) -> bool {
+        self.document.node(node).tag == ElementTag::Input
+            && self
+                .document
+                .attribute(node, "type")
+                .is_some_and(|kind| kind.eq_ignore_ascii_case("hidden"))
+    }
+
+    /// The box of an `input` can come or go with its `type`.
+    pub(crate) fn input_type_changed(&mut self, node: NodeId) -> Result<(), EngineError> {
+        if self.document.node(node).tag != ElementTag::Input
+            || self.is_hidden_input(node)
+                == (self.document.node(node).style.display == Display::None)
+        {
+            return Ok(());
+        }
+        self.publish_native_cascade(node)?;
+        self.mark_dirty(InvalidationClass::Subtree);
+        Ok(())
+    }
+
     pub(crate) fn adjust_native_control_style(
         &self,
         index: u32,
         node: NodeId,
         style: &mut ComputedStyle,
     ) {
+        if self.is_hidden_input(node) {
+            // HTML Standard, 15.3.1 "Hidden elements": `display: none
+            // !important`, with every style preset.
+            if style.display != Display::None {
+                style.update_derived(|style| {
+                    style.display = Display::None;
+                    style.original_display = None;
+                });
+            }
+            return;
+        }
         if self.document.node(node).tag != ElementTag::TextArea
             || !self
                 .controls

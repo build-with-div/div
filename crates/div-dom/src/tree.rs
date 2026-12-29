@@ -800,10 +800,17 @@ impl Document {
     /// Set a node's replaced content, whose natural size is in CSS pixels.
     pub fn set_replaced_content(&mut self, node: NodeId, content: Option<ReplacedContent>) {
         let zoomed = |size: Option<f32>| size.map(|size| self.zoomed(size));
-        let used = content.map(|content| ReplacedContent {
-            intrinsic_width: zoomed(content.intrinsic_width),
-            intrinsic_height: zoomed(content.intrinsic_height),
-            ..content
+        let used = content.map(|content| {
+            let used = ReplacedContent {
+                intrinsic_width: zoomed(content.intrinsic_width),
+                intrinsic_height: zoomed(content.intrinsic_height),
+                ..content
+            };
+            if crate::image_density::has_density(&content) {
+                crate::image_density::in_layout_units(used)
+            } else {
+                used
+            }
         });
         let natural = content.filter(|_| self.zoom != 1.0);
         self.replace_content(node, used, natural);

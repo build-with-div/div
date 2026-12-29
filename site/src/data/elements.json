@@ -435,6 +435,13 @@
       "role": "GenericContainer"
     },
     {
+      "tag": "output",
+      "kind": "Span",
+      "display": "inline",
+      "control": false,
+      "role": "Status"
+    },
+    {
       "tag": "rp",
       "kind": "Span",
       "display": "none",
