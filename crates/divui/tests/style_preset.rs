@@ -77,7 +77,9 @@ fn the_browser_preset_hides_what_the_rendering_section_hides() {
     // Back to `NONE`, the rules no longer apply.
     document.set_style_preset(StylePreset::NONE).unwrap();
     assert_eq!(display(&hidden), Display::Block);
-    assert_ne!(display(&hidden_input), Display::None);
+    // A hidden input has no box without the preset either: HTML Standard,
+    // 15.3.1 "Hidden elements", and `hidden` in `details-and-sources-v1`.
+    assert_eq!(display(&hidden_input), Display::None);
 }
 
 #[test]

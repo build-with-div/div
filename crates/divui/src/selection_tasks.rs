@@ -1,6 +1,6 @@
 //! Owning-thread native selection and scroll notification phases.
 use crate::{Document, Error, Event, Modifiers};
-use div_engine::NodeHandle;
+use div_engine::{NodeHandle, ScrollNotification};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashSet, VecDeque};
 
@@ -16,9 +16,9 @@ struct Pending {
     changes: VecDeque<NodeHandle>,
     change_targets: HashSet<NodeHandle>,
     selects: VecDeque<NodeHandle>,
-    scrolls: VecDeque<NodeHandle>,
-    scroll_targets: HashSet<NodeHandle>,
-    active_scrolls: VecDeque<NodeHandle>,
+    scrolls: VecDeque<(NodeHandle, ScrollNotification)>,
+    scroll_targets: HashSet<(NodeHandle, ScrollNotification)>,
+    active_scrolls: VecDeque<(NodeHandle, ScrollNotification)>,
 }
 
 struct DispatchGuard<'a>(&'a Cell<bool>);
@@ -69,7 +69,7 @@ impl SelectionTasks {
         }
         let _guard = DispatchGuard(&self.dispatching);
         // Reject an outstanding engine borrow before consuming any tasks.
-        let scrolls = document.with_engine_mut(|engine| Ok(engine.drain_scroll_events()))?;
+        let scrolls = document.with_engine_mut(|engine| Ok(engine.drain_scroll_notifications()))?;
         self.schedule_scroll(scrolls)?;
         if !self
             .pending
@@ -145,7 +145,21 @@ impl SelectionTasks {
         self.capture_and_dispatch_scroll_batch(document)
     }
 
-    fn schedule_scroll(&self, targets: Vec<NodeHandle>) -> Result<(), Error> {
+    /// Deliver the scroll events that listeners caused in this frame's first
+    /// batch. Pinned Chromium 147 runs two batches before a frame's animation
+    /// frame callbacks and leaves the rest to the next frame (`scroll_ends`,
+    /// `again_and_again`, in `observer-events-v1`).
+    pub(crate) fn dispatch_second_scroll_batch(&self, document: &Document) -> Result<(), Error> {
+        if self.dispatching.replace(true) {
+            return Ok(());
+        }
+        let _guard = DispatchGuard(&self.dispatching);
+        let scrolls = document.with_engine_mut(|engine| Ok(engine.drain_scroll_notifications()))?;
+        self.schedule_scroll(scrolls)?;
+        self.capture_and_dispatch_scroll_batch(document)
+    }
+
+    fn schedule_scroll(&self, targets: Vec<(NodeHandle, ScrollNotification)>) -> Result<(), Error> {
         if targets.is_empty() {
             return Ok(());
         }
@@ -185,16 +199,21 @@ impl SelectionTasks {
                 .map_err(|_| Error::ReentrantMutation)?
                 .active_scrolls
                 .pop_front();
-            let Some(target) = target else {
+            let Some((target, notification)) = target else {
                 break;
             };
             // Pop before callbacks so unwinding cannot duplicate delivery.
             // Newly queued targets remain separate from this captured batch.
             if document.target_is_live(target)? {
-                // Pinned .50 bubbles document scroll only. Element scroll is
-                // nonbubbling and noncancelable; capture still follows its route.
+                // Pinned .50 bubbles the document's scroll events only. An
+                // element's are nonbubbling and noncancelable; capture still
+                // follows its route.
                 let root = document.with_engine(|engine| engine.root() == target)?;
-                document.dispatch_to(target, &Event::new("scroll", root, false))?;
+                let event_type = match notification {
+                    ScrollNotification::Moved => "scroll",
+                    ScrollNotification::Ended => "scrollend",
+                };
+                document.dispatch_to(target, &Event::new(event_type, root, false))?;
             }
         }
         Ok(())

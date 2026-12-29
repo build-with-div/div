@@ -12,3 +12,7 @@ stays. A row is not rebuilt when its item changes: put a `Signal` in the item
 for the parts that change. `Show(when, fallback, children)` takes the
 condition, then what to show when it is false, then what to show when it is
 true.
+
+`For` makes elements for every row it is given. For thousands of rows, give it
+only the ones in sight, as the [log viewer](/docs/guides/app-log-viewer/) does
+with 100,000 lines.

@@ -842,6 +842,7 @@ pub extern "C" fn divui_app_create(
         // A build without a desktop runtime never opens the app's window.
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         ))]
         document
@@ -852,11 +853,13 @@ pub extern "C" fn divui_app_create(
             document,
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             title: _title,
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             backend: config.backend,
@@ -1334,7 +1337,7 @@ pub extern "C" fn divui_document_render_rgba(
             ));
         }
         let frame = render_frame(document_handle)?;
-        let buffer = register(LocalHandle::Buffer(Rc::new(frame.pixels)))?;
+        let buffer = register(LocalHandle::Buffer(Rc::new(frame.pixels.into_vec())))?;
         let output = DivUiBitmap {
             struct_size,
             abi_version,

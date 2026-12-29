@@ -20,8 +20,7 @@ macro_rules! gn_args {
             r#""-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE", "#,
             r#""-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING", "#,
             r#""-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2", "#,
-            r#""-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "#,
-            r#""-msse3""#,
+            r#""-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing""#,
             $extra,
             r#" ]"#,
         )
@@ -34,7 +33,7 @@ macro_rules! gn_args {
 /// with. Off Windows, rust-skia passes Cargo's `OPT_LEVEL` to the compiler as
 /// `-O<level>` after Skia's own `-O3`, so a dev build would compile Skia at
 /// `-O0`; this later flag wins in every profile.
-pub const GN_ARGS: &str = gn_args!(r#", "-O2""#);
+pub const GN_ARGS: &str = gn_args!(r#", "-msse3", "-O2""#);
 
 /// Windows' Skia options: the same options without `-O2`, plus Chromium's
 /// `/clang:-ffp-contract=off` (`build/config/compiler/BUILD.gn` at
@@ -45,7 +44,12 @@ pub const GN_ARGS: &str = gn_args!(r#", "-O2""#);
 /// clang-cl, which otherwise fuses multiply-adds in Skia's AVX2 code; Skia's
 /// own GN turns contraction off for clang on other platforms only. clang on
 /// Linux would read the `/clang:` flag as a file name, so it is Windows' alone.
-pub const WINDOWS_GN_ARGS: &str = gn_args!(r#", "/clang:-ffp-contract=off""#);
+pub const WINDOWS_GN_ARGS: &str = gn_args!(r#", "-msse3", "/clang:-ffp-contract=off""#);
+
+/// macOS' Skia options: Linux' without `-msse3`, which only x86 compilers
+/// know. The text gamma and contrast in them are Linux' too; those of
+/// Chromium on macOS are not recorded yet (`docs/macos.md`).
+pub const MACOS_GN_ARGS: &str = gn_args!(r#", "-O2""#);
 
 /// Variables every platform sets.
 pub const ENV: &[(&str, &str)] = &[
@@ -67,7 +71,10 @@ pub const LINUX_ENV: &[(&str, &str)] = &[
 /// Windows CI's Skia options.
 pub const WINDOWS_ENV: &[(&str, &str)] = &[("SKIA_GN_ARGS", WINDOWS_GN_ARGS)];
 
-/// Other platforms (macOS): the Linux options, without Linux's compilers.
+/// The macOS workflow's Skia options. Xcode's clang is the default compiler.
+pub const MACOS_ENV: &[(&str, &str)] = &[("SKIA_GN_ARGS", MACOS_GN_ARGS)];
+
+/// Other platforms: the Linux options, without Linux's compilers.
 const OTHER_ENV: &[(&str, &str)] = &[("SKIA_GN_ARGS", GN_ARGS)];
 
 /// The arguments in `GN_ARGS` that bring HarfBuzz into Skia.
@@ -90,6 +97,7 @@ pub fn cargo_config(os: &str) -> String {
     let platform = match os {
         "linux" => LINUX_ENV,
         "windows" => WINDOWS_ENV,
+        "macos" => MACOS_ENV,
         _ => OTHER_ENV,
     };
     for (name, value) in ENV.iter().chain(platform) {
@@ -276,14 +284,15 @@ mod tests {
     use super::*;
 
     const CI: &str = include_str!("../../../.github/workflows/ci.yml");
+    const MACOS: &str = include_str!("../../../.github/workflows/macos.yml");
 
-    /// The `env:` block of a CI job, as `(name, value)` pairs, with folded
-    /// (`>-`) values joined by spaces as YAML does.
-    fn job_env(job: &str) -> Vec<(String, String)> {
-        let start = CI
+    /// The `env:` block of a workflow's job, as `(name, value)` pairs, with
+    /// folded (`>-`) values joined by spaces as YAML does.
+    fn job_env(workflow: &str, job: &str) -> Vec<(String, String)> {
+        let start = workflow
             .find(&format!("\n  {job}:\n"))
             .unwrap_or_else(|| panic!("CI job {job} not found"));
-        let lines: Vec<&str> = CI[start..].lines().skip(2).collect();
+        let lines: Vec<&str> = workflow[start..].lines().skip(2).collect();
         let env_at = lines
             .iter()
             .position(|line| *line == "    env:")
@@ -319,8 +328,8 @@ mod tests {
         env
     }
 
-    fn assert_job_sets(job: &str, expected: &[(&str, &str)]) {
-        let env = job_env(job);
+    fn assert_job_sets(workflow: &str, job: &str, expected: &[(&str, &str)]) {
+        let env = job_env(workflow, job);
         for (name, value) in expected {
             let actual = env
                 .iter()
@@ -332,10 +341,16 @@ mod tests {
 
     #[test]
     fn profile_matches_both_ci_platforms() {
-        assert_job_sets("rust-parity", ENV);
-        assert_job_sets("rust-parity", LINUX_ENV);
-        assert_job_sets("windows-msvc", ENV);
-        assert_job_sets("windows-msvc", WINDOWS_ENV);
+        assert_job_sets(CI, "rust-parity", ENV);
+        assert_job_sets(CI, "rust-parity", LINUX_ENV);
+        assert_job_sets(CI, "windows-msvc", ENV);
+        assert_job_sets(CI, "windows-msvc", WINDOWS_ENV);
+    }
+
+    #[test]
+    fn profile_matches_the_macos_workflow() {
+        assert_job_sets(MACOS, "tests", ENV);
+        assert_job_sets(MACOS, "tests", MACOS_ENV);
     }
 
     #[test]
@@ -348,6 +363,9 @@ mod tests {
             WINDOWS_GN_ARGS,
             format!(r#"{shared}, "/clang:-ffp-contract=off" ]"#)
         );
+        // An ARM compiler has no SSE.
+        let any_cpu = shared.strip_suffix(r#", "-msse3""#).unwrap();
+        assert_eq!(MACOS_GN_ARGS, format!(r#"{any_cpu}, "-O2" ]"#));
     }
 
     #[test]
@@ -360,7 +378,7 @@ mod tests {
         assert!(linux.contains(&format!("SKIA_GN_ARGS = '{GN_ARGS}'\n")));
         assert!(linux.contains("CC = 'clang'\nCXX = 'clang++'\n"));
         let macos = cargo_config("macos");
-        assert!(macos.contains(&format!("SKIA_GN_ARGS = '{GN_ARGS}'\n")));
+        assert!(macos.contains(&format!("SKIA_GN_ARGS = '{MACOS_GN_ARGS}'\n")));
         assert!(!macos.contains("CC = "));
     }
 

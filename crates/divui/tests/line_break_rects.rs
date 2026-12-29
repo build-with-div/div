@@ -10,11 +10,11 @@ const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/line-break-rects-v1/chromium-linux.json");
 
 /// The text before the break ends a 64th of a pixel off Chrome's in these
-/// boxes, and the break with it. Which ones depends on the platform's fonts.
-const GAPS: [&str; 2] = if cfg!(target_os = "linux") {
-    ["space-before", "clear"]
+/// boxes, and the break with it: the recording has the fonts of Linux.
+const GAPS: &[&str] = if cfg!(target_os = "linux") {
+    &[]
 } else {
-    ["size-13", "size-12.5"]
+    &["size-13", "size-12.5"]
 };
 
 fn append(document: &Document, parent: &Element, content: &Value, breaks: &mut Vec<Element>) {

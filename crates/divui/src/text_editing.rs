@@ -35,7 +35,7 @@ impl Document {
         })
     }
 
-    fn edit_host(
+    pub(crate) fn edit_host(
         &self,
         host: NodeHandle,
         input_type: InputType,
@@ -45,7 +45,7 @@ impl Document {
         self.edit_host_with_transfer(host, input_type, data, None, apply)
     }
 
-    fn edit_host_with_transfer(
+    pub(crate) fn edit_host_with_transfer(
         &self,
         host: NodeHandle,
         input_type: InputType,
@@ -173,7 +173,7 @@ impl Document {
     }
 
     /// The focused text control, if the user may edit it.
-    fn editing_target(&self) -> Result<Option<NodeHandle>, Error> {
+    pub(crate) fn editing_target(&self) -> Result<Option<NodeHandle>, Error> {
         match self.with_engine(Engine::focused)? {
             Some(target) if self.is_editable_target(target)? => Ok(Some(target)),
             _ => Ok(None),
@@ -236,7 +236,7 @@ impl Document {
         Ok(())
     }
 
-    fn enter_text(&self, text: &str, entry: TextEntry) -> Result<(), Error> {
+    pub(crate) fn enter_text(&self, text: &str, entry: TextEntry) -> Result<(), Error> {
         let Some(target) = self.editing_target()? else {
             return Ok(());
         };
@@ -627,37 +627,8 @@ impl Document {
         Ok(None)
     }
 
-    /// The clipboard's text: the system's while the app runs in a window,
-    /// else this document's own.
-    pub fn clipboard_text(&self) -> Result<String, Error> {
-        if crate::clipboard::is_native() {
-            return crate::clipboard::read_text();
-        }
-        Ok(self
-            .inner
-            .clipboard
-            .try_borrow()
-            .map_err(|_| Error::ReentrantMutation)?
-            .clone())
-    }
-
-    /// Replace the text on the clipboard that [`Self::clipboard_text`] reads.
-    /// Fails if another program keeps using the system's clipboard.
-    pub fn set_clipboard_text(&self, text: impl Into<String>) -> Result<(), Error> {
-        let text = text.into();
-        if crate::clipboard::is_native() {
-            return crate::clipboard::write_text(text);
-        }
-        *self
-            .inner
-            .clipboard
-            .try_borrow_mut()
-            .map_err(|_| Error::ReentrantMutation)? = text;
-        Ok(())
-    }
-
     /// The text selected in a control, if it has any selected.
-    fn selected_text(&self, target: NodeHandle) -> Result<Option<String>, Error> {
+    pub(crate) fn selected_text(&self, target: NodeHandle) -> Result<Option<String>, Error> {
         self.with_engine(|engine| {
             engine.control_state(target).map(|state| {
                 state
@@ -674,112 +645,6 @@ impl Document {
             })
         })?
         .map_err(Into::into)
-    }
-
-    /// Copy the focused control's selection, and with `cut` delete it. With
-    /// only a caret, or in a password field, the clipboard stays as it is and
-    /// nothing is deleted. Text that the clipboard did not take stays too.
-    pub(crate) fn copy_selection(&self, cut: bool) -> Result<(), Error> {
-        if let Some(host) = self.focused_editing_host()? {
-            let Some(text) =
-                self.with_engine_mut(|engine| engine.editing_host_selection_text(host, true))?
-            else {
-                return Ok(());
-            };
-            let transfer = crate::drag_drop::DataTransfer::clipboard(None);
-            if !self.dispatch_editing_clipboard(
-                host,
-                if cut { "cut" } else { "copy" },
-                &transfer,
-            )? {
-                if transfer.types().iter().any(|format| format == "text/plain") {
-                    self.set_clipboard_text(transfer.get_data("text/plain"))?;
-                }
-                return Ok(());
-            }
-            if !cut {
-                return self.set_clipboard_text(text);
-            }
-            let mut stored = Ok(());
-            self.edit_host(host, InputType::DeleteByCut, None, |engine| {
-                stored = self.set_clipboard_text(text);
-                if stored.is_err() {
-                    return Ok(false);
-                }
-                engine.cut_editing_host(host)
-            })?;
-            return stored;
-        }
-        let Some(target) = self.focused_text_control()? else {
-            return if cut { Ok(()) } else { self.copy_page_text() };
-        };
-        let password = self.with_engine(|engine| {
-            engine
-                .control_state(target)
-                .map(|state| state.is_some_and(|state| state.password))
-        })??;
-        let Some(selection) = self.selected_text(target)?.filter(|_| !password) else {
-            return Ok(());
-        };
-        if cut && self.editing_target()? != Some(target) {
-            return Ok(());
-        }
-        self.set_clipboard_text(selection)?;
-        if !cut || !self.before_edit(target, InputType::DeleteByCut, None, false)? {
-            return Ok(());
-        }
-        if self
-            .mutate_control(target, false, |engine| engine.cut_text(target))?
-            .edited
-        {
-            self.after_edit(target, InputType::DeleteByCut, None, false)?;
-        }
-        Ok(())
-    }
-
-    fn dispatch_editing_clipboard(
-        &self,
-        target: NodeHandle,
-        kind: &str,
-        transfer: &crate::drag_drop::DataTransfer,
-    ) -> Result<bool, Error> {
-        let mut event = Event::keyboard(kind, 0, None, Modifiers::NONE);
-        event.set_data_transfer(transfer.clone());
-        self.dispatch_to(target, &event)?;
-        Ok(!event.default_prevented())
-    }
-
-    pub(crate) fn paste_clipboard(&self) -> Result<(), Error> {
-        if let Some(host) = self.focused_editing_host()? {
-            let Ok(text) = self.clipboard_text() else {
-                return Ok(());
-            };
-            let text = text.replace("\r\n", "\n").replace('\r', "\n");
-            let transfer = crate::drag_drop::DataTransfer::clipboard(Some(&text));
-            if !self.dispatch_editing_clipboard(host, "paste", &transfer)?
-                || self.focused_editing_host()? != Some(host)
-                || text.is_empty()
-            {
-                return Ok(());
-            }
-            let plaintext = self.with_engine(|engine| engine.editing_host_is_plaintext(host))??;
-            return self.edit_host_with_transfer(
-                host,
-                InputType::InsertFromPaste,
-                plaintext.then_some(text.as_str()),
-                (!plaintext).then_some(&transfer),
-                |engine| engine.paste_in_editing_host(host, &text),
-            );
-        }
-        if self.editing_target()?.is_none() {
-            return Ok(());
-        }
-        // Without text on it, or while another program uses it, the clipboard
-        // has nothing to paste.
-        let Ok(text) = self.clipboard_text() else {
-            return Ok(());
-        };
-        self.enter_text(&text, TextEntry::Pasted)
     }
 
     pub(crate) fn edit_focused(&self, command: EditCommand) -> Result<(), Error> {
@@ -866,6 +731,14 @@ impl Document {
                 direction: TextDirection::Forward,
                 unit: TextUnit::Word,
             } => Some(InputType::DeleteWordForward),
+            EditCommand::Delete {
+                direction: TextDirection::Backward,
+                unit: TextUnit::Line,
+            } => Some(InputType::DeleteSoftLineBackward),
+            EditCommand::Delete {
+                direction: TextDirection::Forward,
+                unit: TextUnit::Line,
+            } => Some(InputType::DeleteSoftLineForward),
             EditCommand::Delete {
                 direction: TextDirection::Backward,
                 ..
@@ -978,6 +851,17 @@ impl Document {
         } else {
             return Ok(false);
         };
+        self.move_in_control(target, step, extend)
+    }
+
+    /// Move the caret of a text control. Whether that uses the key: a page key
+    /// with nowhere to go scrolls.
+    pub(crate) fn move_in_control(
+        &self,
+        target: NodeHandle,
+        step: CaretMove,
+        extend: bool,
+    ) -> Result<bool, Error> {
         let page = matches!(step, CaretMove::PageUp | CaretMove::PageDown);
         let moved = self.mutate_control(target, true, |engine| {
             engine.move_caret(target, step, extend)
@@ -998,6 +882,7 @@ impl Document {
     /// system's input methods.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn text_input_area(&self) -> Result<Option<div_platform::TextInputArea>, Error> {

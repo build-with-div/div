@@ -31,7 +31,21 @@ impl ComputedStyle {
         }
     }
 
-    /// Join the declared parts once every declaration has been applied.
+    /// Forget what [`Self::compose_authored_boxes`] joined, before an
+    /// animation changes the parts.
+    #[doc(hidden)]
+    pub fn part_authored_boxes(&mut self) {
+        let fields = &mut self.fields;
+        if !fields.background_images.is_empty() {
+            fields.background_layers.clear();
+        }
+        if !fields.mask_images.is_empty() {
+            fields.mask_layers.clear();
+        }
+    }
+
+    /// Join the declared parts once every declaration has been applied, and
+    /// again after an animation has changed some.
     #[doc(hidden)]
     pub fn compose_authored_boxes(&mut self) {
         let fields = &mut self.fields;
@@ -113,12 +127,15 @@ impl ComputedStyle {
                 TransformOperation::Scale3d(x, y, z)
             });
         }
-        if operations.is_empty() {
+        if operations.is_empty() && fields.own_transform.is_none() {
             return;
         }
-        if let Some(list) = &fields.native_transform {
-            operations.extend(list.0.iter().cloned());
-        }
+        let own = match (&fields.own_transform, &fields.native_transform) {
+            (Some(list), _) | (None, Some(list)) => list.clone(),
+            (None, None) => TransformList::default(),
+        };
+        let joined = !operations.is_empty();
+        operations.extend(own.0.iter().cloned());
         // The list is typed, so applying it cannot fail.
         let _ = crate::apply_to_computed(
             self,
@@ -126,6 +143,7 @@ impl ComputedStyle {
             &crate::StyleValue::Transform(TransformList(operations)),
             (0.0, 0.0),
         );
+        self.fields.own_transform = joined.then_some(own);
     }
 
     /// Whether the element is drawn through a filter.
@@ -184,6 +202,7 @@ impl crate::ComputedStyleFields {
         self.mix_blend_mode = crate::BlendMode::Normal;
         self.isolation = crate::Isolation::Auto;
         self.clip_path = crate::SvgReference::None;
+        self.clip = None;
     }
 }
 

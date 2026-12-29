@@ -7,9 +7,10 @@
 //!
 //! - style rules, with nested style rules (`&` and implicit nesting);
 //! - `@layer`, with sublayers, dotted names and anonymous layers;
-//! - `@media`, `@supports` and `@container`; these and `@layer` blocks nest
-//!   in each other and in style rules;
-//! - `@property`, `@keyframes` and `@font-face`.
+//! - `@media`, `@supports`, `@container`, `@scope` and `@starting-style`;
+//!   these and `@layer` blocks nest in each other and in style rules;
+//! - `@property`, `@keyframes`, `@font-face` and `@counter-style`;
+//! - `@page` with its margin boxes.
 //!
 //! [`parse_stylesheet`] makes anything else an error that names the
 //! construct, never a rule that silently applies nothing.
@@ -19,15 +20,25 @@
 use std::ops::Range;
 
 use crate::container_query::{parse_container_condition, ContainerQuery};
+use crate::counter_names::styles::CounterStyleRule;
+use crate::declaration_block::css_newlines::{ends_string, escape_end};
 use crate::declaration_block::{
     parse_declaration, strip_comments, trimmed_range, BlockDeclaration, BlockTarget,
 };
 use crate::font_face_rule::FontFaceRule;
 use crate::media_query::{parse_media_query_list, MediaQueryListData};
 use crate::registered_property::PropertyRegistration;
-use crate::selector::{PseudoClass, RelativeSelector, Selector, SelectorList, SimpleSelector};
-use crate::selector_parser::{parse_selector_list, parse_selector_list_forgiving};
-use crate::stylesheet::{LayeredFontFace, LayeredProperty};
+use crate::selector::{
+    PseudoClass, RelativeSelector, Selector, SelectorList, SimpleSelector, StyleScope,
+};
+use crate::selector_parser::{
+    parse_scoped_selector_list, parse_scoped_selector_list_forgiving, parse_selector_list,
+    parse_selector_list_forgiving, scoping_root, SelectorError,
+};
+use crate::stylesheet::page_rule::{
+    parse_page_selector, MarginBox, MarginBoxRule, PageRule, PageSize,
+};
+use crate::stylesheet::{LayeredCounterStyle, LayeredFontFace, LayeredPage, LayeredProperty};
 
 /// One style rule of the sheet, with nesting already resolved: its selectors
 /// are complete, and its declarations are the ones written directly in its
@@ -42,6 +53,10 @@ pub struct SheetRule {
     pub media: Vec<MediaQueryListData>,
     /// The `@container` conditions around the rule, outermost first.
     pub containers: Vec<ContainerQuery>,
+    /// The `@scope` rules around the rule, outermost first.
+    pub scopes: Vec<StyleScope>,
+    /// Whether the rule is inside `@starting-style`.
+    pub starting_style: bool,
 }
 
 /// A statement of the sheet, in source order.
@@ -58,6 +73,8 @@ pub enum SheetItem {
     Keyframes(SheetKeyframes),
     FontFace(LayeredFontFace),
     Property(LayeredProperty),
+    CounterStyle(LayeredCounterStyle),
+    Page(LayeredPage),
 }
 
 /// An `@keyframes` rule.
@@ -128,7 +145,11 @@ pub fn class_names(items: &[SheetItem]) -> Vec<String> {
     let mut names = Vec::new();
     for item in items {
         if let SheetItem::Rule(rule) = item {
-            for selector in &rule.selectors {
+            let scopes = rule.scopes.iter();
+            for selector in scopes
+                .flat_map(|scope| scope.start.iter().chain(&scope.end))
+                .chain(&rule.selectors)
+            {
                 selector_classes(selector, &mut names);
             }
         }
@@ -203,6 +224,10 @@ struct Scope {
     layer: Option<String>,
     media: Vec<MediaQueryListData>,
     containers: Vec<ContainerQuery>,
+    scopes: Vec<StyleScope>,
+    starting_style: bool,
+    /// Directly inside `@scope`, not in a style rule there.
+    in_scope: bool,
 }
 
 struct SheetParser<'a> {
@@ -264,12 +289,7 @@ impl SheetParser<'_> {
                     prelude,
                     block,
                 } => self.at_rule(&name, whole, prelude, block, scope, None),
-                Item::Qualified { prelude, block } => {
-                    let Some(selectors) = self.selectors(prelude, None) else {
-                        continue;
-                    };
-                    self.style_block(block, &selectors, scope);
-                }
+                Item::Qualified { prelude, block } => self.style_rule(prelude, block, scope, None),
                 Item::Declaration(range) => {
                     let snippet = self.snippet(&range);
                     self.error(
@@ -308,17 +328,15 @@ impl SheetParser<'_> {
         let lowercase = name.to_ascii_lowercase();
         let group = matches!(
             lowercase.as_str(),
-            "layer" | "media" | "supports" | "container"
+            "layer" | "media" | "supports" | "container" | "scope" | "starting-style"
         );
+        // Directly in `@scope` there is no style rule around, and Chrome 147
+        // reads rules alone in a group (`selectors-cascade-v1`).
+        let selectors = selectors.filter(|_| !scope.in_scope);
         if selectors.is_some() && !group {
+            // CSS Nesting allows no other rule there.
             let message = format!("`@{name}` inside a style rule is not supported");
-            // CSS Nesting allows these two there, and nothing else.
-            if matches!(lowercase.as_str(), "scope" | "starting-style") {
-                self.unsupported(message, whole);
-            } else {
-                self.error(message, whole);
-            }
-            return;
+            return self.error(message, whole);
         }
         match lowercase.as_str() {
             "layer" => self.layer_rule(whole, prelude, block, scope, selectors),
@@ -378,6 +396,29 @@ impl SheetParser<'_> {
                     Err(message) => self.error(message, whole),
                 }
             }
+            "scope" => {
+                let Some(block) = block else {
+                    return self.error("`@scope` needs a block", whole);
+                };
+                if let Some(limits) = self.scope_prelude(prelude, scope, selectors) {
+                    let mut scope = scope.clone();
+                    scope.scopes.push(limits);
+                    scope.in_scope = true;
+                    self.group(block, &scope, Some(&scoping_root()));
+                }
+            }
+            // CSS Transitions 2, section 2.3.
+            "starting-style" => match block {
+                Some(block) if self.text[prelude].trim().is_empty() => {
+                    let mut scope = scope.clone();
+                    scope.starting_style = true;
+                    self.group(block, &scope, selectors);
+                }
+                _ => self.error(
+                    "`@starting-style` needs a block, and nothing before it",
+                    whole,
+                ),
+            },
             "property" => match block {
                 Some(block) => self.property_rule(whole, prelude, block, scope),
                 None => self.error("`@property` needs a block", whole),
@@ -386,11 +427,23 @@ impl SheetParser<'_> {
                 Some(block) => self.keyframes_rule(whole, prelude, block, scope),
                 None => self.error("`@keyframes` needs a block", whole),
             },
+            "position-try" => match block {
+                Some(block) => self.position_try_rule(whole, prelude, block, scope),
+                None => self.error("`@position-try` needs a block", whole),
+            },
             "font-face" => match block {
                 Some(block) if self.text[prelude].trim().is_empty() => {
                     self.font_face_rule(whole, block, scope)
                 }
                 _ => self.error("`@font-face` needs a block, and nothing before it", whole),
+            },
+            "counter-style" => match block {
+                Some(block) => self.counter_style_rule(whole, prelude, block, scope),
+                None => self.error("`@counter-style` needs a block", whole),
+            },
+            "page" => match block {
+                Some(block) => self.page_rule(prelude, block, scope),
+                None => self.error("`@page` needs a block", whole),
             },
             // The encoding was settled before the text became a string.
             "charset" => {}
@@ -398,8 +451,8 @@ impl SheetParser<'_> {
                 "`@import` is not supported in a style sheet; adopt the other sheet before this one",
                 whole,
             ),
-            "scope" | "starting-style" | "namespace" | "page" | "counter-style"
-            | "font-feature-values" | "font-palette-values" | "position-try"
+            "namespace"
+            | "font-feature-values" | "font-palette-values"
             | "view-transition" | "function" | "custom-media" => self.unsupported(
                 format!("`@{name}` is not supported in a style sheet"),
                 whole,
@@ -408,6 +461,148 @@ impl SheetParser<'_> {
                 format!("`@{name}` is not supported in a style sheet: CSS has no such rule"),
                 whole,
             ),
+        }
+    }
+
+    /// `(<scope-start>)? [to (<scope-end>)]?`. Without a start, the root is
+    /// the parent of the `<style>` element, and a sheet that a document
+    /// adopts has none: in Chrome 147 its rules match nothing
+    /// (`selectors-cascade-v1`), so the rule is an error here.
+    fn scope_prelude(
+        &mut self,
+        prelude: Range<usize>,
+        scope: &Scope,
+        parent: Option<&SelectorList>,
+    ) -> Option<StyleScope> {
+        let source = trimmed_range(self.text, prelude);
+        let wrong = "`@scope` takes `(<selectors>)`, `to (<selectors>)`, or both in that order";
+        let (start, rest) = match self.parenthesized(source.clone()) {
+            Some((inside, rest)) => (Some(inside), rest),
+            None => (None, source.clone()),
+        };
+        let keyword = self.text[rest.clone()].get(..2);
+        let end = if rest.is_empty() {
+            None
+        } else if keyword.is_some_and(|word| word.eq_ignore_ascii_case("to")) {
+            let after = trimmed_range(self.text, rest.start + 2..rest.end);
+            match self.parenthesized(after) {
+                // `to(` is the start of a function.
+                Some((inside, end)) if end.is_empty() && inside.start > rest.start + 3 => {
+                    Some(inside)
+                }
+                _ => {
+                    self.error(wrong, source);
+                    return None;
+                }
+            }
+        } else {
+            self.error(wrong, source);
+            return None;
+        };
+        let Some(start) = start else {
+            self.error(
+                "`@scope` needs a root here, as in `@scope (.card)`: without one it applies to nothing",
+                source,
+            );
+            return None;
+        };
+        // In another `@scope`, `&` is that one's root in Chrome 147, also
+        // inside a style rule there (`selectors-cascade-v1`).
+        let root = scoping_root();
+        let parent = if scope.scopes.is_empty() {
+            parent
+        } else {
+            Some(&root)
+        };
+        let start = self.scope_selectors(start, parent, scope.in_scope)?;
+        let end = match end {
+            Some(range) => {
+                let reported = self.errors.len();
+                let end = self.scope_selectors(range, None, true)?;
+                // Without one of its limits the scope would be too large.
+                if self.errors.len() > reported {
+                    return None;
+                }
+                end
+            }
+            None => Vec::new().into(),
+        };
+        Some(StyleScope { start, end })
+    }
+
+    /// What is inside the parentheses that `range` starts with, and what
+    /// comes after them.
+    fn parenthesized(&self, range: Range<usize>) -> Option<(Range<usize>, Range<usize>)> {
+        let bytes = self.text.as_bytes();
+        if range.is_empty() || bytes[range.start] != b'(' {
+            return None;
+        }
+        let (mut depth, mut quote, mut at) = (0usize, None, range.start);
+        while at < range.end {
+            match (bytes[at], quote) {
+                (b'\\', _) => at += 1,
+                (byte, Some(open)) => {
+                    if byte == open {
+                        quote = None;
+                    }
+                }
+                (byte @ (b'"' | b'\''), None) => quote = Some(byte),
+                (b'(' | b'[', None) => depth += 1,
+                (b')' | b']', None) => {
+                    depth = depth.checked_sub(1)?;
+                    if depth == 0 {
+                        let rest = trimmed_range(self.text, at + 1..range.end);
+                        return Some((range.start + 1..at, rest));
+                    }
+                }
+                _ => {}
+            }
+            at += 1;
+        }
+        None
+    }
+
+    /// The selectors of a scoping root or limit. One that can't be read
+    /// makes the whole `@scope` rule invalid.
+    fn scope_selectors(
+        &mut self,
+        range: Range<usize>,
+        parent: Option<&SelectorList>,
+        scoped: bool,
+    ) -> Option<SelectorList> {
+        let (list, errors) = match self.read_selectors(&range, parent, scoped) {
+            Ok((list, dropped)) => (Some(list), dropped),
+            Err(error) => (None, vec![error]),
+        };
+        for error in errors {
+            self.errors.push(SheetError {
+                message: format!("`@scope`: {}", error.message),
+                source: range.clone(),
+                unsupported: error.unsupported,
+            });
+        }
+        let list = list.filter(|list| !list.is_empty())?;
+        if list.iter().any(|one| one.pseudo_element.is_some()) {
+            self.error("`@scope` cannot start or end at a pseudo-element", range);
+            return None;
+        }
+        Some(list.into())
+    }
+
+    /// The selectors in `range`, and what a browser reads there and Div does
+    /// not, which is an error unless the sheet is read as a browser does.
+    fn read_selectors(
+        &self,
+        range: &Range<usize>,
+        parent: Option<&SelectorList>,
+        scoped: bool,
+    ) -> Result<(Vec<Selector>, Vec<SelectorError>), SelectorError> {
+        let text = &self.text[range.clone()];
+        match (self.browser, scoped) {
+            (true, true) => parse_scoped_selector_list_forgiving(text),
+            (true, false) => parse_selector_list_forgiving(text, parent),
+            (false, true) => parse_scoped_selector_list(text).map(|list| (list, Vec::new())),
+            (false, false) => parse_selector_list(text, parent).map(|list| (list, Vec::new())),
         }
     }
 
@@ -540,6 +735,41 @@ impl SheetParser<'_> {
         }
     }
 
+    /// An `@counter-style` rule. A descriptor that is not valid is ignored,
+    /// and a rule without the symbols its system needs is dropped (CSS Counter
+    /// Styles 3, section 3).
+    fn counter_style_rule(
+        &mut self,
+        whole: Range<usize>,
+        prelude: Range<usize>,
+        block: Range<usize>,
+        scope: &Scope,
+    ) {
+        let mut rule = match CounterStyleRule::new(&self.text[prelude]) {
+            Ok(rule) => rule,
+            Err(message) => return self.error(message, whole),
+        };
+        let errors = self.errors.len();
+        for (range, name, value) in self.descriptors(block, "@counter-style") {
+            if let Err(message) = rule.set_descriptor(&name, &value) {
+                self.error(message, range);
+            }
+        }
+        if self.errors.len() > errors && !self.browser {
+            return;
+        }
+        match rule.check() {
+            Ok(()) => self
+                .items
+                .push(SheetItem::CounterStyle(LayeredCounterStyle {
+                    rule,
+                    layer: scope.layer.clone(),
+                    media: scope.media.clone(),
+                })),
+            Err(message) => self.error(message, whole),
+        }
+    }
+
     /// An `@font-face` rule's descriptors.
     fn font_face_rule(&mut self, whole: Range<usize>, block: Range<usize>, scope: &Scope) {
         let errors = self.errors.len();
@@ -560,6 +790,110 @@ impl SheetParser<'_> {
             })),
             Err(message) => self.error(message, whole),
         }
+    }
+
+    /// An `@page` rule: declarations for the page box, the `size` descriptor
+    /// and the margin boxes (CSS Paged Media 3).
+    fn page_rule(&mut self, prelude: Range<usize>, block: Range<usize>, scope: &Scope) {
+        let selector = match parse_page_selector(&self.text[prelude.clone()]) {
+            Ok(selector) => selector,
+            Err(message) => return self.error(message, trimmed_range(self.text, prelude)),
+        };
+        let source = (
+            self.text[prelude].trim().to_owned(),
+            self.text[block.clone()].trim().to_owned(),
+        );
+        let errors = self.errors.len();
+        let mut size = None;
+        let mut declarations = Vec::new();
+        let mut margin_boxes = Vec::new();
+        // A rule in the block is no declaration: what comes before the next
+        // `;` is left out with it (CSS Syntax 3).
+        let mut after_a_rule = false;
+        for item in self.items_in(block, false) {
+            match item {
+                Item::Declaration(_) if std::mem::take(&mut after_a_rule) => {}
+                Item::Declaration(range) => {
+                    let range = trimmed_range(self.text, range);
+                    let text = &self.text[range.clone()];
+                    let (name, value) = text.split_once(':').unwrap_or((text, ""));
+                    match name.trim().to_ascii_lowercase().as_str() {
+                        "size" => {
+                            let (value, important) = without_important(value);
+                            match PageSize::from_css(value) {
+                                // A later normal value doesn't replace an
+                                // important one.
+                                Some(read) => {
+                                    if important || !matches!(size, Some((_, true))) {
+                                        size = Some((read, important));
+                                    }
+                                }
+                                None => {
+                                    let message = format!("`{}` is not a page size", value.trim());
+                                    self.error(message, range);
+                                }
+                            }
+                        }
+                        "page-orientation" | "marks" | "bleed" => {
+                            let message = format!("`{}` is not supported in `@page`", name.trim());
+                            self.unsupported(message, range);
+                        }
+                        _ => declarations.extend(self.declarations(range)),
+                    }
+                }
+                Item::Qualified { prelude, .. } => {
+                    after_a_rule = true;
+                    self.error("a rule inside `@page` has no meaning", prelude);
+                }
+                Item::AtRule {
+                    name, whole, block, ..
+                } => match (MarginBox::from_css_name(&name), block) {
+                    (Some(name), Some(block)) => {
+                        let mut declarations = Vec::new();
+                        for item in self.items_in(block, false) {
+                            match item {
+                                Item::Declaration(range) => {
+                                    declarations.extend(self.declarations(range))
+                                }
+                                Item::Qualified { prelude: whole, .. }
+                                | Item::AtRule { whole, .. } => self.error(
+                                    format!("a rule inside `@{}` has no meaning", name.css_name()),
+                                    whole,
+                                ),
+                            }
+                        }
+                        let (style, important) = crate::stylesheet_ingest::styles(declarations);
+                        margin_boxes.push(MarginBoxRule {
+                            name,
+                            style,
+                            important,
+                        });
+                    }
+                    (Some(name), None) => {
+                        self.error(format!("`@{}` needs a block", name.css_name()), whole)
+                    }
+                    (None, _) => {
+                        self.error(format!("`@{name}` is not a margin box of a page"), whole)
+                    }
+                },
+            }
+        }
+        if self.errors.len() > errors && !self.browser {
+            return;
+        }
+        let (style, important) = crate::stylesheet_ingest::styles(declarations);
+        self.items.push(SheetItem::Page(LayeredPage {
+            rule: PageRule {
+                selector,
+                size,
+                style,
+                important,
+                margin_boxes,
+                source,
+            },
+            layer: scope.layer.clone(),
+            media: scope.media.clone(),
+        }));
     }
 
     /// The declarations of one `;`-terminated stretch of a block.
@@ -597,6 +931,53 @@ impl SheetParser<'_> {
             )
         });
         custom.chain(typed).collect()
+    }
+
+    /// A `@position-try` rule: one block of declarations for the insets,
+    /// margins, sizes, self-alignment and anchor of a box (CSS Anchor
+    /// Positioning 1, section 5.2). `!important` makes one invalid.
+    fn position_try_rule(
+        &mut self,
+        whole: Range<usize>,
+        prelude: Range<usize>,
+        block: Range<usize>,
+        scope: &Scope,
+    ) {
+        let Some(name) = crate::anchor_positioning::parse_rule_name(&self.text[prelude]) else {
+            return self.error("`@position-try` needs a name such as `--below`", whole);
+        };
+        let name = crate::position_try_rule_name(name);
+        let mut declarations = Vec::new();
+        for item in self.items_in(block, false) {
+            match item {
+                Item::Declaration(range) => {
+                    let parsed = self.declarations(range.clone());
+                    for one in parsed {
+                        if one.important || !fits_position_try(&one.target) {
+                            self.error(
+                                "`@position-try` takes insets, margins, sizes, `align-self`, \
+                                 `justify-self`, `position-anchor` and `position-area`",
+                                range.clone(),
+                            );
+                        } else {
+                            declarations.push(one);
+                        }
+                    }
+                }
+                Item::Qualified { prelude, .. } => {
+                    self.error("a rule inside `@position-try` has no meaning", prelude)
+                }
+                Item::AtRule { whole, .. } => {
+                    self.error("an at-rule inside `@position-try` has no meaning", whole)
+                }
+            }
+        }
+        self.items.push(SheetItem::Keyframes(SheetKeyframes {
+            name,
+            frames: vec![(vec![0.0], declarations)],
+            layer: scope.layer.clone(),
+            media: scope.media.clone(),
+        }));
     }
 
     /// An `@keyframes` rule's blocks. `!important` has no meaning in a
@@ -667,10 +1048,7 @@ impl SheetParser<'_> {
                 Item::Declaration(range) => declarations.extend(self.declarations(range)),
                 Item::Qualified { prelude, block } => {
                     self.push_rule(selectors, std::mem::take(&mut declarations), scope);
-                    let Some(nested) = self.selectors(prelude, Some(selectors)) else {
-                        continue;
-                    };
-                    self.group(block, scope, Some(&nested));
+                    self.style_rule(prelude, block, scope, Some(selectors));
                 }
                 Item::AtRule {
                     name,
@@ -686,6 +1064,28 @@ impl SheetParser<'_> {
         self.push_rule(selectors, declarations, scope);
     }
 
+    /// A style rule, in another with the selectors `parent` or not.
+    fn style_rule(
+        &mut self,
+        prelude: Range<usize>,
+        block: Range<usize>,
+        scope: &Scope,
+        parent: Option<&SelectorList>,
+    ) {
+        if let Some(selectors) = self.selectors(prelude, parent, scope.in_scope) {
+            let inner = Scope {
+                in_scope: false,
+                ..scope.clone()
+            };
+            if parent.is_some() {
+                self.group(block, &inner, Some(&selectors));
+            } else {
+                // In no other rule, it is no level of nesting.
+                self.style_block(block, &selectors, &inner);
+            }
+        }
+    }
+
     fn push_rule(
         &mut self,
         selectors: &SelectorList,
@@ -696,7 +1096,11 @@ impl SheetParser<'_> {
             return;
         }
         // Without nesting there are never more selectors than text.
-        let size = self.expanded.saturating_add(selectors.size());
+        let scopes = scope.scopes.iter();
+        let size = scopes
+            .map(|scope| scope.start.size().saturating_add(scope.end.size()))
+            .fold(self.expanded, usize::saturating_add)
+            .saturating_add(selectors.size());
         if size > self.text.len() + MAX_NESTED_SELECTORS {
             return self.unsupported(
                 "the selectors of the nested rules stand for too many selectors",
@@ -710,21 +1114,22 @@ impl SheetParser<'_> {
             layer: scope.layer.clone(),
             media: scope.media.clone(),
             containers: scope.containers.clone(),
+            scopes: scope.scopes.clone(),
+            starting_style: scope.starting_style,
         }));
     }
 
+    /// The selectors of a rule in a style rule with the selectors `parent`,
+    /// or, with `scoped`, directly in `@scope`. Those that could be read, once
+    /// the others are reported.
     fn selectors(
         &mut self,
         prelude: Range<usize>,
         parent: Option<&SelectorList>,
+        scoped: bool,
     ) -> Option<SelectorList> {
         let text = &self.text[prelude.clone()];
-        let parsed = if self.browser {
-            parse_selector_list_forgiving(text, parent)
-        } else {
-            parse_selector_list(text, parent).map(|list| (list, Vec::new()))
-        };
-        let (selectors, errors) = match parsed {
+        let (selectors, errors) = match self.read_selectors(&prelude, parent, scoped) {
             Ok((selectors, dropped)) => (Some(selectors), dropped),
             Err(error) => (None, vec![error]),
         };
@@ -752,6 +1157,11 @@ impl SheetParser<'_> {
             let byte = bytes[index];
             if byte.is_ascii_whitespace() || (byte == b';' && !(top && self.browser)) {
                 index += 1;
+                if byte == b';' && top {
+                    // `sheet-semicolons-v1`.
+                    let message = "a `;` between rules: a browser leaves out the rule after it";
+                    self.error(message, index - 1..index);
+                }
                 continue;
             }
             // HTML comment marks between rules are ignored (CSS Syntax 5.4.1).
@@ -845,19 +1255,17 @@ impl SheetParser<'_> {
             let byte = bytes[index];
             if let Some(open) = quote {
                 if byte == b'\\' {
-                    index += 1;
-                } else if byte == open || (self.browser && matches!(byte, b'\n' | b'\r')) {
+                    index = escape_end(bytes, index);
+                } else if byte == open || (self.browser && ends_string(byte)) {
                     quote = None;
                 }
             } else {
                 match byte {
-                    b'\\' => index += 1,
+                    b'\\' => index = escape_end(bytes, index),
                     b'"' | b'\'' => quote = Some(byte),
                     b'(' => depth.push(b')'),
                     b'[' => depth.push(b']'),
-                    b'{' if stops == Stops::Semicolon || (self.browser && !depth.is_empty()) => {
-                        depth.push(b'}')
-                    }
+                    b'{' if stops == Stops::Semicolon || !depth.is_empty() => depth.push(b'}'),
                     b')' | b']' | b'}' => {
                         if depth.last() == Some(&byte) {
                             depth.pop();
@@ -885,13 +1293,13 @@ impl SheetParser<'_> {
             let byte = bytes[index];
             if let Some(quote_byte) = quote {
                 if byte == b'\\' {
-                    index += 1;
-                } else if byte == quote_byte || (self.browser && matches!(byte, b'\n' | b'\r')) {
+                    index = escape_end(bytes, index);
+                } else if byte == quote_byte || (self.browser && ends_string(byte)) {
                     quote = None;
                 }
             } else {
                 match byte {
-                    b'\\' => index += 1,
+                    b'\\' => index = escape_end(bytes, index),
                     b'"' | b'\'' => quote = Some(byte),
                     b'{' => depth += 1,
                     b'}' => {
@@ -942,9 +1350,9 @@ fn blank_comments(text: &str) -> String {
     while index < bytes.len() {
         let byte = bytes[index];
         match quote {
-            _ if byte == b'\\' => index += 1,
+            _ if byte == b'\\' => index = escape_end(&bytes, index),
             Some(open) => {
-                if byte == open || matches!(byte, b'\n' | b'\r') {
+                if byte == open || ends_string(byte) {
                     quote = None;
                 }
             }
@@ -962,6 +1370,17 @@ fn blank_comments(text: &str) -> String {
         index += 1;
     }
     String::from_utf8(bytes).unwrap_or_else(|_| text.to_owned())
+}
+
+/// A descriptor's value without its `!important`, and whether it had one.
+fn without_important(value: &str) -> (&str, bool) {
+    let value = value.trim();
+    match value.rsplit_once('!') {
+        Some((before, word)) if word.trim().eq_ignore_ascii_case("important") => {
+            (before.trim_end(), true)
+        }
+        _ => (value, false),
+    }
 }
 
 /// Whether `text` starts with a custom property name and its colon.
@@ -1159,10 +1578,25 @@ mod tests {
     }
 
     #[test]
+    fn starting_styles_nest_both_ways() {
+        let items = rules(
+            "@starting-style { .a { color: red } } \
+             .b { color: red; @starting-style { color: blue; &:hover { color: red } } opacity: 0 } \
+             @media print { @starting-style { .c { color: red } } }",
+        );
+        let starting: Vec<bool> = items.iter().map(|item| rule(item).starting_style).collect();
+        assert_eq!(starting, [true, false, true, true, false, true]);
+        assert_eq!(rule(&items[1]).selectors, rule(&items[2]).selectors);
+        assert_eq!(rule(&items[5]).media.len(), 1);
+        assert!(message("@starting-style;").contains("needs a block"));
+        assert!(message("@starting-style x { }").contains("nothing before it"));
+    }
+
+    #[test]
     fn media_queries_chromium_would_void_are_errors() {
         assert!(message("@media screen and { }").contains("not a valid media query"));
         assert!(message("@media (min-width: 100) { }").contains("not a valid media feature"));
-        assert!(message("@media (color) { }").contains("not supported yet"));
+        assert!(message("@media (scan) { }").contains("not supported yet"));
         assert!(message("@media (foo: bar) { }").contains("not a valid media feature"));
         assert!(message("@media tv { }").contains("not a media type"));
         assert!(message("@media screen;").contains("needs a block"));
@@ -1199,9 +1633,113 @@ mod tests {
         assert!(message("@layer a..b;").contains("not a layer name"));
         assert!(message(".a { @font-face { } }").contains("inside a style rule"));
         assert!(message("color: red;").contains("outside a style rule"));
+        assert!(message(".a { };.b { }").contains("leaves out the rule after it"));
+        assert!(message("@media print { ; }").contains("leaves out the rule after it"));
+        assert!(message(".a { content: 'x\ny' }").contains("end of its line"));
+        assert!(message("@supports (({)) { }").contains("no opening bracket"));
         assert!(message(".a { color: red").contains("never closed"));
         assert!(message(".a { color: red } }").contains("no opening bracket"));
         assert!(message(".a { colr: red }").contains("colr"));
+    }
+
+    // CSS Cascade 6, section 2.5: what is written directly in `@scope` is
+    // about the scoping root with no specificity of its own.
+    #[test]
+    fn scopes_wrap_rules_and_declarations() {
+        let items = rules(
+            "@scope (.card, #main) to (> .content) { color: red; img { opacity: 1 } \
+             :scope { opacity: 0 } > p { opacity: 1 } & + a { opacity: 1 } \
+             @media (width > 1px) { b { opacity: 1 } } @keyframes k { from { opacity: 0 } } }",
+        );
+        let specificities: Vec<_> = items
+            .iter()
+            .filter_map(|item| match item {
+                SheetItem::Rule(rule) => Some(rule.selectors[0].specificity().tuple()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            specificities,
+            [
+                (0, 0, 0),
+                (0, 0, 1),
+                (0, 1, 0),
+                (0, 0, 1),
+                (0, 0, 1),
+                (0, 0, 1)
+            ]
+        );
+        assert!(matches!(items.last(), Some(SheetItem::Keyframes(_))));
+        let scope = &rule(&items[1]).scopes[0];
+        assert_eq!((scope.start.len(), scope.end.len()), (2, 1));
+        assert_eq!(rule(&items[1]).selectors[0].ancestors.len(), 1);
+        assert!(rule(&items[2]).selectors[0].ancestors.is_empty());
+        assert_eq!(rule(&items[5]).media.len(), 1);
+        assert_eq!(class_names(&items), ["card", "content"]);
+        let nested = rules(".a { @scope (.b) { .c { opacity: 1 } } }");
+        assert_eq!(rule(&nested[0]).scopes[0].start[0].ancestors.len(), 1);
+    }
+
+    // Which preludes Chrome 147 reads is in `selectors-cascade-v1`.
+    #[test]
+    fn scope_preludes_are_read_as_a_whole() {
+        for valid in ["(.a)", "(.a, #b) to (> .c)", "( .a )TO ( & )"] {
+            let items = rules(&format!("@scope {valid} {{ b {{ opacity: 1 }} }}"));
+            assert_eq!(items.len(), 1, "{valid}");
+        }
+        for (invalid, reason) in [
+            ("(.a)to(.b)", "in that order"),
+            ("(.a) (.b)", "in that order"),
+            ("(.a, ..b)", "`@scope`"),
+            ("(.a::before)", "pseudo-element"),
+            ("", "needs a root"),
+            ("to (.b)", "needs a root"),
+        ] {
+            let text = format!("@scope {invalid} {{ b {{ opacity: 1 }} }}");
+            assert!(message(&text).contains(reason), "{invalid}");
+            assert!(parse_stylesheet_as_browser(&text).0.is_empty(), "{invalid}");
+        }
+    }
+
+    // `:fullscreen` is a selector that Chrome 147 reads and Div does not.
+    #[test]
+    fn a_browser_drops_a_scoping_root_it_cannot_read_but_no_limit() {
+        let read = |prelude: &str| {
+            let text = format!("@scope {prelude} {{ b {{ opacity: 1 }} }}");
+            let (items, errors) = parse_stylesheet_as_browser(&text);
+            let roots = items.first().map(|item| rule(item).scopes[0].start.len());
+            (roots, errors.len())
+        };
+        assert_eq!(read("(.a, :fullscreen)"), (Some(1), 1));
+        assert_eq!(read("(:is(.a, :nope))"), (Some(1), 0));
+        assert_eq!(read("(:fullscreen)"), (None, 1));
+        assert_eq!(read("(.a) to (.b, :fullscreen)"), (None, 1));
+        assert!(message("@scope (.a, :fullscreen) { b { opacity: 1 } }").contains("fullscreen"));
+    }
+
+    // Chrome 147 (`selectors-cascade-v1`): a declaration directly in `@scope`
+    // applies to the root, but not one in a group there.
+    #[test]
+    fn a_group_directly_in_a_scope_holds_rules_alone() {
+        let sheet = "@scope (.a) { @media all { opacity: .6 } }";
+        assert!(message(sheet).contains("outside a style rule"));
+        let items = rules("@scope (.a) { @media all { & { opacity: 1 } > i { opacity: 1 } } }");
+        let root = &rule(&items[0]).selectors[0];
+        assert!(root.ancestors.is_empty() && root.specificity().tuple() == (0, 0, 0));
+        assert_eq!(rule(&items[1]).selectors[0].ancestors.len(), 1);
+        let nested = rules("@scope (.a) { .x { @media all { opacity: 1 } } }");
+        assert_eq!(rule(&nested[0]).media.len(), 1);
+    }
+
+    #[test]
+    fn starting_style_marks_its_rules() {
+        let items = rules(
+            "@starting-style { .a { opacity: 0 } } \
+             .b { opacity: 1; @starting-style { opacity: 0; &:hover { opacity: 0 } } }",
+        );
+        let starting: Vec<_> = items.iter().map(|item| rule(item).starting_style).collect();
+        assert_eq!(starting, [true, false, true, true]);
+        assert!(message("@starting-style x { }").contains("nothing before it"));
     }
 
     #[test]
@@ -1266,7 +1804,7 @@ mod tests {
             "@charset \"utf-8\"; <!-- .a { colr: red; color: red; *zoom: 1; opacity: .5 } --> \
              .b, :nonsense { color: red } \
              x; .c { color: red } \
-             @nonsense { .d { color: red } } @page { margin: 0 } \
+             @nonsense { .d { color: red } } @view-transition { navigation: auto } \
              .e { COLOR: Red; font-family: \"a;b}\" } ) .f { color: red } \
              .g { .h { color: red } color: blue; & > { } } /* open",
         );
@@ -1285,4 +1823,42 @@ mod tests {
         let (items, errors) = parse_stylesheet_as_browser("@media print { .a { color: red");
         assert_eq!((items.len(), errors.len()), (1, 0));
     }
+}
+
+/// Whether `@position-try` takes the declaration (CSS Anchor Positioning 1,
+/// section 5.2).
+fn fits_position_try(target: &BlockTarget) -> bool {
+    use crate::StyleProperty as P;
+    let BlockTarget::Property(property, _) = target else {
+        return false;
+    };
+    let name = property.metadata().css_name;
+    name.starts_with("margin")
+        || name.starts_with("inset")
+        || matches!(
+            property,
+            P::Top
+                | P::Right
+                | P::Bottom
+                | P::Left
+                | P::Width
+                | P::Height
+                | P::MinWidth
+                | P::MinHeight
+                | P::MaxWidth
+                | P::MaxHeight
+                | P::AlignSelf
+                | P::JustifySelf
+                | P::PositionAnchor
+                | P::PositionArea
+        )
+        || matches!(
+            name,
+            "inline-size"
+                | "block-size"
+                | "min-inline-size"
+                | "min-block-size"
+                | "max-inline-size"
+                | "max-block-size"
+        )
 }

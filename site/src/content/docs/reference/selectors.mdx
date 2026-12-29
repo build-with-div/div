@@ -9,13 +9,51 @@ child. Use `:hover`, `:focus`, `:focus-visible`, `:active`, `:disabled` or
 `:checked` to style interaction without mirroring those states in your own
 signals. Use `class:name={condition}` to put application state in a class.
 
+For forms, `:user-invalid` waits until the user has changed a field or tried
+to submit the form, so an empty form isn't red from the start. `:in-range` and
+`:out-of-range` read `min` and `max`, `:default` finds the button that Enter
+presses, and `:dir(rtl)` finds elements whose `dir` attribute, or text under
+`dir="auto"`, runs right to left.
+
+## Rules for a part of the page
+
+`@scope` limits rules to an element and what is in it, without longer
+selectors. A second list says where the scope ends. `:scope` is the root, and
+where two scopes overlap, the nearer root wins.
+
+```css
+@scope (.card) to (.content) {
+  :scope { border-radius: 8px; }
+  img { width: 100%; }
+}
+```
+
+Name the root: Div reports `@scope { … }` as an error, because a style sheet
+here has no element of its own.
+
+## Animate what appears
+
+A transition needs a style to start from, and a new element has none.
+`@starting-style` gives it one, also when `display: none` goes away or a dialog
+opens.
+
+```css
+.toast {
+  opacity: 1;
+  transition: opacity 200ms;
+
+  @starting-style { opacity: 0; }
+}
+```
+
 ## Pseudo-elements
 
 Use `::before` and `::after` with `content` to generate text or a box, and
-`::marker` to style a list marker. `::placeholder` targets a text field's
-placeholder. Some pseudo-element styles can also be supplied as a `Style`
-using `Element::set_pseudo_style`; a new call replaces that target's style
-list. See `PseudoStyleTarget` for its available targets.
+`::marker` to style a list marker or to replace its text with `content`.
+`::placeholder` targets a text field's placeholder. Some pseudo-element styles
+can also be supplied as a `Style` using `Element::set_pseudo_style`; a new call
+replaces that target's style list. See `PseudoStyleTarget` for its available
+targets.
 
 ## Reading state in Rust
 

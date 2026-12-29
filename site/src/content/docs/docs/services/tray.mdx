@@ -1,0 +1,85 @@
+---
+title: Tray icon
+description: An icon beside the clock with a tooltip, a menu and clicks, for an app that keeps running without a window.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Snippet from '../../../../components/Snippet.astro';
+
+`div::tray` shows an icon in the notification area of the Windows taskbar, or
+in a Linux panel. It needs the `tray` feature.
+
+<Snippet name="tray" title="src/main.rs" />
+
+Show the icon before `run`, or later from any event handler. An app can have
+several. It can also start with an icon and no window: declare none and open one
+from the icon.
+
+## The icon
+
+| `Tray` method | Effect |
+| --- | --- |
+| `Tray::new(image)` | The picture: a PNG, JPEG or GIF image, square and 64 pixels or more. The desktop draws it at 16 to 64 pixels, so use a simple shape. |
+| `.tooltip(text)` | The text shown while the pointer rests on the icon. Windows shows at most 127 UTF-16 units. |
+| `.menu(\|\| Menu)` | The menu of a secondary click, built as in [Menus](/docs/services/menus/). It is rebuilt when a signal it reads changes. |
+| `.on_click(f)` | A click with the primary button, or choosing the icon with the keyboard. |
+| `.menu_on_click(true)` | A primary click opens the menu instead. |
+| `.on_double_click(f)` | Windows only. The first click of the pair has already run `on_click`. |
+| `.on_middle_click(f)` | A click with the middle button. |
+| `.on_secondary_click(f)` | A secondary click on an icon without a menu. |
+| `.show()` | Shows it and returns a `TrayHandle`. An image that cannot be an icon, such as SVG, is an error. |
+
+A tray menu belongs to no window. Its items show no shortcuts, and of the
+standard roles only `Quit` and `About` can be chosen; the others are grayed.
+
+## Changing it
+
+| `TrayHandle` method | Effect |
+| --- | --- |
+| `set_icon(image)` | Another picture, for example one with a dot for unread messages. |
+| `set_tooltip(text)` | Another text. Call it in an effect to follow a signal. |
+| `is_available()` | Whether the desktop shows the icon now. It is read reactively, and false until the desktop has answered. |
+| `remove()` | Takes the icon away. It also goes when the app ends. |
+
+Div gives the desktop a picture for each display scale, and shows the icon again
+when the taskbar or the panel restarts. A Linux panel that ends is noticed at
+once; Windows does not report that its taskbar has ended, only that it is back.
+
+## Desktops without a tray
+
+Some desktops have no tray, and then there is no icon and no error. Before you
+let the app run without a window, ask `is_available()`, as the example does.
+Otherwise the user has no way back to it.
+
+## Try it
+
+`cargo run --locked --release --package tray --features windows` in Div's
+repository, or `--features linux`, starts a small example.
+
+## In tests
+
+A test shows no icon. `TestApp::trays()` returns what the app would show, and
+`click_tray` and `choose_tray_item` act as the user. See
+[Testing](/docs/services/testing/#tray-icons).
+
+## Platforms
+
+On **Windows** the menu is a native Win32 menu. It does not change while it is
+open: a choice does what the item said when the menu opened. Windows may put a new icon in
+the overflow area; only the user can move it out. On **Linux** the icon is a
+status notifier item and the panel draws its menu. KDE Plasma shows such items;
+GNOME needs an extension for them. Panels differ in which click opens the menu,
+so put everything the user needs in the menu.
+
+<Aside type="caution" title="Not yet">
+- The tray icon is tested against a stand-in taskbar and panel. It has not been
+  tried on real desktops yet.
+- The icon shows no messages of its own. For those there are
+  [notifications](/docs/services/notifications/).
+- The scroll wheel over the icon is not reported, and neither is the icon's
+  position, so a window cannot open next to it.
+- On Linux, double clicks are not reported. Panels read whether an icon has a
+  menu when they first see it, so give it one from the start.
+- Linux panels that know only the older X11 system tray show no icon.
+- The icon does not change by itself with a light or dark taskbar.
+</Aside>

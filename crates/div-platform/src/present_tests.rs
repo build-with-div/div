@@ -82,7 +82,7 @@ fn test_frame(
         height,
         viewport: ViewportMetrics::from_physical_size(width, height, 1.0).unwrap(),
         stride,
-        pixels,
+        pixels: pixels.into(),
         damage,
     }
 }
@@ -428,7 +428,9 @@ impl Cases {
             // A frame without its last row makes OpenGL's present fail. One of
             // the wrong size would not: it is drawn again as a late resize.
             let mut short = test_frame(width, height, 20, None);
-            short.pixels.truncate(short.stride * (height as usize - 1));
+            short.pixels = short.pixels[..short.stride * (height as usize - 1)]
+                .to_vec()
+                .into();
             frames.borrow_mut().push_back(short);
             state.redraw(display, Instant::now())?;
             let fell_back = matches!(state.presenter, Some(Presenter::Software { .. }))

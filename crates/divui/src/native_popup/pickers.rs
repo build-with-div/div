@@ -7,7 +7,8 @@ use crate::document::Document;
 use crate::{Element, Error, Event, Modifiers};
 
 /// The look of the popups, Div's own: flat, in the page's colour scheme, with
-/// the blue of the other native controls.
+/// the blue of the other native controls. In a contrast theme the chosen part
+/// is `Highlight`, and what only a shadow or a grey ground told has a line.
 const LOOK: &str = "
 .panel { position: absolute; left: 0; top: 0; box-sizing: border-box; width: max-content; overflow-x: hidden;
   overflow-y: auto; border: 1px solid #b4b4b4; background: #ffffff; color: #1a1a1a;
@@ -62,6 +63,17 @@ const LOOK: &str = "
 .chosen { display: flex; margin-top: 12px; }
 .sample { width: 28px; height: 28px; margin-right: 8px; }
 .hex { flex-grow: 1; height: 26px; line-height: 26px; padding-left: 8px; border: 1px solid #b4b4b4; }
+@media (forced-colors: active) {
+  .row[data-on], .entry[data-on], .panel .on, .panel .on:hover {
+    forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .row[data-on] .hint { color: HighlightText; }
+  .off, .panel .cell.gone, .panel .command.gone { color: GrayText; }
+  .panel .separator { background: CanvasText; }
+  .cell:hover, .arrow:hover, .command:hover, .item:hover { outline: 1px solid Highlight; outline-offset: -1px; }
+  .panel .name:hover, .panel .number:hover, .panel .gone:hover { outline: none; }
+  .panel .focus { outline: 2px solid Highlight; outline-offset: 0; }
+  .area, .hue, .sample { forced-color-adjust: none; }
+}
 ";
 
 /// The popups' style sheet.

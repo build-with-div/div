@@ -305,6 +305,7 @@ zoom: 50%
 zoom: normal
 field-sizing: content
 print-color-adjust: exact
+forced-color-adjust: none
 -webkit-text-stroke-width: thin
 -webkit-text-stroke-width: 0.1em
 -webkit-text-stroke-color: red
@@ -318,3 +319,32 @@ scroll-padding-inline-start: auto
 scroll-padding-inline-end: 1.5rem
 overscroll-behavior-inline: none
 overscroll-behavior-block: contain
+
+# The old clip, and scroll timelines.
+clip: rect(1px, 20px, auto, 0)
+clip: rect(-1px 20px 3px 0)
+animation-timeline: none
+animation-timeline: scroll(root x), --reading
+animation-timeline: view(inline 10% 20px)
+animation-range-start: entry 10%
+animation-range-start: 20px
+animation-range-end: normal
+animation-range-end: contain, exit-crossing 50%
+scroll-timeline-name: --reading, none
+scroll-timeline-axis: inline, x
+view-timeline-name: --card
+view-timeline-axis: y
+view-timeline-inset: auto 10px, 20%
+timeline-scope: --reading, --card
+anchor-name: --a, --b
+anchor-scope: all
+anchor-scope: --a, --b
+position-area: bottom span-right
+position-area: self-block-start
+position-try-fallbacks: --below flip-inline, flip-block, top left
+position-try-order: most-height
+position-visibility: anchors-visible no-overflow
+overflow-inline: scroll
+overflow-block: hidden
+contain-intrinsic-inline-size: auto 40px
+contain-intrinsic-block-size: none

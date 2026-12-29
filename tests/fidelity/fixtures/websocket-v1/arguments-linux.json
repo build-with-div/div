@@ -1,0 +1,313 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "the exceptions' names, null for none",
+ "protocols": [
+  {
+   "protocols": [],
+   "error": null
+  },
+  {
+   "protocols": "",
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": "a",
+   "error": null
+  },
+  {
+   "protocols": "a b",
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": "a,b",
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "a"
+   ],
+   "error": null
+  },
+  {
+   "protocols": [
+    "a",
+    "b"
+   ],
+   "error": null
+  },
+  {
+   "protocols": [
+    "a",
+    "a"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "a",
+    "A"
+   ],
+   "error": null
+  },
+  {
+   "protocols": [
+    ""
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "a",
+    ""
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "a/b"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "a@b"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "a:b"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "a;b"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "a=b"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "(a"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "a?"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "a\\"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "a\""
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "[a]"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "{a}"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "<a>"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "é"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "a\t"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "a"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "protocols": [
+    "!#$%&'*+-.^_`|~0Az"
+   ],
+   "error": null
+  }
+ ],
+ "closes": [
+  {
+   "arguments": [],
+   "error": null
+  },
+  {
+   "arguments": [
+    0
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    999
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    1000
+   ],
+   "error": null
+  },
+  {
+   "arguments": [
+    1001
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    1002
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    1003
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    1004
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    1005
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    1006
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    1011
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    1015
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    1016
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    2999
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    3000
+   ],
+   "error": null
+  },
+  {
+   "arguments": [
+    4999
+   ],
+   "error": null
+  },
+  {
+   "arguments": [
+    5000
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    65535
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    1000,
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "error": null
+  },
+  {
+   "arguments": [
+    1000,
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "arguments": [
+    3000,
+    "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+   ],
+   "error": null
+  },
+  {
+   "arguments": [
+    3000,
+    "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+   ],
+   "error": "SyntaxError"
+  },
+  {
+   "arguments": [
+    1001,
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "error": "InvalidAccessError"
+  },
+  {
+   "arguments": [
+    1000,
+    ""
+   ],
+   "error": null
+  }
+ ]
+}

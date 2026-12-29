@@ -14,8 +14,8 @@ change. The [features page](/features/) lists everything with its state today.
 - Stylesheets with the cascade, layers, custom properties, media queries, and
   states such as `:hover` and `:focus-visible`; transitions and animations.
 - Inline SVG and a 2D canvas.
-- Windows, a menu bar, context menus, file dialogs, clipboard, async tasks and
-  an HTTP client.
+- Windows, a menu bar, context menus, file dialogs, clipboard, desktop
+  notifications, async tasks and an HTTP client.
 - Headless UI tests with pixel snapshots.
 - A [component library](/components/) based on shadcn/ui designs, with dialogs,
   menus, select, tooltip and toast.
@@ -27,10 +27,8 @@ has demo programs to try without building anything.
 
 - macOS.
 - Reloading markup and styles without a restart.
-- Notifications and a tray icon.
-- A guide to making installers with existing Rust tools.
-- Video frames from your own player in a `video` element. Div will not include
-  a decoder or a player.
+- Video frames in YUV and in graphics memory. Div will not include a decoder or
+  a player.
 
 Not promised in alpha: a stable API, signed installers or auto-update.
 

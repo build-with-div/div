@@ -8,10 +8,10 @@
 //! Set `DIV_SMOKE_EXIT=1` to open, choose "New Window" through its shortcut
 //! path, print the result and exit, as CI does.
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 use div::prelude::*;
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 mod app {
     use div::menu::{Accelerator, Key, Menu, MenuItem, Modifiers, Role};
     use div::prelude::*;
@@ -95,7 +95,7 @@ mod app {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     use div::window::WindowSpec;
     let smoke = std::env::var_os("DIV_SMOKE_EXIT").is_some();
@@ -116,7 +116,7 @@ fn main() -> Result<(), Error> {
         .run()
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() {
     println!("menus: build with --features linux or --features windows");
 }

@@ -117,9 +117,9 @@ pre[wrap] { white-space: pre-wrap; }
 /* 15.3.5 Bidirectional text. Chromium 147 isolates every block too, which
  * shows nowhere. */
 
-/* Chromium's standard font and `CanvasText`. Div's own initial family is
- * `sans-serif`. */
-:root { font-family: "Times New Roman"; color: light-dark(black, white); }
+/* Chromium's standard font and the initial colour, which on paper is not
+ * `CanvasText`. Div's own initial family is `sans-serif`. */
+:root { font-family: "Times New Roman"; color: initial; }
 
 [dir=ltr i] { direction: ltr; unicode-bidi: isolate; }
 [dir=rtl i] { direction: rtl; unicode-bidi: isolate; }
@@ -164,7 +164,7 @@ rt { font-size: 50%; }
 q::before { content: open-quote; }
 q::after { content: close-quote; }
 
-mark { background-color: yellow; color: black; }
+mark { background-color: Mark; color: MarkText; }
 
 abbr[title], acronym[title] { text-decoration: dotted underline; }
 ins, u { text-decoration: underline; }
@@ -226,6 +226,10 @@ h3[align=justify i], h4[align=justify i], h5[align=justify i],
 h6[align=justify i], div[align=justify i] {
   text-align: justify;
 }
+
+/* 15.4.1 Embedded content. */
+
+video { object-fit: contain; }
 
 /* 15.5.5 The details and summary elements. Div draws the disclosure
  * marker from `list-style-type`. */

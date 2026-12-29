@@ -139,10 +139,11 @@ impl Element {
         value: &str,
     ) -> Result<(), Error> {
         self.document.refuse_viewport(self.handle)?;
+        let details = self.details_open_before(namespace, qualified_name)?;
         self.document.with_engine_mut(|engine| {
             engine.set_attribute_ns(self.handle, namespace, qualified_name, value)
         })?;
-        self.follow_attribute_ns(namespace, qualified_name, Some(value))?;
+        self.follow_attribute_ns(namespace, qualified_name, Some(value), details)?;
         self.document.settle_focus_after_attribute(qualified_name)
     }
 
@@ -153,25 +154,45 @@ impl Element {
         namespace: AttributeNamespace,
         local_name: &str,
     ) -> Result<bool, Error> {
+        let details = self.details_open_before(namespace, local_name)?;
         let removed = self.document.with_engine_mut(|engine| {
             engine.remove_attribute_ns(self.handle, namespace, local_name)
         })?;
         if removed {
-            self.follow_attribute_ns(namespace, local_name, None)?;
+            self.follow_attribute_ns(namespace, local_name, None, details)?;
             self.document.settle_focus_after_attribute(local_name)?;
         }
         Ok(removed)
     }
 
-    /// Do what a change to an attribute means for a picture. Without a
-    /// namespace it is the attribute `set_attribute` writes, except that a
-    /// name with an uppercase letter is another attribute here.
+    /// [`Document::details_open_before`] for an attribute with a namespace.
+    fn details_open_before(
+        &self,
+        namespace: AttributeNamespace,
+        name: &str,
+    ) -> Result<Option<bool>, Error> {
+        // A name with an uppercase letter is another attribute here.
+        if namespace != AttributeNamespace::None || !matches!(name, "open" | "name") {
+            return Ok(None);
+        }
+        self.document.details_open_before(self.handle, name)
+    }
+
+    /// Do what a change to an attribute means for a picture or a `details`.
+    /// Without a namespace it is the attribute `set_attribute` writes, except
+    /// that a name with an uppercase letter is another attribute here.
     fn follow_attribute_ns(
         &self,
         namespace: AttributeNamespace,
         local_name: &str,
         value: Option<&str>,
+        details: Option<bool>,
     ) -> Result<(), Error> {
+        if let Some(was_open) = details {
+            return self
+                .document
+                .details_attribute_changed(self.handle, local_name, was_open);
+        }
         // The name may be a qualified one.
         if namespace == AttributeNamespace::XLink && local_name.ends_with("href") {
             return self.document.follow_svg_image_link(self.handle);

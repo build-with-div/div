@@ -37,7 +37,7 @@ and shadcn/ui, there is [a guide of its own](/docs/guides/shadcn/).
 | a `.css` file | `stylesheet!`, checked when you compile |
 | CSS modules, scoped styles | `css!` on an element |
 | `style="…"` | `style:prop="value"` or `style:prop={value}` |
-| custom properties, `@media`, `@layer` | the same |
+| custom properties, `@media`, `@layer`, `@scope`, `@starting-style` | the same |
 | browser default styles | off unless you ask; see [layout](/docs/concepts/layout/) |
 | `::before`, `::after` with `content` | generated text in a stylesheet |
 
@@ -47,11 +47,16 @@ and shadcn/ui, there is [a guide of its own](/docs/guides/shadcn/).
 | --- | --- |
 | `addEventListener` | `on:click={…}` in `view!`, `Element::on` in code |
 | `fetch` | [`div::http`](/docs/services/http/) |
+| `WebSocket` | [`div::websocket`](/docs/services/websocket/), the same names in snake case |
 | `setTimeout`, `setInterval` | `div::task::time::sleep` and `interval` |
 | promises, `async` | [`spawn_local`](/docs/services/async/) |
 | Web Workers | `spawn`, `spawn_blocking` |
 | `requestAnimationFrame` | `Document::request_animation_frame` |
 | `ResizeObserver`, `matchMedia` | the same names, in snake case |
+| `IntersectionObserver` | `IntersectionObserver::new(&document, IntersectionObserverInit { .. }, callback)` |
+| `querySelector`, `querySelectorAll` | `query_selector`, `query_selector_all` on `Document` and `Element` |
+| `matches`, `closest` | `Element::matches`, `Element::closest` |
+| `new CustomEvent(type, { detail })` | `Event::new(type, bubbles, cancelable).with_detail(value)`, read with `event.detail::<T>()` |
 | `navigator.clipboard` | `div::clipboard` |
 | `window.open(url)` | `div::shell::open_url`; a click on a link does nothing by itself |
 | `window.open` for your own window | `div::window::open` |
@@ -62,10 +67,12 @@ and shadcn/ui, there is [a guide of its own](/docs/guides/shadcn/).
 
 Look for a Rust crate that solves the same problem; Div cannot run npm
 packages that require JavaScript. There is no bundler: `cargo` builds one program, and
-[`div build`](/docs/guides/packaging/) puts it in a folder. There is no code
-splitting or lazy loading of code.
+[`div build`](/docs/guides/packaging/) puts it in a folder, and
+[Ship your app](/docs/guides/ship-your-app/) shows how to make an installer from
+that. There is no code splitting or lazy loading of code.
 
 ## Not in Div yet
 
-`iframe`, `video`, `audio`, `object` and `embed` are accepted but show and play
-nothing. There is no router, no WebSocket API and no built-in storage API.
+`iframe`, `audio`, `object` and `embed` are accepted but show and play nothing.
+`video` shows frames that your app decodes ([guide](/docs/guides/video/)); there
+is no player. There is no router and no built-in storage API.

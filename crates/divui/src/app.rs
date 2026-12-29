@@ -9,6 +9,7 @@ use div_engine::{EngineOptions, ViewportMetrics};
 use std::cell::Cell;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 use std::cell::RefCell;
@@ -154,31 +155,37 @@ impl AppBuilder {
             exit_requested: AppExitHandle::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             software_compositor: RefCell::new(div_compositor::SoftwareCompositor::default()),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             platform_event_handler: None,
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
-            rendered_generations: Cell::new(None),
+            shown: Cell::new(None),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             caret_blink: Default::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             pointer_ids: PlatformPointerIds::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             file_drag: FileDrag::default(),
@@ -190,6 +197,7 @@ impl AppBuilder {
         // defaults, so it does not depend on the system theme.
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         ))]
         if std::env::var_os(RENDER_PNG_ENV).is_none() {
@@ -209,6 +217,7 @@ impl AppBuilder {
 /// order for one notification that changes both is not recorded.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub(crate) fn apply_system_preferences(
@@ -216,6 +225,22 @@ pub(crate) fn apply_system_preferences(
     preferences: div_platform::SystemPreferences,
 ) -> Result<(), Error> {
     document.set_prefers_reduced_motion(preferences.reduced_motion)?;
+    document.set_prefers_reduced_transparency(preferences.reduced_transparency)?;
+    document.set_prefers_contrast(if preferences.more_contrast {
+        crate::ContrastPreference::More
+    } else {
+        crate::ContrastPreference::NoPreference
+    })?;
+    document.set_forced_colors(preferences.contrast_theme.map(|theme| crate::ForcedColors {
+        canvas: theme.window,
+        canvas_text: theme.window_text,
+        link_text: theme.hot_light,
+        gray_text: theme.gray_text,
+        highlight: theme.highlight,
+        highlight_text: theme.highlight_text,
+        button_face: theme.button_face,
+        button_text: theme.button_text,
+    }))?;
     document.set_color_scheme(if preferences.dark {
         crate::ColorScheme::Dark
     } else {
@@ -232,6 +257,7 @@ pub struct App {
     #[cfg_attr(
         not(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         )),
         allow(dead_code)
@@ -243,31 +269,37 @@ pub struct App {
     exit_requested: AppExitHandle,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     software_compositor: RefCell<div_compositor::SoftwareCompositor>,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     platform_event_handler: Option<Box<dyn FnMut(&div_platform::PlatformEvent)>>,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
-    rendered_generations: Cell<Option<[u64; 5]>>,
+    shown: Cell<Option<Shown>>,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     caret_blink: crate::caret_blink::CaretBlink,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pointer_ids: PlatformPointerIds,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     file_drag: FileDrag,
@@ -277,6 +309,7 @@ pub struct App {
 /// hovering, and which the system dropped, sent to the document together.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 #[derive(Debug, Default)]
@@ -292,6 +325,7 @@ struct FileDrag {
 /// section 4), so a touch never shares the mouse's id.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 #[derive(Debug, Default)]
@@ -301,6 +335,7 @@ struct PlatformPointerIds {
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 impl PlatformPointerIds {
@@ -376,31 +411,37 @@ impl App {
             exit_requested: AppExitHandle::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             software_compositor: RefCell::new(div_compositor::SoftwareCompositor::default()),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             platform_event_handler: None,
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
-            rendered_generations: Cell::new(None),
+            shown: Cell::new(None),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             caret_blink: Default::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             pointer_ids: PlatformPointerIds::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             file_drag: FileDrag::default(),
@@ -417,6 +458,7 @@ impl App {
     /// when the blocking run returns. It must not start another native run.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub fn on_platform_event(
@@ -463,7 +505,32 @@ impl App {
         view: impl FnOnce() -> V,
     ) -> Result<(), Error> {
         self.document.enter_window()?;
+        #[cfg(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
+            all(feature = "windows", target_os = "windows")
+        ))]
+        if std::env::var_os(RENDER_PNG_ENV).is_none() {
+            self.expect_window_scale(div_platform::initial_scale_factor())?;
+        }
         self.mount(view)
+    }
+
+    /// Lay the page out for a window at `scale` from the start, so that the
+    /// window's first size changes nothing when it opens there.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    fn expect_window_scale(&self, scale: f64) -> Result<(), Error> {
+        let size = self.options.size;
+        self.document
+            .set_viewport(ViewportMetrics::from_logical_size(
+                size.width,
+                size.height,
+                scale,
+            )?)
     }
 
     /// Run the owned native event loop.
@@ -496,6 +563,7 @@ impl App {
         }
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         ))]
         {
@@ -518,6 +586,7 @@ impl App {
         }
         #[cfg(not(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         )))]
         Err(Error::PlatformUnavailable)
@@ -546,6 +615,7 @@ impl App {
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 impl div_platform::PlatformApplication for App {
@@ -848,9 +918,9 @@ impl div_platform::PlatformApplication for App {
         self.document
             .start_image_decodes()
             .map_err(|error| error.to_string())?;
-        self.rendered_generations.set(Some(
+        self.shown.set(Some(
             self.document
-                .with_engine(visual_generations)
+                .with_engine(|engine| Shown::now(engine, scene.generation()))
                 .map_err(|error| error.to_string())?,
         ));
         Ok(div_platform::SoftwareFrame {
@@ -907,18 +977,37 @@ impl div_platform::PlatformApplication for App {
             || self.document.is_spinning()
             || self.document.has_animation_frame_callbacks()
             || self.document.has_pending_resize_observations()
+            || self.document.has_pending_intersection_observations()
             || self.document.has_pending_media_query_report()
     }
 
     fn needs_redraw(&self) -> bool {
         self.document
             .with_engine(visual_generations)
-            .is_ok_and(|generations| self.rendered_generations.get() != Some(generations))
+            .is_ok_and(|generations| {
+                self.shown.get().map(|shown| shown.visual) != Some(generations)
+            })
             || self.document.popups_need_redraw()
             || self.document.image_frame_is_due()
+            || self.document.has_new_video_frame()
             || self
                 .document
                 .with_engine(|engine| engine.has_uncommitted_canvas_frames())
+                .unwrap_or(false)
+    }
+
+    fn is_settled(&self) -> bool {
+        let Some(shown) = self.shown.get() else {
+            return false;
+        };
+        !self.is_animating()
+            && !self.needs_redraw()
+            && !self.document.drag_active()
+            && self
+                .document
+                .with_engine(|engine| {
+                    engine.is_scene_current(shown.scene) && Shown::now(engine, shown.scene) == shown
+                })
                 .unwrap_or(false)
     }
 
@@ -1005,6 +1094,21 @@ impl div_platform::PlatformApplication for App {
             .map_err(|error| error.to_string())
     }
 
+    fn accessibility_requested(&mut self) -> Result<(), String> {
+        self.document
+            .with_engine_mut(|engine| {
+                engine.restart_accessibility_updates();
+                Ok(())
+            })
+            .map_err(|error| error.to_string())
+    }
+
+    fn accessibility_changed(&self) -> bool {
+        self.document
+            .with_engine(div_engine::Engine::has_accessibility_changes)
+            .unwrap_or(false)
+    }
+
     fn accessibility_update(&mut self) -> Result<div_platform::TreeUpdate, String> {
         self.document
             .accessibility_update()
@@ -1049,6 +1153,7 @@ pub fn exit() {
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub(crate) fn platform_backend(backend: BackendPreference) -> div_platform::BackendPreference {
@@ -1061,6 +1166,7 @@ pub(crate) fn platform_backend(backend: BackendPreference) -> div_platform::Back
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 fn platform_modifiers(value: div_platform::Modifiers) -> crate::Modifiers {
@@ -1080,8 +1186,39 @@ fn platform_modifiers(value: div_platform::Modifiers) -> crate::Modifiers {
     result
 }
 
+/// What the last frame of a window showed, and told the system.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Shown {
+    scene: div_compositor::SceneGeneration,
+    visual: [u64; 5],
+    accessibility: u64,
+    focused: Option<div_engine::NodeHandle>,
+}
+
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
+    all(feature = "windows", target_os = "windows")
+))]
+impl Shown {
+    fn now(engine: &div_engine::Engine, scene: div_compositor::SceneGeneration) -> Self {
+        Self {
+            scene,
+            visual: visual_generations(engine),
+            accessibility: engine.dirty_generations().accessibility,
+            focused: engine.focused(),
+        }
+    }
+}
+
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 fn visual_generations(engine: &div_engine::Engine) -> [u64; 5] {
@@ -1172,11 +1309,11 @@ fn resolve_engine_options(
 }
 
 fn system_raster_configuration() -> Option<div_engine::RasterConfiguration> {
-    #[cfg(any(feature = "linux", feature = "windows"))]
+    #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
     {
         div_platform::system_raster_configuration()
     }
-    #[cfg(not(any(feature = "linux", feature = "windows")))]
+    #[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
     {
         None
     }
@@ -1212,31 +1349,37 @@ impl HeadlessApp {
                 engine_options: Some(options),
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
+                    all(feature = "macos", target_os = "macos"),
                     all(feature = "windows", target_os = "windows")
                 ))]
                 software_compositor: RefCell::new(div_compositor::SoftwareCompositor::default()),
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
+                    all(feature = "macos", target_os = "macos"),
                     all(feature = "windows", target_os = "windows")
                 ))]
                 platform_event_handler: None,
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
+                    all(feature = "macos", target_os = "macos"),
                     all(feature = "windows", target_os = "windows")
                 ))]
-                rendered_generations: Cell::new(None),
+                shown: Cell::new(None),
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
+                    all(feature = "macos", target_os = "macos"),
                     all(feature = "windows", target_os = "windows")
                 ))]
                 caret_blink: Default::default(),
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
+                    all(feature = "macos", target_os = "macos"),
                     all(feature = "windows", target_os = "windows")
                 ))]
                 pointer_ids: PlatformPointerIds::default(),
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
+                    all(feature = "macos", target_os = "macos"),
                     all(feature = "windows", target_os = "windows")
                 ))]
                 file_drag: FileDrag::default(),
@@ -1434,6 +1577,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1452,6 +1596,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1486,11 +1631,123 @@ mod tests {
         assert!(!app.needs_redraw());
     }
 
+    /// What only a screen reader gets, such as the end of a task in the
+    /// background, doesn't wait for the next frame. One that is turned off and
+    /// on again gets the whole tree, without which its adapter would panic.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_screen_reader_is_told_without_a_frame_and_after_a_restart() {
+        use div_platform::PlatformApplication;
+        let document = Document::new(80, 40).unwrap();
+        let mut app = App::from_document(document.clone(), WindowOptions::default()).unwrap();
+        app.render(0.0).unwrap();
+        app.accessibility_requested().unwrap();
+        assert!(app.accessibility_update().unwrap().tree.is_some());
+        assert!(!app.accessibility_changed());
+
+        document.aria_notify("Copied").unwrap();
+        assert!(!app.needs_redraw());
+        assert!(app.accessibility_changed());
+        let told = app.accessibility_update().unwrap();
+        assert!(told.tree.is_none());
+        assert!(told
+            .nodes
+            .iter()
+            .any(|(_, node)| node.value() == Some("Copied")));
+        assert!(!app.accessibility_changed());
+
+        app.accessibility_requested().unwrap();
+        let again = app.accessibility_update().unwrap();
+        let root = again.tree.unwrap().root;
+        assert!(again.nodes.iter().any(|(id, _)| *id == root));
+    }
+
+    /// A task or a timer moves the focus while the window is idle: only this
+    /// makes the loop draw the ring.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_focus_from_code_asks_for_one_redraw() {
+        use crate::Element;
+        use div_platform::PlatformApplication;
+        let document = Document::new(80, 60).unwrap();
+        let preset = crate::StylePreset::BROWSER;
+        document.set_style_preset(preset).unwrap();
+        let button = Element::create(&document, "button").unwrap();
+        button
+            .set_attribute("style", "width: 30px; height: 20px")
+            .unwrap();
+        document.body().append_child(&button).unwrap();
+        let mut app = App::from_document(document.clone(), WindowOptions::default()).unwrap();
+        let mut drawn = app.render(0.0).unwrap().pixels.to_vec();
+        let changes: [(&str, &dyn Fn()); 4] = [
+            ("focus", &|| button.focus().unwrap()),
+            ("the window loses it", &|| {
+                document.set_window_focus(false).unwrap()
+            }),
+            ("and has it again", &|| {
+                document.set_window_focus(true).unwrap()
+            }),
+            ("blur", &|| button.blur().unwrap()),
+        ];
+        for (name, change) in changes {
+            assert!(!app.needs_redraw(), "before {name}");
+            change();
+            assert!(app.needs_redraw(), "{name}");
+            let now = app.render(0.0).unwrap().pixels.to_vec();
+            assert!(now != drawn, "{name} shows");
+            drawn = now;
+        }
+        // Nothing has the focus: a window that loses it looks the same.
+        document.set_window_focus(false).unwrap();
+        assert!(!app.needs_redraw());
+    }
+
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_new_video_frame_asks_for_one_redraw() {
+        use crate::video::{HtmlVideoElement, VideoFrame, VideoSource};
+        use div_platform::PlatformApplication;
+        let document = Document::new(40, 40).unwrap();
+        let video = HtmlVideoElement::create(&document).unwrap();
+        let style = "display: block; width: 10px; height: 10px";
+        video.element().set_attribute("style", style).unwrap();
+        document.body().append_child(video.element()).unwrap();
+        let source = VideoSource::new();
+        video.set_src_object(Some(&source)).unwrap();
+        let mut app = App::from_document(document, WindowOptions::default()).unwrap();
+        app.render(0.0).unwrap();
+        for shade in [10, 200] {
+            assert!(!app.needs_redraw());
+            source.push(VideoFrame::rgba(1, 1, &[shade, 0, 0, 255]).unwrap());
+            assert!(app.needs_redraw());
+            let shown = app.render(0.0).unwrap();
+            assert_eq!(shown.pixels[..4], [shade, 0, 0, 255]);
+        }
+        // A frame for an element that is gone asks for nothing.
+        video.element().remove().unwrap();
+        app.render(0.0).unwrap();
+        source.push(VideoFrame::rgba(1, 1, &[0, 0, 0, 255]).unwrap());
+        assert!(!app.needs_redraw());
+    }
+
     /// The start of a window on X11 without a window manager: the system maps
     /// it and says that it does not have the focus. The events are those of
     /// tests/fidelity/fixtures/app-services-v1/window-open-linux.json.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1564,6 +1821,7 @@ mod tests {
     /// when it opens and when it closes.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1619,6 +1877,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1644,6 +1903,7 @@ mod tests {
         app.event(PlatformEvent::SystemPreferencesChanged(SystemPreferences {
             dark: true,
             reduced_motion: true,
+            ..SystemPreferences::default()
         }))
         .unwrap();
         assert_eq!(document.color_scheme().unwrap(), crate::ColorScheme::Dark);
@@ -1718,6 +1978,240 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_pointer_move_that_changes_nothing_needs_no_frame() {
+        use div_platform::{PlatformApplication, PlatformEvent, PointerButton, PointerPhase};
+
+        let mut app = App::builder()
+            .size(LogicalSize::new(200.0, 200.0))
+            .build()
+            .unwrap();
+        let document = app.document().clone();
+        let sheet = "div { height: 40px } #hover:hover { background: red }";
+        document
+            .adopt_stylesheet(&div_style::stylesheet::StyleSheet::parse(sheet).unwrap())
+            .unwrap();
+        let ids = ["plain", "hover", "listens", "field"];
+        let [plain, hover, listens, field] = ids.map(|id| {
+            let element = crate::Element::create(&document, "div").unwrap();
+            element.set_attribute("id", id).unwrap();
+            document.body().append_child(&element).unwrap();
+            element
+        });
+        field.set_attribute("tabindex", "0").unwrap();
+        field.set_attribute("style", "outline: none").unwrap();
+        // The window looks the cursor up after each move, which updates the
+        // page, and then asks.
+        let move_to = |app: &mut App, element: &crate::Element, dx: f32| {
+            let at = element.bounding_rect().unwrap().unwrap();
+            let (x, y) = (at.x + 20.0 + dx, at.y + 20.0);
+            app.event(PlatformEvent::Pointer {
+                pointer_id: 0,
+                phase: PointerPhase::Move,
+                x,
+                y,
+                button: PointerButton::Other(0),
+                modifiers: Default::default(),
+            })
+            .unwrap();
+            app.cursor_icon(x, y).unwrap();
+            app.is_settled()
+        };
+        assert!(!app.is_settled(), "nothing was drawn yet");
+        app.render(0.0).unwrap();
+        assert!(app.is_settled());
+
+        app.render(16.0).unwrap();
+        assert!(move_to(&mut app, &plain, 0.0));
+        assert!(move_to(&mut app, &plain, 5.0));
+        // Onto an element with a hover style, within it, and off it.
+        assert!(!move_to(&mut app, &hover, 0.0));
+        let red = app.render(32.0).unwrap();
+        assert!(move_to(&mut app, &hover, 5.0));
+        assert_eq!(app.render(48.0).unwrap().pixels, red.pixels);
+        assert!(!move_to(&mut app, &plain, 0.0));
+        app.render(64.0).unwrap();
+        assert!(app.is_settled());
+
+        // What a listener changes: a name for screen readers, the focused
+        // element without a visible ring, and a requested frame.
+        let step = std::rc::Rc::new(Cell::new(0));
+        let (now, target, page) = (step.clone(), field.clone(), document.clone());
+        listens
+            .on("pointermove", move |_| match now.get() {
+                1 => target.set_attribute("aria-label", "Name").unwrap(),
+                2 => target.focus().unwrap(),
+                3 => {
+                    page.request_animation_frame(|_| {});
+                }
+                _ => {}
+            })
+            .unwrap();
+        for (at, settled) in [(0, true), (1, false), (2, false), (3, false), (4, true)] {
+            step.set(at);
+            assert_eq!(move_to(&mut app, &listens, at as f32), settled, "step {at}");
+            app.render(80.0 + f64::from(at) * 16.0).unwrap();
+            assert!(app.is_settled(), "after step {at}");
+        }
+    }
+
+    /// An open popup is drawn over the page, so a move over it can change
+    /// the frame though the page stays as it is.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_pointer_move_over_an_open_popup_draws_what_it_hovers() {
+        use div_platform::{PlatformApplication, PlatformEvent, PointerButton, PointerPhase};
+
+        let mut app = App::builder()
+            .size(LogicalSize::new(400.0, 500.0))
+            .style_preset(crate::StylePreset::BROWSER)
+            .build()
+            .unwrap();
+        let document = app.document().clone();
+        let field = crate::Element::create(&document, "input").unwrap();
+        field.set_attribute("type", "date").unwrap();
+        field.set_attribute("value", "2026-12-15").unwrap();
+        document.body().append_child(&field).unwrap();
+        let checkbox = crate::Element::create(&document, "input").unwrap();
+        checkbox.set_attribute("type", "checkbox").unwrap();
+        let style = "position: absolute; left: 350px; top: 20px; margin: 0";
+        checkbox.set_attribute("style", style).unwrap();
+        document.body().append_child(&checkbox).unwrap();
+        let box_at = (356.0, 26.0);
+        let pointer = |app: &mut App, phase, button, x: f32, y: f32| {
+            app.event(PlatformEvent::Pointer {
+                pointer_id: 0,
+                phase,
+                x,
+                y,
+                button,
+                modifiers: Default::default(),
+            })
+            .unwrap();
+        };
+        let move_to = |app: &mut App, x: f32, y: f32| {
+            pointer(app, PointerPhase::Move, PointerButton::Other(0), x, y);
+            app.cursor_icon(x, y).unwrap();
+            app.is_settled()
+        };
+        app.render(0.0).unwrap();
+        // A picker opens only after the user pressed something.
+        for phase in [PointerPhase::Down, PointerPhase::Up] {
+            pointer(&mut app, phase, PointerButton::Left, 300.0, 400.0);
+        }
+        field.show_picker().unwrap();
+        app.render(16.0).unwrap();
+        assert!(document.has_open_popup());
+
+        // Over one row of days after the other, and between them onto a check
+        // box of the page, or past everything. What is under the pointer, in
+        // the popup or on the page, is drawn in another colour.
+        let mut last = app.render(32.0).unwrap();
+        let mut changed = 0;
+        let mut time = 48.0;
+        for step in 0..10_u8 {
+            let y = 60.0 + 20.0 * f32::from(step);
+            let beside = if step % 2 == 0 {
+                box_at
+            } else {
+                (300.0, 400.0)
+            };
+            for (x, y) in [(60.0, y), beside, (60.0, y)] {
+                let settled = move_to(&mut app, x, y);
+                let frame = app.render(time).unwrap();
+                time += 16.0;
+                if frame.pixels != last.pixels {
+                    assert!(!settled, "the frame at {x}, {y} would not be drawn");
+                    changed += 1;
+                }
+                last = frame;
+            }
+        }
+        assert!(changed > 9, "{changed} moves changed the picture");
+    }
+
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_window_that_opens_at_the_expected_scale_lays_nothing_out_again() {
+        use div_platform::{PlatformApplication, PlatformEvent};
+
+        let layouts = |app: &App| {
+            app.document()
+                .with_engine(|engine| engine.stats().layouts)
+                .unwrap()
+        };
+        for (expected, opened, again) in [(1.25, 1.25, 0), (1.0, 1.25, 1), (1.0, 1.0, 0)] {
+            let mut app = App::builder()
+                .size(LogicalSize::new(200.0, 100.0))
+                .build()
+                .unwrap();
+            app.expect_window_scale(expected).unwrap();
+            app.mount(|| "text").unwrap();
+            let mounted = layouts(&app);
+            let (width, height) = ((200.0 * opened) as u32, (100.0 * opened) as u32);
+            let window = ViewportMetrics::from_physical_size(width, height, opened).unwrap();
+            app.event(PlatformEvent::Resized(window)).unwrap();
+            let frame = app.render(0.0).unwrap();
+            assert_eq!((frame.width, frame.height), (width, height));
+            assert_eq!(layouts(&app) - mounted, again, "{expected} then {opened}");
+        }
+    }
+
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_frame_shares_its_pixels_and_keeps_them_when_the_next_one_differs() {
+        use div_platform::PlatformApplication;
+
+        let document = Document::new(80, 40).unwrap();
+        document
+            .body()
+            .set_attribute("style", "background: red")
+            .unwrap();
+        let mut app = App::from_document(document.clone(), WindowOptions::default()).unwrap();
+        let first = app.render(0.0).unwrap();
+        let same = app.render(0.0).unwrap();
+        assert_eq!(first.pixels.as_ptr(), same.pixels.as_ptr());
+        let red = first.pixels.to_vec();
+
+        document
+            .body()
+            .set_attribute("style", "background: blue")
+            .unwrap();
+        let second = app.render(0.0).unwrap();
+        assert_eq!(first.pixels, red);
+        assert_ne!(second.pixels, red);
+
+        // Once every presenter is done with a frame, the next is written
+        // where it was.
+        let at = second.pixels.as_ptr();
+        drop((first, same, second));
+        document
+            .body()
+            .set_attribute("style", "background: red")
+            .unwrap();
+        let third = app.render(0.0).unwrap();
+        assert_eq!(third.pixels.as_ptr(), at);
+        assert_eq!(third.pixels, red);
+    }
+
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1777,6 +2271,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1815,6 +2310,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1853,6 +2349,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1897,6 +2394,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1928,6 +2426,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]
@@ -1996,6 +2495,7 @@ mod tests {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     #[test]

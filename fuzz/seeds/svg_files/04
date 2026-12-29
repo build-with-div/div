@@ -1,0 +1,1 @@
+<marker id="m" viewBox="0 0 4 4" refX="2" markerWidth="4" orient="auto-start-reverse"><path d="M0 0L4 2L0 4z"/></marker><polyline points="1 1 9 9 20 5" fill="none" stroke="red" marker-start="url(#m)" marker-mid="url(#m)" marker-end="url(#m)"/>

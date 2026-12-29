@@ -1488,7 +1488,7 @@ impl Element {
     }
     /// Set the inline `animation-duration` declaration on this element.
     /// See [`Self::set_property`] for validation and error handling.
-    pub fn set_animation_duration(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+    pub fn set_animation_duration(&self, value: AnimationList<AnimationDuration>) -> Result<(), Error> {
         self.set_property(StyleProperty::AnimationDuration, StyleValue::Renderer(RendererStyleValue::AnimationDuration(value)))
     }
     /// Set the inline `animation-timing-function` declaration on this element.
@@ -2015,5 +2015,100 @@ impl Element {
     /// See [`Self::set_property`] for validation and error handling.
     pub fn set_overscroll_behavior_block(&self, value: OverscrollBehavior) -> Result<(), Error> {
         self.set_property(StyleProperty::OverscrollBehaviorBlock, StyleValue::Renderer(RendererStyleValue::OverscrollBehaviorY(value)))
+    }
+    /// Set the inline `clip` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_clip(&self, value: Option<ClipRect>) -> Result<(), Error> {
+        self.set_property(StyleProperty::Clip, StyleValue::Renderer(RendererStyleValue::Clip(value)))
+    }
+    /// Set the inline `animation-timeline` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_animation_timeline(&self, value: AnimationList<AnimationTimelineValue>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationTimeline, StyleValue::Renderer(RendererStyleValue::AnimationTimeline(value)))
+    }
+    /// Set the inline `animation-range-start` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_animation_range_start(&self, value: AnimationList<AnimationRangeEdge>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationRangeStart, StyleValue::Renderer(RendererStyleValue::AnimationRangeStart(value)))
+    }
+    /// Set the inline `animation-range-end` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_animation_range_end(&self, value: AnimationList<AnimationRangeEdge>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationRangeEnd, StyleValue::Renderer(RendererStyleValue::AnimationRangeEnd(value)))
+    }
+    /// Set the inline `scroll-timeline-name` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_scroll_timeline_name(&self, value: AnimationList<AnimationName>) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollTimelineName, StyleValue::Renderer(RendererStyleValue::ScrollTimelineName(value)))
+    }
+    /// Set the inline `scroll-timeline-axis` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_scroll_timeline_axis(&self, value: AnimationList<TimelineAxis>) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollTimelineAxis, StyleValue::Renderer(RendererStyleValue::ScrollTimelineAxis(value)))
+    }
+    /// Set the inline `view-timeline-name` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_view_timeline_name(&self, value: AnimationList<AnimationName>) -> Result<(), Error> {
+        self.set_property(StyleProperty::ViewTimelineName, StyleValue::Renderer(RendererStyleValue::ViewTimelineName(value)))
+    }
+    /// Set the inline `view-timeline-axis` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_view_timeline_axis(&self, value: AnimationList<TimelineAxis>) -> Result<(), Error> {
+        self.set_property(StyleProperty::ViewTimelineAxis, StyleValue::Renderer(RendererStyleValue::ViewTimelineAxis(value)))
+    }
+    /// Set the inline `view-timeline-inset` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_view_timeline_inset(&self, value: AnimationList<ViewTimelineInset>) -> Result<(), Error> {
+        self.set_property(StyleProperty::ViewTimelineInset, StyleValue::Renderer(RendererStyleValue::ViewTimelineInset(value)))
+    }
+    /// Set the inline `timeline-scope` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_timeline_scope(&self, value: TimelineScope) -> Result<(), Error> {
+        self.set_property(StyleProperty::TimelineScope, StyleValue::Renderer(RendererStyleValue::TimelineScope(value)))
+    }
+    /// Set the inline `position-try-fallbacks` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_position_try_fallbacks(&self, value: Vec<PositionTry>) -> Result<(), Error> {
+        self.set_property(StyleProperty::PositionTryFallbacks, StyleValue::Renderer(RendererStyleValue::PositionTryFallbacks(value)))
+    }
+    /// Set the inline `position-try-order` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_position_try_order(&self, value: PositionTryOrder) -> Result<(), Error> {
+        self.set_property(StyleProperty::PositionTryOrder, StyleValue::Renderer(RendererStyleValue::PositionTryOrder(value)))
+    }
+    /// Set the inline `position-visibility` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_position_visibility(&self, value: PositionVisibility) -> Result<(), Error> {
+        self.set_property(StyleProperty::PositionVisibility, StyleValue::Renderer(RendererStyleValue::PositionVisibility(value)))
+    }
+    /// Set the inline `anchor-scope` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_anchor_scope(&self, value: AnchorScope) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnchorScope, StyleValue::Renderer(RendererStyleValue::AnchorScope(value)))
+    }
+    /// Set the inline `overflow-inline` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_overflow_inline(&self, value: Overflow) -> Result<(), Error> {
+        self.set_property(StyleProperty::OverflowInline, StyleValue::Renderer(RendererStyleValue::OverflowX(value)))
+    }
+    /// Set the inline `overflow-block` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_overflow_block(&self, value: Overflow) -> Result<(), Error> {
+        self.set_property(StyleProperty::OverflowBlock, StyleValue::Renderer(RendererStyleValue::OverflowY(value)))
+    }
+    /// Set the inline `contain-intrinsic-inline-size` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_contain_intrinsic_inline_size(&self, value: ContainIntrinsicLength) -> Result<(), Error> {
+        self.set_property(StyleProperty::ContainIntrinsicInlineSize, StyleValue::Renderer(RendererStyleValue::ContainIntrinsicWidth(value)))
+    }
+    /// Set the inline `contain-intrinsic-block-size` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_contain_intrinsic_block_size(&self, value: ContainIntrinsicLength) -> Result<(), Error> {
+        self.set_property(StyleProperty::ContainIntrinsicBlockSize, StyleValue::Renderer(RendererStyleValue::ContainIntrinsicHeight(value)))
+    }
+    /// Set the inline `forced-color-adjust` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_forced_color_adjust(&self, value: ForcedColorAdjust) -> Result<(), Error> {
+        self.set_property(StyleProperty::ForcedColorAdjust, StyleValue::Renderer(RendererStyleValue::ForcedColorAdjust(value)))
     }
 }

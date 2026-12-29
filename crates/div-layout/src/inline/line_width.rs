@@ -123,12 +123,25 @@ pub fn next_float_bottom(
     exclusion_space: Option<&ExclusionSpace>,
     block_offset: LayoutUnit,
 ) -> Option<LayoutUnit> {
+    next_float_bottom_for_block_size(exclusion_space, block_offset, LayoutUnit::zero())
+}
+
+/// The next block offset below `block_offset` where the room of a line of block
+/// size `line_block_size` can grow: the nearest block-end edge of a float next
+/// to the line (CSS 2.2, section 9.5), among the ones that start inside it too.
+/// `None` when no float is next to the line.
+pub fn next_float_bottom_for_block_size(
+    exclusion_space: Option<&ExclusionSpace>,
+    block_offset: LayoutUnit,
+    line_block_size: LayoutUnit,
+) -> Option<LayoutUnit> {
     let space = exclusion_space.filter(|space| space.has_floats())?;
+    let extent = line_block_size.max_of(LayoutUnit::epsilon());
     space
         .all_exclusions()
         .iter()
         .map(FloatBox::from_area)
-        .filter(|float| float.block_start <= block_offset && block_offset < float.block_end)
+        .filter(|float| float.is_next_to(block_offset, extent))
         .map(|float| float.block_end)
         .min()
 }

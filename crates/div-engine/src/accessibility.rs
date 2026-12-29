@@ -245,7 +245,7 @@ impl Engine {
         let current = if semantic_dirty {
             self.build_accessibility_nodes()?
         } else {
-            self.accessibility_nodes.clone()
+            std::mem::take(&mut self.accessibility_nodes)
         };
         let full = !self.accessibility_initialized;
         let mut nodes = Vec::new();
@@ -260,6 +260,7 @@ impl Engine {
             );
         }
         nodes.sort_by_key(|(id, _)| id.0);
+        self.announcements.mark_told();
         self.accessibility_nodes = current;
         self.accessibility_initialized = true;
         self.dirty.accessibility = false;
@@ -280,6 +281,17 @@ impl Engine {
                 .filter(|focused| self.accessibility_nodes.contains_key(focused))
                 .unwrap_or(root),
         })
+    }
+
+    /// Whether the last [`Self::accessibility_update`] is out of date.
+    pub fn has_accessibility_changes(&self) -> bool {
+        self.dirty.accessibility
+    }
+
+    /// The next [`Self::accessibility_update`] holds the whole tree: who gets
+    /// it does not know what the earlier ones said.
+    pub fn restart_accessibility_updates(&mut self) {
+        self.accessibility_initialized = false;
     }
 
     /// Return a complete owned semantic tree without consuming the incremental
@@ -423,6 +435,11 @@ impl Engine {
                 Ok(ActivationResult { changed: vec![] })
             }
             AccessibilityAction::ScrollIntoView => {
+                let node = self.resolve(handle)?;
+                if self.document.node(node).tag == ElementTag::Text {
+                    self.reveal_text(node)?;
+                    return Ok(ActivationResult { changed: vec![] });
+                }
                 self.scroll_into_view(
                     handle,
                     crate::ScrollIntoViewOptions {
@@ -655,6 +672,9 @@ impl Engine {
     }
 
     pub(crate) fn accessibility_bounds(&self, dom_id: DomNodeId) -> Option<Rect> {
+        if let Some(place) = self.canvas_focus_bounds(dom_id) {
+            return Some(place);
+        }
         self.node_bounds(dom_id).map(|bounds| {
             let bounds = self.css_rect(bounds);
             Rect::new(
@@ -951,6 +971,46 @@ mod tests {
         assert_eq!(selection.anchor.node, text_node_id(input));
         assert_eq!(selection.anchor.character_index, 1);
         assert_eq!(selection.focus.character_index, 2);
+    }
+
+    /// A screen reader asks for the line it reads, which is a run of the text.
+    #[test]
+    fn a_line_of_the_page_scrolls_its_text_into_view() {
+        let mut engine =
+            Engine::new(crate::ViewportMetrics::from_logical_size(200.0, 100.0, 1.0).unwrap())
+                .unwrap();
+        let scroller = engine.create_element(ElementTag::Div).unwrap();
+        engine.append_child(engine.root(), scroller).unwrap();
+        let style = "display: block; height: 100px; overflow: auto";
+        engine.set_attribute(scroller, "style", style).unwrap();
+        let mut texts = Vec::new();
+        for _ in 0..2 {
+            let block = engine.create_element(ElementTag::Div).unwrap();
+            engine.append_child(scroller, block).unwrap();
+            let style = "display: block; height: 400px; white-space: pre";
+            engine.set_attribute(block, "style", style).unwrap();
+            let text = engine.create_text("one\ntwo").unwrap();
+            engine.append_child(block, text).unwrap();
+            texts.push(text);
+        }
+        let update = engine.accessibility_update().unwrap();
+        for text in texts {
+            let runs = (0..2).map(|index| crate::text_runs::run_id(text, index));
+            for id in runs {
+                assert!(update.nodes.iter().any(|(own, _)| *own == id));
+                let request = ActionRequest {
+                    action: Action::ScrollIntoView,
+                    target_tree: TreeId::ROOT,
+                    target_node: id,
+                    data: None,
+                };
+                let (target, action) = engine.accessibility_action_from_request(&request).unwrap();
+                assert_eq!(target, text);
+                engine.perform_accessibility_action(target, action).unwrap();
+            }
+        }
+        // The second text starts at 400.
+        assert!(engine.scroll_offset(scroller).unwrap().1 > 300.0);
     }
 
     #[test]

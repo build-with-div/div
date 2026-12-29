@@ -1,6 +1,7 @@
 # Status
 
-A short snapshot of the repository on 28 December 2026, for 0.1.0-alpha.1. The
+A short snapshot of the repository on 28 December 2026: 0.1.0-alpha.1, and the work
+for the version after it. The
 [alpha plan](alpha/plan.md#alpha1-definition-16-november-2026) lists every
 item of alpha.1 with the test or record behind it. Dated records of single
 changes are in [progress](progress), and
@@ -9,11 +10,11 @@ Each feature with its state is in [the website's list](../site/src/data/features
 
 | Area | State |
 | --- | --- |
-| Pages and styles | HTML elements with their behavior, an optional browser style sheet (`StylePreset::BROWSER`), and style sheets with the cascade, layers, custom properties, media, container and feature queries, pseudo-elements, transitions and animations. Sheets compile in `stylesheet!` or are read at run time (`StyleSheet::from_css`). |
-| Layout and paint | Block, inline, flex, grid with subgrid, tables, columns, writing modes, positioned boxes and a top layer. Above scale 1 a page is laid out in device pixels ([RFC 0011](alpha/rfcs/0011-device-pixel-layout.md)). |
-| Graphics | Inline SVG with text, pictures and HTML (`foreignObject`), SVG files as images, animated GIFs, and `<canvas>` with a 2D context, `OffscreenCanvas` and `ImageBitmap`. |
-| App framework | `view!`, `#[component]`, signals and effects, lists without wrapper elements, error boundaries, typed events, forms, text selection, editing in fields and in `contenteditable`, touch scrolling, drag and drop, input methods; several windows with state and icons, menus, file dialogs, clipboard, async tasks and an HTTP client. |
-| Platforms | Linux (X11, and Wayland desktops through XWayland; AT-SPI) and Windows (Win32, DirectWrite text, UI Automation). No macOS yet. |
+| Pages and styles | HTML elements with their behavior, an optional browser style sheet (`StylePreset::BROWSER`), and style sheets with the cascade, layers, custom properties, media, container and feature queries, `@scope`, pseudo-elements, transitions, animations and scroll timelines. Sheets compile in `stylesheet!` or are read at run time (`StyleSheet::from_css`). |
+| Layout and paint | Block, inline, flex, grid with subgrid, tables, columns, writing modes, positioned boxes, anchor positioning and a top layer. Pages for printing, as a PDF file or pictures ([RFC 0024](alpha/rfcs/0024-printing-and-pdf.md)). Above scale 1 a page is laid out in device pixels ([RFC 0011](alpha/rfcs/0011-device-pixel-layout.md)). |
+| Graphics | Inline SVG with text, pictures and HTML (`foreignObject`), SVG files as images, animated GIFs, `<video>` for frames that the app decodes, and `<canvas>` with a 2D context, `OffscreenCanvas` and `ImageBitmap`. |
+| App framework | `view!`, `#[component]`, signals and effects, lists without wrapper elements, error boundaries, typed events, forms, text selection, editing in fields and in `contenteditable`, touch scrolling, drag and drop, input methods; several windows with state and icons, menus, file dialogs, a tray icon, notifications, a clipboard with formatted text, async tasks, an HTTP client and WebSockets. |
+| Platforms | Linux (X11, and Wayland desktops through XWayland; AT-SPI) and Windows (Win32, DirectWrite text, UI Automation). The window code for macOS is written and type-checked; nobody has run it on a Mac ([what is missing](macos-windows.md)). |
 | Components | shadcn/ui designs with Radix behavior in `div-components`, from accordion to tooltip; they follow the page's theme through custom properties. |
 | CLI | `div new` with three templates, `div dev` (rebuild and restart), `div build` (with third-party notices) and `div doctor`. |
 | Tests for apps | `TestApp`: input, queries by text, role and label, display scales, prepared file dialogs, and pixel snapshots. |
@@ -40,16 +41,21 @@ are not now. 46 of them show Div's own sign for a broken image.
 The whole test suites last ran on 28 December 2026, at `64e656ec`: 12,200
 tests passed on Linux and 12,162 on Windows, and none failed.
 
+These numbers are for alpha.1. The version after it changes text, layout and
+paint in many places, and no measurement of whole pages exists for it yet.
+
 ## Known limits
 
 - **Text:** a `contenteditable` element takes typing, Enter, deletion, plain
-  text from the clipboard, undo and input methods
-  ([record](progress/2026-12-26-editing-host-keys.md)). Commands that format
+  and formatted text from the clipboard, undo and input methods
+  ([keys](progress/2026-12-26-editing-host-keys.md),
+  [clipboard](progress/2026-12-27-formatted-clipboard.md)). Commands that format
   text, such as Ctrl+B, are missing.
 - **Fonts on Linux:** `serif`, `sans-serif` and the other generic names give the
   font that the system prefers, which can differ from Chrome's
   ([record](progress/2026-12-28-linux-font-choice.md)).
-- **Images:** no WebP, AVIF, BMP or ICO, and no video or audio.
+- **Images:** no WebP, AVIF, BMP or ICO. `<video>` shows the frames an app
+  decodes; there is no decoder, no player and no audio.
 - **SVG:** HTML in an SVG file that is shown as a picture is not drawn, and
   text in an SVG cannot be selected.
 - **Touch:** a finger scrolls and flings the page

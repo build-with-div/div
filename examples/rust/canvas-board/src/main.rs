@@ -373,7 +373,7 @@ fn board_canvas(board: Rc<RefCell<Board>>, shown: Shown) -> HtmlCanvasElement {
 
 /// Asks where to save the drawing (the system's save dialog), then writes
 /// the canvas there as a PNG through `toBlob`.
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn save_png(canvas: &HtmlCanvasElement, shown: Shown) {
     let chosen = div::dialog::save_file()
         .title("Save the drawing")
@@ -393,7 +393,7 @@ fn save_png(canvas: &HtmlCanvasElement, shown: Shown) {
 
 /// Without a window there is no dialog: the drawing goes to the Pictures
 /// folder.
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn save_png(canvas: &HtmlCanvasElement, shown: Shown) {
     let home = std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
@@ -565,7 +565,7 @@ fn draw(context: &CanvasRenderingContext2d, board: &Board) {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     App::builder()
         .title("Div canvas board")
@@ -574,7 +574,7 @@ fn main() -> Result<(), Error> {
         .run(|| application_view(Rc::new(RefCell::new(Board::default()))))
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
     app.mount(|| application_view(Rc::new(RefCell::new(Board::default()))))?;

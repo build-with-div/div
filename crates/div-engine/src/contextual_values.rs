@@ -23,7 +23,8 @@ impl Engine {
         let colors = needs(div_style::ContextualValue::depends_on_colors);
         let weight = needs(div_style::ContextualValue::depends_on_font_weight);
         let root_metrics = needs(div_style::ContextualValue::depends_on_root_metrics);
-        if !colors && !weight && !root_metrics {
+        let containers = needs(div_style::ContextualValue::depends_on_container);
+        if !colors && !weight && !root_metrics && !containers {
             return None;
         }
         // The last contribution that still owns a field is the winning one.
@@ -35,6 +36,7 @@ impl Engine {
                 .map(AuthoredStyleContribution::value)
         };
         let dark = self.declares_dark(declarations, style.color_scheme);
+        let forced = self.user_palette();
         let current = match winner(CanonicalStyleField::Color) {
             Some(StyleValue::Color(color)) => *color,
             Some(StyleValue::Contextual(value)) => {
@@ -45,7 +47,7 @@ impl Engine {
                 );
                 // In `color` itself, `currentcolor` is the inherited colour.
                 match value
-                    .bind_colors(parent.color, dark)
+                    .bind_colors(parent.color, dark, forced)
                     .resolve(StyleProperty::Color, &context)
                 {
                     Some(StyleValue::Color(color)) => color,
@@ -66,6 +68,28 @@ impl Engine {
             root.update_derived(|root| root.font_size = root_font);
             self.native_font_length_metrics(&root)
         });
+        let sizes = containers.then(|| {
+            self.rule_set.containers.note_lengths();
+            let viewport = self.css_viewport();
+            let [width, height] = parent.container_axes;
+            let writing_mode = match winner(CanonicalStyleField::WritingMode) {
+                Some(value) => {
+                    let mut own = style.clone();
+                    let _ = div_style::apply_to_computed(
+                        &mut own,
+                        StyleProperty::WritingMode,
+                        value,
+                        viewport,
+                    );
+                    own.writing_mode
+                }
+                None => style.writing_mode,
+            };
+            (
+                (width.unwrap_or(viewport.0), height.unwrap_or(viewport.1)),
+                !writing_mode.is_horizontal(),
+            )
+        });
         Some(
             declarations
                 .iter()
@@ -79,10 +103,13 @@ impl Engine {
                         current
                     };
                     let mut value = value
-                        .bind_colors(own, dark)
+                        .bind_colors(own, dark, forced)
                         .bind_font_weight(parent.font_weight.0);
                     if let Some(root) = root {
                         value = value.bind_root_metrics(root);
+                    }
+                    if let Some((sizes, vertical)) = sizes {
+                        value = value.bind_container(sizes, vertical);
                     }
                     contribution.with_value(StyleValue::Contextual(value))
                 })

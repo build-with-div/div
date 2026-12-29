@@ -98,10 +98,13 @@ fn unknown_terms_never_match_even_negated() {
         "(100px < width < 200px 300px)",
         "(100px < width = 200px)",
         "(min--webkit-device-pixel-ratio: 1)",
-        "(color)",
-        "not (color)",
+        "(scan)",
+        "not (scan)",
+        "(dynamic-range)",
+        "(color: 8.5)",
+        "(grid: 2)",
         "foo(bar)",
-        "(width: 100px) and (color)",
+        "(width: 100px) and (scan)",
         "(min-width: calc(100px))",
         "(min-width: 10ch)",
     ] {
@@ -110,10 +113,10 @@ fn unknown_terms_never_match_even_negated() {
         assert!(!parsed.list.matches(&values), "{text}");
     }
     // Unknown or true is true.
-    let parsed = parse("(color) or (width)");
+    let parsed = parse("(scan) or (width)");
     assert_eq!(parsed.problems.len(), 1);
     assert!(parsed.list.matches(&values));
-    assert!(parse("(color)").problems[0].contains("not supported yet"));
+    assert!(parse("(display-mode: browser)").problems[0].contains("not supported yet"));
     assert!(parse("(min-width: calc(1px))").problems[0].contains("calc()"));
 }
 
@@ -204,6 +207,43 @@ fn preference_and_interaction_features() {
     assert!(!parse("(prefers-color-scheme: no-preference)")
         .problems
         .is_empty());
+}
+
+/// Media Queries 5, sections 11.3, 11.4 and 11.6: without a setting only
+/// `none` and `no-preference` match, and the feature alone does not.
+#[test]
+fn contrast_and_transparency_settings_match_their_words() {
+    let mut values = MediaValues::screen(800.0, 600.0, 1.0);
+    let words = ["no-preference", "more", "less", "custom"];
+    for (index, contrast) in [
+        ContrastPreference::NoPreference,
+        ContrastPreference::More,
+        ContrastPreference::Less,
+        ContrastPreference::Custom,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        values.contrast = contrast;
+        for (other, word) in words.iter().enumerate() {
+            let query = format!("(prefers-contrast: {word})");
+            assert_eq!(matches(&query, &values), index == other, "{query}");
+        }
+        assert_eq!(matches("(prefers-contrast)", &values), index != 0);
+    }
+    assert!(!matches("(prefers-contrast: high)", &values));
+    assert!(matches(
+        "(prefers-reduced-transparency: no-preference)",
+        &values
+    ));
+    assert!(!matches("(prefers-reduced-transparency)", &values));
+    values.reduced_transparency = true;
+    values.forced_colors = true;
+    assert!(matches("(prefers-reduced-transparency: reduce)", &values));
+    assert!(matches("(prefers-reduced-transparency)", &values));
+    assert!(matches("(forced-colors: active)", &values));
+    assert!(matches("(forced-colors)", &values));
+    assert!(!matches("(forced-colors: none)", &values));
 }
 
 #[test]

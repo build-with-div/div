@@ -1,0 +1,15 @@
+@scope (.card, #main) to (> .content) {
+  :scope { opacity: 0.1; }
+  img:dir(rtl) { opacity: 0.2; }
+  @media (min-color: 8) and (color-gamut: srgb) {
+    & > p { opacity: 0.3; }
+  }
+}
+.toast {
+  opacity: 1;
+  transition: opacity 200ms;
+  @starting-style { opacity: 0; }
+  @scope (&) to (.end) {
+    input:user-invalid, input:out-of-range, :default { opacity: 0.4; }
+  }
+}

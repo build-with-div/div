@@ -87,6 +87,37 @@ a list, radio buttons, a switch and full use from the keyboard. The address
 
 - Known limits: always light. Nothing is sent anywhere.
 
+### Notes (`notes`)
+
+Notes with a search field, each one a text file on the disk. It saves by
+itself when you stop typing, and asks before it deletes. Ctrl+N makes a note,
+Ctrl+F goes to the search field. Add a folder to keep the notes there:
+`-- my-notes`.
+
+- Known limits: always light. Made for some hundred notes: with 1,000 it takes
+  seconds to open. Changes that another program makes to the files show up
+  after a restart.
+
+### Settings (`settings`)
+
+A settings window with three tabs: a form that checks what you type, a theme
+and an accent color that change at once, and a proxy with a switch. It keeps
+the settings in a text file; add a path to choose which.
+
+- Known limits: the settings change nothing outside the window.
+
+### Log viewer (`log-viewer`)
+
+100,000 lines with a filter for words and levels, and a follow mode that keeps
+the newest line in sight. It makes a log up, or reads the file whose path you
+add: `-- my.log`.
+
+- Known limits: always light. Long lines do not wrap, and text can be selected
+  only in the rows in sight. It shows at most about 1.6 million lines.
+
+These three are under 300 lines of Rust each, without their tests, and the
+website's guides go through them.
+
 ## More demos
 
 ### Editor (`editor`)
@@ -128,8 +159,10 @@ These are short programs to read, with the browser's plain look.
 | `tasks` | Background work, timers and data that loads, while the window stays alive | |
 | `dialogs` | The system's open, save and folder dialogs | |
 | `menus` | The app menu with shortcuts, a check mark and the edit commands | |
+| `tray` | An icon beside the clock with a menu; the app goes on while its window is closed | On Linux it needs a panel that shows status notifier items |
 | `clipboard` | Reading and writing the system clipboard's text | Text only |
 | `fetch` | A web request without blocking the window | Loads `https://example.com/`; set `DIV_FETCH_URL` for another address |
+| `live-chat` | A chat over a WebSocket, with its own small server | The room is inside the app; set `DIV_CHAT_URL` to the address that another copy prints to join that one |
 
 ## The demos as programs
 

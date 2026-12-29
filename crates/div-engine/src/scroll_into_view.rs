@@ -987,6 +987,21 @@ impl Engine {
         Ok(())
     }
 
+    /// Scroll the scrollers around a text of the page as little as it takes to
+    /// show it. A text has no box of its own, only its lines have.
+    pub(crate) fn reveal_text(&mut self, node: NodeId) -> Result<(), EngineError> {
+        self.update()?;
+        let Some(exposed) = crate::static_text_runs::text_bounds(self, node) else {
+            return Ok(());
+        };
+        let nearest = [(ScrollAlignment::Nearest, false); 2];
+        let container = ScrollIntoViewContainer::All;
+        for (ancestor, x, y) in self.reveal_plan(node, exposed, [0.0; 4], nearest, container)? {
+            self.scroll_for_reveal(ancestor, x, y, ScrollToBehavior::Auto)?;
+        }
+        Ok(())
+    }
+
     /// Reveal through the same scroll plan using the retained animation clock
     /// and CSS ease curve. Reduced motion and a zero duration settle immediately.
     /// Returns owned animation IDs in inner-to-outer container order.

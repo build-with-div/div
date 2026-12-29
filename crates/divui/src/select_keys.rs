@@ -29,9 +29,8 @@ impl Document {
         for character in text.chars() {
             let now = Instant::now();
             if self.with_engine_mut(|engine| engine.type_in_select(target, character, now))? {
-                for name in ["input", "change"] {
-                    self.dispatch_to(target, &Event::keyboard(name, 0, None, Modifiers::NONE))?;
-                }
+                self.dispatch_to(target, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
+                self.dispatch_user_change(target, Modifiers::NONE)?;
             }
         }
         Ok(true)

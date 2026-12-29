@@ -55,16 +55,15 @@ export const areas = [
       },
       { name: 'Lists', names: words`ul ol menu li dl dt dd` },
       { name: 'Tables', names: words`table caption colgroup col thead tbody tfoot tr td th` },
-      { name: 'Forms', names: words`form label input button select option optgroup textarea fieldset legend datalist meter progress` },
+      { name: 'Forms', names: words`form label input button select option optgroup textarea fieldset legend datalist output meter progress` },
       { name: 'Interactive', names: words`details summary dialog` },
       { name: 'Pictures and media', names: words`img canvas svg picture source video audio iframe object embed` },
       { name: 'Old tags, hidden by default', names: words`basefont noembed noframes param` },
       {
         name: 'Input types',
-        works: words`type=text type=password type=email type=search type=tel type=url type=number type=checkbox type=radio type=file type=submit type=reset type=button`,
+        works: words`type=text type=password type=email type=search type=tel type=url type=number type=checkbox type=radio type=file type=submit type=reset type=button type=hidden`,
         partly: [
           ['type=range', 'Drag and keys work; vertical sliders and tick marks are missing'],
-          ['type=hidden', 'Sent with the form; hidden with the browser look only, without it it is drawn as a text field'],
           ['type=color', 'Works; the open picker has a look of its own'],
           ['type=date', 'Works; the open picker has a look of its own'],
           ['type=time', 'With the browser look, else a text field; the open picker has a look of its own'],
@@ -76,18 +75,24 @@ export const areas = [
       },
       {
         name: 'In Chrome, not in Div',
-        absent: words`output map area template slot track selectedcontent geolocation font marquee dir`,
+        absent: words`map area template slot track selectedcontent geolocation font marquee dir`,
       },
     ],
     notes: {
       a: 'Takes focus and clicks; your code opens the address',
       option: 'In a <select> with the browser look, and in a <datalist>',
       optgroup: 'In a <select> with the browser look',
+      output: 'Its value is its text; a form reset gives the first text back',
+      picture: 'Chooses by media, type, size and display scale',
+      source: 'In a <picture>',
+      summary: 'A press, Enter or Space opens it. The triangle comes with the browser look',
     },
     find: {
       a: 'link anchor href hyperlink',
       select: 'dropdown drop-down combobox',
-      details: 'disclosure accordion collapse',
+      details: 'disclosure accordion collapse exclusive name',
+      output: 'result live region',
+      picture: 'srcset responsive image art direction',
       dialog: 'modal',
       img: 'image picture photo',
       input: 'text field',
@@ -98,14 +103,10 @@ export const areas = [
       ruby: 'One base with one annotation; several pairs in one element run together, and it does not break across lines',
       rt: 'One for each <ruby>; several in one run together',
       datalist: 'With the browser look, for text, url, tel and email fields; other fields ignore it',
-      details: 'Its summary opens and closes it; groups by name are missing',
-      picture: 'Shows its <img>, but does not choose between sources',
-      summary: 'Opens and closes its <details>; the triangle comes with the browser look only',
+      video: 'Shows the frames that your app decodes. There is no player: no play, pause, seeking or sound',
       select: 'Complete with the browser look; without it the options are drawn inside the box',
     },
     notYet: {
-      source: 'Recognized, but not used',
-      video: 'An empty box for now. It will show frames from your app',
       audio: 'An empty box. Playing sound is left to your app',
       iframe: 'An empty box. Opening web pages is left out on purpose',
       object: 'An empty box',
@@ -133,38 +134,37 @@ export const areas = [
       { name: 'Typography', from: ['Typography'], also: words`-webkit-line-clamp -webkit-box-orient` },
       { name: 'Color and background', from: ['Color and background'], also: words`color-scheme` },
       { name: 'Borders and outline', from: ['Borders, outline and radius'], also: words`border-start-start-radius border-start-end-radius border-end-start-radius border-end-end-radius` },
-      { name: 'Effects and transforms', from: ['Effects (opacity, shadow, filter, transform, clip)'], also: words`backdrop-filter translate rotate scale mix-blend-mode isolation perspective perspective-origin backface-visibility will-change` },
+      { name: 'Effects and transforms', from: ['Effects (opacity, shadow, filter, transform, clip)'], also: words`backdrop-filter translate rotate scale mix-blend-mode isolation perspective perspective-origin backface-visibility will-change clip` },
       { name: 'Overflow and scrolling', from: ['Overflow and scrolling'], also: words`scroll-snap-type scrollbar-color overscroll-behavior-x overscroll-behavior-y overscroll-behavior-inline overscroll-behavior-block` },
       { name: 'Lists and generated content', from: ['Lists and generated content'], also: words`list-style-type` },
       { name: 'Shapes', from: ['Shapes'] },
       { name: 'SVG', also: words`fill fill-opacity fill-rule stroke stroke-opacity stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset clip-rule paint-order vector-effect x y cx cy r rx ry stop-color stop-opacity dominant-baseline marker-start marker-mid marker-end` },
-      { name: 'Motion', also: words`transition-property transition-duration transition-timing-function transition-delay transition-behavior animation-name animation-duration animation-timing-function animation-delay animation-iteration-count animation-direction animation-fill-mode animation-play-state animation-composition` },
-      { name: 'Interaction and system look', from: ['Interaction'], also: words`user-select touch-action appearance image-rendering caret-color accent-color print-color-adjust -webkit-tap-highlight-color all` },
+      { name: 'Motion', also: words`transition-property transition-duration transition-timing-function transition-delay transition-behavior animation-name animation-duration animation-timing-function animation-delay animation-iteration-count animation-direction animation-fill-mode animation-play-state animation-composition animation-timeline animation-range animation-range-start animation-range-end scroll-timeline scroll-timeline-name scroll-timeline-axis view-timeline view-timeline-name view-timeline-axis view-timeline-inset timeline-scope` },
+      { name: 'Interaction and system look', from: ['Interaction'], also: words`user-select touch-action appearance image-rendering caret-color accent-color print-color-adjust forced-color-adjust -webkit-tap-highlight-color all` },
       {
         // Every name without a -webkit- prefix that Chrome 147 lists and
         // Div's parser does not know, then the prefixed ones with a use of
         // their own.
         name: 'In Chrome, not in Div',
         absent: words`
-          alignment-baseline anchor-scope animation-range animation-range-end animation-range-start animation-timeline
+          alignment-baseline
           animation-trigger app-region baseline-shift baseline-source border-image-outset border-image-repeat
           border-image-slice border-image-source border-image-width border-shape buffered-rendering caret-animation
-          caret-shape clip color-interpolation color-interpolation-filters color-rendering contain-intrinsic-block-size
-          contain-intrinsic-inline-size corner-shape corner-top-shape corner-right-shape corner-bottom-shape
+          caret-shape color-interpolation color-interpolation-filters color-rendering
+          corner-shape corner-top-shape corner-right-shape corner-bottom-shape
           corner-left-shape corner-block-start-shape corner-block-end-shape corner-inline-start-shape
           corner-inline-end-shape corner-top-left-shape corner-top-right-shape corner-bottom-right-shape
           corner-bottom-left-shape corner-start-start-shape corner-start-end-shape corner-end-start-shape
-          corner-end-end-shape d dynamic-range-limit flood-color flood-opacity forced-color-adjust image-orientation
+          corner-end-end-shape d dynamic-range-limit flood-color flood-opacity image-orientation
           interactivity interest-delay interest-delay-start interest-delay-end interpolate-size lighting-color
           list-style-image mask-mode math-depth math-shift math-style object-view-box offset offset-anchor
-          offset-distance offset-path offset-position offset-rotate overflow-anchor overflow-block overflow-inline
-          overlay page page-break-after page-break-before page-break-inside page-orientation position-try
-          position-try-fallbacks position-try-order position-visibility reading-flow reading-order
-          scroll-initial-target scroll-timeline scroll-timeline-axis scroll-timeline-name size speak timeline-scope
+          offset-distance offset-path offset-position offset-rotate overflow-anchor
+          overlay page-orientation reading-flow reading-order
+          scroll-initial-target size speak
           timeline-trigger timeline-trigger-activation-range timeline-trigger-activation-range-start
           timeline-trigger-activation-range-end timeline-trigger-active-range timeline-trigger-active-range-start
-          timeline-trigger-active-range-end timeline-trigger-name timeline-trigger-source trigger-scope view-timeline
-          view-timeline-axis view-timeline-inset view-timeline-name view-transition-class view-transition-group
+          timeline-trigger-active-range-end timeline-trigger-name timeline-trigger-source trigger-scope
+          view-transition-class view-transition-group
           view-transition-name view-transition-scope
           -webkit-box-reflect -webkit-mask-box-image -webkit-text-security -webkit-user-drag -webkit-user-modify`,
       },
@@ -191,12 +191,15 @@ export const areas = [
       contain: 'Size, layout and paint; style has no effect, so counters are not kept inside the box',
       'contain-intrinsic-width': 'Lengths work; auto does not remember the last size',
       'contain-intrinsic-height': 'Lengths work; auto does not remember the last size',
+      'contain-intrinsic-inline-size': 'Lengths work; auto does not remember the last size',
+      'contain-intrinsic-block-size': 'Lengths work; auto does not remember the last size',
       'contain-intrinsic-size': 'Lengths work; auto does not remember the last size',
       zoom: 'Scales boxes and text; pictures and canvases without a set size, and SVG without a viewBox, keep their size',
       mask: 'Pictures, gradients and boxes; luminance masks are missing',
       'mask-clip': 'All boxes; no-clip is missing',
       opacity: 'Fades; but a fixed box in a see-through box is drawn at full strength, and so is an absolutely positioned one in see-through inline text; a see-through box that clips also cuts off a box placed outside it',
-      'clip-path': 'Shapes are always measured from the border box; rect(), xywh() and shape() are missing',
+      clip: 'Cuts the element, but no fixed box inside; it also makes a stacking context, so z-index inside it no longer reaches outside',
+      'clip-path': 'Shapes are always measured from the border box, and a fixed box inside is not cut; shape() is missing',
       'transform-box': 'On HTML boxes; SVG shapes always use the view box',
       'will-change': 'For transforms and filters; opacity and other names do not make a stacking context',
       'scroll-snap-type': 'Works for touch, buttons and scrolling from code; the wheel and the arrow keys snap at every step and can stay on one item',
@@ -204,7 +207,6 @@ export const areas = [
       'scroll-snap-stop': 'For scroll buttons and scrolling by an amount from code; a swipe, the wheel and the keys do not stop',
       'white-space': 'The six classic keywords; the newer ones, such as collapse and preserve nowrap, are missing',
       'word-break': 'auto-phrase breaks lines like normal',
-      'text-wrap': 'balance does nothing in a paragraph with a forced line break',
       'line-clamp': 'Div shortens the text; Chrome 147 only knows -webkit-line-clamp',
       'text-spacing-trim': 'Only trim-start; full-width punctuation side by side is not closed up',
       'text-emphasis': 'Named shapes and a single character; longer strings are missing, and filled or open alone is always a dot',
@@ -219,36 +221,32 @@ export const areas = [
       'font-size-adjust': 'A number and from-font; pairs such as cap-height from-font are missing',
       'ruby-align': 'center and space-around only, and only with a set line-height or with line-clamp',
       quotes: 'none and marks that you write; auto always gives English marks',
-      'list-style': 'Position and type; no pictures as bullets, and the number styles of other scripts are missing',
+      'list-style': 'Position and type; no pictures as bullets',
+      'text-underline-position': 'auto, under, left and right; from-font has no effect, and two keywords together are missing',
       'paint-order': 'In SVG; on HTML text the outline is always drawn over the fill',
-      transition: 'Sizes, spacing, colors, opacity, transform and shadows move; filter, translate, rotate, scale, clip-path, background position and grid tracks jump',
-      animation: 'Sizes, spacing, colors, opacity, transform and shadows move; filter, translate, rotate, scale, clip-path, background position and grid tracks jump',
+      transition: 'Sizes, spacing, colors, transforms, filters, shadows, clip-path shapes, positions and grid tracks move; path() shapes and pictures jump',
+      animation: 'Sizes, spacing, colors, transforms, filters, shadows, clip-path shapes, positions and grid tracks move; path() shapes and pictures jump',
       cursor: 'Named shapes; a picture from url() is not shown, and on Windows some shapes show the arrow',
       'pointer-events': 'auto and none; the values for SVG shapes, such as all, fill and stroke, are missing',
       'content-visibility': 'hidden keeps the box from growing, but its contents are still drawn',
-      'anchor-name': 'Anchor positioning as a whole is unfinished',
-      'position-anchor': 'Anchor positioning as a whole is unfinished',
-      'position-area': 'From Rust code only; a style sheet cannot set it yet',
+      'position-anchor': 'A name; auto finds no anchor yet, not even the button that opened a popover',
       'margin-trim': 'From Rust code only; a style sheet cannot set it yet',
       'scroll-marker-group': 'From Rust code only, and the markers cannot be styled',
       appearance: 'base-select is missing',
       'backface-visibility': 'Not in every nested 3D case',
       'transform-style': 'preserve-3d is not complete',
-      'text-wrap-style': 'balance does nothing in a paragraph with a forced line break',
-      'list-style-type': 'Bullets, numbers, letters and Roman numerals; other scripts are missing',
-      content: 'Text, counters, quotes and attr(); no pictures',
+      content: 'Text, counters, quotes and attr() in ::before, ::after and ::marker; no pictures',
     },
     notYet: {
       'empty-cells': 'Read, but has no effect',
       'initial-letter': 'Read, but the letter does not grow',
       resize: 'The grip is drawn, but dragging it does nothing',
       'text-combine-upright': 'Read, but has no effect',
-      'text-underline-position': 'Read, but has no effect',
       'shape-outside': 'Read, but text does not follow the shape',
       'shape-margin': 'Read, but has no effect',
       'shape-image-threshold': 'Read, but has no effect',
       'scroll-target-group': 'Read, but has no effect',
-      'print-color-adjust': 'Read, but has no effect: there is no printing',
+      'print-color-adjust': 'Read, but has no effect: backgrounds are always printed',
       '-webkit-tap-highlight-color': 'Read, but has no effect',
     },
   },
@@ -260,7 +258,7 @@ export const areas = [
     more: { label: 'Selectors and state', href: '/reference/selectors/' },
     code: true,
     find: {
-      '@media': 'media queries responsive breakpoints dark mode prefers-color-scheme',
+      '@media': 'media queries responsive breakpoints dark mode prefers-color-scheme prefers-contrast forced-colors',
       '@container': 'responsive',
       '@font-face': 'web fonts',
       nesting: 'nested rules',
@@ -272,33 +270,35 @@ export const areas = [
       },
       {
         name: 'States and positions',
-        works: words`:active :hover :focus :focus-visible :focus-within :checked :indeterminate :disabled :enabled :required :optional :valid :invalid :placeholder-shown :open :modal :popover-open :link :any-link :root :scope :empty :first-child :last-child :only-child :nth-child() :nth-last-child() :first-of-type :last-of-type :only-of-type :nth-of-type() :nth-last-of-type() :lang() :is() :where() :not() :has()`,
+        works: words`:active :hover :focus :focus-visible :focus-within :checked :indeterminate :disabled :enabled :required :optional :valid :invalid :user-valid :user-invalid :in-range :out-of-range :default :read-only :read-write :placeholder-shown :open :modal :popover-open :link :any-link :root :scope :empty :first-child :last-child :only-child :nth-child() :nth-last-child() :first-of-type :last-of-type :only-of-type :nth-of-type() :nth-last-of-type() :lang() :dir() :is() :where() :not() :has()`,
         partly: [
-          [':read-only', 'Fields; also matches editable areas (contenteditable), which it should not'],
-          [':read-write', 'Fields; editable areas (contenteditable) do not match'],
           [':visited', 'Accepted, but never matches: Div keeps no history of visited links'],
+          [':autofill', 'Accepted, but never matches: Div does not fill in forms'],
         ],
-        notYet: words`:active-view-transition :active-view-transition-type() :autofill :default :dir() :fullscreen :in-range :out-of-range :target :target-before :target-current :target-after :user-invalid :user-valid`,
+        notYet: words`:active-view-transition :active-view-transition-type() :fullscreen :target :target-before :target-current :target-after`,
       },
       {
         name: 'Parts of an element',
         works: words`::before ::after ::first-line ::first-letter ::placeholder ::backdrop`,
         partly: [
-          ['::marker', 'Color and font; content is ignored'],
+          ['::marker', 'Color, font and content without pictures; animations and transitions have no effect'],
           ['::selection', 'Background and text color; text-shadow and text-decoration have no effect'],
         ],
         notYet: words`::checkmark ::column ::details-content ::file-selector-button ::grammar-error ::highlight() ::picker() ::picker-icon ::scroll-button() ::scroll-marker ::scroll-marker-group ::search-text ::spelling-error ::target-text ::view-transition ::view-transition-group() ::view-transition-image-pair() ::view-transition-new() ::view-transition-old() ::-webkit-scrollbar ::-webkit-slider-thumb`,
       },
       {
         name: 'Rules',
-        works: words`@layer @property @keyframes`,
+        works: words`@layer @property @keyframes @starting-style @position-try`,
         partly: [
-          ['@media', 'Size, resolution, color scheme, reduced motion, pointer and forced colors; not prefers-contrast, display-mode, color-gamut and others'],
+          ['@media', 'Size, resolution, colors, color scheme, reduced motion and transparency, contrast, pointer, forced colors and others; not display-mode and the device sizes'],
+          ['@scope', 'With a root, a limit and nesting; one that names no root is an error'],
           ['@supports', 'Properties, selectors and font formats; font-tech() is missing'],
           ['@container', 'Size and style queries work; scroll-state queries do not'],
-          ['@font-face', 'A sheet that is read while the app runs cannot load font files by url()'],
+          ['@counter-style', 'For the markers of lists; counter() and counters() do not take its names'],
+          ['@page', 'Names from the page property, :first, :left and :right, size, margins and the sixteen margin boxes, for Document::print. Pages of different widths need a forced break between them, and size does not take var()'],
+          ['@font-face', 'From files, data: URLs and your app; not from a web server'],
         ],
-        notYet: words`@import @scope @starting-style @counter-style @namespace @page @position-try @view-transition @font-feature-values @font-palette-values @function`,
+        notYet: words`@import @namespace @view-transition @font-feature-values @font-palette-values @function`,
       },
     ],
   },
@@ -328,9 +328,9 @@ export const areas = [
       },
       {
         name: 'Pictures and shapes',
-        works: ['linear-gradient()', 'radial-gradient()', 'conic-gradient()', 'repeating gradients', ...words`inset() circle() ellipse() polygon() path()`],
+        works: ['linear-gradient()', 'radial-gradient()', 'conic-gradient()', 'repeating gradients', ...words`inset() rect() xywh() circle() ellipse() polygon() path()`],
         partly: [['url()', 'In backgrounds, masks, clip-path, SVG paint and fonts; not in filter, cursor or content']],
-        notYet: words`image-set() shape() ray() xywh() rect()`,
+        notYet: words`image-set() shape() ray()`,
       },
       {
         name: 'Filters and transforms',
@@ -338,22 +338,22 @@ export const areas = [
       },
       {
         name: 'Other functions',
-        works: ['var()', 'custom properties', ...words`minmax() repeat() fit-content() cubic-bezier() steps() linear()`],
+        works: ['var()', 'custom properties', ...words`minmax() repeat() fit-content() anchor() anchor-size() cubic-bezier() steps() linear()`],
         partly: [
           ['attr()', 'In generated text'],
           ['counter()', 'Numbers, letters and Roman numerals'],
           ['counters()', 'Numbers, letters and Roman numerals'],
         ],
-        notYet: words`env() anchor() anchor-size() calc-size() if() sibling-index() sibling-count()`,
+        notYet: words`env() calc-size() if() sibling-index() sibling-count()`,
       },
       {
         name: 'Units',
-        works: words`px cm mm in pt pc Q em rem ex rex ch rch ic ric lh rlh vw vh vmin vmax svw svh lvw lvh dvw dvh % fr deg rad grad turn s ms dpi dppx`,
+        works: words`px cm mm in pt pc Q em rem ex rex ch rch ic ric lh rlh vw vh vmin vmax svw svh lvw lvh dvw dvh cqw cqh cqi cqb cqmin cqmax % fr deg rad grad turn s ms dpi dppx`,
         partly: [
           ['vi', 'Always the width, also in vertical writing'],
           ['vb', 'Always the height, also in vertical writing'],
         ],
-        notYet: words`cqw cqh cqi cqb cqmin cqmax cap rcap`,
+        notYet: words`cap rcap`,
       },
     ],
   },
@@ -382,7 +382,7 @@ export const areas = [
       {
         name: 'Positioning',
         works: ['relative', 'absolute', 'fixed', 'sticky', 'z-index and stacking', 'top layer for dialogs and popovers'],
-        partly: [['anchor positioning', 'Enough for menus and tooltips; no fallback positions']],
+        partly: [['anchor positioning', 'With areas, functions and fallback positions; a popover does not find its button by itself, and a box with a grid area of its own is placed in the whole grid']],
       },
       {
         name: 'Sizing and scale',
@@ -425,9 +425,8 @@ export const areas = [
       },
       {
         name: 'Lines',
-        works: ['word wrap', ['hyphenation', 'English is built in; other languages need a dictionary from your app'], 'ellipsis', 'line clamp', 'text decoration', 'text shadow'],
+        works: ['word wrap', ['hyphenation', 'English is built in; other languages need a dictionary from your app'], 'ellipsis', 'line clamp', 'balanced and pretty wrapping', 'text decoration', 'text shadow'],
         partly: [
-          ['balanced and pretty wrapping', 'balance does nothing in a paragraph with a forced line break'],
           ['justified text', 'A line that mixes East Asian and Latin text also spreads the letters of the Latin words'],
           ['emphasis marks', 'Named shapes and a single character; longer strings are missing'],
           ['text box trim', 'For text directly in the element; not for text in blocks inside it'],
@@ -437,14 +436,14 @@ export const areas = [
       },
       {
         name: 'Typing',
-        works: ['single-line fields', 'multi-line fields', 'undo and redo', 'cut, copy and paste as text', 'input methods for Chinese, Japanese and Korean', 'number fields', ['editable areas (contenteditable)', 'Typing, line breaks, plain paste and undo; no formatting commands'], 'blinking caret'],
+        works: ['single-line fields', 'multi-line fields', 'undo and redo', 'cut, copy and paste as text', 'input methods for Chinese, Japanese and Korean', 'number fields', ['editable areas (contenteditable)', 'Typing, line breaks, paste and undo; no formatting commands'], ['pasting formatted text', 'In editable areas. Scripts, event attributes and everything that would load are taken out; a style sheet in the pasted HTML is not applied'], 'blinking caret'],
         partly: [['date and time fields', 'With the browser look; without it time, month, week and date-and-time fields are text fields']],
-        notYet: ['pasting formatted text', 'EditContext', 'spell checking'],
+        notYet: ['EditContext', 'spell checking'],
       },
       {
         name: 'Selecting',
         works: ['selecting text on a page', 'selecting in fields', 'double and triple click', 'keyboard selection', 'user-select', 'finding text in a page'],
-        partly: [['dragging selected text', 'From a page into a text field; text selected inside a field cannot be dragged yet']],
+        partly: [['dragging selected text', 'From a page into a text field or an editable area; text selected inside a field cannot be dragged yet, and a drag inside an editable area does not move its text']],
         notYet: ['Range objects'],
       },
     ],
@@ -467,8 +466,8 @@ export const areas = [
       },
       {
         name: 'Behavior',
-        works: ['natural size', 'alternative text for broken pictures', 'load and error events', 'decoding on another thread', 'object-fit', 'pixelated scaling', 'images from memory'],
-        notYet: ['srcset and sizes', 'lazy loading'],
+        works: ['natural size', 'alternative text for broken pictures', 'load and error events', 'decoding on another thread', 'object-fit', 'pixelated scaling', 'images from memory', 'srcset and sizes', 'lazy loading'],
+        partly: [['SVG files without a size', 'With only a viewBox, an image in a line of text also needs a width']],
       },
     ],
   },
@@ -547,12 +546,12 @@ export const areas = [
     groups: [
       {
         name: 'From CSS',
-        works: ['reversing half-way', 'transitions on display', 'animation events', 'reduced motion setting'],
+        works: ['reversing half-way', 'transitions on display', 'fading in from a first style', 'fading out in the top layer', 'scroll-driven animations', 'animation events', 'reduced motion setting'],
         partly: [
-          ['transitions', 'Sizes, spacing, colors, opacity, transform and shadows move; filter, translate, rotate, scale, clip-path, background position and grid tracks jump'],
-          ['keyframe animations', 'Sizes, spacing, colors, opacity, transform and shadows move; filter, translate, rotate, scale, clip-path, background position and grid tracks jump'],
+          ['transitions', 'Sizes, spacing, colors, transforms, filters, shadows, clip-path shapes, positions and grid tracks move; path() shapes and pictures jump'],
+          ['keyframe animations', 'Sizes, spacing, colors, transforms, filters, shadows, clip-path shapes, positions and grid tracks move; path() shapes and pictures jump'],
         ],
-        notYet: ['view transitions', 'scroll-driven animations in CSS'],
+        notYet: ['view transitions'],
       },
       {
         name: 'From code',
@@ -580,19 +579,14 @@ export const areas = [
       { name: 'Keyboard and text', works: words`keydown keypress keyup beforeinput input compositionstart compositionupdate compositionend select selectstart selectionchange search` },
       {
         name: 'Clipboard and drag',
-        works: words`dragstart drag dragenter dragover dragleave drop dragend`,
-        partly: [
-          ['copy', 'For selected page text and in editable areas (contenteditable); not in text fields'],
-          ['cut', 'In editable areas (contenteditable); not in text fields'],
-          ['paste', 'In editable areas (contenteditable); not in text fields'],
-        ],
+        works: words`copy cut paste dragstart drag dragenter dragover dragleave drop dragend`,
       },
       { name: 'Forms', works: words`change submit reset invalid` },
       { name: 'Focus', works: words`focus blur focusin focusout` },
       { name: 'Dialogs and popovers', works: words`beforetoggle cancel close`, partly: [['toggle', 'For popovers and dialogs; on <details> only after a press, not after a change from code']] },
       { name: 'Motion', works: words`transitionrun transitionstart transitionend transitioncancel animationstart animationiteration animationend animationcancel` },
-      { name: 'Page and pictures', works: [...words`scroll resize visibilitychange error`, ['load', 'For pictures']] },
-      { name: 'In Chrome, not in Div', notYet: words`scrollend scrollsnapchange scrollsnapchanging touchstart touchmove touchend touchcancel fullscreenchange formdata beforematch command contentvisibilityautostatechange` },
+      { name: 'Page and pictures', works: [...words`scroll scrollend resize visibilitychange error`, ['load', 'For pictures']] },
+      { name: 'In Chrome, not in Div', notYet: words`scrollsnapchange scrollsnapchanging touchstart touchmove touchend touchcancel fullscreenchange formdata beforematch command contentvisibilityautostatechange` },
     ],
   },
 
@@ -634,7 +628,7 @@ export const areas = [
         works: ['inside the app', 'files dropped from the system', 'drop effects'],
         notYet: ['dragging out to another app', 'custom drag picture'],
       },
-      { name: 'Clipboard', works: ['text'], notYet: ['pictures', 'formatted text'] },
+      { name: 'Clipboard', works: ['text', 'formatted text', ['data of your own', 'Read by apps made with Div']], notYet: ['pictures', 'files'] },
     ],
   },
 
@@ -648,6 +642,9 @@ export const areas = [
       'finding by id or class': 'getElementById getElementsByClassName',
       'finding by tag name': 'getElementsByTagName',
       'text nodes': 'textContent',
+      'CSS selector search': 'querySelector querySelectorAll matches closest',
+      'events with your own data': 'CustomEvent detail dispatchEvent',
+      IntersectionObserver: 'lazy loading infinite scroll visible',
       'computed style': 'getComputedStyle',
       'custom properties from code': 'css variables setProperty',
       'bounding box': 'getBoundingClientRect',
@@ -660,14 +657,14 @@ export const areas = [
     groups: [
       {
         name: 'Document and nodes',
-        works: ['create, insert, move and remove', 'attributes and classes', 'text nodes', 'cloning', 'parent and sibling access', 'finding by id or class', 'contains', 'computed style', 'custom properties from code', 'SVG and MathML element names'],
-        notYet: ['finding by tag name', 'CSS selector search (querySelector)', 'reading HTML text (innerHTML)'],
+        works: ['create, insert, move and remove', 'attributes and classes', 'text nodes', 'cloning', 'parent and sibling access', 'finding by id or class', 'contains', 'CSS selector search', ['finding by tag name', 'With a selector: query_selector_all("p")'], 'computed style', 'custom properties from code', 'events with your own data', 'SVG and MathML element names'],
+        notYet: ['reading HTML text (innerHTML)'],
       },
       { name: 'Measuring and scrolling', works: ['bounding box', 'client, offset and scroll sizes', 'line boxes', 'scroll to and by', 'scroll into view', 'hit testing', 'caret position from a point'] },
       {
         name: 'Watching',
-        works: ['ResizeObserver', 'media query listeners', 'page visibility', 'display scale'],
-        notYet: ['MutationObserver', 'IntersectionObserver', 'requestIdleCallback'],
+        works: ['ResizeObserver', 'IntersectionObserver', 'media query listeners', 'page visibility', 'display scale'],
+        notYet: ['MutationObserver', 'requestIdleCallback'],
       },
       { name: 'Forms', works: ['form data', 'validity and messages', 'custom validity', 'submit and reset'] },
       { name: 'Dialogs and popovers', works: ['show, showModal and close', 'return value', 'popover attribute', 'inert'], partly: [['light dismiss', 'A press outside closes a popover; for a dialog (closedby) it is missing']] },
@@ -738,7 +735,7 @@ export const areas = [
       { name: 'Styling', works: ['style sheets checked when you build', 'style sheets read while running', 'typed Rust styles', 'scoped styles', 'browser look or plain look'] },
       { name: 'Safety', works: ['error boundaries', 'a panic does not close the app', 'errors reported to the app'] },
       { name: 'Work in the background', works: ['async tasks', 'timers and intervals', 'blocking work on threads', 'canceling'] },
-      { name: 'Network', works: ['GET, POST, PUT, PATCH and DELETE', 'headers and JSON', 'timeouts', 'redirect limits', 'size limits'], notYet: ['WebSocket', 'download progress'] },
+      { name: 'Network', works: ['GET, POST, PUT, PATCH and DELETE', 'headers and JSON', 'timeouts', 'redirect limits', 'size limits', 'WebSocket'], notYet: ['download progress'] },
     ],
   },
 
@@ -755,12 +752,14 @@ export const areas = [
       'full screen': 'fullscreen',
       'light and dark setting': 'dark mode theme prefers-color-scheme',
       'reduced motion setting': 'prefers-reduced-motion',
+      'contrast themes': 'high contrast forced-colors prefers-contrast',
+      'transparency effects setting': 'prefers-reduced-transparency',
       'opening a file': 'file picker file dialog open',
       'saving a file': 'file picker save as file dialog',
       'choosing a folder': 'folder picker directory file dialog',
       'context menus': 'right click',
       'opening links in the browser': 'open url',
-      'tray icon': 'system tray',
+      'tray icon': 'system tray notification area status bar',
       'global shortcuts': 'hotkeys',
     },
     groups: [
@@ -772,9 +771,13 @@ export const areas = [
       { name: 'Menus and dialogs', works: ['menu bar', 'context menus', 'checked items and submenus', 'shortcuts', 'opening a file', 'opening several files', 'saving a file', 'choosing a folder'] },
       {
         name: 'System',
-        works: ['opening links in the browser', 'showing a file in its folder', 'data, config and cache folders', 'time zone', 'light and dark setting', 'reduced motion setting', 'app identity for the taskbar'],
-        partly: [['accent color', 'On Windows, read when the app starts; on Linux the controls keep the default blue']],
-        notYet: ['notifications', 'tray icon', 'global shortcuts', 'printing', 'PDF export', 'camera, microphone and location'],
+        works: ['opening links in the browser', 'showing a file in its folder', 'data, config and cache folders', 'time zone', 'light and dark setting', 'reduced motion setting', 'contrast themes', 'transparency effects setting', 'app identity for the taskbar', 'printing to a PDF file or pictures'],
+        partly: [
+          ['notifications', 'Title, text, icon, tag, sound, click and close; no buttons or pictures, and a click after the app has ended does not start it'],
+          ['accent color', 'On Windows, read when the app starts; on Linux the controls keep the default blue'],
+          ['tray icon', 'With a tooltip, a menu and clicks; on Linux only in panels that show status notifier items. Tested against stand-ins, not yet tried on real desktops'],
+        ],
+        notYet: ['global shortcuts', 'print dialog', 'camera, microphone and location'],
       },
     ],
   },
@@ -788,21 +791,29 @@ export const areas = [
       { name: 'System bridges', works: ['Windows (UI Automation)', 'Linux (AT-SPI)'], notYet: ['tests with a real screen reader'] },
       {
         name: 'What is passed on',
-        works: ['roles', 'names and descriptions', 'live regions', 'text by line, word and character', 'press, expand and increase'],
+        works: ['roles', 'names and descriptions', 'live regions', 'messages from code (ariaNotify)', 'text by line, word and character', 'press, expand and increase', 'the place of focus rings drawn on a canvas'],
         partly: [
           ['states', 'Checked, pressed, selected, disabled and more; invalid is not passed on, nor is expanded on Linux'],
           ['tables and lists', 'Roles, and the place in a list; the numbers, counts and spans of rows and columns are not passed on'],
           ['setting a slider’s value directly', 'For <input type=range>; the Slider component and role=slider only take steps'],
         ],
-        notYet: ['the place of focus rings drawn on a canvas'],
+        notYet: ['the whole page as one text'],
+      },
+      {
+        name: 'The user’s settings',
+        works: ['contrast themes (forced-colors)', 'prefers-contrast', 'prefers-reduced-transparency', 'prefers-reduced-motion', 'prefers-color-scheme'],
       },
       { name: 'ARIA attributes', from: 'ariaAttributes' },
     ],
     find: {
       roles: 'a11y aria role',
+      'messages from code (ariaNotify)': 'announce aria-live screen reader message',
+      'contrast themes (forced-colors)': 'high contrast windows accessibility theme',
     },
     partly: {
       'aria-atomic': 'On Windows; the Linux bridge does not pass it on',
+      'aria-braillelabel': 'On Windows; the Linux bridge does not pass it on',
+      'aria-brailleroledescription': 'On Windows; the Linux bridge does not pass it on',
       'aria-current': 'On Windows; the Linux bridge does not pass it on',
       'aria-expanded': 'On Windows; the Linux bridge does not pass it on',
       'aria-haspopup': 'On Windows; the Linux bridge does not pass it on',
@@ -810,8 +821,6 @@ export const areas = [
       'aria-sort': 'On Windows; the Linux bridge does not pass it on',
     },
     notYet: {
-      'aria-braillelabel': 'Not passed on',
-      'aria-brailleroledescription': 'Not passed on',
       'aria-dropeffect': 'Not passed on',
       'aria-autocomplete': 'Not passed on: the system bridge has no place for it',
       'aria-colcount': 'Not passed on: the system bridge has no place for it',
@@ -871,7 +880,7 @@ export const areas = [
     name: 'Platforms',
     intro: 'Where it runs.',
     groups: [
-      { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['Linux on a Wayland desktop', 'Runs as X11 windows through XWayland, which must be installed; no test run is recorded yet']], notYet: ['Wayland windows without XWayland', 'macOS', 'iOS', 'Android', 'the browser'] },
+      { name: 'Systems', works: ['Windows', 'Linux with X11'], partly: [['Linux on a Wayland desktop', 'Runs as X11 windows through XWayland, which must be installed; no test run is recorded yet']], building: [['macOS', 'Windows, menus and dialogs are written and compile; nobody has run them on a Mac yet']], notYet: ['Wayland windows without XWayland', 'iOS', 'Android', 'the browser'] },
       { name: 'Drawing', works: ['software drawing', 'OpenGL display', 'headless to PNG', 'only the changed part is redrawn'], notYet: ['Vulkan, Metal and Direct3D'] },
       { name: 'Other languages', partly: [['C interface', 'Built and tested; not packaged yet']] },
     ],
@@ -892,6 +901,9 @@ export const areas = [
           ['Canvas board', 'A drawing board'],
           ['Motion', 'Animations that can be interrupted'],
           ['Sign up', 'One form with messages, lists and a switch'],
+          ['Notes', 'Text files with search, saved by themselves'],
+          ['Settings', 'Tabs, checked forms, theme and accent color'],
+          ['Log viewer', '100,000 lines with a filter and a follow mode'],
         ],
       },
       {
@@ -909,10 +921,10 @@ export const left = {
   name: 'Left to your app or to other tools',
   intro: 'Not counted above. Rust has crates and tools for these.',
   names: [
-    ['Installers', 'A guide with existing Rust tools comes after the first alpha', 'msi setup.exe deb rpm appimage flatpak packaging'],
-    ['Code signing', 'A guide with existing Rust tools comes after the first alpha'],
-    ['Automatic updates', 'A guide with existing Rust tools comes after the first alpha', 'auto-update updater'],
-    ['Video player', 'Your app decodes the video; Div will take the frames', 'mp4 codec media'],
+    ['Installers', 'The guide “Ship your app” shows how, with cargo-packager: setup.exe, msi, deb and AppImage', 'msi setup.exe deb rpm appimage flatpak packaging'],
+    ['Code signing', 'With your own certificate; see the guide “Ship your app”'],
+    ['Automatic updates', 'The guide “Ship your app” names the choices', 'auto-update updater'],
+    ['Video player', 'Your app decodes the video; Div takes the frames', 'mp4 codec media'],
     ['Sound player', 'Your app plays the sound', 'audio mp3 music media'],
   ],
 };

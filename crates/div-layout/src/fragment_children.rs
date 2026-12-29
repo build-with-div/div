@@ -4,6 +4,7 @@ use std::ops::{Deref, DerefMut};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, OnceLock};
 
+use crate::fragment_facts::Facts;
 use crate::slice_contents::Contents;
 use crate::{AnonymousLayoutBox, Fragment};
 
@@ -26,6 +27,8 @@ struct List {
     /// What is in the fragments and below them, once someone has asked. Each
     /// piece of a box in columns asks for it.
     contents: OnceLock<Option<Contents>>,
+    /// What few lists hold. None of it is changed by a [`Stage`].
+    facts: Facts,
 }
 
 impl Clone for List {
@@ -35,6 +38,7 @@ impl Clone for List {
             settled: self.settled,
             fieldset_content: AtomicU8::new(self.fieldset_content.load(Ordering::Relaxed)),
             contents: self.contents.clone(),
+            facts: self.facts.clone(),
         }
     }
 }
@@ -83,6 +87,10 @@ impl FragmentChildren {
             }
             known => known == 2,
         }
+    }
+
+    pub(crate) fn facts(&self) -> &Facts {
+        &self.0.facts
     }
 
     /// What is in the children together, or none without children.
@@ -157,6 +165,7 @@ impl DerefMut for FragmentChildren {
         list.settled = 0;
         *list.fieldset_content.get_mut() = 0;
         list.contents = OnceLock::new();
+        list.facts.forget();
         &mut list.fragments
     }
 }

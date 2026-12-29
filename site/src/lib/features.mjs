@@ -178,7 +178,7 @@ function checkSelectorsAndTags(area, items, tree, fail) {
   };
   if (area.tags) compare(/^<([a-zA-Z]+)>$/, tree[area.tags]);
   if (area.id === 'selectors') {
-    compare(/^:([a-z-]+)(?:\(\))?$/, tree.pseudoClasses, ['-webkit-any-link']);
+    compare(/^:([a-z-]+)(?:\(\))?$/, tree.pseudoClasses, ['-webkit-any-link', '-webkit-autofill']);
     compare(/^::([a-z-]+)(?:\(\))?$/, tree.pseudoElements);
   }
 }

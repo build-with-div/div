@@ -18,6 +18,8 @@ use div_style::Declaration;
 pub(crate) struct GeneratedBoxes {
     /// Each `::before` or `::after` node, with the Text node of its content.
     texts: HashMap<NodeId, Option<NodeId>>,
+    /// Whether a list item's marker may have `content`.
+    markers: bool,
     /// The nodes whose style was resolved since the last look.
     stale: HashSet<NodeId>,
     /// Whether the tree changed, which can move counters and quotes.
@@ -25,10 +27,20 @@ pub(crate) struct GeneratedBoxes {
 }
 
 impl GeneratedBoxes {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.texts.len() + self.stale.len()
+    }
+
     /// Forget a node that is released.
     pub(crate) fn forget(&mut self, node: NodeId) {
         self.texts.remove(&node);
         self.stale.remove(&node);
+        self.moved = true;
+    }
+
+    /// Write every counter again.
+    pub(crate) fn renumber(&mut self) {
         self.moved = true;
     }
 }
@@ -108,8 +120,10 @@ impl Engine {
 
     /// Note that `node`'s style was resolved.
     pub(crate) fn note_generated_boxes(&mut self, node: NodeId) {
+        self.generated.markers |= self.document.node(node).style.marker_content().is_some();
         if self.rule_set.styles_pseudo_element(PseudoElement::Before)
             || self.rule_set.styles_pseudo_element(PseudoElement::After)
+            || self.generated.markers
             || !self.generated.texts.is_empty()
         {
             self.generated.stale.insert(node);
@@ -123,16 +137,14 @@ impl Engine {
         let data = self.document.node(node);
         let is_marked = matches!(data.local_name(), Some("ol" | "li"))
             || data.style.display == Display::ListItem;
-        let is_read = ["value", "start", "reversed", "type"]
+        let numbers = ["value", "start", "reversed", "type"]
             .iter()
-            .any(|number| name.eq_ignore_ascii_case(number))
-            || data
-                .style
-                .marker_style
-                .as_ref()
-                .is_some_and(|marker| marker.content.is_some());
-        if is_marked && is_read {
+            .any(|number| name.eq_ignore_ascii_case(number));
+        if is_marked && numbers {
             self.mark_dirty(InvalidationClass::Subtree);
+            self.generated.stale.insert(node);
+        } else if data.style.marker_content().is_some() {
+            self.generated.stale.insert(node);
         }
         for (_, kind) in BOXES {
             if let Some(child) = self.box_of(node, kind) {
@@ -155,9 +167,10 @@ impl Engine {
         }
     }
 
-    /// Make, remove and fill the boxes of `::before` and `::after`.
+    /// Make, remove and fill the boxes of `::before` and `::after`, and write
+    /// the markers whose `::marker` has `content`.
     pub(crate) fn sync_generated_boxes(&mut self) -> Result<(), EngineError> {
-        if self.generated.stale.is_empty() {
+        if self.generated.stale.is_empty() && !self.generated.moved {
             return Ok(());
         }
         let stale = std::mem::take(&mut self.generated.stale);
@@ -190,18 +203,20 @@ impl Engine {
         if changed {
             self.mark_dirty(InvalidationClass::Subtree);
         }
-        if changed || self.generated.moved || !self.generated.texts.is_empty() {
-            self.generated.moved = false;
-            self.fill_generated_boxes()?;
-        }
-        Ok(())
+        self.generated.moved = false;
+        self.fill_generated_boxes()
     }
 
     fn fill_generated_boxes(&mut self) -> Result<(), EngineError> {
-        if self.generated.texts.is_empty() {
+        if self.generated.texts.is_empty() && !self.generated.markers {
             return Ok(());
         }
+        let mut markers = HashMap::new();
         for (node, generated) in self.document.generated_texts() {
+            if self.document.node(node).pseudo_kind.is_none() {
+                markers.insert(node, generated);
+                continue;
+            }
             let Some(&text) = self.generated.texts.get(&node) else {
                 continue;
             };
@@ -220,8 +235,24 @@ impl Engine {
                 }
             }
         }
+        if self.generated.markers {
+            self.write_markers(markers);
+        }
         self.generated.stale.clear();
         Ok(())
+    }
+
+    /// Give each list item the text of its marker's `content`, and take it
+    /// from those that show their number or bullet again.
+    fn write_markers(&mut self, mut markers: HashMap<NodeId, String>) {
+        let mut changed = false;
+        let nodes: Vec<NodeId> = self.node_slots.keys().copied().collect();
+        for node in nodes {
+            changed |= self.document.set_marker(node, markers.remove(&node));
+        }
+        if changed {
+            self.mark_dirty(InvalidationClass::Subtree);
+        }
     }
 
     /// The declarations for the pseudo-element an element carries: those of

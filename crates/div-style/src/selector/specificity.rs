@@ -142,6 +142,7 @@ fn of_pseudo_class(pseudo: &PseudoClass) -> Specificity {
         | PseudoClass::OnlyChild
         | PseudoClass::Empty
         | PseudoClass::Root
+        | PseudoClass::Scope
         | PseudoClass::NthOfType { .. }
         | PseudoClass::NthLastOfType { .. }
         | PseudoClass::OnlyOfType
@@ -149,6 +150,13 @@ fn of_pseudo_class(pseudo: &PseudoClass) -> Specificity {
         | PseudoClass::Visited
         | PseudoClass::Optional
         | PseudoClass::Valid
+        | PseudoClass::UserValid
+        | PseudoClass::UserInvalid
+        | PseudoClass::InRange
+        | PseudoClass::OutOfRange
+        | PseudoClass::Autofill
+        | PseudoClass::Default
+        | PseudoClass::Dir(_)
         | PseudoClass::Lang(_) => Specificity::from_counts(0, 1, 0),
     }
 }
@@ -277,6 +285,7 @@ mod tests {
             PseudoClass::OnlyChild,
             PseudoClass::Empty,
             PseudoClass::Root,
+            PseudoClass::Scope,
             PseudoClass::NthChild {
                 step: 2,
                 offset: 1,

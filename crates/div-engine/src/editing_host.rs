@@ -7,6 +7,8 @@ use div_dom::{Document, ElementTag, Namespace, NodeId};
 use div_style::{Display, WhiteSpaceCollapse};
 use std::{collections::HashMap, ops::Range};
 
+#[path = "editing_fragment.rs"]
+mod fragment;
 #[path = "editing_history.rs"]
 mod history;
 pub use history::HostEditKind;
@@ -66,6 +68,19 @@ impl Engine {
     /// The editing host that a node is in.
     pub(super) fn editing_root_of(&self, node: NodeId) -> Option<NodeId> {
         self.editing_root(node)
+    }
+
+    /// Whether the nearest `contenteditable` on `element` or around it makes
+    /// it editable, a control in an editing host included.
+    pub(crate) fn is_editable_element(&self, element: NodeHandle) -> Result<bool, EngineError> {
+        let mut node = self.resolve(element)?;
+        while !node.is_none() {
+            if let Some(editable) = editable_attribute(&self.document, node) {
+                return Ok(editable);
+            }
+            node = self.document.node(node).parent;
+        }
+        Ok(false)
     }
 
     fn editing_root(&self, mut node: NodeId) -> Option<NodeId> {

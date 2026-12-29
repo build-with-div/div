@@ -1,0 +1,25 @@
+{
+ "cases": {
+  "fixed-static-after-a-break": "A fixed box with `auto` insets that is after a page break: Chrome starts it on the page where its place in the flow is, Div leaves the break out",
+  "timeline-fixed-on-letter-paper-1300-scrolled-100": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-fixed-on-letter-paper-1300-scrolled-300": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-fixed-on-letter-paper-1300-scrolled-700": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-fixed-on-letter-paper-3000-scrolled-100": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-fixed-on-letter-paper-3000-scrolled-300": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-fixed-on-letter-paper-3000-scrolled-700": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-root-scrolled-0": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-root-scrolled-100": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-root-scrolled-700": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-root-second-page": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-width-on-letter-paper-1300-scrolled-100": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-width-on-letter-paper-1300-scrolled-300": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-width-on-letter-paper-1300-scrolled-700": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-width-on-letter-paper-3000-scrolled-100": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-width-on-letter-paper-3000-scrolled-300": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows",
+  "timeline-width-on-letter-paper-3000-scrolled-700": "A scroll timeline of the page: Chrome 147 takes the window's scroll offset, and as the range the height of a page area less that of the window; without such a range the animation has no effect. Div prints the value the window shows"
+ },
+ "after": {
+  "after-a-running-exit-of-a-hidden-popover": "Chrome has a transition of `overlay` with its own events. Div keeps the popover in the top layer as long, but fires none for it",
+  "after-a-running-exit-of-a-shown-popover": "Chrome has a transition of `overlay` with its own events. Div keeps the popover in the top layer as long, but fires none for it"
+ }
+}

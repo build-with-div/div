@@ -143,6 +143,12 @@ fn build(items: Vec<SheetItem>) -> StyleSheet {
                 for query in rule.containers {
                     built = built.with_container(query);
                 }
+                for scope in rule.scopes {
+                    built = built.with_scope(scope);
+                }
+                if rule.starting_style {
+                    built = built.as_starting_style();
+                }
                 sheet.push(built);
             }
             SheetItem::Keyframes(keyframes) => {
@@ -158,9 +164,18 @@ fn build(items: Vec<SheetItem>) -> StyleSheet {
             }
             SheetItem::FontFace(face) => sheet.push_layered_font_face(face),
             SheetItem::Property(property) => sheet.push_property(property),
+            SheetItem::CounterStyle(style) => sheet.push_counter_style(style),
+            SheetItem::Page(page) => sheet.push_page(page),
         }
     }
     sheet
+}
+
+/// The normal declarations of a block and the `!important` ones.
+pub(crate) fn styles(declarations: Vec<BlockDeclaration>) -> (Style, Style) {
+    let (important, normal): (Vec<_>, Vec<_>) =
+        declarations.into_iter().partition(|one| one.important);
+    (style(normal), style(important))
 }
 
 fn style(declarations: Vec<BlockDeclaration>) -> Style {

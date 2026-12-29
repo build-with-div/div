@@ -15,6 +15,7 @@ build = "build.rs"
 [features]
 default = []
 linux = ["divui/linux", "dep:div-platform", "div-platform/linux"]
+macos = ["divui/macos", "dep:div-platform", "div-platform/macos"]
 windows = ["divui/windows", "dep:div-platform", "div-platform/windows"]
 
 [lib]

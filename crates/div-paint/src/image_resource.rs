@@ -39,6 +39,11 @@ const DECODED_IMAGE_BUDGET: usize = 128 * 1024 * 1024;
 /// The bytes of parsed SVG shapes one thread keeps for later paints.
 const PARSED_SVG_BUDGET: usize = 8 * 1024 * 1024;
 
+/// About what an entry takes besides its pixels or shapes: its key, twice, and
+/// the objects around the value. Without it a stream of tiny pictures would
+/// fill the budget with hundreds of thousands of entries.
+const ENTRY_BYTES: usize = 1024;
+
 type RecordedCanvas = dyn crate::paint_record::PaintCanvas;
 
 /// A decoded image: the SHA-256 of its encoded bytes and how it was decoded.
@@ -106,7 +111,11 @@ pub(crate) fn cache_image(key: DecodedImageKey, image: &Image) {
         || image.image_info().compute_min_byte_size(),
         |encoded| encoded.len(),
     );
-    IMAGE_CACHE.with(|cache| cache.borrow_mut().insert(key, image.clone(), bytes));
+    IMAGE_CACHE.with(|cache| {
+        cache
+            .borrow_mut()
+            .insert(key, image.clone(), bytes.saturating_add(ENTRY_BYTES));
+    });
 }
 
 /// Return the software-raster decode selected for a raster image draw.
@@ -975,7 +984,7 @@ pub fn replaced_image_patch_draws_as_skia_rect_fill(
 /// `SkFixedToFDot8(SkScalarToFixed(value))`: Skia's analytic rect fill rounds
 /// each device edge to 1/256 of a pixel.
 fn skia_fdot8(value: f32) -> i32 {
-    ((value * 65536.0) as i32 + 0x80) >> 8
+    ((value * 65536.0) as i32).saturating_add(0x80) >> 8
 }
 
 /// Whether `antifilldot8` (`SkScan_Antihair.cpp`) gives the pixel nonzero
@@ -1387,9 +1396,11 @@ fn parsed_svg_resource(resource: &EncodedImageResource) -> Result<Rc<SvgImage>, 
     })?;
     let svg = Rc::new(svg);
     SVG_CACHE.with(|cache| {
-        cache
-            .borrow_mut()
-            .insert(resource.sha256.clone(), svg.clone(), svg.byte_size());
+        cache.borrow_mut().insert(
+            resource.sha256.clone(),
+            svg.clone(),
+            svg.byte_size().saturating_add(ENTRY_BYTES),
+        );
     });
     Ok(svg)
 }
@@ -1493,6 +1504,12 @@ mod tests {
         let mut pixels = vec![0; row * image.height() as usize];
         assert!(image.read_pixels(&info, &mut pixels, row, (0, 0), CachingHint::Disallow));
         pixels
+    }
+
+    #[test]
+    fn an_edge_beyond_the_fixed_point_numbers_is_the_last_one() {
+        assert!(skia_rect_axis_touches(5, 0.0, 33_554_432.0));
+        assert!(!skia_rect_axis_touches(5, 40_000.0, 33_554_432.0));
     }
 
     #[test]

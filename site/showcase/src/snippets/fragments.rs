@@ -8,7 +8,7 @@
 
 use div::menu::{Menu, MenuItem};
 use div::prelude::*;
-use div::testing::TestApp;
+use div::testing::{TestApp, TrayClick};
 use div::{AppSpec, Image, StylePreset};
 use std::path::{Path, PathBuf};
 
@@ -163,6 +163,52 @@ fn link() -> ViewNode {
     }
 }
 
+fn events_into_view(load_more: impl Fn() + 'static) -> ViewNode {
+    let observer = IntersectionObserver::new(
+        &current_document(),
+        IntersectionObserverInit {
+            root_margin: "200px".into(),
+            ..Default::default()
+        },
+        move |entries, _| {
+            if entries.iter().any(|entry| entry.is_intersecting) {
+                load_more();
+            }
+        },
+    )
+    .unwrap();
+    let watched = observer.clone();
+    on_cleanup(move || observer.disconnect());
+
+    view! {
+        <main>
+            // the rows
+            <div ref={move |end: &Element| watched.observe(end)} style="height:1px"></div>
+        </main>
+    }
+}
+
+struct Picked {
+    color: u32,
+}
+
+fn events_of_your_own(
+    document: &Document,
+    swatch: Element,
+    panel: Element,
+    color: u32,
+) -> Result<(), Error> {
+    let event = Event::new("picked", true, false).with_detail(Picked { color });
+    document.dispatch_event(&swatch, &event)?;
+
+    panel.on("picked", |event| {
+        if let Some(picked) = event.detail::<Picked>() {
+            println!("{:x}", picked.color);
+        }
+    })?;
+    Ok(())
+}
+
 fn events_window(document: &Document, paused: Signal<bool>) -> Result<(), Error> {
     document.on("blur", move |_| paused.set(true))?;
     document.on("focus", move |_| paused.set(false))?;
@@ -245,6 +291,21 @@ fn button_click(count: Signal<i32>) -> ViewNode {
 }
 
 // elements/details.mdx
+fn details_group() -> ViewNode {
+    view! {
+        <main>
+            <details name="settings" open=true>
+                <summary>"General"</summary>
+                "Language and theme."
+            </details>
+            <details name="settings">
+                <summary>"Network"</summary>
+                "Proxy and limits."
+            </details>
+        </main>
+    }
+}
+
 fn details_toggle(expanded: Signal<bool>) -> ViewNode {
     view! {
         <details on:toggle={move |event: &Event| {
@@ -299,6 +360,84 @@ fn testing_a_form(app: &mut TestApp) {
 fn testing_a_file_dialog(app: &mut TestApp) {
     app.answer_file_dialog(["notes.txt"]);  // or app.cancel_file_dialog()
     app.click(&app.by_role("button", "Open"));
+}
+
+fn testing_a_tray_icon(app: &mut TestApp) {
+    let tray = app.trays().remove(0);
+    assert_eq!(tray.tooltip, "Notes");
+    assert_eq!(tray.menu()[..3], ["Open Notes", "[ ] Mute", "---"]);
+    app.click_tray(&tray, TrayClick::Primary);
+    app.choose_tray_item(&tray, "Mute");
+}
+
+// docs/services/notifications.mdx
+#[rustfmt::skip]
+fn testing_a_notification(app: &mut TestApp) {
+    app.click(&app.by_role("button", "Notify me"));
+    let shown = app.notifications();
+    assert_eq!(shown[0].title(), "New mail");
+    app.click_notification(&shown[0]);    // or app.dismiss_notification(…)
+}
+
+// docs/services/clipboard.mdx
+#[rustfmt::skip]
+mod clipboard_events {
+    use div::prelude::*;
+
+    fn listen(list: &Element) -> Result<(), div::Error> {
+        list.on("copy", |event| {
+            let Some(data) = event.clipboard_data() else { return };
+            data.set_data("text/plain", "Milk, bread");
+            data.set_data("text/html", "<ul><li>Milk</li><li>Bread</li></ul>");
+            data.set_data("application/x-shopping", "[1, 2]");
+            event.prevent_default();
+        })?;
+        list.on("paste", |event| {
+            let Some(data) = event.clipboard_data() else { return };
+            let html = div::clipboard::clean_html(&data.get_data("text/html"));
+            println!("pasted {html}");
+            event.prevent_default();
+        })?;
+        Ok(())
+    }
+}
+
+// elements/form.mdx
+fn form_output(percent: Signal<String>) -> ViewNode {
+    view! {
+        <form>
+            <input type="range" on:input={move |event: &Event| {
+                let field = event.target().expect("the field");
+                percent.set(field.control_value().ok().flatten().unwrap_or_default());
+            }} />
+            <output>{percent.get()}</output>
+        </form>
+    }
+}
+
+// elements/img.mdx
+fn image_density() -> ViewNode {
+    view! { <img src="logo.png" srcset="logo@2x.png 2x" alt="Div" /> }
+}
+
+fn image_widths() -> ViewNode {
+    view! {
+        <img
+            srcset="lake-480.jpg 480w, lake-960.jpg 960w, lake-1920.jpg 1920w"
+            sizes="(max-width: 700px) 100vw, 640px"
+            src="lake-960.jpg"
+            alt="A lake"
+        />
+    }
+}
+
+fn image_picture() -> ViewNode {
+    view! {
+        <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="chart-dark.png" />
+            <img src="chart.png" alt="Sales by month" />
+        </picture>
+    }
 }
 
 // elements/meter-progress.mdx

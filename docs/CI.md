@@ -212,7 +212,7 @@ requests that change crates or dependencies. The same check on your machine:
 
 ```bash
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p divui -p div-components -p div-macros \
-  --features divui/desktop,divui/dialog,divui/menu,divui/http,divui/testing
+  --features divui/desktop,divui/dialog,divui/menu,divui/notification,divui/tray,divui/http,divui/websocket,divui/testing
 ```
 
 ## Install flow
@@ -236,6 +236,23 @@ gh workflow run install-flow.yml --ref main -f commit=<40-digit commit>
 
 The commit must be on GitHub. An empty `commit` means the head of `--ref`.
 
+## macOS
+
+`.github/workflows/macos.yml` is started by hand only and is no required check.
+On an Apple silicon runner it builds the framework and its tests, runs the tests,
+creates an app from the default template, tests it and draws its first frame, and
+draws the `hello` example. Three tests of `div-platform` are the check of the
+window runtime: `multi_window` and `wake` open small windows, and `clipboard`
+writes a line and puts the old text back. The run's summary lists the
+failed tests by crate (`tools/ci/cargo_test_report.py`); logs and pictures are
+artifacts, kept for 14 days. Skia is compiled from source each time. A red run
+fails nothing else: which tests can fail, and why, is in
+[Div on macOS](macos.md) and the plan it links to.
+
+```bash
+gh workflow run macos.yml --ref main
+```
+
 ## Scheduled hardening
 
 Weekly/manual jobs use pinned `nightly-2026-09-01` for:
@@ -243,7 +260,7 @@ Weekly/manual jobs use pinned `nightly-2026-09-01` for:
 - Miri checks for C opaque-handle kind, thread, destruction, and token reuse;
 - Rust address and leak sanitizers at the C ABI boundary;
 - C/C++ undefined-behavior sanitizer consumers;
-- all five libFuzzer targets.
+- every libFuzzer target of `fuzz/targets.txt`, 30 seconds each.
 
 Failures block release even when they do not run on every pull request.
 

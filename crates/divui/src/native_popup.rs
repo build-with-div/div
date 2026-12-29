@@ -203,6 +203,10 @@ impl Popup {
         };
         for name in events {
             if self.page.target_is_live(owner)? {
+                if *name == "change" {
+                    self.page.dispatch_user_change(owner, Modifiers::NONE)?;
+                    continue;
+                }
                 self.page
                     .dispatch_to(owner, &Event::keyboard(*name, 0, None, Modifiers::NONE))?;
             }
@@ -245,6 +249,7 @@ pub(crate) struct NativePopups {
     #[cfg_attr(
         not(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         )),
         allow(dead_code)
@@ -283,6 +288,7 @@ impl Document {
     #[cfg_attr(
         not(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         )),
         allow(dead_code)
@@ -305,6 +311,7 @@ impl Document {
     #[cfg_attr(
         not(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         )),
         allow(dead_code)
@@ -345,6 +352,18 @@ impl Document {
         self.inner.native_popups.open.borrow().last().cloned()
     }
 
+    /// Show every open popup in the user's own colours, or in Div's again.
+    pub(crate) fn force_popup_colors(
+        &self,
+        colors: Option<div_style::ForcedColors>,
+    ) -> Result<(), Error> {
+        let open = self.inner.native_popups.open.borrow().clone();
+        for popup in open {
+            popup.document.set_forced_colors(colors)?;
+        }
+        Ok(())
+    }
+
     fn popup_at(&self, x: f32, y: f32) -> Option<Rc<Popup>> {
         let open = self.inner.native_popups.open.borrow();
         let found = open
@@ -363,16 +382,18 @@ impl Document {
         content: Rc<dyn Content>,
         fill: impl FnOnce(&Popup) -> Result<(), Error>,
     ) -> Result<Rc<Popup>, Error> {
-        let (viewport, fonts, options) = self.with_engine(|engine| {
+        let (viewport, fonts, options, forced_colors) = self.with_engine(|engine| {
             (
                 engine.viewport(),
                 engine.font_collection().clone(),
                 div_engine::EngineOptions {
                     raster_configuration: engine.raster_configuration(),
                 },
+                engine.forced_colors(),
             )
         })?;
         let document = Document::with_font_collection_and_options(viewport, fonts, options)?;
+        document.set_forced_colors(forced_colors)?;
         document.adopt_stylesheet(&pickers::sheet())?;
         let panel = Element::create(&document, "div")?;
         panel.set_attribute("class", if dark { "panel dark" } else { "panel" })?;

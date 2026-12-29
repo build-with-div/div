@@ -82,7 +82,7 @@ fn settings_view(allow_close: Signal<bool>) -> ViewNode {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     let edits = create_signal(0_u32);
     let allow_close = create_signal(true);
@@ -95,7 +95,7 @@ fn main() -> Result<(), Error> {
         .run()
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(480.0, 240.0, 1.0)?)?;
     app.document().set_style_preset(div::StylePreset::BROWSER)?;

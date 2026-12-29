@@ -325,6 +325,17 @@ impl Engine {
         Ok(validity)
     }
 
+    /// Whether the control's value is before `min` or after `max`. A time
+    /// range over midnight has no other rule here, unlike in its validity:
+    /// Chrome 147 has every time in it `:out-of-range`
+    /// (`selectors-cascade-v1`).
+    pub(crate) fn is_beyond_limits(&self, control: NodeHandle) -> Result<bool, EngineError> {
+        Ok(self.scale(control)?.is_some_and(|scale| {
+            scale.min.is_some_and(|min| scale.value < min)
+                || scale.max.is_some_and(|max| scale.value > max)
+        }))
+    }
+
     fn value_missing(
         &self,
         control: NodeHandle,

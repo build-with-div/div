@@ -35,9 +35,9 @@ use div_style::{
     BackgroundAttachment, BackgroundClip, BackgroundLayer, BackgroundPosition, BackgroundRepeat,
     BackgroundSize, BorderImage, BorderImageLength, BorderImageRepeat, BorderStyle, Color,
     ComputedStyle, ContentPosition, CssImage, Direction, Display, FontFamily, FontFamilyList,
-    GenericFontFamily, GradientColorSpace, GradientStopPosition, ListStylePosition, ListStyleType,
-    ObjectFit, Overflow, OverflowClipBox, Position, RadialGradientShape, RadialGradientSize,
-    StyleColor, Visibility,
+    GenericFontFamily, GradientColorSpace, GradientStopPosition, ListStylePosition, ObjectFit,
+    Overflow, OverflowClipBox, Position, RadialGradientShape, RadialGradientSize, StyleColor,
+    Visibility,
 };
 use div_text::{FontMetrics, TextDirection, TextShaper};
 use skia_safe::canvas::{SaveLayerFlags, SrcRectConstraint};
@@ -89,7 +89,7 @@ use crate::paint_order::{
 
 type Canvas = dyn crate::paint_record::PaintCanvas;
 
-fn set_paint_css_color(paint: &mut Paint, color: &Color) {
+pub(crate) fn set_paint_css_color(paint: &mut Paint, color: &Color) {
     set_paint_css_color_with_alpha(paint, color, 1.0);
 }
 
@@ -718,14 +718,21 @@ fn resolve_margin_or_padding_f32(len: &div_geometry::Length, container_size: f32
     }
 }
 
+/// Whether the box's transform skews or rotates it, or is not a 2D one.
+fn turns_or_leaves_the_plane(fragment: &Fragment, style: &ComputedStyle) -> bool {
+    if !style.has_transform() {
+        return false;
+    }
+    let matrix = div_layout::used_fragment_transform(fragment, style).matrix;
+    matrix.0[1] != 0.0 || matrix.0[4] != 0.0 || !matrix.is_2d()
+}
+
 fn fragment_applied_transform(
     style: &ComputedStyle,
     fragment: &Fragment,
     abs_offset: PhysicalOffset,
 ) -> div_style::AppliedTransform {
-    let used = fragment
-        .resolved_transform
-        .unwrap_or_else(|| div_layout::resolved_fragment_transform(fragment, style));
+    let used = div_layout::used_fragment_transform(fragment, style);
     div_style::AppliedTransform::translation(abs_offset.left.to_f32(), abs_offset.top.to_f32())
         .concat(used.local_applied)
         .concat(div_style::AppliedTransform::translation(
@@ -2076,13 +2083,10 @@ fn paint_fragment_contents(
         }
         css_matrix = flatten_inherited_css_transform(canvas, css_matrix);
     }
-    let full_transform = if suppress_transform {
+    let full_transform = if suppress_transform || !style.has_transform() {
         div_style::TransformMatrix::IDENTITY
     } else {
-        fragment
-            .resolved_transform
-            .unwrap_or_else(|| div_layout::resolved_fragment_transform(fragment, style))
-            .matrix
+        div_layout::used_fragment_transform(fragment, style).matrix
     };
     let transform = full_transform.compatibility_affine();
     let has_transform = fragment.owns_element_box() && !suppress_transform && style.has_transform();
@@ -2319,6 +2323,31 @@ fn paint_fragment_contents(
             true,
         );
     }
+    let css_clip = style.clip_rect().filter(|_| fragment.owns_element_box());
+    if let Some(rect) = css_clip {
+        crate::paint_program::record_fragment_property(
+            canvas.raw_tracking_target(),
+            fragment,
+            crate::PaintPropertyDecision::ClipPath,
+        );
+        let reference = fragment.border_box_rect();
+        let x = reference.x().to_f32() + abs_offset.left.to_f32();
+        let y = reference.y().to_f32() + abs_offset.top.to_f32();
+        let [left, top, right, bottom] =
+            rect.used(reference.width().to_f32(), reference.height().to_f32());
+        canvas.save();
+        // Whole device pixels, as the clip of `overflow` has.
+        canvas.clip_rect(
+            Rect::new(
+                (x + left).round(),
+                (y + top).round(),
+                (x + right).round(),
+                (y + bottom).round(),
+            ),
+            ClipOp::Intersect,
+            false,
+        );
+    }
     let has_filter_layer = style.filter_blur > 0.0 || style.filter_grayscale > 0.0;
     let filter_paint = has_filter_layer.then(|| {
         let mut paint = Paint::default();
@@ -2470,10 +2499,7 @@ fn paint_fragment_contents(
                     == ListStylePosition::Outside
                     && (style.overflow_x != Overflow::Visible
                         || style.overflow_y != Overflow::Visible);
-                if fragment.owns_element_box()
-                    && style.display == Display::ListItem
-                    && style.list_style_type != ListStyleType::None
-                    && !outside_marker_clipped
+                if fragment.owns_element_box() && style.has_list_marker() && !outside_marker_clipped
                 {
                     crate::list_marker::paint(
                         canvas,
@@ -2793,6 +2819,9 @@ fn paint_fragment_contents(
     if has_filter_layer {
         canvas.restore();
     }
+    if css_clip.is_some() {
+        canvas.restore();
+    }
     if has_clip_path {
         canvas.restore();
     }
@@ -2825,7 +2854,7 @@ enum PassiveMediaIcon {
 /// Resource objects use the layout-owned content box. Scrollbar gutters are
 /// separate from authored padding and can consume this box even on replaced
 /// elements which do not create a scroll container.
-fn resource_content_rect(fragment: &Fragment, abs_offset: PhysicalOffset) -> Rect {
+pub(crate) fn resource_content_rect(fragment: &Fragment, abs_offset: PhysicalOffset) -> Rect {
     let offset = fragment.content_offset();
     let size = fragment.content_size();
     Rect::from_xywh(
@@ -2854,6 +2883,10 @@ fn paint_media_element(
 ) {
     let node = doc.node(fragment.node_id);
     if node.tag != ElementTag::Video {
+        return;
+    }
+    // The application that makes the frames also draws the buttons.
+    if doc.video_frame(fragment.node_id).is_some() {
         return;
     }
 
@@ -6213,7 +6246,7 @@ fn paint_embedded_canvas(
 
 /// The concrete object's x, y, width and height in a replaced element's
 /// content box, under `object-fit` and `object-position`.
-fn replaced_object_rect(
+pub(crate) fn replaced_object_rect(
     style: &ComputedStyle,
     content_rect: Rect,
     intrinsic_width: f32,
@@ -6524,7 +6557,7 @@ fn paint_image_outline(
 }
 
 /// Whether a scaled image keeps its pixels' edges (CSS Images 3, section 5.3).
-fn keeps_pixels(style: &ComputedStyle) -> bool {
+pub(crate) fn keeps_pixels(style: &ComputedStyle) -> bool {
     style.image_rendering == div_style::ImageRendering::Pixelated
 }
 
@@ -6567,6 +6600,17 @@ fn paint_replaced_content(
         }
         ReplacedResourceKind::InlineSvg => {
             crate::svg::paint_inline_svg(canvas, doc, fragment, abs_offset, opacity_multiplier);
+            return;
+        }
+        ReplacedResourceKind::VideoFrame => {
+            crate::video_frame::paint_video_frame(
+                canvas,
+                fragment,
+                doc,
+                style,
+                abs_offset,
+                opacity_multiplier,
+            );
             return;
         }
         ReplacedResourceKind::Canvas(slot) => {
@@ -6690,34 +6734,40 @@ fn paint_replaced_content(
     let clip_y = overflow_y != Overflow::Visible
         || (overflow_y == Overflow::Visible
             && !matches!(overflow_x, Overflow::Visible | Overflow::Clip));
+    let (clip_box, clip_margin) =
+        crate::replaced_clip::used_clip_margin(doc.node(fragment.node_id).tag, style);
+    let clip_edge = crate::replaced_clip::with_margin(
+        crate::replaced_clip::clip_reference_box(fragment, clip_box, content_rect),
+        clip_margin,
+    );
     if clip_x && clip_y && style.has_border_radius() && !fragment.ignore_border_radius {
         canvas.clip_rrect(
             build_clip_rrect(
-                &content_rect,
+                &clip_edge,
                 fragment,
                 style,
-                OverflowClipBox::ContentBox,
-                0.0,
-                0.0,
+                clip_box,
+                clip_margin,
+                clip_margin,
             ),
             ClipOp::Intersect,
             true,
         );
     } else if (clip_x || clip_y)
-        && (unsnapped_object_rect.left < content_rect.left - 1.0e-5
-            || unsnapped_object_rect.top < content_rect.top - 1.0e-5
-            || unsnapped_object_rect.right > content_rect.right + 1.0e-5
-            || unsnapped_object_rect.bottom > content_rect.bottom + 1.0e-5)
+        && (unsnapped_object_rect.left < clip_edge.left - 1.0e-5
+            || unsnapped_object_rect.top < clip_edge.top - 1.0e-5
+            || unsnapped_object_rect.right > clip_edge.right + 1.0e-5
+            || unsnapped_object_rect.bottom > clip_edge.bottom + 1.0e-5)
     {
         // Avoid a second raster edge when the object already fits. For the
         // `visible clip` mixed-axis case, make the visible axis effectively
         // unbounded while retaining the authored clip on the other axis.
         let big = 100_000.0_f32;
         let clip = Rect::from_ltrb(
-            if clip_x { content_rect.left } else { -big },
-            if clip_y { content_rect.top } else { -big },
-            if clip_x { content_rect.right } else { big },
-            if clip_y { content_rect.bottom } else { big },
+            if clip_x { clip_edge.left } else { -big },
+            if clip_y { clip_edge.top } else { -big },
+            if clip_x { clip_edge.right } else { big },
+            if clip_y { clip_edge.bottom } else { big },
         );
         let clip = if clip_x
             && clip_y
@@ -6856,7 +6906,7 @@ fn paint_replaced_content(
         }
     }
     let (draw_source, destination) = if clip_x && clip_y {
-        visible_image_part(draw_source, destination, content_rect)
+        visible_image_part(draw_source, destination, clip_edge)
     } else {
         (draw_source, destination)
     };
@@ -6948,7 +6998,7 @@ fn above_scale_one(style: &ComputedStyle) -> bool {
         || (style.raster_configuration.display_scale() - 1.0).abs() > 1.0e-5
 }
 
-/// The part of an image that shows in the content box, and where it goes. The
+/// The part of an image that shows in the clip `content`, and where it goes. The
 /// edge of that part is an edge of the image: no colour from behind it blends
 /// in (WPT `overflow-img-scroll-replaced` at a scale of 1.5).
 fn visible_image_part(source: Rect, destination: Rect, content: Rect) -> (Rect, Rect) {
@@ -8009,6 +8059,14 @@ fn paint_children_with_stacking_order(
                 .borrow_mut()
                 .extend(prepainted_blocks.iter().copied());
         });
+    }
+
+    if let Some(block) = table_owner {
+        for area in crate::text_backplate::areas(block, doc, offset) {
+            let _source_item =
+                source_display_item(canvas, block, crate::PaintDisplayItemRole::Foreground);
+            crate::text_backplate::paint(canvas, area, doc);
+        }
     }
 
     // Outlines that must appear above a touching later sibling are deferred,
@@ -11503,6 +11561,29 @@ pub(crate) fn layer_lcd_text_contents(
     contents
 }
 
+/// Whether the box is painted into a layer of its own and that into the one
+/// around it.
+fn saves_layer(style: &ComputedStyle) -> bool {
+    style.has_compositing_effect()
+        || style.filter_blur > 0.0
+        || style.filter_grayscale > 0.0
+        || style.has_mask()
+}
+
+/// [`layer_lcd_text_contents`] of the page. Most pages have no box that
+/// [`saves_layer`]. Their nodes tell so at once, and the scan ends at the
+/// first text.
+pub(crate) fn page_lcd_text_contents(page: &Fragment, doc: &Document) -> LayerLcdTextContents {
+    let saves = doc.has_style(saves_layer);
+    let mut contents = LayerLcdTextContents {
+        has_save_layer: !saves,
+        ..Default::default()
+    };
+    scan_layer_lcd_text_contents(page, doc, &mut contents);
+    contents.has_save_layer &= saves;
+    contents
+}
+
 fn scan_layer_lcd_text_contents(
     fragment: &Fragment,
     doc: &Document,
@@ -11525,12 +11606,7 @@ fn scan_layer_lcd_text_contents(
         if style.will_change_transform {
             return;
         }
-        if style.has_compositing_effect()
-            || style.has_compositing_effect()
-            || style.filter_blur > 0.0
-            || style.filter_grayscale > 0.0
-            || style.has_mask()
-        {
+        if saves_layer(style) {
             contents.has_save_layer = true;
         }
     }
@@ -12085,23 +12161,7 @@ fn antialias_rectangular_overflow_clip(
         // The box of a `foreignObject` clips in the space of its `svg`, whose
         // transform the fragment does not know (`svg-embedded-v1`).
         && (crate::svg::is_html_in_svg(doc, fragment.node_id)
-            || (fragment
-            .resolved_transform
-            .unwrap_or_else(|| div_layout::resolved_fragment_transform(fragment, style))
-            .matrix
-            .0[1]
-            != 0.0
-            || fragment
-                .resolved_transform
-                .unwrap_or_else(|| div_layout::resolved_fragment_transform(fragment, style))
-                .matrix
-                .0[4]
-                != 0.0
-            || !fragment
-                .resolved_transform
-                .unwrap_or_else(|| div_layout::resolved_fragment_transform(fragment, style))
-                .matrix
-                .is_2d())
+            || turns_or_leaves_the_plane(fragment, style)
             || (style.device_scale_factor.fract().abs() > f64::EPSILON
                 && (matches!(style.overflow_x, Overflow::Hidden | Overflow::Clip)
                     || matches!(style.overflow_y, Overflow::Hidden | Overflow::Clip))))
@@ -14614,6 +14674,9 @@ fn paint_element_scrollbars(
 /// The gray of a scroller's track and that of its thumb and arrows, in its
 /// used `color-scheme` (pinned Chromium, measured).
 fn native_scrollbar_grays(doc: &Document, style: &ComputedStyle) -> (Color, Color) {
+    if let Some(forced) = &doc.forced_colors {
+        return (forced.canvas_color(), forced.canvas_text_color());
+    }
     let (track, thumb) = if style.color_scheme.is_dark(doc.prefers_dark) {
         (0x2c, 0x9f)
     } else {
@@ -14716,6 +14779,11 @@ fn paint_native_scrollbars(
     if let Some(color) = style.scrollbar_thumb_color {
         set_paint_css_color(&mut thumb, &color);
     }
+    let forced = crate::forced_scrollbar::ForcedScrollbar::of(doc, style);
+    let arrows = |usable| match &forced {
+        Some(forced) => forced.arrows(&thumb, usable),
+        None => [&thumb, &thumb],
+    };
     canvas.save();
     canvas.translate((
         (offset.left + scrollport.client_rect.x()).to_f32(),
@@ -14747,7 +14815,14 @@ fn paint_native_scrollbars(
                 vertical_on_left,
             );
             paint_fluent_scrollbar_picture(
-                canvas, outer, horizontal, corner, proportion, &track, &thumb,
+                canvas,
+                outer,
+                horizontal,
+                corner,
+                proportion,
+                &track,
+                arrows([false; 2]),
+                forced.as_ref(),
             );
         }
         canvas.restore();
@@ -14790,7 +14865,8 @@ fn paint_native_scrollbars(
                 scrollport.horizontal_scrollbar && scrollport.vertical_scrollbar,
                 proportion,
                 &track,
-                &thumb,
+                arrows([false; 2]),
+                forced.as_ref(),
             );
             continue;
         }
@@ -14829,7 +14905,8 @@ fn paint_native_scrollbars(
             button,
             style.device_scale_factor as f32,
             &track,
-            &thumb,
+            arrows([scroll > 0.0, scroll < maximum]),
+            forced.as_ref(),
         );
         // The thumb is placed in its scrollbar frame, which for an element
         // scroller is Blink's integer frame.
@@ -14908,7 +14985,8 @@ fn paint_fluent_scrollbar_picture(
     corner: bool,
     proportion: f32,
     track: &Paint,
-    thumb: &Paint,
+    arrows: [&Paint; 2],
+    forced: Option<&crate::forced_scrollbar::ForcedScrollbar>,
 ) {
     let thickness = if horizontal {
         outer.height()
@@ -14933,6 +15011,10 @@ fn paint_fluent_scrollbar_picture(
     fill.set_anti_alias(false);
     canvas.draw_rect(Rect::from_xywh(0.0, 0.0, width, height), &fill);
     let button = (18.0 * proportion).round().min((length / 2.0).floor());
+    if let Some(forced) = forced {
+        let bar = Rect::from_wh(outer.width(), outer.height());
+        forced.paint_frame(canvas, bar, horizontal, button);
+    }
     for forward in [false, true] {
         let start = if forward { length - button } else { 0.0 };
         let rect = if horizontal {
@@ -14940,7 +15022,8 @@ fn paint_fluent_scrollbar_picture(
         } else {
             Rect::from_xywh(0.0, start, thickness, button)
         };
-        paint_fluent_scrollbar_arrow(canvas, rect, horizontal, forward, thumb);
+        let arrow = arrows[usize::from(forward)];
+        paint_fluent_scrollbar_arrow(canvas, rect, horizontal, forward, arrow);
     }
     canvas.restore();
 }
@@ -14952,7 +15035,8 @@ fn paint_fluent_scrollbar_track(
     button: f32,
     scale: f32,
     track: &Paint,
-    thumb: &Paint,
+    arrows: [&Paint; 2],
+    forced: Option<&crate::forced_scrollbar::ForcedScrollbar>,
 ) {
     // Chromium stores the track and buttons in a compact N32 nine-patch.
     // The across-axis resource size floors while its length ceils. Keeping
@@ -14994,6 +15078,14 @@ fn paint_fluent_scrollbar_track(
         ),
         track,
     );
+    if let Some(forced) = forced {
+        let bar = if horizontal {
+            Rect::from_wh(skin_length, thickness)
+        } else {
+            Rect::from_wh(thickness, skin_length)
+        };
+        forced.paint_frame(painter, bar, horizontal, button);
+    }
     for forward in [false, true] {
         let start = if forward { skin_length - button } else { 0.0 };
         let rect = if horizontal {
@@ -15001,7 +15093,8 @@ fn paint_fluent_scrollbar_track(
         } else {
             Rect::from_xywh(0.0, start, thickness, button)
         };
-        paint_fluent_scrollbar_arrow(painter, rect, horizontal, forward, thumb);
+        let arrow = arrows[usize::from(forward)];
+        paint_fluent_scrollbar_arrow(painter, rect, horizontal, forward, arrow);
     }
     let image = surface.image_snapshot();
     let aperture_size = 2 - along % 2;
@@ -15481,6 +15574,15 @@ fn paint_text_glyphs(
     }
     // 1. Text shadows
     crate::text_painter::paint_text_shadows_tracked(canvas, shape_result, origin, style);
+    let decorations = crate::decoration_baseline::place(
+        doc,
+        fragment,
+        style,
+        shape_result,
+        &metrics,
+        origin,
+        (abs_offset.left.to_f32(), abs_offset.top.to_f32()),
+    );
 
     // 2. Text decorations (underline + overline, painted behind text)
     crate::decoration_painter::paint_text_decorations_tracked(
@@ -15495,7 +15597,7 @@ fn paint_text_glyphs(
     crate::applied_decorations::paint(
         canvas,
         shape_result,
-        origin,
+        &decorations,
         style,
         &metrics,
         crate::decoration_painter::DecorationPhase::BeforeText,
@@ -15659,7 +15761,7 @@ fn paint_text_glyphs(
     crate::applied_decorations::paint(
         canvas,
         shape_result,
-        origin,
+        &decorations,
         style,
         &metrics,
         crate::decoration_painter::DecorationPhase::AfterText,
@@ -18857,6 +18959,12 @@ fn fragment_rect_for_node<'a>(
 /// The colour under the page's own background: `Canvas` in the root element's
 /// colour scheme, a gray in both.
 fn canvas_color(doc: &Document) -> Color {
+    if let Some(color) = doc.paper_color {
+        return color;
+    }
+    if let Some(forced) = &doc.forced_colors {
+        return forced.canvas_color();
+    }
     if doc.dark_canvas {
         Color::from_rgba8(0x12, 0x12, 0x12, 255)
     } else {
@@ -18873,7 +18981,9 @@ pub(crate) fn paint_canvas_background(
     height: f32,
 ) {
     set_paint_viewport_size(width, height);
-    if doc.dark_canvas {
+    let has_color = doc.dark_canvas || doc.forced_colors.is_some() || doc.paper_color.is_some();
+    // The sheet under a page's content has it already.
+    if has_color && !crate::page_raster::records_page_area() {
         let _source_item = crate::source_layer_program::PaintDisplayItemScope::new(
             canvas.raw_tracking_target(),
             crate::PaintProgramOwner {
@@ -20452,16 +20562,18 @@ fn paint_table_part_background(
     }
     let positioning_rect = table_part_positioning_rect(part, offset);
     for_each_table_background_cell(canvas, part, doc, offset, &mut |cell, cell_offset| {
-        paint_table_part_background_in_cell(
-            canvas,
-            part,
-            doc,
-            style,
-            positioning_rect,
-            cell,
-            cell_offset,
-            opacity_multiplier,
-        );
+        crate::table_part_clip::for_each_part(canvas, cell, cell_offset, &|| {
+            paint_table_part_background_in_cell(
+                canvas,
+                part,
+                doc,
+                style,
+                positioning_rect,
+                cell,
+                cell_offset,
+                opacity_multiplier,
+            );
+        });
     });
     if style.visibility == Visibility::Visible {
         paint_box_shadows(canvas, style, paint_rect, true, true);

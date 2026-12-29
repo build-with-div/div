@@ -4,23 +4,30 @@ mod accessibility;
 mod accessibility_tree;
 mod accessible_name;
 mod active_chain;
+mod anchored_boxes;
 mod animation;
 mod animation_event_queue;
 mod animation_store;
 mod animation_timeline;
+mod announcements;
 mod aria;
+mod authored_attributes;
 mod authored_source;
 mod base_sheets;
 mod blockify;
+mod box_geometry;
 mod browser_controls;
 mod canvas_element;
+mod canvas_focus;
 mod client_geometry;
 mod compositor_scene;
 mod container_queries;
 mod contextual_values;
 mod control_geometry;
+mod counter_style_sheets;
 mod css_animations;
 mod css_images;
+mod css_timelines;
 mod custom_properties;
 mod date_fields;
 mod dialog;
@@ -29,7 +36,9 @@ mod focus_navigation;
 mod focus_visible;
 mod font_face_sheet;
 mod font_size_defaults;
+mod forced_style;
 mod foreign_elements;
+mod form_pseudo_classes;
 mod form_validation;
 mod forms;
 mod generated_boxes;
@@ -40,7 +49,9 @@ mod image;
 mod image_fallback;
 mod image_playback;
 mod initial_color;
+mod static_text_runs;
 mod subtree_walk;
+pub use announcements::AriaNotifyPriority;
 pub use css_images::LoadedImage;
 pub use div_paint::data_url::{data_url_bytes, percent_decode, strip_scheme};
 #[doc(hidden)]
@@ -57,24 +68,38 @@ mod datalist;
 mod details_summary;
 mod find_text;
 mod fixed_backgrounds;
+mod html_clean;
+mod html_paste;
 mod html_serialize;
+mod html_tokens;
+mod html_tree;
 mod inert_attribute;
 mod search_field;
 pub use datalist::Suggestion;
+pub use html_clean::{clean_html, html_of, parse_clean_html, parse_html, HtmlNode};
+pub use html_paste::{arrange_for_paste, PasteContent};
 pub use html_serialize::escape_html;
+mod intersection;
 mod links;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
+mod page_boxes;
 mod page_layout;
 mod page_selection;
 mod page_text;
+mod paragraph_moves;
+mod pending_restyles;
 mod popover;
+mod print;
+mod print_links;
+mod printed_text;
 mod progress_motion;
 mod range_drag;
 mod removed_nodes;
 mod rendered_text;
 mod resize_observation;
+mod retained_sizes;
 mod rule_cascade;
 mod runtime_style;
 mod scroll_button;
@@ -87,9 +112,13 @@ mod select_choice;
 mod select_input;
 mod select_keys;
 mod selected_paint;
+mod selection_html;
 mod selector_match;
+mod selector_search;
 mod sibling_index;
 mod sibling_rules;
+mod starting_style;
+mod state_restyle;
 mod svg_html;
 mod svg_presentation;
 mod table_spans;
@@ -99,6 +128,8 @@ mod text_range;
 mod text_runs;
 mod textarea_value;
 mod top_layer;
+mod tree_answers;
+mod video_element;
 mod window_focus;
 mod zoom;
 use rule_cascade::SelectorChange;
@@ -108,15 +139,23 @@ pub use scroll_button::{
 };
 
 pub use canvas_element::{CanvasContextSettings, CanvasSource};
+pub use div_paint::PageBitmap;
 pub use focus_navigation::FocusAfterPress;
 pub use form_validation::Validity;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
+pub use intersection::{
+    IntersectionGeometry, IntersectionMargin, IntersectionMargins, IntersectionQuery,
+};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
 pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
+pub use print::{PageMargins, PrintOptions, PrintedDocument, PrintedPage, PrintedText};
+pub use print_links::{LinkTarget, PrintedLink};
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
+pub use scroll_notifications::ScrollNotification;
+pub use video_element::{VideoPicture, VideoPoster};
 
 pub use scroll_into_view::{ScrollAlignment, ScrollIntoViewContainer, ScrollIntoViewOptions};
 pub use scroll_motion::ScrollToBehavior;
@@ -153,8 +192,10 @@ pub use page_selection::{
 };
 pub use text_caret::CaretMove;
 pub use text_entry::{TextEdit, TextEntry};
+pub use window_focus::FocusLeft;
 
 use authored_source::NativeStyleSource;
+use box_geometry::{BoxRects, NodeTable};
 use div_compositor::{SceneGeneration, SceneRect, SceneSnapshot};
 use div_dom::{
     AttributeNamespace, Document as NativeDocument, ElementTag, FormControlRole, NodeId,
@@ -499,6 +540,9 @@ struct DirtyState {
     paint: bool,
     /// Something is drawn in another color, and that is all of it.
     ink: bool,
+    /// Boxes scrolled, and that is all of it. Their transforms, clips and
+    /// scroll ranges are the same.
+    scrolled: bool,
     compositing: bool,
     accessibility: bool,
     hit_test: bool,
@@ -506,7 +550,12 @@ struct DirtyState {
 
 impl DirtyState {
     fn visual(self) -> bool {
-        self.layout || self.ink || self.may_move_ink()
+        self.layout || self.scrolled || self.restyled()
+    }
+
+    /// Whether a style may differ in the same layout.
+    fn restyled(self) -> bool {
+        self.ink || self.may_move_ink()
     }
 
     /// Whether transforms, clips or scroll ranges may differ in the same
@@ -524,6 +573,8 @@ struct PaintChanges {
     unattributed: bool,
     structural: bool,
     nodes: Vec<NodeId>,
+    /// The same nodes, to find one among many.
+    noted: std::collections::HashSet<NodeId>,
 }
 
 impl PaintChanges {
@@ -534,8 +585,10 @@ impl PaintChanges {
             _ => {}
         }
         match node {
+            // Such a recording reuses nothing, whatever the nodes are.
+            Some(_) if self.structural || self.unattributed => {}
             Some(node) => {
-                if !self.nodes.contains(&node) {
+                if self.noted.insert(node) {
                     self.nodes.push(node);
                 }
             }
@@ -564,6 +617,7 @@ pub struct Engine {
     font_collection_generation: u64,
     /// Rules of adopted sheets whose font could not be loaded.
     font_face_problems: Vec<String>,
+    font_file_loader: Option<Box<font_face_sheet::FontFileLoader>>,
     document: NativeDocument,
     image_fallbacks: image_fallback::ImageFallbacks,
     slots: Vec<Slot>,
@@ -572,9 +626,14 @@ pub struct Engine {
     removed_nodes: removed_nodes::RemovedNodes,
     dirty: DirtyState,
     dirty_generations: DirtyGenerations,
+    anchors: anchored_boxes::AnchorTable,
     latest_fragment: Option<Arc<Fragment>>,
+    timeline_boxes: animation_timeline::MeasuredBoxes,
     /// The boxes' layout results, reused where nothing changed them.
     layout_cache: div_layout::LayoutCache,
+    /// Whether a layout that only styles read has changed the tree since the
+    /// last one that is shown.
+    looked_at_layout: bool,
     latest_scene: Option<SceneSnapshot>,
     scene_registry: compositor_scene::SceneIdentityRegistry,
     layered_paint_capture_enabled: bool,
@@ -582,8 +641,8 @@ pub struct Engine {
     paint_changes: PaintChanges,
     recording_reuse: div_paint::RecordingReuse,
     hit_test: Vec<HitEntry>,
-    fragment_rects: HashMap<NodeId, Vec<SceneRect>>,
-    fragment_box_worlds: HashMap<NodeId, WorldTransform>,
+    fragment_rects: NodeTable<BoxRects>,
+    fragment_box_worlds: NodeTable<WorldTransform>,
     focused: Option<NodeHandle>,
     window_focus: window_focus::WindowFocus,
     /// Active pointer capture: the node each captured pointer's events go
@@ -595,6 +654,8 @@ pub struct Engine {
     /// The restyles that edits of children wait with while several run as one.
     child_edits: Option<rule_cascade::ChildEdits>,
     sibling_index: sibling_index::SiblingIndex,
+    /// Default buttons and directions, kept by a pass that asks for many.
+    tree_answers: tree_answers::TreeAnswers,
     hover_paths: HashMap<u64, Vec<NodeHandle>>,
     /// Each pressed pointer's press target, which a release activates.
     /// Removing it drops the entry, so that release clicks nothing.
@@ -626,6 +687,8 @@ pub struct Engine {
     /// The top layer and its dialogs (`dialog.rs`).
     top_layer: dialog::TopLayer,
     popovers: popover::Popovers,
+    /// The elements that left the top layer and may still be drawn in it.
+    top_layer_exits: Vec<starting_style::LeavingElement>,
     backdrops: top_layer::Backdrops,
     generated: generated_boxes::GeneratedBoxes,
     css_images: css_images::CssImages,
@@ -636,12 +699,20 @@ pub struct Engine {
     animations: animation_store::AnimationStore,
     animation_events: Vec<AnimationEvent>,
     scroll_notifications: scroll_notifications::ScrollNotifications,
+    /// What `aria_notify` has to say.
+    announcements: announcements::Announcements,
+    /// Where canvases have drawn the focus of their descendants.
+    canvas_focus_places: HashMap<NodeHandle, canvas_focus::FocusPlace>,
     next_animation_id: u64,
     scroll_animations: BTreeMap<ScrollAnimationId, animation::ScrollAnimationInstance>,
     next_scroll_animation_id: u64,
     reduced_motion: bool,
     /// What `prefers-color-scheme` media queries see.
     color_scheme: div_style::media_query::ColorScheme,
+    /// What `prefers-contrast` media queries see without colours of the
+    /// user's own.
+    contrast: div_style::media_query::ContrastPreference,
+    reduced_transparency: bool,
     /// `matchMedia()` lists, in creation order.
     match_media_lists: match_media::MatchMediaLists,
     stats: LifecycleStats,
@@ -650,8 +721,17 @@ pub struct Engine {
     /// off.
     phase_timing: bool,
     rule_set: rule_cascade::RuleSet,
-    /// Interaction or form state changed under rules that read it.
-    selector_restyle_pending: bool,
+    /// What interaction or form state changed under rules that read it.
+    state_restyle: state_restyle::StateRestyle,
+    /// The size `@media` rules see, in CSS pixels, while the document is laid
+    /// out for paper.
+    printing: Option<(f64, f64)>,
+    /// The user's own colours while the document is laid out for paper, where
+    /// only system colours have them.
+    paper_palette: Option<div_style::ForcedColors>,
+    /// What the root inherits from, instead of the initial style. The page
+    /// box inherits from the root element of the document it is for.
+    root_parent: Option<Box<div_style::ComputedStyle>>,
     _thread_affine: PhantomData<Rc<()>>,
 }
 
@@ -712,6 +792,7 @@ impl Engine {
             raster_configuration: options.raster_configuration,
             font_collection_generation,
             font_face_problems: Vec::new(),
+            font_file_loader: None,
             document,
             slots: vec![root_slot],
             free_slots: Vec::new(),
@@ -722,13 +803,17 @@ impl Engine {
                 layout: true,
                 paint: true,
                 ink: true,
+                scrolled: true,
                 compositing: true,
                 accessibility: true,
                 hit_test: true,
             },
             dirty_generations: DirtyGenerations::default(),
+            anchors: anchored_boxes::AnchorTable::default(),
             latest_fragment: None,
+            timeline_boxes: Default::default(),
             layout_cache: div_layout::LayoutCache::default(),
+            looked_at_layout: false,
             latest_scene: None,
             scene_registry: compositor_scene::SceneIdentityRegistry::default(),
             layered_paint_capture_enabled: false,
@@ -736,8 +821,8 @@ impl Engine {
             paint_changes: PaintChanges::default(),
             recording_reuse: div_paint::RecordingReuse::default(),
             hit_test: Vec::new(),
-            fragment_rects: HashMap::new(),
-            fragment_box_worlds: HashMap::new(),
+            fragment_rects: NodeTable::default(),
+            fragment_box_worlds: NodeTable::default(),
             focused: None,
             window_focus: Default::default(),
             pointer_capture: HashMap::new(),
@@ -746,6 +831,7 @@ impl Engine {
             page_selection: Default::default(),
             child_edits: None,
             sibling_index: Default::default(),
+            tree_answers: Default::default(),
             hover_paths: HashMap::new(),
             active_pointers: HashMap::new(),
             active_chains: HashMap::new(),
@@ -766,6 +852,7 @@ impl Engine {
             focus_before_modal: None,
             top_layer: dialog::TopLayer::default(),
             popovers: popover::Popovers::default(),
+            top_layer_exits: Vec::new(),
             backdrops: top_layer::Backdrops::default(),
             generated: Default::default(),
             css_images: Default::default(),
@@ -776,17 +863,24 @@ impl Engine {
             animations: animation_store::AnimationStore::default(),
             animation_events: Vec::new(),
             scroll_notifications: Default::default(),
+            announcements: Default::default(),
+            canvas_focus_places: HashMap::new(),
             next_animation_id: 1,
             scroll_animations: BTreeMap::new(),
             next_scroll_animation_id: 1,
             reduced_motion: false,
             color_scheme: Default::default(),
+            contrast: Default::default(),
+            reduced_transparency: false,
             match_media_lists: Default::default(),
             stats: LifecycleStats::default(),
             phase_times: PhaseTimes::default(),
             phase_timing: false,
             rule_set: Default::default(),
-            selector_restyle_pending: false,
+            state_restyle: Default::default(),
+            printing: None,
+            paper_palette: None,
+            root_parent: None,
             _thread_affine: PhantomData,
         })
     }
@@ -913,6 +1007,16 @@ impl Engine {
     }
     pub fn dirty_generations(&self) -> DirtyGenerations {
         self.dirty_generations
+    }
+    /// Whether [`Engine::scene`] would return the scene of `generation`
+    /// again: nothing changed since that waits to be drawn.
+    pub fn is_scene_current(&self, generation: SceneGeneration) -> bool {
+        !self.dirty.visual()
+            && !self.restyle_pending()
+            && self
+                .latest_scene
+                .as_ref()
+                .is_some_and(|scene| scene.generation() == generation)
     }
     pub fn native_document(&self) -> &NativeDocument {
         &self.document
@@ -1120,6 +1224,9 @@ impl Engine {
         if tag == ElementTag::Image {
             self.show_missing_image(handle, MissingImage::NoSource)?;
         }
+        if tag == ElementTag::Video {
+            self.finish_video_creation(handle)?;
+        }
         Ok(handle)
     }
 
@@ -1286,6 +1393,9 @@ impl Engine {
                 left: None,
             })?;
         }
+        if self.rules_read_tree_state() {
+            self.note_selector_state_change();
+        }
         self.text_children_changed(parent_node)?;
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
@@ -1422,7 +1532,7 @@ impl Engine {
         let parent_node = self.resolve(parent)?;
         let child_node = self.resolve(child)?;
         self.forget_moved_state(child, child_node);
-        self.place_child(parent_node, child_node, NodeId::NONE)
+        self.place_child(parent_node, child_node, NodeId::NONE, false)
     }
 
     /// Take removed elements out of the hover paths, without events for them.
@@ -1448,14 +1558,17 @@ impl Engine {
     }
 
     /// Put a validated child before `before`, or last when that is
-    /// [`NodeId::NONE`].
+    /// [`NodeId::NONE`]. With `keeps_effects` its transitions and animations
+    /// run on, as `moveBefore` leaves them (`moved-effects-v1`).
     fn place_child(
         &mut self,
         parent_node: NodeId,
         child_node: NodeId,
         before: NodeId,
+        keeps_effects: bool,
     ) -> Result<(), EngineError> {
         let former_parent = self.document.node(child_node).parent;
+        let mut canceled = false;
         if !former_parent.is_none() {
             let mut moved = Vec::new();
             self.collect_subtree(child_node, &mut moved);
@@ -1464,7 +1577,9 @@ impl Engine {
                 .filter_map(|node| self.node_slots.get(node))
                 .map(|index| self.handle_for_slot(*index))
                 .collect();
-            self.forget_css_effects(&moved);
+            if !keeps_effects {
+                canceled = self.forget_css_effects(&moved);
+            }
             // A press and a hover don't survive the removal that a move is.
             self.active_pointers
                 .retain(|_, active| !moved.contains(active));
@@ -1494,7 +1609,7 @@ impl Engine {
         // Among its siblings a child inherits what it did, and matches what
         // it did unless a selector reads its place.
         let new_parent = former_parent != parent_node;
-        if new_parent && self.rule_set.is_empty() {
+        if canceled || new_parent && self.rule_set.is_empty() {
             self.refresh_inherited_styles(child_node)?;
         }
         self.reconcile_radio_subtree(child_node)?;
@@ -1517,9 +1632,10 @@ impl Engine {
                 left: left_there,
             })?;
         }
-        if !former_parent.is_none() {
+        if !former_parent.is_none() || self.rules_read_tree_state() {
             // A moved node takes its state along, so the ancestors above
-            // both parents can start or stop matching `:focus-within`.
+            // both parents can start or stop matching `:focus-within`. A new
+            // one can make a form `:invalid`.
             self.note_selector_state_change();
         }
         self.text_children_changed(parent_node)?;
@@ -1549,7 +1665,7 @@ impl Engine {
             before_node
         };
         self.forget_moved_state(child, child_node);
-        self.place_child(parent_node, child_node, insertion_point)
+        self.place_child(parent_node, child_node, insertion_point, false)
     }
 
     pub fn parent(&self, handle: NodeHandle) -> Result<Option<NodeHandle>, EngineError> {
@@ -1637,6 +1753,7 @@ impl Engine {
                 self.document.install_computed_style(duplicate_node, base);
             }
             self.finish_canvas_clone(duplicate_node, fresh_replaced);
+            self.finish_video_clone(duplicate_node);
             if let Some(reason) = self.missing_image(original) {
                 self.show_missing_image(duplicate, reason)?;
             }
@@ -1825,6 +1942,7 @@ impl Engine {
         }
         self.note_popover_removal(handles);
         self.note_top_layer_removal(handles);
+        self.forget_leaving_elements(handles);
     }
 
     pub fn remove(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
@@ -1934,6 +2052,9 @@ impl Engine {
             })?;
         }
         self.text_children_changed(parent)?;
+        if self.rules_read_direction() {
+            self.note_selector_state_change();
+        }
         self.mark_dirty(InvalidationClass::Intrinsic);
         Ok(())
     }
@@ -2063,11 +2184,18 @@ impl Engine {
         value: String,
     ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
+        let mut engine_value = None;
         if namespace == AttributeNamespace::None {
+            let first_value = name == "value" && self.has_no_authored_value(handle);
             self.note_control_default(handle, name, Some(&value));
             // The engine keeps the live value in this attribute's place.
             if name == "value" && self.value_attribute_is_default(handle) {
                 return Ok(());
+            }
+            if first_value {
+                // The author's attribute comes after those set before it.
+                let attributes = &mut self.document.node_mut(node).attributes;
+                engine_value = attributes.remove(name);
             }
         }
         self.note_generated_attribute(node, name);
@@ -2082,7 +2210,9 @@ impl Engine {
             }
             return Ok(());
         }
-        let previous = attributes.insert_ns(namespace, prefix, name, value.clone());
+        let previous = attributes
+            .insert_ns(namespace, prefix, name, value.clone())
+            .or(engine_value);
         if namespace != AttributeNamespace::None {
             return self.namespaced_attribute_changed(handle, namespace, name);
         }
@@ -2099,6 +2229,9 @@ impl Engine {
         }
         self.svg_attribute_changed(handle, name, Some(&value))?;
         self.sync_control_attribute(handle, name, &value);
+        if name == "type" {
+            self.input_type_changed(node)?;
+        }
         if name == "popover" {
             self.note_popover_attribute()?;
         }
@@ -2212,6 +2345,9 @@ impl Engine {
             }
             self.svg_attribute_changed(handle, name, None)?;
             self.remove_control_attribute(handle, name);
+            if name == "type" {
+                self.input_type_changed(node)?;
+            }
             let table_span = self.sync_table_span_attribute(node, name, None);
             self.restyle_for_selectors(SelectorChange::Attribute {
                 node,
@@ -2577,6 +2713,7 @@ impl Engine {
         is_root: bool,
         lengths: &div_style::math::MathResolver,
     ) -> Result<ComputedStyle, EngineError> {
+        let declarations = self.declarations_in_use(declarations, &style);
         // Custom properties and `var()` first (RFC 0014 step 4), then the
         // CSS-wide keywords, whose fields no other live declaration owns.
         let (custom, substituted) = custom_properties::substitute(
@@ -2595,6 +2732,7 @@ impl Engine {
             Some(settled) => std::borrow::Cow::Owned(settled),
             None => substituted,
         };
+        let initial_color = substituted.iter().any(initial_color::resets_color);
         let substituted = if substituted
             .iter()
             .any(|contribution| matches!(contribution.value(), StyleValue::Wide(_)))
@@ -2608,15 +2746,16 @@ impl Engine {
                     _ => typed.push(contribution.clone()),
                 }
             }
-            if substituted.iter().any(initial_color::resets_color)
-                && self.declares_dark(&typed, style.color_scheme)
-            {
+            if initial_color && self.declares_dark(&typed, style.color_scheme) {
                 style.update_derived(|fields| fields.color = div_style::Color::WHITE);
             }
             std::borrow::Cow::Owned(typed)
         } else {
             substituted
         };
+        let user_agent = declarations.user_agent();
+        let substituted =
+            self.force_colors(substituted, user_agent, &mut style, parent, initial_color);
         let bound = self.bind_contextual_values(&substituted, &style, parent, root_font, is_root);
         let declarations: &[AuthoredStyleContribution] = bound.as_deref().unwrap_or(&substituted);
         let parent_font = parent.font_size;
@@ -2749,9 +2888,23 @@ impl Engine {
             None
         };
         let mut authored_line_height = false;
+        let mut functions: Vec<(StyleProperty, Arc<str>)> = Vec::new();
         for contribution in declarations {
             let property = &contribution.property();
             let value = contribution.value();
+            functions.retain(|(other, _)| {
+                !contribution
+                    .fields()
+                    .intersects(div_style::CanonicalStyleFields::for_property(*other))
+            });
+            if let StyleValue::Contextual(value) = value {
+                if value.depends_on_anchors() {
+                    let mut context =
+                        div_style::LengthContext::without_font(font_size, root_font, viewport);
+                    context.metrics = metrics.unwrap_or(context.metrics);
+                    functions.push((*property, value.with_pixel_lengths(&context)));
+                }
+            }
             let value = value.capture_own_current_color(*property, parent.color);
             let value = Self::resolve_native_lengths(
                 *property,
@@ -2803,6 +2956,16 @@ impl Engine {
         }
         style.compose_authored_boxes();
         style.resolve_current_color_dependencies();
+        if !functions.is_empty() || style.anchored.is_some() {
+            style.update_derived(|fields| {
+                fields.anchored = (!functions.is_empty()).then(|| {
+                    Arc::new(div_style::AnchoredBox {
+                        functions,
+                        ..Default::default()
+                    })
+                });
+            });
+        }
         self.want_css_images(&style);
         Ok(style)
     }
@@ -3004,6 +3167,12 @@ impl Engine {
                             }
                             None
                         }
+                        ReplacedResourceKind::VideoFrame => {
+                            if self.document.video_frame(node).is_none() {
+                                return Err(EngineError::UnknownResource);
+                            }
+                            None
+                        }
                     };
                     if resource.is_some_and(|id| self.document.image_resource(id).is_none()) {
                         return Err(EngineError::UnknownResource);
@@ -3059,6 +3228,7 @@ impl Engine {
                 if self.document.node(node).scroll_left != value {
                     self.queue_snap_end_axis(handle, 0);
                     self.enqueue_scroll_notification(node);
+                    self.end_scroll(handle);
                 }
                 self.document.node_mut(node).scroll_left = value;
             }
@@ -3070,6 +3240,7 @@ impl Engine {
                 if self.document.node(node).scroll_top != value {
                     self.queue_snap_end_axis(handle, 1);
                     self.enqueue_scroll_notification(node);
+                    self.end_scroll(handle);
                 }
                 self.document.node_mut(node).scroll_top = value;
             }
@@ -3342,16 +3513,34 @@ impl Engine {
         x: f32,
         y: f32,
     ) -> Result<(), EngineError> {
+        // An animated scroll that is stopped reports its end before the new
+        // scroll reports its offset.
+        if self.stop_scroll_animation(handle) {
+            self.end_scroll(handle);
+        }
+        if self.move_scroller(handle, x, y)? {
+            self.end_scroll(handle);
+        }
+        Ok(())
+    }
+
+    /// Publish a legal offset, in device pixels, of a scroll that goes on.
+    /// Whether it moved anything.
+    pub(crate) fn move_scroller(
+        &mut self,
+        handle: NodeHandle,
+        x: f32,
+        y: f32,
+    ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
         self.scroll_buttons.pending_end_axes.remove(&handle);
-        self.scroll_animations
-            .retain(|_, animation| animation.target != handle);
+        self.stop_scroll_animation(handle);
         if (
             self.document.node(node).scroll_left,
             self.document.node(node).scroll_top,
         ) == (x, y)
         {
-            return Ok(());
+            return Ok(false);
         }
         let data = self.document.node_mut(node);
         data.scroll_left = x;
@@ -3360,7 +3549,7 @@ impl Engine {
         // Programmatic scrolling samples the same retained timeline without
         // advancing the document clock or calling application callbacks.
         self.sample_progress_animations_after_layout()?;
-        Ok(())
+        Ok(true)
     }
 
     fn invalidate_scroll(&mut self, node: NodeId) {
@@ -3403,22 +3592,26 @@ impl Engine {
                 || self.scrolls_under_fixed_background(box_)
         });
         self.dirty.hit_test = true;
-        self.mark_dirty_node(
-            if sticky {
-                InvalidationClass::Layout
-            } else if holds_viewport_fixed
-                || matches!(
-                    self.document.node(node).form_control,
-                    Some(FormControlRole::TextInput | FormControlRole::TextArea)
-                )
-            {
-                // A text control paints its own text at the scroll offset.
-                InvalidationClass::Paint
-            } else {
-                InvalidationClass::Composite
-            },
-            node,
-        );
+        let class = if sticky {
+            InvalidationClass::Layout
+        } else if holds_viewport_fixed
+            || matches!(
+                self.document.node(node).form_control,
+                Some(FormControlRole::TextInput | FormControlRole::TextArea)
+            )
+        {
+            // A text control paints its own text at the scroll offset.
+            InvalidationClass::Paint
+        } else {
+            InvalidationClass::Composite
+        };
+        let before = self.dirty;
+        self.mark_dirty_node(class, node);
+        if class != InvalidationClass::Layout {
+            self.dirty.paint = before.paint;
+            self.dirty.compositing = before.compositing;
+            self.dirty.scrolled = true;
+        }
     }
 
     pub fn scroll_by(&mut self, handle: NodeHandle, dx: f64, dy: f64) -> Result<(), EngineError> {
@@ -3617,6 +3810,7 @@ impl Engine {
                 self.write_engine_attribute(node, "data-divui-focused", None);
             }
             self.dirty.paint = true;
+            self.dirty_generations.paint += 1;
             self.paint_changes.unattributed = true;
             self.mark_dirty(InvalidationClass::Accessibility);
         }
@@ -3724,7 +3918,8 @@ impl Engine {
         // Freeze one post-layout progress-timeline snapshot per native barrier.
         // A layout-affecting sample gets a second layout without recursively
         // re-snapshotting a feedback-dependent view timeline in this barrier.
-        let snapshot_needed = self.dirty.visual() || self.latest_fragment.is_none();
+        let snapshot_needed =
+            self.dirty.visual() || self.restyle_pending() || self.latest_fragment.is_none();
         self.update_once()?;
         if snapshot_needed {
             self.sample_progress_animations_after_layout()?;
@@ -3740,8 +3935,7 @@ impl Engine {
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
         self.sync_generated_boxes()?;
-        self.settle_container_queries()?;
-        self.update_css_animations()?;
+        self.settle_styles()?;
         self.update_image_fallbacks()?;
         self.load_css_images();
         if let Some(phase) = phase {
@@ -3749,7 +3943,7 @@ impl Engine {
         }
         // Where layout makes text a style of its own, only layout can renew
         // it. The geometry stays, so the layout generation does too.
-        if !self.dirty.layout && self.dirty.visual() && self.document.layout_copies_text_paint() {
+        if !self.dirty.layout && self.dirty.restyled() && self.document.layout_copies_text_paint() {
             self.dirty.layout = true;
         }
         if !self.dirty.layout && self.dirty.may_move_ink() {
@@ -3766,6 +3960,7 @@ impl Engine {
             if self
                 .latest_fragment
                 .as_ref()
+                .filter(|fragment| div_layout::has_projections(fragment))
                 .is_some_and(|fragment| source_policy_changed(&self.document, fragment))
             {
                 // A source-policy transition returns to the actual producer.
@@ -3820,15 +4015,16 @@ impl Engine {
             );
             let mut fragment = self.layout_cache.layout(&mut self.document, &space);
             // The same tree again: its hit map is the current one.
-            let mut unchanged = self.layout_cache.is_unchanged();
+            let looked = std::mem::take(&mut self.looked_at_layout);
+            let mut unchanged = self.layout_cache.is_unchanged() && !looked;
             fn collect_clamped_offsets(
                 fragment: &Fragment,
                 document: &NativeDocument,
-                seen: &mut std::collections::HashSet<NodeId>,
+                seen: &mut [bool],
                 changes: &mut Vec<(NodeId, f32, f32)>,
             ) {
                 if let Some(area) = fragment.scroll_area.filter(|_| fragment.owns_scroll_box()) {
-                    if seen.insert(fragment.node_id) {
+                    if !std::mem::replace(&mut seen[fragment.node_id.index()], true) {
                         let node = document.node(fragment.node_id);
                         let line = (node.scroll_left != 0.0)
                             .then(|| {
@@ -3854,7 +4050,7 @@ impl Engine {
             collect_clamped_offsets(
                 &fragment,
                 &self.document,
-                &mut std::collections::HashSet::new(),
+                &mut vec![false; self.document.node_count()],
                 &mut changes,
             );
             if !changes.is_empty() {
@@ -4269,8 +4465,8 @@ impl Engine {
             parent_layer: &hit_order::Layer,
             ranks: &hit_order::SourceRanks,
             out: &mut Vec<HitEntry>,
-            rects: &mut HashMap<NodeId, Vec<SceneRect>>,
-            box_worlds: &mut HashMap<NodeId, WorldTransform>,
+            rects: &mut NodeTable<BoxRects>,
+            box_worlds: &mut NodeTable<WorldTransform>,
         ) {
             // CSS paint placement is snapped before authored matrix/scroll
             // application. It must not be derived from transformed world bounds.
@@ -4278,11 +4474,12 @@ impl Engine {
                 parent_paint_offset.left + fragment.offset.left,
                 parent_paint_offset.top + fragment.offset.top,
             );
-            let (layer, starts_layer) = if fragment.owns_element_box() {
-                parent_layer.of_box(fragment.node_id, document, ranks)
-            } else {
-                (parent_layer.clone(), false)
-            };
+            let started = fragment
+                .owns_element_box()
+                .then(|| parent_layer.of_box(fragment.node_id, document, ranks))
+                .flatten();
+            let starts_layer = started.is_some();
+            let layer = started.as_ref().unwrap_or(parent_layer);
             let width = fragment.size.width.to_f32();
             let height = fragment.size.height.to_f32();
             let border_box = fragment.border_box_rect();
@@ -4315,9 +4512,7 @@ impl Engine {
                 && document.node(fragment.node_id).tag != ElementTag::Text;
             let world =
                 if let Some(style) = node_style.filter(|style| owns_box && style.has_transform()) {
-                    let resolved = fragment.resolved_transform.unwrap_or_else(|| {
-                        div_layout::resolved_fragment_transform(fragment, style)
-                    });
+                    let resolved = div_layout::used_fragment_transform(fragment, style);
                     translated.then(WorldTransform(resolved.local_applied))
                 } else {
                     translated
@@ -4327,11 +4522,11 @@ impl Engine {
                 border_box.offset.top.to_f64(),
             ));
             if owns_box {
-                rects
-                    .entry(fragment.node_id)
-                    .or_default()
-                    .push(box_world.map_rect(box_width, box_height));
-                box_worlds.entry(fragment.node_id).or_insert(box_world);
+                BoxRects::add(
+                    rects.place(fragment.node_id),
+                    box_world.map_rect(box_width, box_height),
+                );
+                box_worlds.place(fragment.node_id).get_or_insert(box_world);
             }
             if let Some((node, place)) = fragment.forced_break.as_deref() {
                 let world = world.then(WorldTransform::translate(
@@ -4339,10 +4534,10 @@ impl Engine {
                     place.offset.top.to_f64(),
                 ));
                 let (width, height) = (place.size.width, place.size.height);
-                rects
-                    .entry(*node)
-                    .or_default()
-                    .push(world.map_rect(width.to_f32(), height.to_f32()));
+                BoxRects::add(
+                    rects.place(*node),
+                    world.map_rect(width.to_f32(), height.to_f32()),
+                );
             }
             // Blink rejects the complete CSS transform before plane
             // projection. A flat child must not revive a singular ancestor.
@@ -4366,9 +4561,9 @@ impl Engine {
                             })
                         })
             };
-            let mut own_clips = inherited_clips.clone();
+            let mut own_clips = std::borrow::Cow::Borrowed(inherited_clips);
             if own_clips.iter().any(&may_cross) {
-                Arc::make_mut(&mut own_clips).retain(|clip| !may_cross(clip));
+                Arc::make_mut(own_clips.to_mut()).retain(|clip| !may_cross(clip));
             }
             if let Some(style) = node_style {
                 if let Some(inset) = style.clip_path_inset.filter(|_| owns_box) {
@@ -4389,10 +4584,31 @@ impl Engine {
                     let clipped_world =
                         box_world.then(WorldTransform::translate(left as f64, top as f64));
                     if let Some(inverse) = clipped_world.inverse() {
-                        Arc::make_mut(&mut own_clips).push(HitClip {
+                        Arc::make_mut(own_clips.to_mut()).push(HitClip {
                             world_to_local: inverse,
                             width: (box_width - left - right).max(0.0),
                             height: (box_height - top - bottom).max(0.0),
+                            clip_x: true,
+                            clip_y: true,
+                            radii: [(0.0, 0.0); 4],
+                            structural_projection: None,
+                            region: None,
+                        });
+                    }
+                }
+                if let Some(rect) = style.clip_rect().filter(|_| owns_box) {
+                    // Every pixel the rectangle touches takes the pointer
+                    // (`visual-effects-v1`, `clips.fraction`).
+                    let [left, top, right, bottom] = rect.used(box_width, box_height);
+                    let (left, top) = (left.floor(), top.floor());
+                    let (right, bottom) = (right.ceil(), bottom.ceil());
+                    let clipped_world =
+                        box_world.then(WorldTransform::translate(left as f64, top as f64));
+                    if let Some(inverse) = clipped_world.inverse() {
+                        Arc::make_mut(own_clips.to_mut()).push(HitClip {
+                            world_to_local: inverse,
+                            width: right - left,
+                            height: bottom - top,
                             clip_x: true,
                             clip_y: true,
                             radii: [(0.0, 0.0); 4],
@@ -4407,7 +4623,7 @@ impl Engine {
                     })
                     .flatten();
                 if let Some((region, inverse)) = region.zip(box_world.inverse()) {
-                    Arc::make_mut(&mut own_clips).push(HitClip {
+                    Arc::make_mut(own_clips.to_mut()).push(HitClip {
                         world_to_local: inverse,
                         width: box_width,
                         height: box_height,
@@ -4436,7 +4652,7 @@ impl Engine {
                         world_to_local,
                         width: box_width,
                         height: box_height,
-                        clips: own_clips.clone(),
+                        clips: Arc::clone(&own_clips),
                         takes_hits,
                         outer_svg,
                         svg_html,
@@ -4497,10 +4713,15 @@ impl Engine {
                         geometry.rect,
                         (geometry.clips_x, geometry.clips_y),
                         [(0.0, 0.0); 4],
-                        &mut own_clips,
+                        own_clips.to_mut(),
                     );
                     if let Some(rounded) = geometry.rounded {
-                        push_contour(rounded.rect, (true, true), rounded.radii, &mut own_clips);
+                        push_contour(
+                            rounded.rect,
+                            (true, true),
+                            rounded.radii,
+                            own_clips.to_mut(),
+                        );
                     }
                 }
             }
@@ -4515,7 +4736,7 @@ impl Engine {
                         div_geometry::PhysicalOffset::zero(),
                         subtree_hittable,
                         &own_clips,
-                        &layer,
+                        layer,
                         ranks,
                         out,
                         rects,
@@ -4541,6 +4762,53 @@ impl Engine {
             } else {
                 child_world
             };
+            let visit = |child: &Fragment,
+                         out: &mut Vec<HitEntry>,
+                         rects: &mut NodeTable<BoxRects>,
+                         box_worlds: &mut NodeTable<WorldTransform>| {
+                let scene_layer = keeps_depth.then(|| layer.in_scene(out.len()));
+                walk(
+                    document,
+                    html,
+                    svg_html,
+                    child,
+                    if child.ignores_root_scroll(document) {
+                        unscrolled_child_world
+                    } else {
+                        child_world
+                    },
+                    paint_offset,
+                    subtree_hittable,
+                    &own_clips,
+                    scene_layer.as_ref().unwrap_or(layer),
+                    ranks,
+                    out,
+                    rects,
+                    box_worlds,
+                );
+            };
+            // Where a child is painted among the others.
+            let place = |child: &Fragment| {
+                if keeps_depth || !child.owns_element_box() {
+                    (0, div_paint::paint_order::InFlowPaintPhase::BlockBackground)
+                } else {
+                    (
+                        document.node(child.node_id).style.z_index.unwrap_or(0),
+                        div_paint::paint_order::in_flow_paint_phase(child.node_id, document),
+                    )
+                }
+            };
+            let mut places = fragment.children.iter().map(place);
+            let first = places.next();
+            if fragment.children.len() < 2
+                || !keeps_depth && places.all(|place| Some(place) == first)
+            {
+                // Nothing to put in order.
+                for child in &fragment.children {
+                    visit(child, out, rects, box_worlds);
+                }
+                return;
+            }
             let mut children: Vec<_> = fragment.children.iter().enumerate().collect();
             children.sort_by_key(|(order, child)| {
                 let z = if !child.owns_element_box() {
@@ -4559,35 +4827,9 @@ impl Engine {
             let child_entries_start = out.len();
             let mut paint_ranges = Vec::with_capacity(children.len());
             for (order, child) in children {
-                let (z, phase) = if keeps_depth || !child.owns_element_box() {
-                    (0, div_paint::paint_order::InFlowPaintPhase::BlockBackground)
-                } else {
-                    (
-                        document.node(child.node_id).style.z_index.unwrap_or(0),
-                        div_paint::paint_order::in_flow_paint_phase(child.node_id, document),
-                    )
-                };
+                let (z, phase) = place(child);
                 let start = out.len();
-                let scene_layer = keeps_depth.then(|| layer.in_scene(start));
-                walk(
-                    document,
-                    html,
-                    svg_html,
-                    child,
-                    if child.ignores_root_scroll(document) {
-                        unscrolled_child_world
-                    } else {
-                        child_world
-                    },
-                    paint_offset,
-                    subtree_hittable,
-                    &own_clips,
-                    scene_layer.as_ref().unwrap_or(&layer),
-                    ranks,
-                    out,
-                    rects,
-                    box_worlds,
-                );
+                visit(child, out, rects, box_worlds);
                 // A scene's children come by their depth already.
                 let order = if keeps_depth { start } else { order };
                 paint_ranges.push(((z, phase, order), start, out.len()));
@@ -4612,10 +4854,12 @@ impl Engine {
                 }
             }
         }
-        let mut entries = Vec::with_capacity(self.hit_test.len());
-        let mut rects = HashMap::with_capacity(self.fragment_rects.len());
-        let mut box_worlds = HashMap::with_capacity(self.fragment_box_worlds.len());
         let svg_html_styles = self.use_svg_html_styles();
+        // The last ones' memory: a scrolled frame fills all of it again.
+        let mut entries = std::mem::take(&mut self.hit_test);
+        entries.clear();
+        let mut rects = std::mem::take(&mut self.fragment_rects).emptied();
+        let mut box_worlds = std::mem::take(&mut self.fragment_box_worlds).emptied();
         walk(
             &self.document,
             &self.svg_html_boxes(),
@@ -4632,16 +4876,18 @@ impl Engine {
             &mut box_worlds,
         );
         self.restore_svg_html_styles(svg_html_styles);
-        entries.sort_by(|a, b| a.key.cmp(&b.key));
+        // Boxes in one layer have the same key, and most pages are in order.
+        let is_above = |a: &HitEntry, b: &HitEntry| !Arc::ptr_eq(&a.key, &b.key) && a.key > b.key;
+        if entries.windows(2).any(|pair| is_above(&pair[0], &pair[1])) {
+            entries.sort_by(|a, b| a.key.cmp(&b.key));
+        }
         self.hit_test = self.order_top_layer_hits(entries);
         self.fragment_rects = rects;
         // Client quads use Chromium's source-box/container mapping, while
         // physical hit entries and their clips keep the actual fragment matrix.
-        self.fragment_rects
-            .extend(client_geometry::fragment_client_rects(
-                &self.document,
-                fragment,
-            ));
+        for (node, rects) in client_geometry::fragment_client_rects(&self.document, fragment) {
+            *self.fragment_rects.place(node) = Some(BoxRects::Any(rects));
+        }
         self.fragment_box_worlds = box_worlds;
     }
 }
@@ -5535,6 +5781,61 @@ mod tests {
         engine.append_or_move_child(root, a).unwrap();
         assert_eq!(engine.children(root).unwrap(), vec![c, b, a]);
         assert_eq!(engine.parent(a).unwrap(), Some(root));
+    }
+
+    #[test]
+    fn a_scene_is_current_until_something_waits_to_be_drawn() {
+        let mut engine =
+            Engine::new(ViewportMetrics::from_logical_size(64.0, 64.0, 1.0).unwrap()).unwrap();
+        let node = engine.create_element(ElementTag::Div).unwrap();
+        engine.append_child(engine.root(), node).unwrap();
+        let first = engine.scene().unwrap().generation();
+        assert!(engine.is_scene_current(first));
+        assert!(!engine.is_scene_current(SceneGeneration(first.0 + 1)));
+
+        engine
+            .set_property(node, StyleProperty::BackgroundColor, Color::RED.into())
+            .unwrap();
+        assert!(!engine.is_scene_current(first));
+        let second = engine.scene().unwrap().generation();
+        assert!(engine.is_scene_current(second));
+        assert!(!engine.is_scene_current(first));
+    }
+
+    #[test]
+    fn paint_changes_name_each_node_once_until_they_name_none() {
+        use div_paint::{FullRecordReason, RecordingChanges};
+        let mut engine =
+            Engine::new(ViewportMetrics::from_logical_size(64.0, 64.0, 1.0).unwrap()).unwrap();
+        let [a, b, c, d] = [(); 4].map(|()| {
+            let handle = engine.create_element(ElementTag::Div).unwrap();
+            engine.resolve(handle).unwrap()
+        });
+        let mut changes = PaintChanges::default();
+        for node in [c, a, c, b, a] {
+            changes.note(InvalidationClass::Paint, Some(node));
+        }
+        // An accessible name draws nothing.
+        changes.note(InvalidationClass::Accessibility, Some(d));
+        let RecordingChanges::Nodes(named) = changes.take() else {
+            panic!("the nodes are known");
+        };
+        assert_eq!(named, [c, a, b]);
+
+        changes.note(InvalidationClass::Subtree, Some(a));
+        changes.note(InvalidationClass::Paint, Some(b));
+        assert!(changes.nodes.is_empty());
+        assert!(matches!(
+            changes.take(),
+            RecordingChanges::Unknown(FullRecordReason::Structure)
+        ));
+        changes.note(InvalidationClass::Paint, None);
+        assert!(matches!(
+            changes.take(),
+            RecordingChanges::Unknown(FullRecordReason::Unattributed)
+        ));
+        changes.note(InvalidationClass::Paint, Some(d));
+        assert!(matches!(changes.take(), RecordingChanges::Nodes(nodes) if nodes == [d]));
     }
 
     #[test]

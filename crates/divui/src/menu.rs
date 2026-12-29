@@ -274,10 +274,15 @@ impl Modifiers {
     pub const SHIFT: Self = Self(2);
     /// Require Alt.
     pub const ALT: Self = Self(4);
-    /// The Windows or Super key.
+    /// The Windows, Super or Command key.
     pub const META: Self = Self(8);
-    /// The platform's command modifier: Ctrl on Windows and Linux.
-    pub const PRIMARY: Self = Self::CTRL;
+    /// The platform's command modifier: Ctrl on Windows and Linux, Command
+    /// on macOS.
+    pub const PRIMARY: Self = if cfg!(target_os = "macos") {
+        Self::META
+    } else {
+        Self::CTRL
+    };
 
     /// Return whether every modifier in `other` is set.
     pub const fn contains(self, other: Self) -> bool {
@@ -330,7 +335,14 @@ impl Accelerator {
             (Modifiers::CTRL, "Ctrl"),
             (Modifiers::ALT, "Alt"),
             (Modifiers::SHIFT, "Shift"),
-            (Modifiers::META, "Super"),
+            (
+                Modifiers::META,
+                if cfg!(target_os = "macos") {
+                    "Cmd"
+                } else {
+                    "Super"
+                },
+            ),
         ] {
             if self.modifiers.contains(modifier) {
                 parts.push(name.to_owned());
@@ -377,6 +389,40 @@ impl Resolved {
     pub(crate) fn of(menu: &Menu, app_name: &str) -> Self {
         let mut resolved = Self::default();
         resolved.entries = resolved.entries_of(menu, app_name);
+        resolved
+    }
+
+    /// The menu of a tray icon. It belongs to no window: it shows no
+    /// shortcuts, which only a window's keys can choose, and the roles that
+    /// act on a window are disabled.
+    #[cfg(feature = "tray")]
+    pub(crate) fn for_tray(menu: &Menu, app_name: &str) -> Self {
+        fn adapt(entries: &mut [MenuEntry], items: &[ResolvedItem]) {
+            for entry in entries {
+                match entry {
+                    MenuEntry::Submenu { entries, .. } => adapt(entries, items),
+                    MenuEntry::Item {
+                        id,
+                        accelerator,
+                        enabled,
+                        ..
+                    } => {
+                        *accelerator = None;
+                        *enabled = items[*id as usize].enabled;
+                    }
+                    MenuEntry::Separator => {}
+                }
+            }
+        }
+        let mut resolved = Self::of(menu, app_name);
+        for item in &mut resolved.items {
+            item.accelerator = None;
+            if matches!(item.action, Action::Role(role) if !matches!(role, Role::Quit | Role::About))
+            {
+                item.enabled = false;
+            }
+        }
+        adapt(&mut resolved.entries, &resolved.items);
         resolved
     }
 

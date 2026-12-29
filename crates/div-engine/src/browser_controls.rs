@@ -14,7 +14,6 @@ use div_geometry::Length;
 use div_layout::browser_control::{
     file_button_space, file_button_style, is_list_box, label_line, DROP_DOWN_SPACE,
 };
-use div_style::media_query::ColorScheme;
 use div_style::{
     AuthoredStyleDeclarations, BorderStyle, ComputedStyle, InvalidationClass, StyleProperty,
 };
@@ -118,7 +117,7 @@ impl Engine {
             .document_element()
             .unwrap_or(self.document.root());
         let scheme = self.document.node(root).style.color_scheme;
-        let prefers_dark = self.color_scheme == ColorScheme::Dark;
+        let prefers_dark = self.prefers_dark_boxes();
         let dark = scheme.is_dark(prefers_dark);
         if (self.document.dark_canvas, self.document.prefers_dark) != (dark, prefers_dark) {
             self.document.dark_canvas = dark;
@@ -172,7 +171,7 @@ impl Engine {
                         .node(node)
                         .style
                         .color_scheme
-                        .is_dark(self.color_scheme == ColorScheme::Dark),
+                        .is_dark(self.prefers_dark_boxes()),
                     label,
                     choices,
                     parts,

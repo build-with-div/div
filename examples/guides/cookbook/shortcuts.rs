@@ -9,7 +9,8 @@ fn editor() -> ViewNode {
     let _listener = current_document()
         .on("keydown", move |event: &Event| {
             let control = event.modifiers & Modifiers::CTRL.bits() as i32 != 0;
-            if control && event.key() == Some(Key::Char('s')) {
+            // The letter comes as typed: a capital with Caps Lock on.
+            if control && matches!(event.key(), Some(Key::Char('s' | 'S'))) {
                 event.prevent_default();
                 saved.update(|n| *n += 1);
             }
@@ -24,4 +25,6 @@ fn control_s_saves() {
     app.press(Key::Char('s'));
     app.press_with(Modifiers::CTRL, Key::Char('s'));
     assert_eq!(app.by_id("saved").text_content().unwrap(), "Saved 1 times");
+    app.press_with(Modifiers::CTRL, Key::Char('S'));
+    assert_eq!(app.by_id("saved").text_content().unwrap(), "Saved 2 times");
 }

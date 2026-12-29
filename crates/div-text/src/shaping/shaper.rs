@@ -540,7 +540,7 @@ impl TextShaper {
         result
     }
 
-    fn shape_with_font_data(
+    pub(crate) fn shape_with_font_data(
         &self,
         text: &str,
         font_data: Arc<FontPlatformData>,

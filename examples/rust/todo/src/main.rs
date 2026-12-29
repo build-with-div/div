@@ -104,7 +104,7 @@ fn left(items: &[Item]) -> String {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     App::builder()
         .title("Todo")
@@ -114,7 +114,7 @@ fn main() -> Result<(), Error> {
         .run(todo_app)
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     for (scheme, path) in [
         (div::ColorScheme::Light, "todo-light.png"),

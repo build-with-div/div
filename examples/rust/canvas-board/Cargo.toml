@@ -7,6 +7,7 @@ publish = false
 [features]
 default = []
 linux = ["divui/linux", "divui/dialog"]
+macos = ["divui/macos", "divui/dialog"]
 windows = ["divui/windows", "divui/dialog"]
 
 [dependencies]

@@ -11,6 +11,10 @@
 //! references and parses a substituted standard value with the property's
 //! grammar.
 
+mod page;
+
+pub use page::*;
+
 use std::borrow::Borrow;
 use std::collections::BTreeMap;
 use std::fmt;

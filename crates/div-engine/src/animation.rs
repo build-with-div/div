@@ -81,6 +81,13 @@ pub(crate) enum RetainedAnimationTimeline {
         range: RetainedTimelineRange,
         offset_reference: NodeHandle,
     },
+    /// An `animation-timeline` that is not `auto`. What it follows is found
+    /// again at each look (`css_timelines.rs`).
+    Css {
+        timeline: crate::css_timelines::CssTimeline,
+        range: AnimationAttachmentRange,
+        target: NodeHandle,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -100,6 +107,11 @@ impl RetainedAnimationTimeline {
                 AnimationTimelineSource::View { subject, axis }
             }
             Self::Attachment { source, .. } | Self::Rebound { source, .. } => source,
+            // The element that everything else is found from.
+            Self::Css { target, .. } => AnimationTimelineSource::View {
+                subject: target,
+                axis: TimelineAxis::Block,
+            },
         }
     }
 
@@ -132,6 +144,7 @@ impl RetainedAnimationTimeline {
                 offset_reference,
                 ..
             } => Some((range, offset_reference)),
+            Self::Css { range, target, .. } => Some((range, target)),
             _ => None,
         }
     }
@@ -183,6 +196,7 @@ impl RetainedAnimationTimeline {
                 offset_reference,
                 ..
             } => (range, offset_reference),
+            Self::Css { range, target, .. } => (RetainedTimelineRange::Browser(range), target),
         };
         Self::Rebound {
             source,
@@ -307,6 +321,67 @@ impl AnimationInstance {
             ended: false,
             css: None,
             options,
+        }
+    }
+
+    /// The effect of a CSS animation on `timeline`, which is not the document
+    /// timeline. Its start aligns with the range at the first look at it.
+    pub(crate) fn on_css_timeline(
+        target: NodeHandle,
+        keyframes: PropertyKeyframes,
+        options: AnimationOptions,
+        timeline: RetainedAnimationTimeline,
+    ) -> Self {
+        Self {
+            timeline,
+            normalized_timing_dirty: true,
+            document_start_time_seconds: None,
+            progress_start_resolved: false,
+            hold_time_seconds: None,
+            ..Self::on_document_timeline(target, keyframes, options, 0.0)
+        }
+    }
+
+    /// This CSS animation with other options or another timeline. On a scroll
+    /// timeline it aligns with its range again. One that comes back to time
+    /// goes on from the progress it had (Web Animations 2, "Setting the
+    /// timeline of an animation").
+    pub(crate) fn rebound(
+        &self,
+        options: AnimationOptions,
+        timeline: RetainedAnimationTimeline,
+        now: f64,
+    ) -> Self {
+        let next = if timeline.is_document() {
+            let end = AnimationTimingSeconds::from_options(&options).effect_end(options.iterations);
+            let old_end = self.timing_seconds.effect_end(self.options.iterations);
+            let time = self
+                .last_sample
+                .map_or(0.0, |_| self.last_current_time_seconds);
+            let progress = if old_end > 0.0 && old_end.is_finite() && end.is_finite() {
+                time / old_end
+            } else {
+                0.0
+            };
+            let mut next = Self::on_document_timeline(
+                self.target,
+                self.keyframes.clone(),
+                options,
+                now - progress * end,
+            );
+            if let Some(held) = &mut next.hold_time_seconds {
+                *held = progress * end;
+            }
+            next
+        } else {
+            Self::on_css_timeline(self.target, self.keyframes.clone(), options, timeline)
+        };
+        Self {
+            last_sample: self.last_sample,
+            last_phase: self.last_phase,
+            last_iteration: self.last_iteration,
+            css: self.css,
+            ..next
         }
     }
 
@@ -613,6 +688,14 @@ impl AnimationInstance {
                     resolved_seek = true;
                 }
             }
+            if matches!(instance.timeline, RetainedAnimationTimeline::Css { .. })
+                && instance.options.play_state == PlayState::Paused
+                && instance.hold_time_seconds.is_none()
+            {
+                // A paused animation keeps the place the scroll offset gives
+                // it at its first look.
+                instance.hold_time_seconds = Some(instance.running_time(next.clock_time_seconds()));
+            }
         }
         instance.timeline_snapshot = next;
         resolved_seek
@@ -700,6 +783,8 @@ pub(crate) struct ScrollAnimationInstance {
     pub(crate) by_script: bool,
     /// Its time starts with the next frame, not with the last one.
     awaits_frame: bool,
+    /// Whether it has an end to report: not if it goes nowhere.
+    has_end: bool,
 }
 
 impl Engine {
@@ -736,8 +821,9 @@ impl Engine {
         let source = self.document.node(node);
         let from = (source.scroll_left as f64, source.scroll_top as f64);
         let to = (clamped.0 as f64, clamped.1 as f64);
-        self.scroll_animations
-            .retain(|_, animation| animation.target != target);
+        // A scroll that another one replaces has no end of its own.
+        let replaced = self.stop_scroll_animation(target);
+        let has_end = from != to || replaced;
         let id = ScrollAnimationId(self.next_scroll_animation_id);
         self.next_scroll_animation_id = self.next_scroll_animation_id.wrapping_add(1).max(1);
         if self.reduced_motion || duration_ms == 0.0 {
@@ -746,6 +832,9 @@ impl Engine {
                 data.scroll_left = to.0 as f32;
                 data.scroll_top = to.1 as f32;
                 self.invalidate_scroll(node);
+            }
+            if has_end {
+                self.end_scroll(target);
             }
             return Ok(id);
         }
@@ -760,6 +849,7 @@ impl Engine {
                 easing,
                 by_script: false,
                 awaits_frame: false,
+                has_end,
             },
         );
         Ok(id)
@@ -805,10 +895,14 @@ impl Engine {
         &mut self,
         animation: ScrollAnimationId,
     ) -> Result<(), EngineError> {
-        self.scroll_animations
+        let canceled = self
+            .scroll_animations
             .remove(&animation)
-            .map(|_| ())
-            .ok_or(EngineError::InvalidInput("unknown smooth-scroll animation"))
+            .ok_or(EngineError::InvalidInput("unknown smooth-scroll animation"))?;
+        if canceled.has_end {
+            self.end_scroll(canceled.target);
+        }
+        Ok(())
     }
 
     pub fn animate(
@@ -1763,6 +1857,20 @@ impl Engine {
         ids: Vec<AnimationId>,
         discontinuous: Option<AnimationId>,
     ) -> Result<Vec<NodeHandle>, EngineError> {
+        // No style changes until all are sampled.
+        self.css_animations
+            .scoped_timelines
+            .replace(Some(Default::default()));
+        let changed = self.sample_each_animation(ids, discontinuous);
+        self.css_animations.scoped_timelines.replace(None);
+        changed
+    }
+
+    fn sample_each_animation(
+        &mut self,
+        ids: Vec<AnimationId>,
+        discontinuous: Option<AnimationId>,
+    ) -> Result<Vec<NodeHandle>, EngineError> {
         let mut changed = Vec::new();
         for id in ids {
             let resolved_seek = self.refresh_progress_timeline_snapshot(id);
@@ -1813,8 +1921,8 @@ impl Engine {
     /// hover change on an animated element would never reach its `~`, `+` or
     /// `:has()` dependents. Sampling then restyles every root, as before
     /// RFC 0006 B, which also applies a pending media or font restyle early.
-    fn restyle_pending(&self) -> bool {
-        self.selector_restyle_pending
+    pub(crate) fn restyle_pending(&self) -> bool {
+        self.state_restyle.is_pending()
             || self.font_collection().generation() != self.font_collection_generation
     }
 
@@ -1903,16 +2011,11 @@ impl Engine {
 
     /// RFC 0006 B gate, in debug builds: after a targeted sample every
     /// element's style, and every effect target's base style, equals a full
-    /// cascade of every root.
+    /// cascade of the document. An element outside it keeps the style it had:
+    /// `append_child` and `insert_before` cascade it again.
     #[cfg(debug_assertions)]
     fn debug_assert_styles_match_full_cascade(&self) {
-        let roots = self
-            .slots
-            .iter()
-            .filter_map(|slot| slot.node)
-            .filter(|node| self.document.node(*node).parent.is_none())
-            .collect::<Vec<_>>();
-        let Ok(updates) = self.prepare_native_cascade_roots(&roots) else {
+        let Ok(updates) = self.prepare_native_cascade_roots(&[self.document.root()]) else {
             return;
         };
         for update in updates {
@@ -2148,7 +2251,10 @@ impl Engine {
                 self.invalidate_scroll(node);
             }
             if finished {
-                self.scroll_animations.remove(&id);
+                let ended = self.scroll_animations.remove(&id);
+                if ended.is_some_and(|animation| animation.has_end) {
+                    self.end_scroll(target);
+                }
             }
         }
         Ok(())
@@ -2240,6 +2346,14 @@ impl Engine {
             let Some(sample) = instance.last_sample else {
                 continue;
             };
+            // Paper has no transitions (`print-state-v1`).
+            if self.printing.is_some()
+                && instance
+                    .css
+                    .is_some_and(crate::css_animations::CssEffect::is_transition)
+            {
+                continue;
+            }
             for &property in instance.keyframes.effect_properties() {
                 let font_property = property.metadata().css_name.starts_with("font")
                     || property == StyleProperty::LineHeight;

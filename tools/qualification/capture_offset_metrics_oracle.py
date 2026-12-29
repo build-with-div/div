@@ -196,9 +196,10 @@ COLUMNS = ROUNDING
 
 
 class LinuxChrome:
-    """Headless Linux Chrome over CDP: a page at WIDTHxHEIGHT and 1x."""
+    """Headless Linux Chrome over CDP: a page of WIDTHxHEIGHT CSS pixels."""
 
-    def __init__(self, chrome: Path):
+    def __init__(self, chrome: Path, scale: float = 1.0):
+        self.scale = scale
         spec = importlib.util.spec_from_file_location("run_all_pixel_comparisons", HARNESS)
         self.harness = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.harness)
@@ -208,7 +209,7 @@ class LinuxChrome:
         self.client = None
 
     def __enter__(self) -> "LinuxChrome":
-        flags, override = self.harness.device_scale_launch(WIDTH, HEIGHT, 1.0)
+        flags, override = self.harness.device_scale_launch(WIDTH, HEIGHT, self.scale)
         self.process = subprocess.Popen(
             [str(self.chrome), "--headless", "--disable-gpu", "--no-sandbox", "--no-first-run",
              "--no-default-browser-check", "--disable-background-networking",
@@ -237,7 +238,7 @@ class LinuxChrome:
             await_promise=True,
         )
         metrics = self.evaluate("({width: innerWidth, height: innerHeight, dpr: devicePixelRatio})")
-        if metrics != {"width": WIDTH, "height": HEIGHT, "dpr": 1}:
+        if metrics != {"width": WIDTH, "height": HEIGHT, "dpr": self.scale}:
             raise RuntimeError(f"viewport emulation failed: {metrics}")
 
     def evaluate(self, expression: str, await_promise: bool = False):

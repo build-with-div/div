@@ -113,7 +113,7 @@ fn app_view() -> ViewNode {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     App::new("build.div.examples.fetch")
         .name("Fetch")
@@ -122,7 +122,7 @@ fn main() -> Result<(), Error> {
         .run()
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() {
     println!("fetch: build with --features windows or --features linux to open a window");
 }

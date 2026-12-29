@@ -20,7 +20,7 @@ use std::collections::HashMap;
 use div_dom::{AttributeNamespace, ElementTag, Namespace};
 use div_style::selector::{
     AttributeSelector, Combinator, Compound, PseudoClass, RelativeSelector, Selector, SelectorList,
-    SimpleSelector,
+    SimpleSelector, StyleScope,
 };
 
 use crate::sibling_index::SiblingPlace;
@@ -42,17 +42,31 @@ impl From<EngineError> for SelectorMatchError {
 
 type MatchResult = Result<bool, SelectorMatchError>;
 
-/// Whether an element matches a list that holds other lists, kept while one
-/// selector is matched. Nested lists ask the same question from many places:
-/// without the answers, `& &` in each of thirty nested rules asks 2^30 times.
+/// What stays the same while one selector is matched.
 #[derive(Default)]
-struct Known(RefCell<Option<Answers>>);
+struct Known {
+    /// What `:scope` matches: the root of the `@scope` rule around the
+    /// selector, the element a search starts from, or the root element when
+    /// there is neither.
+    scope: Option<NodeHandle>,
+    /// Whether an element matches a list that holds other lists. Nested
+    /// lists ask the same question from many places: without the answers,
+    /// `& &` in each of thirty nested rules asks 2^30 times.
+    answers: RefCell<Option<Answers>>,
+}
 
 type Answers = HashMap<(*const Selector, NodeHandle), bool>;
 
 impl Known {
+    fn in_scope(root: NodeHandle) -> Self {
+        Self {
+            scope: Some(root),
+            ..Self::default()
+        }
+    }
+
     fn get(&self, key: (*const Selector, NodeHandle)) -> Option<bool> {
-        self.0.borrow().as_ref()?.get(&key).copied()
+        self.answers.borrow().as_ref()?.get(&key).copied()
     }
 }
 
@@ -78,10 +92,107 @@ impl Engine {
         self.match_complex(element, selector, &Known::default())
     }
 
+    /// How far `element` is from the root of the innermost of `scopes`, in
+    /// generations, when it is in scope and `selector` matches it there. With
+    /// more than one such root the nearest counts (CSS Cascade 6, sections
+    /// 2.5 and 2.6). Without scopes it is `u32::MAX`, farther than any root.
+    pub(crate) fn match_scoped(
+        &self,
+        element: NodeHandle,
+        selector: &Selector,
+        scopes: &[StyleScope],
+    ) -> Result<Option<u32>, SelectorMatchError> {
+        let Some((innermost, around)) = scopes.split_last() else {
+            let matches = self.matches_selector(element, selector)?;
+            return Ok(matches.then_some(u32::MAX));
+        };
+        if !self.is_selector_element(element)? {
+            return Ok(None);
+        }
+        let mut path = vec![element];
+        path.extend(self.ancestor_elements(element)?);
+        let mut outer: Option<Vec<usize>> = None;
+        for scope in around {
+            let mut roots = Vec::new();
+            for place in 0..path.len() {
+                if self.starts_scope(&path, place, scope, outer.as_deref())?
+                    && !self.is_past_limit(&path, place, scope)?
+                {
+                    roots.push(place);
+                }
+            }
+            if roots.is_empty() {
+                return Ok(None);
+            }
+            outer = Some(roots);
+        }
+        for (place, root) in path.iter().copied().enumerate() {
+            if self.starts_scope(&path, place, innermost, outer.as_deref())?
+                && self.match_complex(element, selector, &Known::in_scope(root))?
+                && !self.is_past_limit(&path, place, innermost)?
+            {
+                return Ok(Some(place as u32));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Whether the element in `place` of `path`, which goes up from the one
+    /// that is matched, is a root of `scope`. It is in scope of the `@scope`
+    /// rule around, whose roots are in the places `outer`.
+    fn starts_scope(
+        &self,
+        path: &[NodeHandle],
+        place: usize,
+        scope: &StyleScope,
+        outer: Option<&[usize]>,
+    ) -> MatchResult {
+        let Some(outer) = outer else {
+            return self.match_any_complex(path[place], &scope.start, &Known::default());
+        };
+        for above in outer.iter().filter(|above| **above >= place) {
+            let known = Known::in_scope(path[*above]);
+            if self.match_any_complex(path[place], &scope.start, &known)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Whether a limit of `scope` is between the root in `place` and the
+    /// first element of `path`, or is one of the two.
+    fn is_past_limit(&self, path: &[NodeHandle], place: usize, scope: &StyleScope) -> MatchResult {
+        let known = Known::in_scope(path[place]);
+        for between in &path[..=place] {
+            if self.match_any_complex(*between, &scope.end, &known)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     /// Whether `element` matches any selector of `list`.
     pub fn matches_selector_list(&self, element: NodeHandle, list: &[Selector]) -> MatchResult {
+        self.matches_scoped_selector_list(element, list, None)
+    }
+
+    /// Whether `element` matches any selector of `list`, where `:scope` means
+    /// the element `scope`, or the root element without one.
+    pub fn matches_scoped_selector_list(
+        &self,
+        element: NodeHandle,
+        list: &[Selector],
+        scope: Option<NodeHandle>,
+    ) -> MatchResult {
+        if !self.is_selector_element(element)? {
+            return Ok(false);
+        }
         for selector in list {
-            if self.matches_selector(element, selector)? {
+            let known = Known {
+                scope,
+                ..Known::default()
+            };
+            if self.match_complex(element, selector, &known)? {
                 return Ok(true);
             }
         }
@@ -305,7 +416,7 @@ impl Engine {
                 self.siblings_of_type(&self.sibling_place(element)?)? == (0, 0)
             }
             PseudoClass::Link => self.is_link(element),
-            PseudoClass::Visited => false,
+            PseudoClass::Visited | PseudoClass::Autofill => false,
             PseudoClass::Lang(ranges) => match self.element_language(element)? {
                 Some(language) => ranges
                     .iter()
@@ -313,10 +424,20 @@ impl Engine {
                 None => false,
             },
             PseudoClass::Empty => self.is_empty_element(element)?,
-            PseudoClass::Root => match self.parent(element)? {
-                Some(parent) => self.element_tag(parent)? == ElementTag::Viewport,
+            PseudoClass::Root => self.is_root_element(element)?,
+            PseudoClass::Scope => match known.scope {
+                Some(scope) => scope == element,
+                None => self.is_root_element(element)?,
+            },
+            PseudoClass::Dir(direction) => match direction {
+                Some(direction) => self.directionality(element)? == *direction,
                 None => false,
             },
+            PseudoClass::UserValid => self.user_validity(element)? == Some(true),
+            PseudoClass::UserInvalid => self.user_validity(element)? == Some(false),
+            PseudoClass::InRange => self.is_in_range(element)? == Some(true),
+            PseudoClass::OutOfRange => self.is_in_range(element)? == Some(false),
+            PseudoClass::Default => self.is_default_control(element)?,
             PseudoClass::Hover => self.is_hovered(element)?,
             PseudoClass::Active => self.is_active(element)?,
             PseudoClass::Focus => self.focused_in_window() == Some(element),
@@ -325,10 +446,7 @@ impl Engine {
             }
             // Blink sets the focus-within flag on the focused element and its
             // flat-tree ancestors.
-            PseudoClass::FocusWithin => match self.focused_in_window() {
-                Some(focused) => self.path_to_root(focused)?.contains(&element),
-                None => false,
-            },
+            PseudoClass::FocusWithin => self.matches_focus_within(element)?,
             PseudoClass::Disabled => {
                 can_be_disabled(self.element_tag(element)?)
                     && self.is_effectively_disabled(element)?
@@ -393,7 +511,7 @@ impl Engine {
             }
         }
         if let Some(key) = question {
-            let mut answers = known.0.borrow_mut();
+            let mut answers = known.answers.borrow_mut();
             answers.get_or_insert_default().insert(key, matches);
         }
         Ok(matches)
@@ -601,6 +719,13 @@ impl Engine {
         Ok(descendants)
     }
 
+    fn is_root_element(&self, element: NodeHandle) -> Result<bool, EngineError> {
+        Ok(match self.parent(element)? {
+            Some(parent) => self.element_tag(parent)? == ElementTag::Viewport,
+            None => false,
+        })
+    }
+
     /// `:empty`: no element children and no text, as Blink, which counts a
     /// text node of any length, whitespace included, except an empty one.
     fn is_empty_element(&self, element: NodeHandle) -> Result<bool, EngineError> {
@@ -630,7 +755,7 @@ impl Engine {
         ))
     }
 
-    fn control(&self, element: NodeHandle) -> Option<&ControlState> {
+    pub(crate) fn control(&self, element: NodeHandle) -> Option<&ControlState> {
         self.controls.get(&element.index)
     }
 
@@ -664,9 +789,15 @@ impl Engine {
     }
 
     fn is_read_write(&self, element: NodeHandle) -> Result<bool, EngineError> {
+        let tag = self.element_tag(element)?;
+        // Any element but a control is one when it is an editing host or in
+        // one (HTML 4.16.3).
+        if !matches!(tag, ElementTag::Input | ElementTag::TextArea) {
+            return Ok(self.is_html_element(element)? && self.is_editable_element(element)?);
+        }
         form_state::read_write(
             self.input_type(element)?,
-            self.element_tag(element)?,
+            tag,
             self.attribute(element, "readonly")?.is_some(),
             || self.is_effectively_disabled(element),
         )

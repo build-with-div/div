@@ -87,12 +87,6 @@ impl NodeArena {
         &self.numbers
     }
 
-    pub(crate) fn iter_mut(&mut self) -> std::slice::IterMut<'_, NodeData> {
-        self.numbers.get_mut().forget();
-        self.everything_changed();
-        self.nodes.iter_mut()
-    }
-
     pub(crate) fn push(&mut self, data: NodeData) {
         if let Some(journal) = &mut self.journal {
             journal.touched.push(true);
@@ -108,6 +102,12 @@ impl NodeArena {
     pub(crate) fn changed(&mut self, node: NodeId) {
         if let Some(journal) = &mut self.journal {
             journal.named.push(node);
+            // A document that is not laid out for long, as in a minimized
+            // window, still changes. A node named twice says no more.
+            if journal.named.len() > 2 * self.nodes.len() + 64 {
+                journal.named.sort_unstable_by_key(|node| node.0);
+                journal.named.dedup();
+            }
         }
     }
 
@@ -183,6 +183,7 @@ fn layout_copy(node: &NodeData) -> NodeData {
         next_sibling: node.next_sibling,
         prev_sibling: node.prev_sibling,
         text: node.text.clone(),
+        marker: node.marker.clone(),
         label: None,
     }
 }
@@ -456,6 +457,7 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         next_sibling: _,
         prev_sibling: _,
         text,
+        marker,
         label: _,
     } = now;
     let same = before.tag == *tag
@@ -485,11 +487,12 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         && before.container_query_rules.is_empty()
         && container_query_rules.is_empty()
         && before.parent == *parent
-        && before.text == *text;
+        && before.text == *text
+        && before.marker == *marker;
     if !same {
         return Some(LayoutChange::Subtree);
     }
-    let same_style = before.style == *style;
+    let same_style = crate::same_style(&before.style, style);
     let same_layout = same_style || with_paint_of(&before.style, style) == *style;
     if !same_layout {
         return Some(if with_own_box_of(&before.style, style) == *style {
@@ -519,7 +522,9 @@ fn renumbers(before: &NodeData, now: &NodeData) -> bool {
             value.filter(|_| numbers_items(node, name))
         })
     }
-    before.style.display != now.style.display || numbers(before) != numbers(now)
+    before.style.display != now.style.display
+        || crate::list_ordinals::number_differs(&before.style, &now.style)
+        || numbers(before) != numbers(now)
 }
 
 impl Document {
@@ -654,25 +659,25 @@ impl Document {
         items
     }
 
-    /// Whether a box in the tree is laid out from boxes elsewhere in it: an
-    /// anchor, or the origin of scroll markers and scroll buttons.
+    /// Whether a box in the tree is laid out from boxes elsewhere in it: the
+    /// origin of scroll markers and scroll buttons. What a box takes from its
+    /// anchor is in its style.
     #[doc(hidden)]
     pub fn layout_reads_across_tree(&self) -> bool {
         use crate::PseudoElementKind::{
             Column, ColumnScrollMarker, ScrollButton, ScrollMarker, ScrollMarkerGroup,
         };
         self.nodes.iter().any(|node| {
-            node.style.position_anchor.is_some()
-                || matches!(
-                    node.pseudo_kind,
-                    Some(
-                        ScrollMarker
-                            | ScrollMarkerGroup
-                            | ScrollButton(_)
-                            | Column
-                            | ColumnScrollMarker
-                    )
+            matches!(
+                node.pseudo_kind,
+                Some(
+                    ScrollMarker
+                        | ScrollMarkerGroup
+                        | ScrollButton(_)
+                        | Column
+                        | ColumnScrollMarker
                 )
+            )
         })
     }
 }
@@ -712,6 +717,22 @@ mod tests {
         assert_eq!(doc.take_layout_changes(), Some(vec![]));
         doc.update_resolved_style(node, |style| style.display = Display::None);
         assert_eq!(doc.take_layout_changes(), Some(vec![(node, Subtree)]));
+    }
+
+    #[test]
+    fn a_change_named_again_and_again_is_kept_a_few_times() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let node = child(&mut doc, root);
+        doc.take_layout_changes();
+        let entry = || TopLayerBox::new(node, ComputedStyle::default(), 1.0);
+        for _ in 0..1_000 {
+            doc.set_top_layer(vec![entry()]);
+            doc.set_top_layer(Vec::new());
+        }
+        assert!(doc.nodes.journal.as_ref().unwrap().named.len() <= 100);
+        let changes = doc.take_layout_changes().unwrap();
+        assert!(changes.contains(&(node, Subtree)));
     }
 
     #[test]

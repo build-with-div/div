@@ -1,11 +1,11 @@
 ---
 title: Clipboard
-description: Read and write text on the system clipboard.
+description: Copy and paste text and formatted text, and listen to copy, cut and paste.
 ---
 
 import Snippet from '../../../../components/Snippet.astro';
 
-`div::clipboard` reads and writes text. It needs no feature.
+`div::clipboard` reads and writes text and formatted text. It needs no feature.
 
 <Snippet name="clipboard" title="src/share.rs" />
 
@@ -13,12 +13,85 @@ import Snippet from '../../../../components/Snippet.astro';
 | --- | --- |
 | `clipboard::write_text(text)` | Puts text on the clipboard. `Result<()>`: fails while another program keeps the clipboard in use. |
 | `clipboard::read_text()` | `Result<String>`: fails when the clipboard holds no text or is in use. |
+| `clipboard::write(content)` | Puts several formats of the same content on the clipboard. |
+| `clipboard::read()` | `Result<ClipboardContent>`: every format Div knows; one that is not there is `None`. |
+| `clipboard::clean_html(html)` | HTML without scripts, event attributes and anything that would load. |
 
-Text fields already cut, copy and paste with the usual shortcuts; you need
-these functions only for your own commands, such as a Copy link button.
+`ClipboardContent` has the fields `text`, `html` and `custom`. Always give a
+`text` with your `html`: programs that take no formatted text paste that one.
+`custom` holds data of your own under a name such as `application/x-my-app`.
+Only apps made with Div can read it.
+
+## Copy, cut and paste by the user
+
+Text fields, selected page text and editable areas (`contenteditable`) already
+copy, cut and paste with the usual shortcuts. A copy from the page or from an
+editable area carries its formatting, and an editable area takes formatted text
+from other programs. A text field takes the plain text. An element with
+`contenteditable="plaintext-only"` does too.
+
+What an editable area takes in is cleaned first: no scripts, no event
+attributes, no frames, no forms, and no pictures or styles from the network.
+Pictures inside the HTML (`data:` addresses) stay.
+
+## Listen to copy, cut and paste
+
+The `copy`, `cut` and `paste` events work as on the web. They go to the focused
+field or to the element where the selection starts, bubble up from there, and
+come even when nothing is selected. `Event::clipboard_data` has the data.
+
+To put something else on the clipboard, set it in `copy` or `cut` and prevent
+the default action. To handle a paste yourself, read the data in `paste` and
+prevent the default action:
+
+```rust
+use div::prelude::*;
+
+fn listen(list: &Element) -> Result<(), div::Error> {
+    list.on("copy", |event| {
+        let Some(data) = event.clipboard_data() else { return };
+        data.set_data("text/plain", "Milk, bread");
+        data.set_data("text/html", "<ul><li>Milk</li><li>Bread</li></ul>");
+        data.set_data("application/x-shopping", "[1, 2]");
+        event.prevent_default();
+    })?;
+    list.on("paste", |event| {
+        let Some(data) = event.clipboard_data() else { return };
+        let html = div::clipboard::clean_html(&data.get_data("text/html"));
+        println!("pasted {html}");
+        event.prevent_default();
+    })?;
+    Ok(())
+}
+```
+
+`get_data` gives the HTML as the other program wrote it. Clean it before you
+show it. `clipboard::read()` gives it like that too: on Windows it is a whole
+document with comments around the copied part, also when your app wrote it.
+`clean_html` returns the copied part.
+
+A password field sends no `copy` and no `cut`.
+
+## Drag and drop
+
+A drop inside the app works like a paste. An editable area takes dropped text
+and formatted text where the pointer is, and `Event::data_transfer` has the
+data of the drag events. Text dragged in from another program does not arrive
+yet.
+
+## Where the clipboard is
 
 With a native runtime, these use the system clipboard (Win32 on Windows,
 X11 on Linux). Without one, in a headless app or a test, they
 use a clipboard private to the UI thread, so tests do not touch yours.
 
-Only text is supported: no images, files or rich text yet.
+## Not yet
+
+- Elements nested more than 60 deep are left out of a paste; their text stays.
+- Pictures and files on the clipboard.
+- A style sheet (`<style>`) inside pasted HTML is not applied; the styles on
+  the elements are.
+- Dragging selected text inside one editable area does not move it. With Ctrl
+  it is copied.
+- Chrome adds a space where a dropped word would touch another one. Div does
+  not.

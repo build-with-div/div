@@ -82,6 +82,13 @@ pub(crate) fn top_layer_user_agent_sheet() -> Result<StyleSheet, EngineError> {
     )
 }
 
+impl Backdrops {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.authored.len() + self.motion.len() + self.retired.len() + self.entering.len()
+    }
+}
+
 impl Engine {
     /// The element whose font size `rem` refers to (CSS Values 4): the
     /// document element, or the viewport in a document without one.
@@ -194,6 +201,7 @@ impl Engine {
             .filter(|handle| {
                 !self.top_layer().contains(handle)
                     && !self.is_popover_showing(*handle).unwrap_or(false)
+                    && !self.is_held_by_overlay(*handle)
             })
             .collect();
         for origin in departed {
@@ -267,10 +275,15 @@ impl Engine {
             return Ok(base);
         };
         let pseudo = self.resolve(target)?;
+        // No style changes on paper, as for the elements: the backdrop goes
+        // on from the window's style afterwards.
+        let on_paper = self.printing.is_some();
         let slot = &mut self.slots[target.index as usize];
         let changed = slot.animation_base_style.as_ref() != Some(&base);
-        // The shared CSS effect code reads this as the after-change style.
-        slot.animation_base_style = Some(base.clone());
+        if !on_paper {
+            // The shared CSS effect code reads this as the after-change style.
+            slot.animation_base_style = Some(base.clone());
+        }
         let was_rendered = previous
             .as_ref()
             .is_some_and(|style| style.display != Display::None);
@@ -288,7 +301,7 @@ impl Engine {
             )
         };
         self.document.install_computed_style(pseudo, compose(self)?);
-        if self.settle_backdrop_css(target, pseudo, changed, was_rendered, &before)? {
+        if !on_paper && self.settle_backdrop_css(target, pseudo, changed, was_rendered, &before)? {
             self.document.install_computed_style(pseudo, compose(self)?);
         }
         Ok(self.document.node(pseudo).computed_style().clone())
@@ -312,6 +325,15 @@ impl Engine {
         &self,
         handle: NodeHandle,
     ) -> Result<Cascaded<'static>, EngineError> {
+        self.backdrop_declarations_with(handle, false)
+    }
+
+    /// The same, with `starting` also those inside `@starting-style`.
+    pub(crate) fn backdrop_declarations_with(
+        &self,
+        handle: NodeHandle,
+        starting: bool,
+    ) -> Result<Cascaded<'static>, EngineError> {
         // One cascade: a custom property's winner is known before any
         // `var()` is replaced (CSS Variables 1).
         let none = AuthoredStyleDeclarations::default();
@@ -331,6 +353,7 @@ impl Engine {
             PseudoElement::Backdrop,
             base.clone(),
             declared.as_ref(),
+            starting,
         )?;
         let (mut declarations, mut important) = match ruled {
             Some(ruled) => ruled,

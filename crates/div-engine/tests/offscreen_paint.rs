@@ -60,7 +60,11 @@ fn node(engine: &mut Engine, parent: NodeHandle, tag: ElementTag, text: &str) ->
 
 fn pixels(engine: &mut Engine) -> Vec<u8> {
     let mut compositor = div_compositor::SoftwareCompositor::default();
-    compositor.render(&engine.scene().unwrap()).unwrap().pixels
+    compositor
+        .render(&engine.scene().unwrap())
+        .unwrap()
+        .pixels
+        .into_vec()
 }
 
 #[test]
@@ -101,4 +105,125 @@ fn a_frame_shows_what_the_whole_page_does() {
         }
     }
     assert!(different.is_empty(), "{}", different.join("\n"));
+}
+
+/// A picture that is larger than its box shows in the margin that
+/// `overflow-clip-margin` leaves it, also from outside of the window.
+#[test]
+fn a_picture_shows_as_far_as_its_clip_lets_it() {
+    let red: Vec<u8> = [200, 0, 0, 255].repeat(400 * 400);
+    let mut png = Vec::new();
+    let mut writer = png::Encoder::new(&mut png, 400, 400);
+    writer.set_color(png::ColorType::Rgba);
+    let mut writer = writer.write_header().unwrap();
+    writer.write_image_data(&red).unwrap();
+    writer.finish().unwrap();
+    for (overflow, reaches) in [
+        ("overflow: hidden", false),
+        ("overflow: clip; overflow-clip-margin: 5px", false),
+        ("overflow: clip; overflow-clip-margin: 60px", true),
+        (
+            "overflow: hidden; overflow-clip-margin: border-box 60px",
+            true,
+        ),
+        ("overflow: visible", true),
+        ("overflow-x: clip; overflow-y: visible", true),
+    ] {
+        let mut engine =
+            Engine::new(ViewportMetrics::from_logical_size(60.0, 40.0, 1.0).unwrap()).unwrap();
+        // The pictures of a long list, the first one below the window.
+        let css = format!(
+            "#list {{ display: block; margin: 60px 0 0 10px; width: 40px }}\n\
+             img {{ display: block; height: 40px; object-fit: none }}\n\
+             #first {{ {overflow} }}"
+        );
+        let (sheet, report) = StyleSheet::from_css(&css);
+        assert!(report.is_empty(), "{report}");
+        engine.adopt_style_sheet(&sheet).unwrap();
+        let root = engine.root();
+        let list = node(&mut engine, root, ElementTag::Div, "");
+        engine.set_attribute(list, "id", "list").unwrap();
+        let picture = engine.register_image_resource("red.png", "image/png", "red", png.clone());
+        for index in 0..60 {
+            let image = node(&mut engine, list, ElementTag::Image, "");
+            if index == 0 {
+                engine.set_attribute(image, "id", "first").unwrap();
+                engine
+                    .set_image_resource(image, picture, Some((400.0, 400.0)))
+                    .unwrap();
+            }
+        }
+        engine.update().unwrap();
+        let shown = pixels(&mut engine);
+        engine.set_layered_paint_capture_enabled(true);
+        let whole = pixels(&mut engine);
+        assert!(shown == whole, "{overflow}");
+        let row = &shown[10 * 60 * 4..];
+        assert_eq!(
+            row[30 * 4..][..4] == [200, 0, 0, 255],
+            reaches,
+            "{overflow}"
+        );
+    }
+}
+
+/// Rows outside of the scroller come into sight without a scroll, once what
+/// they paint has been worked out for the frames before.
+#[test]
+fn a_changed_row_shows_in_the_next_frame() {
+    const LOOKS: &str = "\
+        #scroller > span { height: 20px }\n\
+        .shadow { box-shadow: 0 -700px 4px 10px rgb(0, 0, 255) }\n\
+        .text .em { text-shadow: 0 -700px 3px rgb(0, 0, 255) }\n\
+        .moved .em { position: relative; top: -700px }\n\
+        .turned { transform: translateY(-700px) }\n\
+        .thick { outline: 700px solid rgb(0, 200, 0) }\n\
+        .tall .em { font-size: 900px; line-height: 4px }\n";
+    let mut engine =
+        Engine::new(ViewportMetrics::from_logical_size(320.0, 200.0, 1.25).unwrap()).unwrap();
+    let (sheet, report) = StyleSheet::from_css(&format!("{PAGE}{LOOKS}"));
+    assert!(report.is_empty(), "{report}");
+    engine.adopt_style_sheet(&sheet).unwrap();
+    let root = engine.root();
+    let scroller = node(&mut engine, root, ElementTag::Div, "");
+    engine.set_attribute(scroller, "id", "scroller").unwrap();
+    let mut rows = Vec::new();
+    for index in 0..60 {
+        let row = node(&mut engine, scroller, ElementTag::Span, "");
+        // The words are two boxes below the row.
+        let middle = node(&mut engine, row, ElementTag::Div, "");
+        let inner = node(
+            &mut engine,
+            middle,
+            ElementTag::Legend,
+            &format!("Row {index}"),
+        );
+        engine.set_attribute(inner, "class", "em").unwrap();
+        rows.push(row);
+    }
+    let still = pixels(&mut engine);
+    engine.scroll_to(scroller, 0.0, 5.0).unwrap();
+    pixels(&mut engine);
+    engine.scroll_to(scroller, 0.0, 0.0).unwrap();
+    assert!(pixels(&mut engine) == still);
+    for look in ["shadow", "text", "moved", "turned", "thick", "tall"] {
+        // They are 25 pixels high, so these lie 700 to 800 pixels down.
+        for row in [28, 30, 32] {
+            engine.set_attribute(rows[row], "class", look).unwrap();
+        }
+        let shown = pixels(&mut engine);
+        assert!(shown != still, "{look} shows nothing");
+        engine.set_layered_paint_capture_enabled(true);
+        assert!(shown == pixels(&mut engine), "{look}");
+        engine.set_layered_paint_capture_enabled(false);
+        for row in [28, 30, 32] {
+            engine.set_attribute(rows[row], "class", "").unwrap();
+        }
+        assert!(pixels(&mut engine) == still, "{look} stays");
+        // Work out what the rows paint once more, for the next look.
+        engine.scroll_to(scroller, 0.0, 5.0).unwrap();
+        pixels(&mut engine);
+        engine.scroll_to(scroller, 0.0, 0.0).unwrap();
+        assert!(pixels(&mut engine) == still, "{look} stays after a scroll");
+    }
 }

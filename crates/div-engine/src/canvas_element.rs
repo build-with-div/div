@@ -175,6 +175,11 @@ pub(crate) struct CanvasTable {
 }
 
 impl CanvasTable {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.entries.len() + self.decoded.len()
+    }
+
     fn allocate(&mut self, width: u32, height: u32) -> CanvasSlotId {
         let entry = CanvasEntry {
             width,
@@ -226,8 +231,9 @@ impl Engine {
         );
     }
 
-    /// Frees the node's canvas entry and frame.
+    /// Frees the node's canvas entry and frame, or its frame of video.
     pub(crate) fn release_canvas_slot(&mut self, node: NodeId) {
+        self.document.clear_video_frame(node);
         if let Some(slot) = self.canvas_slot(node) {
             self.canvases.release(slot);
             self.document.clear_canvas_frame(slot);
@@ -241,6 +247,9 @@ impl Engine {
         node: NodeId,
         next: Option<ReplacedContent>,
     ) {
+        if !next.is_some_and(|content| content.resource == ReplacedResourceKind::VideoFrame) {
+            self.document.clear_video_frame(node);
+        }
         let Some(slot) = self.canvas_slot(node) else {
             return;
         };
@@ -396,10 +405,13 @@ impl Engine {
 
     /// The element as a `CanvasImageSource` for `drawImage` or
     /// `createPattern`: a `<canvas>`'s bitmap now (transparent before its
-    /// first `getContext`), or an `<img>`'s picture. Fails for a node that is
-    /// neither.
+    /// first `getContext`), an `<img>`'s picture or a `<video>`'s frame.
+    /// Fails for any other node.
     pub fn canvas_image_source(&mut self, handle: NodeHandle) -> Result<CanvasSource, EngineError> {
         let node = self.resolve(handle)?;
+        if let Some(source) = self.video_canvas_source(node) {
+            return Ok(source);
+        }
         if let Some(slot) = self.canvas_slot(node) {
             let entry = self.canvases.entry_mut(slot);
             let (width, height) = (entry.width, entry.height);
@@ -418,7 +430,9 @@ impl Engine {
         }) = self.document.node(node).replaced
         else {
             if self.element_tag(handle)? != ElementTag::Image {
-                return Err(EngineError::InvalidInput("not an image or canvas element"));
+                return Err(EngineError::InvalidInput(
+                    "not an image, canvas or video element",
+                ));
             }
             if let Some(reason) = self.missing_image(handle) {
                 return Ok(if reason == crate::MissingImage::Broken {

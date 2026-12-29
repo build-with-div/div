@@ -297,9 +297,10 @@ inputs hash and `Cargo.lock`.
 
 ## Fuzzing and sanitizers
 
-The isolated `fuzz` workspace has targets for FFI values, tree
-mutations, event sequences, resources, and animation sampling. Scheduled CI
-runs these with a pinned nightly and also runs Miri plus address, leak, and
+The isolated `fuzz` workspace has targets for the CSS, SVG, image and font
+readers, for changes of the tree with layout and paint, for text editing and
+events, and for the C interface ([list](../fuzz/README.md)). Scheduled CI runs
+these with a pinned nightly and also runs Miri plus address, leak, and
 undefined-behavior sanitizers. See [CI](CI.md) and
 [hardening](v02/hardening.md).
 

@@ -24,11 +24,12 @@ use div_geometry::{
 use div_style::{
     BoxDecorationBreak, BoxSizing, BreakInside, BreakValue, Clear, ColumnSpan, ComputedStyle,
     ContentPosition, Direction, Display, Float, FontFamily, ItemPosition, ListStylePosition,
-    ListStyleType, MarginTrim, Overflow, Position, PositionArea, TextAlign, TextEmphasisMark,
-    VerticalAlign, WebkitBoxOrient, WhiteSpace,
+    MarginTrim, Overflow, Position, TextAlign, TextEmphasisMark, VerticalAlign, WebkitBoxOrient,
+    WhiteSpace,
 };
 
 use crate::block_axis::distance_from_block_start;
+use crate::column_breaks::ColumnBreak;
 use crate::constraint_space::ConstraintSpace;
 use crate::exclusions::float_utils::{position_float, UnpositionedFloat};
 use crate::exclusions::{ClearType, ExclusionArea, ExclusionSpace, ExclusionType};
@@ -38,75 +39,7 @@ use crate::length_resolver::{resolve_length, resolve_margin_or_padding};
 use crate::out_of_flow::OutOfFlowCandidate;
 
 mod aspect_ratio_box_sizing;
-
-fn fragment_rect_for_node(
-    fragments: &[Fragment],
-    target: NodeId,
-    ancestor_offset: PhysicalOffset,
-) -> Option<(PhysicalOffset, PhysicalSize)> {
-    for fragment in fragments {
-        let offset = PhysicalOffset::new(
-            ancestor_offset.left + fragment.offset.left,
-            ancestor_offset.top + fragment.offset.top,
-        );
-        if fragment.node_id == target {
-            return Some((offset, fragment.size));
-        }
-        if let Some(found) = fragment_rect_for_node(&fragment.children, target, offset) {
-            return Some(found);
-        }
-    }
-    None
-}
-
-/// Resolve an automatic static-position rectangle from a named anchor that
-/// has already participated in the current containing block's in-flow pass.
-/// The ordinary out-of-flow solver then performs shrink-to-fit sizing and
-/// margin handling around the selected static edges.
-fn apply_anchor_position_area(
-    doc: &dyn LayoutDocument,
-    candidate: &mut OutOfFlowCandidate,
-    in_flow_fragments: &[Fragment],
-) {
-    let Some(anchor_name) = candidate.style.position_anchor.as_deref() else {
-        return;
-    };
-    if candidate.style.position_area == PositionArea::None {
-        return;
-    }
-    let Some(anchor_id) = doc.find_anchor_named(anchor_name) else {
-        return;
-    };
-    let Some((offset, size)) =
-        fragment_rect_for_node(in_flow_fragments, anchor_id, PhysicalOffset::zero())
-    else {
-        return;
-    };
-
-    use crate::out_of_flow::StaticPositionEdge::{Center, End, Start};
-    let left = offset.left;
-    let center_x = offset.left + size.width / 2;
-    let right = offset.left + size.width;
-    let top = offset.top;
-    let center_y = offset.top + size.height / 2;
-    let bottom = offset.top + size.height;
-
-    let (x, horizontal_edge, y, vertical_edge) = match candidate.style.position_area {
-        PositionArea::None => return,
-        PositionArea::TopLeft => (left, End, top, End),
-        PositionArea::TopCenter => (center_x, Center, top, End),
-        PositionArea::TopRight => (right, Start, top, End),
-        PositionArea::LeftCenter => (left, End, center_y, Center),
-        PositionArea::Center => (center_x, Center, center_y, Center),
-        PositionArea::RightCenter => (right, Start, center_y, Center),
-        PositionArea::BottomLeft => (left, End, bottom, Start),
-        PositionArea::BottomCenter => (center_x, Center, bottom, Start),
-        PositionArea::BottomRight => (right, Start, bottom, Start),
-    };
-    candidate.static_position = PhysicalOffset::new(x, y);
-    candidate.static_position_horizontal_edge = horizontal_edge;
-    candidate.static_position_vertical_edge = vertical_edge;
-}
+mod float_in_line;
 
 pub(crate) fn style_with_logical_dimensions(
     style: &ComputedStyle,
@@ -2325,12 +2258,7 @@ pub(crate) fn block_layout_contents(
     // that marker occupies an anonymous line before the first block child.
     // Make the line part of normal block flow (and a margin-collapse barrier),
     // rather than merely using it as an auto-height minimum below.
-    if style.display == Display::ListItem
-        && style.list_style_type != ListStyleType::None
-        && style.list_style_position == ListStylePosition::Inside
-        && has_block
-        && !has_inline
-    {
+    if has_block && crate::list_marker::is_before_block(doc.source_document(), node_id, style) {
         let marker_line = crate::list_marker::line_height(doc.source_document(), style);
         block_offset = block_offset + marker_line;
         intrinsic_block_size = intrinsic_block_size + marker_line;
@@ -2353,6 +2281,7 @@ pub(crate) fn block_layout_contents(
             // inline content with float-aware per-line available width.
             let mut exclusion_space_inline = initial_exclusion_space(space);
             let inherited_exclusion_space_inline = exclusion_space_inline.clone();
+            exclusion_space_inline.begin_inline_content();
             let collected = crate::inline::collected_items::collect(
                 doc,
                 node_id,
@@ -2518,59 +2447,24 @@ pub(crate) fn block_layout_contents(
                             + source.line_height * crossed_clearing_breaks as i32;
                         cleared_float_shelf = Some(clearance.max_of(line_floor));
                     }
-                    let margin = resolve_margins_in_parent_axes(
-                        child_style,
+                    let line_top = source.block_offset
+                        + block_in_inline_source_advances
+                            .iter()
+                            .filter(|(item_index, _)| *item_index < placeholder.item_index)
+                            .fold(LayoutUnit::zero(), |sum, (_, advance)| sum + *advance);
+                    let computed_source_block = if float_in_line::starts_below_its_line(
+                        doc,
+                        child_id,
+                        &source,
+                        block_offset + line_top - content_edge,
                         child_available_inline,
-                        space.writing_direction,
-                    );
-                    let inline_length =
-                        inline_size_in_parent_axes(child_style, space.writing_direction);
-                    let estimated_border_box = if inline_length.is_auto() {
-                        crate::out_of_flow::compute_shrink_to_fit_width_with_layout(
-                            doc,
-                            child_id,
-                            child_available_inline,
-                        )
+                        space,
+                        &exclusion_space_inline,
+                    ) {
+                        line_top + source.line_height
                     } else {
-                        let specified = resolve_length(
-                            inline_length,
-                            child_available_inline,
-                            LayoutUnit::zero(),
-                            LayoutUnit::zero(),
-                        );
-                        if child_style.box_sizing == BoxSizing::BorderBox {
-                            specified
-                        } else {
-                            let child_border = resolve_border(child_style);
-                            let child_padding =
-                                resolve_padding(child_style, child_available_inline);
-                            let border_padding_inline = if space.writing_direction.is_horizontal() {
-                                child_border.left
-                                    + child_border.right
-                                    + child_padding.left
-                                    + child_padding.right
-                            } else {
-                                child_border.top
-                                    + child_border.bottom
-                                    + child_padding.top
-                                    + child_padding.bottom
-                            };
-                            specified + border_padding_inline
-                        }
+                        line_top
                     };
-                    let estimated_margin_box = (margin.left + estimated_border_box + margin.right)
-                        .clamp_negative_to_zero();
-                    let computed_source_block = if source.preceding_inline_size > LayoutUnit::zero()
-                        && source.preceding_inline_size + estimated_margin_box
-                            > child_available_inline
-                    {
-                        source.block_offset + source.line_height
-                    } else {
-                        source.block_offset
-                    } + block_in_inline_source_advances
-                        .iter()
-                        .filter(|(item_index, _)| *item_index < placeholder.item_index)
-                        .fold(LayoutUnit::zero(), |sum, (_, advance)| sum + *advance);
                     // An auto-clamped float whose outer width pushes its following
                     // text beyond the physical clamp edge has no retained line to
                     // participate in. Discard it with that continuation. A float
@@ -3639,6 +3533,7 @@ pub(crate) fn block_layout_contents(
                     // collapsible whitespace. Place them before deciding whether
                     // an anonymous line box is needed, so a whitespace-only run
                     // cannot silently discard later floated siblings.
+                    exclusion_space_mixed.begin_inline_content();
                     let collected =
                         crate::inline::collected_items::collect(doc, node_id, Some(inline_run));
                     let inline_run_items = &collected.items;
@@ -3682,7 +3577,22 @@ pub(crate) fn block_layout_contents(
                         preceding_item_index = placeholder.item_index;
                         let source_block = inline_run_float_positions
                             .get(&placeholder.node_id)
-                            .map(|source| source.block_offset)
+                            .map(|source| {
+                                let below = float_in_line::starts_below_its_line(
+                                    doc,
+                                    placeholder.node_id,
+                                    source,
+                                    block_offset + source.block_offset - content_edge,
+                                    child_available_inline,
+                                    space,
+                                    &exclusion_space_mixed,
+                                );
+                                if below {
+                                    source.block_offset + source.line_height
+                                } else {
+                                    source.block_offset
+                                }
+                            })
                             .unwrap_or_default();
                         let float_block_offset = (block_offset + source_block)
                             .max_of(content_edge + clearing_float_floor);
@@ -5156,9 +5066,22 @@ pub(crate) fn block_layout_contents(
         MarginStrut::new()
     };
 
-    if style.display == Display::ListItem
-        && style.list_style_type != ListStyleType::None
-        && height_is_effectively_auto
+    // An outside marker that is taller than the first line of a child, such as
+    // one in larger letters, lowers that child.
+    if let Some((first, shift)) =
+        crate::list_marker::block_child_shift(doc, node_id, style, &child_fragments)
+    {
+        for child in &mut child_fragments[first..] {
+            child.offset.top += shift;
+        }
+        intrinsic_block_size += shift;
+        for baseline in [&mut first_baseline_result, &mut last_baseline_result] {
+            *baseline = baseline.map(|baseline| baseline + shift);
+        }
+    }
+
+    if height_is_effectively_auto
+        && crate::list_marker::makes_line(doc, node_id, style, &child_fragments)
     {
         intrinsic_block_size = intrinsic_block_size
             .max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));
@@ -5438,7 +5361,6 @@ pub(crate) fn block_layout_contents(
                 c.static_position.left += physical_scrollbar_insets.left;
                 c.static_position.top += physical_scrollbar_insets.top;
             }
-            apply_anchor_position_area(doc, c, &child_fragments);
         }
 
         // Iteratively process OOF candidates. Each pass may produce nested OOF
@@ -5827,11 +5749,11 @@ fn suppress_nested_principal_decoration_duplicates(fragment: &mut Fragment) {
 /// before an ancestor resolves its own sticky child. Helper boxes are traversed
 /// but never acquire a separate authored scrolling/effect boundary.
 fn populate_sticky_geometry(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
-    if !crate::sticky_layout::has_sticky_box(doc, fragment) {
+    if !crate::fragment_facts::has_sticky_box(doc, fragment) {
         return;
     }
     for index in 0..fragment.children.len() {
-        if crate::sticky_layout::has_sticky_box(doc, &fragment.children[index]) {
+        if crate::fragment_facts::has_sticky_box(doc, &fragment.children[index]) {
             populate_sticky_geometry(doc, &mut fragment.children[index]);
         }
     }
@@ -7116,8 +7038,7 @@ fn layout_block_child(
     // the list item's marker/line participation even when every authored
     // descendant has zero block size, so the item's trailing margin must not
     // collapse through it as though the item were empty.
-    let child_has_list_marker_content = child_style.display == Display::ListItem
-        && child_style.list_style_type != div_style::ListStyleType::None;
+    let child_has_list_marker_content = child_style.has_list_marker();
     let child_is_self_collapsing = child_fragment.size.height == LayoutUnit::zero()
         && child_bp_block == LayoutUnit::zero()
         && !child_is_new_fc
@@ -7652,7 +7573,7 @@ fn table_has_repeatable_section(doc: &dyn LayoutDocument, table_id: NodeId) -> b
             (matches!(
                 style.display,
                 Display::TableHeaderGroup | Display::TableFooterGroup
-            ) && style.break_inside.is_avoid())
+            ) && style.break_inside.avoids_column())
                 || (child != table_id
                     && !style.display.is_table_wrapper()
                     && walk(doc, child, table_id))
@@ -8994,10 +8915,10 @@ fn parallel_table_edge_break(
         } else {
             propagated_break_after(doc, cell_id)
         };
-        if candidate.is_forced() {
+        if candidate.forces_column() {
             return Some(candidate);
         }
-        if candidate.is_avoid() {
+        if candidate.avoids_column() {
             avoided = Some(candidate);
         }
     }
@@ -9028,7 +8949,7 @@ fn joins_child_break_values(style: &ComputedStyle) -> bool {
 
 pub(crate) fn propagated_break_before(doc: &dyn LayoutDocument, node_id: NodeId) -> BreakValue {
     let style = &doc.node(node_id).style;
-    if style.break_before.is_forced() {
+    if style.break_before.forces_column() {
         return style.break_before;
     }
     if is_monolithic_for_fragmentation(style) {
@@ -9038,7 +8959,7 @@ pub(crate) fn propagated_break_before(doc: &dyn LayoutDocument, node_id: NodeId)
         return style.break_before;
     }
     if let Some(edge_break) = parallel_table_edge_break(doc, node_id, true) {
-        if edge_break.is_forced() || !style.break_before.is_avoid() {
+        if edge_break.forces_column() || !style.break_before.avoids_column() {
             return edge_break;
         }
     }
@@ -9052,10 +8973,10 @@ pub(crate) fn propagated_break_before(doc: &dyn LayoutDocument, node_id: NodeId)
                 continue;
             }
             let candidate = propagated_break_before(doc, child_id);
-            if candidate.is_forced() {
+            if candidate.forces_column() {
                 return candidate;
             }
-            if candidate.is_avoid() {
+            if candidate.avoids_column() {
                 avoided = Some(candidate);
             }
         }
@@ -9133,7 +9054,7 @@ fn fragmentation_unit_extent_at(
     }
     let style = &doc.node(fragment.node_id).style;
     let is_monolithic = node_is_monolithic_for_fragmentation(doc, fragment.node_id);
-    if style.break_inside.is_avoid() || is_monolithic {
+    if style.break_inside.avoids_column() || is_monolithic {
         return (fragment.size.height - source_offset).clamp_negative_to_zero();
     }
 
@@ -9231,7 +9152,7 @@ fn constrained_block_leading_balance_unit(
         }
         let child_unit = if !child.node_id.is_none()
             && (node_is_monolithic_for_fragmentation(doc, child.node_id)
-                || doc.node(child.node_id).style.break_inside.is_avoid())
+                || doc.node(child.node_id).style.break_inside.avoids_column())
         {
             child.size.height
         } else {
@@ -9264,7 +9185,8 @@ fn leading_avoid_group_extent(doc: &dyn LayoutDocument, fragment: &Fragment) -> 
         return fragment.size.height;
     }
     let style = &doc.node(fragment.node_id).style;
-    if style.break_inside.is_avoid() || node_is_monolithic_for_fragmentation(doc, fragment.node_id)
+    if style.break_inside.avoids_column()
+        || node_is_monolithic_for_fragmentation(doc, fragment.node_id)
     {
         return fragment.size.height;
     }
@@ -9358,7 +9280,7 @@ fn indivisible_descendant_crossing_boundary(
                     .size
                     .height
                     .max_of(fragment_in_flow_block_bottom(child, doc));
-            if child_style.break_inside.is_avoid()
+            if child_style.break_inside.avoids_column()
                 || node_is_monolithic_for_fragmentation(doc, child.node_id)
             {
                 return (child_source_start < boundary && child_source_end > boundary).then_some((
@@ -9794,7 +9716,7 @@ fn repeated_table_sections(fragment: &Fragment, doc: &dyn LayoutDocument) -> Rep
             continue;
         }
         let style = &doc.node(child.node_id).style;
-        if !style.break_inside.is_avoid() {
+        if !style.break_inside.avoids_column() {
             continue;
         }
         let repeated_block_size =
@@ -9999,7 +9921,9 @@ fn prepare_repeated_table_slice(
             continue;
         }
         match doc.node(child.node_id).style.display {
-            Display::TableHeaderGroup if doc.node(child.node_id).style.break_inside.is_avoid() => {
+            Display::TableHeaderGroup
+                if doc.node(child.node_id).style.break_inside.avoids_column() =>
+            {
                 if !repeats_sections {
                     child.size.height = LayoutUnit::zero();
                     child.has_overflow_clip = true;
@@ -10015,7 +9939,9 @@ fn prepare_repeated_table_slice(
                 }
                 header_offset = header_offset + child.size.height;
             }
-            Display::TableFooterGroup if doc.node(child.node_id).style.break_inside.is_avoid() => {
+            Display::TableFooterGroup
+                if doc.node(child.node_id).style.break_inside.avoids_column() =>
+            {
                 if !repeats_sections {
                     child.size.height = LayoutUnit::zero();
                     child.has_overflow_clip = true;
@@ -10066,7 +9992,7 @@ fn prepare_repeated_table_slice(
         let repeated_header_has_nested_multicol = fragment.children.iter().any(|child| {
             !child.node_id.is_none()
                 && doc.node(child.node_id).style.display == Display::TableHeaderGroup
-                && doc.node(child.node_id).style.break_inside.is_avoid()
+                && doc.node(child.node_id).style.break_inside.avoids_column()
                 && contains_multicol_fragment(child)
         });
         if repeated_header_has_nested_multicol {
@@ -10080,8 +10006,8 @@ fn prepare_repeated_table_slice(
                 }
                 let style = &doc.node(child.node_id).style;
                 match style.display {
-                    Display::TableHeaderGroup if style.break_inside.is_avoid() => 1,
-                    Display::TableFooterGroup if style.break_inside.is_avoid() => 2,
+                    Display::TableHeaderGroup if style.break_inside.avoids_column() => 1,
+                    Display::TableFooterGroup if style.break_inside.avoids_column() => 2,
                     _ => 0,
                 }
             });
@@ -10121,8 +10047,8 @@ fn repeated_table_body_slice_size(
             || previous_style.caption_side != div_style::CaptionSide::Bottom
             || next_style.display != Display::TableCaption
             || next_style.caption_side != div_style::CaptionSide::Bottom
-            || !(propagated_break_before(doc, next.node_id).is_avoid()
-                || next_style.break_before.is_avoid())
+            || !(propagated_break_before(doc, next.node_id).avoids_column()
+                || next_style.break_before.avoids_column())
         {
             continue;
         }
@@ -10207,7 +10133,8 @@ fn repeated_table_body_slice_size(
             continue;
         }
         if end <= limit
-            && (child_style.break_inside.is_avoid() || child_style.display == Display::TableRow)
+            && (child_style.break_inside.avoids_column()
+                || child_style.display == Display::TableRow)
         {
             furthest_boundary = furthest_boundary.max_of(end);
         }
@@ -10317,10 +10244,10 @@ fn captioned_repeated_table_flow(
         }
         let style = &doc.node(child.node_id).style;
         match style.display {
-            Display::TableHeaderGroup if style.break_inside.is_avoid() => {
+            Display::TableHeaderGroup if style.break_inside.avoids_column() => {
                 header = header + child.size.height;
             }
-            Display::TableFooterGroup if style.break_inside.is_avoid() => {
+            Display::TableFooterGroup if style.break_inside.avoids_column() => {
                 footer = footer + child.size.height;
             }
             Display::TableCaption | Display::TableColumn | Display::TableColumnGroup => {}
@@ -10449,13 +10376,13 @@ fn prepare_captioned_repeated_table_slice(
         let style = (!child.node_id.is_none()).then(|| &doc.node(child.node_id).style);
         match style.map_or(Display::TableRowGroup, |style| style.display) {
             Display::TableHeaderGroup
-                if style.is_some_and(|style| style.break_inside.is_avoid()) =>
+                if style.is_some_and(|style| style.break_inside.avoids_column()) =>
             {
                 child.offset.top = flow_consumed + header_offset;
                 header_offset = header_offset + child.size.height;
             }
             Display::TableFooterGroup
-                if style.is_some_and(|style| style.break_inside.is_avoid()) =>
+                if style.is_some_and(|style| style.break_inside.avoids_column()) =>
             {
                 child.offset.top = flow_consumed + footer_offset;
                 footer_offset = footer_offset + child.size.height;
@@ -10672,7 +10599,7 @@ fn position_nested_repeated_table_headers(table: &mut Fragment, doc: &dyn Layout
             continue;
         }
         let style = &doc.node(child.node_id).style;
-        if style.display == Display::TableHeaderGroup && style.break_inside.is_avoid() {
+        if style.display == Display::TableHeaderGroup && style.break_inside.avoids_column() {
             let translation =
                 fragment_visual_translation(child, doc, inline_size, source_block_size);
             child.offset.top = header_offset + translation.top;
@@ -11168,10 +11095,10 @@ fn column_flex_edge_break_after(doc: &dyn LayoutDocument, node_id: NodeId) -> Op
 
         if cursor == main_size {
             let candidate = child_style.break_after;
-            if candidate.is_forced() {
+            if candidate.forces_column() {
                 return Some(candidate);
             }
-            if candidate.is_avoid() {
+            if candidate.avoids_column() {
                 avoided = Some(candidate);
             }
             cursor = LayoutUnit::zero();
@@ -11182,7 +11109,7 @@ fn column_flex_edge_break_after(doc: &dyn LayoutDocument, node_id: NodeId) -> Op
 
 pub(crate) fn propagated_break_after(doc: &dyn LayoutDocument, node_id: NodeId) -> BreakValue {
     let style = &doc.node(node_id).style;
-    if style.break_after.is_forced() {
+    if style.break_after.forces_column() {
         return style.break_after;
     }
     if is_monolithic_for_fragmentation(style) {
@@ -11191,7 +11118,7 @@ pub(crate) fn propagated_break_after(doc: &dyn LayoutDocument, node_id: NodeId) 
         return style.break_after;
     }
     if let Some(edge_break) = parallel_table_edge_break(doc, node_id, false) {
-        if edge_break.is_forced() || !style.break_after.is_avoid() {
+        if edge_break.forces_column() || !style.break_after.avoids_column() {
             return edge_break;
         }
     }
@@ -11205,10 +11132,10 @@ pub(crate) fn propagated_break_after(doc: &dyn LayoutDocument, node_id: NodeId) 
                 continue;
             }
             let candidate = propagated_break_after(doc, child_id);
-            if candidate.is_forced() {
+            if candidate.forces_column() {
                 return candidate;
             }
-            if candidate.is_avoid() {
+            if candidate.avoids_column() {
                 avoided = Some(candidate);
             }
         }
@@ -11218,7 +11145,7 @@ pub(crate) fn propagated_break_after(doc: &dyn LayoutDocument, node_id: NodeId) 
     }
     let edge_break = column_flex_edge_break_after(doc, node_id);
     if let Some(value) = edge_break {
-        if value.is_forced() {
+        if value.forces_column() {
             return value;
         }
     }
@@ -11240,7 +11167,7 @@ pub(crate) fn propagated_break_after(doc: &dyn LayoutDocument, node_id: NodeId) 
             continue;
         }
         let descendant = propagated_break_after(doc, child_id);
-        if descendant.is_forced() || descendant.is_avoid() {
+        if descendant.forces_column() || descendant.avoids_column() {
             return descendant;
         }
         break;
@@ -11781,7 +11708,7 @@ fn avoid_descendant_break_before(
                 let style = &doc.node(child.node_id).style;
                 establishes_nested_fragmentation_context =
                     crate::multicol::ColumnLayoutAlgorithm::from_style(style).is_some();
-                if style.break_inside.is_avoid()
+                if style.break_inside.avoids_column()
                     && !(table_root && inside_spanning_table_cell)
                     && !style.position.is_positioned()
                     && child_top.raw() > consumed.raw()
@@ -11891,7 +11818,8 @@ fn discardable_avoid_start_margin_at(
                 .top;
                 let margin_start = child_top - block_start_margin;
                 if !style.position.is_positioned()
-                    && (style.break_inside.is_avoid() || is_monolithic_for_fragmentation(style))
+                    && (style.break_inside.avoids_column()
+                        || is_monolithic_for_fragmentation(style))
                     && block_start_margin > LayoutUnit::zero()
                     && margin_start <= consumed
                     && consumed < child_top
@@ -11972,8 +11900,8 @@ fn last_descendant_sibling_break_between(
             let child_top = parent_top + child.offset.top;
             if previous_in_flow.is_some() {
                 let previous = previous_in_flow.unwrap();
-                let avoids = propagated_break_after(doc, previous).is_avoid()
-                    || propagated_break_before(doc, child.node_id).is_avoid();
+                let avoids = propagated_break_after(doc, previous).avoids_column()
+                    || propagated_break_before(doc, child.node_id).avoids_column();
                 if !avoids
                     && child_top > min_break
                     && child_top <= max_break
@@ -12045,10 +11973,10 @@ fn descendant_avoid_boundary_backtrack(
             }
             let previous_style = &doc.node(previous.node_id).style;
             let next_style = &doc.node(next.node_id).style;
-            let avoids_boundary = propagated_break_after(doc, previous.node_id).is_avoid()
-                || previous_style.break_after.is_avoid()
-                || propagated_break_before(doc, next.node_id).is_avoid()
-                || next_style.break_before.is_avoid();
+            let avoids_boundary = propagated_break_after(doc, previous.node_id).avoids_column()
+                || previous_style.break_after.avoids_column()
+                || propagated_break_before(doc, next.node_id).avoids_column()
+                || next_style.break_before.avoids_column();
             let previous_top = ancestor_top + previous.offset.top;
             let next_top = ancestor_top + next.offset.top;
             let next_bottom = next_top + fragment_in_flow_block_bottom(next, doc);
@@ -12145,7 +12073,7 @@ fn bottom_abspos_avoid_descendant_break_before(
                 let style = &doc.node(child.node_id).style;
                 establishes_nested_fragmentation_context =
                     crate::multicol::ColumnLayoutAlgorithm::from_style(style).is_some();
-                if style.break_inside.is_avoid()
+                if style.break_inside.avoids_column()
                     && !style.position.is_positioned()
                     && child_top.raw() > consumed.raw()
                     && child_top.raw() < break_at.raw()
@@ -12216,7 +12144,7 @@ fn bottom_abspos_avoid_descendant_crossing(
 
             if !child.node_id.is_none() {
                 let style = &doc.node(child.node_id).style;
-                if style.break_inside.is_avoid()
+                if style.break_inside.avoids_column()
                     && !style.position.is_positioned()
                     && child_top.raw() > consumed.raw()
                     && child_top.raw() < break_at.raw()
@@ -12261,7 +12189,7 @@ fn suppress_avoid_descendants_at_or_after(
         }
         let child_top = parent_top + child.offset.top;
         let style = &doc.node(child.node_id).style;
-        !(style.break_inside.is_avoid()
+        !(style.break_inside.avoids_column()
             && !style.position.is_positioned()
             && child_top.raw() >= cutoff.raw())
     });
@@ -12331,7 +12259,7 @@ fn forced_break_descendant_top(
             let child_top = parent_top + child.offset.top;
             if !child.node_id.is_none() {
                 let style = &doc.node(child.node_id).style;
-                if style.break_before.is_forced()
+                if style.break_before.forces_column()
                     && best.is_none_or(|current| child_top.raw() < current.raw())
                 {
                     *best = Some(child_top);
@@ -12370,7 +12298,7 @@ fn next_forced_break_descendant_top(
                 child_inside_table = child_inside_table
                     || style.display.is_table_wrapper()
                     || style.display.is_table_part();
-                if style.break_before.is_forced()
+                if style.break_before.forces_column()
                     && child_top > after
                     && best.is_none_or(|current| child_top < current)
                 {
@@ -12381,7 +12309,7 @@ fn next_forced_break_descendant_top(
                 }
                 let child_bottom = child_top + child.size.height;
                 if child_inside_table
-                    && style.break_after.is_forced()
+                    && style.break_after.forces_column()
                     && child_bottom > after
                     && best.is_none_or(|current| child_bottom < current)
                 {
@@ -12432,7 +12360,8 @@ fn forced_descendant_balance_floor(fragment: &Fragment, doc: &dyn LayoutDocument
             continue;
         }
         let forces_before = !child.node_id.is_none()
-            && (propagated_break_before(doc, child.node_id).is_forced() || previous_forces_after);
+            && (propagated_break_before(doc, child.node_id).forces_column()
+                || previous_forces_after);
         if forces_before && segment_end > segment_start {
             floor = floor.max_of(segment_end - segment_start);
             segment_start = child.offset.top;
@@ -12440,7 +12369,7 @@ fn forced_descendant_balance_floor(fragment: &Fragment, doc: &dyn LayoutDocument
         }
         segment_end = segment_end.max_of(child.offset.top + child.size.height);
         previous_forces_after =
-            !child.node_id.is_none() && propagated_break_after(doc, child.node_id).is_forced();
+            !child.node_id.is_none() && propagated_break_after(doc, child.node_id).forces_column();
         if previous_forces_after {
             floor = floor.max_of(segment_end - segment_start);
             segment_start = segment_end;
@@ -12516,7 +12445,8 @@ pub(crate) fn apply_forced_descendant_offsets_at(
             continue;
         }
         let child_forces_before = !child.node_id.is_none()
-            && (propagated_break_before(doc, child.node_id).is_forced() || previous_forces_after);
+            && (propagated_break_before(doc, child.node_id).forces_column()
+                || previous_forces_after);
         if child_forces_before && flow_end > LayoutUnit::zero() {
             let global_flow_end = flow_start + flow_end;
             let next_fragmentainer = LayoutUnit::from_raw(
@@ -12539,7 +12469,7 @@ pub(crate) fn apply_forced_descendant_offsets_at(
         }
         flow_end = flow_end.max_of(child.offset.top + child.size.height);
         previous_forces_after =
-            !child.node_id.is_none() && propagated_break_after(doc, child.node_id).is_forced();
+            !child.node_id.is_none() && propagated_break_after(doc, child.node_id).forces_column();
     }
     if saw_forced_boundary {
         fragment.size.height = fragment.size.height.max_of(flow_end);
@@ -12675,7 +12605,7 @@ fn resolve_nested_monolithic_flex_breaks(
             && (node_is_monolithic_for_fragmentation(doc, child.node_id)
                 // An avoided descendant is also an indivisible break unit
                 // while it fits in one fragmentainer.
-                || doc.node(child.node_id).style.break_inside.is_avoid());
+                || doc.node(child.node_id).style.break_inside.avoids_column());
         if child_is_monolithic && child.size.height <= fragmentainer_block_size {
             let remainder = child_global_top
                 .raw()
@@ -12780,13 +12710,13 @@ fn fragment_propagates_forced_break_before(fragment: &Fragment, doc: &dyn Layout
             .is_some_and(|child| fragment_propagates_forced_break_before(child, doc));
     }
     let style = &doc.node(fragment.node_id).style;
-    if style.break_before.is_forced() {
+    if style.break_before.forces_column() {
         return true;
     }
     if is_monolithic_for_fragmentation(style) {
         return false;
     }
-    if propagated_break_before(doc, fragment.node_id).is_forced() {
+    if propagated_break_before(doc, fragment.node_id).forces_column() {
         return true;
     }
 
@@ -12893,7 +12823,7 @@ fn apply_row_flex_fragmentation_breaks(
         });
         let avoids_inside = indices.iter().any(|index| {
             let child = &fragment.children[*index];
-            !child.node_id.is_none() && doc.node(child.node_id).style.break_inside.is_avoid()
+            !child.node_id.is_none() && doc.node(child.node_id).style.break_inside.avoids_column()
         });
 
         let mut adjusted_global_top = container_block_start + line_top + cumulative_shift;
@@ -12969,10 +12899,10 @@ fn apply_row_flex_fragmentation_breaks(
                 let current_ids = item_ids(&indices);
                 let any_forced = previous_ids
                     .iter()
-                    .any(|id| propagated_break_after(doc, *id).is_forced())
+                    .any(|id| propagated_break_after(doc, *id).forces_column())
                     || current_ids
                         .iter()
-                        .any(|id| propagated_break_before(doc, *id).is_forced());
+                        .any(|id| propagated_break_before(doc, *id).forces_column());
                 let avoids_between = previous_ids
                     .iter()
                     .any(|id| avoids_column(propagated_break_after(doc, *id)))
@@ -13199,8 +13129,8 @@ fn apply_column_flex_fragmentation_breaks(
         !child.node_id.is_none()
             && !doc.node(child.node_id).style.is_out_of_flow()
             && subtree_has_forced_break_descendant(doc, child.node_id)
-            && !propagated_break_before(doc, child.node_id).is_forced()
-            && !propagated_break_after(doc, child.node_id).is_forced()
+            && !propagated_break_before(doc, child.node_id).forces_column()
+            && !propagated_break_after(doc, child.node_id).forces_column()
     }) {
         return fragment.size.height;
     }
@@ -13239,7 +13169,7 @@ fn apply_column_flex_fragmentation_breaks(
         )
         .top;
         if flex_is_single_line
-            && propagated_break_before(doc, child.node_id).is_forced()
+            && propagated_break_before(doc, child.node_id).forces_column()
             && margin_top < LayoutUnit::zero()
             && previous_bottom > child.offset.top
         {
@@ -13256,7 +13186,7 @@ fn apply_column_flex_fragmentation_breaks(
             child.offset.top = next_boundary - container_block_start;
             negative_forced_assignment = true;
         } else if !flex_is_single_line
-            && propagated_break_before(doc, child.node_id).is_forced()
+            && propagated_break_before(doc, child.node_id).forces_column()
             && margin_top < LayoutUnit::zero()
             && previous_bottom > LayoutUnit::zero()
             && previous_bottom > child.offset.top
@@ -13401,10 +13331,10 @@ fn apply_column_flex_fragmentation_breaks(
             let current_index = indices[pair_start + 1];
             let previous = &fragment.children[previous_index];
             let current = &fragment.children[current_index];
-            let avoids_between = propagated_break_after(doc, previous.node_id).is_avoid()
-                || doc.node(previous.node_id).style.break_after.is_avoid()
-                || propagated_break_before(doc, current.node_id).is_avoid()
-                || doc.node(current.node_id).style.break_before.is_avoid();
+            let avoids_between = propagated_break_after(doc, previous.node_id).avoids_column()
+                || doc.node(previous.node_id).style.break_after.avoids_column()
+                || propagated_break_before(doc, current.node_id).avoids_column()
+                || doc.node(current.node_id).style.break_before.avoids_column();
             if !avoids_between {
                 continue;
             }
@@ -13476,8 +13406,8 @@ fn apply_column_flex_fragmentation_breaks(
             let last_index = *in_flow_indices.last().expect("at least two flex items");
             let last = &fragment.children[last_index];
             let last_style = &doc.node(last.node_id).style;
-            let avoids_following = last_style.break_after.is_avoid()
-                || propagated_break_after(doc, last.node_id).is_avoid();
+            let avoids_following = last_style.break_after.avoids_column()
+                || propagated_break_after(doc, last.node_id).avoids_column();
             let global_flex_end = container_block_start + fragment.size.height;
             if avoids_following
                 && global_flex_end
@@ -13544,7 +13474,7 @@ fn apply_column_flex_fragmentation_breaks(
             fragment.size.width,
             flex_writing_direction,
         );
-        if propagated_break_before(doc, child.node_id).is_forced() {
+        if propagated_break_before(doc, child.node_id).forces_column() {
             if anchored_negative_items.contains(&child.node_id) {
                 // Already moved past its forced break above.
             } else if !line.has_item && child.offset.top <= LayoutUnit::zero() {
@@ -13561,7 +13491,7 @@ fn apply_column_flex_fragmentation_breaks(
             }
         }
         let child_bottom = child.offset.top + child.size.height;
-        if propagated_break_after(doc, child.node_id).is_forced() {
+        if propagated_break_after(doc, child.node_id).forces_column() {
             line.points.push((child_bottom.raw(), false));
         }
         line.content_end = child_bottom + margins.bottom;
@@ -13798,7 +13728,7 @@ fn apply_column_flex_fragmentation_breaks(
             global_top - LayoutUnit::from_raw(remainder) + fragmentainer_block_size;
         if child.is_first_for_node
             && child.is_last_for_node
-            && child_style.break_inside.is_avoid()
+            && child_style.break_inside.avoids_column()
             && (child.size.height <= fragmentainer_block_size
                 || preserve_definite_decoration_interval)
             && remainder != 0
@@ -13888,7 +13818,7 @@ fn subtree_has_monolithic_positioned_flow(doc: &dyn LayoutDocument, node_id: Nod
             let child_in_positioned_flow =
                 in_positioned_flow || child_style.position.is_absolutely_positioned();
             (child_in_positioned_flow
-                && (child_style.break_inside.is_avoid()
+                && (child_style.break_inside.avoids_column()
                     || is_monolithic_for_fragmentation(child_style)))
                 || walk(doc, child, child_in_positioned_flow)
         })
@@ -14103,7 +14033,7 @@ fn fragment_owned_multicol_in_flow_bottom(
             .unwrap_or(LayoutUnit::zero());
         let contains_atomic_overflow = column.children.iter().any(|child| {
             !child.node_id.is_none()
-                && (doc.node(child.node_id).style.break_inside.is_avoid()
+                && (doc.node(child.node_id).style.break_inside.avoids_column()
                     || is_monolithic_for_fragmentation(&doc.node(child.node_id).style))
                 && child.offset.top + fragment_in_flow_block_bottom(child, doc) > column.size.height
                 && child.decoration_slice.is_none()
@@ -14183,8 +14113,8 @@ fn subtree_has_flex_descendant(doc: &dyn LayoutDocument, node_id: NodeId) -> boo
 fn subtree_has_forced_break_descendant(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
     doc.children(node_id).any(|child| {
         let style = &doc.node(child).style;
-        style.break_before.is_forced()
-            || style.break_after.is_forced()
+        style.break_before.forces_column()
+            || style.break_after.forces_column()
             || subtree_has_forced_break_descendant(doc, child)
     })
 }
@@ -14192,9 +14122,9 @@ fn subtree_has_forced_break_descendant(doc: &dyn LayoutDocument, node_id: NodeId
 fn subtree_has_avoid_break_descendant(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
     doc.children(node_id).any(|child| {
         let style = &doc.node(child).style;
-        style.break_before.is_avoid()
-            || style.break_after.is_avoid()
-            || style.break_inside.is_avoid()
+        style.break_before.avoids_column()
+            || style.break_after.avoids_column()
+            || style.break_inside.avoids_column()
             || subtree_has_avoid_break_descendant(doc, child)
     })
 }
@@ -14287,8 +14217,8 @@ fn apply_multicol_break_before_avoid_links(
     for i in 1..avoid_break_after.len() {
         let child_id = children[i].id;
         let child_style = &doc.node(child_id).style;
-        if !child_style.break_before.is_avoid()
-            && !propagated_break_before(doc, child_id).is_avoid()
+        if !child_style.break_before.avoids_column()
+            && !propagated_break_before(doc, child_id).avoids_column()
         {
             continue;
         }
@@ -14448,11 +14378,11 @@ fn split_portions_have_finite_principal_source(
             || style.float != Float::None
             || style.direction.writing_direction(style.writing_mode) != direction
             || style.box_decoration_break == BoxDecorationBreak::Clone
-            || style.break_before.is_forced()
-            || style.break_after.is_forced()
-            || style.break_before.is_avoid()
-            || style.break_after.is_avoid()
-            || style.break_inside.is_avoid()
+            || style.break_before.forces_column()
+            || style.break_after.forces_column()
+            || style.break_before.avoids_column()
+            || style.break_after.avoids_column()
+            || style.break_inside.avoids_column()
             || style.has_transform()
             || style.has_paint_containment()
             || style.has_layout_containment()
@@ -15301,7 +15231,11 @@ fn slice_translated_fragment_descendants(
                 doc.node(descendant.node_id).style.display,
                 Display::TableHeaderGroup | Display::TableFooterGroup
             )
-            && doc.node(descendant.node_id).style.break_inside.is_avoid()
+            && doc
+                .node(descendant.node_id)
+                .style
+                .break_inside
+                .avoids_column()
         {
             // Repeated table sections are cloned as complete units in every
             // continuation. Slicing a relatively positioned section against
@@ -15636,7 +15570,7 @@ fn materialize_leaf_block_slices(
         if style.display != Display::Block
             || style.position != Position::Static
             || style.float != Float::None
-            || style.break_inside.is_avoid()
+            || style.break_inside.avoids_column()
             || style.box_decoration_break == BoxDecorationBreak::Clone
             || style.has_transform()
             || node_is_monolithic_for_fragmentation(doc, child.node_id)
@@ -16206,11 +16140,11 @@ fn project_completed_split_principal_rows(
             || style.float != Float::None
             || style.direction.writing_direction(style.writing_mode) != direction
             || style.box_decoration_break == BoxDecorationBreak::Clone
-            || style.break_before.is_forced()
-            || style.break_after.is_forced()
-            || style.break_before.is_avoid()
-            || style.break_after.is_avoid()
-            || style.break_inside.is_avoid()
+            || style.break_before.forces_column()
+            || style.break_after.forces_column()
+            || style.break_before.avoids_column()
+            || style.break_after.avoids_column()
+            || style.break_inside.avoids_column()
             || style.has_transform()
             || style.has_paint_containment()
             || style.has_layout_containment()
@@ -16580,7 +16514,7 @@ fn next_forced_nested_spanner_top(
             !child.node_id.is_none()
                 && child.offset.top > source_start
                 && is_in_flow_column_spanner(&doc.node(child.node_id).style)
-                && doc.node(child.node_id).style.break_before.is_forced()
+                && doc.node(child.node_id).style.break_before.forces_column()
         })
         .map(|child| child.offset.top)
         .min()
@@ -20441,10 +20375,10 @@ fn forced_grid_row_balance_height(
                 continue;
             }
             let style = &doc.node(item.node_id).style;
-            if style.break_before.is_forced() {
+            if style.break_before.forces_column() {
                 boundaries.push(item.offset.top);
             }
-            if style.break_after.is_forced() {
+            if style.break_after.forces_column() {
                 boundaries.push(item.offset.top + item.size.height);
             }
         }
@@ -20877,7 +20811,7 @@ fn align_wrapped_negative_forced_boundary_items(fragment: &mut Fragment, doc: &d
             continue;
         }
         let child_style = &doc.node(child.node_id).style;
-        if !propagated_break_before(doc, child.node_id).is_forced()
+        if !propagated_break_before(doc, child.node_id).forces_column()
             || resolve_margin_or_padding(&child_style.margin_top, fragment.size.width)
                 >= LayoutUnit::zero()
         {
@@ -20922,7 +20856,7 @@ fn has_avoid_descendant_crossing_local_block_offset(
             return false;
         }
         let child_local_offset = local_offset - child.offset.top;
-        (child_style.break_inside.is_avoid()
+        (child_style.break_inside.avoids_column()
             && child_local_offset > LayoutUnit::zero()
             && child_local_offset < child.size.height)
             || has_avoid_descendant_crossing_local_block_offset(child, doc, child_local_offset)
@@ -22515,7 +22449,7 @@ fn layout_multicol(
                 // Compute forced break-before for this child (for balancing).
                 let child_node_id = info.id;
                 let prop_bb = propagated_break_before(doc, child_node_id);
-                let forced = prop_bb.is_forced() || prev_break_after_forced_fp;
+                let forced = prop_bb.forces_column() || prev_break_after_forced_fp;
 
                 if let Some(ref split) = info.split_portion {
                     // Split portion: lay out the portion's children and
@@ -22848,7 +22782,7 @@ fn layout_multicol(
                     col_margins_top.push(child_margin_top);
                     col_margins_bottom.push(child_margin_bottom);
                     col_avoid_break.push(
-                        container_style.break_inside.is_avoid()
+                        container_style.break_inside.avoids_column()
                             || is_monolithic_for_fragmentation(container_style)
                             || descendant_lines_are_unbreakable(&wrapper, container_style, doc)
                             || split.child_ids.iter().any(|child_id| {
@@ -22856,14 +22790,14 @@ fn layout_multicol(
                             }),
                     );
                     col_avoid_break_after.push(
-                        propagated_break_after(doc, child_node_id).is_avoid()
-                            || container_style.break_after.is_avoid(),
+                        propagated_break_after(doc, child_node_id).avoids_column()
+                            || container_style.break_after.avoids_column(),
                     );
                     col_forced_break_before.push(forced);
                     col_fragments.push(wrapper);
 
                     let prop_ba = propagated_break_after(doc, child_node_id);
-                    prev_break_after_forced_fp = prop_ba.is_forced();
+                    prev_break_after_forced_fp = prop_ba.forces_column();
                 } else {
                     let child_style = &doc.node(info.id).style;
                     let child_margin = resolve_margins_in_parent_axes(
@@ -23376,7 +23310,7 @@ fn layout_multicol(
                                 + resolve_margin_or_padding(&child_style.padding_top, column_width);
                     col_avoid_break.push(
                         !float_can_fill_remaining_fragmentainer
-                            && (child_style.break_inside.is_avoid()
+                            && (child_style.break_inside.avoids_column()
                                 || node_is_monolithic_for_fragmentation(doc, info.id)
                                 || block_start_decoration_only_unit
                                 || (child_style.height.is_auto()
@@ -23399,14 +23333,14 @@ fn layout_multicol(
                                 || single_line_inline_run),
                     );
                     col_avoid_break_after.push(
-                        propagated_break_after(doc, child_node_id).is_avoid()
-                            || doc.node(info.id).style.break_after.is_avoid(),
+                        propagated_break_after(doc, child_node_id).avoids_column()
+                            || doc.node(info.id).style.break_after.avoids_column(),
                     );
                     col_forced_break_before.push(forced);
                     col_fragments.push(child_frag);
 
                     let prop_ba = propagated_break_after(doc, child_node_id);
-                    prev_break_after_forced_fp = prop_ba.is_forced();
+                    prev_break_after_forced_fp = prop_ba.forces_column();
                 }
             }
 
@@ -23651,7 +23585,7 @@ fn layout_multicol(
                             && (!nested_multicol
                                 || largest_fragmentation_source_size(fragment)
                                     <= fragment.size.height)
-                            && !float_style.break_inside.is_avoid()
+                            && !float_style.break_inside.avoids_column()
                             && !is_monolithic_for_fragmentation(float_style)
                             // A float may be structurally fragmentable while
                             // its only descendant line is not. Keep that line
@@ -23700,7 +23634,7 @@ fn layout_multicol(
                             // reserve an outer column only when the nested
                             // context owns additional principal flow.
                             && largest_fragmentation_source_size(fragment) > fragment.size.height
-                            && !float_style.break_inside.is_avoid())
+                            && !float_style.break_inside.avoids_column())
                         .then(|| {
                             let source = largest_fragmentation_source_size(fragment);
                             // A parallel float does not consume normal block
@@ -24057,7 +23991,7 @@ fn layout_multicol(
                     .flat_map(|(_, grid)| grid.children.iter())
                     .filter(|item| {
                         !item.node_id.is_none()
-                            && doc.node(item.node_id).style.break_inside.is_avoid()
+                            && doc.node(item.node_id).style.break_inside.avoids_column()
                     })
                     .map(|item| item.size.height)
                     .max()
@@ -24712,7 +24646,7 @@ fn layout_multicol(
                         .enumerate()
                         .all(|(index, info)| {
                             let child_style = &doc.node(info.id).style;
-                            !child_style.break_inside.is_avoid()
+                            !child_style.break_inside.avoids_column()
                                 || col_fragmentation_sizes[index] > outer
                         })
                     && (column_height > outer
@@ -24760,7 +24694,7 @@ fn layout_multicol(
                     .enumerate()
                     .all(|(index, info)| {
                         let child_style = &doc.node(info.id).style;
-                        !child_style.break_inside.is_avoid()
+                        !child_style.break_inside.avoids_column()
                             || col_fragmentation_sizes[index]
                                 + col_margins_top[index]
                                 + col_fragmentation_margins_bottom[index]
@@ -24911,7 +24845,7 @@ fn layout_multicol(
                 {
                     let child_node_id = info.id;
                     let prop_bb = propagated_break_before(doc, child_node_id);
-                    let forced = prop_bb.is_forced() || prev_break_after_forced_rp;
+                    let forced = prop_bb.forces_column() || prev_break_after_forced_rp;
 
                     if info.split_portion.is_some() {
                         // Split portions don't need relayout (they have
@@ -25124,19 +25058,19 @@ fn layout_multicol(
                         col_margins_top.push(child_margin_top);
                         col_margins_bottom.push(child_margin_bottom);
                         col_avoid_break.push(
-                            container_style.break_inside.is_avoid()
+                            container_style.break_inside.avoids_column()
                                 || is_monolithic_for_fragmentation(container_style)
                                 || descendant_lines_are_unbreakable(&wrapper, container_style, doc),
                         );
                         col_avoid_break_after.push(
-                            propagated_break_after(doc, child_node_id).is_avoid()
-                                || container_style.break_after.is_avoid(),
+                            propagated_break_after(doc, child_node_id).avoids_column()
+                                || container_style.break_after.avoids_column(),
                         );
                         col_forced_break_before.push(forced);
                         col_fragments.push(wrapper);
 
                         let prop_ba = propagated_break_after(doc, child_node_id);
-                        prev_break_after_forced_rp = prop_ba.is_forced();
+                        prev_break_after_forced_rp = prop_ba.forces_column();
                     } else {
                         let child_style = &doc.node(info.id).style;
                         let child_margin = resolve_margins_in_parent_axes(
@@ -25379,7 +25313,7 @@ fn layout_multicol(
                             child_style
                         };
                         col_avoid_break.push(
-                            child_style.break_inside.is_avoid()
+                            child_style.break_inside.avoids_column()
                                 || node_is_monolithic_for_fragmentation(doc, info.id)
                                 || (child_style.height.is_auto()
                                     && descendant_lines_are_unbreakable(
@@ -25396,14 +25330,14 @@ fn layout_multicol(
                                 || single_line_inline_run,
                         );
                         col_avoid_break_after.push(
-                            propagated_break_after(doc, child_node_id).is_avoid()
-                                || doc.node(info.id).style.break_after.is_avoid(),
+                            propagated_break_after(doc, child_node_id).avoids_column()
+                                || doc.node(info.id).style.break_after.avoids_column(),
                         );
                         col_forced_break_before.push(forced);
                         col_fragments.push(child_frag);
 
                         let prop_ba = propagated_break_after(doc, child_node_id);
-                        prev_break_after_forced_rp = prop_ba.is_forced();
+                        prev_break_after_forced_rp = prop_ba.forces_column();
                     }
                 }
 
@@ -25760,7 +25694,7 @@ fn layout_multicol(
                                 .node(children_info[group_start + idx].id)
                                 .style
                                 .break_inside
-                                .is_avoid()
+                                .avoids_column()
                             && col_block_sizes[idx].raw() > column_height.raw()
                             && col_block_sizes[idx].raw()
                                 <= (column_height * LayoutUnit::from_i32(resolved.count as i32))
@@ -25882,10 +25816,10 @@ fn layout_multicol(
                         let next_style = &doc.node(next_id).style;
                         let next_prop_bb = propagated_break_before(doc, next_id);
                         // Forced breaks override avoid constraints.
-                        let forced = cstyle.break_after.is_forced()
-                            || propagated_break_after(doc, cid).is_forced()
-                            || next_style.break_before.is_forced()
-                            || next_prop_bb.is_forced();
+                        let forced = cstyle.break_after.forces_column()
+                            || propagated_break_after(doc, cid).forces_column()
+                            || next_style.break_before.forces_column()
+                            || next_prop_bb.forces_column();
                         // The sizing pass owns the authoritative adjacency
                         // decision, including bridged floats and synthetic
                         // block-in-inline boundaries. Re-deriving the latter
@@ -26244,7 +26178,7 @@ fn layout_multicol(
                 // break-after on the *previous* child forces a break before this one.
                 // §3.1 also says break values propagate from first/last in-flow children.
                 let prop_break_before = propagated_break_before(doc, child_node_id);
-                let forced_break = prop_break_before.is_forced() || prev_break_after_forces;
+                let forced_break = prop_break_before.forces_column() || prev_break_after_forces;
 
                 if forced_break {
                     // CSS Multicol §3.4 + CSS Fragmentation §3.1:
@@ -26411,7 +26345,8 @@ fn layout_multicol(
                     .is_some_and(|descendant| {
                         let style = &doc.node(descendant).style;
                         let leading = leading_fragmentation_extent(doc, &child_frag);
-                        (style.break_inside.is_avoid() || is_monolithic_for_fragmentation(style))
+                        (style.break_inside.avoids_column()
+                            || is_monolithic_for_fragmentation(style))
                             && leading > col_remaining
                             && leading <= column_height
                     });
@@ -26431,8 +26366,8 @@ fn layout_multicol(
                     && (nested_auto_uses_remaining_capacity
                         || (child_height > col_remaining
                             && !child_is_auto_single_column_multicol
-                            && (prop_break_before.is_avoid()
-                                || child_style.break_before.is_avoid()
+                            && (prop_break_before.avoids_column()
+                                || child_style.break_before.avoids_column()
                                 || (subtree_has_monolithic_descendant(doc, child_node_id)
                                     && !leading_nested_unit_requires_fresh_column))))
                 {
@@ -26631,7 +26566,7 @@ fn layout_multicol(
                 let child_is_replaced = node_is_monolithic_for_fragmentation(doc, child_node_id)
                     && !is_monolithic_for_fragmentation(child_style);
                 let atomic_child_fits_fresh_outer_fragmentainer = auto_wraps_outer_fragments
-                    && (child_style.break_inside.is_avoid()
+                    && (child_style.break_inside.avoids_column()
                         || is_monolithic_for_fragmentation(child_style)
                         || child_is_replaced)
                     && child_height > column_height
@@ -26646,19 +26581,19 @@ fn layout_multicol(
                     && child_margin_top < LayoutUnit::zero()
                     && !child_style.background_color.is_transparent()
                     && doc.children(child_node_id).next().is_none()
-                    && !child_style.break_inside.is_avoid()
+                    && !child_style.break_inside.avoids_column()
                     && !is_monolithic;
                 let float_can_fill_remaining_fragmentainer = child_style.float != Float::None
                     && algo.column_fill == ColumnFill::Auto
                     && resolved.count >= 4
                     && !child_style.background_color.is_transparent();
                 let avoid_break_inside = (!float_can_fill_remaining_fragmentainer
-                    && child_style.break_inside.is_avoid())
+                    && child_style.break_inside.avoids_column())
                     || is_monolithic;
                 // CSS Fragmentation §3.1: break-before/after: avoid —
                 // This child or the previous child wants to avoid a break here.
-                let avoid_break_before = prop_break_before.is_avoid()
-                    || child_style.break_before.is_avoid()
+                let avoid_break_before = prop_break_before.avoids_column()
+                    || child_style.break_before.avoids_column()
                     || prev_break_after_avoids;
 
                 if atomic_child_fits_fresh_outer_fragmentainer {
@@ -26734,7 +26669,7 @@ fn layout_multicol(
                     && col_block_offset > LayoutUnit::zero()
                     && float_margin_box_height > col_remaining
                     && (float_margin_box_height <= column_height
-                        || child_style.break_inside.is_avoid()
+                        || child_style.break_inside.avoids_column()
                         || is_monolithic
                         || col_remaining <= LayoutUnit::zero())
                 {
@@ -26848,7 +26783,7 @@ fn layout_multicol(
                             }
                             let descendant_style = &doc.node(descendant.node_id).style;
                             (descendant_style.float != Float::None
-                                && (descendant_style.break_inside.is_avoid()
+                                && (descendant_style.break_inside.avoids_column()
                                     || is_monolithic_for_fragmentation(descendant_style)))
                             .then_some(descendant.offset.top + descendant.size.height)
                         })
@@ -27036,7 +26971,7 @@ fn layout_multicol(
                     let mut seen_previous = false;
                     let mut found = false;
                     for gc in doc.children(child_node_id) {
-                        if doc.node(gc).style.break_inside.is_avoid() && seen_previous {
+                        if doc.node(gc).style.break_inside.avoids_column() && seen_previous {
                             found = true;
                             break;
                         }
@@ -27059,7 +26994,7 @@ fn layout_multicol(
                         && child_style.height.is_auto()
                         && child_style.overflow_x == Overflow::Visible
                         && child_style.overflow_y == Overflow::Visible
-                        && !child_style.break_inside.is_avoid()
+                        && !child_style.break_inside.avoids_column()
                         && subtree_has_in_flow_spanner_descendant(doc, child_node_id);
                 let coordinate_sliced_nested_spanner_overflow = child_is_fragmentable_multicol
                     && !subtree_has_positioned_descendant(doc, child_node_id)
@@ -27071,7 +27006,7 @@ fn layout_multicol(
                         && child_style.height.is_auto()
                         && child_style.overflow_x == Overflow::Visible
                         && child_style.overflow_y == Overflow::Visible
-                        && !child_style.break_inside.is_avoid()
+                        && !child_style.break_inside.avoids_column()
                         && subtree_has_flex_descendant(doc, child_node_id);
                 let nested_has_single_avoided_principal_box = {
                     let mut principal_children = doc.children(child_node_id).filter(|id| {
@@ -27081,7 +27016,7 @@ fn layout_multicol(
                             && !is_in_flow_column_spanner(principal_style)
                     });
                     principal_children.next().is_some_and(|id| {
-                        doc.node(id).style.break_inside.is_avoid()
+                        doc.node(id).style.break_inside.avoids_column()
                             && principal_children.next().is_none()
                     })
                 };
@@ -27090,7 +27025,7 @@ fn layout_multicol(
                         && child_style.height.is_auto()
                         && child_style.overflow_x == Overflow::Visible
                         && child_style.overflow_y == Overflow::Visible
-                        && !child_style.break_inside.is_avoid()
+                        && !child_style.break_inside.avoids_column()
                         && (child_is_auto_single_column_multicol
                             || (child_style.effective_border_top() == 0
                                 && child_style.effective_border_right() == 0
@@ -27240,7 +27175,7 @@ fn layout_multicol(
                     doc.children(child_node_id).any(|descendant| {
                         let descendant_style = &doc.node(descendant).style;
                         descendant_style.float != Float::None
-                            && descendant_style.break_inside.is_avoid()
+                            && descendant_style.break_inside.avoids_column()
                     });
                 let inline_leading_extent = child_is_inline_run
                     .then(|| leading_fragmentation_extent(doc, &child_frag))
@@ -27282,7 +27217,7 @@ fn layout_multicol(
                         let item_style = &doc.node(item.node_id).style;
                         item.offset.top < col_remaining
                             && item.offset.top + item.size.height > col_remaining
-                            && !item_style.break_inside.is_avoid()
+                            && !item_style.break_inside.avoids_column()
                             && !is_monolithic_for_fragmentation(item_style)
                     });
                 let should_advance = (!float_can_fill_remaining_fragmentainer
@@ -27331,7 +27266,7 @@ fn layout_multicol(
                         && (prev_margin_bottom == LayoutUnit::zero()
                             || prev_fixed_child_descendant_visual_overflow)
                         && doc.children(child_node_id).next().is_none()
-                        && !child_style.break_inside.is_avoid()
+                        && !child_style.break_inside.avoids_column()
                         && !is_monolithic))
                     || col_remaining.raw() < child_block_start_deco.raw()
                     || leading_fieldset_legend_does_not_fit;
@@ -27364,10 +27299,10 @@ fn layout_multicol(
                 let child_start_block_offset = col_block_offset;
 
                 let prop_break_after = propagated_break_after(doc, child_node_id);
-                prev_break_after_forces = prop_break_after.is_forced();
-                prev_break_after_avoids = (prop_break_after.is_avoid()
+                prev_break_after_forces = prop_break_after.forces_column();
+                prev_break_after_avoids = (prop_break_after.avoids_column()
                     && !suppress_wrapped_row_flex_break_after_avoid(child_node_id))
-                    || child_style.break_after.is_avoid()
+                    || child_style.break_after.avoids_column()
                     || reconstructed_inline_avoids_break_after(
                         &children_info[group_start..group_end],
                         i,
@@ -27704,12 +27639,12 @@ fn layout_multicol(
                     let next_style = &doc.node(next_info.id).style;
                     let next_height =
                         col_block_sizes[i + 1] + col_margins_top[i + 1] + col_margins_bottom[i + 1];
-                    let boundary_avoids = next_style.break_before.is_avoid()
-                        || propagated_break_before(doc, next_info.id).is_avoid()
-                        || child_style.break_after.is_avoid()
+                    let boundary_avoids = next_style.break_before.avoids_column()
+                        || propagated_break_before(doc, next_info.id).avoids_column()
+                        || child_style.break_after.avoids_column()
                         || ((child_style.display != Display::Flex
                             || row_flex_has_line_break_in_remaining_space)
-                            && propagated_break_after(doc, child_node_id).is_avoid());
+                            && propagated_break_after(doc, child_node_id).avoids_column());
                     let required_prefix =
                         (child_height + next_height - column_height).clamp_negative_to_zero();
                     if boundary_avoids
@@ -28286,7 +28221,7 @@ fn layout_multicol(
                         && positioned.children.iter().all(|child| {
                             !child.node_id.is_none()
                                 && child.offset.top < LayoutUnit::zero()
-                                && doc.node(child.node_id).style.break_before.is_forced()
+                                && doc.node(child.node_id).style.break_before.forces_column()
                         });
                     if spread_zero_height_forced_break_flex_items {
                         for (offset_idx, child) in positioned.children.iter().enumerate() {
@@ -28338,13 +28273,14 @@ fn layout_multicol(
                             if idx > 0
                                 && (previous_break_after_forced
                                     || (!child.node_id.is_none()
-                                        && propagated_break_before(doc, child.node_id).is_forced()))
+                                        && propagated_break_before(doc, child.node_id)
+                                            .forces_column()))
                             {
                                 split_index = Some(idx);
                                 break;
                             }
                             previous_break_after_forced = !child.node_id.is_none()
-                                && propagated_break_after(doc, child.node_id).is_forced();
+                                && propagated_break_after(doc, child.node_id).forces_column();
                         }
                         if let Some(split_index) = split_index {
                             let split_top = positioned.children[split_index].offset.top;
@@ -28632,7 +28568,7 @@ fn layout_multicol(
                                 gc_style.position.is_absolutely_positioned()
                                     && gc_style.break_before == BreakValue::Auto
                                     && gc_style.break_after == BreakValue::Auto
-                                    && !gc_style.break_inside.is_avoid()
+                                    && !gc_style.break_inside.avoids_column()
                                     && !subtree_has_positioned_descendant(doc, gc)
                             });
                     let should_continue_abspos_overflow = if child_style.position.is_positioned() {
@@ -28640,7 +28576,7 @@ fn layout_multicol(
                             && doc.children(child_node_id).any(|gc| {
                                 let gc_style = &doc.node(gc).style;
                                 gc_style.position.is_absolutely_positioned()
-                                    && (gc_style.break_before.is_forced()
+                                    && (gc_style.break_before.forces_column()
                                         || gc_style.break_inside == BreakInside::Avoid
                                         || doc.children(gc).any(|ggc| {
                                             let ggc_style = &doc.node(ggc).style;
@@ -29769,8 +29705,8 @@ fn layout_multicol(
                             && i + 1 < group_end - group_start
                             && {
                                 let next_id = children_info[group_start + i + 1].id;
-                                propagated_break_before(doc, next_id).is_forced()
-                                    || doc.node(next_id).style.break_before.is_forced()
+                                propagated_break_before(doc, next_id).forces_column()
+                                    || doc.node(next_id).style.break_before.forces_column()
                             } {
                             doc.children(child_node_id)
                                 .last()
@@ -30282,7 +30218,7 @@ fn layout_multicol(
                             && child_style.flex_direction.is_column()
                             && doc.children(child_node_id).any(|item_id| {
                                 let item_style = &doc.node(item_id).style;
-                                propagated_break_before(doc, item_id).is_forced()
+                                propagated_break_before(doc, item_id).forces_column()
                                     && resolve_margin_or_padding(
                                         &item_style.margin_top,
                                         column_width,
@@ -30327,7 +30263,7 @@ fn layout_multicol(
                                 }
                                 let descendant_style = &doc.node(descendant.node_id).style;
                                 descendant_style.float != Float::None
-                                    && descendant_style.break_inside.is_avoid()
+                                    && descendant_style.break_inside.avoids_column()
                                     && descendant.size.height > col_remaining
                             });
 
@@ -30640,7 +30576,7 @@ fn layout_multicol(
                                 }
                             }
                             let exhausted_empty_box_avoid = !is_clone
-                                && child_style.break_inside.is_avoid()
+                                && child_style.break_inside.avoids_column()
                                 && child_height > column_height
                                 && child_frag.children.is_empty()
                                 && !is_monolithic;
@@ -30726,7 +30662,7 @@ fn layout_multicol(
                                     // valid fragment even when the next unit
                                     // itself must move to a fresh fragmentainer.
                                     content_in_part = unit_start - content_consumed;
-                                } else if child_style.break_inside.is_avoid()
+                                } else if child_style.break_inside.avoids_column()
                                     || is_monolithic_for_fragmentation(child_style)
                                     || crossing_descendant.is_some()
                                 {
@@ -31331,7 +31267,9 @@ fn layout_multicol(
                                 let mut seen_previous = false;
                                 let mut found = false;
                                 for gc in doc.children(child_node_id) {
-                                    if doc.node(gc).style.break_inside.is_avoid() && seen_previous {
+                                    if doc.node(gc).style.break_inside.avoids_column()
+                                        && seen_previous
+                                    {
                                         found = true;
                                         break;
                                     }
@@ -32278,7 +32216,7 @@ fn layout_multicol(
                                             let descendant_style =
                                                 &doc.node(descendant.node_id).style;
                                             descendant_style.float == Float::None
-                                                || !descendant_style.break_inside.is_avoid()
+                                                || !descendant_style.break_inside.avoids_column()
                                         }
                                     });
                                 } else {
@@ -32288,7 +32226,7 @@ fn layout_multicol(
                                         }
                                         let descendant_style = &doc.node(descendant.node_id).style;
                                         if descendant_style.float != Float::None
-                                            && descendant_style.break_inside.is_avoid()
+                                            && descendant_style.break_inside.avoids_column()
                                         {
                                             descendant.offset.top = LayoutUnit::zero();
                                         }
@@ -32983,7 +32921,7 @@ fn layout_multicol(
                                             }
                                             let style = &doc.node(candidate.node_id).style;
                                             !style.is_out_of_flow()
-                                                && !style.break_inside.is_avoid()
+                                                && !style.break_inside.avoids_column()
                                                 && style.background_color.is_opaque()
                                         })
                                         .map(|candidate| {
@@ -33008,7 +32946,7 @@ fn layout_multicol(
                                             doc.node(c.node_id).style.display,
                                             Display::TableHeaderGroup | Display::TableFooterGroup
                                         )
-                                        && doc.node(c.node_id).style.break_inside.is_avoid();
+                                        && doc.node(c.node_id).style.break_inside.avoids_column();
                                     if is_repeated_table_section {
                                         // `prepare_repeated_table_slice` has
                                         // rebased this clone in flow space;
@@ -33055,7 +32993,7 @@ fn layout_multicol(
                                     if deferred_direct_avoid_float
                                         && !c.node_id.is_none()
                                         && doc.node(c.node_id).style.float != Float::None
-                                        && doc.node(c.node_id).style.break_inside.is_avoid()
+                                        && doc.node(c.node_id).style.break_inside.avoids_column()
                                     {
                                         continue;
                                     }
@@ -33135,7 +33073,7 @@ fn layout_multicol(
                                             if !c.node_id.is_none()
                                                 && original_child_top == content_shift
                                                 && propagated_break_before(doc, c.node_id)
-                                                    .is_forced()
+                                                    .forces_column()
                                             {
                                                 let margin_top = resolve_margin_or_padding(
                                                     &doc.node(c.node_id).style.margin_top,
@@ -33237,7 +33175,7 @@ fn layout_multicol(
                                                     let next_item_covers_remainder =
                                                         item_style.height.is_fixed()
                                                             && item_style.background_color.is_opaque()
-                                                            && !item_style.break_inside.is_avoid()
+                                                            && !item_style.break_inside.avoids_column()
                                                             && c.children.is_empty()
                                                             && row_flex_in_flow_item_bounds.iter().any(
                                                             |(node_id, left, right, top, bottom)| {
@@ -33260,7 +33198,7 @@ fn layout_multicol(
                                                 }
                                                 if child_style.flex_wrap
                                                     != div_style::FlexWrap::Nowrap
-                                                    && item_style.break_inside.is_avoid()
+                                                    && item_style.break_inside.avoids_column()
                                                     && original_child_top.raw() >= 0
                                                     && original_child_bottom.raw()
                                                         <= content_shift.raw()
@@ -33597,7 +33535,7 @@ fn layout_multicol(
                                 && doc.children(child_node_id).any(|descendant| {
                                     let descendant_style = &doc.node(descendant).style;
                                     descendant_style.column_span == ColumnSpan::All
-                                        && descendant_style.break_before.is_forced()
+                                        && descendant_style.break_before.forces_column()
                                 });
                             if complete_nested_forced_spanner_slice {
                                 // The nested formatting context already
@@ -34860,8 +34798,8 @@ fn layout_multicol(
                 && per_col_children.len() > positions.len()
                 && !has_oversized_in_flow_before_spanner
                 && !children_info[group_start..group_end].iter().any(|info| {
-                    propagated_break_before(doc, info.id).is_forced()
-                        || propagated_break_after(doc, info.id).is_forced()
+                    propagated_break_before(doc, info.id).forces_column()
+                        || propagated_break_after(doc, info.id).forces_column()
                 })
             {
                 // A spanner terminates its preceding declared column row;
@@ -35181,7 +35119,7 @@ fn layout_multicol(
                             resolve_margin_or_padding(&item_style.margin_top, column_width);
                         !(margin_top < LayoutUnit::zero()
                             && !item_style.is_out_of_flow()
-                            && propagated_break_before(doc, item.node_id).is_forced()
+                            && propagated_break_before(doc, item.node_id).forces_column()
                             && child_top + item.offset.top - margin_top >= col_box_height)
                     });
                 }
@@ -35201,7 +35139,7 @@ fn layout_multicol(
                             // margin pulls above. A later continuation's
                             // more negative top is already consumed source.
                             (item.offset.top < LayoutUnit::zero()
-                                && propagated_break_before(doc, item.node_id).is_forced()
+                                && propagated_break_before(doc, item.node_id).forces_column()
                                 && margin_top < LayoutUnit::zero()
                                 && item.offset.top >= margin_top)
                                 .then_some(item.offset.top)
@@ -35227,7 +35165,7 @@ fn layout_multicol(
                                 && child_style.flex_direction.is_column()
                                 && doc.children(child.node_id).any(|item_id| {
                                     let item_style = &doc.node(item_id).style;
-                                    propagated_break_before(doc, item_id).is_forced()
+                                    propagated_break_before(doc, item_id).forces_column()
                                         && resolve_margin_or_padding(
                                             &item_style.margin_top,
                                             column_width,
@@ -35239,13 +35177,13 @@ fn layout_multicol(
                         }
                         let child_style = &doc.node(child.node_id).style;
                         (child.offset.top < LayoutUnit::zero()
-                            && child_style.break_before.is_forced())
+                            && child_style.break_before.forces_column())
                             || (child_style.display == Display::Flex
                                 && child_style.flex_direction.is_column()
                                 && negative_forced_flex_item_top(child).is_some()
                                 && doc.children(child.node_id).any(|item_id| {
                                     let item_style = &doc.node(item_id).style;
-                                    propagated_break_before(doc, item_id).is_forced()
+                                    propagated_break_before(doc, item_id).forces_column()
                                         && resolve_margin_or_padding(
                                             &item_style.margin_top,
                                             column_width,
@@ -35295,7 +35233,7 @@ fn layout_multicol(
                                 let item_style = &doc.node(item_id).style;
                                 let margin =
                                     resolve_margin_or_padding(&item_style.margin_top, column_width);
-                                (propagated_break_before(doc, item_id).is_forced()
+                                (propagated_break_before(doc, item_id).forces_column()
                                     && margin < LayoutUnit::zero())
                                 .then_some(margin)
                             })
@@ -35316,7 +35254,7 @@ fn layout_multicol(
                             && negative_forced_flex_item_top(child).is_some()
                             && doc.children(child.node_id).any(|item_id| {
                                 let item_style = &doc.node(item_id).style;
-                                propagated_break_before(doc, item_id).is_forced()
+                                propagated_break_before(doc, item_id).forces_column()
                                     && resolve_margin_or_padding(
                                         &item_style.margin_top,
                                         column_width,
@@ -35973,8 +35911,7 @@ fn layout_multicol(
             if spanner_frag.size.height == LayoutUnit::zero() {
                 spanner_frag.size.height = collapsed_spanner_content_margin_height(&spanner_frag);
                 if spanner_frag.size.height == LayoutUnit::zero()
-                    && style.display == Display::ListItem
-                    && style.list_style_type != ListStyleType::None
+                    && style.has_list_marker()
                     && style.list_style_position == ListStylePosition::Inside
                     && resolved.count == 1
                 {
@@ -36107,10 +36044,7 @@ fn layout_multicol(
     let container_block_size = explicit_block_size.unwrap_or_else(|| {
         let mut auto_block_size =
             total_block_offset.max_of(extracted_inline_block_extent) + border_padding_block;
-        if style.display == Display::ListItem
-            && style.list_style_type != ListStyleType::None
-            && style.list_style_position == ListStylePosition::Inside
-        {
+        if style.has_list_marker() && style.list_style_position == ListStylePosition::Inside {
             auto_block_size = auto_block_size.max_of(
                 crate::list_marker::line_height(doc.source_document(), style)
                     + border_padding_block,
@@ -36251,12 +36185,12 @@ fn layout_multicol(
                     )
                     .raw()
                         > fixed_oof_fragmentainer_height.raw()
-                    && (child_style.break_before.is_avoid()
+                    && (child_style.break_before.avoids_column()
                         || idx.checked_sub(1).is_some_and(|prev_idx| {
                             doc.node(children_info[prev_idx].id)
                                 .style
                                 .break_after
-                                .is_avoid()
+                                .avoids_column()
                         }))
             });
         let direct_oof_static_position = |child_style: &ComputedStyle,

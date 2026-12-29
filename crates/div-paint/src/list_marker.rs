@@ -2,58 +2,17 @@
 //! `div_layout::list_marker`'s; this places them on the item's first line.
 
 use div_dom::Document;
-use div_layout::list_marker::{line_height, list_marker, marker_style, MarkerShape};
-use div_layout::{Fragment, FragmentKind};
-use div_style::{ComputedStyle, Direction, Float, ListStylePosition, ListStyleType};
+use div_layout::list_marker::{
+    edge_on_bare_line, first_line, is_before_block, list_marker, marker_style, own_line,
+    MarkerShape,
+};
+use div_layout::Fragment;
+use div_style::{ComputedStyle, Direction, ListStylePosition, ListStyleType};
 use skia_safe::{Paint, PaintStyle, PathBuilder, Point, Rect};
 
 use crate::paint_record::PaintCanvas;
 
 use crate::text_painter::paint_text_tracked;
-
-/// The start of a line, relative to the item's border box.
-struct Line {
-    left: f32,
-    right: f32,
-    baseline: f32,
-}
-
-/// The first line of the item, in its own or a descendant's block.
-fn first_line(fragment: &Fragment, doc: &Document, left: f32, top: f32) -> Option<Line> {
-    for child in &fragment.children {
-        if !child.node_id.is_none() {
-            let style = &doc.node(child.node_id).style;
-            if style.float != Float::None || style.position.is_absolutely_positioned() {
-                continue;
-            }
-        }
-        let (x, y) = (
-            left + child.offset.left.to_f32(),
-            top + child.offset.top.to_f32(),
-        );
-        if child.node_id.is_none() && child.kind == FragmentKind::Box && child.baseline_offset > 0.0
-        {
-            let (mut start, mut end) = (f32::INFINITY, f32::NEG_INFINITY);
-            for item in &child.children {
-                let item_left = item.offset.left.to_f32();
-                start = start.min(item_left);
-                end = end.max(item_left + item.size.width.to_f32());
-            }
-            if start > end {
-                (start, end) = (0.0, child.size.width.to_f32());
-            }
-            return Some(Line {
-                left: x + start,
-                right: x + end,
-                baseline: y + child.baseline_offset,
-            });
-        }
-        if let Some(line) = first_line(child, doc, x, y) {
-            return Some(line);
-        }
-    }
-    None
-}
 
 /// Paint the marker of the list item `fragment`, whose border box is at
 /// (`left`, `top`).
@@ -72,21 +31,26 @@ pub(crate) fn paint(
     let rtl = style.direction == Direction::Rtl;
     let advance = marker.advance.to_f32();
     let content_left = (fragment.border.left + fragment.padding.left).to_f32();
-    let content_right =
-        (fragment.size.width - fragment.border.right - fragment.padding.right).to_f32();
     let content_top = (fragment.border.top + fragment.padding.top).to_f32();
-    let line_height = line_height(doc, style).to_f32();
-    let own_baseline = content_top
-        + ((line_height - marker.ascent - marker.descent) / 2.0).floor()
-        + marker.ascent;
-    let line = first_line(fragment, doc, 0.0, 0.0);
+    let own_baseline = content_top + own_line(doc, style).0;
     // An inside marker before a block has a line of its own.
-    let line = line.filter(|line| !inside || line.baseline < content_top + line_height);
+    let line = if is_before_block(doc, fragment.node_id, style) {
+        None
+    } else {
+        first_line(fragment, doc, 0.0, 0.0)
+    };
     let baseline = top + line.as_ref().map_or(own_baseline, |line| line.baseline);
+    let own_edge = || {
+        let width = fragment.size.width
+            - (fragment.border.left + fragment.padding.left)
+            - (fragment.border.right + fragment.padding.right);
+        content_left + edge_on_bare_line(doc, fragment.node_id, style, width).to_f32()
+    };
+    let line = line.filter(|line| !inside || !line.is_bare);
     // `start` is the marker's edge away from the text.
     let start = match (inside, rtl) {
-        (true, false) => line.map_or(content_left, |line| line.left - advance),
-        (true, true) => line.map_or(content_right, |line| line.right + advance),
+        (true, false) => line.map_or_else(own_edge, |line| line.left - advance),
+        (true, true) => line.map_or_else(own_edge, |line| line.right + advance),
         (false, false) => 0.0,
         (false, true) => fragment.size.width.to_f32(),
     };

@@ -17,21 +17,29 @@ name = "div"
 [features]
 default = []
 linux = ["dep:div-platform", "div-platform/linux"]
+macos = ["dep:div-platform", "div-platform/macos"]
 windows = ["dep:div-platform", "div-platform/windows"]
-# The native runtime of the host: Win32 on Windows, X11 on Linux.
-# Platform code is gated on both the feature and the target, so enabling
-# both platform features selects the host one.
-desktop = ["linux", "windows", "async"]
+# The native runtime of the host: Win32 on Windows, AppKit on macOS, X11 on
+# Linux. Platform code is gated on both the feature and the target, so
+# enabling every platform feature selects the host's.
+desktop = ["linux", "macos", "windows", "async"]
 # UI and background tasks (`task`), `Signal::sender` and `create_resource`.
 async = ["dep:async-executor", "dep:async-io", "dep:async-task", "dep:blocking", "dep:futures-lite"]
-# App menus (`menu`): native on Windows; accelerators and roles everywhere.
+# App menus (`menu`): native on Windows and macOS; accelerators and roles everywhere.
 menu = ["desktop", "div-platform/menu"]
+# Tray icons (`tray`): the notification area on Windows, a status notifier
+# item on Linux; none yet on macOS.
+tray = ["menu", "div-platform/tray"]
 # Native open, save and folder dialogs (`dialog`).
 dialog = ["desktop", "div-platform/dialog"]
+# Desktop notifications (`notification`); none yet on macOS.
+notification = ["desktop", "div-platform/notification"]
 # Headless UI tests and snapshots (`testing`), for dev-dependencies.
 testing = ["async", "dep:png"]
 # An HTTP client (`http`) over ureq and rustls with the system's roots.
 http = ["async", "dep:rustls", "dep:serde", "dep:serde_json", "dep:ureq"]
+# WebSockets (`websocket`), with the HTTP client's TLS and proxies.
+websocket = ["http", "dep:miniz_oxide", "dep:rustls-platform-verifier"]
 ffi-integration = []
 
 [dependencies]
@@ -48,10 +56,12 @@ div-macros = { version = "=0.1.0-alpha.1", path = "../div-macros" }
 div-platform = { version = "=0.1.0-alpha.1", path = "../div-platform", optional = true }
 div-style = { version = "=0.1.0-alpha.1", path = "../div-style" }
 div-text = { version = "=0.1.0-alpha.1", path = "../div-text" }
+miniz_oxide = { version = "=0.8.9", optional = true }
 png = { version = "=0.18.1", optional = true }
 # TLS uses ring, not aws-lc (which needs NASM on Windows), and the platform
 # verifier, not webpki-roots.
 rustls = { version = "=0.23.46", optional = true, default-features = false, features = ["ring", "std", "tls12"] }
+rustls-platform-verifier = { version = "=0.7.1", optional = true }
 serde = { version = "=1.0.228", optional = true }
 serde_json = { version = "=1.0.157", optional = true }
 ureq = { version = "=3.5.1", optional = true, default-features = false, features = ["gzip", "platform-verifier", "rustls-no-provider"] }
@@ -67,7 +77,7 @@ serde_json = "1.0"
 [target.'cfg(target_os = "windows")'.dev-dependencies]
 accesskit = "=0.25.0"
 accesskit_windows = "=0.35.0"
-windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_Xps", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_System_StationsAndDesktops", "Win32_System_Threading", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_Xps", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_System_ProcessStatus", "Win32_System_StationsAndDesktops", "Win32_System_Threading", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"] }
 
 # Clicks and types through an X server where DIV_X11_INPUT is set.
 [[test]]

@@ -53,15 +53,27 @@ impl Keep {
 impl Drop for Keep {
     fn drop(&mut self) {
         // An app in a thread local can go after this one.
-        let _ = KEPT.try_with(|kept| {
+        let last = KEPT.try_with(|kept| {
             let mut kept = kept.borrow_mut();
             kept.keepers -= 1;
             if kept.keepers == 0 {
                 kept.opened.clear();
-                #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
-                crate::dialog::forget_headless();
             }
+            kept.keepers == 0
         });
+        if last == Ok(true) {
+            #[cfg(feature = "dialog")]
+            crate::dialog::forget_headless();
+            // Outside the borrow: these drop listeners and run the app's
+            // effects, and what they own may ask here again.
+            #[cfg(all(
+                feature = "notification",
+                any(target_os = "linux", target_os = "macos", target_os = "windows")
+            ))]
+            crate::notification::forget_headless();
+            #[cfg(feature = "tray")]
+            crate::tray::forget_headless();
+        }
     }
 }
 
@@ -72,6 +84,7 @@ pub(crate) fn take_kept() -> Vec<Opened> {
 /// Whether this thread keeps `opened`, and does not open it.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 fn kept(opened: Opened) -> bool {
@@ -85,7 +98,7 @@ fn kept(opened: Opened) -> bool {
 }
 
 /// Whether this thread opens nothing: a headless app runs on it.
-#[cfg(all(feature = "dialog", feature = "async"))]
+#[cfg(all(any(feature = "dialog", feature = "notification"), feature = "async"))]
 pub(crate) fn keeps_opened() -> bool {
     KEPT.with_borrow(|kept| kept.keepers > 0)
 }
@@ -99,6 +112,7 @@ pub(crate) fn keeps_opened() -> bool {
 pub fn open_url(url: &str) -> Result<(), Error> {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     {
@@ -110,6 +124,7 @@ pub fn open_url(url: &str) -> Result<(), Error> {
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )))]
     {
@@ -124,6 +139,7 @@ pub fn reveal(path: impl AsRef<Path>) -> Result<(), Error> {
     let path = path.as_ref();
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     {
@@ -137,6 +153,7 @@ pub fn reveal(path: impl AsRef<Path>) -> Result<(), Error> {
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )))]
     {
@@ -150,6 +167,7 @@ pub fn reveal(path: impl AsRef<Path>) -> Result<(), Error> {
 pub fn system_time_zone() -> Option<String> {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     {
@@ -157,6 +175,7 @@ pub fn system_time_zone() -> Option<String> {
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )))]
     None
@@ -167,6 +186,7 @@ pub fn system_time_zone() -> Option<String> {
 pub(crate) fn utc_offset_seconds() -> i32 {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     {
@@ -174,6 +194,7 @@ pub(crate) fn utc_offset_seconds() -> i32 {
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )))]
     0
@@ -183,6 +204,7 @@ pub(crate) fn utc_offset_seconds() -> i32 {
     test,
     any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )
 ))]

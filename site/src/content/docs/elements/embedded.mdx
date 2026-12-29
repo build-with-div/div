@@ -1,14 +1,15 @@
 ---
 title: canvas, svg and media
-description: Draw with canvas and svg. video, audio, iframe, object and embed are boxes without content.
+description: Draw with canvas and svg, and show the frames of a video. audio, iframe, object and embed are boxes without content.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 import ElementTable from '../../../components/ElementTable.astro';
 import Example from '../../../components/Example.astro';
 
-`<canvas>` and `<svg>` draw. The other tags on this page are accepted, so that
-layouts with them work, but nothing plays or loads in them.
+`<canvas>` and `<svg>` draw, and `<video>` shows frames that your app gives it.
+The other tags on this page are accepted, so that layouts with them work, but
+nothing plays or loads in them.
 
 <Example name="el_embedded" browser alt="Three blue bars drawn on a canvas, a blue check mark in a circle drawn with svg, and a dark video placeholder with controls" />
 
@@ -37,15 +38,26 @@ guide](/docs/guides/svg/) draws an icon that takes the text color.
 `<filter>` and the animation elements do nothing; use the `filter` style and
 CSS animations.
 
+## video
+
+Div has no video decoder. Your app pushes pictures to a `VideoSource`, from any
+thread, and `<video src={source}>` shows the newest one. Its size, `poster`,
+`object-fit` and events are the web's. The [video guide](/docs/guides/video/)
+plays a film that a thread makes.
+
+A `src` that names a file or a web address fires `error`, and `<source>`
+elements inside are ignored. With a `controls` attribute and no picture, a dark
+panel with video controls is drawn on the element; its buttons do not work, and
+they go away with the first picture.
+
 ## Placeholders
 
 | Tag | What it does today |
 | --- | --- |
-| `video` | Sized by styles, not by its `width` and `height` attributes. With a `controls` attribute, a dark panel with video controls drawn on it; without, nothing. Nothing plays. |
 | `audio` | Draws nothing; nothing plays. |
 | `iframe`, `object`, `embed` | Empty boxes. Nothing can be loaded into them. |
 
 <Aside type="note">
-They take box styles, and `video`, `iframe` and `embed` clip their content to
-their box. They have the accessibility roles listed above.
+They take box styles, and `iframe` and `embed` clip their content to their box.
+They have the accessibility roles listed above.
 </Aside>

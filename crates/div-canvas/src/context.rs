@@ -22,7 +22,7 @@ use skia_safe::{
 
 use std::sync::Arc;
 
-use div_geometry::{RasterConfiguration, TextHinting};
+use div_geometry::RasterConfiguration;
 use div_text::{FontCollection, TextShaper};
 
 use crate::affine::AffineTransform;
@@ -135,11 +135,7 @@ type Bounds = (f32, f32, f32, f32);
 /// (RFC 0012 on Windows). Canvas text is drawn on a surface with unknown
 /// pixel geometry, so Skia draws it grayscale.
 fn platform_raster_configuration() -> RasterConfiguration {
-    if cfg!(target_os = "windows") {
-        RasterConfiguration::chromium_windows_lcd()
-    } else {
-        RasterConfiguration::chromium_linux_lcd()
-    }
+    RasterConfiguration::chromium()
 }
 
 /// The raster backing store. A canvas with a zero dimension has no pixels,
