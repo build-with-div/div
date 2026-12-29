@@ -13,9 +13,9 @@ Three targets paint every page twice, once from what the document keeps between 
 - A debug check for animated styles failed for elements outside the document.
 - An element moved by `append_child` or `insert_before` during a transition kept the value of that frame, and `move_before` ended its effects (`moved_effects_oracle`).
 - `stylesheet!` and the strict reader accepted a stray `;` between rules, a string broken off at its line's end and an unclosed bracket before a `{`, all of which make a browser drop a rule (`sheet_semicolons_oracle`).
-- `outer_html` showed typed values, passwords among them, instead of the authored attributes, and a range's first `value` could lie beyond its limits (`crates/div-engine/tests/outer_html_controls.rs`).
+- `outer_html` showed typed values, passwords among them, instead of the authored attributes, and a range's first `value` could lie beyond its limits (`crates/div-engine/tests/outer_html_controls.rs`). Where the value is the attribute (hidden, image, button, checkbox and radio inputs, buttons, progress bars and meters), the markup shows what an app set.
 
-**Evidence.** The tables are compared with `tests/fidelity/fixtures/table-collapsed-columns-v1`, 112 tables recorded in Chrome 147.0.7727.50. `sheet-semicolons-v1` has 25 sheets and `moved-effects-v1` 12 moves from the same Chrome. On Windows all 18 targets ran with coverage feedback; after the last repair nine of them ran for 200 seconds each (1,867 to 327,578 inputs) without a failure. On Linux the seeds replay without a failure.
+**Evidence.** The tables are compared with `tests/fidelity/fixtures/table-collapsed-columns-v1`, 112 tables recorded in Chrome 147.0.7727.50. `sheet-semicolons-v1` has 25 sheets and `moved-effects-v1` 12 moves from the same Chrome. On Windows all 18 targets ran with coverage feedback; after the last repair nine of them ran for 200 seconds each (1,867 to 327,578 inputs) without a failure. After the review, on 29 December, seven targets (values, the DOM, C calls, markup, style sheets, SVG trees, text editing) ran on random changes of their seeds for 75 seconds each on Windows, 2,805 to 41,438 inputs, without a failure; this run has no coverage feedback. On Linux the seeds replay without a failure.
 
 **Gaps.**
 
