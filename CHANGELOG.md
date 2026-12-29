@@ -278,6 +278,10 @@ that import. Each change has a record in [`docs/progress`](docs/progress).
   A new focus can reconnect after an input service restart. Late commits
   from a previous field are discarded.
   A replayed Ctrl+A from an input method no longer inserts a control byte.
+- Focus puts the caret into a `contenteditable` element, before the `focus`
+  event. An empty one shows its caret at once, and the first letter typed
+  into it reaches the input method. A selection that a program sets in such
+  an element focuses it.
 - Editable elements report an active composition during start and update.
   Cancelling a preview in a text field sends `beforeinput` while the
   preview is still present. Windows and X11 coalesce a synthetic empty

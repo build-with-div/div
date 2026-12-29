@@ -112,7 +112,9 @@ def trial(language: str, control: str, keys, folder: Path) -> list[str]:
         sequence = {
             "empty": [],
             "preview": list(spelling),
-            "escape": ["Escape"],
+            # The Japanese input method of Windows closes its suggestions
+            # with the first Escape and clears the text with the second.
+            "escape": ["Escape"] * (2 if WINDOWS and language == "ja-JP" else 1),
             "clear": ["Ctrl+a", "Backspace"],
             "convert": list(spelling),
             "candidates": (["Space", "Space"] if WINDOWS else ["Space"]) if language == "ja-JP" else [],

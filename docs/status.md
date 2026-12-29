@@ -108,15 +108,14 @@ of 0.1.0-alpha.1 were merged. The census and CSS Grid numbers include them.
   NVDA 2026.3.3 on Windows Server 2025 read the repaired dialog fields
   and Todo focus, but omitted invalid state and called switches toggle
   buttons. Orca 46.1 on Ubuntu 24.04 read window names but stopped
-  announcing controls after a gallery dialog closed. Narrator results
-  are pending.
-- **Input methods.** [On Windows Server 2025](progress/2026-12-29-screen-readers.md#fourth-hosted-trial),
-  Microsoft Pinyin showed underlined text, cancelled with Escape and
-  committed Chinese in a single-line input. The job timed out during the
-  text area test. Windows Japanese setup also timed out. On Ubuntu 24.04
-  Japanese and Chinese input still failed after Div fell back to XIM.
-  The replacement IBus client passed [local tests](progress/2026-12-29-screen-readers.md#fourth-trial-verification)
-  for key order and fallback. Typing through the live portal remains unverified.
+  announcing controls after a gallery dialog closed. Narrator on Windows 11
+  read the names, states and descriptions of the
+  [controls in two demos](progress/2026-12-29-typing.md#narrator).
+- **Input methods.** [Japanese and Chinese typing](progress/2026-12-29-typing.md)
+  was tried with real keys on Ubuntu 24.04 and Windows Server 2025. It works
+  in inputs and text areas. In an empty `contenteditable` element the first
+  key went past the input method. That is repaired, and the repaired version
+  has not been tried with real keys yet. Korean is untried.
 - **Large pages** can still spend a frame or more on layout and hit testing.
   Rows can share computed styles. The log viewer also limits how many elements
   it keeps ([measurements](progress/2026-12-29-style-cost.md)).
