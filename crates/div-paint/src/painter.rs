@@ -4193,18 +4193,6 @@ fn paint_native_listbox_corners(
     }
 }
 
-fn first_descendant_text(doc: &Document, node_id: NodeId) -> Option<&str> {
-    if let Some(text) = doc.node(node_id).text.as_deref() {
-        return Some(text);
-    }
-    for child in doc.children(node_id) {
-        if let Some(text) = first_descendant_text(doc, child) {
-            return Some(text);
-        }
-    }
-    None
-}
-
 fn paint_control_text_lines(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -4268,44 +4256,6 @@ fn paint_control_text_lines(
         );
     }
     canvas.restore();
-}
-
-fn paint_select_contents(
-    canvas: &Canvas,
-    fragment: &Fragment,
-    doc: &Document,
-    abs_offset: PhysicalOffset,
-    opacity_multiplier: f32,
-    list_box: bool,
-) {
-    fn first_option_text(doc: &Document, node_id: div_dom::NodeId) -> Option<&str> {
-        for child in doc.children(node_id) {
-            if matches!(
-                doc.node(child).tag,
-                ElementTag::Option | ElementTag::OptGroup
-            ) {
-                if let Some(text) = first_descendant_text(doc, child) {
-                    return Some(text);
-                }
-            }
-        }
-        None
-    }
-
-    let Some(text) = first_option_text(doc, fragment.node_id) else {
-        return;
-    };
-    paint_control_text_lines(
-        canvas,
-        fragment,
-        doc,
-        abs_offset,
-        opacity_multiplier,
-        text,
-        if list_box { 0.0 } else { doc.zoomed(4.0) },
-        !list_box,
-        None,
-    );
 }
 
 fn paint_checkable_control(
